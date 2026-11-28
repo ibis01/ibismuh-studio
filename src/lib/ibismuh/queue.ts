@@ -732,7 +732,13 @@ async function executeClaimed(
     log.warn("job failed — requeued with backoff", { jobId, kind, entityId, attempts, nextInMs: backoffMs(attempts), error: errorMessage });
   } else {
     if (outcome === "failed") {
-      log.error("job failed permanently", { jobId, kind, entityId, attempts, error: errorMessage });
+      // WARN, not error: a terminal job failure is a HANDLED state — the
+      // outcome is persisted, the UI surfaces it, retries stay possible.
+      // The queue's own defects (lost outcomes, persistence errors) are
+      // the error-level lines above. A no-provider deployment fails every
+      // job by design; the log contract rightly refuses designed
+      // degradation at error level.
+      log.warn("job failed permanently", { jobId, kind, entityId, attempts, error: errorMessage });
     }
     emitFinished(
       jobId,

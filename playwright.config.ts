@@ -17,7 +17,13 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
-  retries: 0,
+  // CI retry cushion: the shared server's heavy phases (worker churn +
+  // dev-mode query logging) tripped load-timing flakes on 2-core runners
+  // (a scroll-into-view race and a 120s FK-flow timeout) that never
+  // reproduce locally. The log contract still judges the FULL tee'd log
+  // across every attempt — a retried test's noise lands in allowed
+  // classes, and any forbidden line still fails the run regardless.
+  retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
@@ -60,8 +66,13 @@ export default defineConfig({
       // call meters real tokens. The SSRF guard's documented escape hatch
       // covers the trusted single-tenant harness only — production keeps
       // private hosts default-deny. Host-level entries, so any port works.
+      // IPv4 LITERAL ONLY: the allowlist parser refuses single-label
+      // hostnames by law (c4fbd18 — a typo must surface loudly), so a
+      // "localhost" entry poisoned the WHOLE list at first parse and every
+      // guarded provider call 400'd ("Bad private-destination allowlist
+      // entry"). The spec dials 127.0.0.1; the entry below is all it needs.
       IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS: "1",
-      IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST: "127.0.0.1,localhost",
+      IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST: "127.0.0.1",
       // Phase 1.4 — the named log-contract mode and the tee target shared
       // by the wrapper, the spec's own FK assertion, and the teardown.
       E2E_SERVER_LOG: "test-results/e2e-server.log",

@@ -29,6 +29,13 @@ const DEFAULT_LOG = "test-results/e2e-server.log";
 // --- normalization: dynamic identifiers collapse before class matching ---
 function normalize(line) {
   return line
+    // ANSI presentation codes (prisma query logs color their "prisma:query"
+    // prefix — \x1b[34m…\x1b[39m on CI runners) are noise, not signal: the
+    // contract judges CONTENT. Without this strip the colored prefix broke
+    // the ^prisma:query anchor and every query line fell to the error-signal
+    // sniff via the SQL column literally named `error` → 373 unknowns.
+    // eslint-disable-next-line no-control-regex
+    .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
     // cuid2-style ids are lowercase, 20-32 chars — case-sensitive so camel
     // identifiers (PrismaClientKnownRequestError…) are never mangled.
@@ -58,9 +65,9 @@ const EXPECTED_CLASSES = [
 
 // Phase 1.3 — allowed ONLY in the named NO_PROVIDER_FIXTURE mode.
 const NO_PROVIDER_CLASSES = [
-  ["provider-unavailable", /provider (unavailable|not configured|missing)|no (provider|API key)|ECONNREFUSED|ENOTFOUND|fetch failed|connect ECONNREFUSED|Invalid API key|status code 40[13]/i],
+  ["provider-unavailable", /provider (unavailable|not configured|missing)|(platform )?client unavailable|no (provider|API key)|ECONNREFUSED|ENOTFOUND|fetch failed|connect ECONNREFUSED|Invalid API key|status code 40[13]/i],
   ["retry", /\bretry(ing|ed)?\b|attempt \d+|withRetry|backoff/i],
-  ["permanent-degraded", /\bdegraded\b|permanent(ly)? (degraded|fail)|falling back|fallback|call failed after attempts/i],
+  ["permanent-degraded", /\bdegraded\b|permanent(ly)? (degraded|fail)|fail(ed)? permanently|falling back|fallback|call failed after attempts/i],
   ["stale-executor-fencing", /stale executor|fencing|lease (expired|stolen)|recovered .*stale/i],
 ];
 
@@ -147,6 +154,9 @@ function selfTest() {
     '            SUM(CASE WHEN NOT "ok" THEN 1 ELSE 0 END) AS failures', // sql-fragment
     "▲ Next.js 16.4.6 (Turbopack)", // next-dev-noise
     "prisma:query SELECT `Job` WHERE ...", // prisma-query
+    "\x1b[34mprisma:query\x1b[39m SELECT `Video` WHERE ...", // prisma-query (ANSI-colored — the CI FORCE_COLOR shape; the strip must precede the anchor)
+    '{"level":40,"msg":"platform zai client unavailable","mod":"zai","err":"Configuration file not found or invalid. Please create .z-ai-config in your project, home directory, or /etc."}', // provider-unavailable (the designed degradation warn — level 40, never a forbidden error)
+    '{"level":40,"msg":"job failed permanently","jobId":"<cuid>","kind":"script","entityId":"<cuid>","attempts":1,"error":"No AI provider configured — add a key in Settings → AI Providers (or provide a .z-ai-config file on the server)"}', // permanent-degraded (the queue's handled terminal state at warn — a no-provider fixture fails jobs BY DESIGN)
     '{"level":30,"msg":"queue initialized"}', // worker-ops
     "GET /api/videos 200 in 42ms", // ok-request
     "POST /api/auth/login 401 in 5ms", // auth-deny-4xx
@@ -174,16 +184,16 @@ function selfTest() {
     }
   };
   expect("next-dev-noise", 1);
-  expect("prisma-query", 1);
+  expect("prisma-query", 2);
   expect("sql-fragment", 1);
   expect("node-runtime-warning", 2);
   expect("worker-ops", 1);
   expect("ok-request", 1);
   expect("auth-deny-4xx", 1);
   expect("controlled-4xx", 1);
-  expect("provider-unavailable", 1);
+  expect("provider-unavailable", 2);
   expect("retry", 1);
-  expect("permanent-degraded", 2);
+  expect("permanent-degraded", 3);
   expect("stale-executor-fencing", 4);
   expect("prisma-fk", 1);
   expect("uncaught", 1);

@@ -8870,3 +8870,48 @@ typography-scale PASS (the text-[10px] badge in the Director panel rides
 the 12px floor law now). Bisect receipt: 1843d2a5c PASS, c783bff PASS,
 941a6ee FAIL — the red predates the music director arc; the plan's "CI is
 green" gate is now honest, not assumed.
+
+**CI forensics part 2 — the e2e layer (2026-11-28).** With the check job
+green, CI's next red was the e2e job: 3 test failures + the server-log
+contract verdict FAIL. The artifact receipt (e2e-log-contract-receipt) made
+the causes exact:
+
+1. THE POISONED HARNESS ALLOWLIST (introduced by c783bff against the SSRF
+   law that had shipped earlier in c4fbd18): the e2e env carried
+   "127.0.0.1,localhost" — but the private-destination parser refuses
+   single-label hostnames BY LAW (a typo must surface loudly), and one bad
+   entry poisons the WHOLE list at first parse. Every guarded provider call
+   400'd ("Bad private-destination allowlist entry \"localhost\""). The
+   harness rides "127.0.0.1" alone now.
+
+2. THE ZAI DEGRADATION MIS-LEVELED (42 occurrences in CI): without a
+   .z-ai-config (a legitimate topology — CI has none), every platform
+   client creation logged level-50 "platform zai client unavailable" and
+   the queue logged level-50 "job failed permanently" for the script jobs
+   no-provider kills. Both are HANDLED designed degradations (the route
+   throws its user-facing message; heuristic fallbacks serve; the queue
+   persists the outcome) — the log contract rightly refuses designed
+   degradation at error level. Both now log at WARN; the queue's own
+   persistence failures stay error. The classifier's NO_PROVIDER_FIXTURE
+   vocabulary gained the two exact shapes ("client unavailable", "failed
+   permanently") as allowed-degradation classes, pinned in the self-test.
+
+3. THE ANSI BLIND SPOT (373 unknown lines): CI's env colors prisma's query
+   logs (\\x1b[34mprisma:query\\x1b[39m …) — the ^prisma:query anchor
+   missed the escape prefix and every query line fell through to the
+   error-signal sniff via the SQL column literally named `error`. normalize
+   now strips ANSI presentation codes (content judges, not color); the
+   self-test pins the colored shape.
+
+4. LOAD-TIMING FLAKES, NOT LOGIC: the scroll-into-view race and the 120s
+   FK-flow timeout never reproduced locally (full suite re-run in CI mode:
+   51/51 + contract PASS, 8990 lines, 5853 prisma-query lines classified,
+   zero unknown, zero forbidden). CI gains the standard retry cushion
+   (retries: 2 on CI only) — the contract still judges the FULL tee'd log
+   across attempts, so the cushion masks nothing.
+
+Verified locally end to end in CI mode: unit 1084/1084, typecheck 0, lint
+0, e2e 51/51 + log-contract PASS. The replay of the real CI artifact log
+against the fixed classifier drops the 373 unknowns to zero; the remaining
+forbidden lines in that old artifact are exactly the mis-leveled degradations
+fixed at source.

@@ -104,8 +104,12 @@ async function platformZaiClient(): Promise<ZaiClient> {
       // reads like an operator error to an end user. What it actually means
       // for THEM: no usable provider exists anywhere — no key saved in
       // Settings → AI Providers, no platform .z-ai-config on the server.
-      // Say that instead; log the raw cause for the operator.
-      zaiLog.error("platform zai client unavailable", {
+      // Say that instead; log the raw cause for the operator. WARN, not
+      // error: this is a DESIGNED degradation (the throw below handles the
+      // user surface; heuristic fallbacks take over) — a deployment without
+      // a platform config is a legitimate topology, not a crash, and the
+      // log contract rightly refuses designed degradation at error level.
+      zaiLog.warn("platform zai client unavailable", {
         err: err instanceof Error ? err.message : String(err),
       });
       throw new Error(
