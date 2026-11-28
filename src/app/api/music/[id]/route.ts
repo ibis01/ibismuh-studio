@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
-import { serializeTrack, trackAbsolutePath } from "@/lib/ibismuh/music";
+import { serializeTrack, trackAbsolutePath, backfillTrackRights } from "@/lib/ibismuh/music";
 
 import { remove } from "@/lib/ibismuh/storage";
 
@@ -33,9 +33,20 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (typeof body.attributionText === "string") data.attributionText = body.attributionText.slice(0, 300) || null;
   if (typeof body.licenseEvidence === "string") data.licenseEvidence = body.licenseEvidence.slice(0, 300) || null;
   if (typeof body.contentIdNotes === "string") data.contentIdNotes = body.contentIdNotes.slice(0, 300) || null;
+  // V2.1 — the rights record additions. A client-supplied licenseCategory is
+  // deliberately NOT accepted: the category is COMPUTED from the evidence
+  // record (the classify law — nobody talks their track into a better
+  // category through the API).
+  if (typeof body.licenseUrl === "string") data.licenseUrl = body.licenseUrl.slice(0, 300) || null;
+  if (typeof body.licenseVersion === "string") data.licenseVersion = body.licenseVersion.slice(0, 60) || null;
+  if (typeof body.territory === "string" && body.territory.trim()) data.territory = body.territory.trim().slice(0, 100);
 
   const updated = await db.musicTrack.update({ where: { id }, data });
-  return NextResponse.json({ track: serializeTrack(updated) });
+  // The evidence record changed — the classification re-runs on the merged
+  // row (an edit can complete OR break the record; E rows stay forced
+  // non-commercial either way).
+  const reclassified = await backfillTrackRights(updated.id);
+  return NextResponse.json({ track: serializeTrack(reclassified ?? updated) });
 }
 
 /** DELETE — remove a track: DB row + file (originals can be re-synthesized). */

@@ -26,6 +26,13 @@ import { rawDatabase } from "./raw-db/billing";
 import { currentCtx } from "./tenant";
 import type { MusicTrack } from "@prisma/client";
 import { sanitizeDuckIntensity, type DuckIntensity } from "./audiomix";
+import {
+  classifyRights,
+  fingerprintBytes,
+  isRecommendable,
+  sanitizeLicenseCategory,
+  type LicenseCategory,
+} from "./music-rights";
 import { getUserSetting } from "./settings";
 import { log } from "./log";
 
@@ -163,6 +170,17 @@ export interface MusicTrackDTO {
     downloadedAt: string;
     contentIdNotes: string | null;
   };
+  /** V2.1 — the five-category rights record (the badge law reads this). */
+  rights: {
+    category: LicenseCategory;
+    version: string | null;
+    licenseUrl: string | null;
+    territory: string;
+    expiry: string | null;
+    fingerprint: string | null;
+    sourceProvider: string | null;
+    verifiedAt: string | null;
+  };
   isActive: boolean;
   previewUrl: string;
   createdAt: string;
@@ -186,6 +204,16 @@ export function serializeTrack(t: MusicTrack): MusicTrackDTO {
       licenseEvidence: t.licenseEvidence,
       downloadedAt: t.downloadedAt.toISOString(),
       contentIdNotes: t.contentIdNotes,
+    },
+    rights: {
+      category: sanitizeLicenseCategory(t.licenseCategory),
+      version: t.licenseVersion,
+      licenseUrl: t.licenseUrl,
+      territory: t.territory,
+      expiry: t.licenseExpiry ? t.licenseExpiry.toISOString() : null,
+      fingerprint: t.fingerprint,
+      sourceProvider: t.sourceProvider,
+      verifiedAt: t.rightsVerifiedAt ? t.rightsVerifiedAt.toISOString() : null,
     },
     isActive: t.isActive,
     previewUrl: `/api/music/${t.id}/audio`,
@@ -609,6 +637,7 @@ export function seedMusicLibrary(
         continue;
       }
       const made = await synthesizeOriginal(def);
+      const madeBytes = fs.readFileSync(made.filePath);
       await db.musicTrack.create({
         data: {
           organizationId: aliveCtx.organizationId,
@@ -624,6 +653,16 @@ export function seedMusicLibrary(
           attributionRequired: false,
           licenseEvidence: "Generated in-app from pure sine synthesis — no third-party samples or recordings.",
           contentIdNotes: "None — 100% original synthesis cannot match any Content ID fingerprint.",
+          // V2.1 — category A: the platform owns its own synthesis outright.
+          licenseCategory: "platform_owned",
+          licenseVersion: null,
+          licenseUrl: null,
+          territory: "*",
+          licenseExpiry: null,
+          fingerprint: await fingerprintBytes(madeBytes),
+          sourceProvider: "synthesis",
+          provenanceJson: JSON.stringify({ method: "in-app sine synthesis", synthesizedAt: new Date().toISOString() }),
+          rightsVerifiedAt: new Date(),
           isActive: true,
         },
       });
@@ -653,12 +692,21 @@ export interface UploadTrackMeta {
   attributionText?: string;
   licenseEvidence?: string;
   contentIdNotes?: string;
+  /** V2.1 — the rights record additions (license text URL + pinned version). */
+  licenseUrl?: string;
+  licenseVersion?: string;
+  territory?: string;
+  licenseExpiry?: Date | null;
 }
 
 /**
  * Ingest a user-supplied music file: ffprobe-validate it really is audio,
  * transcode to 48 kHz stereo FLAC anchored at -16 LUFS (predictable mixing),
- * register it with its full license record.
+ * register it with its full license record. The V2.1 rights law runs AT
+ * INGEST: the media is fingerprinted (sha256) and the record is CLASSIFIED
+ * (B with a complete evidence record, E otherwise) — an unverified record is
+ * forced non-commercial (it can never be recommended or auto-picked, only
+ * explicitly pinned at the org's own liability).
  */
 export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta): Promise<MusicTrack> {
   if (buffer.length < 1000) throw new Error("That file is too small to be real audio");
@@ -709,6 +757,19 @@ export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta)
 
     const ingestCtx = currentCtx();
     if (!ingestCtx) throw new Error("Uploading a track requires a signed-in user");
+    // V2.1 — the rights classification runs on the record the USER supplied
+    // (never client-asserted): a complete evidence record classifies B; an
+    // incomplete one classifies E and is forced non-commercial. Either way
+    // the media is fingerprinted — provenance the ledger can audit later.
+    const category = classifyRights({
+      licenseType: meta.licenseType,
+      sourceUrl: meta.sourceUrl,
+      licenseEvidence: meta.licenseEvidence,
+      licenseUrl: meta.licenseUrl,
+      attributionRequired: meta.attributionRequired,
+      attributionText: meta.attributionText,
+    });
+    const commercial = category !== "unverified" && meta.commercialUse === true;
     return await db.musicTrack.create({
       data: {
         organizationId: ingestCtx.organizationId,
@@ -724,11 +785,24 @@ export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta)
         isOriginal: false,
         licenseType: meta.licenseType.slice(0, 80),
         sourceUrl: meta.sourceUrl?.slice(0, 300) || null,
-        commercialUse: meta.commercialUse,
+        commercialUse: commercial,
         attributionRequired: meta.attributionRequired,
         attributionText: meta.attributionRequired ? meta.attributionText?.slice(0, 300) || null : null,
         licenseEvidence: meta.licenseEvidence?.slice(0, 300) || null,
         contentIdNotes: meta.contentIdNotes?.slice(0, 300) || null,
+        licenseCategory: category,
+        licenseVersion: meta.licenseVersion?.slice(0, 60) || null,
+        licenseUrl: meta.licenseUrl?.slice(0, 300) || null,
+        territory: (meta.territory || "*").slice(0, 100),
+        licenseExpiry: meta.licenseExpiry ?? null,
+        fingerprint: await fingerprintBytes(buffer),
+        sourceProvider: "upload",
+        provenanceJson: JSON.stringify({
+          method: "org upload",
+          uploadedAt: new Date().toISOString(),
+          originalBytes: buffer.length,
+        }),
+        rightsVerifiedAt: category !== "unverified" ? new Date() : null,
         isActive: true,
       },
     });
@@ -744,15 +818,76 @@ export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta)
 const moodTagsOf = (t: MusicTrack): string[] =>
   t.moods.toLowerCase().split(",").map((m) => m.trim()).filter(Boolean);
 
+/**
+ * V2.1 — re-classify ONE track's rights record from its own evidence and
+ * persist the result. The classify law: the category is COMPUTED, never
+ * client-asserted. Platform-owned rows (isOriginal) always re-pin to A;
+ * uploads re-classify B (complete record) or E (incomplete) and an E row is
+ * forced non-commercial. The fingerprint backfills from the file on disk
+ * when absent (the row's own bytes — provenance the ledger can audit).
+ * Used by the seed/backfill lane and after every PATCH to the rights record.
+ * Returns the updated row, or null when the track vanished mid-run.
+ */
+export async function backfillTrackRights(trackId: string): Promise<MusicTrack | null> {
+  const track = await db.musicTrack.findUnique({ where: { id: trackId } });
+  if (!track) return null;
+
+  let fingerprint = track.fingerprint;
+  if (!fingerprint) {
+    try {
+      const abs = trackAbsolutePath(track);
+      if (fs.existsSync(abs)) fingerprint = await fingerprintBytes(fs.readFileSync(abs));
+    } catch {
+      /* an unreadable file keeps its absent fingerprint — E stays E */
+    }
+  }
+
+  const category = classifyRights(
+    { ...track, fingerprint },
+    { synthesized: track.isOriginal }
+  );
+  const commercialAllowed = category !== "unverified" && track.commercialUse === true;
+  return await db.musicTrack.update({
+    where: { id: trackId },
+    data: {
+      licenseCategory: category,
+      ...(fingerprint ? { fingerprint } : {}),
+      commercialUse: commercialAllowed,
+      rightsVerifiedAt: category !== "unverified" ? (track.rightsVerifiedAt ?? new Date()) : null,
+    },
+  });
+}
+
+/** V2.1 — walk the library and re-classify every row (the one-time migration
+ *  lane for libraries created before the rights record existed). Called by
+ *  the seed action; idempotent and cheap (a fingerprint computes once). */
+export async function backfillLibraryRights(): Promise<{ scanned: number; updated: number }> {
+  const rows = await db.musicTrack.findMany();
+  let updated = 0;
+  for (const row of rows) {
+    const before = `${row.licenseCategory}:${row.fingerprint ?? ""}:${row.commercialUse ? 1 : 0}`;
+    const after = await backfillTrackRights(row.id);
+    if (after) {
+      const afterSig = `${after.licenseCategory}:${after.fingerprint ?? ""}:${after.commercialUse ? 1 : 0}`;
+      if (afterSig !== before) updated += 1;
+    }
+  }
+  return { scanned: rows.length, updated };
+}
+
 /** Pick the best active track for a niche: tag match, prefer loop-free length.
  * `moodId` (a MUSIC_MOODS preset) overrides the niche's tag set when it finds
- * at least one match — the story mood wins, the niche is the fallback. */
+ * at least one match — the story mood wins, the niche is the fallback.
+ * V2.1 — the pool is the RECOMMENDABLE set only: unverified material is
+ * never auto-picked into a render (the Director refuses to lay rights it
+ * cannot see); an org can still pin such a track explicitly. */
 export async function autoPickTrack(
   niche: string | null | undefined,
   videoDurationSec: number | null,
   moodId?: string | null
 ): Promise<MusicTrack | null> {
-  const active = await db.musicTrack.findMany({ where: { isActive: true } });
+  const activeAll = await db.musicTrack.findMany({ where: { isActive: true } });
+  const active = activeAll.filter((t) => isRecommendable(t));
   if (active.length === 0) return null;
 
   const pick = (tags: Set<string>): MusicTrack | null => {

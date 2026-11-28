@@ -852,6 +852,21 @@ model MusicTrack {
   downloadedAt        DateTime @default(now())
   contentIdNotes      String? // known Content ID claims / restrictions, if any
 
+  // --- Music Director V2.1: the five-category rights record ---
+  // A platform_owned | B org_owned_verified | C verified_free_license |
+  // D platform_licensed_commercial | E unverified (never commercial, never
+  // recommended, never auto-picked — the no-silent-substitution family).
+  licenseCategory  String   @default("unverified")
+  licenseVersion   String?  // the license's pinned version, e.g. "4.0" for CC BY 4.0
+  licenseUrl       String?  // the canonical license text URL (the badge's href)
+  territory        String   @default("*") // "*" worldwide, else a comma list of ISO codes
+  licenseExpiry    DateTime? // null = perpetual (the free-license norm)
+  fingerprint      String?  // sha256 of the ingested media bytes (provenance + tamper evidence)
+  sourceProvider   String?  // the acquisition channel: synthesis | upload | commons | openverse | ...
+  provenanceJson   String?  // the acquisition provenance: source URL, API asset id, retrievedAt, verifier
+  rightsVerifiedAt DateTime? // when the evidence record was last verified
+  @@index([licenseCategory])
+
   isActive     Boolean      @default(true)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt

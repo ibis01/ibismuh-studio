@@ -6,6 +6,7 @@ import {
   seedMusicLibrary,
   ingestUploadedTrack,
   getMusicSettings,
+  backfillLibraryRights,
   MAX_TRACK_BYTES,
 } from "@/lib/ibismuh/music";
 import { errorText } from "@/lib/ibismuh/redact";
@@ -90,11 +91,17 @@ export async function POST(req: NextRequest) {
           genre: f("genre") || undefined,
           licenseType,
           sourceUrl: f("sourceUrl") || undefined,
-          commercialUse: f("commercialUse") !== "false",
+          // V2.1 (defect 7b) — the DEFAULT flipped to non-permissive: a
+          // commercial claim must be EXPLICITLY asserted, never assumed.
+          // The ingest classifier still forces false on an unverified record.
+          commercialUse: f("commercialUse") === "true",
           attributionRequired,
           attributionText: f("attributionText") || undefined,
           licenseEvidence: f("licenseEvidence") || undefined,
           contentIdNotes: f("contentIdNotes") || undefined,
+          licenseUrl: f("licenseUrl") || undefined,
+          licenseVersion: f("licenseVersion") || undefined,
+          territory: f("territory") || undefined,
         }));
       return NextResponse.json({ track: serializeTrack(track) }, { status: 201 });
     } catch (err) {
@@ -108,7 +115,11 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { action?: string; force?: boolean };
   if (body.action === "seed") {
     const result = await seedMusicLibrary(Boolean(body.force));
-    return NextResponse.json({ ok: true, ...result });
+    // V2.1 — the seed action also walks the library and backfills the rights
+    // record for rows created before the five-category law existed (the
+    // one-time migration lane; idempotent).
+    const backfill = await backfillLibraryRights();
+    return NextResponse.json({ ok: true, ...result, rightsBackfill: backfill });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 }

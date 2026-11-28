@@ -26756,6 +26756,88 @@ await test("E-1 reset-link law end to end: the seam is the ONLY link source", as
   }
 });
 
+// ---------------------------------------------------------------------------
+// MD-2 — the Music Director's five-category rights law (music-rights.ts)
+
+await test("MD-2 the rights classifier: categories are COMPUTED from evidence, never asserted", async () => {
+  const rights = await import("../src/lib/ibismuh/music-rights");
+  // A synthesized original is ALWAYS platform-owned (the isOriginal byte wins).
+  eq(rights.classifyRights({ isOriginal: true, licenseType: "" }), "platform_owned", "an in-app synthesis classifies A even with a junk record");
+  // A complete upload record classifies B.
+  eq(
+    rights.classifyRights({ licenseType: "CC BY 4.0", licenseEvidence: "https://x", attributionRequired: false, fingerprint: "ab" }),
+    "org_owned_verified",
+    "licenseType + evidence = a complete record (B)"
+  );
+  // Attribution-required without the credit line is INCOMPLETE (E).
+  eq(
+    rights.classifyRights({ licenseType: "CC BY 4.0", licenseEvidence: "https://x", attributionRequired: true, attributionText: null }),
+    "unverified",
+    "attribution-required without the credit line = no badge (E)"
+  );
+  // A channel-verified acquisition (C) needs the fingerprint AND the provider.
+  eq(
+    rights.classifyRights({ licenseType: "CC BY-SA 4.0", licenseEvidence: "commons.org/x", fingerprint: "ab", sourceProvider: "commons" }, { channelVerified: true }),
+    "verified_free_license",
+    "an authorized-channel acquisition with machine-verified license = C"
+  );
+  eq(
+    rights.classifyRights({ licenseType: "CC BY-SA 4.0", licenseEvidence: "commons.org/x" }, { channelVerified: true }),
+    "org_owned_verified",
+    "channel-verified WITHOUT a fingerprint degrades to B (no proof bytes = no C claim)"
+  );
+  // Junk degrades to unverified — the fail-closed direction.
+  eq(rights.sanitizeLicenseCategory("category-Z"), "unverified", "an unknown category id degrades to E");
+  eq(rights.sanitizeLicenseCategory(42), "unverified", "a non-string degrades to E");
+});
+
+await test("MD-2 the badge law: no evidence, no badge — and commercial eligibility is the conjunction", async () => {
+  const rights = await import("../src/lib/ibismuh/music-rights");
+  const complete = {
+    licenseCategory: "org_owned_verified",
+    licenseType: "Commercial license",
+    licenseEvidence: "contract.pdf",
+    commercialUse: true,
+    territory: "*",
+  };
+  const badge = rights.rightsBadge(complete);
+  ok(badge !== null && badge.category === "org_owned_verified", "a complete record displays its badge");
+  eq(rights.rightsBadge({ ...complete, licenseCategory: "unverified" }), null, "an unverified track is badge-less (the badge law)");
+  eq(rights.rightsBadge({ ...complete, licenseEvidence: null, licenseUrl: null, sourceUrl: null }), null, "a record without any evidence pointer is badge-less");
+
+  // Commercial eligibility: category + claim + expiry + territory.
+  ok(rights.isCommercialEligible(complete), "A-D + explicit claim + perpetual + worldwide = commercially eligible");
+  ok(!rights.isCommercialEligible({ ...complete, licenseCategory: "unverified" }), "E is NEVER commercial (the V2.1 law)");
+  ok(!rights.isCommercialEligible({ ...complete, commercialUse: false }), "the org's own off switch wins");
+  const future = new Date(Date.now() + 86400_000).toISOString();
+  const past = new Date(Date.now() - 86400_000).toISOString();
+  ok(rights.isCommercialEligible({ ...complete, licenseExpiry: future }), "a future expiry keeps eligibility");
+  ok(!rights.isCommercialEligible({ ...complete, licenseExpiry: past }), "an expired license is ineligible");
+  ok(rights.isCommercialEligible({ ...complete, territory: "US,NG" }, { deploymentTerritory: "NG" }), "territory list covering the deployment passes");
+  ok(!rights.isCommercialEligible({ ...complete, territory: "US,GB" }, { deploymentTerritory: "NG" }), "territory list missing the deployment fails");
+  // Recommendability is WIDER than commercial eligibility: non-commercial
+  // B rows stay recommendable (for non-monetized work), E never does.
+  ok(rights.isRecommendable({ ...complete, commercialUse: false }), "a non-commercial B row stays recommendable");
+  ok(!rights.isRecommendable({ ...complete, licenseCategory: "unverified" }), "E is never recommendable");
+});
+
+await test("MD-2 the ingest walls: category computed at create, E forced non-commercial, the PATCH reclassifies", async () => {
+  const musicSrc = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");
+  ok(musicSrc.includes("const category = classifyRights({"), "the upload ingest COMPUTES the category (never client-asserted)");
+  ok(musicSrc.includes("const commercial = category !== \"unverified\" && meta.commercialUse === true"), "an unverified upload record is FORCED non-commercial");
+  ok(musicSrc.includes("fingerprint: await fingerprintBytes(buffer)"), "the ingested media is fingerprinted (provenance the ledger can audit)");
+  ok(musicSrc.includes("const active = activeAll.filter((t) => isRecommendable(t))"), "auto-pick walks the RECOMMENDABLE pool only (E never auto-picks)");
+  const postSrc = await fsp.readFile("src/app/api/music/route.ts", "utf8");
+  ok(postSrc.includes('f("commercialUse") === "true"'), "the upload route's commercial default is NON-permissive (defect 7b closed)");
+  const patchSrc = await fsp.readFile("src/app/api/music/[id]/route.ts", "utf8");
+  ok(!patchSrc.includes("data.licenseCategory"), "the PATCH never accepts a client-asserted category");
+  ok(patchSrc.includes("backfillTrackRights(updated.id)"), "a rights-record edit RE-RUNS the classification on the merged row");
+  const schemaSrc = await fsp.readFile("prisma/schema.prisma", "utf8");
+  for (const field of ["licenseCategory", "licenseVersion", "licenseUrl", "territory", "licenseExpiry", "fingerprint", "sourceProvider", "provenanceJson", "rightsVerifiedAt"]) {
+    ok(schemaSrc.includes(`  ${field}`), `the MusicTrack schema carries the rights field ${field}`);
+  }
+});
+
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
 
 for (const f of failures) console.log(`  ✗ ${f}`);
