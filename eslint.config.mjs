@@ -153,8 +153,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   // pack/ is a packaging artifact mirror; scripts/*.cjs are standalone ops
   // scripts executed directly with node (CommonJS by design, not app code).
   // contrib/ is archived reference engineering (S66) — deliberately outside
-  // the product's lint surface, same contract as examples/.
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "pack/**", "scripts/**/*.cjs", "contrib/**"]
+  // the product's lint surface, same contract as examples/. scratch/ holds
+  // uncommitted local probes (never tracked) — outside the lint surface too,
+  // so a local eslint run reports exactly what CI will report.
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "pack/**", "scripts/**/*.cjs", "contrib/**", "scratch/**"]
 }];
 
 export default eslintConfig;

@@ -8806,3 +8806,20 @@ the repo reads publicly): the push is PREPARED (main ahead of origin/main by
 3b855c7 — fast-forward, nothing diverged) and executes with the operator's
 own credential: `git push origin main` from any authenticated machine, or a
 fine-grained PAT supplied to the sandbox.
+
+**CI-red fix — the lint hole in the release battery (2026-11-28).** The
+pushed revision 99d9f03 was NOT green: CI run 46184706358 failed on the
+Lint step (14 errors, all in scripts/test-unit.mts; the unit suite and e2e
+jobs never ran because they trail lint). Root cause: the MD pins shipped in
+phases 3-5 carried 13 non-null-assertion escapes and one dead import
+(clampFadesToLength), and the Phase 6 receipt's "lint clean" claim was
+FALSE — the local battery hole, not a CI flake. Fix: the dead import
+removed; a file-level nonNull(v, what) helper (the must() style — fail
+LOUDLY with the pin's name, never a silent `!`) replaces every assertion;
+scratch/** added to the eslint ignore surface so a local run reports
+exactly what CI reports (scratch probes are untracked by contract, same as
+examples/ and contrib/). Corrected battery at the fix revision: lint 0
+errors, typecheck exit 0, unit 1084/1084 (the MD pins hold under the
+helper). Lesson recorded per the master plan's documentation law: a
+release-critical claim (lint clean) was stale prose — the battery gate now
+rides the same CI every push rides.

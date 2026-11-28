@@ -30,7 +30,6 @@ import {
   duckParams,
   engineMixPassArgs,
   engineMuxPassArgs,
-  clampFadesToLength,
   frameMeanDiff,
   isDuckIntensity,
   mixTail,
@@ -1360,6 +1359,12 @@ function must<T>(arr: T[], pred: (x: T) => boolean, id: string): T {
   const hit = arr.find(pred);
   if (!hit) throw new Error(`no scored row for "${id}"`);
   return hit;
+}
+
+/** The suite's non-null pin: a null return under a law that promises a mix is a failure — fail loudly, no `!` escapes. */
+function nonNull<T>(v: T | null, what: string): T {
+  if (v === null) throw new Error(`pin expected non-null: ${what}`);
+  return v;
 }
 
 await test("priorsComplete: every registry provider has a priors row (the sync law)", () => {
@@ -20028,20 +20033,20 @@ await test("S123 P3 — the renderer's pure seams: the global frame clock, the e
   // amix bounded on the program; a SOLO bed rides full level. Pass 3 normalizes
   // the measured sum to the delivery targets. Nothing to mix = the concat
   // stream-copies (mix args null).
-  const bedVo = engineMixPassArgs({
+  const bedVo = nonNull(engineMixPassArgs({
     concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
     bed: { kind: "track", filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard", why: "pin" },
     hasVo: true,
-  })!;
+  }), "the engine mix under narration");
   const bedVoFilter = bedVo[bedVo.indexOf("-filter_complex") + 1];
   ok(bedVoFilter.includes("volume=0.160"), "a bed under narration rides the RESOLVED gain (the S64 receipt value, now propagated)");
   ok(bedVoFilter.includes("sidechaincompress"), "the bed DUCKS through the shared sidechain (the story law, now engine-lane law)");
   ok(bedVoFilter.includes("normalize=0") && bedVoFilter.includes("duration=first"), "the amix arm never divides the voice (normalize=0) and bounds on the program (duration=first)");
-  const bedSolo = engineMixPassArgs({
+  const bedSolo = nonNull(engineMixPassArgs({
     concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
     bed: { kind: "track", filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard", why: "pin" },
     hasVo: false,
-  })!;
+  }), "the solo engine mix");
   // bedChain emits toFixed(3) — the solo law reads "volume=1.000".
   ok(bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("volume=1.000"), "a SOLO bed carries the program at full level (the S64 receipt)");
   ok(!bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("sidechaincompress"), "a SOLO bed has nothing to duck under (no sidechain)");
@@ -20053,11 +20058,11 @@ await test("S123 P3 — the renderer's pure seams: the global frame clock, the e
   ok(!mux.includes("-shortest"), "no -shortest (the S75 E10 receipt — every stream is bounded already)");
   // The unified fallback: a DRONE bed compiles from the same stage (the
   // story fallback's lowpass + fixed envelope, ducked 0.85 under the voice).
-  const droneVo = engineMixPassArgs({
+  const droneVo = nonNull(engineMixPassArgs({
     concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
     bed: { kind: "drone", source: "aevalsrc='x':s=48000", lowpassHz: 1000, duckIntensity: "standard", why: "pin" },
     hasVo: true,
-  })!;
+  }), "the drone engine mix");
   const droneFilter = droneVo[droneVo.indexOf("-filter_complex") + 1];
   ok(droneVo.includes("lavfi") && droneFilter.includes("lowpass=f=1000"), "the drone fallback compiles through the shared droneBedChain (the unified fallback law)");
   ok(droneFilter.includes("weights='1 0.85'"), "the drone rides the story fallback's 0.85 weight under the voice");
@@ -25827,7 +25832,7 @@ await test("B4-4 — sfx cues are an ADDITIVE seam: absent cues keep the pre-B4 
       sfx: graphicsSfxStage(o.cues, o.bed !== null),
     });
   // No cues + bed + VO: the two-input mix (voice + ducked bed), normalize=0.
-  const bedVo = mix({ bed, hasVo: true, cues: [] })!;
+  const bedVo = nonNull(mix({ bed, hasVo: true, cues: [] }), "the graphics two-input mix");
   const bedVoFilter = bedVo[bedVo.indexOf("-filter_complex") + 1];
   ok(bedVoFilter.includes("[voice][mduck]amix=inputs=2:duration=first:normalize=0[a]"), "no cues: the two-input mix verbatim (the shared duck labels)");
   ok(!bedVo.includes("adelay"), "no cues: no adelay anywhere");
@@ -25850,24 +25855,26 @@ await test("B4-4 — sfx cues mix at their projected times: adelay + one amix, n
   ];
   // With bed + VO: inputs = concat, music, sfx×2 → amix inputs=4, delays at 1250/4000 ms.
   const withBed = mix({ bed, hasVo: true, cues });
-  ok(withBed!.filter((a) => a === "whoosh.wav").length === 1, "each cue rides as its own -i input");
-  const withBedFilter = withBed![withBed!.indexOf("-filter_complex") + 1];
+  ok(nonNull(withBed, "the bed+vo cue mix").filter((a) => a === "whoosh.wav").length === 1, "each cue rides as its own -i input");
+  const withBedArr = nonNull(withBed, "the bed+vo cue mix");
+  const withBedFilter = withBedArr[withBedArr.indexOf("-filter_complex") + 1];
   ok(withBedFilter.includes("adelay=1250:all=1") && withBedFilter.includes("adelay=4000:all=1"), "the cue lands at its PROJECTED global time");
   ok(withBedFilter.includes("[voice][mduck][s0][s1]amix=inputs=4:duration=first:normalize=0[a]"), "voice + bed + 2 cues = one 4-input mix");
   ok(withBedFilter.includes("volume=0.160"), "the resolved bed gain law is untouched by the cues");
   ok(withBedFilter.includes("[2:a]adelay") && withBedFilter.includes("[3:a]adelay"), "cues ride AFTER the bed (input 2+, the story contract's slot law)");
   // With bed, no VO: the bed anchors the mix duration (looped + -t bounded).
   const bedSolo = mix({ bed, hasVo: false, cues });
-  ok(bedSolo![bedSolo!.indexOf("-filter_complex") + 1].includes("[music][s0][s1]amix=inputs=3"), "bed + 2 cues without VO = a 3-input mix");
-  ok(bedSolo![bedSolo!.indexOf("-filter_complex") + 1].includes("[2:a]adelay"), "the slot law: cues start at input 2 whenever a bed rides (bed keeps input 1)");
+  const bedSoloArr = nonNull(bedSolo, "the bed+solo cue mix");
+  ok(bedSoloArr[bedSoloArr.indexOf("-filter_complex") + 1].includes("[music][s0][s1]amix=inputs=3"), "bed + 2 cues without VO = a 3-input mix");
+  ok(bedSoloArr[bedSoloArr.indexOf("-filter_complex") + 1].includes("[2:a]adelay"), "the slot law: cues start at input 2 whenever a bed rides (bed keeps input 1)");
   // Bed-less, no VO: a generated silence anchors the duration (never a short cue).
-  const silent = mix({ bed: null, hasVo: false, cues: [cues[0]] })!;
+  const silent = nonNull(mix({ bed: null, hasVo: false, cues: [cues[0]] }), "the silence anchor mix");
   const silentFilter = silent[silent.indexOf("-filter_complex") + 1];
   ok(silentFilter.includes("anullsrc=r=48000:cl=stereo:d=8.600"), "the silence anchor is the program length");
   ok(silentFilter.includes("[sil][s0]amix=inputs=2"), "silence + 1 cue = a 2-input mix");
   ok(silentFilter.includes("[1:a]adelay"), "bed-less slot law inverts: cues start at input 1 when no bed rides");
   // Bed-less with VO: the VO anchors; no music inputs at all.
-  const voOnly = mix({ bed: null, hasVo: true, cues: [cues[0]] })!;
+  const voOnly = nonNull(mix({ bed: null, hasVo: true, cues: [cues[0]] }), "the vo-only cue mix");
   ok(voOnly[voOnly.indexOf("-filter_complex") + 1].includes("[0:a][s0]amix=inputs=2"), "VO + cue mix over the concat only");
 });
 
