@@ -2654,6 +2654,9 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // write through the raw billing gateway, the registration covers any
     // future request-scoped access).
     "webhookdeadletter", "tierrendercounter",
+    // MD-3 (music director): the recommendation + approval records are
+    // org-owned rows — the scoped registry covers any request-scoped access.
+    "musicdirectorpick",
   ];
   for (const m of expected) {
     ok(ORG_SCOPED_MODELS.has(m), `"${m}" is org-scoped`);
@@ -26836,6 +26839,78 @@ await test("MD-2 the ingest walls: category computed at create, E forced non-com
   for (const field of ["licenseCategory", "licenseVersion", "licenseUrl", "territory", "licenseExpiry", "fingerprint", "sourceProvider", "provenanceJson", "rightsVerifiedAt"]) {
     ok(schemaSrc.includes(`  ${field}`), `the MusicTrack schema carries the rights field ${field}`);
   }
+});
+
+await test("MD-3 the Director ranking: suitability first, tier bonus bounded, unverified never in the pool", async () => {
+  const md = await import("../src/lib/ibismuh/music-director");
+  const mkTrack = (o: Partial<MusicTrack> & { id: string; name: string }): MusicTrack => ({
+    id: o.id, name: o.name,
+    organizationId: "org", moods: o.moods ?? "", genre: null,
+    durationSec: o.durationSec ?? 60, filePath: "x", fileSizeBytes: 1,
+    isOriginal: o.isOriginal ?? false,
+    licenseType: o.licenseType ?? "CC BY 4.0",
+    sourceUrl: o.sourceUrl ?? null,
+    commercialUse: o.commercialUse ?? true,
+    attributionRequired: o.attributionRequired ?? false,
+    attributionText: o.attributionText ?? null,
+    licenseEvidence: o.licenseEvidence ?? "evidence",
+    downloadedAt: new Date(), contentIdNotes: null,
+    licenseCategory: o.licenseCategory ?? "org_owned_verified",
+    licenseVersion: null, licenseUrl: null, territory: "*", licenseExpiry: null,
+    fingerprint: "fp", sourceProvider: "upload", provenanceJson: null, rightsVerifiedAt: new Date(),
+    isActive: o.isActive ?? true, createdAt: new Date(), updatedAt: new Date(),
+  }) as MusicTrack;
+  const ctx = { moodId: "uplifting", niche: null, audioDurationSec: 120, monetized: false };
+
+  // The pool: unverified rows NEVER enter (the V2.1 gate), inactive neither.
+  const tracks = [
+    mkTrack({ id: "a", name: "Org bed", moods: "uplifting,documentary", licenseCategory: "org_owned_verified" }),
+    mkTrack({ id: "b", name: "Platform bed", moods: "uplifting,documentary", isOriginal: true, licenseCategory: "platform_owned" }),
+    mkTrack({ id: "c", name: "Free bed", moods: "uplifting,documentary", licenseCategory: "verified_free_license", sourceProvider: "commons" }),
+    mkTrack({ id: "d", name: "Commercial bed", moods: "uplifting,documentary", licenseCategory: "platform_licensed_commercial" }),
+    mkTrack({ id: "e", name: "Unverified bed", moods: "uplifting,documentary", licenseCategory: "unverified", licenseEvidence: null }),
+    mkTrack({ id: "f", name: "Inactive bed", moods: "uplifting", isActive: false }),
+  ];
+  const ranked = md.rankCandidates(tracks, ctx);
+  const ids = ranked.map((c) => c.trackId);
+  ok(!ids.includes("e"), "an UNVERIFIED track never enters the candidate pool (the rights gate)");
+  ok(!ids.includes("f"), "an inactive track never enters the candidate pool");
+  ok(ids.includes("a") && ids.includes("b") && ids.includes("c") && ids.includes("d"), "the recommendable pool survives intact");
+
+  // Equal suitability: the tier bonus orders org(B) > platform(A) > free(C) > commercial(D).
+  const byName = Object.fromEntries(ranked.map((c) => [c.trackId, c]));
+  ok(byName["a"].rankKey > byName["b"].rankKey && byName["b"].rankKey > byName["c"].rankKey && byName["c"].rankKey > byName["d"].rankKey,
+    "equal-suitability candidates order org → originals → verified free → commercial (the free-first tier law)");
+
+  // THE BOUND: a substantially better-suitable track can never be outranked
+  // by the tier bonus (the cap is 0.06; suitability spreads far wider).
+  eq(md.TIER_BONUS_CAP, 0.06, "the tier bonus cap is 0.06 (documented bound)");
+  const strong = mkTrack({ id: "s", name: "Strong free match", moods: "uplifting,documentary,cinematic", licenseCategory: "verified_free_license", sourceProvider: "commons" });
+  const weakOrg = mkTrack({ id: "w", name: "Weak org match", moods: "calm", licenseCategory: "org_owned_verified" });
+  const ranked2 = md.rankCandidates([strong, weakOrg], ctx);
+  eq(ranked2[0].trackId, "s", "a substantially better-suitable free track outranks a weak org track (free never outranks better, but better always wins)");
+
+  // Monetized intent: rows failing commercial eligibility drop out — an
+  // explicit non-commercial org row vanishes from the monetized pool.
+  const nonCommercial = mkTrack({ id: "nc", name: "NC org bed", moods: "uplifting,documentary", commercialUse: false });
+  const rankedMonetized = md.rankCandidates([...tracks, nonCommercial], { ...ctx, monetized: true });
+  ok(!rankedMonetized.map((c) => c.trackId).includes("nc"), "a non-commercial row drops out of a MONETIZED recommendation pool");
+  ok(rankedMonetized.every((c) => c.commercialEligible), "every monetized-intent candidate is commercially eligible (the conjunction pre-filter)");
+
+  // Free paths cost $0 — recorded on the candidate, never invented.
+  ok(byName["a"].costMicros === 0 && byName["b"].costMicros === 0 && byName["c"].costMicros === 0, "the free categories carry $0 cost");
+});
+
+await test("MD-3 the approval law: explicit, re-verified, never silently applied", async () => {
+  const src = await fsp.readFile("src/lib/ibismuh/music-director.ts", "utf8");
+  ok(src.includes("verifyForApproval"), "the approval gate re-reads the record AT APPROVAL TIME");
+  ok(src.includes("UNVERIFIED"), "an unverified approval refuses with the honest reason");
+  ok(src.includes("audio file is missing from storage"), "a missing-file approval refuses (never applies a bed it cannot hear)");
+  ok(src.includes("Only an APPROVED recommendation can be applied"), "apply refuses anything but an approved record");
+  ok(src.includes("no longer verifies"), "apply RE-VERIFIES too (degraded-between-approval-and-apply refuses)");
+  const routeSrc = await fsp.readFile("src/app/api/videos/[id]/music-director/route.ts", "utf8");
+  ok(routeSrc.includes('action === "recommend"') && routeSrc.includes('action === "approve"') && routeSrc.includes('action === "apply"'), "the route exposes the recommend/approve/apply lifecycle");
+  ok(routeSrc.includes("status: 409"), "refusals are 409s with the reason — never silent fallbacks");
 });
 
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);

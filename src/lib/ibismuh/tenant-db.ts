@@ -88,6 +88,9 @@ export const ORG_SCOPED_MODELS = new Set(
     // depth law).
     "webhookdeadletter",
     "tierrendercounter",
+    // MD-3 (music director): the recommendation + approval records are
+    // org-owned rows (the composite video scope rides the org filter).
+    "musicdirectorpick",
   ].map((m) => m.toLowerCase())
 );
 

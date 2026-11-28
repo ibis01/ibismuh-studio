@@ -83,6 +83,7 @@ model Organization {
   stats            VideoStat[]
   voiceProfiles    VoiceProfile[]
   musicTracks      MusicTrack[]
+  musicDirectorPicks MusicDirectorPick[]
   jobs             Job[]
   storageUsage     StorageUsage?
   usageRecords     UsageRecord[]
@@ -876,6 +877,34 @@ model MusicTrack {
   @@index([organizationId])
   @@index([isActive])
   @@unique([id, organizationId])
+}
+
+// Music Director V2 — the recommendation + approval record. THE LAW:
+// the Director recommends (a ranked, evidence-backed candidate list); a
+// HUMAN approves (explicit, named, timestamped); only an approval applies
+// (pins the approved track onto the video row). The Director never writes
+// a render-side pick by itself — the no-silent-substitution family.
+model MusicDirectorPick {
+  id             String   @id @default(cuid())
+  organizationId String
+  videoId        String
+  // recommended | approved | dismissed | applied
+  status             String   @default("recommended")
+  mood               String?  // the context mood the ranking ran against
+  niche              String?
+  monetized          Boolean  @default(false) // monetized intent => strict commercial eligibility
+  durationSec        Float?   // the audio length the loop-fit scored against
+  recommendedTrackId String?  // the top candidate at recommendation time
+  approvedTrackId    String?  // what the human approved (may differ from the top pick)
+  candidatesJson     String   // the ranked snapshot: score, tier bonus, reasons, badge evidence
+  approvedBy         String?  // the approving user's id
+  approvedAt         DateTime?
+  appliedAt          DateTime? // when the approval was wired into the video row
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([videoId])
+  @@index([organizationId, status])
 }
 
 // Stage 5 (AI Director) — per-scene clothing / accessory / mood tracking for
