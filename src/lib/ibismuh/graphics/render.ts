@@ -45,6 +45,7 @@ import path from "node:path";
 // whiteboard engine's exported seams, reused verbatim (the S113
 // no-private-copies law extended to the engine plumbing).
 import { WB_CHROMIUM_LAUNCH_ARGS, normalizeVoSlot } from "../whiteboard/render";
+import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal } from "../audiomix";
 import { runProcess } from "../proc";
 import { framePlanWindows } from "../anim/clock";
 import { planFromTracks, type CompositionPlan } from "../composition-plan";
@@ -195,7 +196,15 @@ export interface RenderGraphicsOptions {
   outDir: string;
   /** Real narration audio per scene id (absolute or cwd-relative path). */
   voFiles?: Map<string, string>;
-  /** Music bed path (FLAC/WAV); mixed at the house gains under the final assembly. */
+  /** MD-1 — the shared bed contract (audiomix.ts): the ResolvedMusic-derived
+   *  track (gain/fades/ducking) or the unified drone fallback. The bed mixes
+   *  through the SAME audiomix primitives the story family uses and the
+   *  final is measured-then-normalized to the delivery targets before it
+   *  lands — the private hardcoded bed graph is gone. */
+  music?: EngineBed | null;
+  /** LEGACY alias — a bare bed path compiles to the old hardcoded graphics
+   *  law (gain 0.16 / 1.5s / 2s fades) as a track bed. Benchmark + proof
+   *  tooling only; production passes the full `music` contract. */
   musicPath?: string;
   onProgress?: (label: string, fraction: number) => void;
   /** The LOOK-RATE lever (labelled drafts only, closed set {1, 2}): step 2
@@ -274,6 +283,10 @@ export interface GraphicsRenderResult {
   file: string;
   tracks: TimelineTrack[];
   plan: CompositionPlan;
+  /** MD-1 — the shared assembly's audio receipt: what the final actually
+   *  measured (null loudness = fully silent or unmeasurable — receipted,
+   *  never fabricated). */
+  audio: EngineAudioReceipt;
   /** S131 — the doc's events projected onto the global doc clock (the
    *  event channel's one seam — the audio/QC consumers' fact source;
    *  cues are not clips, so they never ride the tracks). */
@@ -347,7 +360,7 @@ export function renderFingerprint(doc: GraphicsDoc, opts: RenderGraphicsOptions)
   const sprites = [...(opts.spriteAssets?.entries() ?? [])].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return createHash("sha256")
     .update(writeGraphicsDoc(doc))
-    .update(JSON.stringify({ vo, music: opts.musicPath ?? null, frameStep: opts.frameStep ?? 1, sprites }))
+    .update(JSON.stringify({ vo, music: opts.music ?? opts.musicPath ?? null, frameStep: opts.frameStep ?? 1, sprites }))
     .digest("hex")
     .slice(0, 32);
 }
@@ -427,108 +440,24 @@ export function graphicsEncodeArgs(input: {
   return args;
 }
 
-/** The final assembly args — the whiteboard assembly law, mirrored (minus
- *  the SFX layer, which v1 graphics does not carry): concat + the bed at
- *  the house gains (0.16 UNDER the voice, 1.0 solo — the S64 receipt), the
- *  amix arms normalize=0 (never amix's hidden ½ divider), every stream
- *  bounded (the bed by -t, the mix by duration=first, the video by the
- *  concat). No bed: stream copy (the concat is the whole program).
- *  Exported for the unit pins. */
-export function graphicsAssemblyArgs(input: {
-  listFile: string;
-  finalFile: string;
-  totalSec: number;
-  musicPath: string | null;
-  anyVoAudio: boolean;
-  /** B4-4 — the S131 sfx events, resolved to wav paths + projected global
-   *  times. ABSENT (or empty) ⇒ byte-identical args (the additive-seam law:
-   *  every doc rendered so far — and every doc without sfx cues forever —
-   *  encodes exactly as before). Present ⇒ each cue is adelayed to its
-   *  projected time and amixed under the bed at a fixed gain (the recipes
-   *  are already level-tuned; the mixer adds no per-cue polish). */
-  sfxCues?: { path: string; tSec: number }[];
-}): string[] {
-  const cues = input.sfxCues ?? [];
-  if (!input.musicPath) {
-    // B4-4 — sfx can ride even a bed-less program: the concat (voice or a
-    // generated silence anchor) + the delayed cues. duration=first rules by
-    // the FIRST mix input — the VO (the program) or the silence (totalSec),
-    // never by a short cue.
-    if (cues.length > 0) {
-      const sfxInputs = cues.flatMap((c) => ["-i", c.path]);
-      const sfxChains = cues
-        .map((c, i) => `[${i + 1}:a]adelay=${Math.round(c.tSec * 1000)}:all=1,volume=0.9[s${i}]`)
-        .join(";");
-      const sfxLabels = cues.map((_, i) => `[s${i}]`).join("");
-      if (input.anyVoAudio) {
-        return [
-          "-y",
-          "-f", "concat", "-safe", "0", "-i", input.listFile,
-          ...sfxInputs,
-          "-filter_complex",
-            "[0:v]format=yuv420p[v];" + sfxChains + (sfxChains ? ";" : "") +
-            "[0:a]" + sfxLabels + `amix=inputs=${cues.length + 1}:duration=first:normalize=0[a]`,
-          "-map", "[v]", "-map", "[a]",
-          input.finalFile,
-        ];
-      }
-      return [
-        "-y",
-        "-f", "concat", "-safe", "0", "-i", input.listFile,
-        ...sfxInputs,
-        "-filter_complex",
-          "[0:v]format=yuv420p[v];" +
-          `anullsrc=r=48000:cl=stereo:d=${input.totalSec.toFixed(3)}[sil];` +
-          sfxChains + (sfxChains ? ";" : "") +
-          "[sil]" + sfxLabels + `amix=inputs=${cues.length + 1}:duration=first:normalize=0[a]`,
-        "-map", "[v]", "-map", "[a]",
-        input.finalFile,
-      ];
-    }
-    return ["-y", "-f", "concat", "-safe", "0", "-i", input.listFile, "-c", "copy", input.finalFile];
-  }
-  const bedGain = input.anyVoAudio ? 0.16 : 1.0;
-  const bedChain =
-    "[1:a]volume=" + bedGain +
-    ",afade=t=in:st=0:d=1.5" +
-    ",afade=t=out:st=" + Math.max(0, input.totalSec - 2).toFixed(3) + ":d=2";
-  // B4-4 — with a bed the cues join the SAME amix (voice? + bed + cues):
-  // one mix, one duration anchor ([0:a] with VO — the program; [bed] without
-  // VO — the looped, -t-bounded bed). No cues ⇒ the exact pre-B4 strings.
-  if (cues.length > 0) {
-    const sfxInputs = cues.flatMap((c) => ["-i", c.path]);
-    const sfxChains = cues
-      .map((c, i) => `[${i + 2}:a]adelay=${Math.round(c.tSec * 1000)}:all=1,volume=0.9[s${i}]`)
-      .join(";");
-    const headLabels = input.anyVoAudio ? "[0:a][bed]" : "[bed]";
-    return [
-      "-y",
-      "-f", "concat", "-safe", "0", "-i", input.listFile,
-      "-stream_loop", "-1", "-t", input.totalSec.toFixed(3), "-i", input.musicPath,
-      ...sfxInputs,
-      "-filter_complex",
-        "[0:v]format=yuv420p[v];" + bedChain + "[bed];" + sfxChains + (sfxChains ? ";" : "") +
-        headLabels + cues.map((_, i) => `[s${i}]`).join("") +
-        `amix=inputs=${cues.length + (input.anyVoAudio ? 2 : 1)}:duration=first:normalize=0[a]`,
-      "-map", "[v]", "-map", "[a]",
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-      "-c:a", "aac", "-b:a", "160k",
-      input.finalFile,
-    ];
-  }
-  return [
-    "-y",
-    "-f", "concat", "-safe", "0", "-i", input.listFile,
-    "-stream_loop", "-1", "-t", input.totalSec.toFixed(3), "-i", input.musicPath,
-    "-filter_complex",
-      input.anyVoAudio
-        ? "[0:v]format=yuv420p[v];" + bedChain + "[bed];[0:a][bed]amix=inputs=2:duration=first:normalize=0[a]"
-        : "[0:v]format=yuv420p[v];" + bedChain + "[a]",
-    "-map", "[v]", "-map", "[a]",
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-    "-c:a", "aac", "-b:a", "160k",
-    input.finalFile,
-  ];
+/** B4-4 — the cue stage for the MD-1 shared assembly: each S131 sfx cue is
+ *  adelayed to its PROJECTED global time and amixed under the bed at the
+ *  recipe gain (0.9 — the recipes are already level-tuned; the mixer adds
+ *  no per-cue polish). The bed keeps input 1 (the story contract's slot),
+ *  so cues start at input 2 when a bed rides and input 1 when it doesn't.
+ *  null ⇒ no cues (the additive-seam law: every doc without sfx events
+ *  resolves no stage at all). Exported for the unit pins. */
+export function graphicsSfxStage(
+  cues: { path: string; tSec: number }[],
+  bedPresent: boolean
+): EngineSfxStage | null {
+  if (cues.length === 0) return null;
+  const base = bedPresent ? 2 : 1;
+  return {
+    inputArgs: cues.flatMap((c) => ["-i", c.path]),
+    chains: cues.map((c, i) => `[${base + i}:a]adelay=${Math.round(c.tSec * 1000)}:all=1,volume=0.9[s${i}]`),
+    labels: cues.map((_, i) => `[s${i}]`),
+  };
 }
 
 /** S163 Phase B — the transition-window encode args. The SCENE law
@@ -1081,14 +1010,31 @@ export async function renderGraphics(
       const wav = await ensureSfx(ev.label);
       if (wav) sfxCues.push({ path: wav, tSec: ev.tSec });
     }
-    await runFfmpeg(graphicsAssemblyArgs({
-      listFile,
+    // MD-1 — the shared engine bed contract: the resolved gain/fades/ducking
+    // from the shared audiomix primitives, then measure-then-normalize to
+    // −16 LUFS / −1 dBTP before the final lands. Nothing to mix keeps the
+    // concat stream-copy. The legacy alias compiles a bare path to the old
+    // hardcoded law for the benchmark tooling.
+    const bed: EngineBed | null = opts.music ?? (opts.musicPath
+      ? {
+          kind: "track",
+          filePath: opts.musicPath,
+          gain: 0.16,
+          fadeInSec: 1.5,
+          fadeOutSec: 2,
+          duckIntensity: "standard",
+          why: "legacy bed path (benchmark)",
+        }
+      : null);
+    const audio = await assembleEngineFinal({
+      concatList: listFile,
       finalFile,
       totalSec,
-      musicPath: opts.musicPath ?? null,
-      anyVoAudio,
-      ...(sfxCues.length > 0 ? { sfxCues } : {}),
-    }), "final assembly");
+      bed,
+      hasVo: anyVoAudio,
+      sfx: graphicsSfxStage(sfxCues, bed != null),
+      runFfmpeg,
+    });
     // S132 — the render COMPLETED: the manifest's purpose (resuming an
     // interrupted run) is spent. Delete it so the next run starts fresh;
     // the scene mp4s stay (today's behavior).
@@ -1098,6 +1044,7 @@ export async function renderGraphics(
       file: finalFile,
       tracks,
       plan: contractPlan,
+      audio,
       events: graphicsEventList(doc, doc.fps, voMsBySceneId),
       // S163 Phase B — additive only: a legacy doc's result carries no
       // windows key at all (the additive-seam law, the result shape too).

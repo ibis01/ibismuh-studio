@@ -18,7 +18,7 @@ import { promisify } from "util";
 
 import type { WhiteboardAsset } from "./assets";
 import { handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
-import { LUFS_PASS_WINDOW, measureLoudness, normalizationFilter } from "../audiomix";
+import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter } from "../audiomix";
 import { ensureSfx } from "../sfx";
 // W7 — the cue planner (PURE): the SFX event mapping rides the SAME
 // frame-quantized clock the tracks and the render loop read.
@@ -91,6 +91,9 @@ const WB_SFX_MIX_GAIN: Record<SfxCue["kind"], number> = {
  * slots pass through untouched (no double processing). Linear mode
  * preserves duration, so the frame-budget pre-flight probes the
  * normalized slot with unchanged timing. Exported for the unit pin.
+ * (MD-1: the slot pass stays per-slot; the SUM now also rides the shared
+ * measure-then-normalize contract inside renderWhiteboard's assembly —
+ * this engine is no longer its own finishing chain for the final.)
  */
 export async function normalizeVoSlot(
   srcPath: string,
@@ -229,7 +232,15 @@ export interface RenderWhiteboardOptions {
   outDir: string;
   /** Real narration audio per scene id (absolute or cwd-relative path). */
   voFiles?: Map<string, string>;
-  /** Music bed path (FLAC/WAV); mixed at -16 dB under the final assembly. */
+  /** MD-1 — the shared bed contract (audiomix.ts): the ResolvedMusic-derived
+   *  track (gain/fades/ducking) or the unified drone fallback. The bed mixes
+   *  through the SAME audiomix primitives the story family uses and the
+   *  final is measured-then-normalized to the delivery targets before it
+   *  lands — the private hardcoded bed graph is gone. */
+  music?: EngineBed | null;
+  /** LEGACY alias — a bare bed path compiles to the old hardcoded whiteboard
+   *  law (gain 0.16 / 1.5s / 2s fades) as a track bed. Benchmark + proof
+   *  tooling only; production passes the full `music` contract. */
   musicPath?: string;
   /** W4 slice 3: build per-word voice anchors from each scene's VO (the
    *  captions lane's alignment — detectSpeechRuns + the transcript cursor)
@@ -261,6 +272,10 @@ export interface SceneRenderResult {
 export interface WhiteboardRenderResult {
   scenes: SceneRenderResult[];
   file: string;
+  /** MD-1 — the shared assembly's audio receipt: what the final actually
+   *  measured (null loudness = fully silent or unmeasurable — receipted,
+   *  never fabricated). */
+  audio: EngineAudioReceipt;
   /** The frame plan as contract tracks (visual/audio/subtitle). */
   tracks: TimelineTrack[];
   /** The composition plan derived FROM those tracks (origin "tracks"). */
@@ -500,6 +515,20 @@ export async function renderWhiteboard(
   const voMsBySceneId = new Map<string, number>();
   const voResolved = new Map<string, string>();
   let anyVoAudio = false;
+  // MD-1 — the bed (the full contract when given; the legacy alias compiles
+  // to the old hardcoded law for the benchmark tooling that still passes a
+  // bare path). Everything below reads THIS value only.
+  const bed: EngineBed | null = opts.music ?? (opts.musicPath
+    ? {
+        kind: "track",
+        filePath: opts.musicPath,
+        gain: 0.16,
+        fadeInSec: 1.5,
+        fadeOutSec: 2,
+        duckIntensity: "standard",
+        why: "legacy bed path (benchmark)",
+      }
+    : null);
   const voNormDir = path.join(opts.outDir, "vo-norm");
   for (const scene of project.scenes) {
     const voRaw = opts.voFiles?.get(scene.id) ?? null;
@@ -558,7 +587,7 @@ export async function renderWhiteboard(
   const clock = framePlanClock(sceneMs, project.fps);
   const tracks = whiteboardTracks(project, sceneMs, {
     voSceneIds: voResolved.keys(),
-    musicOn: opts.musicPath != null,
+    musicOn: bed != null,
   });
   const plan = planFromTracks({ tracks }, project.scenes.length);
   if (!plan) {
@@ -802,72 +831,34 @@ export async function renderWhiteboard(
         sfxFile,
       ], "sfx layer concat");
     }
-    // The SFX input joins LAST (music stays index 1 — the bed chain's
-    // labels below are built off the input order, so the SFX label moves).
-    const sfxArgs = sfxFile ? ["-i", sfxFile] : [];
-    const sfxLabel = opts.musicPath ? "[2:a]" : "[1:a]";
-
-    if (opts.musicPath) {
-      // Bed gain: with narration the bed ducks to 0.16 UNDER THE VOICE; a
-      // SOLO bed (no VO this run — the gateway outage) carries the program
-      // at full level — the house finishing chain already loudnorm'd it to
-      // −16 LUFS, so gain 1.0 lands exactly on the broadcast target (the
-      // S64 receipt: a ducked solo bed measured −32.1 LUFS and failed).
-      //
-      // S75 E10 receipt (the second kill): the mix filter mapped ONLY the
-      // bed — the concatenated VO ([0:a]) never reached final.mp4, and a
-      // narrated render measured −32.0 LUFS (the ducked bed alone). The
-      // amix arm exists only when narration exists; normalize=0 keeps the
-      // voice at its own level instead of amix's default ½ divider.
-      const bedGain = anyVoAudio ? 0.16 : 1.0;
-      const bedChain =
-        "[1:a]volume=" + bedGain +
-        ",afade=t=in:st=0:d=1.5" +
-        ",afade=t=out:st=" + Math.max(0, totalSec - 2).toFixed(3) + ":d=2";
-      await runFfmpeg([
-        "-y",
-        "-f", "concat", "-safe", "0", "-i", listFile,
-        "-stream_loop", "-1", "-t", totalSec.toFixed(3), "-i", opts.musicPath,
-        ...sfxArgs,
-        "-filter_complex",
-          anyVoAudio
-            ? // W7 — the SFX layer amixes in under the same normalize=0 law.
-              "[0:v]format=yuv420p[v];" + bedChain + "[bed];[0:a][bed]" +
-                (sfxFile ? sfxLabel : "") +
-                `amix=inputs=${sfxFile ? 3 : 2}:duration=first:normalize=0[a]`
-            : sfxFile
-              ? "[0:v]format=yuv420p[v];" + bedChain + "[bed];[bed]" + sfxLabel + "amix=inputs=2:duration=first:normalize=0[a]"
-              : "[0:v]format=yuv420p[v];" + bedChain + "[a]",
-        "-map", "[v]", "-map", "[a]",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-c:a", "aac", "-b:a", "160k",
-        // No -shortest here (the S75 E10 receipt: it dropped the final video
-        // frame at the assembly boundary — 1623 planned, 1622 delivered).
-        // Every stream is already bounded: the bed by -t above, the mix by
-        // amix duration=first, the video by the concat's own length.
-        finalFile,
-      ], "final assembly (bed)");
-    } else if (sfxFile) {
-      // W7 — no bed, SFX on: with VO the layer amixes under the voice;
-      // silent drafts map the layer directly (its levels are already tuned).
-      await runFfmpeg([
-        "-y",
-        "-f", "concat", "-safe", "0", "-i", listFile,
-        ...sfxArgs,
-        "-filter_complex",
-          anyVoAudio
-            ? "[0:v]format=yuv420p[v];[0:a]" + sfxLabel + "amix=inputs=2:duration=first:normalize=0[a]"
-            : "[0:v]format=yuv420p[v]",
-        "-map", "[v]",
-        ...(!anyVoAudio ? ["-map", sfxLabel] : ["-map", "[a]"]),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-c:a", "aac", "-b:a", "160k",
-        finalFile,
-      ], "final assembly (sfx)");
-    } else {
-      await runFfmpeg(["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", finalFile], "final concat copy");
-    }
-    return { scenes: sceneFiles, file: finalFile, tracks, plan, boardModes: project.scenes.map((s) => s.board?.mode ?? "clean") };
+    // MD-1 — the shared engine bed contract. The SFX stage (W7) rides as an
+    // extra amix input AFTER the bed (music keeps input 1 — the story
+    // contract's slot; the SFX label moves when the bed is absent), and the
+    // final mix flows through the SAME assembleEngineFinal contract the
+    // graphics lane rides: the resolved gain/fades/ducking from the shared
+    // audiomix primitives, then measure-then-normalize to −16 LUFS / −1 dBTP
+    // before the final lands. Nothing to mix keeps the concat stream-copy.
+    const sfxLabel = bed ? "[2:a]" : "[1:a]";
+    const sfxStage: EngineSfxStage | null = sfxFile
+      ? { inputArgs: ["-i", sfxFile], chains: [], labels: [sfxLabel] }
+      : null;
+    const audio = await assembleEngineFinal({
+      concatList: listFile,
+      finalFile,
+      totalSec,
+      bed,
+      hasVo: anyVoAudio,
+      sfx: sfxStage,
+      runFfmpeg,
+    });
+    return {
+      scenes: sceneFiles,
+      file: finalFile,
+      tracks,
+      plan,
+      boardModes: project.scenes.map((s) => s.board?.mode ?? "clean"),
+      audio,
+    };
   } finally {
     await browser.close();
   }

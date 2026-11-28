@@ -907,24 +907,29 @@ export async function resolveMusicForVideo(
   // resolvable track. ffmpeg consumers hand trackAbsolutePath() straight to
   // an -i flag; a vanished bed (fresh clone, cleaned scratch dir, moved
   // repo) used to surface mid-render as a raw "Error opening input file
-  // ...<slug>.flac: No such file or directory". Heal what can be healed (the
-  // original beds are pure synthesis — re-synthesize in place), fall
-  // through to the next candidate when it can't, and return null when
-  // nothing usable remains (the documented drone fallback).
+  // ...<slug>.flac: No such file or directory". Heal what can be healed
+  // (the original beds are pure synthesis — re-synthesize in place); an
+  // unhealable pick refuses (the no-silent-substitution law below) and the
+  // caller falls to the documented synthesized-bed fallback.
   const healed = await healTrackFile(track);
   if (healed) {
     track = healed;
   } else {
-    // Unhealable (an upload's file is gone, or the synth failed) — walk to
-    // the auto pick ONCE; nothing usable returns null, and the render falls
-    // back to the inline niche drone (the documented lane).
-    const fallback = await autoPickTrack(video.niche, video.audioDuration, mood);
-    const healedFallback =
-      fallback && fallback.id !== track.id ? await healTrackFile(fallback) : null;
-    if (!healedFallback) return null;
-    const deadName = track.name;
-    track = healedFallback;
-    why = '"' + deadName + '" file missing -> ' + (mood !== "auto" ? mood + " mood" : "auto mood-match") + ' "' + track.name + '"';
+    // THE NO-SILENT-SUBSTITUTION LAW (Music Director V2): a pick whose file
+    // cannot be healed is a DEAD PICK. The resolver refuses to quietly swap
+    // a different track in under this pick's name — the render falls to the
+    // DOCUMENTED fallback (the platform's own synthesized drone bed,
+    // receipted as such by every lane), and the reason lands in the log.
+    // The user's pick is never second-guessed in silence.
+    musicLog.warn(
+      "resolved music pick's file is missing and unhealable — refusing silent substitution; the render falls to the documented synthesized-bed fallback",
+      {
+        trackId: track.id,
+        name: track.name,
+        isOriginal: track.isOriginal,
+      }
+    );
+    return null;
   }
 
   return {

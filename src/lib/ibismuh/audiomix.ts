@@ -26,6 +26,8 @@
 // for the offline unit suite; ffmpeg-touching helpers are thin wrappers.
 
 import { execFile } from "child_process";
+import fs from "fs";
+import path from "path";
 import { promisify } from "util";
 import { runProcess } from "./proc";
 
@@ -314,6 +316,257 @@ export function duckAutomationChain(
   return (
     `[${musicLabel}]volume='1-${(1 - depth).toFixed(3)}*${deepest}':eval=frame[${outLabel}]`
   );
+}
+
+// ---------- MD-1: the engine-lane bed contract (the shared audio law) ----------
+//
+// The whiteboard and graphics2d lanes used to assemble their music beds with
+// PRIVATE ffmpeg graphs — hardcoded 0.16/1.0 gains, fixed 1.5s/2s fades, no
+// ducking, no sum-level loudness pass — so a Settings volume slider, a
+// per-video fade or an approved plan's ducking level had no effect on those
+// lanes, and their finals could land outside the QC loudness window with
+// nothing to correct them. This section is the ONE contract every lane now
+// compiles its bed from: the same bedChain / droneBedChain / duckChain
+// primitives the story finalizer uses, the same measure-then-normalize
+// delivery pass, and the same fallback law (music on + no usable track = the
+// synthesized drone — on EVERY lane, never lane-dependent silence).
+
+/**
+ * The music bed an engine-lane render receives — the ResolvedMusic-derived
+ * shape (music.ts), shared verbatim with the story family. A `drone` bed is
+ * the unified fallback: music enabled but no usable library track — the SAME
+ * synthesized-bed outcome the story lanes ship, receipted as such.
+ */
+export type EngineBed =
+  | {
+      kind: "track";
+      filePath: string;
+      /** Linear bed gain — the resolved slider value (track anchored −16 LUFS). */
+      gain: number;
+      fadeInSec: number;
+      fadeOutSec: number;
+      duckIntensity: DuckIntensity;
+      /** The resolution explanation, for the render receipt. */
+      why: string;
+    }
+  | {
+      kind: "drone";
+      /** lavfi source string (render.ts droneSource(profile)). */
+      source: string;
+      lowpassHz: number;
+      duckIntensity: DuckIntensity;
+      why: string;
+    };
+
+/**
+ * The shared fade clamp — the story finalizer's law (a fade never eats more
+ * than a third of the program), now the ONE law for every lane. Non-finite
+ * or non-positive fades fall to the house defaults (1.5s in / 2.5s out).
+ */
+export function clampFadesToLength(
+  fadeInSec: number | null | undefined,
+  fadeOutSec: number | null | undefined,
+  totalSec: number
+): { fadeInSec: number; fadeOutSec: number } {
+  const cap = Math.max(totalSec / 3, 0.2);
+  const num = (v: number | null | undefined, dflt: number) =>
+    typeof v === "number" && Number.isFinite(v) && v > 0 ? v : dflt;
+  return {
+    fadeInSec: Math.min(num(fadeInSec, 1.5), cap),
+    fadeOutSec: Math.min(num(fadeOutSec, 2.5), cap),
+  };
+}
+
+/** An engine lane's SFX stage for the shared assembly: extra AUDIO inputs
+ *  riding AFTER the bed input (the bed keeps input 1 — the story contract's
+ *  slot), each bound to its amix label. `chains` holds the filter fragments
+ *  producing each label; empty means the input's own stream label is
+ *  referenced directly (the whiteboard's pre-concatenated sfx layer). */
+export interface EngineSfxStage {
+  inputArgs: string[];
+  chains: string[];
+  labels: string[];
+}
+
+/**
+ * Pass 1 — an engine lane's audio mix, compiled from the SHARED primitives.
+ * Under narration the bed rides the resolved gain and DUCKS through the same
+ * sidechain the story family uses; a SOLO bed (no narration this run) carries
+ * the program at full level with nothing to duck under (the S64 receipt), and
+ * the drone bed rides both laws identically. A bed-less mix references the
+ * program audio directly; a fully-silent cue mix anchors its duration with a
+ * generated silence (never a short cue). Returns null when there is nothing
+ * to mix (no bed, no sfx) — the caller keeps the concat stream-copy verbatim.
+ */
+export function engineMixPassArgs(input: {
+  concatList: string;
+  mixFile: string;
+  totalSec: number;
+  bed: EngineBed | null;
+  hasVo: boolean;
+  sfx?: EngineSfxStage | null;
+}): string[] | null {
+  const bed = input.bed;
+  const sfx = input.sfx;
+  if (!bed && (!sfx || sfx.inputArgs.length === 0)) return null;
+
+  const args: string[] = ["-f", "concat", "-safe", "0", "-i", input.concatList];
+  const filters: string[] = [];
+
+  // The bed stage — input 1. The fades clamp to the program length by the
+  // shared law; the drone keeps the story fallback's fixed 3s/4s envelope.
+  if (bed) {
+    const fades = clampFadesToLength(
+      bed.kind === "track" ? bed.fadeInSec : 3,
+      bed.kind === "track" ? bed.fadeOutSec : 4,
+      input.totalSec
+    );
+    if (bed.kind === "track") {
+      args.push("-stream_loop", "-1", "-t", input.totalSec.toFixed(3), "-i", bed.filePath);
+      filters.push(
+        bedChain({
+          totalSec: input.totalSec,
+          gain: input.hasVo ? bed.gain : 1,
+          fadeInSec: fades.fadeInSec,
+          fadeOutSec: fades.fadeOutSec,
+        })
+      );
+    } else {
+      args.push("-f", "lavfi", "-t", input.totalSec.toFixed(3), "-i", bed.source);
+      filters.push(
+        droneBedChain({
+          totalSec: input.totalSec,
+          lowpassHz: bed.lowpassHz,
+          fadeInSec: fades.fadeInSec,
+          fadeOutSec: fades.fadeOutSec,
+        })
+      );
+    }
+  }
+  // The sfx stage — the extra inputs ride AFTER the bed (the caller's
+  // chains reference these input indexes: bed ? 2+ : 1+).
+  args.push(...(sfx?.inputArgs ?? []));
+
+  // The narration stage — the split gives the dry voice + the duck sidechain,
+  // the SAME link the story finalizer lays. Ducking applies only when both a
+  // bed and a voice exist; a solo bed has nothing to duck under.
+  if (bed && input.hasVo) {
+    filters.push(voiceSplitChain(), duckChain(sanitizeDuckIntensity(bed.duckIntensity)));
+  }
+
+  for (const c of sfx?.chains ?? []) filters.push(c);
+
+  // The mix arm — normalize=0 (never amix's hidden ½ divider), bounded by the
+  // FIRST input: the program when narrated, the −t-bounded bed when solo, the
+  // generated silence anchor for a fully-silent cue mix. Weights mirror the
+  // story law (drone 0.85 under the voice, track unity).
+  let headLabels: string[];
+  if (bed && input.hasVo) headLabels = ["[voice]", "[mduck]"];
+  else if (bed) headLabels = ["[music]"];
+  else if (input.hasVo) headLabels = ["[0:a]"];
+  else {
+    filters.push(`anullsrc=r=48000:cl=stereo:d=${input.totalSec.toFixed(3)}[sil]`);
+    headLabels = ["[sil]"];
+  }
+  headLabels = [...headLabels, ...(sfx?.labels ?? [])];
+  const bedWeight = bed && input.hasVo && bed.kind === "drone" ? "0.85" : "1";
+  const weights = headLabels.map((_, i) => (i === 1 && bed && input.hasVo ? bedWeight : "1"));
+  const weightsArg = weights.some((w) => w !== "1") ? `:weights='${weights.join(" ")}'` : "";
+  filters.push(
+    `${headLabels.join("")}amix=inputs=${headLabels.length}:duration=first:normalize=0${weightsArg}[a]`
+  );
+
+  args.push(
+    "-filter_complex", filters.join(";"),
+    "-map", "[a]",
+    "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
+    "-y", input.mixFile
+  );
+  return args;
+}
+
+/**
+ * Pass 3 — mux the normalized mix under the concat's video. The picture side
+ * is the lanes' proven encode (format=yuv420p + libx264 veryfast crf19 —
+ * byte-law-identical to the pre-contract mixed path); the audio side rides
+ * the SHARED normalizationFilter (linear two-pass loudnorm to −16 LUFS /
+ * −1 dBTP + the safety limiter) so an engine final LANDS inside the QC
+ * window instead of gambling on it post-landing. No -shortest (the S75 E10
+ * receipt): every stream is bounded already — the mix by duration=first, the
+ * video by the concat's own length.
+ */
+export function engineMuxPassArgs(input: {
+  concatList: string;
+  mixFile: string;
+  finalFile: string;
+  measured: LoudnessMeasurement | null;
+}): string[] {
+  return [
+    "-y",
+    "-f", "concat", "-safe", "0", "-i", input.concatList,
+    "-i", input.mixFile,
+    "-filter_complex", `[0:v]format=yuv420p[v];[1:a]${normalizationFilter(input.measured)}[a]`,
+    "-map", "[v]", "-map", "[a]",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+    "-c:a", "aac", "-b:a", "160k",
+    input.finalFile,
+  ];
+}
+
+/** The assembly receipt an engine lane returns — the honest loudness numbers
+ *  the final actually landed (null measured = the mix was fully silent or
+ *  unmeasurable; the dynamic single-pass still shipped, never raw audio). */
+export interface EngineAudioReceipt {
+  mixed: boolean;
+  integratedLUFS: number | null;
+  truePeakDBTP: number | null;
+}
+
+/**
+ * The engine-lane final assembly — the story finalizer's three-stage contract
+ * (build the mix → measure → normalize + encode) applied to the concat-based
+ * engine lanes. ONE runner, both lanes; the lane's own gated ffmpeg runner is
+ * injected (each lane owns its timeout + log context). Nothing to mix ⇒ the
+ * concat stream-copies verbatim (the silent-draft law, byte-identical).
+ */
+export async function assembleEngineFinal(input: {
+  concatList: string;
+  finalFile: string;
+  totalSec: number;
+  bed: EngineBed | null;
+  hasVo: boolean;
+  sfx?: EngineSfxStage | null;
+  runFfmpeg: (args: string[], label: string) => Promise<void>;
+}): Promise<EngineAudioReceipt> {
+  const workDir = path.dirname(input.finalFile);
+  const mixFile = path.join(workDir, "mix.wav");
+  const mixArgs = engineMixPassArgs({
+    concatList: input.concatList,
+    mixFile,
+    totalSec: input.totalSec,
+    bed: input.bed,
+    hasVo: input.hasVo,
+    sfx: input.sfx,
+  });
+  if (mixArgs === null) {
+    await input.runFfmpeg(
+      ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
+      "final concat copy"
+    );
+    return { mixed: false, integratedLUFS: null, truePeakDBTP: null };
+  }
+  await input.runFfmpeg(mixArgs, "final assembly (audio mix)");
+  const measured = await measureLoudness(mixFile);
+  await input.runFfmpeg(
+    engineMuxPassArgs({ concatList: input.concatList, mixFile, finalFile: input.finalFile, measured }),
+    "final assembly (loudness + mux)"
+  );
+  fs.rmSync(mixFile, { force: true });
+  return {
+    mixed: true,
+    integratedLUFS: measured ? Math.round(measured.integratedLUFS * 10) / 10 : null,
+    truePeakDBTP: measured ? Math.round(measured.truePeakDBTP * 10) / 10 : null,
+  };
 }
 
 // ---------- loudness measurement (pass 1) ----------

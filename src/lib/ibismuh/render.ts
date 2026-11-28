@@ -43,6 +43,7 @@ import {
   mixTail,
   measureLoudness,
   normalizationFilter,
+  clampFadesToLength,
   sanitizeDuckIntensity,
   musicLevelAutomation,
   type DuckIntensity,
@@ -1604,8 +1605,9 @@ async function finalize(opts: {
     const args: string[] = ["-i", base];
     const filters: string[] = [voiceSplitChain()];
     if (track) {
-      const fadeIn = Math.min(track.fadeInSec, Math.max(total / 3, 0.2));
-      const fadeOut = Math.min(track.fadeOutSec, Math.max(total / 3, 0.2));
+      // MD-1 — the ONE fade clamp law (audiomix.ts), shared with the engine
+      // lanes; the story finalizer no longer owns a private copy.
+      const { fadeInSec: fadeIn, fadeOutSec: fadeOut } = clampFadesToLength(track.fadeInSec, track.fadeOutSec, total);
       args.push("-stream_loop", "-1", "-i", track.filePath);
       // S2 — per-scene bed levels ride between the bed chain and the ducker
       // (the automation's [mvol] output label; without it the bed is [music]).

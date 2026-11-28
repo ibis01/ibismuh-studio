@@ -28,6 +28,9 @@ import {
   droneBedChain,
   duckChain,
   duckParams,
+  engineMixPassArgs,
+  engineMuxPassArgs,
+  clampFadesToLength,
   frameMeanDiff,
   isDuckIntensity,
   mixTail,
@@ -208,7 +211,7 @@ import { graphicsTracks } from "../src/lib/ibismuh/graphics/tracks";
 // the graphics QC group (the matrix + the lane-aware battery helpers).
 import {
   graphicsEncodeArgs,
-  graphicsAssemblyArgs,
+  graphicsSfxStage,
   sceneCursorMs,
 } from "../src/lib/ibismuh/graphics/render";
 import {
@@ -9824,18 +9827,20 @@ await test("S75: the scene encode PADS the VO (apad) — -shortest must never ea
 });
 await test("S75: the assembly MIXES the narration — the voice track must reach final.mp4", async () => {
   // The S75 E10 receipt, second kill: the mix filter mapped ONLY the ducked
-  // bed — final.mp4 measured -32.0 LUFS (narration absent). The S64 comment
-  // already said the intent ("ducks to 0.16 UNDER the voice").
+  // bed — final.mp4 measured -32.0 LUFS (narration absent). MD-1 moved the
+  // assembly to the SHARED engine bed contract (assembleEngineFinal): the
+  // mix pass compiles the [voice][mduck] amix at normalize=0 — the voice
+  // leads the mix on EVERY lane now, graphics included (one law, no
+  // private copies to drift).
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   ok(
-    // W7 — the amix went template-shaped (the SFX arm widens it to 3
-    // inputs); the voice and the bed still lead the mix at normalize=0.
-    /\[0:a\]\[bed\][\s\S]{0,140}amix=inputs=\$\{sfxFile \? 3 : 2\}:duration=first:normalize=0\[a\]/.test(renderSrc),
-    "the assembly lost the voice+bed amix (narration would be dropped from final.mp4)"
+    renderSrc.includes("assembleEngineFinal"),
+    "the whiteboard assembly rides the SHARED engine bed contract (assembleEngineFinal)"
   );
+  const graphSrc = fs.readFileSync("src/lib/ibismuh/audiomix.ts", "utf8");
   ok(
-    renderSrc.includes("normalize=0"),
-    "amix must not divide the voice by its input count (normalize=0)"
+    graphSrc.includes("[voice][mduck]") && graphSrc.includes("normalize=0"),
+    "the shared mix keeps the voice+bed amix at normalize=0 (narration reaches final.mp4 on every lane)"
   );
 });
 await test("S75: the slides engine keeps its container-safe launch args (S165: through the SHARED constant)", async () => {
@@ -16406,7 +16411,10 @@ await test("W7 seams: the render consumes the family + the sfx layer; the page s
   ok(renderSrc.includes("whiteboardSfxCues"), "the SFX cue plan feeds the render");
   ok(renderSrc.includes("project.sfxOn"), "the SFX layer reads the doc's own flag");
   ok(renderSrc.includes("buildSceneSfxFile"), "the per-scene assembler exists");
-  ok(renderSrc.includes('amix=inputs=${sfxFile ? 3 : 2}'), "the bed+VO+SFX three-way mix exists");
+  ok(
+    renderSrc.includes("sfxStage") && renderSrc.includes("sfxLabel"),
+    "the bed+VO+SFX three-way mix exists (the sfx layer joins the SHARED amix as an extra input — MD-1)"
+  );
   const pageSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/wb-page.ts", "utf8");
   ok(pageSrc.includes('data-pose="write"') && pageSrc.includes('data-pose="rest"'), "the page carries all pose groups");
   ok(pageSrc.includes("p.hand.pose"), "the applier toggles poses per frame");
@@ -20010,17 +20018,46 @@ await test("S123 P3 — the renderer's pure seams: the global frame clock, the e
   const silent = graphicsEncodeArgs({ framesDir: "d", fps: 24, durSec: 1.1, voPath: null, silentFill: false, sceneFile: "s.mp4" });
   ok(!silent.some((a) => a.includes("anullsrc")) && !silent.includes("1:a"), "a FULLY silent project keeps the video-only shape (the silent-draft law)");
 
-  // The assembly args: the bed gains + normalize=0, the copy path. The bed
-  // chain rides the single -filter_complex element (index after the flag).
-  const bedVo = graphicsAssemblyArgs({ listFile: "c.txt", finalFile: "final.mp4", totalSec: 8.6, musicPath: "bed.flac", anyVoAudio: true });
+  // MD-1 — the assembly rides the SHARED engine bed contract (audiomix.ts).
+  // Pass 1 compiles the mix from the same primitives the story finalizer
+  // uses: the resolved gain under narration (the S64 duck level becomes the
+  // RESOLVED value, not a hardcoded 0.16), the sidechain duck, normalize=0
+  // amix bounded on the program; a SOLO bed rides full level. Pass 3 normalizes
+  // the measured sum to the delivery targets. Nothing to mix = the concat
+  // stream-copies (mix args null).
+  const bedVo = engineMixPassArgs({
+    concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
+    bed: { kind: "track", filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard", why: "pin" },
+    hasVo: true,
+  })!;
   const bedVoFilter = bedVo[bedVo.indexOf("-filter_complex") + 1];
-  ok(bedVoFilter.includes("volume=0.16"), "a bed under narration ducks to 0.16 (the S64 receipt)");
+  ok(bedVoFilter.includes("volume=0.160"), "a bed under narration rides the RESOLVED gain (the S64 receipt value, now propagated)");
+  ok(bedVoFilter.includes("sidechaincompress"), "the bed DUCKS through the shared sidechain (the story law, now engine-lane law)");
   ok(bedVoFilter.includes("normalize=0") && bedVoFilter.includes("duration=first"), "the amix arm never divides the voice (normalize=0) and bounds on the program (duration=first)");
-  const bedSolo = graphicsAssemblyArgs({ listFile: "c.txt", finalFile: "final.mp4", totalSec: 8.6, musicPath: "bed.flac", anyVoAudio: false });
-  // JS number concat renders 1.0 as "1" — the whiteboard chain is byte-identical ("volume=1,afade…").
-  ok(bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("volume=1,"), "a SOLO bed carries the program at full level (the S64 receipt)");
-  const copy = graphicsAssemblyArgs({ listFile: "c.txt", finalFile: "final.mp4", totalSec: 8.6, musicPath: null, anyVoAudio: true });
-  ok(copy.includes("-c") && copy.includes("copy"), "no bed = the concat stream-copies (the whole program)");
+  const bedSolo = engineMixPassArgs({
+    concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
+    bed: { kind: "track", filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard", why: "pin" },
+    hasVo: false,
+  })!;
+  // bedChain emits toFixed(3) — the solo law reads "volume=1.000".
+  ok(bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("volume=1.000"), "a SOLO bed carries the program at full level (the S64 receipt)");
+  ok(!bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("sidechaincompress"), "a SOLO bed has nothing to duck under (no sidechain)");
+  const noMix = engineMixPassArgs({ concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6, bed: null, hasVo: true });
+  eq(noMix, null, "no bed + no sfx = null mix args (the concat stream-copies, byte-identical)");
+  const mux = engineMuxPassArgs({ concatList: "c.txt", mixFile: "mix.wav", finalFile: "final.mp4", measured: null });
+  const muxFilter = mux[mux.indexOf("-filter_complex") + 1];
+  ok(muxFilter.includes("loudnorm") && muxFilter.includes("alimiter"), "the mux pass normalizes the SUM to the delivery targets (the shared normalizationFilter)");
+  ok(!mux.includes("-shortest"), "no -shortest (the S75 E10 receipt — every stream is bounded already)");
+  // The unified fallback: a DRONE bed compiles from the same stage (the
+  // story fallback's lowpass + fixed envelope, ducked 0.85 under the voice).
+  const droneVo = engineMixPassArgs({
+    concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
+    bed: { kind: "drone", source: "aevalsrc='x':s=48000", lowpassHz: 1000, duckIntensity: "standard", why: "pin" },
+    hasVo: true,
+  })!;
+  const droneFilter = droneVo[droneVo.indexOf("-filter_complex") + 1];
+  ok(droneVo.includes("lavfi") && droneFilter.includes("lowpass=f=1000"), "the drone fallback compiles through the shared droneBedChain (the unified fallback law)");
+  ok(droneFilter.includes("weights='1 0.85'"), "the drone rides the story fallback's 0.85 weight under the voice");
 });
 
 await test("S123 P3 — the tracks projection gains the audio truth (VO slots + the bed clip), absent opts stays byte-identical", () => {
@@ -22540,7 +22577,7 @@ await test("S136 the PATCH concurrency gate fires BEFORE the sweep (the route's 
   ok(editor.includes("expectedSceneVersion"), "the scene editor sends expectedSceneVersion (the 409 gate is reachable from the product)");
 });
 
-await test("S138 the music bed resolution never hands ffmpeg a dead file — the heal-or-fallback wall (source pins)", async () => {
+await test("S138 the music bed resolution never hands ffmpeg a dead file — the heal-or-refuse wall (source pins)", async () => {
   // The user-facing incident: a render died with ffmpeg's "Error opening
   // input file ...<slug>.flac: No such file or directory" because
   // resolveMusicForVideo returned a ROW whose FILE had vanished (fresh
@@ -22549,8 +22586,10 @@ await test("S138 the music bed resolution never hands ffmpeg a dead file — the
   // seed's vanish-repair lane ALSO carried a Prisma bug: data: { ...made }
   // spreads `bytes`, which is not a schema field — Unknown argument, the
   // repair 500s, files never heal. The wall now lives at the resolution
-  // boundary: verify, heal originals by re-synthesis, fall through to the
-  // auto pick, and only then return null (the documented drone fallback).
+  // boundary: verify, heal originals by re-synthesis, and REFUSE when the
+  // pick cannot be healed — the Music Director's no-silent-substitution law
+  // (MD-1): the render falls to the documented synthesized-bed fallback,
+  // never to a different track swapped in under this pick's name.
   const src = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");
   ok(
     !src.includes("data: { ...made"),
@@ -22573,8 +22612,12 @@ await test("S138 the music bed resolution never hands ffmpeg a dead file — the
     "an upload's vanished source file is unhealable — the wall says so, never invents one"
   );
   ok(
-    src.includes("const healedFallback ="),
-    "an unhealable pick falls through to the auto pick ONCE (the documented drone fallback stays the last resort)"
+    src.includes("refusing silent substitution"),
+    "an unhealable pick REFUSES instead of substituting (the Music Director's no-silent-substitution law — the documented synthesized-bed fallback is the outcome, never a different track)"
+  );
+  ok(
+    !src.includes("const healedFallback ="),
+    "the old auto-pick walk is GONE (a dead pick never quietly resolves to another library track)"
   );
 });
 
@@ -25772,41 +25815,56 @@ await test("security review P2-2: the fail-open counterweight has a schedule, an
 // ---------------------------------------------------------------------------
 // B4 — Creative Workspace Enhancement pins (docs/design/B4_CREATIVE_WORKSPACE_SPEC.md)
 
-await test("B4-4 — sfx cues are an ADDITIVE seam: absent cues keep the pre-B4 args byte-identical", () => {
-  const base = { listFile: "c.txt", finalFile: "final.mp4", totalSec: 8.6 };
-  // No cues + bed + VO: the EXACT pre-B4 shape (the S64 receipt strings).
-  const bedVo = graphicsAssemblyArgs({ ...base, musicPath: "bed.flac", anyVoAudio: true });
+await test("B4-4 — sfx cues are an ADDITIVE seam: absent cues keep the pre-B4 shape (MD-1 shared contract)", () => {
+  const bed = { kind: "track" as const, filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard" as const, why: "pin" };
+  const mix = (o: { bed: typeof bed | null; hasVo: boolean; cues: { path: string; tSec: number }[] }) =>
+    engineMixPassArgs({
+      concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
+      bed: o.bed, hasVo: o.hasVo,
+      sfx: graphicsSfxStage(o.cues, o.bed !== null),
+    });
+  // No cues + bed + VO: the two-input mix (voice + ducked bed), normalize=0.
+  const bedVo = mix({ bed, hasVo: true, cues: [] })!;
   const bedVoFilter = bedVo[bedVo.indexOf("-filter_complex") + 1];
-  ok(bedVoFilter.includes("[0:a][bed]amix=inputs=2:duration=first:normalize=0[a]"), "no cues: the two-input mix verbatim");
+  ok(bedVoFilter.includes("[voice][mduck]amix=inputs=2:duration=first:normalize=0[a]"), "no cues: the two-input mix verbatim (the shared duck labels)");
   ok(!bedVo.includes("adelay"), "no cues: no adelay anywhere");
-  // No cues + no bed: the concat stream-copy verbatim.
-  const copy = graphicsAssemblyArgs({ ...base, musicPath: null, anyVoAudio: true });
-  ok(copy.includes("-c") && copy.includes("copy"), "no cues, no bed: the stream-copy verbatim");
+  // No cues + no bed: null mix args — the concat stream-copy verbatim.
+  const copy = mix({ bed: null, hasVo: true, cues: [] });
+  eq(copy, null, "no cues, no bed: null mix args (the stream-copy verbatim)");
 });
 
-await test("B4-4 — sfx cues mix at their projected times: adelay + one amix, never a second clock", () => {
-  const base = { listFile: "c.txt", finalFile: "final.mp4", totalSec: 8.6 };
+await test("B4-4 — sfx cues mix at their projected times: adelay + one amix, never a second clock (MD-1 shared contract)", () => {
+  const bed = { kind: "track" as const, filePath: "bed.flac", gain: 0.16, fadeInSec: 1.5, fadeOutSec: 2, duckIntensity: "standard" as const, why: "pin" };
+  const mix = (o: { bed: typeof bed | null; hasVo: boolean; cues: { path: string; tSec: number }[] }) =>
+    engineMixPassArgs({
+      concatList: "c.txt", mixFile: "mix.wav", totalSec: 8.6,
+      bed: o.bed, hasVo: o.hasVo,
+      sfx: graphicsSfxStage(o.cues, o.bed !== null),
+    });
   const cues = [
     { path: "whoosh.wav", tSec: 1.25 },
     { path: "boom.wav", tSec: 4 },
   ];
   // With bed + VO: inputs = concat, music, sfx×2 → amix inputs=4, delays at 1250/4000 ms.
-  const withBed = graphicsAssemblyArgs({ ...base, musicPath: "bed.flac", anyVoAudio: true, sfxCues: cues });
-  ok(withBed.filter((a) => a === "whoosh.wav").length === 1, "each cue rides as its own -i input");
-  const withBedFilter = withBed[withBed.indexOf("-filter_complex") + 1];
+  const withBed = mix({ bed, hasVo: true, cues });
+  ok(withBed!.filter((a) => a === "whoosh.wav").length === 1, "each cue rides as its own -i input");
+  const withBedFilter = withBed![withBed!.indexOf("-filter_complex") + 1];
   ok(withBedFilter.includes("adelay=1250:all=1") && withBedFilter.includes("adelay=4000:all=1"), "the cue lands at its PROJECTED global time");
-  ok(withBedFilter.includes("amix=inputs=4:duration=first:normalize=0[a]"), "voice + bed + 2 cues = one 4-input mix");
-  ok(withBedFilter.includes("volume=0.16"), "the bed gain law is untouched by the cues");
+  ok(withBedFilter.includes("[voice][mduck][s0][s1]amix=inputs=4:duration=first:normalize=0[a]"), "voice + bed + 2 cues = one 4-input mix");
+  ok(withBedFilter.includes("volume=0.160"), "the resolved bed gain law is untouched by the cues");
+  ok(withBedFilter.includes("[2:a]adelay") && withBedFilter.includes("[3:a]adelay"), "cues ride AFTER the bed (input 2+, the story contract's slot law)");
   // With bed, no VO: the bed anchors the mix duration (looped + -t bounded).
-  const bedSolo = graphicsAssemblyArgs({ ...base, musicPath: "bed.flac", anyVoAudio: false, sfxCues: cues });
-  ok(bedSolo[bedSolo.indexOf("-filter_complex") + 1].includes("amix=inputs=3"), "bed + 2 cues without VO = a 3-input mix");
+  const bedSolo = mix({ bed, hasVo: false, cues });
+  ok(bedSolo![bedSolo!.indexOf("-filter_complex") + 1].includes("[music][s0][s1]amix=inputs=3"), "bed + 2 cues without VO = a 3-input mix");
+  ok(bedSolo![bedSolo!.indexOf("-filter_complex") + 1].includes("[2:a]adelay"), "the slot law: cues start at input 2 whenever a bed rides (bed keeps input 1)");
   // Bed-less, no VO: a generated silence anchors the duration (never a short cue).
-  const silent = graphicsAssemblyArgs({ ...base, musicPath: null, anyVoAudio: false, sfxCues: [cues[0]] });
+  const silent = mix({ bed: null, hasVo: false, cues: [cues[0]] })!;
   const silentFilter = silent[silent.indexOf("-filter_complex") + 1];
   ok(silentFilter.includes("anullsrc=r=48000:cl=stereo:d=8.600"), "the silence anchor is the program length");
-  ok(silentFilter.includes("amix=inputs=2"), "silence + 1 cue = a 2-input mix");
+  ok(silentFilter.includes("[sil][s0]amix=inputs=2"), "silence + 1 cue = a 2-input mix");
+  ok(silentFilter.includes("[1:a]adelay"), "bed-less slot law inverts: cues start at input 1 when no bed rides");
   // Bed-less with VO: the VO anchors; no music inputs at all.
-  const voOnly = graphicsAssemblyArgs({ ...base, musicPath: null, anyVoAudio: true, sfxCues: [cues[0]] });
+  const voOnly = mix({ bed: null, hasVo: true, cues: [cues[0]] })!;
   ok(voOnly[voOnly.indexOf("-filter_complex") + 1].includes("[0:a][s0]amix=inputs=2"), "VO + cue mix over the concat only");
 });
 

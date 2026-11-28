@@ -46,7 +46,7 @@ import type { Video } from "@prisma/client";
 import { ingestCustomAudio } from "./voice";
 import { deriveStatus } from "./status";
 import { runQualityGate } from "./quality";
-import { renderVideo, invalidateRenderedArtifacts } from "./render";
+import { renderVideo, invalidateRenderedArtifacts, musicProfileForNiche, droneSource } from "./render";
 import type { LivelinessDecision } from "./liveliness";
 import { draftColdStartOpener, pickBestScene, renderShort } from "./shorts";
 import { convertClassicToScenes } from "./convert";
@@ -59,7 +59,9 @@ import {
   trackAbsolutePath,
   isMusicEnabledForVideo,
   musicBedActive,
+  type ResolvedMusic,
 } from "./music";
+import type { EngineBed } from "./audiomix";
 import { qcForVideo, qcForPreview, type QcReport } from "./qc";
 import { commitSceneChanges } from "./scene-revisions";
 import { registerSceneArtifact } from "./scene-artifacts";
@@ -2246,6 +2248,40 @@ function voFilesFor(scenes: readonly { id: string }[], videoId: string): Map<str
   return voFiles;
 }
 
+/** MD-1 — the ONE ResolvedMusic → EngineBed compiler both engine lanes ride:
+ *  a usable resolution becomes the track bed VERBATIM (gain/fades/ducking
+ *  intact — a Settings slider, a per-video fade or an approved plan's
+ *  ducking level now reaches these lanes like it always reached the story
+ *  family); music on with NO usable resolution falls to the SAME synthesized
+ *  drone the story family falls to (the unified fallback law — never
+ *  lane-dependent silence). The drone's ducking level re-resolves here
+ *  (resolveMusicForVideo only carries it on a track). NEVER null — the
+ *  fallback law is unconditional; the caller guards the music-OFF case. */
+async function engineBedFromResolved(
+  video: { niche: string; musicDucking: boolean | null; musicDuckingIntensity: string | null },
+  resolved: ResolvedMusic | null
+): Promise<EngineBed> {
+  if (resolved) {
+    return {
+      kind: "track",
+      filePath: trackAbsolutePath(resolved.track),
+      gain: resolved.gain,
+      fadeInSec: resolved.fadeInSec,
+      fadeOutSec: resolved.fadeOutSec,
+      duckIntensity: resolved.duckIntensity,
+      why: resolved.why,
+    };
+  }
+  const profile = musicProfileForNiche(video.niche);
+  return {
+    kind: "drone",
+    source: droneSource(profile),
+    lowpassHz: profile.lowpassHz,
+    duckIntensity: await resolveDuckingForVideo(video),
+    why: "synthesized bed (drone fallback)",
+  };
+}
+
 /** Progress → the jobs surface, with the cancellation checkpoint. Throwing
  *  JobCancelledError from onProgress aborts the engine between frames;
  *  scene granularity is what the design promises and what lands. The
@@ -2334,21 +2370,28 @@ export async function runWhiteboardJob(
 
     // ---- full render: the project's own size/fps, VO + the music bed ----
     const voFiles = voFilesFor(project.scenes, videoId);
-    let musicPath: string | null = null;
+    // MD-1 — the engine lane rides the SAME music resolution the story
+    // family does: the timeline doc's renderPrefs pick re-tops the chains
+    // (the S7 law — defect 4 closed: the export credits and the final can
+    // no longer name different tracks), and the resolved gain/fades/ducking
+    // propagate into the shared bed contract instead of dying at a bare
+    // path. The flag law mirrors the story lane verbatim (musicBedActive:
+    // an explicit studio pick overrides the Settings master switch).
+    const docMusic = docMusicPick(parseTimeline(video.timeline)?.renderPrefs ?? null);
+    const musicOn = musicBedActive(docMusic, await isMusicEnabledForVideo(video));
+    let bed: EngineBed | null = null;
     let musicWhy = "no music";
-    if (await isMusicEnabledForVideo(video)) {
+    if (musicOn) {
       const planAudio = await getApprovedAudioMap(videoId);
-      const resolved = await resolveMusicForVideo(video, planAudio.musicMood, null);
-      if (resolved) {
-        musicPath = trackAbsolutePath(resolved.track);
-        musicWhy = `music: ${resolved.why}`;
-      }
+      const resolved = await resolveMusicForVideo(video, planAudio.musicMood, docMusic);
+      bed = await engineBedFromResolved(video, resolved);
+      musicWhy = `music: ${bed.why}`;
     }
 
     const result = await renderWhiteboard(project, {
       outDir,
       voFiles,
-      musicPath: musicPath ?? undefined,
+      music: bed,
       asrAnchors: true,
       onProgress: engineProgressGuard(entityId, "whiteboard"),
       uploadedAssets,
@@ -2458,7 +2501,7 @@ export async function runWhiteboardJob(
         userId: ctx.userId,
         videoId,
         stage: "render",
-        message: `Whiteboard rendered (${project.scenes.length} scene${project.scenes.length === 1 ? "" : "s"}, ${Math.round(durationSec)}s, ${voFiles.size > 0 ? "narrated" : "silent draft"}, ${musicWhy})`,
+        message: `Whiteboard rendered (${project.scenes.length} scene${project.scenes.length === 1 ? "" : "s"}, ${Math.round(durationSec)}s, ${voFiles.size > 0 ? "narrated" : "silent draft"}, ${musicWhy}${result.audio.mixed && result.audio.integratedLUFS !== null ? `, loudness ${result.audio.integratedLUFS} LUFS / ${result.audio.truePeakDBTP} dBTP` : ""})`,
       },
     });
   } catch (err) {
@@ -2618,21 +2661,24 @@ export async function runGraphicsJob(
 
     // ---- full render: the doc's own surface/fps, VO + the music bed ----
     const voFiles = voFilesFor(doc.scenes, videoId);
-    let musicPath: string | null = null;
+    // MD-1 — the graphics lane rides the SAME resolution law as the
+    // whiteboard lane (doc pick re-tops the chains, resolved bed fields
+    // propagate, unified drone fallback). One compiler, both lanes.
+    const docMusic = docMusicPick(parseTimeline(video.timeline)?.renderPrefs ?? null);
+    const musicOn = musicBedActive(docMusic, await isMusicEnabledForVideo(video));
+    let bed: EngineBed | null = null;
     let musicWhy = "no music";
-    if (await isMusicEnabledForVideo(video)) {
+    if (musicOn) {
       const planAudio = await getApprovedAudioMap(videoId);
-      const resolved = await resolveMusicForVideo(video, planAudio.musicMood, null);
-      if (resolved) {
-        musicPath = trackAbsolutePath(resolved.track);
-        musicWhy = `music: ${resolved.why}`;
-      }
+      const resolved = await resolveMusicForVideo(video, planAudio.musicMood, docMusic);
+      bed = await engineBedFromResolved(video, resolved);
+      musicWhy = `music: ${bed.why}`;
     }
 
     const result = await renderGraphics(doc, {
       outDir,
       voFiles,
-      musicPath: musicPath ?? undefined,
+      music: bed,
       spriteAssets,
       onProgress: engineProgressGuard(entityId, "graphics"),
     });
@@ -2702,7 +2748,7 @@ export async function runGraphicsJob(
         userId: ctx.userId,
         videoId,
         stage: "render",
-        message: `Motion graphics rendered (${doc.scenes.length} scene${doc.scenes.length === 1 ? "" : "s"}, ${Math.round(durationSec)}s, ${voFiles.size > 0 ? "narrated" : "silent draft"}, ${musicWhy})`,
+        message: `Motion graphics rendered (${doc.scenes.length} scene${doc.scenes.length === 1 ? "" : "s"}, ${Math.round(durationSec)}s, ${voFiles.size > 0 ? "narrated" : "silent draft"}, ${musicWhy}${result.audio.mixed && result.audio.integratedLUFS !== null ? `, loudness ${result.audio.integratedLUFS} LUFS / ${result.audio.truePeakDBTP} dBTP` : ""})`,
       },
     });
   } catch (err) {
