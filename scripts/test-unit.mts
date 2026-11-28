@@ -26826,9 +26826,9 @@ await test("MD-2 the badge law: no evidence, no badge — and commercial eligibi
 
 await test("MD-2 the ingest walls: category computed at create, E forced non-commercial, the PATCH reclassifies", async () => {
   const musicSrc = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");
-  ok(musicSrc.includes("const category = classifyRights({"), "the upload ingest COMPUTES the category (never client-asserted)");
+  ok(musicSrc.includes("const category = classifyRights("), "the upload ingest COMPUTES the category (never client-asserted)");
   ok(musicSrc.includes("const commercial = category !== \"unverified\" && meta.commercialUse === true"), "an unverified upload record is FORCED non-commercial");
-  ok(musicSrc.includes("fingerprint: await fingerprintBytes(buffer)"), "the ingested media is fingerprinted (provenance the ledger can audit)");
+  ok(musicSrc.includes("const fingerprint = await fingerprintBytes(buffer);"), "the ingested media is fingerprinted BEFORE classification (provenance the ledger can audit)");
   ok(musicSrc.includes("const active = activeAll.filter((t) => isRecommendable(t))"), "auto-pick walks the RECOMMENDABLE pool only (E never auto-picks)");
   const postSrc = await fsp.readFile("src/app/api/music/route.ts", "utf8");
   ok(postSrc.includes('f("commercialUse") === "true"'), "the upload route's commercial default is NON-permissive (defect 7b closed)");
@@ -26911,6 +26911,46 @@ await test("MD-3 the approval law: explicit, re-verified, never silently applied
   const routeSrc = await fsp.readFile("src/app/api/videos/[id]/music-director/route.ts", "utf8");
   ok(routeSrc.includes('action === "recommend"') && routeSrc.includes('action === "approve"') && routeSrc.includes('action === "apply"'), "the route exposes the recommend/approve/apply lifecycle");
   ok(routeSrc.includes("status: 409"), "refusals are 409s with the reason — never silent fallbacks");
+});
+
+await test("MD-4 the acquisition law: authorized channels only, the license gate fails closed, provenance retained", async () => {
+  const acq = await import("../src/lib/ibismuh/music-acquisition");
+  // The license gate — the V2.1 free-license law, pure and pinned.
+  ok(acq.licenseAllowed("cc0", "CC0 1.0", null).allowed, "CC0 passes the gate");
+  ok(acq.licenseAllowed("cc-by-sa-4.0", "CC BY-SA 4.0", null).allowed, "CC BY-SA passes (commercial + derivatives)");
+  ok(acq.licenseAllowed("cc-by-4.0", "CC BY 4.0", null).allowed, "CC BY passes (attribution mandatory, allowed)");
+  ok(acq.licenseAllowed(null, "Public domain", null).allowed, "Public domain passes");
+  ok(!acq.licenseAllowed("cc-by-nc-4.0", "CC BY-NC 4.0", null).allowed, "NC refuses (never commercial)");
+  ok(!acq.licenseAllowed("cc-by-nd-4.0", "CC BY-ND 4.0", null).allowed, "ND refuses (no derivatives)");
+  ok(!acq.licenseAllowed(null, null, null).allowed, "NO metadata refuses — an unknown license is not a free license");
+  ok(!acq.licenseAllowed(null, "Some weird custom license", null).allowed, "an unrecognized license refuses (the gate allows only CC0/CC BY/CC BY-SA/PD)");
+  // The channel registry: exactly ONE active channel; everything else refuses BY NAME.
+  const statuses = Object.values(acq.ACQUISITION_CHANNELS).map((c) => c.status);
+  eq(statuses.filter((s) => s === "active").length, 1, "exactly one acquisition channel is ACTIVE (commons)");
+  eq(acq.ACQUISITION_CHANNELS.commons.status, "active", "commons is the active channel (official API, license verified at acquisition)");
+  for (const id of ["openverse", "pixabay", "mixkit", "internet_archive"]) {
+    ok(acq.ACQUISITION_CHANNELS[id].status === "blocked" && Boolean(acq.ACQUISITION_CHANNELS[id].blockedReason), `${id} is blocked WITH the honest reason (never silence)`);
+  }
+  for (const id of ["incompetech", "ccmixter", "fma"]) {
+    ok(acq.ACQUISITION_CHANNELS[id].status === "manual_only", `${id} is manual-only (no API; curation with per-track evidence)`);
+  }
+  // A blocked channel refuses by name — a caller never discovers it by silence.
+  let refused = "";
+  try { acq.channelOrThrow("openverse"); } catch (e) { refused = e instanceof Error ? e.message : ""; }
+  ok(refused.includes("BLOCKED") && refused.includes("ToS"), "channelOrThrow refuses a blocked channel with its reason");
+  try { acq.channelOrThrow("nonexistent"); refused = ""; } catch (e) { refused = e instanceof Error ? e.message : ""; }
+  ok(refused.includes("Unknown acquisition channel"), "an unknown channel refuses by name too");
+
+  // The pipeline source law: the ingest chain is REUSED (no second engine),
+  // the download rides the API-provided URL, provenance is retained.
+  const src = await fsp.readFile("src/lib/ibismuh/music-acquisition.ts", "utf8");
+  ok(src.includes("ingestUploadedTrack(buffer"), "the pipeline rides the house ingest chain (no second ingest engine)");
+  ok(src.includes("channelVerified: true") && src.includes('sourceProvider: "commons"'), "the acquisition classifies C (channelVerified + named provider)");
+  ok(src.includes("costMicros: 0"), "the free path records $0 — never metered, never invented");
+  ok(src.includes("enforceAudioMagicBytes"), "the media verify rides the container gate");
+  ok(src.includes("User-Agent"), "the Commons API rides a descriptive UA (the Wikimedia policy)");
+  const musicSrc = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");
+  ok(musicSrc.includes("const fingerprint = await fingerprintBytes(buffer);"), "the fingerprint computes BEFORE classification (a C-claim precondition)");
 });
 
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);

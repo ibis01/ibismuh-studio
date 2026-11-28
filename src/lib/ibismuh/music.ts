@@ -700,15 +700,29 @@ export interface UploadTrackMeta {
 }
 
 /**
- * Ingest a user-supplied music file: ffprobe-validate it really is audio,
- * transcode to 48 kHz stereo FLAC anchored at -16 LUFS (predictable mixing),
- * register it with its full license record. The V2.1 rights law runs AT
- * INGEST: the media is fingerprinted (sha256) and the record is CLASSIFIED
- * (B with a complete evidence record, E otherwise) — an unverified record is
- * forced non-commercial (it can never be recommended or auto-picked, only
- * explicitly pinned at the org's own liability).
+ * Ingest a music file (an org upload OR a controlled acquisition): ffprobe
+ * validate it really is audio, transcode to 48 kHz stereo FLAC anchored at
+ * -16 LUFS (predictable mixing), register it with its full rights record.
+ * The V2.1 rights law runs AT INGEST: the media is fingerprinted (sha256)
+ * and the record is CLASSIFIED — C for an authorized-channel acquisition
+ * whose per-asset license verified (fingerprint + named provider required),
+ * B for a complete org upload record, E otherwise. An unverified record is
+ * forced non-commercial (never recommended, never auto-picked).
  */
-export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta): Promise<MusicTrack> {
+export async function ingestUploadedTrack(
+  buffer: Buffer,
+  meta: UploadTrackMeta,
+  channel: {
+    /** An authorized channel whose per-asset license was machine-verified
+     *  at acquisition — the C-classification precondition (with a fingerprint
+     *  + a named source provider). */
+    channelVerified?: boolean;
+    /** The acquisition channel id ("commons" | "upload" | ...). */
+    sourceProvider?: string;
+    /** Extra provenance merged into the row's provenanceJson verbatim. */
+    provenanceExtra?: Record<string, unknown>;
+  } = {}
+): Promise<MusicTrack> {
   if (buffer.length < 1000) throw new Error("That file is too small to be real audio");
   if (buffer.length > MAX_TRACK_BYTES) throw new Error(`Track exceeds the ${MAX_TRACK_BYTES / 1024 / 1024} MB limit`);
 
@@ -757,18 +771,27 @@ export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta)
 
     const ingestCtx = currentCtx();
     if (!ingestCtx) throw new Error("Uploading a track requires a signed-in user");
-    // V2.1 — the rights classification runs on the record the USER supplied
-    // (never client-asserted): a complete evidence record classifies B; an
-    // incomplete one classifies E and is forced non-commercial. Either way
-    // the media is fingerprinted — provenance the ledger can audit later.
-    const category = classifyRights({
-      licenseType: meta.licenseType,
-      sourceUrl: meta.sourceUrl,
-      licenseEvidence: meta.licenseEvidence,
-      licenseUrl: meta.licenseUrl,
-      attributionRequired: meta.attributionRequired,
-      attributionText: meta.attributionText,
-    });
+    // V2.1 — the rights classification runs on the record the caller
+    // supplied (never client-asserted): a complete evidence record classifies
+    // B; an authorized-channel acquisition with a verified per-asset license
+    // + the media fingerprint classifies C; anything else classifies E and
+    // is forced non-commercial. The fingerprint computes FIRST — it is a
+    // precondition of the C claim, not a post-hoc decoration.
+    const fingerprint = await fingerprintBytes(buffer);
+    const sourceProvider = channel.sourceProvider ?? "upload";
+    const category = classifyRights(
+      {
+        licenseType: meta.licenseType,
+        sourceUrl: meta.sourceUrl,
+        licenseEvidence: meta.licenseEvidence,
+        licenseUrl: meta.licenseUrl,
+        attributionRequired: meta.attributionRequired,
+        attributionText: meta.attributionText,
+        fingerprint,
+        sourceProvider,
+      },
+      { channelVerified: channel.channelVerified === true }
+    );
     const commercial = category !== "unverified" && meta.commercialUse === true;
     return await db.musicTrack.create({
       data: {
@@ -795,12 +818,13 @@ export async function ingestUploadedTrack(buffer: Buffer, meta: UploadTrackMeta)
         licenseUrl: meta.licenseUrl?.slice(0, 300) || null,
         territory: (meta.territory || "*").slice(0, 100),
         licenseExpiry: meta.licenseExpiry ?? null,
-        fingerprint: await fingerprintBytes(buffer),
-        sourceProvider: "upload",
+        fingerprint,
+        sourceProvider,
         provenanceJson: JSON.stringify({
-          method: "org upload",
+          method: sourceProvider === "upload" ? "org upload" : sourceProvider,
           uploadedAt: new Date().toISOString(),
           originalBytes: buffer.length,
+          ...(channel.provenanceExtra ?? {}),
         }),
         rightsVerifiedAt: category !== "unverified" ? new Date() : null,
         isActive: true,
