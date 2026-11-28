@@ -72,12 +72,16 @@ const NO_PROVIDER_CLASSES = [
 ];
 
 // Forbidden anywhere, in any mode — these are the integrity defects the
-// contract exists to catch.
+// contract exists to catch. next-route-error: the prisma:error prefix and
+// Next's ⨯ handler mean an UNHANDLED route error reached the framework —
+// controlled 4xxs log one request line; these shapes log a STACK. The FK
+// storm (the seed-vs-teardown race) surfaced exactly through them.
 const FORBIDDEN_CLASSES = [
   ["prisma-fk", /P2003|foreign key|Foreign key constraint/i],
   ["uncaught", /Uncaught|uncaughtException|unhandledRejection|Unhandled promise/i],
   ["server-5xx", /\b(GET|POST|PATCH|PUT|DELETE) \/api\/\S+ 5\d\d\b/],
   ["node-error", /level":50|FATAL|Error: cannot|ERR_ASSERTION|RangeError|TypeError:/],
+  ["next-route-error", /⨯ Error|prisma:error/],
 ];
 
 const LOG_SIGNAL = /error|warn|fail|exception|fatal|P2003|level":(40|50)/i;
@@ -173,6 +177,8 @@ function selfTest() {
     "Uncaught TypeError: cannot read properties of undefined", // uncaught FORBIDDEN
     "POST /api/videos 500 in 120ms", // server-5xx FORBIDDEN
     "Something exploded: Error: badly broken today", // unknown FORBIDDEN (error signal, no declared class)
+    "⨯ Error [PrismaClientKnownRequestError]: Invalid invocation", // next-route-error FORBIDDEN (the unhandled-route-error shape)
+    "prisma:error ", // next-route-error FORBIDDEN (the client's own error print)
   ];
   const result = classifyLog(lines.join("\n"));
   const expect = (cls, n) => {
@@ -198,8 +204,9 @@ function selfTest() {
   expect("prisma-fk", 1);
   expect("uncaught", 1);
   expect("server-5xx", 1);
+  expect("next-route-error", 2);
   expect("unknown", 1);
-  if (result.offenders.length !== 4) {
+  if (result.offenders.length !== 6) {
     console.error(`self-test FAIL: expected exactly 4 offenders, got ${result.offenders.length}`);
     console.error(JSON.stringify(result.offenders, null, 2));
     process.exit(1);

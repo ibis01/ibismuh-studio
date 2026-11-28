@@ -643,6 +643,19 @@ export function seedMusicLibrary(
         continue;
       }
       const made = await synthesizeOriginal(def);
+      // THE POST-SYNTHESIS LIVENESS RE-CHECK: synthesis is the SLOW half
+      // (seconds per track on a small runner), and the loop-top check ran
+      // BEFORE it — an account deleted mid-synthesis (the harness's own
+      // teardown, a real deletion) left the create pointing at a dead org:
+      // the P2003 printed, the route 500'd, and the log contract failed on
+      // the FK noise. The window between THIS check and the create is the
+      // statement pair itself (~ms) — the honest close of the race the
+      // loop-top check could never cover.
+      const stillAlive = await seedAccountAlive();
+      if (!stillAlive) {
+        musicLog.info("music seed paused — the requesting account no longer exists (deleted during synthesis)");
+        break;
+      }
       await db.musicTrack.create({
         data: {
           organizationId: aliveCtx.organizationId,

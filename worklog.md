@@ -8915,3 +8915,48 @@ Verified locally end to end in CI mode: unit 1084/1084, typecheck 0, lint
 against the fixed classifier drops the 373 unknowns to zero; the remaining
 forbidden lines in that old artifact are exactly the mis-leveled degradations
 fixed at source.
+
+**CI forensics part 3 — the e2e layer's product defects (2026-11-28).** The
+ecddd8b CI run turned the previous red into three EXACT diagnoses, each a
+REAL defect the harness finally held still long enough to expose:
+
+1. THE SETTINGS CACHE NEVER INVALIDATES (product bug): invalidateLLMSettings
+   had ZERO call sites — a provider switch in Settings took up to 8 seconds
+   to reach the dispatch layer (the zai client caches were invalidated on
+   the same writes; the LLM settings cache was not — an asymmetry, not a
+   law). The metering probe's first post-PUT call therefore rode a STALE
+   provider: locally the platform gateway answered a real model (3.8s) and
+   the probe passed by accident; in CI the gateway is absent and the stale
+   path surfaced the raw 400. Fixed: both PUT branches now invalidate the
+   LLM settings cache alongside the zai caches — provider switches are
+   effective on the next call, deterministically.
+
+2. THE PROSE STUB CONTRADICTED THE ROUTE'S JSON CONTRACT: the hook panel
+   generates candidates through parseJsonLoose (STRICT JSON — the law), but
+   the probe's stub replied PROSE. The test could only ever pass through
+   defect 1's stale-cache accident. The stub now speaks the hooks shape
+   ({"hooks":[{text,formula}]}) — the probe is hermetic in every
+   environment: generation + judge both ride the stub, both meter the
+   reported tokens, the panel returns 200 honestly.
+
+3. THE SEED-VS-TEARDOWN RACE (the FK storm): CI's 2-core synthesis ran the
+   seed past the 120s test timeout — the server-side loop kept running
+   past the dead client — and the serial-describe retry machinery then
+   re-ran hooks (a fresh account) while the previous account's teardown
+   landed mid-flight: the next seed attempt's create pointed at a DEAD org
+   → P2003 → 500 + the FK stack in the log → the contract (rightly) failed.
+   Two fixes: the seed loop re-checks account liveness AFTER synthesis
+   (immediately before the create — the loop-top check left the whole
+   synthesis window open; the window is now the statement pair, ~ms), and
+   the probe's timeout is 240s — the honest cost of the work on a small
+   runner, not a flake generator.
+
+4. THE CONTRACT HARDENED: Next's ⨯ route-error shape and the prisma:error
+   prefix are now FORBIDDEN classes — an unhandled route error reaching the
+   framework fails the run even when every browser assertion passed. The
+   self-test pins the shapes.
+
+Verified locally end to end on a FRESH database in CI mode: unit 1084/1084 ·
+typecheck 0 · lint 0 · e2e 51/51 + log-contract PASS (9171 lines, 5958
+prisma-query classified, zero unknown, zero forbidden). The dev database
+was snapshotted before the fresh-db verification and restored after.

@@ -138,8 +138,14 @@ test.describe.serial("usage metering integrity (Phase 1.1)", () => {
     test.setTimeout(120_000);
     // Local OpenAI-compatible stub — the harness env allowlists 127.0.0.1
     // for exactly this purpose (trusted single-tenant load, same precedent
-    // as the S68 rate ceilings). Returns a real usage shape so the row
-    // carries the provider's REPORTED tokens.
+    // as the S68 rate ceilings). The reply is the STRICT-JSON hooks shape
+    // the hook-panel route's parse law demands (parseJsonLoose refuses
+    // prose — the panel generates candidates through a JSON contract): a
+    // prose stub would 400 the route in EVERY environment (the old prose
+    // stub only ever "passed" through an 8-second settings-cache race that
+    // let the generation call ride the platform gateway instead of this
+    // stub). Returns a real usage shape so the row carries the provider's
+    // REPORTED tokens.
     const stub = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
       let body = "";
       req.on("data", (c: Buffer) => (body += c));
@@ -152,7 +158,15 @@ test.describe.serial("usage metering integrity (Phase 1.1)", () => {
         res.end(
           JSON.stringify({
             id: "stub-completion-1",
-            choices: [{ message: { content: "stub opener for integrity probe" } }],
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    hooks: [{ text: "stub opener for integrity probe", formula: "probe" }],
+                  }),
+                },
+              },
+            ],
             usage: { prompt_tokens: 123, completion_tokens: 45 },
           })
         );
@@ -215,7 +229,13 @@ test.describe.serial("usage metering integrity (Phase 1.1)", () => {
 
 test.describe.serial("original music library integrity (Phase 1.2)", () => {
   test("seed → list → intended flow → delete holds every FK", async ({ request }) => {
-    test.setTimeout(120_000);
+    // 240s: the seed synthesizes the whole original library per track and a
+    // 2-core CI runner once needed 2.0 minutes — RIGHT AT the old 120s
+    // timeout. A timed-out attempt left the server-side loop running past
+    // the client, and the serial-retry machinery's account teardown then
+    // raced the next attempt's creates into a dead org (the P2003 FK storm).
+    // The honest budget is the work's own duration, not a flake generator.
+    test.setTimeout(240_000);
     // Seed (signed-in ctx writes seedCtx.organizationId — the exact line
     // the FK claim named). Synthesis is local sine work — no provider.
     const seed = await request.post("/api/music", { headers: { cookie }, data: { action: "seed" } });

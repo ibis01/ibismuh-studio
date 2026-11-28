@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { resetZAIClient } from "@/lib/ibismuh/ai";
+import { invalidateLLMSettings } from "@/lib/ibismuh/llm";
 import { invalidateZaiClients } from "@/lib/ibismuh/zai-client";
 import { createZaiForTest } from "@/lib/ibismuh/zai-config";
 import {
@@ -219,6 +220,13 @@ export async function PUT(req: NextRequest) {
       await syncZaiConfigFile();
       resetZAIClient();
       invalidateZaiClients();
+      // The llm.ts settings cache rides the same 8s TTL as the zai clients —
+      // a provider switch must take effect on the NEXT call, not whenever
+      // the cache happens to expire (the E2E metering probe exposed the
+      // asymmetry: the zai caches were invalidated here, the LLM settings
+      // cache never was, so the probe's first post-PUT call rode the STALE
+      // provider).
+      invalidateLLMSettings();
 
       const legacy = await readLegacyZai();
       return NextResponse.json({
@@ -288,6 +296,10 @@ export async function PUT(req: NextRequest) {
     await syncZaiConfigFile();
     resetZAIClient();
     invalidateZaiClients();
+    // Same law as the shared-credentials branch above: the LLM settings
+    // cache (provider/baseUrl resolution for every llmChat call) must
+    // never outlive the write that changes it.
+    invalidateLLMSettings();
     return NextResponse.json({ capability, config: publicCapability(saved) });
   } catch (err) {
     const message = errorText(err, "Invalid request");
