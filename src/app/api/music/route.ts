@@ -14,6 +14,8 @@ import {
   UploadConcurrencyError,
   UploadTooLargeError,
   enforceQuotaHeadroom,
+  enforceRequestContentLength,
+  enforceAudioMagicBytes,
   withUploadSlot,
 } from "@/lib/ibismuh/upload-limits";
 
@@ -54,6 +56,10 @@ export async function POST(req: NextRequest) {
   const contentType = req.headers.get("content-type") ?? "";
 
   if (contentType.includes("multipart/form-data")) {
+    // F-03 hardening wall (defect 7 closed): the content-length rejection
+    // runs BEFORE the body is read — an oversized upload can never be fully
+    // materialized (chunked requests fall through to the parsed-size wall).
+    enforceRequestContentLength(req, MAX_TRACK_BYTES, "The track");
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File) || file.size === 0)
@@ -81,11 +87,15 @@ export async function POST(req: NextRequest) {
 
     try {
       // Upload admission: quota headroom + the concurrency slot wrap the
-      // (already pre-buffer) size wall; ingestUploadedTrack's ffprobe pass
-      // stays the deep content validator.
+      // (already pre-buffer) size wall; the container magic-byte gate runs
+      // BEFORE the ingest chain's ffprobe pass (the F-03 layering — cheap
+      // bytes-level walls first, the deep content validator second). The
+      // bytes are read ONCE and shared by both walls.
+      const bytes = Buffer.from(await file.arrayBuffer());
+      enforceAudioMagicBytes(bytes, "That file");
       await enforceQuotaHeadroom(auth.ctx.organizationId, file.size, "The track");
       const track = await withUploadSlot(auth.ctx.organizationId, async () =>
-        ingestUploadedTrack(Buffer.from(await file.arrayBuffer()), {
+        ingestUploadedTrack(bytes, {
           name,
           moods: f("moods"),
           genre: f("genre") || undefined,

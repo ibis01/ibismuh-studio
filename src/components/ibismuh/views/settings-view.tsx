@@ -31,6 +31,7 @@ import {
   type YouTubeStatusDTO,
 } from "@/lib/ibismuh/types";
 import { MusicLibrarySection } from "@/components/ibismuh/settings-music";
+import { MusicAcquisitionPanel } from "@/components/ibismuh/music-director-panel";
 import { SecurityAccessCard } from "@/components/ibismuh/security-card";
 import { AccountDataCard } from "@/components/ibismuh/account-card";
 import {
@@ -2149,6 +2150,9 @@ export function SettingsView() {
       </div>
       <div id="music" className="scroll-mt-24 xl:col-span-2">
         <MusicLibrarySection />
+      </div>
+      <div id="music-acquire" className="scroll-mt-24 xl:col-span-2">
+        <MusicAcquisitionPanel />
       </div>
 
       <Card id="pipeline" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24 xl:col-span-2">

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { StatusBadge, formatDuration, timeAgo, useVoices, VoiceSelectWithPreview, VOICES_CHANGED_EVENT, Kbd } from "@/components/ibismuh/shared";
 import { MusicPickerCard, MixPreviewButton, type MusicPickerValue } from "@/components/ibismuh/music-controls";
+import { MusicDirectorPanel } from "@/components/ibismuh/music-director-panel";
 import { MotionControlsCard, type MotionPickerValue } from "@/components/ibismuh/motion-controls";
 import { TransitionControlsCard, type TransitionPickerValue } from "@/components/ibismuh/transition-controls";
 import { InlineCloneSetup } from "@/components/ibismuh/inline-clone-setup";
@@ -2330,7 +2331,7 @@ export function ProductionWorkspace({
       {/* The tuning GRID — soundtrack, camera work, seams and the 3D layer,
           side by side instead of one cramped rail. 1 column mobile, 2 at md,
           4 at 2xl where every card gets its former-rail width back. */}
-      <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">
         {/* Per-video soundtrack — track pin, volume, fades (debounced PATCH) */}
         <MusicPickerCard
           value={musicDraft}
@@ -2338,6 +2339,14 @@ export function ProductionWorkspace({
           videoId={video.id}
           canPreview={video.hasVoiceover}
         />
+
+        {/* MD-5 — the Music Director: recommend → preview → EXPLICIT approve
+            → apply, with the license evidence on every candidate. Mounted in
+            the SAME tuning grid (spanning both columns at md so the
+            candidate list breathes; the picker stays the manual lever). */}
+        <div className="md:col-span-2 2xl:col-span-4">
+          <MusicDirectorPanel videoId={video.id} />
+        </div>
 
         {/* Per-video Smart Motion — mode, intensity, easing, variation.
             The live preview animates the video's own first storyboard frame

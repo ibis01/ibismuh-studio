@@ -273,12 +273,12 @@ export function MusicPickerCard({
 
       {effectiveEnabled && (
         <>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <Select
               value={value.trackId ?? "auto"}
               onValueChange={(v) => onChange({ ...value, trackId: v === "auto" ? null : v })}
             >
-              <SelectTrigger className="flex-1 h-8 text-xs" aria-label="Track selection">
+              <SelectTrigger className="flex-1 min-w-0 h-8 text-xs [&>span]:truncate" aria-label="Track selection">
                 <SelectValue placeholder={loading ? "Loading library…" : "Track"} />
               </SelectTrigger>
               <SelectContent>
@@ -334,11 +334,12 @@ export function MusicPickerCard({
             {!pinned && (
               <div className="flex items-center gap-3">
                 <span className="text-xs text-muted-foreground w-14 shrink-0">Mood</span>
+                {/* min-w-0 — the trigger's nowrap value text must never widen the card (the mobile-scroll law) */}
                 <Select
                   value={value.mood ?? "auto"}
                   onValueChange={(v) => onChange({ ...value, mood: v === "auto" ? null : v })}
                 >
-                  <SelectTrigger className="flex-1 h-8 text-xs" aria-label="Story mood for auto track pick">
+                  <SelectTrigger className="flex-1 min-w-0 h-8 text-xs [&>span]:truncate" aria-label="Story mood for auto track pick">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
