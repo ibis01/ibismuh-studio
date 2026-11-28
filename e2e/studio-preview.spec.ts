@@ -145,7 +145,16 @@ test.describe.serial("studio preview — authenticated workflow", () => {
       const radio = page.getByRole("radio", {
         name: new RegExp(`^${laneTitle.replace(/[()]/g, "\\$&")}`),
       });
-      await radio.scrollIntoViewIfNeeded();
+      // The explicit scrollIntoViewIfNeeded is GONE: it was the one step
+      // that fails TERMINALLY when the deferred-hydration remount detaches
+      // the node mid-scroll (CI's slow CPU landed the remount inside the
+      // loop; locally it always landed before it — 3/3 attempts red on the
+      // runner, 0/3 locally). locator.click() performs the scroll itself
+      // and auto-RE-RESOLVES the locator when the node detaches mid-action,
+      // so the remount race rides the framework's own retry instead of a
+      // step with no retry. The attach wait pins the current node; the
+      // aria-checked fallback below keeps the stale-tree protection.
+      await expect(radio).toBeAttached();
       await radio.click();
       if ((await radio.getAttribute("aria-checked")) !== "true") {
         await radio.click();

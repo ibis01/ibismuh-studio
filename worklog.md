@@ -8960,3 +8960,18 @@ Verified locally end to end on a FRESH database in CI mode: unit 1084/1084 ·
 typecheck 0 · lint 0 · e2e 51/51 + log-contract PASS (9171 lines, 5958
 prisma-query classified, zero unknown, zero forbidden). The dev database
 was snapshotted before the fresh-db verification and restored after.
+
+**CI forensics part 4 — the last red: the picker's terminal scroll (2026-11-28).**
+With the log contract PASSING on real CI for the first time since 1843d2a5c
+(8416 lines, 36 provider-unavailable + 17 permanent-degraded all classified
+as designed degradation, zero unknown, zero forbidden), the one remaining
+red was the studio-preview lane picker: scrollIntoViewIfNeeded threw
+"Element is not attached to the DOM" on 3/3 attempts on the runner and 0/3
+locally. The deferred-hydration remount documented in that test's own
+comment lands INSIDE the loop on a slow CPU and BEFORE it on a fast one —
+and the explicit scroll was the one step that fails TERMINALLY on detach
+(click re-resolves; scroll does not). The scroll is gone: locator.click()
+performs the scroll itself with the framework's own detach retry, the
+attach-wait pins the current node, and the aria-checked fallback keeps the
+stale-tree protection. The selection law is unchanged. Local CI-mode: the
+spec 3/3 green, the full suite 51/51 + contract PASS.
