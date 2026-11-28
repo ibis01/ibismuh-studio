@@ -61,7 +61,7 @@ const NO_PROVIDER_CLASSES = [
   ["provider-unavailable", /provider (unavailable|not configured|missing)|no (provider|API key)|ECONNREFUSED|ENOTFOUND|fetch failed|connect ECONNREFUSED|Invalid API key|status code 40[13]/i],
   ["retry", /\bretry(ing|ed)?\b|attempt \d+|withRetry|backoff/i],
   ["permanent-degraded", /\bdegraded\b|permanent(ly)? (degraded|fail)|falling back|fallback|call failed after attempts/i],
-  ["stale-executor-fencing", /stale executor|fencing|lease (expired|stolen)|recovered .* stale/i],
+  ["stale-executor-fencing", /stale executor|fencing|lease (expired|stolen)|recovered .*stale/i],
 ];
 
 // Forbidden anywhere, in any mode — these are the integrity defects the
@@ -156,6 +156,9 @@ function selfTest() {
     "[hook] degraded: the deterministic half still serves", // permanent-degraded
     '{"level":40,"msg":"call failed after attempts","service":"llm","attempts":3,"label":"hook panel judge"}', // permanent-degraded (the budget.ts chain-failure warn that rides the ok=false row)
     "stale executor fenced — lease expired, job requeued", // stale-executor-fencing
+    '{"level":40,"msg":"recovered stale job — interrupted","mod":"jobs","kind":"script"}', // stale-executor-fencing (the boot recovery shape)
+    '{"level":40,"msg":"recovered stale graphics job — artifact already landed, marked done","mod":"jobs"}', // stale-executor-fencing (the landed-artifact shape)
+    '{"level":40,"msg":"recovered stale job — re-enqueued","mod":"jobs"}', // stale-executor-fencing (the requeue shape)
     "PrismaClientKnownRequestError: P2003 Foreign key constraint failed on the field: `userId`", // prisma-fk FORBIDDEN
     "Uncaught TypeError: cannot read properties of undefined", // uncaught FORBIDDEN
     "POST /api/videos 500 in 120ms", // server-5xx FORBIDDEN
@@ -181,7 +184,7 @@ function selfTest() {
   expect("provider-unavailable", 1);
   expect("retry", 1);
   expect("permanent-degraded", 2);
-  expect("stale-executor-fencing", 1);
+  expect("stale-executor-fencing", 4);
   expect("prisma-fk", 1);
   expect("uncaught", 1);
   expect("server-5xx", 1);

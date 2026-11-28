@@ -450,7 +450,7 @@ export function bedExpression(def: OriginalTrackDef): string {
 }
 
 /** Synthesize one original bed as FLAC (loudness-anchored at -16 LUFS). */
-async function synthesizeOriginal(def: OriginalTrackDef): Promise<{ filePath: string; durationSec: number; bytes: number }> {
+async function synthesizeOriginal(def: OriginalTrackDef): Promise<{ filePath: string; durationSec: number; bytes: number; fingerprint: string }> {
   fs.mkdirSync(MUSIC_DIR, { recursive: true });
   const outPath = path.join(MUSIC_DIR, `${def.slug}.flac`);
   await execFileAsync(
@@ -473,7 +473,13 @@ async function synthesizeOriginal(def: OriginalTrackDef): Promise<{ filePath: st
   // three-project production test caught it: "Error opening input file"). The
   // key shape is _music/<slug>.flac — explicit, and exactly what the S7-era
   // rows carried.
-  return { filePath: `_music/${def.slug}.flac`, durationSec, bytes: fs.statSync(outPath).size };
+  const written = fs.readFileSync(outPath);
+  return {
+    filePath: `_music/${def.slug}.flac`,
+    durationSec,
+    bytes: written.length,
+    fingerprint: await fingerprintBytes(written),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -637,7 +643,6 @@ export function seedMusicLibrary(
         continue;
       }
       const made = await synthesizeOriginal(def);
-      const madeBytes = fs.readFileSync(made.filePath);
       await db.musicTrack.create({
         data: {
           organizationId: aliveCtx.organizationId,
@@ -659,7 +664,7 @@ export function seedMusicLibrary(
           licenseUrl: null,
           territory: "*",
           licenseExpiry: null,
-          fingerprint: await fingerprintBytes(madeBytes),
+          fingerprint: made.fingerprint,
           sourceProvider: "synthesis",
           provenanceJson: JSON.stringify({ method: "in-app sine synthesis", synthesizedAt: new Date().toISOString() }),
           rightsVerifiedAt: new Date(),

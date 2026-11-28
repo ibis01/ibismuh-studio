@@ -8682,3 +8682,127 @@ Reconnaissance only — no feature code, no provider activation, nothing pushed.
 **Free-first integration sketch (for the proposed plan):** priority = org library (B) → platform originals (A) → verified free-license (C, Commons/Openverse/curated Incompetech) → platform-licensed commercial (D, BLOCKED until agreement); ranking adds license eligibility + cost efficiency WITHOUT letting free outrank a substantially better suitable track; every recommendation badge carries evidence; E (unverified) is ingest-refused, never rendered.
 
 **Phase-gate status:** V2.1 §29 respected — this research is reconnaissance; Phase 1 NOT started; explicit authorization requested in the delivered addendum report. Nothing pushed; receipt committed locally only.
+
+---
+
+## Music Director V2/V2.1 — implementation phases 1-6 (2026-11-28)
+
+Authorization received ("Proceed till you finish don't stop", push authorized
+at completion). §29 gate released. Executed sequentially, each phase gated
+and committed before the next; nothing silently bypassed a gate.
+
+**Phase 1 — the shared audio contract (commit 41dcac6).** Defects 1-6, 8
+closed. audiomix.ts gains the engine bed contract (EngineBed,
+engineMixPassArgs, engineMuxPassArgs, assembleEngineFinal,
+clampFadesToLength): the whiteboard and graphics2d lanes compile their bed
+from the SAME primitives the story finalizer uses — resolved gain/fades,
+sidechain ducking, normalize=0 amix — and their finals ride the
+measure-then-normalize delivery pass before landing. video-jobs: engine
+lanes resolve music the SAME way the story family does (the timeline doc's
+renderPrefs pick re-tops the chains — defect 4 closed), the resolved fields
+propagate, music-on-no-track falls to the SAME synthesized drone on every
+lane (defect 3 closed), loudness receipts in the activity messages.
+music.ts: the NO-SILENT-SUBSTITUTION law (defect 8) — an unhealable pick
+refuses instead of quietly auto-picking a different track. render.ts
+finalize adopts the shared fade clamp. Engine renderers keep a documented
+legacy musicPath alias (benchmark tooling only). REAL ffmpeg probe
+(scratch/md1-audio-contract-probe.mts): track bed + narration, drone
+fallback, and solo bed all land −16.0 LUFS inside the QC window — the
+pre-contract engine finals shipped the raw −27 LUFS mix. Unit battery
+1078/1078 (pins re-lawed), typecheck clean.
+
+**Phase 2 — the five-category rights foundation (commit 4c8a98c).** Defects
+10, 7b closed. music-rights.ts: the A-E category law (platform_owned /
+org_owned_verified / verified_free_license / platform_licensed_commercial /
+unverified) — the category is COMPUTED from the evidence record, never
+client-asserted; the badge law (no evidence, no badge); commercial
+eligibility as the strict conjunction (category + explicit claim + expiry +
+territory). Schema: MusicTrack carries licenseCategory/version/url,
+territory, licenseExpiry, sha256 fingerprint, sourceProvider,
+provenanceJson, rightsVerifiedAt (+ index); sqlite mirror synced. Ingest:
+uploads fingerprinted + classified at create; an unverified record is
+FORCED non-commercial; the seed synthesizes category-A rows with
+provenance; auto-pick walks the recommendable pool only; PATCH re-runs the
+classification on the merged row; the seed action backfills pre-existing
+rows. POST /api/music commercialUse default flipped permissive→explicit.
+Unit battery 1081/1081.
+
+**Phase 3 — the Director engine + the explicit approval workflow (commit
+581bcf9).** music-director.ts: the ONE ranking law (suitability first —
+mood-tag match, loop fit, length headroom; license tier as a BOUNDED
+tie-break, cap 0.06, so a substantially better-suitable track can never be
+outranked by a cheaper one; tier order org(B) > originals(A) > verified
+free(C) > commercial(D)); unverified rows never enter the pool; monetized
+intent pre-filters to the commercially eligible conjunction; free paths
+carry $0. The approval gate re-reads the rights record AT APPROVAL TIME —
+unverified, non-commercial, expired or missing-file candidates refuse with
+the honest reason (409, never silent); apply re-verifies too and refuses
+anything but an approved record; the record keeps BOTH facts. MusicDirector
+Pick model (org-scoped registry updated) + the
+/api/videos/[id]/music-director route. LIVE-VERIFIED: recommend → ranked+
+badged candidates → approve (fingerprint evidence) → apply → the video row
+pinned. Unit battery 1083/1083.
+
+**Phase 4 — controlled acquisition (commit 31e34b7).** music-acquisition.ts:
+the channel registry (fail-closed by construction) — commons ACTIVE
+(official MediaWiki API, per-asset license metadata verified at
+acquisition); openverse BLOCKED (ToS clause review pending, reason
+recorded); incompetech/ccmixter/fma MANUAL-ONLY; pixabay/mixkit/
+internet_archive BLOCKED. Every non-active channel refuses BY NAME. The
+license gate (pure, pinned): CC0 / CC BY / CC BY-SA / PD allowed; NC, ND,
+unknown REFUSED. The pipeline: fresh API metadata → idempotency (same
+source page = no second download) → license verify → size admission BEFORE
+transfer → download via the API-provided URL only → container magic bytes →
+the house ingest chain (no second ingest engine) → full provenance on the
+row → category-C. ingestUploadedTrack gains the channel context (fingerprint
+computes BEFORE classification). /api/music/acquire with the step receipt on
+every refusal. LIVE-VERIFIED against the real Commons API: search returned
+licensed candidates; a CC0 asset flowed through all 10 steps into the
+library as verified_free_license; re-acquire idempotent; openverse refused
+409 by name. Unit battery 1084/1084.
+
+**Phase 5 — the Director UI + the upload hardening walls (commit dfa278c).**
+Defect 7 closed. POST /api/music rides the F-03 wall layering
+(content-length BEFORE the body, magic bytes BEFORE ffprobe, bytes read
+once). music-director-panel.tsx: the per-video Director panel (recommend →
+preview → EXPLICIT approve → apply, evidence + fit reasons per candidate,
+lifecycle status, refusals surfaced verbatim) and the acquisition panel
+(the channel registry as chips, live search with per-candidate license
+verdicts + evidence links, the 10-step receipt rendered, refused assets
+badged red). Mounted: the Director into the Timeline page's tuning grid,
+acquisition into Settings. Responsive fix in the mount surface: the tuning
+grid gains the explicit grid-cols-1 base track (sub-md auto-sized tracks to
+max-content — 278px horizontal overflow at 390px measured, now zero);
+MusicPickerCard's Select rows gain min-w-0 + truncate. BROWSER-VERIFIED:
+recommend → approve → apply (the pin changed to the newly approved track);
+live Commons acquisition → the full receipt in the UI; a MIDI asset
+honestly REFUSED by the ingest wall; mobile + desktop clean.
+
+**Phase 6 — the release battery.** npm run build → zero warnings (the seed
+fingerprint moved into synthesizeOriginal — no dynamic-fs tracing at the
+call site). smoke:standalone 16/16 PASS (log-clean: dynamic-fs tracing —
+absent; anonymous 401 law; CSP nonce; graceful shutdown; live-db zero
+residue). E2E: 51/51 passed; the FIRST runs failed environmentally (a stale
+dev server held port 3000 → the webServer boot race; the sandbox's
+Playwright chromium build was missing for the in-app render jobs) — both
+fixed in the environment (port freed, npx playwright install chromium), the
+final full run passed every test. The log-contract classifier gained the
+job-recovery shapes (jobs.ts "recovered stale <kind> job" — "stale"
+directly after "recovered"; the old pattern required a count between, so a
+LAWFUL boot-recovery line landed unknown) — self-test extended and PASS,
+the run's receipt re-classifies verdict PASS, 0 offenders. Unit battery
+1084/1084 · typecheck PASS · lint clean.
+
+**Phase-gate verdicts:** Phase 1 PASS (real ffmpeg probe) · Phase 2 PASS ·
+Phase 3 PASS (live) · Phase 4 PASS (live Commons) · Phase 5 PASS (browser)
+· Phase 6 PASS. NOT VERIFIED (unchanged, CI/operator-owned): Docker,
+PostgreSQL integration, production deployment, real commercial provider
+activation (none exists — D stays blocked until an agreement).
+
+Push authorized by the operator. The sandbox holds no GitHub push
+credentials (no gh CLI, no ssh, no token in env/.env — anonymous fetch only,
+the repo reads publicly): the push is PREPARED (main ahead of origin/main by
+8 commits: a13b472, 3123481, 41dcac6, 4c8a98c, 581bcf9, 31e34b7, dfa278c,
+3b855c7 — fast-forward, nothing diverged) and executes with the operator's
+own credential: `git push origin main` from any authenticated machine, or a
+fine-grained PAT supplied to the sandbox.
