@@ -8992,3 +8992,15 @@ inf — the fresh render is byte-faithful to the new truth. This receipt is
 Phase 1's release-completeness correction: the audio contract's output
 change includes the re-committed goldens, made deliberately and on the
 record.
+
+**CI IS GREEN (2026-11-28, commit cefaccf).** The full check chain passes on
+real CI for the first time since 1843d2a5c — nine/nine checks green: E2E
+(Playwright + the S165 golden harness + the log contract), Typecheck · Lint
+· Unit (the whole battery chain), Production build + the build-log guard,
+Docker production smoke, PostgreSQL integration + the S60 self-heal,
+Clean-clone bootstrap, Money-path coverage, Secret scan (gitleaks), and
+Release-gate governance. Six forensics commits carried it there (33f3846,
+d0802ec, ecddd8b, 467eadf, d07cae7, cefaccf); every fix landed with its
+honest receipt above. The engineering master plan's first demand is met:
+the baseline the plan's Phase 0 needs is now a GREEN revision, not a
+declared one.
