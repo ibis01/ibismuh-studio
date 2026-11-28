@@ -8975,3 +8975,20 @@ performs the scroll itself with the framework's own detach retry, the
 attach-wait pins the current node, and the aria-checked fallback keeps the
 stale-tree protection. The selection law is unchanged. Local CI-mode: the
 spec 3/3 green, the full suite 51/51 + contract PASS.
+
+**CI forensics part 5 — Phase 1's missing receipt piece: the golden
+rebaseline (2026-11-28).** With the browser suite and the log contract
+green, CI's next red was the S165 golden-video harness: the graphics and
+whiteboard baselines' AUDIO no longer matched the fresh renders (r=0.8159 /
+r=0.8177 vs the committed 0.95 floor) while every VIDEO check stayed perfect
+(PSNR inf — pixel-identical, 0/96 frames below floor). The cause is exactly
+the deliberate change the harness exists to force a review of: the shared
+audio contract (41dcac6) applied the bed-mix law to the graphics/whiteboard
+engine lanes — the committed goldens carried the PRE-contract bare mix. The
+documented rebaseline ran (node --import tsx
+scripts/s87-acceptance-battery.mts --only=D --write-golden): the baselines
+rewritten, the verification pass reads r=1.0000 on both engines with PSNR
+inf — the fresh render is byte-faithful to the new truth. This receipt is
+Phase 1's release-completeness correction: the audio contract's output
+change includes the re-committed goldens, made deliberately and on the
+record.
