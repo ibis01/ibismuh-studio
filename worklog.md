@@ -8609,3 +8609,49 @@ Date: 2026-11-28 · Base: 853d433 (Phase 0–2 close) · the phase fleet (5 para
   ([\x{4e00}-\x{9fff}]) over src/, scripts/, e2e/, the committed fonts,
   the new docs, the baselines, and prisma/ — ZERO hits. The codebase is
   glyph-clean.
+
+---
+
+## Phase 0 — Music Director plan: reconnaissance and release baseline (2026-11-28)
+
+Plan: "Ibismuh Studio — Music Director — V2" (implementation, phase-gated). Reference audit HEAD `941a6ee` was treated as a reference, not a reset target.
+
+**Repository state (first action, all verified):**
+- Remote `main` fetched; local HEAD == `origin/main` == `bedd2e6c773e06b351c5335340fd2debe3a9abae` (branch `main`, +0 -0). Two commits newer than the reference HEAD: `853d433` (master-plan-after-941a6ee phases 0-2) and `bedd2e6` (phases 3-10). Working tree CLEAN (no uncommitted/untracked). Nothing reset, discarded, or force-pushed.
+- Toolchain: Node v24.22.3, bun 1.3.14, next 16.4.6 (resolved), ffmpeg 7.1.5, Prisma 7.
+
+**Release blocker (dual middleware/proxy convention) — verified NO LONGER PRESENT:**
+- `git ls-files` tracks exactly one routing convention: `src/proxy.ts`. `src/middleware.ts` is absent from the tree.
+- `npm run test:proxy-convention` → guard PASS: "exactly one recognized convention exists and it is src/proxy.ts" (source-level assertion, `scripts/verify-proxy-convention.mjs`, includes a red self-test fixture for the dual-convention case).
+- The fix already landed in `853d433`; per plan ("Do not modify working infrastructure unnecessarily") no new fix commit was made. Build output and smoke boot-log contain zero middleware-deprecation warnings.
+
+**Release baseline gates (run at `bedd2e6`, sequential):**
+- `npm run typecheck` → exit 0.
+- `npm run build` → exit 0 (compiled successfully in 26.0s; standalone assembly built + static/public copied).
+- `npm run smoke:standalone` → exit 0, verdict PASS, 16/16 checks, 0 failures (receipt: `scratch/standalone-smoke.json`, server log `scratch/standalone-smoke-server.log`, port 3100, disposable DB copy, live-db sha256 unchanged). Checks included: assembly-exists, disposable-db-copy, boot-and-health-ready, auth-status-public, anonymous-default-deny (GET /api/videos → 401), document-csp-single, document-csp-nonce (nonce + strict-dynamic), security-headers, static-asset-load, route-load (/login → 200), log-clean x4 (no dynamic-fs tracing, no convention deprecation, no unhandled rejection, no missing module), graceful-shutdown (SIGTERM → exit 143), live-db-zero-residue.
+
+**Architecture map (read-only recon, 3 parallel sweeps):**
+- `audiomix.ts` is the declared single mixer: MIX_TARGETS `-16 LUFS / -1.0 dBTP / LRA 11` (L36-43), QC window `[-19.5,-13.0]` (L46), sidechain ducking keyed on voice (duckChain L102), measure-then-linear-normalize (L392-409), limiter -1.5 dBFS sample ceiling. `render.ts finalize()` (L1571-1675) is the only sum-level measure+normalize pass; QC battery (`qc.ts:556-627`) measures every landed final.
+- Six lanes: classic+story+character+slides share `render.ts renderVideo` via `runRenderJob` with full `ResolvedTrack {filePath,gain,fadeIn,fadeOut,duckIntensity}`; whiteboard (`whiteboard/render.ts renderWhiteboard`) and graphics2d (`graphics/render.ts renderGraphics`) receive only `musicPath` and own their bed assembly (hardcoded bed gain 0.16/1.0, fixed 1.5s/2s fades, per-VO-slot normalizeVoSlot, no ducking, no sum-level loudnorm). Music resolution: `resolveMusicForVideo` (doc pick > row > plan mood > settings > auto-pick; file-missing → heal → auto-pick → null; story family falls to inline niche drone, engine lanes fall silent).
+- Music domain: `music.ts` (16 synthesized originals + org uploads, both anchored -16 LUFS at ingest; MusicTrack org-scoped; preview = auth-gated app stream `/api/music/[id]/audio`, no signed URLs); closed mood vocabulary `auto, suspenseful, cinematic, emotional, uplifting, calm` (`music.ts:238-246`, mirrored `types.ts:307-314`); duck intensities `off|subtle|standard|strong`. `sound-plan.ts` (S178) exists but has zero production consumers.
+- Provider registry: `providers/registry.ts` — capabilities `chat|tts|asr|image|video` only; NO music capability, no music adapter, no music job kind (`jobs.ts:38-66`), no music billing hooks (`ESTIMATED_COST_MICRO` has no music entry; music is $0/unmetered today).
+- Seams to reuse (no second engine): tenant-db ALS scoping (`musictrack` in ORG_SCOPED_MODELS), composite tenant FK `Video_musicTrackId_organizationId_fkey`, queue with idempotencyKey + lease fencing + MAX_HEAVY_PER_ORG=2, billing credit holds (`reserveCredits`/`settleCreditHold` exactly-once via reconcilesId) + USD spend gate (`admitDispatch` fails closed on unverified pricing), storage facade + quota reservations + upload-limits walls, `requireUser` + `auth.enter()` pattern in every API route.
+- Deployment topology (from repo docs): Fly.io web+worker + Neon Postgres + R2 is the deployment of record (DEPLOYMENT.md); local dev SQLite (`db/custom.db`, 800 KB); Docker + PostgreSQL integration checks are CI-owned (`.github/workflows/ci.yml`, docker-smoke + embedded-postgres); sandbox has no Docker daemon and no local PG. NOT VERIFIED locally: Docker, PostgreSQL, actual production deployment, `deploy-fly.yml` (referenced by DEPLOYMENT.md but absent from tree).
+
+**Defect list (pre-implementation, consolidated — Music Director must extend, not duplicate):**
+1. Engine lanes drop `ResolvedMusic.gain/fadeIn/fadeOut/duckIntensity` (forward `musicPath` only); Settings volume slider + per-video fades + plan ducking have no effect on whiteboard/graphics.
+2. Two ducking systems: sidechain (story family) vs static bed gain 0.16 (engine lanes).
+3. Fallback asymmetry: story family → synthesized niche drone; whiteboard/graphics → silence. Same state, different lanes, different outcomes.
+4. Studio doc music pick (S7) bypassed by engine-lane jobs (`docPick=null` at video-jobs.ts:2341/2625) while mix-preview, audition, and export CREDITS honor it — credits can name a different track than a whiteboard final lays.
+5. Engine-lane finals are never loudness-normalized as a sum (QC can fail post-landing; nothing corrects).
+6. Four duplicated bed-mix FFmpeg graphs (render.ts finalize, whiteboard assembly, graphics assembly, audio-preview) with divergent gain laws.
+7. `POST /api/music` skips `enforceRequestContentLength` + `enforceAudioMagicBytes` (F-03 hardening pattern fixed elsewhere on 2026-11-23); full-file buffering; `commercialUse` defaults permissive true.
+8. `resolveMusicForVideo` can silently substitute a different track when a pinned track's file is missing (auto-pick walk, music.ts:914-928) — conflicts with the Music Director's "no silent substitution" product decision.
+9. `sound-plan.ts` orphaned; mood-id vocabulary defined twice (server/client) without a pinned equality probe surfaced; `MusicProfile.level` dead; `AudioReceipt.loudness` never populated; mix-preview not byte-equivalent to final mix and absent entirely for engine lanes; preview route applies +6 dB boost to uploads (preview ≠ library loudness).
+10. Rights metadata gaps for a rights-bearing Director: no license expiry/territory/version, no fingerprint/checksum, `licenseEvidence` free-text ≤300 chars, `downloadedAt` defaults to now() even for synthesized rows, `moods` free-text unvalidated, no BPM/key/energy/loop metadata.
+
+**Security findings (Phase 0):** tenant isolation strong (ALS tenant-db + composite FK + isolation e2e/unit suites); anonymous default-deny re-verified in standalone smoke (401 law); CSP nonce+strict-dynamic single-header re-verified; music streaming routes auth-gated; no provider credentials exist for music today (nothing to leak — the eventual adapter must keep credentials server-side and never expose provider URLs to the browser). Open: defect 7 (music upload hardening walls), defect 8 (silent substitution), defect 7b (permissive commercialUse default).
+
+**Phase-gate classifications:** repo state PASS; blocker-absent PASS (evidence above); typecheck/build/smoke PASS; architecture map PASS; defects documented PASS; Docker NOT VERIFIED (sandbox, CI-owned); PostgreSQL NOT VERIFIED locally (CI-owned); production deployment NOT VERIFIED (no access).
+
+**Phase 0 gate verdict: PASS** — release baseline understood and verified at `bedd2e6`. No Music Director feature code was written. Next: Phase 1 (shared audio contract across all six lanes) starting from defects 1-6; the untracked worklog receipt is committed separately; nothing pushed (push requires explicit authorization).
