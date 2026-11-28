@@ -933,8 +933,10 @@ await test("the one metric table: the restatement is gone, the exports are the l
 
 await test("the measured-type seam: provider-less runs stay byte-deterministic (the default law)", () => {
   // No provider installed → the ratio model: measureTextWidth is exactly
-  // size × 0.55, and estimateBox matches the declared estimate.
-  eq(measureTextWidth("hello", 40), 40 * 0.55, "provider-less width rides the ratio model");
+  // length × size × 0.55 (the PER-CHARACTER estimator the pre-Phase-6
+  // estimateBox rode — the seam's fallback is pinned to THAT law, not to
+  // a one-glyph box), and estimateBox matches the declared estimate.
+  eq(measureTextWidth("hello", 40), "hello".length * 40 * 0.55, "provider-less width rides the ratio model (per character)");
   const el = {
     kind: "heading",
     at: { x: 320, y: 180, scale: 1 },
@@ -1267,7 +1269,7 @@ await test("the QC matrix installs the provider and the G1-LAY-1 row names the m
 
 await test("the suite leaves the seam provider-less (the battery's determinism law, restored)", () => {
   setTextMetricsProvider(null);
-  eq(measureTextWidth("hello", 40), 40 * 0.55, "the ratio model is restored byte-identically");
+  eq(measureTextWidth("hello", 40), "hello".length * 40 * 0.55, "the ratio model is restored byte-identically (per character)");
   eq(activeLayoutReceipt().metricSource, "ratio-estimate-fallback", "the receipt says the fallback again");
 });
 

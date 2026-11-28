@@ -162,7 +162,12 @@ export function setTextMetricsProvider(p: GraphicsTextMetricsProvider | null): v
  *  only when a provider is installed. */
 export function measureTextWidth(text: string, sizePx: number, weight?: number): number {
   if (metricsProvider !== null) return metricsProvider.measure(text, sizePx, weight);
-  return sizePx * CHAR_W_RATIO;
+  // The ratio model is PER CHARACTER — a line of N glyphs estimates
+  // N × sizePx × CHAR_W_RATIO (the pre-Phase-6 estimator exactly; the
+  // "byte-identical fallback" pin on this seam). Dropping the length
+  // here made every box length-blind (a 100-char line estimated as one
+  // glyph) and the collision gate went blind with it.
+  return text.length * sizePx * CHAR_W_RATIO;
 }
 /** The active line-height ratio (provider's, else the model's). */
 export function activeLineHeightRatio(): number {

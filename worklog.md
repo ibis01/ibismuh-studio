@@ -8823,3 +8823,50 @@ errors, typecheck exit 0, unit 1084/1084 (the MD pins hold under the
 helper). Lesson recorded per the master plan's documentation law: a
 release-critical claim (lint clean) was stale prose — the battery gate now
 rides the same CI every push rides.
+
+**CI forensics — the four-commit red the baseline rode in on (2026-11-28).**
+Making the CI green (the master plan's first demand) uncovered that the red
+did not START at the music director arc: the last fully green CI run was
+1843d2a5c; every run since failed, including the phase-0 "verified baseline"
+bedd2e6 — CI on that SHA failed at the Responsive layout gates step, which
+nobody read because the run was declared verified from the local battery
+alone. Three stacked causes, each fixed and locally re-verified:
+
+1. THE MD PINS' LINT ESCAPES (fix commit 33f3846): 13 non-null assertions +
+   one dead import in scripts/test-unit.mts — lint clean was stale prose.
+
+2. THE LENGTH-BLIND ESTIMATOR (product bug, commit of record is the phase-6
+   "measured typography" restatement): measureTextWidth's provider-less
+   fallback computed sizePx × 0.55 — ONE glyph's width for ANY line — where
+   the pre-Phase-6 ratio model is PER CHARACTER (N × sizePx × 0.55). The
+   seam's own comment claims a "byte-identical fallback"; the code
+   contradicted its own pin, every estimated text box collapsed to the 60px
+   floor, and the graphics collision gate went blind. Fixed in layout.ts:
+   the fallback is the per-character law, named in a comment that records
+   the failure mode. The design-system battery's two provider-less pins had
+   LOCKED THE BUGGED VALUE (40 × 0.55 for a 5-char string) — corrected to
+   pin the true per-character law.
+
+3. THE BATTERY'S PROCESS CAPABILITY LEAK (phase-7 follow-on): the
+   responsive-layout suite's MATRIX section runs graphicsQcMatrix, which
+   installs the REAL glyph-table provider process-wide — while layout.ts's
+   own declared battery contract is "the deterministic battery always runs
+   provider-less". The REPAIR section's collision fixture then re-judged
+   under Liberation Sans advances + the 1.25 compose line-height (box height
+   60px, Δy 40 → overlap fraction 0.333 < the 0.4 band) and the pin failed.
+   Fixed in the suite: the provider is uninstalled at the matrix boundary,
+   the measured capability belongs to the matrix section alone, and the
+   downstream geometry pins keep judging the model they were pinned
+   against. A recorded follow-up (not blocking): repair.ts's wrap-text
+   branch still computes its hypothetical box from the raw ratio constants
+   instead of the seam — the exact second-table drift the phase-6 comment
+   warns about; the wrap pins pass either way today.
+
+Battery at the fix revision: lint 0 errors · typecheck exit 0 · unit
+1084/1084 · responsive-layout 18/18 · graphics-design 55/55 · qc-gates,
+catalog, placement, multipick, compounds, visual-beats, plan-contracts,
+whiteboard-recipes, query-benchmark, drill, alert-probe all PASS ·
+typography-scale PASS (the text-[10px] badge in the Director panel rides
+the 12px floor law now). Bisect receipt: 1843d2a5c PASS, c783bff PASS,
+941a6ee FAIL — the red predates the music director arc; the plan's "CI is
+green" gate is now honest, not assumed.

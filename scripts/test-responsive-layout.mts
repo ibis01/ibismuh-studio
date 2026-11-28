@@ -33,6 +33,7 @@ import {
   ASPECT_POLICIES,
   GRAPHICS_ASPECTS,
   aspectForSurface,
+  setTextMetricsProvider,
   solveGraphicsLayout,
 } from "../src/lib/ibismuh/graphics/layout";
 import { GRAPHICS_VERSION, validateGraphicsDoc, type GraphicsDoc } from "../src/lib/ibismuh/graphics/types";
@@ -262,6 +263,17 @@ await test("a parked element fails G1-LAY-1 with the finding named", () => {
   ok(layRow?.detail?.includes("s1/h"), "the finding names the scene/element");
   ok(!report.passed, "the matrix stays red for the layout defect (never silently shipped)");
 });
+
+// The matrix tests install the REAL glyph-table provider process-wide
+// (graphicsQcMatrix → installGraphicsFontMetrics — the measured seam's
+// production entry). Every geometry pin AFTER this section judges boxes
+// by the ratio model's declared law: layout.ts's own battery contract is
+// "the deterministic battery always runs provider-less" — the measured
+// capability belongs to the matrix section alone, so the provider is
+// uninstalled here and the downstream pins keep judging the model they
+// were pinned against (a fixture tuned to one model must not silently
+// re-judge under another).
+setTextMetricsProvider(null);
 
 // ---------------------------------------------------------------------------
 // 6. PARITY + DETERMINISM — pure solve; scaffold docs pass on all aspects

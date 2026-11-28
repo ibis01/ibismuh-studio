@@ -260,7 +260,7 @@ export function MusicDirectorPanel({ videoId }: { videoId: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate">
                     {c.name}
-                    {isTop && <span className="ml-1.5 text-[10px] uppercase tracking-wide text-violet-300">director&apos;s pick</span>}
+                    {isTop && <span className="ml-1.5 text-xs uppercase tracking-wide text-violet-300">director&apos;s pick</span>}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
                     fit {Math.round(c.score * 100)}% · {c.reasons[0]}
