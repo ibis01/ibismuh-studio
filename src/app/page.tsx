@@ -95,6 +95,12 @@ const VoiceView = lazyView(
       default: m.VoiceView,
     })),
 );
+const MusicView = lazyView(
+  () =>
+    import("@/components/ibismuh/views/music-view").then((m) => ({
+      default: m.MusicView,
+    })),
+);
 const CalendarView = lazyView(
   () =>
     import("@/components/ibismuh/views/calendar-view").then((m) => ({
@@ -211,6 +217,11 @@ const VIEW_META: Record<ViewId, { kicker: string; title: string; subtitle: strin
     kicker: "Assets",
     title: "Voice Studio",
     subtitle: "Narration voices, clones and the default narrator",
+  },
+  music: {
+    kicker: "Assets",
+    title: "Music Library",
+    subtitle: "Background music tracks & free license-verified acquisition",
   },
   calendar: {
     kicker: "Insights",
@@ -369,6 +380,7 @@ export default function Home() {
             {view === "cast" && <CastView />}
             {view === "world" && <WorldView />}
             {view === "voice" && <VoiceView />}
+            {view === "music" && <MusicView />}
             {view === "analytics" && <AnalyticsView />}
             {view === "research" && <ResearchView />}
             {view === "calendar" && <CalendarView />}
