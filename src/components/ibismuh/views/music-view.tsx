@@ -1,7 +1,8 @@
 "use client";
 
-import { AudioLines, Music2, Globe } from "lucide-react";
+import { AudioLines, Music2, Globe, Mic, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useAppStore } from "@/lib/store";
 import { MusicLibrarySection } from "@/components/ibismuh/settings-music";
 import { MusicAcquisitionPanel } from "@/components/ibismuh/music-director-panel";
 
@@ -23,8 +24,15 @@ import { MusicAcquisitionPanel } from "@/components/ibismuh/music-director-panel
  * just a better home. The library reloads itself via the music-library event
  * when an acquisition completes, so the two stay in sync without a shared
  * parent state.
+ *
+ * Cross-link: the bottom of this page points at Voice Studio (narration),
+ * and Voice Studio points back here — the two audio workspaces are separate
+ * pages (different usage frequency, different mental models) but stay
+ * connected so a user finishing one can jump to the other.
  */
 export function MusicView() {
+  const setView = useAppStore((s) => s.setView);
+
   return (
     <div className="space-y-6">
       {/* Header — matches the Voice Studio / Cast / World page anatomy */}
@@ -67,6 +75,29 @@ export function MusicView() {
       {/* Acquire free music — search official APIs, verify license, download.
           The same component Settings used; unchanged behavior, better home. */}
       <MusicAcquisitionPanel />
+
+      {/* Cross-link — narration lives in Voice Studio. The two audio
+          workspaces are separate pages (different frequency, different
+          mental model) but stay connected so a user finishing background
+          music can jump to narration in one click. */}
+      <button
+        type="button"
+        onClick={() => setView("voice")}
+        className="tf-focusable w-full flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-left hover:bg-white/[0.04] transition-colors group"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-8 w-8 rounded-lg bg-brand-gradient/60 flex items-center justify-center shrink-0">
+            <Mic className="h-4 w-4 text-white" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Need a narrator?</p>
+            <p className="text-xs text-muted-foreground">
+              Voice Studio — narration voices, cloning &amp; pronunciation
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
+      </button>
     </div>
   );
 }
