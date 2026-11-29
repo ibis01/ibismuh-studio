@@ -36,6 +36,26 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // DEV-ONLY — Next 16.4's cross-site dev-resource guard (blockCrossSiteDEV)
+  // blocks every /_next/* request and WebSocket upgrade whose Origin host is
+  // not localhost — and its default allowlist does NOT include 127.0.0.1 or
+  // any preview host. Live repro (2026-11-29): the dev HMR socket from the
+  // 127.0.0.1 browser got a bare "Unauthorized" body, the bootstrap's
+  // waitForWebpackRuntimeHotUpdate never resolved, and EVERY page sat on the
+  // "Warming up the forge…" splash forever with a clean console — the same
+  // stall the sandboxed preview browsers hit (their Origin host is the
+  // preview platform). The hosts below are the access surfaces this dev
+  // server is actually opened from: loopback, the sandbox machine's own
+  // IP/hostname, and the Z.ai preview platform (preview-*.space-z.ai — the
+  // SAME origin family origin-trust.ts's S38 builtin preview trust already
+  // accepts for cookie mutations). Production builds ignore this option.
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "21.0.10.104",
+    "c-6b0c1786-1463cd94-1222e720a595",
+    "**.c-6b0c1786-1463cd94-1222e720a595",
+    "**.space-z.ai",
+  ],
   // Turbopack workspace root — pinned to THIS repo directory. Without an
   // explicit root, Turbopack infers one by walking UP from the project and
   // warns when a stray package-lock.json sits OUTSIDE the repo (observed on

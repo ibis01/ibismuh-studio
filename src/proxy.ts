@@ -267,7 +267,9 @@ export const config = {
     // document gate — an edge-layer response cannot produce a valid 101
     // (observed live: the upgrade socket answered HTTP/0.9 garbage, which
     // strands the dev client's HMR socket; the same hygiene class as the
-    // _next/static and _next/image exclusions).
+    // _next/static and _next/image exclusions). Verified live on 16.4.6:
+    // the raw upgrade to /_next/hmr answers 101 while the middleware rides
+    // only non-matched paths.
     "/((?!api/|_next/static|_next/image|_next/hmr|favicon.ico).*)",
   ],
 };

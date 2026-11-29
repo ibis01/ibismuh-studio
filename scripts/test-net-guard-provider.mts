@@ -228,23 +228,40 @@ async function main(): Promise<void> {
     res.end(`served:${req.url}`);
   });
   try {
-    // 3.1 Blocked destination: zero connections (credentials never sent)
+    // 3.1 Blocked destination: zero connections (credentials never sent).
+    // Hermetic precondition: the operator .env may legitimately allowlist
+    // private hosts (a self-hosted voice server does), so the "no allowlist"
+    // world is CONSTRUCTED here — both env vars unset for the duration —
+    // instead of assumed. The assertion itself is unchanged.
     let sawAuth = "";
     const authSpy = await startServer((req, res) => {
       sawAuth = String(req.headers.authorization ?? "");
       res.writeHead(200);
       res.end("leak");
     });
-    await rejects(
-      () =>
-        providerFetch("spy-test", `http://127.0.0.1:${authSpy.port}/x`, {
-          headers: { Authorization: "Bearer NEVER-SEND-ME" },
-        }),
-      "3.1  a private destination without an allowlist is refused",
-      /network policy/,
-    );
-    ok(authSpy.requests() === 0, "3.1b the blocked request NEVER connected — the credential was never transmitted");
-    ok(sawAuth === "", "3.1c no Authorization header reached any listener");
+    const prevMasterSwitch = process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS;
+    const prevAllowlist = process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST;
+    delete process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS;
+    delete process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST;
+    resetMaxBytesOverrides();
+    try {
+      await rejects(
+        () =>
+          providerFetch("spy-test", `http://127.0.0.1:${authSpy.port}/x`, {
+            headers: { Authorization: "Bearer NEVER-SEND-ME" },
+          }),
+        "3.1  a private destination without an allowlist is refused",
+        /network policy/,
+      );
+      ok(authSpy.requests() === 0, "3.1b the blocked request NEVER connected — the credential was never transmitted");
+      ok(sawAuth === "", "3.1c no Authorization header reached any listener");
+    } finally {
+      if (prevMasterSwitch === undefined) delete process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS;
+      else process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS = prevMasterSwitch;
+      if (prevAllowlist === undefined) delete process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST;
+      else process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST = prevAllowlist;
+      resetMaxBytesOverrides();
+    }
     await authSpy.close();
 
     // 3.2 Allowlisted destination works end-to-end (pinned dispatcher path)
