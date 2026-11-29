@@ -116,9 +116,16 @@ def load_turbo_lowmem(device: str):
     from chatterbox.tts_turbo import ChatterboxTurboTTS, Conditionals
 
     log("loading Chatterbox Turbo (fast, English) ...")
+    # The turbo loader consumes exactly these weights (ve + t3_turbo + the
+    # meanflow s3gen) — NOT the plain s3gen.safetensors (that belongs to the
+    # non-meanflow S3Gen the stock chatterbox model uses). Requesting it
+    # needlessly pulled ~1 GB onto every install and made HF's offline-mode
+    # snapshot check fail when operators prune that unused file for disk.
+    # (ignore_patterns wins over allow_patterns' wildcard: precise exclusion.)
     ckpt_dir = Path(snapshot_download(
         repo_id="ResembleAI/chatterbox-turbo",
         allow_patterns=["*.safetensors", "*.json", "*.txt", "*.pt", "*.model"],
+        ignore_patterns=["s3gen.safetensors"],
     ))
 
     ve = VoiceEncoder()

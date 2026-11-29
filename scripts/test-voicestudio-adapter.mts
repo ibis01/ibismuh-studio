@@ -34,11 +34,21 @@
  */
 
 import http from "node:http";
+
+// The mock below is a LOOPBACK fixture, but the adapter rides the REAL
+// providerFetch path — which enforces the restricted destination policy.
+// Without the operator env the random non-standard port is refused before a
+// byte leaves the process, so the battery pins its own (narrow) escape hatch:
+// loopback only, exactly the self-hosted-dev shape net-guard documents.
+process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS ??= "1";
+process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST ??= "127.0.0.1";
+
 import { ttsSynthesize } from "../src/lib/ibismuh/providers/tts";
 import { asrTranscribeDetailed, type AsrWord } from "../src/lib/ibismuh/providers/asr";
 import {
   mouthBeatsFromSpans,
   mouthSchedule,
+  restSegmentsFromSpans,
   wordSpansFromAnchors,
   type WordSpan,
 } from "../src/lib/ibismuh/characters/rig-frame";
@@ -237,17 +247,33 @@ try {
     eq(segments[0].startMs, spans[0].startMs, "the first word opens on cue");
     eq(segments[0].variant, "open", "the first beat reads open (the speech cycle's head)");
     ok(
-      segments.every((s) => s.endMs <= spans[spans.length - 1].endMs),
-      "no open beat outlives the measured stream (before/after reads closed)",
+      segments
+        .filter((s) => s.variant !== "rest")
+        .every((s) => s.endMs <= spans[spans.length - 1].endMs),
+      "no SPEECH beat outlives the measured stream — only the S166 trailing rest may (speaking false)",
+    );
+    ok(
+      segments.every((s) => s.variant === "rest" ? s.speaking === false : true),
+      "every rest segment carries speaking:false (never mouthed as speech)",
     );
 
     // The full schedule path — the same measured rung through mouthSchedule.
     const schedule = mouthSchedule({ narration: NARRATION, anchors, durationMs: DURATION_MS });
     eq(schedule.speaking, true, "a measured narration schedules speech");
+    // The S166 composition law: the measured speech beats ride VERBATIM and
+    // the rest windows come from the ONE rest builder — mouthSchedule composes
+    // (beats + rests), it does not fork a second beat generator.
+    const speechBeats = segments.filter((s) => s.variant !== "rest");
+    const scheduleSpeech = schedule.segments.filter((s) => s.variant !== "rest");
     eq(
-      JSON.stringify(schedule.segments),
-      JSON.stringify(segments),
-      "mouthSchedule's segments are mouthBeatsFromSpans' bytes (one builder, no fork)",
+      JSON.stringify(scheduleSpeech),
+      JSON.stringify(speechBeats),
+      "the measured speech beats ride the schedule verbatim (one builder, no fork)",
+    );
+    eq(
+      JSON.stringify(schedule.segments.filter((s) => s.variant === "rest")),
+      JSON.stringify(restSegmentsFromSpans(spans, DURATION_MS)),
+      "the schedule's rest windows are exactly restSegmentsFromSpans' (the S166 trailing-silence law)",
     );
     const silent = mouthSchedule({ narration: "", anchors, durationMs: DURATION_MS });
     eq(silent.speaking, false, "no narration → no speech (the honesty ladder's head)");

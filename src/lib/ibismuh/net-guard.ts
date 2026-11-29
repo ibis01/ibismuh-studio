@@ -451,6 +451,112 @@ export interface SafeFetchOptions extends GuardOptions {
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+// ---------------------------------------------------------- wire body shaping
+//
+// safeFetch rides undici's fetch (the pinned validating dispatcher needs it).
+// undici's RequestInit cannot carry realm-crossing web body objects: a web
+// FormData / Blob / URLSearchParams from the GLOBAL realm reaches undici's
+// serializer blind (its instanceof checks never match across realms) and is
+// coerced to the literal string "[object FormData]" with a text/plain
+// Content-Type — every multipart provider call (the Zhipu voice-clone upload,
+// the OpenAI/VoiceStudio ASR transcription) would silently send garbage.
+// Node's bundled undici and the app's undici copy never agree, so the shaping
+// here is STRUCTURAL (duck-typed), realm-independent, and deterministic:
+// multipart bodies are serialized to exact bytes with an owned boundary and
+// the matching Content-Type rides the headers (only when the caller did not
+// set one — an explicit caller Content-Type always wins).
+
+const textEncoder = new TextEncoder();
+
+function concatBytes(parts: Uint8Array[]): Uint8Array {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) {
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
+}
+
+function quoteSafe(raw: string): string {
+  return raw.replace(/[\\"\r\n]/g, "_").slice(0, 200);
+}
+
+/** True when the object walks and talks like the web realm's FormData —
+ *  WITHOUT instanceof (realm-crossing values never match). */
+function looksLikeWebFormData(value: unknown): value is FormData {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Partial<FormData>;
+  return (
+    typeof v.append === "function" &&
+    typeof v.entries === "function" &&
+    typeof v.forEach === "function" &&
+    !(value instanceof URLSearchParams)
+  );
+}
+
+interface WireBody {
+  body: BodyInit | string | Uint8Array | undefined;
+  /** Set when the shaped body owns its Content-Type (multipart/urlencoded). */
+  contentType?: string;
+}
+
+async function toWireBody(body: BodyInit | undefined): Promise<WireBody> {
+  if (body == null) return { body: undefined };
+  if (looksLikeWebFormData(body)) {
+    const boundary = "ibismuh-" + crypto.randomUUID().replace(/-/g, "");
+    const parts: Uint8Array[] = [];
+    for (const [name, value] of body.entries()) {
+      parts.push(textEncoder.encode(`--${boundary}\r\n`));
+      if (typeof value === "string") {
+        parts.push(
+          textEncoder.encode(
+            `Content-Disposition: form-data; name="${quoteSafe(name)}"\r\n\r\n`
+          )
+        );
+        parts.push(textEncoder.encode(value));
+        parts.push(textEncoder.encode("\r\n"));
+      } else {
+        const file = value as File;
+        parts.push(
+          textEncoder.encode(
+            `Content-Disposition: form-data; name="${quoteSafe(name)}"; filename="${quoteSafe(file.name || "blob")}"\r\n`
+          )
+        );
+        parts.push(
+          textEncoder.encode(`Content-Type: ${file.type || "application/octet-stream"}\r\n\r\n`)
+        );
+        parts.push(new Uint8Array(await file.arrayBuffer()));
+        parts.push(textEncoder.encode("\r\n"));
+      }
+    }
+    parts.push(textEncoder.encode(`--${boundary}--\r\n`));
+    return {
+      body: concatBytes(parts),
+      contentType: `multipart/form-data; boundary=${boundary}`,
+    };
+  }
+  if (body instanceof URLSearchParams)
+    return {
+      body: body.toString(),
+      contentType: "application/x-www-form-urlencoded;charset=UTF-8",
+    };
+  if (body instanceof Blob)
+    return {
+      body: new Uint8Array(await body.arrayBuffer()),
+      contentType: body.type || undefined,
+    };
+  if (body instanceof ArrayBuffer) return { body: new Uint8Array(body) };
+  if (ArrayBuffer.isView(body)) return { body: new Uint8Array(body.buffer, body.byteOffset, body.byteLength) };
+  return { body };
+}
+
+function headersHaveContentType(headers?: Record<string, string>): boolean {
+  if (!headers) return false;
+  return Object.keys(headers).some((h) => h.toLowerCase() === "content-type");
+}
+
 // ------------------------------------------------------- DNS-rebinding pinning
 
 /** Build a connection-time lookup that re-validates every address against
@@ -544,16 +650,25 @@ export async function safeFetch(
     headers,
   } = opts;
 
+  // Shape realm-crossing bodies ONCE — both transports (the test seam and the
+  // undici lane) receive the same deterministic bytes + owned Content-Type.
+  const wire = await toWireBody(opts.body);
+  const wireHeaders: Record<string, string> | undefined =
+    wire.contentType && !headersHaveContentType(headers)
+      ? { ...(headers ?? {}), "Content-Type": wire.contentType }
+      : headers;
+
   // Test seam: hermetic transport for the provider batteries.
   const testTransport = activeTestTransport();
   if (testTransport) {
     let current = new URL(String(rawUrl));
     let method = opts.method;
-    let body = opts.body;
+    let body = wire.body;
+    const seamHeaders = wireHeaders;
     for (let hop = 0; hop <= maxRedirects; hop++) {
       const res = await testTransport(current, {
         method,
-        headers,
+        headers: seamHeaders,
         body: body as import("undici").RequestInit["body"],
         redirect: "manual",
         // The no-hang law stays observable through the seam: every call is
@@ -600,12 +715,12 @@ export async function safeFetch(
     privateDestinations,
   });
   let method = opts.method;
-  let body = opts.body;
+  let body = wire.body;
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
     const init: UndiciRequestInit = {
       method,
-      headers,
+      headers: wireHeaders,
       body: body as UndiciRequestInit["body"],
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),

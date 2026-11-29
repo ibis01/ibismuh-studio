@@ -281,6 +281,62 @@ async function main(): Promise<void> {
       resetMaxBytesOverrides();
     }
 
+    // 3.3c Multipart body fidelity — the voice-clone upload / ASR wire law.
+    // A web FormData body must reach the server as REAL multipart bytes:
+    // undici's serializer cannot carry realm-crossing web objects, so before
+    // the wire-body shaper every FormData call hit the server as the literal
+    // string "[object FormData]" with a text/plain Content-Type (silently
+    // breaking the Zhipu clone upload and every ASR transcription).
+    {
+      const prevMaster = process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS;
+      const prevList = process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST;
+      process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS = "1";
+      process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST = "127.0.0.1";
+      resetMaxBytesOverrides();
+      let captured = { ct: "", body: Buffer.alloc(0) };
+      const multi = await startServer((req, res) => {
+        const chunks: Buffer[] = [];
+        req.on("data", (c) => chunks.push(c as Buffer));
+        req.on("end", () => {
+          captured = {
+            ct: String(req.headers["content-type"] ?? ""),
+            body: Buffer.concat(chunks),
+          };
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ ok: true }));
+        });
+      });
+      const form = new FormData();
+      form.append("model", "glm-tts-clone");
+      form.append("purpose", "voice-clone-input");
+      form.append(
+        "file",
+        new Blob([new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4])], { type: "audio/wav" }),
+        "sample.wav",
+      );
+      const res = await providerFetch(
+        "multipart-fidelity",
+        `http://127.0.0.1:${multi.port}/upload`,
+        { method: "POST", body: form },
+        { timeoutMs: 10_000 },
+      );
+      ok(res.ok, "3.3c-1 the multipart provider call answered 200");
+      ok(captured.ct.includes("multipart/form-data"), `3.3c-2 the Content-Type is multipart (got "${captured.ct.slice(0, 60)}")`);
+      ok(captured.ct.includes("boundary="), "3.3c-3 the boundary rides the Content-Type");
+      const asText = captured.body.toString("latin1");
+      ok(asText.includes('name="model"'), "3.3c-4 the scalar field carries its name");
+      ok(asText.includes("glm-tts-clone"), "3.3c-5 the scalar field carries its VALUE");
+      ok(asText.includes('name="purpose"') && asText.includes("voice-clone-input"), "3.3c-6 a second scalar field survives");
+      ok(asText.includes('filename="sample.wav"'), "3.3c-7 the file part carries its filename");
+      ok(asText.includes("Content-Type: audio/wav"), "3.3c-8 the file part carries its own type");
+      ok(captured.body.indexOf(Buffer.from([82, 73, 70, 70, 1, 2, 3, 4])) > 0, "3.3c-9 the file BYTES ride verbatim (binary-safe, inside the file part)");
+      ok(!asText.includes("[object FormData]"), "3.3c-10 no realm-stringification garbage");
+      await multi.close();
+      process.env.IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS = prevMaster;
+      process.env.IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST = prevList;
+      resetMaxBytesOverrides();
+    }
+
     // 3.4 Redirect to a non-covered private address is rejected at the hop.
     // First hop: 127.0.0.1 (covered). Redirect target: 127.0.0.2 (NOT covered
     // by the exact-IP entry) — the second hop must be refused.

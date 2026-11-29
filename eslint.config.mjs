@@ -156,7 +156,11 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   // the product's lint surface, same contract as examples/. scratch/ holds
   // uncommitted local probes (never tracked) — outside the lint surface too,
   // so a local eslint run reports exactly what CI will report.
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "pack/**", "scripts/**/*.cjs", "contrib/**", "scratch/**"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "pack/**", "scripts/**/*.cjs", "contrib/**", "scratch/**",
+    // voice-server/ is Python (its README + installer scripts ship as .md/.sh/.py);
+    // a local operator venv there bundles third-party .js (pip vendoring) that is
+    // not project code — linting it reported 83 phantom errors on dev machines.
+    "voice-server/**"]
 }];
 
 export default eslintConfig;
