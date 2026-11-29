@@ -829,6 +829,27 @@ export interface ResearchIdea {
   // unavailable (fail-open): the idea list itself is LLM-synthesized, the
   // sources are the citable grounding for the fact-check panel.
   sources?: ResearchSource[];
+  // Music Director at TOPIC time — the concrete mood preset the strategist
+  // assigns to this topic (a MUSIC_MOODS id sans "auto": every topic has a
+  // musical character). Absent on legacy scans (fail-open).
+  musicMood?: string;
+  // The library-backed bed suggestion computed by the scan against the REAL
+  // track pool (the Director's one ranking law, snapshot at scan time — a
+  // proposal, never an application; approval re-verifies rights). Absent
+  // when the library is empty / nothing is recommendable.
+  musicSuggestion?: ResearchMusicSuggestion;
+}
+
+/** A trimmed DirectorCandidate snapshot pinned onto a topic idea. */
+export interface ResearchMusicSuggestion {
+  trackId: string;
+  name: string;
+  moodTags: string[];
+  durationSec: number;
+  category: string;
+  isOriginal: boolean;
+  score: number;
+  reasons: string[];
 }
 
 /** One citable web source (from the SDK's web_search function). */

@@ -9,7 +9,9 @@ import { applyPerformanceBoost } from "./analytics";
 import { errorText } from "./redact";
 import { aiCall } from "./budget";
 import { llmWebSearch } from "./llm";
-import type { ResearchSessionDTO, ResearchIdea, ResearchSource } from "./types";
+import { isMusicMoodId, moodTags, NICHE_MOODS } from "./music";
+import { rankCandidates } from "./music-director";
+import type { ResearchIdea, ResearchMusicSuggestion, ResearchSessionDTO, ResearchSource } from "./types";
 
 interface StoredPayload {
   ideas?: ResearchIdea[];
@@ -105,6 +107,57 @@ export function matchSourcesToIdeas(
 }
 
 /**
+ * Music Director at TOPIC time — attach a library-backed bed suggestion to
+ * every idea the scan produced. Mood context: the strategist's per-topic
+ * preset when it survived closed-set validation, else the niche → tag
+ * mapping (NICHE_MOODS); the ranking is the Director's ONE ranking law
+ * (rankCandidates) over the REAL recommendable pool. Fail-open by contract:
+ * an empty library or a library error must never fail a research scan —
+ * ideas without a suggestion ship exactly as before. The suggestion is a
+ * PROPOSAL snapshot (like the web-source grounding): it never touches the
+ * video row silently — a greenlit idea carries the MOOD onto the video, and
+ * an applied bed still goes through the Director's approve → apply gate
+ * with rights re-verified at approval time.
+ */
+async function attachMusicSuggestions(
+  ideas: ResearchIdea[],
+  niche: string
+): Promise<ResearchIdea[]> {
+  try {
+    const tracks = await db.musicTrack.findMany();
+    if (tracks.length === 0) return ideas;
+    return ideas.map((idea) => {
+      const wanted =
+        idea.musicMood && idea.musicMood !== "auto" && isMusicMoodId(idea.musicMood)
+          ? moodTags(idea.musicMood)
+          : (NICHE_MOODS[niche] ?? []);
+      const [top] = rankCandidates(tracks, {
+        moodId: null,
+        niche,
+        audioDurationSec: null,
+        monetized: false,
+        extraMoodTags: wanted,
+      });
+      if (!top) return idea;
+      const src = tracks.find((t) => t.id === top.trackId);
+      const suggestion: ResearchMusicSuggestion = {
+        trackId: top.trackId,
+        name: top.name,
+        moodTags: top.moodTags,
+        durationSec: top.durationSec,
+        category: top.category,
+        isOriginal: src?.isOriginal ?? top.category === "platform_owned",
+        score: top.score,
+        reasons: top.reasons.slice(0, 3),
+      };
+      return { ...idea, musicSuggestion: suggestion };
+    });
+  } catch {
+    return ideas;
+  }
+}
+
+/**
  * The research-scan job body — extracted from the POST /api/research closure
  * (Stage 3, T-3.5) so the SAME code runs from the request path and from the
  * durable queue (boot re-enqueue / standalone worker). Everything derives
@@ -136,7 +189,7 @@ export async function runResearchScan(sessionId: string): Promise<void> {
       );
     }
 
-    const finalResult = { ...result, ideas };
+    const finalResult = { ...result, ideas: await attachMusicSuggestions(ideas, session.niche) };
 
     // Phase 2 (master plan after 941a6ee) — the guarded state write: the
     // async research job can outlive its session row (an E2E teardown or a
@@ -155,7 +208,7 @@ export async function runResearchScan(sessionId: string): Promise<void> {
             organizationId: ctx.organizationId,
             userId: ctx.userId,
             stage: "research",
-            message: `Topic Radar scanned "${session.niche}"${session.query && session.query !== "—" ? ` for "${session.query}"` : ""} — ${ideas.length} ideas found${boosted.boosted > 0 ? ` (${boosted.boosted} performance-boosted)` : ""}${results.length > 0 ? ` · ${ideas.filter((i) => i.sources?.length).length} source-grounded` : ""}`,
+            message: `Topic Radar scanned "${session.niche}"${session.query && session.query !== "—" ? ` for "${session.query}"` : ""} — ${ideas.length} ideas found${boosted.boosted > 0 ? ` (${boosted.boosted} performance-boosted)` : ""}${results.length > 0 ? ` · ${ideas.filter((i) => i.sources?.length).length} source-grounded` : ""}${ideas.some((i) => i.musicSuggestion) ? ` · ${ideas.filter((i) => i.musicSuggestion).length} music-matched` : ""}`,
           },
         }),
     });

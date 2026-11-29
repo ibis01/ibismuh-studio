@@ -108,14 +108,23 @@ export function suitabilityScore(
  * The ranked candidate list — the ONE ranking law every surface reads.
  * Unverified rows are pre-filtered (the pool is recommendable only);
  * monetized intent ALSO drops rows that fail commercial eligibility.
+ * `extraMoodTags` — raw library-tag sets from callers whose mood context is
+ * not a preset id (the Topic Radar's per-topic fallback maps niche → tags);
+ * used only when `moodId` is absent.
  */
 export function rankCandidates(
   tracks: MusicTrack[],
-  ctx: { moodId: string | null; niche: string | null; audioDurationSec: number | null; monetized: boolean }
+  ctx: {
+    moodId: string | null;
+    niche: string | null;
+    audioDurationSec: number | null;
+    monetized: boolean;
+    extraMoodTags?: string[];
+  }
 ): DirectorCandidate[] {
   const wantedTags = ctx.moodId
     ? moodTags(ctx.moodId)
-    : [];
+    : (ctx.extraMoodTags ?? []);
   const pool = tracks.filter((t) => {
     if (!t.isActive) return false;
     if (!isRecommendable(t)) return false;

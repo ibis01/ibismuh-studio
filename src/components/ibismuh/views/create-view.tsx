@@ -226,6 +226,8 @@ export function CreateView() {
   const setPrefillTopic = useAppStore((s) => s.setPrefillTopic);
   const prefillSources = useAppStore((s) => s.prefillSources);
   const setPrefillSources = useAppStore((s) => s.setPrefillSources);
+  const prefillMusicMood = useAppStore((s) => s.prefillMusicMood);
+  const setPrefillMusicMood = useAppStore((s) => s.setPrefillMusicMood);
   // Stage 5 (module A) — research sources captured from the prefill, held for
   // the create call (cleared once consumed).
   const heldSourcesRef = useRef<import("@/lib/ibismuh/types").ResearchSource[] | null>(null);
@@ -461,20 +463,25 @@ export function CreateView() {
   // Prefill topic from other views. Stage 5 (module A): the radar idea's web
   // sources ride the topic prefill — captured here into a ref for the create
   // call (both cleared from the store so nothing stale survives; a bare
-  // topic prefill naturally resets the ref to null).
+  // topic prefill naturally resets the ref to null). Music Director at topic
+  // time: the idea's suggested mood pre-selects the picker's Mood control.
   useEffect(() => {
     if (prefillTopic) {
       // Defer state updates to avoid "setState synchronously within an effect" warning
       const timer = setTimeout(() => {
         setTopic(prefillTopic);
         heldSourcesRef.current = prefillSources?.length ? prefillSources : null;
+        if (prefillMusicMood) {
+          setMusic((m) => ({ ...m, mood: prefillMusicMood }));
+        }
         setPrefillTopic(null);
         setPrefillSources(null);
+        setPrefillMusicMood(null);
         setStep(0);
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [prefillTopic, prefillSources, setPrefillTopic, setPrefillSources]);
+  }, [prefillTopic, prefillSources, prefillMusicMood, setPrefillTopic, setPrefillSources, setPrefillMusicMood]);
 
   // ---- Brief draft persistence (T-4.3) -----------------------------------
   // (The restore now rides the settings chain above — applyDraft, folded

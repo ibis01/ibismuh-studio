@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 import { mergeWavs } from "./wav";
 import { aiCall } from "./budget";
-import { LENGTHS, THUMB_STYLES, type ResearchIdea } from "./types";
+import { LENGTHS, MUSIC_MOODS, THUMB_STYLES, type ResearchIdea } from "./types";
 import { zaiClientFor, invalidateZaiClients } from "./zai-client";
 import { chatComplete } from "./providers/chat";
 import { ttsSynthesize } from "./providers/tts";
@@ -738,10 +738,17 @@ export async function generateTopicResearch(opts: {
   const { performanceBriefBlock } = await import("./analytics");
   const performanceBrief = await performanceBriefBlock();
 
+  // The closed mood catalog the strategist picks from — CONCRETE moods only
+  // ("auto" is the UI's niche-mapping fallback, never a strategist answer:
+  // every topic has a musical character).
+  const moodCatalog = MUSIC_MOODS.filter((m) => m.id !== "auto")
+    .map((m) => `- "${m.id}" (${m.label})`)
+    .join("\n");
+
   const raw = await aiCall("llm", "research LLM", () =>
     chatComplete({
       system:
-        "You are a senior YouTube growth strategist who has scaled multiple faceless channels past 1M subscribers. You deeply understand search demand, CTR psychology, watch-time retention, and how faceless niches grow. You always respond with STRICT JSON only — no markdown, no commentary.",
+        "You are a senior YouTube growth strategist who has scaled multiple faceless channels past 1M subscribers. You deeply understand search demand, CTR psychology, watch-time retention, and how faceless niches grow. You also act as the music director: every topic you pitch carries the background-music mood that will make the narration land. You always respond with STRICT JSON only — no markdown, no commentary.",
       user: `Research the "${opts.niche}" niche on YouTube${opts.query ? ` with a focus on "${opts.query}"` : ""}.
 ${performanceBrief}
 Find 8 concrete, specific faceless-video topic ideas that are most likely to perform well right now. Favor evergreen topics with proven search demand and strong curiosity gaps that work without a host on camera.
@@ -758,14 +765,20 @@ Return JSON with exactly these keys:
       "competition": "one of: Low, Medium, High",
       "viralScore": 0-100 integer estimating click + share potential",
       "suggestedLength": "one of: short, medium, long",
-      "why": "one punchy sentence on why viewers will click and stay"
+      "why": "one punchy sentence on why viewers will click and stay",
+      "musicMood": "one of the closed mood ids below — the background-music mood that fits THIS topic's emotional arc"
     }
   ]
-}`,
+}
+
+Music mood catalog (pick exactly one per idea):
+${moodCatalog}`,
     }),
   );
   const parsed = parseJsonLoose(raw);
 
+  // The concrete mood ids the strategist may answer with (no "auto").
+  const validMoods = new Set(MUSIC_MOODS.filter((m) => m.id !== "auto").map((m) => m.id));
   const ideas = Array.isArray(parsed.ideas)
     ? (parsed.ideas as Record<string, unknown>[]).map((idea, i) => ({
         id: `idea-${i + 1}`,
@@ -782,6 +795,11 @@ Return JSON with exactly these keys:
         ),
         suggestedLength: String(idea.suggestedLength ?? "medium").trim(),
         why: String(idea.why ?? "").trim(),
+        // Closed-set validation: an off-catalog or missing mood is dropped
+        // here and the scan falls back to the niche mapping.
+        musicMood: validMoods.has(String(idea.musicMood ?? "").trim())
+          ? String(idea.musicMood).trim()
+          : undefined,
       }))
     : [];
 

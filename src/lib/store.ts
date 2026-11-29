@@ -78,6 +78,11 @@ interface AppState {
   prefillSources: import("./ibismuh/types").ResearchSource[] | null;
   setPrefillSources: (s: import("./ibismuh/types").ResearchSource[] | null) => void;
 
+  /** Music Director at topic time — the radar idea's suggested mood rides
+   * the topic prefill so the wizard's MusicPickerCard opens pre-selected. */
+  prefillMusicMood: string | null;
+  setPrefillMusicMood: (m: string | null) => void;
+
   /** Slot date prefill when jumping into Calendar */
   prefillSlotDate: string | null;
   setPrefillSlotDate: (d: string | null) => void;
@@ -117,6 +122,9 @@ export const useAppStore = create<AppState>((set) => ({
 
   prefillSources: null,
   setPrefillSources: (s) => set({ prefillSources: s }),
+
+  prefillMusicMood: null,
+  setPrefillMusicMood: (m) => set({ prefillMusicMood: m }),
 
   prefillSlotDate: null,
   setPrefillSlotDate: (d) => set({ prefillSlotDate: d }),

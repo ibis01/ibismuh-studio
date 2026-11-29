@@ -8,11 +8,13 @@ import { runScriptJob } from "@/lib/ibismuh/script-job";
 import {
   FORMATS,
   LENGTHS,
+  MUSIC_MOODS,
   RENDER_MODES,
   TONES,
   type VideoDTO,
 } from "@/lib/ibismuh/types";
 import type { ResearchIdea } from "@/lib/ibismuh/types";
+import { isMusicMoodId } from "@/lib/ibismuh/music";
 import { errorText } from "@/lib/ibismuh/redact";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -102,6 +104,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
           )
         : null;
 
+    // Music Director at topic time — the idea's suggested mood rides onto the
+    // video row so the auto mood-match + the Music Director recommend against
+    // the SAME mood the strategist picked (closed-set validated; legacy scans
+    // without a mood fall through to "auto" = niche mapping, unchanged).
+    const musicMood = idea.musicMood && idea.musicMood !== "auto" && isMusicMoodId(idea.musicMood)
+      ? idea.musicMood
+      : null;
+
     // Create the draft first so every later step has a stable id.
     const video = await db.video.create({
       data: {
@@ -118,6 +128,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         renderMode,
         status: "draft",
         researchSources,
+        musicMood,
       },
       include,
     });
@@ -128,7 +139,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         userId: auth.ctx.userId,
         videoId: video.id,
         stage: "create",
-        message: `Greenlit from Topic Radar: "${topic}" (${session.niche} · ${idea.viralScore}/100 viral score) → ${format === "story" ? "scene story" : "narration script"}`,
+        message: `Greenlit from Topic Radar: "${topic}" (${session.niche} · ${idea.viralScore}/100 viral score) → ${format === "story" ? "scene story" : "narration script"}${musicMood ? ` · music mood ${MUSIC_MOODS.find((m) => m.id === musicMood)?.label ?? musicMood}${idea.musicSuggestion ? ` (suggested bed: ${idea.musicSuggestion.name})` : ""}` : ""}`,
       },
     });
 

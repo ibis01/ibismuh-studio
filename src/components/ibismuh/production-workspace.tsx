@@ -449,7 +449,13 @@ export function ProductionWorkspace({
   // replaces the old effect's synchronous block: same trigger (the video
   // id), same final state, one fewer paint. The network loads stay in the
   // effect below.
-  const [seedVideoId, setSeedVideoId] = useState<string | null>(video?.id ?? null);
+  // Sentinel init: this component mounts ONLY with its project already
+  // loaded (workspace-view renders an empty state until the DTO lands), so
+  // initializing with the current id made the first compare always false and
+  // the seed block dead — per-video music/motion/transition overrides (the
+  // Music Director mood included) never reached the cards. "" is not a real
+  // video id, so the first render seeds; every later render guards normally.
+  const [seedVideoId, setSeedVideoId] = useState<string | null>("");
   if (seedVideoId !== (video?.id ?? null)) {
     setSeedVideoId(video?.id ?? null);
     if (!video?.id) {

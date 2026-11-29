@@ -24,9 +24,9 @@ import {
 } from "@/components/ibismuh/shared";
 import {
   NICHES,
+  MUSIC_MOODS,
   type ResearchSessionDTO,
   type ResearchIdea,
-  type ResearchSource,
 } from "@/lib/ibismuh/types";
 import {
   Radar,
@@ -44,6 +44,7 @@ import {
   Clapperboard,
   Zap,
   BarChart3,
+  Music2,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -113,7 +114,7 @@ function IdeaCard({
 }: {
   idea: ResearchIdea;
   busyId: string | null;
-  onCreate: (title: string, sources?: ResearchSource[]) => void;
+  onCreate: (idea: ResearchIdea) => void;
   onGreenlight: (idea: ResearchIdea) => void;
 }) {
   const lengthLabel =
@@ -122,6 +123,24 @@ function IdeaCard({
       : idea.suggestedLength === "long"
         ? "Long-form"
         : "Medium";
+
+  // Music Director at topic time — the strategist's mood + the library-backed
+  // bed suggestion (absent on legacy scans: no chip, nothing breaks).
+  const moodLabel = idea.musicMood
+    ? MUSIC_MOODS.find((m) => m.id === idea.musicMood)?.label ?? idea.musicMood
+    : null;
+  const musicTip = [
+    moodLabel ? `Suggested music mood: ${moodLabel}` : null,
+    idea.musicSuggestion
+      ? `Suggested bed: ${idea.musicSuggestion.name} (${Math.round(idea.musicSuggestion.durationSec / 60)} min, ${idea.musicSuggestion.isOriginal ? "Ibismuh original — zero Content ID risk" : idea.musicSuggestion.category})`
+      : null,
+    idea.musicSuggestion?.reasons?.length
+      ? `Why: ${idea.musicSuggestion.reasons.join("; ")}`
+      : null,
+    "Greenlighting carries this mood onto the video — the Music Director still asks for your approval before any track is applied.",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <Card className="glass border-white/8 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 transition-transform duration-200 hover:scale-[1.01]">
@@ -176,6 +195,19 @@ function IdeaCard({
             {idea.perfBoost} performance
           </Badge>
         )}
+        {(moodLabel || idea.musicSuggestion) && (
+          <Badge
+            variant="outline"
+            className="text-xs border font-normal border-violet-400/25 bg-violet-500/10 text-violet-200"
+            title={musicTip}
+          >
+            <Music2 className="h-3 w-3 mr-1" />
+            {moodLabel ?? idea.musicSuggestion?.name}
+            {moodLabel && idea.musicSuggestion ? (
+              <span className="text-violet-200/70 font-normal"> · {idea.musicSuggestion.name}</span>
+            ) : null}
+          </Badge>
+        )}
       </div>
 
       {idea.keywords.length > 0 && (
@@ -219,7 +251,7 @@ function IdeaCard({
             size="sm"
             variant="outline"
             disabled={Boolean(busyId)}
-            onClick={() => onCreate(idea.title, idea.sources)}
+            onClick={() => onCreate(idea)}
             className="flex-1 border-white/15 bg-white/4 hover:bg-white/8 text-muted-foreground font-normal"
             title="Send the topic to Create and configure it yourself"
           >
@@ -363,6 +395,7 @@ export function ResearchView() {
   const setView = useAppStore((s) => s.setView);
   const setPrefillTopic = useAppStore((s) => s.setPrefillTopic);
   const setPrefillSources = useAppStore((s) => s.setPrefillSources);
+  const setPrefillMusicMood = useAppStore((s) => s.setPrefillMusicMood);
   const setFocusVideoId = useAppStore((s) => s.setFocusVideoId);
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
 
@@ -477,9 +510,14 @@ export function ResearchView() {
     }
   };
 
-  const sendToCreate = (topic: string, sources?: ResearchSource[]) => {
-    setPrefillTopic(topic);
-    setPrefillSources(sources?.length ? sources : null);
+  const sendToCreate = (idea: ResearchIdea) => {
+    setPrefillTopic(idea.title);
+    setPrefillSources(idea.sources?.length ? idea.sources : null);
+    // The suggested mood rides along — the wizard's MusicPickerCard opens
+    // pre-selected (null when the scan predates the music director).
+    setPrefillMusicMood(
+      idea.musicMood && idea.musicMood !== "auto" ? idea.musicMood : null,
+    );
     setView("create");
   };
 
@@ -501,7 +539,11 @@ export function ResearchView() {
       // generation (same UX as a script re-roll).
       toast({
         title: "Scene story greenlit",
-        description: `"${data.video.title ?? idea.title}" is writing its script in the background — open it to follow progress.`,
+        description: `"${data.video.title ?? idea.title}" is writing its script in the background — open it to follow progress.${
+          idea.musicMood || idea.musicSuggestion
+            ? ` Suggested music: ${MUSIC_MOODS.find((m) => m.id === idea.musicMood)?.label ?? ""}${idea.musicSuggestion ? `${idea.musicMood ? " · " : ""}${idea.musicSuggestion.name}` : ""} — approve the bed in the video's Music Director.`
+            : ""
+        }`,
       });
       setFocusVideoId(data.video.id); // the workspace opens the production surface
       setView("workspace");
@@ -789,7 +831,7 @@ export function ResearchView() {
                     key={idea.id}
                     idea={idea}
                     busyId={greenlightId}
-                    onCreate={(title, sources) => sendToCreate(title, sources)}
+                    onCreate={sendToCreate}
                     onGreenlight={greenlightIdea}
                   />
                 ))}
