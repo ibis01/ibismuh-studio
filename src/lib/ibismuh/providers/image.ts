@@ -13,6 +13,8 @@
 //   cloudflare   → POST {baseUrl}/accounts/{accountId}/ai/run/{model}  (10,000 Neurons/day)
 //   huggingface  → POST {baseUrl}/models/{model}  (binary image, ~300 req/hr free)
 //   nvidia       → POST {baseUrl}/v1/genai/{model}  (1,000 credits/month free)
+//   deepinfra    → POST {baseUrl}/images/generations (OpenAI-compatible; FLUX.1-schnell free tier)
+//   segmind      → POST {baseUrl}/{model}  (100 free credits/day)
 
 import { zaiClientFor } from "../zai-client";
 import { redactText } from "../redact";
@@ -138,6 +140,10 @@ export async function imageGenerate(
       return ideogramImage(req, config);
     case "recraft":
       return recraftImage(req, config);
+    case "deepinfra":
+      return deepinfraImage(req, config);
+    case "segmind":
+      return segmindImage(req, config);
     case "zai":
     default:
       return zaiImage(req);
@@ -884,4 +890,162 @@ async function nvidiaImage(
   if (!b64) throw new Error("NVIDIA NIM returned no image");
   const cleaned = b64.replace(/^data:image\/[a-z]+;base64,/, "");
   return decodeB64("NVIDIA NIM", cleaned, "image");
+}
+
+// ---------- DeepInfra (OpenAI-compatible, free FLUX tier) ----------
+//
+// Endpoint:  POST {baseUrl}/images/generations
+//            where baseUrl = https://api.deepinfra.com/v1/openai
+// Auth:      Authorization: Bearer {key}  (key starts with di-)
+// Response:  JSON { data: [{ b64_json | url }] }
+//
+// Free tier: generous daily FLUX.1-schnell limits — every test is $0.
+// No watermark, faster than Pollinations. OpenAI-compatible shape so the
+// adapter mirrors the Together AI pattern.
+
+async function deepinfraImage(
+  req: ImageRequest,
+  config: CapabilityConfig,
+): Promise<Buffer> {
+  const meta = providerMetaRequired("image", "deepinfra");
+  const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
+  const model =
+    config.model?.trim() ||
+    meta.models[0]?.id ||
+    "black-forest-labs/FLUX.1-schnell";
+  const key = config.apiKey?.trim();
+  if (!key) throw new Error("DeepInfra needs an API key (deepinfra.com/dashboard)");
+
+  const m = req.size.match(/^(\d+)x(\d+)$/);
+  const width = m ? Number(m[1]) : 1024;
+  const height = m ? Number(m[2]) : 1024;
+
+  const body: Record<string, unknown> = {
+    model,
+    prompt: req.prompt,
+    width,
+    height,
+    n: 1,
+    response_format: "b64_json",
+  };
+  if (/schnell|turbo/i.test(model)) body.steps = 4;
+  if (typeof req.seed === "number" && Number.isFinite(req.seed)) {
+    body.seed = Math.max(0, Math.min(2_147_483_647, Math.floor(req.seed)));
+  }
+  if (req.negativePrompt) body.negative_prompt = req.negativePrompt;
+
+  let data: { data?: { b64_json?: string; url?: string }[] };
+  try {
+    data = await providerFetchJson<{
+      data?: { b64_json?: string; url?: string }[];
+    }>("DeepInfra", joinUrl(baseUrl, "images/generations"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (
+      err instanceof ProviderHttpError &&
+      (err.status === 429 || err.status === 402)
+    ) {
+      throw new Error(
+        redactText(
+          `429 too many requests — DeepInfra rate-limited (HTTP ${err.status}); the free FLUX.1-schnell tier has daily limits. ${err.message.slice(0, 200)}`,
+        ),
+      );
+    }
+    throw err;
+  }
+
+  const first = data.data?.[0];
+  if (first?.b64_json) {
+    const cleaned = first.b64_json.replace(/^data:image\/[a-z]+;base64,/, "");
+    return decodeB64("DeepInfra", cleaned, "image");
+  }
+  if (first?.url) {
+    const response = await providerFetch("DeepInfra download", first.url, {});
+    return Buffer.from(new Uint8Array(await response.arrayBuffer()));
+  }
+  throw new Error("DeepInfra returned no image data");
+}
+
+// ---------- Segmind (free tier, 100 credits/day) ----------
+//
+// Endpoint:  POST {baseUrl}/{model}
+//            where baseUrl = https://api.segmind.com/v1
+// Auth:      x-api-key: {key}
+// Response:  JSON { image: "base64..." } or binary image
+//
+// Free tier: 100 free credits/day on signup — no card needed.
+// Hosts FLUX, SDXL, and 50+ diffusion models.
+
+async function segmindImage(
+  req: ImageRequest,
+  config: CapabilityConfig,
+): Promise<Buffer> {
+  const meta = providerMetaRequired("image", "segmind");
+  const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
+  const model =
+    config.model?.trim() ||
+    meta.models[0]?.id ||
+    "FLUX-1s";
+  const key = config.apiKey?.trim();
+  if (!key) throw new Error("Segmind needs an API key (cloud.segmind.com/console/api-keys)");
+
+  const m = req.size.match(/^(\d+)x(\d+)$/);
+  const width = m ? Number(m[1]) : 1024;
+  const height = m ? Number(m[2]) : 1024;
+
+  const body: Record<string, unknown> = {
+    prompt: req.prompt,
+    width,
+    height,
+    samples: 1,
+  };
+  if (/schnell|flux-1s|turbo/i.test(model)) body.steps = 4;
+  else body.steps = 25;
+  if (typeof req.seed === "number" && Number.isFinite(req.seed)) {
+    body.seed = Math.max(0, Math.min(2_147_483_647, Math.floor(req.seed)));
+  }
+  if (req.negativePrompt) body.negative_prompt = req.negativePrompt;
+
+  const response = await providerFetch(
+    "Segmind",
+    joinUrl(baseUrl, model),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": key,
+      },
+      body: JSON.stringify(body),
+    },
+  );
+
+  const contentType = response.headers.get("content-type") ?? "";
+
+  // Binary image response
+  if (contentType.includes("image/") || contentType.includes("octet-stream")) {
+    const buf = Buffer.from(new Uint8Array(await response.arrayBuffer()));
+    if (buf.length < 100) throw new Error("Segmind returned empty image");
+    return buf;
+  }
+
+  // JSON response with base64 image
+  const data = (await response.json()) as {
+    image?: string;
+    output?: string;
+    artifacts?: { base64?: string }[];
+  };
+  const b64 = data.image ?? data.output ?? data.artifacts?.[0]?.base64;
+  if (!b64) {
+    throw new Error(
+      `Segmind returned no image data (content-type: ${contentType})`,
+    );
+  }
+  const cleaned = b64.replace(/^data:image\/[a-z]+;base64,/, "");
+  return decodeB64("Segmind", cleaned, "image");
 }
