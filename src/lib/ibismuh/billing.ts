@@ -805,6 +805,8 @@ let sweepTimer: ReturnType<typeof setInterval> | null = null;
  *  IBISMUH_STUDIO_STALE_HOLD_SWEEP_MS (default 30 min; 0 disables). The timer
  *  is unref'd so it never holds a process open, and every failure is
  *  logged, never thrown — the sweeper must not endanger a boot. */
+let missingTableReported = false;
+
 export function startStaleHoldSweeper(): void {
   if (sweepTimer) return;
   const intervalMs =
@@ -819,9 +821,30 @@ export function startStaleHoldSweeper(): void {
           { released: r.released, alreadySettled: r.alreadySettled, scanned: r.scanned }
         );
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      // An un-migrated SQLite database fails EVERY sweep with "no such
+      // table" — repeating the same warn every interval is log noise, not
+      // signal (the 2026-11-29 local-dev incident). Report it ONCE with the
+      // remediation, stop the timer, and let the boot guard in src/lib/db.ts
+      // carry the loud operator-facing version. A later db push (other
+      // terminal) is picked up on the next process start.
+      if (/no such table/i.test(message)) {
+        if (!missingTableReported) {
+          missingTableReported = true;
+          billingLog.error(
+            "stale-hold sweep disabled — the database has no CreditLedger table (schema never pushed)",
+            { err: message, fix: "stop the app, run `npm run db:push`, start it again" }
+          );
+        }
+        if (sweepTimer) {
+          clearInterval(sweepTimer);
+          sweepTimer = null;
+        }
+        return;
+      }
       billingLog.warn(
         "stale-hold sweep failed",
-        { err: err instanceof Error ? err.message : err }
+        { err: message }
       );
     }
   };

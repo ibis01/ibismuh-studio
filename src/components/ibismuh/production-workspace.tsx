@@ -1852,6 +1852,61 @@ export function ProductionWorkspace({
     return { label: "Awaiting art", cls: "border-white/12 bg-white/5 text-white/50" };
   };
 
+  // The Storyboard page's render CTA (rendered under the scene grid when the
+  // project has scenes — see the usage inside storyboardTab). The gate mirrors
+  // the Render & Ship deck's law (renderDisabledReason, defined below — keep
+  // the two in lockstep) so both CTAs always agree about when a render can
+  // start. Keynote slides skip the art gate: the deck designs its own deck.
+  const boardRenderCta = (() => {
+    const reason =
+      !video.hasStoryboard && renderMode !== "slides"
+        ? "Paint the storyboard first — Generate storyboard renders the scene art"
+        : !video.hasVoiceover
+          ? "Generate the voiceover first — the Inspector area writes the narration"
+          : null;
+    return (
+      <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold tracking-tight">
+            {video.hasVideo
+              ? "The video is rendered — re-render or ship it"
+              : "Board ready — generate the video"}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {reason
+              ? `${reason}. Full render setup lives in the Render & Ship deck on the Timeline page.`
+              : "Render setup, tuning and delivery live in the Render & Ship deck on the Timeline page."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-white/15 bg-white/4"
+            onClick={() => changeTab("timeline")}
+          >
+            <Film className="h-3.5 w-3.5" />
+            Open Render &amp; Ship
+          </Button>
+          <Button
+            size="sm"
+            disabled={Boolean(busy) || Boolean(reason)}
+            onClick={() => startRender(renderMode)}
+            className="bg-brand-gradient hover:opacity-90 font-medium"
+            title={reason ?? ""}
+          >
+            {busy === "render" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Clapperboard className="h-3.5 w-3.5" />
+            )}
+            {video.hasVideo ? "Re-render video" : "Generate video"}
+          </Button>
+        </div>
+      </div>
+    );
+  })();
+
   const storyboardTab = (
     <div className="space-y-4">
       {/* Stage 5 — AI Director: proposes the shot plan, human approves; VLM
@@ -2095,6 +2150,14 @@ export function ProductionWorkspace({
           })}
         </div>
       )}
+
+      {/* The Storyboard page's own render CTA — the Render & Ship deck lives
+          on the Timeline page, and a painted board with no visible "generate
+          video" step reads as a dead end (the operator reloads the page
+          hunting for it — the 2026-11-29 local-dev report). The gate mirrors
+          the deck's law (renderDisabledReason below) so both CTAs always
+          agree; when the button is locked, the card says what unlocks it. */}
+      {scenes.length > 0 && boardRenderCta}
     </div>
   );
 

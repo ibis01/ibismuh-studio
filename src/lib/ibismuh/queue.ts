@@ -38,6 +38,9 @@ import { JobCancelledError, requestCancel, runWithCancelKey } from "./cancel";
 import type { JobKind } from "./jobs";
 import { HEAVY_JOB_KINDS } from "./video-lanes";
 import type { Prisma } from "@prisma/client";
+import fs from "node:fs";
+import path from "node:path";
+import { isLocalSqliteUrl } from "./datasource-url.mjs";
 import { failpointCheck } from "./failpoints";
 
 // ---------------------------------------------------------------------------
@@ -121,6 +124,49 @@ interface QueueState {
 }
 
 const g = globalThis as typeof globalThis & { __ibismuhQueue?: QueueState };
+
+/**
+ * Resolve enqueue-only mode at boot. The flag's REAL concern is FLEET
+ * topology: a web process must not steal jobs from dedicated workers sharing
+ * the SAME remote production database (Fly web+worker, the docker-compose
+ * smoke). A LOCAL SQLite `file:` database has no fleet — no other process can
+ * ever claim its rows — so enqueue-only there starves every background job
+ * FOREVER: storyboard/render/voiceover rows sit pending while the dev server
+ * "runs" and the UI polls a job that nothing will ever execute. That
+ * starvation was the engine behind the 2026-11-29 "storyboard needs multiple
+ * reloads before generate video appears" local-dev report (a stale
+ * IBISMUH_STUDIO_NO_CLAIM=1 — written back when local dev pointed at the
+ * PRODUCTION Postgres — survived into the local-SQLite setup).
+ *
+ * Resolution order (first match wins):
+ *   IBISMUH_STUDIO_ENQUEUE_ONLY=1  → never claim (hard override; the escape
+ *                                    hatch for exotic SQLite topologies)
+ *   IBISMUH_STUDIO_CLAIM=1         → always claim (explicit override)
+ *   IBISMUH_STUDIO_NO_CLAIM=1      → enqueue-only on remote datasources
+ *                                    (postgres://…); CLAIM on a local file:
+ *                                    database, where starvation is the only
+ *                                    possible outcome
+ *   unset                          → claim
+ *
+ * DATABASE_URL resolution mirrors the datasource-url.mjs law: process env
+ * first, then the project .env (npm scripts / next dev run from the root).
+ */
+function resolveNoClaim(): boolean {
+  if (process.env.IBISMUH_STUDIO_ENQUEUE_ONLY === "1") return true;
+  if (process.env.IBISMUH_STUDIO_CLAIM === "1") return false;
+  if (process.env.IBISMUH_STUDIO_NO_CLAIM !== "1") return false;
+  let url = (process.env.DATABASE_URL ?? "").trim();
+  if (!url) {
+    try {
+      const envText = fs.readFileSync(path.join(process.cwd(), ".env"), "utf8");
+      url = (envText.match(/^\s*DATABASE_URL\s*=\s*"?([^"\r\n]+)"?\s*$/m)?.[1] ?? "").trim();
+    } catch {
+      /* no .env — treat as remote (the safe direction for the guard) */
+    }
+  }
+  return !isLocalSqliteUrl(url);
+}
+
 const state: QueueState = (g.__ibismuhQueue ??= {
   closures: new Map(),
   timer: null,
@@ -128,7 +174,7 @@ const state: QueueState = (g.__ibismuhQueue ??= {
   active: 0,
   workerId: "web:0:0",
   role: "web",
-  noClaim: process.env.IBISMUH_STUDIO_NO_CLAIM === "1",
+  noClaim: resolveNoClaim(),
   cancelWatchers: new Map(),
 });
 

@@ -33,10 +33,13 @@ export async function register(): Promise<void> {
 
   try {
     const { registerDefaultHandlers } = await import("./lib/ibismuh/queue-handlers");
-    const { initQueue } = await import("./lib/ibismuh/queue");
+    const { initQueue, queueStats } = await import("./lib/ibismuh/queue");
 
     registerDefaultHandlers();
-    initQueue("web"); // starts the claim loop (IBISMUH_STUDIO_NO_CLAIM=1 → enqueue-only)
+    // starts the claim loop — noClaim is RESOLVED in queue.ts (the raw
+    // IBISMUH_STUDIO_NO_CLAIM=1 is advisory on a local file: datasource,
+    // where enqueue-only starves every job; see resolveNoClaim there).
+    initQueue("web");
 
     // Release holds orphaned by dead processes (best-effort, never throws,
     // timer is unref'd — see startStaleHoldSweeper).
@@ -51,7 +54,10 @@ export async function register(): Promise<void> {
     const { log } = await import("./lib/ibismuh/log");
     log.info("queue initialized", {
       role: "web",
-      noClaim: process.env.IBISMUH_STUDIO_NO_CLAIM === "1",
+      // The RESOLVED enqueue-only state (after the datasource-aware
+      // resolution), not the raw env var — the boot log must tell the truth
+      // about whether this process will execute jobs.
+      noClaim: queueStats().noClaim,
       pid: nodeProcess.pid ?? 0,
     });
 

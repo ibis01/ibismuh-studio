@@ -45,6 +45,27 @@ if (isSqlite && !globalForPrisma.prisma) {
         db.$queryRawUnsafe('PRAGMA journal_mode=WAL').catch(() => {})
       )
     )
+
+  // Boot guard (the 2026-11-29 "no such table: CreditLedger" incident): a
+  // SQLite file with ZERO tables means the schema was never pushed to the
+  // file the app actually opens — every query then fails at runtime with
+  // "no such table", surfacing one module at a time (the billing sweep warns
+  // every interval, the UI shows bare 500s). Say the real problem ONCE,
+  // loudly, with the exact remediation. Never fatal: boot must degrade
+  // honestly, not crash (the instrumentation fault-tolerance law).
+  void db
+    .$queryRaw<{ n: number }[]>`SELECT COUNT(*) as n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`
+    .then((rows) => {
+      if ((rows[0]?.n ?? 0) > 0) return
+      const message =
+        '[ibismuh-studio] The SQLite database is EMPTY — no tables. The schema was never pushed to the file ' +
+        'the app opens. FIX: stop the dev server, run `npm run db:push` (or re-run the local setup script), ' +
+        'then start the app again. If DATABASE_URL was recently changed, delete the stray empty ' +
+        'db/custom.db so the pushed schema and the runtime file cannot diverge again.'
+      // eslint-disable-next-line no-console -- operator-facing boot failure
+      console.error(`\n${message}\n`)
+    })
+    .catch(() => {})
 }
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db

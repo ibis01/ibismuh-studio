@@ -36,6 +36,18 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Turbopack workspace root — pinned to THIS repo directory. Without an
+  // explicit root, Turbopack infers one by walking UP from the project and
+  // warns when a stray package-lock.json sits OUTSIDE the repo (observed on
+  // the operator's dev box: /home/<user>/package-lock.json left by an
+  // accidental npm install in the home directory — "Next.js ignored
+  // package-lock.json in … set `turbopack.root` in your Next.js config").
+  // Pinning ends the walk (and the warning): the stray file is simply
+  // outside the workspace. The durable cleanup on the machine is deleting
+  // the stray file itself; the pin keeps the dev boot clean regardless.
+  turbopack: {
+    root: __dirname,
+  },
   // Prisma 7 (P1012 migration): the runtime client rides driver adapters —
   // better-sqlite3 is a NATIVE module the server bundler must never trace
   // into the bundle (same class as the query-engine lesson below).

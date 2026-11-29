@@ -16,33 +16,16 @@
 // not exist"). Strip the params: busy_timeout maps onto the adapter's
 // `timeout` option; engine pool params are inert under the adapter model
 // (SQLite serializes on the writer lock + busy timeout, the S136 law).
-import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { resolveDatabaseUrl, resolveSqliteFileUrl } from "./datasource-url.mjs";
 
-// DATABASE_URL resolution — the SAME precedence postinstall.mjs establishes:
-// the platform env FIRST (Vercel/CI/compose inject it there), then the
-// project .env. The .env fallback is NOT cosmetic: Prisma 6's client
-// auto-loaded .env at runtime, the Prisma 7 adapter model does NOT — under
-// U2 every tsx script, the worker and any plain-node entry without an
-// exported DATABASE_URL starved ("DATABASE_URL is not set") the moment they
-// touched the db; the U2 sweep was validated in a shell that carried the
-// export, masking exactly this. npm scripts / next dev / the standalone
-// server all run from the project root, so the CWD .env is the project's.
-function resolveDatabaseUrl() {
-  const direct = (process.env.DATABASE_URL || "").trim();
-  if (direct) return direct;
-  try {
-    const envText = fs.readFileSync(path.join(process.cwd(), ".env"), "utf8");
-    const m = envText.match(/^\s*DATABASE_URL\s*=\s*"?([^"\r\n]+)"?\s*$/m);
-    if (m) return m[1].trim();
-  } catch {
-    /* no .env — the caller throws the honest error */
-  }
-  return "";
-}
+// DATABASE_URL resolution and the relative-file:-URL translation live in
+// ./datasource-url.mjs — the ONE shared law (env precedence, schema-dir
+// relative paths) consumed here, by prisma.config.ts (the CLI side) and by
+// the queue's local-datasource check. Keep the comment trail there.
 
 export function createPrismaAdapter(url = resolveDatabaseUrl()) {
   if (!url) {
@@ -106,7 +89,7 @@ export function createPrismaAdapter(url = resolveDatabaseUrl()) {
     }
   }
   if (url.startsWith("file:")) {
-    const [pathPart, queryPart] = url.slice("file:".length).split("?", 2);
+    const [, queryPart] = url.slice("file:".length).split("?", 2);
     let timeout = 10000; // the S136 busy_timeout floor (ms)
     if (queryPart) {
       for (const kv of queryPart.split("&")) {
@@ -121,11 +104,12 @@ export function createPrismaAdapter(url = resolveDatabaseUrl()) {
     // test-backup.mts:71 — '../db/custom.db' = <root>/db/custom.db). Prisma
     // 7 resolves relative file: URLs against the process CWD instead, so
     // translate explicitly; absolute URLs (CI/nightly/the clean-clone probe)
-    // pass through untouched.
-    let dbPath = pathPart;
-    if (dbPath && !dbPath.startsWith("/")) {
-      dbPath = path.join(process.cwd(), "prisma", dbPath);
-    }
+    // pass through untouched. The translation itself lives in the shared
+    // datasource-url.mjs so the CLI (prisma.config.ts) resolves to the SAME
+    // file — the 2026-11-29 "no such table" incident was exactly these two
+    // resolving differently.
+    const resolvedUrl = resolveSqliteFileUrl(url, path.join(process.cwd(), "prisma"));
+    const dbPath = resolvedUrl.slice("file:".length).split("?", 2)[0];
     return new PrismaBetterSqlite3({ url: `file:${dbPath}`, timeout });
   }
   return new PrismaPg(url);
