@@ -279,16 +279,16 @@ export function MusicLibrarySection() {
               <div key={t.id} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-white/[0.03]">
                 <TrackPreviewButton track={t} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium truncate">
+                  <p className="text-xs font-medium truncate" title={t.name}>
                     {t.name}
                     {t.isOriginal && (
                       <span className="ml-1.5 text-xs text-muted-foreground">original</span>
                     )}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">
+                  <p className="text-xs text-muted-foreground truncate" title={`${fmt(t.durationSec)} · ${(t.fileSizeBytes / 1048576).toFixed(1)} MB · ${t.moods.slice(0, 3).join(" / ")}${t.license.contentIdNotes ? ` · ⚠ ${t.license.contentIdNotes}` : ""}`}>
                     {fmt(t.durationSec)} · {(t.fileSizeBytes / 1048576).toFixed(1)} MB ·{" "}
                     {t.moods.slice(0, 3).join(" / ")}
-                    {t.license.contentIdNotes ? ` · ⚠ ${t.license.contentIdNotes.slice(0, 40)}` : ""}
+                    {t.license.contentIdNotes ? ` · ⚠ ${t.license.contentIdNotes}` : ""}
                   </p>
                 </div>
                 <LicenseBadge track={t} />
