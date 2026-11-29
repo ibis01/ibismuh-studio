@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { isJobRunning, lastJobError, jobProgress, startJob, jobFleetStatus } from "@/lib/ibismuh/jobs";
 import { assertWithinVideoCeiling, CostCeilingExceededError } from "@/lib/ibismuh/cost-guard";
+import { parseScenes, storyboardComplete } from "@/lib/ibismuh/story";
 
 const digestOf = (input: string) =>
   createHash("sha256").update(input, "utf8").digest("hex").slice(0, 16);

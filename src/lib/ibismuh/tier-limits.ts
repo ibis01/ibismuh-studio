@@ -89,6 +89,7 @@
 
 import { hitSharedBucket } from "./shared-rate-limit";
 import { PLAN_DEFAULTS, resolveUserTier } from "./billing";
+import { isLimitExemptRole } from "./tenant";
 import { rawDatabase as rawDb } from "./raw-db/billing";
 import { log } from "./log";
 
@@ -174,6 +175,13 @@ export function tierMinuteKey(scope: TierScope, organizationId: string): string 
  * records one hit against the shared fixed-window counter. Fails OPEN on
  * counter DB errors (a damper, not a security control).
  *
+ * OPERATOR EXEMPTION (tenant.ts's LIMIT_EXEMPT_ROLES): when `role` is an
+ * org-operator role (owner / admin), the ceiling is not metered — the
+ * studio's own administrators cannot be stranded behind "too many requests"
+ * walls while administering the exact lanes this gate meters. Editors and
+ * viewers keep every limit. The tier is STILL resolved so the caller's
+ * `tierGate.tier` reuse stays truthful (one tier read per request).
+ *
  * When refused, the decision is a 429 whose body carries code + plan + the
  * honest retryAfterSec (measured to the window boundary) — the repo's
  * admission-failure taxonomy (the render plan gate's 402 shape, mapped onto
@@ -183,6 +191,9 @@ export async function gateTierRequest(opts: {
   organizationId: string;
   userId: string;
   scope: TierScope;
+  /** The acting user's org role (tenant.ts's membership.role) — owner/admin
+   *  ride unmetered (the operator exemption); omitted = metered. */
+  role?: string;
   /** Pre-resolved tier (the render seam resolves once and reuses it);
    *  resolved here when omitted. */
   tier?: string;
@@ -192,6 +203,7 @@ export async function gateTierRequest(opts: {
   const tier = opts.tier ?? (await resolveUserTier(opts.userId));
   const limit = tierRequestPerMin(tier);
   if (limit <= 0) return { ok: true, tier };
+  if (isLimitExemptRole(opts.role)) return { ok: true, tier };
 
   const hit = await hitSharedBucket(tierMinuteKey(opts.scope, opts.organizationId), limit, now);
   if (!hit.ok) {
@@ -280,10 +292,19 @@ export async function sweepTierRenderCounters(now: number = Date.now()): Promise
  * Fails CLOSED on DB errors (an entitlement wall — billing.ts's reservation
  * posture: a render never runs on an unverifiable budget), answering a 503
  * with a readable retry message.
+ *
+ * OPERATOR EXEMPTION (tenant.ts's LIMIT_EXEMPT_ROLES): when `role` is an
+ * org-operator role (owner / admin), the day counter is never touched — an
+ * exempt admission neither checks nor consumes the org's daily quota (the
+ * "a refused attempt never consumes quota" law extends to "an exempt
+ * attempt consumes nothing either"). Editors and viewers keep every limit.
  */
 export async function gateTierRenderQuota(opts: {
   organizationId: string;
   userId: string;
+  /** The acting user's org role — owner/admin ride unmetered (the operator
+   *  exemption); omitted = metered. */
+  role?: string;
   /** Pre-resolved tier; resolved here when omitted. */
   tier?: string;
   now?: number;
@@ -292,6 +313,7 @@ export async function gateTierRenderQuota(opts: {
   const tier = opts.tier ?? (await resolveUserTier(opts.userId));
   const limit = tierRenderDayLimit(tier);
   if (limit <= 0) return { ok: true, tier }; // unmetered tier — studio
+  if (isLimitExemptRole(opts.role)) return { ok: true, tier }; // operator exemption — never touches the day counter
 
   const day = utcDayOf(now);
   let bump: { admitted: boolean; used: number };

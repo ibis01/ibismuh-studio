@@ -171,6 +171,84 @@ async function main(): Promise<void> {
     );
     eq(creatorBumps.filter((r) => r.admitted).length, 5, "a creator org's counter runs past the starter limit (20/day, the tier differentiation)");
 
+    // ---- 3b. THE OPERATOR EXEMPTION (DB) ---------------------------------------
+    console.log("\n◆ the operator exemption — owner/admin ride unmetered, editor/viewer keep every limit");
+
+    const { gateTierRequest, tierMinuteKey: minuteKeyForExempt } = await import("../src/lib/ibismuh/tier-limits");
+    const { isLimitExemptRole } = await import("../src/lib/ibismuh/tenant");
+
+    // The tenant law the exemption builds on: owner/admin exempt, editor/viewer not.
+    ok(isLimitExemptRole("owner") && isLimitExemptRole("admin"), "owner and admin are the limit-exempt roles (tenant.ts's LIMIT_EXEMPT_ROLES)");
+    ok(!isLimitExemptRole("editor") && !isLimitExemptRole("viewer") && !isLimitExemptRole(undefined) && !isLimitExemptRole("owner "), "editor/viewer/absent (and a padded role) stay metered — the exemption is exact, not fuzzy");
+
+    // An OVER-QUOTA starter org whose acting user is the org OWNER: both gates
+    // admit, and the day counter is never touched (an exempt admission
+    // consumes nothing — the quota row cannot even come into existence).
+    const ownerFixture = await makeTierFixture("starter", "active");
+    await db.membership.create({
+      data: { userId: ownerFixture.user.id, organizationId: ownerFixture.org.id, role: "owner" },
+    });
+    const ownerQuota = await gateTierRenderQuota({
+      organizationId: ownerFixture.org.id,
+      userId: ownerFixture.user.id,
+      role: "owner",
+    });
+    ok(ownerQuota.ok, "an over-quota org's OWNER is admitted through the daily quota gate (the operator exemption)");
+    eq(ownerQuota.tier, "starter", "the exempt admission still resolves the honest tier (the reuse contract holds)");
+    const ownerCounterRows = await db.$queryRaw<{ n: number }[]>`
+      SELECT COUNT(*) AS n FROM "TierRenderCounter" WHERE "organizationId" = ${ownerFixture.org.id}
+    `;
+    eq(Number(ownerCounterRows[0]?.n ?? 0), 0, "the exempt admission NEVER touches the day counter (no row — nothing consumed)");
+
+    const ownerCeiling = await gateTierRequest({
+      organizationId: ownerFixture.org.id,
+      userId: ownerFixture.user.id,
+      role: "owner",
+      scope: "render",
+    });
+    ok(ownerCeiling.ok, "an org OWNER rides past the per-minute ceiling too (the same exemption, Law 1)");
+
+    // An ADMIN is exempt as well.
+    const adminFixture = await makeTierFixture("starter", "active");
+    const adminQuota = await gateTierRenderQuota({
+      organizationId: adminFixture.org.id,
+      userId: adminFixture.user.id,
+      role: "admin",
+    });
+    ok(adminQuota.ok, "an ADMIN is exempt from the daily quota (the second operator role)");
+
+    // An EDITOR keeps every limit — the exemption is operators-only. The
+    // editor's org is pre-driven to its quota first (3 starter bumps), so the
+    // refusal is the quota's verdict, not a fresh-org pass.
+    const editorFixture = await makeTierFixture("starter", "active");
+    for (let i = 0; i < 3; i++) await bumpTierRenderCounter(editorFixture.org.id, day, 3);
+    const editorQuota = await gateTierRenderQuota({
+      organizationId: editorFixture.org.id,
+      userId: editorFixture.user.id,
+      role: "editor",
+    });
+    ok(!editorQuota.ok, "an EDITOR on an over-quota org is still refused (editors and viewers keep every limit)");
+    const editorCounterRows = await db.$queryRaw<{ count: number }[]>`
+      SELECT "count" FROM "TierRenderCounter" WHERE "organizationId" = ${editorFixture.org.id} AND "day" = ${day}
+    `;
+    eq(Number(editorCounterRows[0]?.count ?? 0), 3, "the REFUSED editor attempt consumed no quota either (the standing count stays at the limit)");
+
+    // Omitted role = metered (the seams that do not pass a role keep the old law).
+    const omittedRoleFixture = await makeTierFixture("starter", "active");
+    for (let i = 0; i < 3; i++) await bumpTierRenderCounter(omittedRoleFixture.org.id, day, 3);
+    const omittedQuota = await gateTierRenderQuota({
+      organizationId: omittedRoleFixture.org.id,
+      userId: omittedRoleFixture.user.id,
+    });
+    ok(!omittedQuota.ok, "an omitted role stays metered (the exemption is opt-in per seam, never implicit)");
+
+    // The per-minute exemption skips the shared bucket — no counter row at all.
+    const exemptMinuteKey = minuteKeyForExempt("render", ownerFixture.org.id);
+    const exemptBucketRows = await db.$queryRaw<{ n: number }[]>`
+      SELECT COUNT(*) AS n FROM "RateLimitCounter" WHERE "key" = ${exemptMinuteKey}
+    `;
+    eq(Number(exemptBucketRows[0]?.n ?? 0), 0, "the exempt per-minute admission never wrote a shared-bucket row (unmetered means unmetered)");
+
     // The retention sweep: stale day rows go, fresh ones survive.
     await db.$executeRaw`
       INSERT INTO "TierRenderCounter" ("organizationId", "day", "count", "updatedAt")
