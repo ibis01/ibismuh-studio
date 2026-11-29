@@ -43,6 +43,7 @@ export type ViewId =
   | "cast"
   | "world"
   | "voice"
+  | "music"
   | "calendar"
   | "channels"
   | "settings";
@@ -157,6 +158,7 @@ export const VIEW_IDS = [
   "cast",
   "world",
   "voice",
+  "music",
   "calendar",
   "channels",
   "settings",

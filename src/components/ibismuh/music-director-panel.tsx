@@ -302,6 +302,10 @@ export function MusicAcquisitionPanel() {
   const [receipt, setReceipt] = useState<{ title: string; steps: AcquisitionStep[] } | null>(null);
   const [showReceipt, setShowReceipt] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  // The selected source channel — defaults to "commons" (the only active
+  // channel today). Active channels are clickable; blocked/manual_only
+  // channels show a tooltip explaining WHY they're not available.
+  const [selectedChannel, setSelectedChannel] = useState("commons");
 
   useEffect(() => {
     void fetch("/api/music/acquire", { cache: "no-store" })
@@ -318,7 +322,7 @@ export function MusicAcquisitionPanel() {
     setSearching(true);
     setReceipt(null);
     try {
-      const d = await post("/api/music/acquire", { action: "search", query, channel: "commons" });
+      const d = await post("/api/music/acquire", { action: "search", query, channel: selectedChannel });
       setCandidates((d.candidates as AcquisitionCandidate[]) ?? []);
       if (((d.candidates as AcquisitionCandidate[]) ?? []).length === 0) toast.message("No audio candidates matched — try different words");
     } catch (err) {
@@ -331,7 +335,7 @@ export function MusicAcquisitionPanel() {
   const acquire = async (title: string) => {
     setAcquiring(title);
     try {
-      const d = await post("/api/music/acquire", { action: "acquire", channel: "commons", title });
+      const d = await post("/api/music/acquire", { action: "acquire", channel: selectedChannel, title });
       const steps = (d.steps as AcquisitionStep[]) ?? [];
       setReceipt({ title, steps });
       setShowReceipt(true);
@@ -349,6 +353,7 @@ export function MusicAcquisitionPanel() {
 
   const active = channels.filter((c) => c.status === "active");
   const inactive = channels.filter((c) => c.status !== "active");
+  const selectedLabel = channels.find((c) => c.id === selectedChannel)?.label ?? "Wikimedia Commons";
 
   return (
     <Card className="glass rounded-2xl p-5 sm:p-6">
@@ -364,22 +369,46 @@ export function MusicAcquisitionPanel() {
         </div>
       </div>
 
-      {/* Channels — the honest registry */}
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        {active.map((c) => (
-          <span key={c.id} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
-            <CheckCircle2 className="h-3 w-3" /> {c.label}
-          </span>
-        ))}
-        {inactive.map((c) => (
-          <span
-            key={c.id}
-            title={c.blockedReason ?? `${c.status} — not automated`}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 bg-white/[0.03] text-muted-foreground cursor-help"
-          >
-            <CircleSlash className="h-3 w-3" /> {c.label}
-          </span>
-        ))}
+      {/* Source channels — active channels are CLICKABLE selectors that
+          switch the search source; blocked/manual_only channels are clearly
+          disabled with a tooltip explaining WHY they're not available.
+          The old UI rendered these as static <span> labels that LOOKED like
+          selectable tabs but did nothing when clicked — the #1 user
+          confusion ("why are other selectors not selectable"). */}
+      <div className="mt-3 space-y-2">
+        <p className="text-xs text-muted-foreground">
+          Source — {active.length} available, {inactive.length} pending review
+        </p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {active.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setSelectedChannel(c.id);
+                setCandidates([]);
+              }}
+              aria-pressed={selectedChannel === c.id}
+              title={`${c.label} — search runs against this channel`}
+              className={`tf-focusable inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${
+                selectedChannel === c.id
+                  ? "border-primary/50 bg-primary/15 text-cyan-200"
+                  : "border-white/15 bg-white/4 text-muted-foreground hover:text-foreground hover:border-white/25"
+              }`}
+            >
+              <CheckCircle2 className="h-3 w-3" /> {c.label}
+            </button>
+          ))}
+          {inactive.map((c) => (
+            <span
+              key={c.id}
+              title={c.blockedReason ?? `${c.status} — not automated`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/8 bg-white/[0.01] text-muted-foreground/40 cursor-not-allowed"
+            >
+              <CircleSlash className="h-3 w-3" /> {c.label}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Search */}
@@ -390,7 +419,7 @@ export function MusicAcquisitionPanel() {
           onKeyDown={(e) => {
             if (e.key === "Enter") void search();
           }}
-          placeholder="Search Wikimedia Commons audio (e.g. calm piano loop)"
+          placeholder={`Search ${selectedLabel} audio (e.g. calm piano loop)`}
           className="h-9 text-xs"
           aria-label="Acquisition search query"
         />
