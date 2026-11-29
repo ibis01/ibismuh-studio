@@ -11,9 +11,9 @@ import {
   GRAPHICS_BUDGETS,
   GRAPHICS_FRAME_BUDGET,
   GRAPHICS_SURFACES,
-  parseGraphicsDoc,
+  parseGraphicsProject,
+  serializeGraphicsProject,
   validateGraphicsDoc,
-  writeGraphicsDoc,
 } from "@/lib/ibismuh/graphics/types";
 import { graphicsBudgetReport } from "@/lib/ibismuh/graphics/preflight";
 import { graphicsQcMatrix } from "@/lib/ibismuh/graphics/qc";
@@ -36,11 +36,14 @@ type Ctx = { params: Promise<{ id: string }> };
  *        the render admission will judge).
  * PUT  — save the whole doc. Validation is the ENGINE validator
  *        (parseGraphicsDoc's tolerant read → the doc or its verbatim
- *        errors); the stored bytes are writeGraphicsDoc's strict,
- *        byte-stable write. No rev envelope: LWW is the house rule (the
- *        doc's own `version` field is the grammar contract — the studio
- *        is a single-editor surface like every other doc column). A save
- *        invalidates the stale renders exactly the way slide edits do.
+ *        errors); the stored bytes are the strict, byte-stable envelope
+ *        write ({rev, doc} — serializeGraphicsProject). Concurrency is the
+ *        WHITEBOARD PRECEDENT (design §2.1): the editor echoes the advisory
+ *        rev it read; a stale rev returns 409 WITH the server's current doc
+ *        so the editor can offer a diff. LWW stays the final law — rev is
+ *        UX, not a guarantee. Back-compat: a PUT with no rev writes
+ *        unconditionally (old clients keep working). A save invalidates
+ *        the stale renders exactly the way slide edits do.
  */
 
 export async function GET(req: NextRequest, ctx: Ctx) {
@@ -55,7 +58,10 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if (video.format !== "story")
     return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
 
-  const doc = parseGraphicsDoc(video.graphicsDoc);
+  // The envelope read — the whiteboard's {rev, project} shape mirrored (a
+  // bare pre-envelope doc still loads: rev 0, the additive-read posture).
+  const env = parseGraphicsProject(video.graphicsDoc);
+  const doc = env?.doc ?? null;
 
   // S123 — measured narration per scene (WAV header math; the render's
   // voFilesFor picks up the same files). Only `scene-<n>` ids map to the
@@ -98,6 +104,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 
   return NextResponse.json({
     doc,
+    rev: env?.rev ?? 0,
     voMs,
     preflight,
     qc,
@@ -122,7 +129,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   if (video.format !== "story")
     return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
 
-  const body = (await req.json().catch(() => null)) as { doc?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { doc?: unknown; rev?: unknown } | null;
   if (!body || body.doc === undefined || body.doc === null)
     return NextResponse.json({ error: "A graphics doc is required" }, { status: 400 });
 
@@ -133,9 +140,32 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   if (result.doc === null)
     return NextResponse.json({ errors: result.errors }, { status: 400 });
 
+  // Advisory concurrency (the whiteboard route's shape and wording, mirrored
+  // exactly): the editor echoes the rev it read; a mismatch returns 409 WITH
+  // the server's current doc so the editor can offer a diff. LWW stays the
+  // final law — rev is UX, not a guarantee (design §2.1). Back-compat: a PUT
+  // with no rev (old clients, pre-envelope builds) writes unconditionally.
+  const current = parseGraphicsProject(video.graphicsDoc);
+  const bodyRev = body.rev;
+  if (
+    current &&
+    typeof bodyRev === "number" &&
+    Number.isInteger(bodyRev) &&
+    bodyRev !== current.rev
+  ) {
+    return NextResponse.json(
+      {
+        error: `This graphics doc changed under you — server rev ${current.rev}, you saved against ${bodyRev}`,
+        current: { rev: current.rev, doc: current.doc },
+      },
+      { status: 409 }
+    );
+  }
+
+  const rev = (current?.rev ?? 0) + 1;
   await db.video.update({
     where: { id },
-    data: { graphicsDoc: writeGraphicsDoc(result.doc) },
+    data: { graphicsDoc: serializeGraphicsProject({ rev, doc: result.doc }) },
   });
 
   // A doc edit stales the rendered artifacts (design §2.3) — same
@@ -148,6 +178,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   });
 
   return NextResponse.json({
+    rev,
     doc: result.doc,
     warnings: result.warnings,
   });

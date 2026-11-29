@@ -116,7 +116,7 @@ export const LANE_UI_META_BASE: Record<VideoType, { title: string; desc: string;
   },
   graphics2d: {
     title: "Motion graphics (2D)",
-    desc: "A native 2D engine animates headlines, counters, bar charts and icons from a declarative doc — kinetic and $0, no image generation.",
+    desc: "A native 2D engine animates headlines, counters, bar charts and icons from a declarative doc — renders natively at $0 (no image generation); voice and LLM planning ride your configured providers and may be metered.",
     icon: "BarChart3",
   },
   character: {

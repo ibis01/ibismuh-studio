@@ -137,7 +137,7 @@ export const RENDER_MODES = [
     id: "graphics",
     label: "Motion graphics",
     icon: "BarChart3",
-    desc: "Kinetic explainer — a native engine animates headlines, counters, bar charts, icons and shapes from a declarative doc, cut to your narration (no image gen, $0)",
+    desc: "Kinetic explainer — a native engine animates headlines, counters, bar charts, icons and shapes from a declarative doc, cut to your narration — renders natively at $0 (no image generation); voice and LLM planning ride your configured providers and may be metered",
     eta: "≈ 1–4 min",
   },
   {

@@ -82,6 +82,10 @@ interface GraphicsQcRow {
 
 interface GraphicsGetResponse {
   doc: GraphicsDoc | null;
+  /** The advisory rev of the stored {rev, doc} envelope (0 for a bare
+   *  pre-envelope doc) — echoed on save; a stale echo → 409 + current doc
+   *  (the whiteboard precedent; LWW stays the final law). */
+  rev: number;
   voMs: Record<string, number>;
   preflight: GraphicsBudgetReport | null;
   qc: { passed: boolean; rows: GraphicsQcRow[] } | null;
@@ -176,6 +180,13 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
   const [buffer, setBuffer] = useState<GraphicsDoc | null>(null);
   const [dirty, setDirty] = useState(false);
 
+  // The save conflict (the whiteboard precedent): the server's current
+  // {rev, doc} plus the rev we saved against. The working buffer is NEVER
+  // touched on a conflict — the local edits stay in memory while the
+  // operator picks reload / compare / retry.
+  const [conflict, setConflict] = useState<{ rev: number; againstRev: number; doc: GraphicsDoc } | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+
   // Playback state (whole-doc clock).
   const [playing, setPlaying] = useState(false);
   const [tMs, setTMs] = useState(0);
@@ -210,6 +221,8 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
         setData(body);
         setBuffer(body.doc);
         setDirty(false);
+        setConflict(null);
+        setCompareOpen(false);
         setTMs(0);
         setPlaying(false);
         setSelectedId(null); // a fresh doc ends the selection (S124)
@@ -314,7 +327,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
       setNotice(
         body.planner === "llm"
           ? "The LLM planner served the doc (per-element degradation policed it against the closed grammar)"
-          : "Scaffolded from the story with the native rule table ($0, deterministic)"
+          : "Scaffolded from the story with the native rule table (deterministic — no provider charges)"
       );
       await load();
     } catch {
@@ -324,7 +337,12 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
     }
   };
 
-  const save = async (): Promise<void> => {
+  // The save echoes the advisory rev it read (revOverride lets the conflict
+  // retry re-echo the SERVER's current rev — the LWW overwrite). A stale
+  // echo → 409 WITH the server's current doc: the conflict state captures
+  // both revs and the server doc; the working buffer is preserved (rev is
+  // UX — LWW stays the final law; the whiteboard studio's shape, mirrored).
+  const save = async (revOverride?: number): Promise<void> => {
     if (!buffer) return;
     setBusy("save");
     setError(null);
@@ -333,14 +351,29 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
       const res = await fetch(`/api/videos/${videoId}/graphics`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ doc: buffer }),
+        body: JSON.stringify({ doc: buffer, rev: revOverride ?? data?.rev ?? 0 }),
       });
-      const body = (await res.json()) as { doc?: GraphicsDoc; errors?: string[]; warnings?: string[]; error?: string };
+      if (res.status === 409) {
+        const body = (await res.json()) as {
+          error?: string;
+          current?: { rev: number; doc: GraphicsDoc };
+        };
+        // The conflict PRESERVES the local buffer — nothing here writes the
+        // working copy; the operator chooses the outcome below.
+        if (body.current)
+          setConflict({ rev: body.current.rev, againstRev: revOverride ?? data?.rev ?? 0, doc: body.current.doc });
+        setError(body.error ?? "This graphics doc changed under you");
+        return;
+      }
+      const body = (await res.json()) as { doc?: GraphicsDoc; rev?: number; errors?: string[]; warnings?: string[]; error?: string };
       if (!res.ok) {
         setError(body.errors?.join(" · ") ?? body.error ?? "Save failed");
         return;
       }
       setBuffer(body.doc ?? buffer);
+      setData((d) => (d ? { ...d, rev: body.rev ?? d.rev + 1 } : d));
+      setConflict(null);
+      setCompareOpen(false);
       setDirty(false);
       setNotice(
         body.warnings && body.warnings.length > 0
@@ -373,7 +406,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
       setNotice(
         opts.draft
           ? `Draft render queued @ ${scale}× — a labelled look: non-reviewable, no review credit`
-          : "Full render queued — the engine lane renders natively at $0"
+          : "Full render queued — the native engine render is $0 (no image-generation charge)"
       );
       onRenderQueued();
     } catch {
@@ -592,7 +625,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
         <div>
           <h3 className="text-sm font-semibold">Motion graphics</h3>
           <p className="mt-1 text-xs text-white/60">
-            Scaffold a declarative graphics doc from the story scenes — kinetic headlines, counters, bar charts, icons and shapes on the closed v1 grammar. The engine renders natively at $0 (no image generation).
+            Scaffold a declarative graphics doc from the story scenes — kinetic headlines, counters, bar charts, icons and shapes on the closed v1 grammar. The native engine render is $0 (no image generation); voice synthesis and any LLM planning pass ride your configured providers and may incur charges.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -1078,6 +1111,56 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
           </AlertDialogContent>
         </AlertDialog>
       </div>
+
+      {/* The 409 conflict strip (the whiteboard precedent): the working
+          buffer is preserved — the operator sees the server's current rev
+          vs the rev the save was made against, and picks reload (adopt the
+          server doc), compare (the two summaries), or retry (echo the
+          server's rev and save — the LWW overwrite). Rev is UX; LWW stays
+          the final law. */}
+      {conflict && (
+        <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs" data-testid="graphics-save-conflict">
+          <p className="text-amber-200">
+            This doc changed under you — server rev {conflict.rev}, you saved against {conflict.againstRev}. Your edits are still in the buffer.
+          </p>
+          {compareOpen && (
+            <p className="mt-1 text-white/60">
+              Server: rev {conflict.rev} — {conflict.doc.title || "untitled"}, {conflict.doc.scenes.length} scene{conflict.doc.scenes.length === 1 ? "" : "s"}
+              {" · "}Local buffer: {buffer?.title || "untitled"}, {buffer?.scenes.length ?? 0} scene{(buffer?.scenes.length ?? 0) === 1 ? "" : "s"}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              className={btnGhost}
+              onClick={() => {
+                setBuffer(conflict.doc);
+                setData((d) => (d ? { ...d, rev: conflict.rev, doc: conflict.doc } : d));
+                setDirty(false);
+                setConflict(null);
+                setCompareOpen(false);
+                setError(null);
+              }}
+            >
+              Load server version (rev {conflict.rev})
+            </button>
+            <button className={btnFaint} onClick={() => setCompareOpen((v) => !v)} aria-expanded={compareOpen}>
+              {compareOpen ? "Hide comparison" : "Compare"}
+            </button>
+            <button
+              className={btnGhost}
+              disabled={busy !== null}
+              onClick={() => {
+                const against = conflict.rev;
+                setConflict(null);
+                setCompareOpen(false);
+                void save(against); // LWW: echo the server's rev, overwrite
+              }}
+            >
+              Retry save (overwrite rev {conflict.rev})
+            </button>
+          </div>
+        </div>
+      )}
 
       {notice && <p className="text-xs text-emerald-300">{notice}</p>}
       {error && <p className="text-xs text-red-300">{error}</p>}

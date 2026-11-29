@@ -1870,7 +1870,12 @@ export function validateGraphicsDoc(raw: unknown): GraphicsValidationResult {
 }
 
 /** Tolerant entry (the parseScene3D shape): null on unreadable — junk
- *  JSON, wrong version shape, structural nonsense. */
+ *  JSON, wrong version shape, structural nonsense. The stored bytes may
+ *  carry the advisory {rev, doc} envelope (the route family's storage
+ *  shape, the whiteboard precedent) — this read unwraps it, so EVERY
+ *  reader of the column (render, scaffold, import, jobs) sees the doc;
+ *  a bare pre-envelope doc reads as before. Rev is not grammar: it is
+ *  dropped here (parseGraphicsProject is the rev-bearing reader). */
 export function parseGraphicsDoc(json: string | null | undefined): GraphicsDoc | null {
   if (!json) return null;
   let raw: unknown;
@@ -1879,7 +1884,11 @@ export function parseGraphicsDoc(json: string | null | undefined): GraphicsDoc |
   } catch {
     return null;
   }
-  return validateGraphicsDoc(raw).doc;
+  const body: unknown =
+    typeof raw === "object" && raw !== null && "doc" in raw
+      ? (raw as { doc: unknown }).doc
+      : raw;
+  return validateGraphicsDoc(body).doc;
 }
 
 // ---------------------------------------------------------------------------

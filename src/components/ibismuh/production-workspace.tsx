@@ -69,6 +69,7 @@ import {
   type AssembledTimelineDTO,
 } from "@/lib/ibismuh/types";
 import { EXPORT_PRESETS, type ExportPreset } from "@/lib/ibismuh/studio-doc";
+import { renderGateReason } from "@/lib/ibismuh/render-cta";
 import {
   Mic,
   ImageIcon,
@@ -1853,17 +1854,15 @@ export function ProductionWorkspace({
   };
 
   // The Storyboard page's render CTA (rendered under the scene grid when the
-  // project has scenes — see the usage inside storyboardTab). The gate mirrors
-  // the Render & Ship deck's law (renderDisabledReason, defined below — keep
-  // the two in lockstep) so both CTAs always agree about when a render can
-  // start. Keynote slides skip the art gate: the deck designs its own deck.
+  // project has scenes — see the usage inside storyboardTab). The gate IS the
+  // Render & Ship deck's law — renderGateReason (render-cta.ts), the ONE gate
+  // law both CTAs share — read with boardCopy for this surface's longer
+  // sentences. It passes the SAME `video` DTO the deck reads: the standing
+  // video.renderMode, NOT the local renderMode selector draft (the 3-b fix —
+  // the two CTAs always agree about when a render can start). Keynote slides
+  // skip the art gate: the deck designs its own deck.
   const boardRenderCta = (() => {
-    const reason =
-      !video.hasStoryboard && renderMode !== "slides"
-        ? "Paint the storyboard first — Generate storyboard renders the scene art"
-        : !video.hasVoiceover
-          ? "Generate the voiceover first — the Inspector area writes the narration"
-          : null;
+    const reason = renderGateReason(video, { boardCopy: true });
     return (
       <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -2154,20 +2153,20 @@ export function ProductionWorkspace({
       {/* The Storyboard page's own render CTA — the Render & Ship deck lives
           on the Timeline page, and a painted board with no visible "generate
           video" step reads as a dead end (the operator reloads the page
-          hunting for it — the 2026-11-29 local-dev report). The gate mirrors
-          the deck's law (renderDisabledReason below) so both CTAs always
-          agree; when the button is locked, the card says what unlocks it. */}
+          hunting for it — the 2026-11-29 local-dev report). The gate is the
+          ONE shared law (renderGateReason, render-cta.ts — the same call the
+          deck makes), so both CTAs always agree; when the button is locked,
+          the card says what unlocks it. */}
       {scenes.length > 0 && boardRenderCta}
     </div>
   );
 
   // ---------- Video tab ----------
   // Keynote slides design their own deck — storyboard art is optional there.
-  const renderDisabledReason = !video.hasStoryboard && video.renderMode !== "slides"
-    ? "Generate the storyboard first"
-    : !video.hasVoiceover
-      ? "Generate the voiceover first"
-      : null;
+  // The gate is the ONE shared law — renderGateReason (render-cta.ts, the
+  // same call the Storyboard CTA makes) — short copy on this surface; the
+  // boolean verdict never forks.
+  const renderDisabledReason = renderGateReason(video);
 
   // 2026-11 law — the Timeline Studio is a PAGE, not a strip. It renders as
   // the work area of the Timeline page (the rail beside it carries the Render
