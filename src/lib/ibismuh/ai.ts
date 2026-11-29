@@ -778,7 +778,12 @@ ${moodCatalog}`,
   const parsed = parseJsonLoose(raw);
 
   // The concrete mood ids the strategist may answer with (no "auto").
-  const validMoods = new Set(MUSIC_MOODS.filter((m) => m.id !== "auto").map((m) => m.id));
+  // Deliberately Set<string>: it validates LLM-emitted mood strings at this
+  // defensive boundary (research.ts re-validates the id downstream), and
+  // Set<MusicMoodId>.has(string) would not typecheck.
+  const validMoods = new Set<string>(
+    MUSIC_MOODS.filter((m) => m.id !== "auto").map((m) => m.id),
+  );
   const ideas = Array.isArray(parsed.ideas)
     ? (parsed.ideas as Record<string, unknown>[]).map((idea, i) => ({
         id: `idea-${i + 1}`,
