@@ -1,0 +1,401 @@
+// studio-compositor.ts — ADR 0002: the studio lane's REAL compositor.
+//
+// THE LAW: the studio render's media stages (scene-render / audio-mix /
+// final-compose) perform actual ffmpeg work through the same runProcess
+// wrapper the video lane uses (proc.ts) — one rendering engine, no second
+// one. A render is only complete when a validated MP4 exists in a
+// per-attempt scratch dir; the caller durably stores it, checksums it, and
+// persists the artifact metadata BEFORE any "ready" may be recorded.
+//
+// Supported output scope (declared, never silent): still-board composition —
+// the scene's generated image when present, the lane's declared color-board
+// fallback otherwise — with Ken-Burns camera motion when the scene declares
+// a CameraPose, narration audio when a measured receipt exists, silent AAC
+// otherwise. Draw-along / component animation / rig motion remain the video
+// lane engines' capabilities and are NOT claimed here.
+//
+// The three exported functions map 1:1 onto the declared stages; each does
+// its own work, its own cancel checks, and its own named failures. Scratch
+// cleanup is the CALLER's law (one owner per attempt, success/failure/cancel).
+// Everything is deterministic given the same inputs; no failure ever invents
+// an artifact.
+
+import { createHash } from "crypto";
+import fs from "fs";
+import fsp from "fs/promises";
+import path from "path";
+import { runProcess } from "./proc";
+import { scratchDir } from "./storage";
+import { RENDERER_VERSION } from "./planner-types";
+
+/** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
+export const COMPOSE_LIMITS = {
+  maxScenes: 60,
+  maxSceneMs: 30_000,
+  maxTotalMs: 600_000,
+  maxWidth: 1920,
+  maxHeight: 1080,
+} as const;
+
+/** ffmpeg settings — identical for every segment so the concat demuxer can copy. */
+const X264_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"];
+
+/** The declared color-board palette (the planner's gradient-board fallback floor). */
+const BOARD_COLORS = ["1a1a2e", "16213e", "0f3460", "1f2933", "253237", "2b1b2c"] as const;
+
+export interface ComposeSceneInput {
+  sceneRef: string;
+  durationMs: number;
+  /** Resolved local image path (safeAssetPath) or null → declared color board. */
+  imagePath: string | null;
+  /** Declared Ken-Burns rect pair (normalized 0..1) or null → still frame. */
+  camera: {
+    start: { x: number; y: number; w: number; h: number };
+    end: { x: number; y: number; w: number; h: number };
+    easing: "smooth" | "linear";
+  } | null;
+}
+
+export interface ComposeContext {
+  jobId: string;
+  width: number;
+  height: number;
+  fps: number;
+  scenes: ComposeSceneInput[];
+  /** Measured narration WAV path (safeAssetPath) or null → silent mix. */
+  narrationPath: string | null;
+  /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
+  checkCancelled: () => Promise<void>;
+  onSceneDone: (done: number, total: number) => Promise<void>;
+}
+
+export interface ValidationCheck {
+  id: string;
+  pass: boolean;
+  detail: string;
+}
+
+export interface ComposeResult {
+  /** The validated final MP4 (inside the attempt scratch dir — caller stores it). */
+  finalPath: string;
+  bytes: number;
+  sha256: string;
+  durationMs: number;
+  width: number;
+  height: number;
+  fps: number;
+  videoCodec: "h264";
+  audioCodec: "aac";
+  container: "mp4";
+  validation: { passed: boolean; checks: ValidationCheck[] };
+  rendererVersion: string;
+}
+
+/** Scratch root for one compose attempt — the caller removes it when done. */
+export function composeScratchDir(jobId: string): string {
+  return scratchDir(`studio-compose-${jobId}`);
+}
+
+function clampDims(width: number, height: number): { width: number; height: number } {
+  // Even dimensions (x264/yuv420p law) bounded by the COMPOSE_LIMITS ceiling.
+  const scale = Math.min(1, COMPOSE_LIMITS.maxWidth / Math.max(1, width), COMPOSE_LIMITS.maxHeight / Math.max(1, height));
+  const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  return { width: even(width), height: even(height) };
+}
+
+function num(v: number, fallback: number): string {
+  return Number.isFinite(v) ? String(v) : String(fallback);
+}
+
+/** Validate the compose inputs and prepare the attempt scratch dir. */
+export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { width: number; height: number }; fps: number; totalMs: number } {
+  if (!ctx.scenes.length) throw new Error("studio-compose: the plan declares zero scenes — nothing to compose");
+  if (ctx.scenes.length > COMPOSE_LIMITS.maxScenes) {
+    throw new Error(`studio-compose: ${ctx.scenes.length} scenes exceeds the ${COMPOSE_LIMITS.maxScenes}-scene limit`);
+  }
+  const totalMs = ctx.scenes.reduce((sum, s) => sum + s.durationMs, 0);
+  if (totalMs > COMPOSE_LIMITS.maxTotalMs) {
+    throw new Error(`studio-compose: ${totalMs}ms total exceeds the ${COMPOSE_LIMITS.maxTotalMs}ms limit`);
+  }
+  for (const s of ctx.scenes) {
+    if (!(s.durationMs >= 200) || s.durationMs > COMPOSE_LIMITS.maxSceneMs) {
+      throw new Error(`studio-compose: scene ${s.sceneRef} duration ${s.durationMs}ms is outside [200, ${COMPOSE_LIMITS.maxSceneMs}]`);
+    }
+    if (s.imagePath && !fs.existsSync(s.imagePath)) {
+      throw new Error(`studio-compose: scene ${s.sceneRef} image file is missing on disk — regenerate the asset`);
+    }
+  }
+  const dims = clampDims(ctx.width, ctx.height);
+  const fps = Math.min(Math.max(1, Math.round(ctx.fps || 30)), 60);
+  const scratch = composeScratchDir(ctx.jobId);
+  fs.mkdirSync(scratch, { recursive: true });
+  return { scratch, dims, fps, totalMs };
+}
+
+/** One scene → one h264 segment with identical encoding params (concat-safe). */
+async function renderSceneSegment(
+  scene: ComposeSceneInput,
+  sceneIndex: number,
+  dims: { width: number; height: number },
+  fps: number,
+  outPath: string,
+): Promise<void> {
+  const durSec = (scene.durationMs / 1000).toFixed(3);
+  const frames = Math.max(1, Math.round((scene.durationMs / 1000) * fps));
+
+  if (scene.imagePath && fs.existsSync(scene.imagePath)) {
+    // Ken Burns via zoompan: the declared rect pair is lerped across the
+    // scene's frames. Supersample 2x so the pan does not jitter on the
+    // per-frame crop; x/y are input-pixel expressions, z is 1/rect.w.
+    // SINGLE input frame (no -loop): zoompan duplicates that one frame d
+    // times and `on` counts 0..d-1 within it — a looped input would restart
+    // the d-cycle per input frame and push the zoom past its target.
+    const S = 2;
+    const bigW = dims.width * S;
+    const bigH = dims.height * S;
+    const cam = scene.camera;
+    let vf: string;
+    if (cam && Number.isFinite(cam.start.w) && cam.start.w > 0 && cam.end.w > 0) {
+      const d = frames;
+      const p = `on/${Math.max(1, d - 1)}`;
+      const z0 = 1 / Math.min(1, cam.start.w);
+      const z1 = 1 / Math.min(1, cam.end.w);
+      const x0 = Math.min(Math.max(cam.start.x, 0), 1);
+      const x1 = Math.min(Math.max(cam.end.x, 0), 1);
+      const y0 = Math.min(Math.max(cam.start.y, 0), 1);
+      const y1 = Math.min(Math.max(cam.end.y, 0), 1);
+      const zoomExpr = `${num(z0, 1)}+(${num(z1, 1)}-${num(z0, 1)})*${p}`;
+      vf =
+        `scale=${bigW}:${bigH}:force_original_aspect_ratio=increase,crop=${bigW}:${bigH},` +
+        `zoompan=z='${zoomExpr}':x='(${x0}+(${x1}-${x0})*${p})*iw':y='(${y0}+(${y1}-${y0})*${p})*ih':d=${d}:s=${dims.width}x${dims.height}:fps=${fps},` +
+        `format=yuv420p`;
+      await runProcess(
+        "ffmpeg",
+        [
+          "-y", "-i", scene.imagePath,
+          "-vf", vf,
+          "-r", String(fps), "-frames:v", String(frames),
+          ...X264_ARGS,
+          "-an",
+          outPath,
+        ],
+        { timeoutMs: 120_000, label: `studio-compose scene ${sceneIndex}` },
+      );
+      return;
+    }
+    // Still frame (no camera pose declared): loop the still for the scene's
+    // duration at the plan frame rate.
+    vf = `scale=${dims.width}:${dims.height}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.height},format=yuv420p`;
+    await runProcess(
+      "ffmpeg",
+      [
+        "-y", "-loop", "1", "-t", durSec, "-i", scene.imagePath,
+        "-vf", vf,
+        "-r", String(fps), "-frames:v", String(frames),
+        ...X264_ARGS,
+        "-an",
+        outPath,
+      ],
+      { timeoutMs: 120_000, label: `studio-compose scene ${sceneIndex}` },
+    );
+    return;
+  }
+
+  // Declared color-board fallback (no image for this scene).
+  const color = BOARD_COLORS[sceneIndex % BOARD_COLORS.length];
+  await runProcess(
+    "ffmpeg",
+    [
+      "-y", "-f", "lavfi", "-i", `color=c=0x${color}:s=${dims.width}x${dims.height}:r=${fps}:d=${durSec}`,
+      "-frames:v", String(frames),
+      ...X264_ARGS,
+      "-an",
+      outPath,
+    ],
+    { timeoutMs: 60_000, label: `studio-compose board ${sceneIndex}` },
+  );
+}
+
+/**
+ * STAGE scene-render — one real ffmpeg segment per scene, cancel-checked
+ * before each scene, progress reported per scene. Fails named on the first
+ * impossible scene (missing image file, out-of-limits duration).
+ */
+export async function renderStudioScenes(ctx: ComposeContext, scratch: string, dims: { width: number; height: number }, fps: number): Promise<void> {
+  for (let i = 0; i < ctx.scenes.length; i++) {
+    await ctx.checkCancelled();
+    await renderSceneSegment(
+      ctx.scenes[i],
+      i,
+      dims,
+      fps,
+      path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`),
+    );
+    await ctx.onSceneDone(i + 1, ctx.scenes.length);
+  }
+}
+
+/**
+ * STAGE audio-mix — the narration track (real audio, resampled to 48 kHz
+ * stereo AAC) or the declared silent mix at the composed total duration.
+ */
+export async function mixStudioAudio(ctx: ComposeContext, scratch: string, totalMs: number): Promise<string> {
+  await ctx.checkCancelled();
+  const audioPath = path.join(scratch, "audio.m4a");
+  const durSec = (totalMs / 1000).toFixed(3);
+  if (ctx.narrationPath && fs.existsSync(ctx.narrationPath)) {
+    await runProcess(
+      "ffmpeg",
+      ["-y", "-i", ctx.narrationPath, "-af", "aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
+      { timeoutMs: 120_000, label: "studio-compose narration mix" },
+    );
+    return audioPath;
+  }
+  await runProcess(
+    "ffmpeg",
+    ["-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", durSec, "-c:a", "aac", "-b:a", "96k", audioPath],
+    { timeoutMs: 60_000, label: "studio-compose silent mix" },
+  );
+  return audioPath;
+}
+
+/** Streamed sha256 — the file never fully sits in memory (bounded buffers). */
+async function sha256File(filePath: string): Promise<{ hash: string; bytes: number }> {
+  const hash = createHash("sha256");
+  let bytes = 0;
+  await new Promise<void>((resolve, reject) => {
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (chunk: Buffer) => {
+      bytes += chunk.length;
+      hash.update(chunk);
+    });
+    stream.on("end", () => resolve());
+    stream.on("error", reject);
+  });
+  return { hash: hash.digest("hex"), bytes };
+}
+
+/** The compositor's own probe contract — full stream + format entries (the
+ *  shared qc.ts ffprobeJson narrows to stream fields + duration only). */
+async function probeMedia(file: string): Promise<{
+  streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number }[];
+  format?: { duration?: string; format_name?: string };
+}> {
+  const probe = await runProcess(
+    "ffprobe",
+    [
+      "-v", "error",
+      "-show_entries", "stream=codec_type,codec_name,width,height",
+      "-show_entries", "format=duration,format_name",
+      "-of", "json",
+      file,
+    ],
+    { timeoutMs: 60_000, label: "studio-compose probe" },
+  );
+  return JSON.parse(probe.stdout) as {
+    streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number }[];
+    format?: { duration?: string; format_name?: string };
+  };
+}
+
+/** ffprobe validation of the composed artifact (ADR 0002 D2 — ready law). */
+export async function validateComposedArtifact(
+  finalPath: string,
+  expect: { width: number; height: number; durationMs: number; audioCodec: "aac" },
+): Promise<{ passed: boolean; checks: ValidationCheck[]; durationMs: number }> {
+  const checks: ValidationCheck[] = [];
+  const add = (id: string, pass: boolean, detail: string) => checks.push({ id, pass, detail });
+  const stat = await fsp.stat(finalPath).catch(() => null);
+  add("size", Boolean(stat && stat.size > 0), stat ? `${stat.size} bytes` : "file missing");
+
+  let probe: NonNullable<Awaited<ReturnType<typeof probeMedia>>> = {};
+  try {
+    probe = await probeMedia(finalPath);
+  } catch (err) {
+    add("probe", false, `ffprobe failed: ${err instanceof Error ? err.message.slice(0, 200) : "unknown"}`);
+    return { passed: false, checks, durationMs: 0 };
+  }
+  add("probe", true, "ffprobe answered");
+
+  const formatName = probe.format?.format_name ?? "";
+  add("container", formatName.includes("mp4"), `format_name=${formatName || "unknown"}`);
+
+  const video = (probe.streams ?? []).find((s) => s.codec_type === "video");
+  add("video-stream", Boolean(video && video.codec_name === "h264"), `codec=${video?.codec_name ?? "missing"}`);
+  add(
+    "dimensions",
+    Boolean(video && video.width === expect.width && video.height === expect.height),
+    `probe=${video?.width ?? "?"}x${video?.height ?? "?"} expect=${expect.width}x${expect.height}`,
+  );
+
+  const audio = (probe.streams ?? []).find((s) => s.codec_type === "audio");
+  add("audio-stream", Boolean(audio && audio.codec_name === expect.audioCodec), `codec=${audio?.codec_name ?? "missing"}`);
+
+  const durationSec = Number(probe.format?.duration ?? NaN);
+  const durationMs = Number.isFinite(durationSec) ? Math.round(durationSec * 1000) : 0;
+  const tolerance = Math.max(1500, Math.round(expect.durationMs * 0.05));
+  add(
+    "duration",
+    Number.isFinite(durationSec) && Math.abs(durationMs - expect.durationMs) <= tolerance,
+    `probe=${durationMs}ms expect=${expect.durationMs}ms tolerance=${tolerance}ms`,
+  );
+
+  return { passed: checks.every((c) => c.pass), checks, durationMs };
+}
+
+/**
+ * STAGE final-compose — concat the attempt's segments, mux the audio track
+ * (+faststart), then ffprobe-validate BEFORE returning. A failed validation
+ * is a failed compose — no partial artifact is ever returned.
+ */
+export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: string, dims: { width: number; height: number }, fps: number, totalMs: number, audioPath: string): Promise<ComposeResult> {
+  await ctx.checkCancelled();
+  const finalPath = path.join(scratch, "final.mp4");
+
+  const listPath = path.join(scratch, "concat.txt");
+  const lines: string[] = [];
+  for (let i = 0; i < ctx.scenes.length; i++) {
+    const seg = path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`);
+    if (!fs.existsSync(seg)) throw new Error(`studio-compose: scene segment ${i} is missing from the attempt scratch — compose aborted`);
+    lines.push(`file '${seg.replace(/'/g, "'\\''")}'`);
+  }
+  await fsp.writeFile(listPath, lines.join("\n") + "\n", "utf8");
+  await runProcess(
+    "ffmpeg",
+    [
+      "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
+      "-map", "0:v:0", "-map", "1:a:0",
+      "-c:v", "copy", "-c:a", "copy",
+      "-movflags", "+faststart",
+      finalPath,
+    ],
+    { timeoutMs: 120_000, label: "studio-compose final" },
+  );
+
+  const validation = await validateComposedArtifact(finalPath, {
+    width: dims.width,
+    height: dims.height,
+    durationMs: totalMs,
+    audioCodec: "aac",
+  });
+  if (!validation.passed) {
+    const failed = validation.checks.filter((c) => !c.pass).map((c) => `${c.id} (${c.detail})`).join(", ");
+    throw new Error(`studio-compose: artifact validation failed — ${failed}`);
+  }
+  const { hash, bytes } = await sha256File(finalPath);
+
+  return {
+    finalPath,
+    bytes,
+    sha256: hash,
+    durationMs: validation.durationMs,
+    width: dims.width,
+    height: dims.height,
+    fps,
+    videoCodec: "h264",
+    audioCodec: "aac",
+    container: "mp4",
+    validation: { passed: true, checks: validation.checks },
+    rendererVersion: RENDERER_VERSION,
+  };
+}

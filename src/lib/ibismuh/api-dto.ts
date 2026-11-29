@@ -93,6 +93,26 @@ export interface StageRunDTO {
   detail?: string;
 }
 
+// ---------- render artifact (ADR 0002) ----------
+
+/** The validated render artifact attached to a ready job. Present ONLY when
+ *  a real MP4 was composed, ffprobe-validated, checksummed, and durably
+ *  stored — a job without one is not a media deliverable. */
+export interface ArtifactDTO {
+  key: string;
+  bytes: number;
+  sha256: string;
+  container: string;
+  videoCodec: string;
+  audioCodec: string;
+  width: number;
+  height: number;
+  fps: number;
+  durationMs: number;
+  validatedAt: string;
+  rendererVersion: string;
+}
+
 export interface JobDTO {
   id: string;
   state: JobState;
@@ -109,6 +129,7 @@ export interface JobDTO {
   createdAt: string;
   startedAt: string | null;
   endedAt: string | null;
+  artifact: ArtifactDTO | null;
 }
 
 // ---------- QC ----------

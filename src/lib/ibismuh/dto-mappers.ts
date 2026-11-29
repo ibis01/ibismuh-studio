@@ -381,6 +381,25 @@ export function mapJob(row: RenderJob): JobDTO {
     createdAt: row.createdAt.toISOString(),
     startedAt: row.startedAt?.toISOString() ?? null,
     endedAt: row.endedAt?.toISOString() ?? null,
+    // ADR 0002 — the artifact block is present ONLY when a validated MP4 was
+    // durably stored; a job without one is not a media deliverable.
+    artifact:
+      row.outputKey && row.outputSha256 && row.outputBytes != null && row.validatedAt
+        ? {
+            key: row.outputKey,
+            bytes: row.outputBytes,
+            sha256: row.outputSha256,
+            container: row.outputContainer ?? "mp4",
+            videoCodec: row.outputVideoCodec ?? "h264",
+            audioCodec: row.outputAudioCodec ?? "aac",
+            width: row.outputWidth ?? 0,
+            height: row.outputHeight ?? 0,
+            fps: row.outputFps ?? 0,
+            durationMs: row.outputDurationMs ?? 0,
+            validatedAt: row.validatedAt.toISOString(),
+            rendererVersion: row.rendererVersion ?? "unknown",
+          }
+        : null,
   };
 }
 

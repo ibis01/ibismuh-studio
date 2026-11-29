@@ -14,7 +14,7 @@
 //   * cancellation preserves completed stages; QC failure is needs-repair,
 //     NEVER a blind retry.
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
@@ -73,10 +73,21 @@ import {
   writeStudioEvent,
 } from "./dto-mappers";
 import { runQcForProject } from "./qc-engine";
+import { ffprobeJson } from "./qc";
+import { putFromPath, remove as storageRemove, stat as storageStat } from "./storage";
+import {
+  COMPOSE_LIMITS,
+  finalizeStudioArtifact,
+  mixStudioAudio,
+  prepareCompose,
+  renderStudioScenes,
+  type ComposeContext,
+  type ComposeResult,
+  type ComposeSceneInput,
+} from "./studio-compositor";
+import { evaluateQcGate } from "./render-eligibility";
 import type { AssetDTO, JobDTO, PlanRevisionDTO, StageRunDTO } from "./api-dto";
 import type { AssetRecord, PlanRevision, RenderJob, StudioProject } from "@prisma/client";
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- helpers ----------
 
@@ -872,8 +883,51 @@ interface StageContext {
   assetRows: AssetRecord[];
   imageLane: boolean;
   lane: VideoType;
+  /** ADR 0002 — the attempt-local compose state (real media stages). */
+  compose: ComposeRunState | null;
   pushEvent: (e: Omit<RenderEvent, "at">) => void;
   onSceneProgress: (done: number, total: number, sceneRef: string) => Promise<void>;
+}
+
+/** Attempt-local compose state shared by the three media stages. The scratch
+ *  dir is owned by runRenderJob (created by scene-render, removed in its
+ *  finally — success, failure, and cancel alike). */
+interface ComposeRunState {
+  scenes: ComposeSceneInput[];
+  narrationPath: string | null;
+  ctx: ComposeContext | null;
+  scratch: string | null;
+  dims: { width: number; height: number } | null;
+  fps: number;
+  totalMs: number;
+  audioPath: string | null;
+  result: ComposeResult | null;
+}
+
+/**
+ * ADR 0002 — per-scene composition durations. Measured receipt wins: the
+ * declared estimates are scaled proportionally so the composed video spans
+ * exactly the measured narration. Without a receipt the declared estimates
+ * stand (an estimate is legal when DECLARED — never silent).
+ */
+function computeSceneDurationsMs(scenes: LaneScene[], receipt: AudioReceipt | null): Map<string, number> {
+  const est = scenes.map((s) => Math.max(500, Math.round(s.estimatedDurationMs || 2000)));
+  const sum = est.reduce((a, b) => a + b, 0);
+  const out = new Map<string, number>();
+  if (receipt && receipt.durationMs > 0 && sum > 0 && scenes.length > 0) {
+    let allocated = 0;
+    scenes.forEach((s, i) => {
+      const isLast = i === scenes.length - 1;
+      const d = isLast
+        ? Math.max(500, receipt.durationMs - allocated) // absorb the rounding remainder
+        : Math.max(500, Math.round((est[i] / sum) * receipt.durationMs));
+      allocated += d;
+      out.set(s.id, Math.min(d, COMPOSE_LIMITS.maxSceneMs));
+    });
+  } else {
+    scenes.forEach((s, i) => out.set(s.id, Math.min(est[i], COMPOSE_LIMITS.maxSceneMs)));
+  }
+  return out;
 }
 
 async function assertNotCancelled(jobId: string): Promise<void> {
@@ -885,15 +939,24 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
   const { run } = ctx;
   switch (stageId) {
     case "brief-validate": {
-      await sleep(150);
+      // Real verification: the plan must have been compiled from the brief
+      // the project currently carries (legacy rows without a hash are
+      // declared unverifiable, not silently trusted).
+      if (ctx.project.briefHash && ctx.plan.briefHash && ctx.project.briefHash !== ctx.plan.briefHash) {
+        throw new RenderStageError(
+          "invalid-input",
+          `brief hash mismatch — the plan was compiled from brief ${ctx.plan.briefHash.slice(0, 12)} but the project carries ${ctx.project.briefHash.slice(0, 12)}`,
+        );
+      }
       run.status = "done";
-      run.detail = "brief hash verified";
+      run.detail = `brief hash verified (${(ctx.plan.briefHash || "legacy-row").slice(0, 12)})`;
       return;
     }
     case "content-plan": {
-      await sleep(150);
+      // Real: the envelope fingerprint was verified at parse — this stage
+      // records the binding, it does not simulate one.
       run.status = "done";
-      run.detail = `plan ${ctx.plan.fingerprint.slice(0, 12)} bound`;
+      run.detail = `plan ${ctx.plan.fingerprint.slice(0, 12)} bound (envelope verified at parse)`;
       return;
     }
     case "asset-generate": {
@@ -909,7 +972,6 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         // The honest gate: render does not silently generate images.
         throw new RenderStageError("provider-stale-asset", "missing assets — generate assets first");
       }
-      await sleep(300);
       run.status = "done";
       run.detail = `${ctx.assetRows.length} scene asset(s) verified`;
       return;
@@ -920,9 +982,24 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         run.detail = "no raster assets to normalize";
         return;
       }
-      await sleep(300);
+      // Real verification: every raster asset's bytes on disk must still
+      // hash to the recorded contentHash — a drifted asset is a stale asset.
+      for (const a of ctx.assetRows) {
+        let actual: string | null = null;
+        try {
+          actual = sha256HexBytes(await readFile(safeAssetPath(a.storageKey)));
+        } catch {
+          actual = null;
+        }
+        if (actual !== a.contentHash) {
+          throw new RenderStageError(
+            "provider-stale-asset",
+            `asset ${a.assetId} bytes no longer match the recorded hash (${actual ? actual.slice(0, 12) : "unreadable"} ≠ ${a.contentHash.slice(0, 12)}) — regenerate the asset`,
+          );
+        }
+      }
       run.status = "done";
-      run.detail = "raster assets normalized (declared passthrough)";
+      run.detail = `${ctx.assetRows.length} raster asset(s) hash-verified`;
       return;
     }
     case "audio-measure": {
@@ -932,38 +1009,96 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         run.detail = "estimated timing declared (no measured receipt)";
         return;
       }
-      await sleep(150);
+      // Real probe: the narration file must exist and agree with the receipt
+      // (drift is DECLARED in the stage detail — the receipt stands, the
+      // compose durations follow it).
+      const narration = ctx.compose?.narrationPath ?? null;
+      if (narration) {
+        try {
+          const probe = await ffprobeJson(narration);
+          const probeMs = Math.round(Number(probe.format?.duration ?? NaN) * 1000);
+          if (Number.isFinite(probeMs) && probeMs > 0 && Math.abs(probeMs - ctx.receipt.durationMs) > 500) {
+            run.detail = `measured receipt ${ctx.receipt.durationMs}ms @ ${ctx.receipt.sampleRate}Hz — narration file probes ${probeMs}ms (drift declared, receipt stands)`;
+          } else {
+            run.detail = `measured receipt ${ctx.receipt.durationMs}ms @ ${ctx.receipt.sampleRate}Hz (file probe agrees)`;
+          }
+        } catch (err) {
+          run.detail = `measured receipt ${ctx.receipt.durationMs}ms @ ${ctx.receipt.sampleRate}Hz (file probe unavailable: ${errorMessage(err).slice(0, 80)})`;
+        }
+      } else {
+        run.detail = `measured receipt ${ctx.receipt.durationMs}ms @ ${ctx.receipt.sampleRate}Hz (narration file not attached)`;
+      }
       run.status = "done";
-      run.detail = `measured receipt ${ctx.receipt.durationMs}ms @ ${ctx.receipt.sampleRate}Hz`;
       return;
     }
     case "lane-timeline": {
-      await sleep(150);
+      // Real structural check: every op that names a scene must name a scene
+      // the lane doc actually declares.
+      const sceneIds = new Set(ctx.laneDoc.scenes.map((s) => s.id));
+      const dangling = ctx.plan.timeline.ops.filter((op) => op.sceneRef && !sceneIds.has(op.sceneRef));
+      if (dangling.length > 0) {
+        throw new RenderStageError("invalid-input", `timeline references ${dangling.length} unknown scene(s): ${dangling.slice(0, 3).map((op) => op.sceneRef).join(", ")}`);
+      }
       run.status = "done";
-      run.detail = `${ctx.plan.timeline.ops.length} timeline ops`;
+      run.detail = `${ctx.plan.timeline.ops.length} timeline ops over ${ctx.laneDoc.scenes.length} scene(s)`;
       return;
     }
     case "scene-render": {
-      const scenes = ctx.laneDoc.scenes;
-      for (let idx = 0; idx < scenes.length; idx++) {
-        await assertNotCancelled(ctx.jobId);
-        await sleep(120);
-        await ctx.onSceneProgress(idx + 1, scenes.length, scenes[idx].id);
-      }
+      // ADR 0002 — REAL per-scene composition: one ffmpeg segment per scene,
+      // cancel-checked before each, progress reported per scene.
+      const state = ctx.compose;
+      if (!state) throw new RenderStageError("worker-crash", "compose state missing");
+      const composeCtx: ComposeContext = {
+        jobId: ctx.jobId,
+        width: ctx.plan.width,
+        height: ctx.plan.height,
+        fps: ctx.plan.fps,
+        scenes: state.scenes,
+        narrationPath: state.narrationPath,
+        checkCancelled: async () => {
+          await assertNotCancelled(ctx.jobId);
+        },
+        onSceneDone: async (done, total) => {
+          const sceneRef = state.scenes[Math.min(done, total) - 1]?.sceneRef ?? String(done);
+          await ctx.onSceneProgress(done, total, sceneRef);
+        },
+      };
+      state.ctx = composeCtx;
+      const prepared = prepareCompose(composeCtx);
+      state.scratch = prepared.scratch;
+      state.dims = prepared.dims;
+      state.fps = prepared.fps;
+      state.totalMs = prepared.totalMs;
+      await renderStudioScenes(composeCtx, prepared.scratch, prepared.dims, prepared.fps);
       run.status = "done";
-      run.detail = `${scenes.length} scene(s) rendered`;
+      run.detail = `${state.scenes.length} scene segment(s) encoded (ffmpeg)`;
       return;
     }
     case "audio-mix": {
-      await sleep(250);
+      // ADR 0002 — REAL audio: narration resampled to 48 kHz stereo AAC, or
+      // the declared silent mix at the composed total duration.
+      const state = ctx.compose;
+      if (!state || !state.ctx || !state.scratch) {
+        throw new RenderStageError("worker-crash", "compose state missing — scene-render must run first");
+      }
+      state.audioPath = await mixStudioAudio(state.ctx, state.scratch, state.totalMs);
       run.status = "done";
-      run.detail = ctx.receipt ? "narration mixed against the measured receipt" : "silent mix (no measured narration)";
+      run.detail = ctx.receipt
+        ? "narration mixed to 48 kHz stereo AAC against the measured receipt"
+        : "silent mix declared (no measured narration)";
       return;
     }
     case "final-compose": {
-      await sleep(250);
+      // ADR 0002 — REAL composition: concat + mux + faststart, then ffprobe
+      // validation. A failed validation is a failed compose.
+      const state = ctx.compose;
+      if (!state || !state.ctx || !state.scratch || !state.dims || !state.audioPath) {
+        throw new RenderStageError("worker-crash", "compose state missing — scene-render/audio-mix must run first");
+      }
+      state.result = await finalizeStudioArtifact(state.ctx, state.scratch, state.dims, state.fps, state.totalMs, state.audioPath);
       run.status = "done";
-      run.detail = `${ctx.plan.width}x${ctx.plan.height}@${ctx.plan.fps} composed`;
+      const passed = state.result.validation.checks.filter((c) => c.pass).length;
+      run.detail = `${state.result.width}x${state.result.height}@${state.result.fps} composed — ${state.result.bytes} bytes, validation ${passed}/${state.result.validation.checks.length} pass`;
       return;
     }
     case "qc-report": {
@@ -1109,6 +1244,7 @@ async function runRenderJob(jobId: string): Promise<void> {
   const stageRuns: StageRunDTO[] = STAGE_ORDER.map((stage) => ({ stage, status: "pending", fingerprint: "", inputs: {} }));
   const events: RenderEvent[] = [];
   let completedStages = 0;
+  let compose: ComposeRunState | null = null;
 
   const persist = async (data: Record<string, unknown> = {}): Promise<RenderJob> => {
     job = await db.renderJob.update({
@@ -1154,6 +1290,33 @@ async function runRenderJob(jobId: string): Promise<void> {
       orderBy: { createdAt: "asc" },
     });
 
+    // ADR 0002 — resolve the measured narration file (if a receipt attached
+    // one) and build the attempt's compose inputs.
+    const narrationRow = receiptRow?.narrationAssetId
+      ? await db.assetRecord.findFirst({ where: { id: receiptRow.narrationAssetId, organizationId: orgId(), kind: "audio" } })
+      : null;
+    const narrationPath = narrationRow ? safeAssetPath(narrationRow.storageKey) : null;
+    const durations = computeSceneDurationsMs(laneDoc.scenes, receipt);
+    compose = {
+      scenes: laneDoc.scenes.map((s) => {
+        const asset = assetRows.find((a) => a.assetId === `img-${s.id}`);
+        return {
+          sceneRef: s.id,
+          durationMs: durations.get(s.id) ?? 2000,
+          imagePath: asset ? safeAssetPath(asset.storageKey) : null,
+          camera: s.camera ?? null,
+        };
+      }),
+      narrationPath,
+      ctx: null,
+      scratch: null,
+      dims: null,
+      fps: plan.fps,
+      totalMs: 0,
+      audioPath: null,
+      result: null,
+    };
+
     const fingerprints = computeRenderStageFingerprints({
       lane: lane.type,
       voice: project.voice,
@@ -1186,6 +1349,13 @@ async function runRenderJob(jobId: string): Promise<void> {
       } catch {
         // no usable cache
       }
+    }
+    // ADR 0002 — the media stages produce attempt-local scratch files, so a
+    // prior job's stage outputs are never "resumable" here: scene-render /
+    // audio-mix / final-compose re-execute every attempt. The prior ready
+    // artifact's stored object stays untouched until this attempt's own put.
+    for (const mediaStage of ["scene-render", "audio-mix", "final-compose"] as const) {
+      priorMap.delete(mediaStage);
     }
 
     for (let i = 0; i < STAGE_ORDER.length; i++) {
@@ -1227,6 +1397,7 @@ async function runRenderJob(jobId: string): Promise<void> {
         assetRows,
         imageLane,
         lane: lane.type,
+        compose,
         pushEvent,
         onSceneProgress: async (done, total, sceneRef) => {
           pushEvent({ stage: stageId, sceneRef, status: "done", detail: "scene rendered" });
@@ -1241,35 +1412,96 @@ async function runRenderJob(jobId: string): Promise<void> {
       await persist({ progress: completedStages / STAGE_ORDER.length });
     }
 
-    // Success: running -> validating -> ready.
+    // Success: running -> validating -> ready. ADR 0002: validating is REAL —
+    // the composed artifact is durably stored (private, quota-admitted),
+    // size-verified, and its metadata is persisted in the SAME transaction as
+    // the ready transition. No artifact, no ready.
+    const result = compose.result;
+    if (!result || !compose.scratch) {
+      throw new RenderStageError("worker-crash", "no composed artifact — the media stages did not produce one");
+    }
     assertTransition("running", "validating");
     await db.renderJob.update({ where: { id: jobId }, data: { state: "validating", label: "Validating" } });
+
+    const artifactKey = `studio/${project.id}/${jobId}/final.mp4`;
+    try {
+      await putFromPath(artifactKey, result.finalPath);
+      const stored = await storageStat(artifactKey);
+      if (!stored || stored.size !== result.bytes) {
+        throw new RenderStageError(
+          "storage",
+          `stored artifact verification failed (${stored ? `${stored.size} bytes stored` : "object missing"} ≠ ${result.bytes} composed)`,
+        );
+      }
+    } catch (err) {
+      // A failed admission never leaves a partial or orphan object behind.
+      await storageRemove(artifactKey).catch(() => undefined);
+      if (err instanceof RenderStageError) throw err;
+      throw new RenderStageError("storage", `artifact storage failed: ${errorMessage(err)}`);
+    }
+
     assertTransition("validating", "ready");
-    pushEvent({ stage: "final-compose", status: "done", detail: "render ready" });
-    await persist({ state: "ready", progress: 1, label: "Render ready", endedAt: new Date() });
-    await db.studioProject.update({ where: { id: project.id }, data: { status: "ready" } });
+    pushEvent({ stage: "final-compose", status: "done", detail: `artifact stored — ${result.bytes} bytes, sha256 ${result.sha256.slice(0, 12)}` });
+    await db.$transaction(async (tx) => {
+      await tx.renderJob.update({
+        where: { id: jobId },
+        data: {
+          state: "ready",
+          progress: 1,
+          label: "Render ready",
+          endedAt: new Date(),
+          stagesJson: canonicalStringify(stageRuns),
+          eventsJson: canonicalStringify(events),
+          outputKey: artifactKey,
+          outputBytes: result.bytes,
+          outputSha256: result.sha256,
+          outputContainer: result.container,
+          outputVideoCodec: result.videoCodec,
+          outputAudioCodec: result.audioCodec,
+          outputWidth: result.width,
+          outputHeight: result.height,
+          outputFps: result.fps,
+          outputDurationMs: result.durationMs,
+          validatedAt: new Date(),
+          validationJson: canonicalStringify(result.validation),
+          rendererVersion: result.rendererVersion,
+        },
+      });
+      await tx.studioProject.update({ where: { id: project.id }, data: { status: "ready" } });
+    });
   } catch (err) {
     await handleRenderFailure(jobId, project.id, err, stageRuns, events, completedStages);
+  } finally {
+    // ADR 0002 — one owner per attempt: the scratch dir dies with the run
+    // (success, failure, and cancel alike). No partial output survives.
+    if (compose?.scratch) {
+      await rm(compose.scratch, { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 }
 
 // ---------- job actions ----------
 
-async function allocateJob(
+/** The interactive-transaction client type (the gate and the allocation
+ *  share one tx — ADR 0002 D4's TOCTOU close-out). */
+type RenderTxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+async function allocateJobInTx(
+  tx: RenderTxClient,
   project: StudioProject,
   kind: string,
   planFingerprint: string,
   action: "render" | "resume",
 ): Promise<RenderJob> {
-  const priorCount = await db.renderJob.count({
+  const priorCount = await tx.renderJob.count({
     where: { projectId: project.id, organizationId: orgId(), planFingerprint },
   });
   for (let attempt = priorCount; attempt < priorCount + 8; attempt++) {
     const key = idempotencyKey({ projectId: project.id, action, planFingerprint, attempt });
-    const existing = await db.renderJob.findUnique({ where: { idempotencyKey: key } });
+    const existing = await tx.renderJob.findUnique({ where: { idempotencyKey: key } });
     if (existing) continue; // key burned by an earlier attempt — allocate the next one
     try {
-      return await db.renderJob.create({
+      return await tx.renderJob.create({
         data: {
           projectId: project.id,
           organizationId: orgId(),
@@ -1305,28 +1537,29 @@ export async function startRender(projectId: string): Promise<JobDTO> {
   });
   if (active) throw new HttpError(409, `a render job is already ${active.state} for this project`);
 
-  const last = await db.renderJob.findFirst({
-    where: { projectId, organizationId: orgId() },
-    orderBy: { createdAt: "desc" },
-  });
-  if (last && last.state === "needs-repair") {
-    const qc = await db.qcReportRecord.findFirst({
-      where: { projectId, organizationId: orgId() },
-      orderBy: { ranAt: "desc" },
-    });
-    const gate = (last.endedAt ?? last.createdAt).getTime();
-    const qcCleared = Boolean(qc && qc.ranAt.getTime() > gate && qc.overall !== "fail");
-    if (!qcCleared) {
-      throw new HttpError(412, "QC re-run required before restarting a needs-repair render — run QC first");
-    }
-  }
-
   // Idempotency: a retry of the SAME request resolves to the standing ready row.
   const key0 = idempotencyKey({ projectId, action: "render", planFingerprint: plan.fingerprint, attempt: 0 });
   const standing = await db.renderJob.findUnique({ where: { idempotencyKey: key0 } });
   if (standing && standing.state === "ready") return mapJob(standing);
 
-  const job = await allocateJob(project, lane.queueJobKind, plan.fingerprint, "render");
+  // ADR 0002 D4 — the QC gate and the job allocation share ONE transaction,
+  // so no render can slip between the gate's reads and its own row creation.
+  const job = await db.$transaction(async (tx) => {
+    const last = await tx.renderJob.findFirst({
+      where: { projectId, organizationId: orgId() },
+      orderBy: { createdAt: "desc" },
+    });
+    const qcRow = last?.state === "needs-repair"
+      ? await tx.qcReportRecord.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { ranAt: "desc" } })
+      : null;
+    const decision = evaluateQcGate({
+      lastJob: last ? { state: last.state, endedAt: last.endedAt, createdAt: last.createdAt } : null,
+      qc: qcRow ? { ranAt: qcRow.ranAt, overall: qcRow.overall, planFingerprint: qcRow.planFingerprint } : null,
+      planFingerprint: plan.fingerprint,
+    });
+    if (!decision.eligible) throw new HttpError(412, decision.message);
+    return allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "render");
+  });
   await db.studioProject.update({ where: { id: projectId }, data: { status: "rendering" } });
   await writeStudioEvent(projectId, "render", `render job queued (plan fingerprint ${plan.fingerprint.slice(0, 12)})`);
   void runRenderJob(job.id).catch(() => undefined);
@@ -1383,24 +1616,41 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   const lane = resolveLane(project.lane);
   const { plan } = await loadRenderPlan(project);
 
-  const last = await db.renderJob.findFirst({
-    where: { projectId, organizationId: orgId() },
-    orderBy: { createdAt: "desc" },
+  // ADR 0002 D4 — resume rides the SAME gate as start, in the same
+  // transaction as its own allocation. The historical gap (resume accepted a
+  // needs-repair project with no fresh-QC requirement) is closed here.
+  const { job, fromState } = await db.$transaction(async (tx) => {
+    const last = await tx.renderJob.findFirst({
+      where: { projectId, organizationId: orgId() },
+      orderBy: { createdAt: "desc" },
+    });
+    const resumable: readonly JobState[] = ["cancelled", "needs-repair", "failed", "retryable-failure"];
+    if (!last || !resumable.includes(asJobState(last.state))) {
+      throw new HttpError(409, last ? `nothing to resume — last job is "${last.state}"` : "nothing to resume — no prior render");
+    }
+    const active = await tx.renderJob.findFirst({
+      where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } },
+    });
+    if (active) throw new HttpError(409, `a render job is already ${active.state} for this project`);
+
+    const qcRow = last.state === "needs-repair"
+      ? await tx.qcReportRecord.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { ranAt: "desc" } })
+      : null;
+    const decision = evaluateQcGate({
+      lastJob: { state: last.state, endedAt: last.endedAt, createdAt: last.createdAt },
+      qc: qcRow ? { ranAt: qcRow.ranAt, overall: qcRow.overall, planFingerprint: qcRow.planFingerprint } : null,
+      planFingerprint: plan.fingerprint,
+    });
+    if (!decision.eligible) throw new HttpError(412, decision.message);
+    const allocated = await allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "resume");
+    return { job: allocated, fromState: last.state };
   });
-  const resumable: readonly JobState[] = ["cancelled", "needs-repair", "failed", "retryable-failure"];
-  if (!last || !resumable.includes(asJobState(last.state))) {
-    throw new HttpError(409, last ? `nothing to resume — last job is "${last.state}"` : "nothing to resume — no prior render");
-  }
-  const active = await db.renderJob.findFirst({
-    where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } },
-  });
-  if (active) throw new HttpError(409, `a render job is already ${active.state} for this project`);
 
   // A fresh job with the SAME plan fingerprint — stages whose fingerprints
-  // match the prior ready run become cache-hits automatically.
-  const job = await allocateJob(project, lane.queueJobKind, plan.fingerprint, "resume");
+  // match the prior ready run become cache-hits automatically (media stages
+  // never do — ADR 0002).
   await db.studioProject.update({ where: { id: projectId }, data: { status: "rendering" } });
-  await writeStudioEvent(projectId, "render", `render resumed from "${last.state}" (plan fingerprint ${plan.fingerprint.slice(0, 12)})`);
+  await writeStudioEvent(projectId, "render", `render resumed from "${fromState}" (plan fingerprint ${plan.fingerprint.slice(0, 12)})`);
   void runRenderJob(job.id).catch(() => undefined);
   return mapJob(job);
 }

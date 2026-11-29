@@ -281,6 +281,54 @@ export function RenderPanel({ state }: RenderPanelProps) {
         </CardContent>
       </Card>
 
+      {/* ADR 0002 — the live artifact: ready means a validated, checksummed,
+          durably-stored MP4 exists. Truthful labels: play and download are
+          delivery of the REAL artifact, never a preview. */}
+      {job && job.state === "ready" && job.artifact && (
+        <Card className="studio-panel border-emerald-900/60">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-1.5 text-sm text-emerald-300">
+              <CircleDot className="h-3.5 w-3.5" aria-hidden />
+              Production artifact — validated &amp; stored
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2.5">
+            <div className="flex flex-wrap gap-2">
+              <Button asChild className="h-11 gap-1.5 bg-emerald-600 font-semibold text-white hover:bg-emerald-500">
+                <a href={`/api/projects/${state.project.id}/artifact`} target="_blank" rel="noreferrer" aria-label="Play the validated render artifact">
+                  <Play className="h-4 w-4" aria-hidden />
+                  Play artifact
+                </a>
+              </Button>
+              <Button asChild variant="outline" className="h-11 gap-1.5 border-emerald-800/70">
+                <a
+                  href={`/api/projects/${state.project.id}/artifact?download=1`}
+                  download
+                  aria-label="Download the validated render artifact"
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  Download MP4
+                </a>
+              </Button>
+            </div>
+            <ul className="grid gap-0.5 text-xs text-zinc-400 tf-num" aria-label="Artifact metadata">
+              <li>{job.artifact.width}×{job.artifact.height} @ {job.artifact.fps}fps · {job.artifact.container} ({job.artifact.videoCodec}/{job.artifact.audioCodec}) · {(job.artifact.durationMs / 1000).toFixed(1)}s</li>
+              <li>{(job.artifact.bytes / 1024).toFixed(0)} KiB · sha256 {job.artifact.sha256.slice(0, 16)}…</li>
+              <li className="text-zinc-500">renderer {job.artifact.rendererVersion} · validated {new Date(job.artifact.validatedAt).toLocaleString()}</li>
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      {job && job.state === "ready" && !job.artifact && (
+        <Card className="studio-panel border-amber-900/60">
+          <CardContent className="pt-4">
+            <p className="text-xs text-amber-300">
+              This job is marked ready but carries no validated artifact (a pre-contract row). Re-run the render to produce a real, downloadable MP4.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* stage list */}
       <Card className="studio-panel border-stone-800">
         <CardHeader className="pb-2">

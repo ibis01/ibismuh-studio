@@ -429,12 +429,11 @@ model Video {
   // an advisory `rev` integer INSIDE the doc the editor echoes on save.
   whiteboardProject String?
 
-  // S123 — the graphics engine's doc (the versioned GraphicsDoc v1 grammar:
-  // scenes of kinetic text, counters, bars, icons, shapes — the declarative
-  // doc the Graphics lane animates). The JSON doc column mirror of
-  // whiteboardProject; null = the video never opened the graphics editor.
-  // Concurrency: last-write-wins with an advisory `rev` integer INSIDE the
-  // envelope the editor echoes on save ({rev, doc}).
+  // S123 — DEAD COLUMN. The graphics engine's doc never shipped here: G1
+  // landed it in graphicsDoc below (the eleventh JSON doc column). Nothing
+  // reads or writes this column (the list select never carried it); it is
+  // kept only so historical rows survive a migrate diff. The advisory-rev
+  // envelope this comment once promised lives on graphicsDoc, not here.
   graphicsProject String?
 
   // S72 (CI-4) — Retention Intelligence: the ingested retention curve +
@@ -474,14 +473,17 @@ model Video {
 
   // S123 (G1) — the Motion Graphics Engine's doc (the eleventh JSON doc
   // column; the whiteboardProject/scene3d house pattern): the VALIDATED
-  // GraphicsDoc v1 JSON (graphics/types.ts — closed grammar,
-  // writeGraphicsDoc's strict byte-stable write) the engine renders
-  // natively at $0 through the ONE compositor contract (the S87 projection
-  // + the frame-quantized clock at doc.fps). Null = the video never opened
-  // the graphics Studio. Concurrency: last-write-wins (the house rule) —
-  // the doc's own `version` field is the grammar contract, not a
-  // concurrency token. Kept TEXT per the house law (SQLite + Postgres
-  // behave identically).
+  // GraphicsDoc v1 JSON (graphics/types.ts — closed grammar, the strict
+  // byte-stable write) the engine renders natively at $0 through the ONE
+  // compositor contract (the S87 projection + the frame-quantized clock at
+  // doc.fps). Null = the video never opened the graphics Studio.
+  // Concurrency — the whiteboard precedent: LWW final; an advisory `rev`
+  // integer rides the stored {rev, doc} envelope (graphics/types.ts'
+  // parseGraphicsProject/serializeGraphicsProject) and is echoed on save;
+  // a stale rev → 409 WITH the server's current doc; a PUT with no rev
+  // writes unconditionally (back-compat). The doc's own `version` field is
+  // the grammar contract, not a concurrency token. Kept TEXT per the house
+  // law (SQLite + Postgres behave identically).
   graphicsDoc String?
 
   createdAt    DateTime       @default(now())
@@ -1418,6 +1420,24 @@ model RenderJob {
   startedAt       DateTime?
   endedAt         DateTime?
   updatedAt       DateTime  @updatedAt
+  // ---------- ADR 0002 artifact contract ----------
+  // "ready" means: a real MP4 was composed, ffprobe-validated, checksummed,
+  // durably stored (private, quota-admitted), and this metadata persisted in
+  // the SAME transaction as the validating -> ready transition. Nullable
+  // columns keep every pre-artifact row forward-compatible.
+  outputKey         String? // storage object key, e.g. studio/<projectId>/<jobId>/final.mp4
+  outputBytes       Int?
+  outputSha256      String?
+  outputContainer   String? // "mp4"
+  outputVideoCodec  String? // "h264"
+  outputAudioCodec  String? // "aac" | "none" (declared silent mix)
+  outputWidth       Int?
+  outputHeight      Int?
+  outputFps         Int?
+  outputDurationMs  Int?
+  validatedAt       DateTime?
+  validationJson    String? // per-check validation receipt (container/codec/dimensions/duration/size)
+  rendererVersion   String? // e.g. "ibismuh-studio-renderer-v1" (ADR 0002 provenance)
   project         StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, state])
