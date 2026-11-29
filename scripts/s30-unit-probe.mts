@@ -19,6 +19,7 @@
 // Run: node --import tsx scripts/s30-unit-probe.mts
 
 import {
+  cookieMutationGuard,
   originHostTrusted,
   parseAllowedOrigins,
 } from "../src/lib/ibismuh/origin-trust";
@@ -38,6 +39,24 @@ const decide = (o: {
   trustForwardedHost?: boolean;
 }) =>
   originHostTrusted({
+    host: null,
+    forwardedHost: null,
+    allowedOrigins: [],
+    trustForwardedHost: false,
+    ...o,
+  });
+
+// The cookie-mutation CSRF gate (the proxy's actual decision shape): the
+// absent-Origin branch, mode-aware, then the originHostTrusted delegation.
+const guard = (o: {
+  origin: string | null;
+  host?: string | null;
+  forwardedHost?: string | null;
+  allowedOrigins?: string[];
+  trustForwardedHost?: boolean;
+  embedded: boolean;
+}) =>
+  cookieMutationGuard({
     host: null,
     forwardedHost: null,
     allowedOrigins: [],
@@ -145,6 +164,37 @@ const decide = (o: {
   check("E.2 empty everything → rejected", !decide({ origin: "", host: null, allowedOrigins: [] }).ok);
   check("E.3 the decision names the rejection path", decide({ origin: "https://evil.com", host: null, allowedOrigins: [] }).via === "rejected");
   check("E.4 origin with a path still compares by host", decide({ origin: "https://preview-x.space-z.ai/some/path", host: null, allowedOrigins: [".space-z.ai"] }).ok);
+}
+
+// ---- F. the cookie-mutation gate: the ABSENT-Origin law (Phase 3) ----
+//
+// A cookie-session mutation whose Origin header is ABSENT used to be
+// accepted unconditionally (the pre-Phase-3 proxy only judged an origin
+// that was present). Under the opt-in embedded mode the session cookie
+// ships SameSite=None — the cross-site iframe mode — so a stripped-Origin
+// cross-site POST could ride the None cookies with nothing to police it.
+// The law: absent Origin is decided by the cookie mode, not by the trust
+// chain — Lax keeps the Stage-2 accept, None rejects 403.
+{
+  // The headline: embedded + absent Origin → rejected.
+  check("F.1 embedded + ABSENT Origin → rejected (absent-origin-embedded)", !guard({ origin: null, embedded: true }).ok && guard({ origin: null, embedded: true }).via === "absent-origin-embedded");
+  // The embedded rejection is ABSOLUTE — the Host fallback and the
+  // allow-list only judge an origin that was presented, so neither rescues
+  // an absent one.
+  check("F.2 embedded + absent Origin: a matching Host cannot rescue it", !guard({ origin: null, host: "studio.example.com", embedded: true }).ok);
+  check("F.3 embedded + absent Origin: the allow-list cannot rescue it", !guard({ origin: null, allowedOrigins: [".space-z.ai"], embedded: true }).ok);
+  check("F.4 embedded + empty-string Origin counts as absent → rejected", !guard({ origin: "", embedded: true }).ok);
+  // Default Lax keeps the Stage-2 law: absent Origin accepted (Bearer
+  // clients and same-site tooling are untouched).
+  check("F.5 default Lax + ABSENT Origin → allowed (absent-origin-lax)", guard({ origin: null, embedded: false }).ok && guard({ origin: null, embedded: false }).via === "absent-origin-lax");
+  check("F.6 default Lax + empty-string Origin → allowed (the old falsy check)", guard({ origin: "", embedded: false }).ok);
+  check("F.7 default Lax + absent Origin: an unmatched Host changes nothing", guard({ origin: null, host: "internal:3000", embedded: false }).ok);
+  // A PRESENT origin is delegated to originHostTrusted unchanged — embedded
+  // mode adds NO strictness there (section B–E remain the authority).
+  check("F.8 embedded + trusted Origin (builtin preview) → passes", guard({ origin: "https://preview-abc.space-z.ai", host: "vercel-app.internal", embedded: true }).via === "builtin-preview");
+  check("F.9 embedded + trusted Origin (operator suffix) → passes", guard({ origin: "https://preview-abc.space-z.ai", allowedOrigins: [".space-z.ai"], embedded: true }).via === "allow-suffix");
+  check("F.10 embedded + untrusted Origin → still rejected (delegation intact)", !guard({ origin: "https://evil.com", embedded: true }).ok);
+  check("F.11 Lax + untrusted Origin → still rejected (delegation intact)", !guard({ origin: "https://evil.com", embedded: false }).ok);
 }
 
 console.log(fail === 0 ? `S30 UNIT PROBE: ALL PASS (${pass} passed)` : `S30 UNIT PROBE: ${fail} FAILED of ${pass + fail}`);

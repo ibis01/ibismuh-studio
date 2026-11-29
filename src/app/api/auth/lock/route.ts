@@ -9,6 +9,13 @@ import {
 } from "@/lib/ibismuh/auth";
 import { getAuthSecret } from "@/lib/ibismuh/auth-token";
 import { requireRole, sessionIdFromRequest } from "@/lib/ibismuh/tenant";
+// Phase 3 — the raw-db wall: the lock-disable sweep deletes the legacy
+// GLOBAL password-hash Setting row ("auth.password" — a system row with no
+// organizationId, the same row auth.ts's checkPassword reads), so it rides
+// the auth-bootstrap gateway instead of the retired dynamic
+// import("@/lib/db") bypass. The gateway's APPROVED IMPORTERS inventory
+// names this route.
+import { rawDatabase as rawDb } from "@/lib/ibismuh/raw-db/auth-bootstrap";
 
 /**
  * POST — owner control for password protection (Settings → Studio access).
@@ -93,8 +100,7 @@ export async function POST(req: NextRequest) {
   // disable — while the gate is on, middleware already required a live session
   await setAuthEnabled(false).catch(() => {});
   if (body.clearPassword) {
-    const { db } = await import("@/lib/db");
-    await db.setting.deleteMany({ where: { key: "auth.password" } }).catch(() => {});
+    await rawDb.setting.deleteMany({ where: { key: "auth.password" } }).catch(() => {});
   }
   return NextResponse.json({ ok: true, gateEnabled: false });
 }

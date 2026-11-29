@@ -33,7 +33,7 @@ import {
   hitBucket,
 } from "@/lib/ibismuh/rate-limit";
 import {
-  originHostTrusted,
+  cookieMutationGuard,
   parseAllowedOrigins,
 } from "@/lib/ibismuh/origin-trust";
 import { REQUEST_ID_HEADER, log } from "@/lib/ibismuh/log";
@@ -177,8 +177,10 @@ export async function proxy(req: NextRequest) {
     );
   }
 
-  // CSRF guard for cookie-authenticated mutations: if an Origin is present it
-  // must match a trusted origin. Trust is decided by origin-trust.ts:
+  // CSRF guard for cookie-authenticated mutations (the whole decision lives
+  // in origin-trust.ts's cookieMutationGuard — the s30 probe pins the matrix):
+  //   · an Origin that IS present must match a trusted origin. Trust is
+  //     decided by origin-trust.ts:
   //   1. IBISMUH_STUDIO_ALLOWED_ORIGINS — explicit allow-list; SUFFIX entries
   //      (".space-z.ai" / "*.space-z.ai") cover the domain and every
   //      subdomain under it — the preview deployment's proxy rewrites the
@@ -193,30 +195,48 @@ export async function proxy(req: NextRequest) {
   //   3. X-Forwarded-Host — only when IBISMUH_STUDIO_TRUST_FORWARDED_HOST=1 and
   //      the proxy provably overwrites the header.
   //   4. The request's own Host header (direct connections, no proxy).
-  // A Bearer-token client (curl/scripts) sends no Origin and is allowed by
-  // default; the cookie-session case is the only one this guard polices.
+  //   · an ABSENT Origin is decided by the cookie's SameSite mode (the
+  //     absent-origin law, origin-trust.ts header §5):
+  //       – DEFAULT Lax: accepted (unchanged since Stage 2 — Lax itself is
+  //         the absent-Origin defense; Bearer clients are unaffected).
+  //       – EMBEDDED (SameSite=None, IBISMUH_STUDIO_COOKIE_SAMESITE=none):
+  //         REJECTED 403. Under None the cookie deliberately crosses sites,
+  //         so SameSite no longer defends a mutation whose Origin was
+  //         stripped — the untrusted-origin path above already handles
+  //         hostile origins that ARE present; this closes the stripped-
+  //         Origin hole. The embedded flag reads the SAME env knob with the
+  //         SAME expression as auth.ts/tenant.ts's EMBEDDED_COOKIES (the
+  //         source of truth) — the proxy must not import those DB-backed
+  //         modules, so the mirror is commented into place instead.
   if (payload.s === "session" && MUTATING.has(req.method)) {
-    const origin = req.headers.get("origin");
-    if (origin) {
-      const decision = originHostTrusted({
-        origin,
-        host: req.headers.get("host"),
-        forwardedHost: req.headers.get("x-forwarded-host"),
-        allowedOrigins: parseAllowedOrigins(process.env.IBISMUH_STUDIO_ALLOWED_ORIGINS),
-        trustForwardedHost: process.env.IBISMUH_STUDIO_TRUST_FORWARDED_HOST === "1",
-      });
-      if (!decision.ok) {
-        // The operator-facing diagnostic: everything needed to configure the
-        // allow-list precisely, and nothing secret — request-bound (S57), so
-        // the rejected call's own response header points at this line.
-        rlog.warn(
-          `CSRF guard rejected ${req.method} ${pathname}: ` +
-            `origin=${origin} host=${req.headers.get("host") ?? "?"} ` +
+    const decision = cookieMutationGuard({
+      origin: req.headers.get("origin"),
+      host: req.headers.get("host"),
+      forwardedHost: req.headers.get("x-forwarded-host"),
+      allowedOrigins: parseAllowedOrigins(process.env.IBISMUH_STUDIO_ALLOWED_ORIGINS),
+      trustForwardedHost: process.env.IBISMUH_STUDIO_TRUST_FORWARDED_HOST === "1",
+      // auth.ts / tenant.ts EMBEDDED_COOKIES, mirrored (see the absent-origin
+      // law above): the session cookie ships SameSite=None iff the knob is
+      // "none" — exactly the expression those modules compile their cookie
+      // options from.
+      embedded: process.env.IBISMUH_STUDIO_COOKIE_SAMESITE === "none",
+    });
+    if (!decision.ok) {
+      // The operator-facing diagnostic: everything needed to configure the
+      // allow-list precisely, and nothing secret — request-bound (S57), so
+      // the rejected call's own response header points at this line.
+      const origin = req.headers.get("origin");
+      rlog.warn(
+        decision.via === "absent-origin-embedded"
+          ? `CSRF guard rejected ${req.method} ${pathname}: ABSENT Origin while the session cookie ships SameSite=None ` +
+            `(IBISMUH_STUDIO_COOKIE_SAMESITE=none) — a stripped-Origin cross-site POST cannot ride None cookies. ` +
+            `Browsers always send Origin on cross-site POSTs; a client that presents none must use a Bearer token.`
+          : `CSRF guard rejected ${req.method} ${pathname}: ` +
+            `origin=${origin ?? "?"} host=${req.headers.get("host") ?? "?"} ` +
             `x-forwarded-host=${req.headers.get("x-forwarded-host") ?? "?"} — ` +
             `add the origin to IBISMUH_STUDIO_ALLOWED_ORIGINS (a suffix entry like ".space-z.ai" covers every subdomain).`
-        );
-        return respond({ error: "Cross-origin request rejected" }, 403);
-      }
+      );
+      return respond({ error: "Cross-origin request rejected" }, 403);
     }
   }
 

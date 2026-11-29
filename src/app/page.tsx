@@ -420,7 +420,14 @@ function MobileNavContent({
           <li key={item.id}>
             <button
               onClick={() => onNavigate(item.id)}
-              className={`w-full flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors min-h-[44px] ${
+              // A11y parity with the desktop sidebar (app-sidebar.tsx): the
+              // active destination announces itself as the current page, and
+              // every destination carries the shared .tf-focusable ring
+              // (globals.css) so keyboard focus reads identically across the
+              // shell. The active LOOK is untouched — this only adds the
+              // aria semantic + the :focus-visible outline.
+              aria-current={active === item.id ? "page" : undefined}
+              className={`tf-focusable w-full flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors min-h-[44px] ${
                 active === item.id
                   ? "bg-primary/15 text-primary"
                   : "text-muted-foreground hover:bg-white/5 hover:text-foreground"

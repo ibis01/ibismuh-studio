@@ -38,6 +38,26 @@
 //   4. The request's own Host header — direct connections, no proxy. The
 //      Stage-2 default.
 //
+//   5. The ABSENT-Origin law (Phase 3, 2026-11): a cookie-authenticated
+//      MUTATION with no Origin header at all is decided by the cookie's
+//      SameSite mode, not by the trust chain — the trust chain can only judge
+//      an origin that is present:
+//        · DEFAULT (SameSite=Lax): absent Origin is ACCEPTED. Lax itself is
+//          the first CSRF line here — a cross-site POST never rides Lax
+//          cookies, and the historical Stage-2 law (Bearer clients, odd
+//          non-browser same-site tooling) stays untouched.
+//        · EMBEDDED mode (IBISMUH_STUDIO_COOKIE_SAMESITE=none — see
+//          auth.ts/tenant.ts's EMBEDDED_COOKIES, the source of truth the
+//          proxy mirrors): absent Origin is REJECTED with 403. Under None,
+//          the cookie deliberately rides cross-site iframes, so SameSite no
+//          longer defends the mutation — and a stripped-Origin cross-site
+//          POST (fetch/XHR from a hostile parent frame, a form with no
+//          origin, a hand-rolled client) would otherwise sail through the
+//          "if origin present" branch unpoliced. Legitimate browsers ALWAYS
+//          send Origin on cross-site POSTs, so honest embedded callers still
+//          pass via the trust chain above; a client that cannot be trusted
+//          to present an Origin must use a Bearer token instead.
+//
 // Edge-safe by construction: URL parsing and string comparison only — no
 // node:* imports, no DB, no fs (the middleware's own law).
 
@@ -158,4 +178,62 @@ export function originHostTrusted(input: OriginTrustInput): OriginTrustDecision 
     return { ok: true, via: "request-host" };
 
   return { ok: false, via: "rejected" };
+}
+
+// ---------------------------------------------------------------------------
+// The cookie-mutation CSRF gate (the shape the proxy actually consumes).
+//
+// originHostTrusted judges an origin that is PRESENT; this wrapper owns the
+// ABSENT-Origin branch (module header, law 5) before delegating. Keeping the
+// two laws in one pure function makes the whole decision probe-able — the
+// s30 unit probe pins both the absent-origin branch and the delegation.
+
+export type CookieMutationVia = OriginTrustVia | "absent-origin-lax" | "absent-origin-embedded";
+
+export interface CookieMutationDecision {
+  ok: boolean;
+  /** How the decision was made — the proxy's rejection log names this. */
+  via: CookieMutationVia;
+}
+
+export interface CookieMutationGuardInput {
+  /** Raw Origin header value — null/empty when the client sent none. */
+  origin: string | null;
+  /** Raw Host header value (null when absent). */
+  host: string | null;
+  /** Raw X-Forwarded-Host value (null when absent). */
+  forwardedHost?: string | null;
+  /** Parsed IBISMUH_STUDIO_ALLOWED_ORIGINS entries (see parseAllowedOrigins). */
+  allowedOrigins: string[];
+  /** IBISMUH_STUDIO_TRUST_FORWARDED_HOST === "1". Default false. */
+  trustForwardedHost?: boolean;
+  /** EMBEDDED mode ACTIVE — the session cookie ships SameSite=None
+   * (IBISMUH_STUDIO_COOKIE_SAMESITE=none, auth.ts/tenant.ts's
+   * EMBEDDED_COOKIES law). Drives the absent-Origin branch. */
+  embedded: boolean;
+}
+
+export function cookieMutationGuard(input: CookieMutationGuardInput): CookieMutationDecision {
+  // An empty-string Origin is treated exactly like an absent one (the old
+  // proxy code's falsy check did the same — the law is preserved, now
+  // mode-aware instead of unconditional).
+  const origin = input.origin?.trim();
+  if (!origin) {
+    // Lax default: SameSite=Lax IS the absent-Origin defense (a cross-site
+    // POST never rides Lax cookies) — accept, as every Stage-2 request did.
+    // Embedded/None: the cookie deliberately crosses sites, so a stripped
+    // -Origin POST cannot be distinguished from a hostile one — reject.
+    // The Host header and the allow-list cannot rescue this: they only
+    // judge an origin the client actually presented.
+    return input.embedded
+      ? { ok: false, via: "absent-origin-embedded" }
+      : { ok: true, via: "absent-origin-lax" };
+  }
+  return originHostTrusted({
+    origin,
+    host: input.host,
+    forwardedHost: input.forwardedHost,
+    allowedOrigins: input.allowedOrigins,
+    trustForwardedHost: input.trustForwardedHost,
+  });
 }

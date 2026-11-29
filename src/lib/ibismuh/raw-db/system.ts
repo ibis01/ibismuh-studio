@@ -10,5 +10,9 @@
 // honored: deletion is the explicit, user-initiated flow).
 //
 // APPROVED IMPORTERS: settings.ts, zai-client.ts, zai-config.ts, youtube.ts,
-// graphics/import-store.ts, and the account/youtube API routes.
+// graphics/import-store.ts, the account/youtube API routes, and the diag
+// route (api/diag — the deployment self-probe: its whole point is to load
+// the DB client stack AT REQUEST TIME and report whether it loads/talks, so
+// it reaches the raw client through THIS gateway instead of a dynamic
+// import("@/lib/db") bypass).
 export { rawDatabase } from "../tenant-db";

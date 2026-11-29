@@ -18,6 +18,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, sessionIdFromRequest } from "@/lib/ibismuh/tenant";
 
+// Phase 3 — the raw-db wall: the self-probe used to `await import("@/lib/db")`
+// directly, a dynamic-import bypass of the no-restricted-imports rule (the
+// rule reads static import declarations; the dynamic form slipped past it).
+// The probe's point is unchanged — load the DB client stack AT REQUEST TIME
+// and report whether it even loads — but the specifier is now the sanctioned
+// system gateway (raw-db/system's APPROVED IMPORTERS names this route), which
+// re-exports the SAME raw client through tenant-db. The dynamic form stays
+// deliberately: a static import would move a module-load failure to the
+// whole route's boot, and the diagnostic could never report it.
+
 const redact = (s: string) =>
   s
     // any URL-ish token (postgres://user:pass@host/db) → scheme://[redacted]
@@ -49,23 +59,26 @@ export async function GET(req: NextRequest) {
     },
   };
 
-  // 1. Can the db module even load? (module-level throw = the HTML-500 class)
+  // 1. Can the db module stack even load? (module-level throw = the HTML-500
+  //    class — reached through the raw-db/system gateway, see the header)
   try {
-    const mod = (await import("@/lib/db")) as { db: { $queryRawUnsafe: (sql: string) => Promise<unknown> } };
+    const mod = (await import("@/lib/ibismuh/raw-db/system")) as {
+      rawDatabase: { $queryRawUnsafe: (sql: string) => Promise<unknown> };
+    };
     out.dbImport = "ok";
     // 2. Can it talk to the database?
     try {
-      await mod.db.$queryRawUnsafe("SELECT 1 AS ok");
+      await mod.rawDatabase.$queryRawUnsafe("SELECT 1 AS ok");
       out.dbQuery = "ok";
       try {
-        const tables = (await mod.db.$queryRawUnsafe(
+        const tables = (await mod.rawDatabase.$queryRawUnsafe(
           "SELECT COUNT(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public'"
         )) as { n: number }[];
-        const migrations = (await mod.db.$queryRawUnsafe(
+        const migrations = (await mod.rawDatabase.$queryRawUnsafe(
           "SELECT COUNT(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_name = '_prisma_migrations'"
         )) as { n: number }[];
         const migrationsTable = Number(migrations?.[0]?.n ?? -1) === 1;
-        const tableList = (await mod.db.$queryRawUnsafe(
+        const tableList = (await mod.rawDatabase.$queryRawUnsafe(
           `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`
         )) as { name: string }[];
         out.schema = {
@@ -79,7 +92,7 @@ export async function GET(req: NextRequest) {
           if (!isSessionCaller) {
             out.migrations = "session-only";
           } else {
-            const rows = (await mod.db.$queryRawUnsafe(
+            const rows = (await mod.rawDatabase.$queryRawUnsafe(
               `SELECT migration_name, finished_at, rolled_back_at, applied_steps_count, logs
                  FROM _prisma_migrations ORDER BY migration_name`
             )) as {

@@ -90,6 +90,23 @@ async function main(): Promise<void> {
       `raw-db/${g} carries its auditable importer inventory`,
     );
   }
+  // Phase 3 — the routes the Phase-3 wall tightening routed through a
+  // gateway must be NAMED in the inventory they ride (a bypass fixed
+  // silently is a bypass waiting to happen again). auth/lock's lock-disable
+  // sweep deletes the global password-hash Setting row via auth-bootstrap;
+  // diag's deployment self-probe loads the DB stack at request time via
+  // system. Their route files carry the matching gateway imports, pinned by
+  // scripts/test-route-guards.mts (the dynamic-db-import ban).
+  const authBootstrapSrc = fs.readFileSync(path.join(gatewayDir, "auth-bootstrap.ts"), "utf8");
+  ok(
+    authBootstrapSrc.includes("auth/lock"),
+    "auth-bootstrap's inventory names the auth/lock route (the lock-disable password-hash sweep)",
+  );
+  const systemSrc = fs.readFileSync(path.join(gatewayDir, "system.ts"), "utf8");
+  ok(
+    systemSrc.includes("diag"),
+    "system's inventory names the diag route (the deployment self-probe)",
+  );
   const eslintSrc = fs.readFileSync(
     path.resolve(import.meta.dirname, "../eslint.config.mjs"),
     "utf8",

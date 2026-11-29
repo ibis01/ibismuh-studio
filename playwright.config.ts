@@ -31,8 +31,29 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
+      name: "Desktop Chrome",
       use: { ...devices["Desktop Chrome"] },
+    },
+    // Phase 3 (task 3-c) — the responsive shell battery: the same specs run
+    // at all three shell widths (e2e/shell-responsive.spec.ts branches on
+    // the live viewport). Tablet 820×1180 sits BELOW the shell's lg
+    // breakpoint (the sidebar collapses to the sheet); Mobile 390×844 is
+    // the iPhone 12/13/14 width the Stage-7 sweep pins, with hasTouch so
+    // the hamburger is exercised the way a thumb reaches it.
+    {
+      // Scoped to the shell battery: the 50+ existing specs are authored
+      // against the desktop shell (explicit setViewportSize where they need
+      // other widths), so re-running them at 820px would triple CI cost and
+      // re-test desktop-authored flows at widths they were not designed for.
+      // The shell contract lives in e2e/shell-responsive.spec.ts.
+      name: "Tablet Chrome",
+      testMatch: [/shell-responsive\.spec\.ts/],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 820, height: 1180 } },
+    },
+    {
+      name: "Mobile Chrome",
+      testMatch: [/shell-responsive\.spec\.ts/],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true },
     },
   ],
   webServer: {
