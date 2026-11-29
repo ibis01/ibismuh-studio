@@ -16,6 +16,7 @@ import {
   Users,
   Globe,
   Mic,
+  Music,
   TrendingUp,
   Radar,
   CalendarDays,
@@ -128,7 +129,14 @@ export const NAV_ITEMS: {
     id: "voice",
     label: "Voice Studio",
     icon: Mic,
-    hint: "Voices, narration & music",
+    hint: "Voices, narration & cloning",
+    group: "Assets",
+  },
+  {
+    id: "music",
+    label: "Music Library",
+    icon: Music,
+    hint: "Background music tracks & free acquisition",
     group: "Assets",
   },
   {
