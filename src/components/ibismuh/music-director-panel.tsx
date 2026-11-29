@@ -364,10 +364,12 @@ export function MusicAcquisitionPanel() {
         </div>
       </div>
 
-      {/* Channels — the honest registry */}
+      {/* Channels — the honest registry. A4: the active channel (the one
+          search uses) gets the teal selected treatment so it's scannable
+          at a glance; inactive channels dim slightly. */}
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         {active.map((c) => (
-          <span key={c.id} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+          <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-primary/40 bg-primary/15 text-cyan-200" title={`${c.label} — search runs against this channel`}>
             <CheckCircle2 className="h-3 w-3" /> {c.label}
           </span>
         ))}
@@ -375,7 +377,7 @@ export function MusicAcquisitionPanel() {
           <span
             key={c.id}
             title={c.blockedReason ?? `${c.status} — not automated`}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 bg-white/[0.03] text-muted-foreground cursor-help"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.02] text-muted-foreground/60 cursor-help"
           >
             <CircleSlash className="h-3 w-3" /> {c.label}
           </span>
