@@ -1,8 +1,6 @@
-import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
-import { parseScenes, storyboardComplete } from "@/lib/ibismuh/story";
 import { isJobRunning, lastJobError, jobProgress, startJob, jobFleetStatus } from "@/lib/ibismuh/jobs";
 import { assertWithinVideoCeiling, CostCeilingExceededError } from "@/lib/ibismuh/cost-guard";
 
@@ -179,6 +177,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const tierGate = await gateTierRequest({
     organizationId: auth.ctx.organizationId,
     userId: auth.ctx.userId,
+    role: auth.ctx.role, // the operator exemption (tier-limits.ts) — owner/admin ride unmetered
     scope: "render",
   });
   if (!tierGate.ok) return NextResponse.json(tierGate.body, { status: tierGate.status });
@@ -186,6 +185,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const quotaGate = await gateTierRenderQuota({
       organizationId: auth.ctx.organizationId,
       userId: auth.ctx.userId,
+      role: auth.ctx.role, // the same exemption — never touches the day counter
       tier: tierGate.tier, // the ceiling already resolved the tier — one read per request
     });
     if (!quotaGate.ok) return NextResponse.json(quotaGate.body, { status: quotaGate.status });

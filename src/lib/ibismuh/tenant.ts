@@ -66,11 +66,11 @@ export function currentCtx(): TenantCtx | null {
 }
 
 /** The tenant-scoping value the projects/assets lane filters by — the
- * audit's F-2 fix. The sandbox lane used to pin a constant "local" org for
- * every query, bypassing the ctx every content lane follows. Now the value
- * follows the entered ctx (requireUser → auth.enter()); the constant
- * fallback keeps worker/migration callers (no request scope) on the same
- * sandbox org they always wrote to. */
+ audit's F-2 fix. The sandbox lane used to pin a constant "local" org for
+ every query, bypassing the ctx every content lane follows. Now the value
+ follows the entered ctx (requireUser → auth.enter()); the constant
+ fallback keeps worker/migration callers (no request scope) on the same
+ sandbox org they always wrote to. */
 export function orgId(): string {
   return currentCtx()?.organizationId ?? "local";
 }
@@ -233,11 +233,11 @@ async function resolveSessionCtx(sid: string): Promise<TenantCtx | null> {
 }
 
 /** Resolve an api-token into a context — registry-gated since S20.
- *  The signed payload alone is no longer enough: the jti must map to a live
- *  ApiToken row (not revoked, not expired, not swept), exactly like a session
- *  cookie resolving its Session row. Also stamps lastUsedAt — at most once a
- *  minute per token, so a hot script loop doesn't turn every request into a
- *  write. */
+ The signed payload alone is no longer enough: the jti must map to a live
+ ApiToken row (not revoked, not expired, not swept), exactly like a session
+ cookie resolving its Session row. Also stamps lastUsedAt — at most once a
+ minute per token, so a hot script loop doesn't turn every request into a
+ write. */
 async function resolveApiCtx(uid: string, jti: string): Promise<TenantCtx | null> {
   const row = await rawDb.apiToken.findUnique({ where: { jti } });
   if (!row || row.userId !== uid || row.revokedAt || row.expiresAt.getTime() < Date.now())
@@ -305,6 +305,26 @@ const AUTH_REQUIRED = "Authentication required — sign in to use Ibismuh Studio
 /** S102 — the shared limiter's write tier covers every state-changing method. */
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+// ---------------------------------------------------------------------------
+// The operator exemption (2026-11-24) — ONE definition of "who rides without
+// the platform's throughput limits", consumed by requireUser below (the
+// SHARED per-IP limiter) and by tier-limits.ts (the per-minute expensive-lane
+// ceiling + the daily render quota). owner > admin are the organization's
+// OPERATORS: the tier gates meter what a customer's plan pays for, but the
+// operators run the instance and are fully authenticated + role-verified by
+// the time this guard resolves them — metering them like anonymous flood
+// traffic only strands the studio's own administrator behind "daily render
+// limit reached" walls. Editors and viewers keep every limit. The middleware's
+// coarse pre-auth per-IP shed (proxy.ts) cannot see the role (edge token
+// check only, DB-banned) and stays for everyone — it is the flood damper,
+// not a per-user entitlement.
+export const LIMIT_EXEMPT_ROLES: ReadonlySet<string> = new Set(["owner", "admin"]);
+
+/** True when the acting user's org role rides without the throughput limits. */
+export function isLimitExemptRole(role: string | null | undefined): boolean {
+  return role != null && LIMIT_EXEMPT_ROLES.has(role);
+}
+
 export async function requireUser(req: NextRequest): Promise<AuthResult> {
   const secret = getAuthSecret();
   if (!secret) {
@@ -336,13 +356,18 @@ export async function requireUser(req: NextRequest): Promise<AuthResult> {
   // coarse per-instance shed). Mapped straight onto the AuthResult union so
   // EVERY protected route answers 429 without per-route wiring. Fail-open
   // on DB errors, loudly — see shared-rate-limit.ts.
-  const shared = await enforceSharedRateLimit(req.headers, MUTATING_METHODS.has(req.method));
-  if (!shared.ok) {
-    return {
-      ok: false,
-      status: 429,
-      error: `Too many requests — shared limit reached, retry in ${shared.retryAfterSec}s`,
-    };
+  // The operator exemption (isLimitExemptRole above): owner/admin skip this
+  // limiter — the role is already resolved at this point, and the operators
+  // are trusted traffic on the instance they run.
+  if (!isLimitExemptRole(ctx.role)) {
+    const shared = await enforceSharedRateLimit(req.headers, MUTATING_METHODS.has(req.method));
+    if (!shared.ok) {
+      return {
+        ok: false,
+        status: 429,
+        error: `Too many requests — shared limit reached, retry in ${shared.retryAfterSec}s`,
+      };
+    }
   }
 
   enterTenant(ctx);
@@ -425,8 +450,8 @@ export async function listApiTokens(userId: string) {
 }
 
 /** Revoke one of the caller's tokens (id-scoped to the owner — a foreign
- *  row simply matches nothing and reports not-found). Returns true when a
- *  live row was revoked. */
+ row simply matches nothing and reports not-found). Returns true when a
+ live row was revoked. */
 export async function revokeApiToken(userId: string, id: string): Promise<boolean> {
   return withCtxNull(async () => {
     const row = await rawDb.apiToken.findFirst({ where: { id, userId } });
@@ -469,8 +494,8 @@ export function clearedSessionCookie() {
 // answer). Routes import it from auth-throttle; clientIp stays here.
 
 /** Client IP for rate limiting — S102: the trusted-proxy law (proxy-trust.ts),
- *  NOT the spoofable first x-forwarded-for value. This IP keys the S46 login
- *  lockout, so a spoofable resolver was a lockout-poisoning vector. */
+ * NOT the spoofable first x-forwarded-for value. This IP keys the S46 login
+ * lockout, so a spoofable resolver was a lockout-poisoning vector. */
 export function clientIp(headers: Headers): string {
   return trustedClientIp(headers);
 }
