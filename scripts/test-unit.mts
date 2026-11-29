@@ -26931,17 +26931,20 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(!acq.licenseAllowed("cc-by-nd-4.0", "CC BY-ND 4.0", null).allowed, "ND refuses (no derivatives)");
   ok(!acq.licenseAllowed(null, null, null).allowed, "NO metadata refuses — an unknown license is not a free license");
   ok(!acq.licenseAllowed(null, "Some weird custom license", null).allowed, "an unrecognized license refuses (the gate allows only CC0/CC BY/CC BY-SA/PD)");
-  // The channel registry: exactly TWO active channels — commons + openverse,
-  // each activated only after a landed primary-source review (commons: the
-  // hosting policy; openverse: the ToS clause review of 2026-11-29).
+  // The channel registry: exactly THREE active channels — commons + openverse
+  // + ccmixter, each activated only after a landed primary-source review
+  // (commons: the hosting policy; openverse: the ToS clause review of
+  // 2026-11-29; ccmixter: the official query API verified live with
+  // machine-readable license_url — the old "no API" reason was wrong).
   const statuses = Object.values(acq.ACQUISITION_CHANNELS).map((c) => c.status);
-  eq(statuses.filter((s) => s === "active").length, 2, "exactly two acquisition channels are ACTIVE (commons + openverse)");
+  eq(statuses.filter((s) => s === "active").length, 3, "exactly three acquisition channels are ACTIVE (commons + openverse + ccmixter)");
   eq(acq.ACQUISITION_CHANNELS.commons.status, "active", "commons is active (official API, license verified at acquisition)");
   eq(acq.ACQUISITION_CHANNELS.openverse.status, "active", "openverse is active (official API, ToS clause review landed 2026-11-29)");
+  eq(acq.ACQUISITION_CHANNELS.ccmixter.status, "active", "ccmixter is active (official query API, machine-readable license_url verified live)");
   for (const id of ["pixabay", "mixkit", "internet_archive"]) {
     ok(acq.ACQUISITION_CHANNELS[id].status === "blocked" && Boolean(acq.ACQUISITION_CHANNELS[id].blockedReason), `${id} is blocked WITH the honest reason (never silence)`);
   }
-  for (const id of ["incompetech", "ccmixter", "fma"]) {
+  for (const id of ["incompetech", "fma"]) {
     ok(acq.ACQUISITION_CHANNELS[id].status === "manual_only", `${id} is manual-only (no API; curation with per-track evidence)`);
   }
   // A blocked channel refuses by name — a caller never discovers it by silence.
@@ -26965,6 +26968,13 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(src.includes("cc0,pdm,by,by-sa"), "nc/nd are filtered at the Openverse API — they never reach the gate");
   ok(src.includes("not endorsed or certified by Openverse"), "the ToS §4 trademark notice ships in the provenance");
   ok(src.includes("IBISMUH_STUDIO_OPENVERSE_KEY"), "the optional Bearer key rides env or the per-user setting (ToS §2 registration)");
+  // The ccmixter activation (the corrected registry entry):
+  ok(src.includes('sourceProvider: "ccmixter"'), "ccmixter acquisitions classify C with a named provider");
+  ok(src.includes('set("lic", "by")'), "the attribution pool is filtered at the ccMixter API");
+  ok(src.includes("ccmixterLicenseName"), "the ccMixter license_url/name maps to a canonical gate-checkable name");
+  ok(src.includes("sha1"), "the per-file sha1 evidence rides the provenance");
+  const routeSrc2 = await fsp.readFile("src/app/api/music/acquire/route.ts", "utf8");
+  ok(routeSrc2.includes("searchCcmixterMusic") && routeSrc2.includes("acquireCcmixterAsset"), "the route dispatches the ccmixter channel by name");
   const panelSrc = await fsp.readFile("src/components/ibismuh/music-director-panel.tsx", "utf8");
   ok(panelSrc.includes("not endorsed or certified by Openverse"), "the panel prominently carries the Openverse notice (ToS §4)");
   const musicSrc = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");

@@ -25,14 +25,25 @@
 //                            the provenance (§4). NC/ND never even reach the gate:
 //                            they are filtered at the API and refused at the gate.
 //                            Optional free API key raises the anonymous caps.
-//   incompetech / ccMixter / fma        MANUAL-ONLY — no API; platform staff
-//                            may curate individual tracks with per-track
-//                            evidence (Category C by hand), never automated.
+//   incompetech / fma        MANUAL-ONLY — no API (and fma's API is retired);
+//                            platform staff may curate individual tracks with
+//                            per-track evidence (Category C by hand), never automated.
 //   pixabay / mixkit                     BLOCKED — no authorized music API;
 //                            automated acquisition is not permitted.
 //   internet_archive                     BLOCKED — rights vary per item; only
 //                            curated verified-PD sub-collections could ever
-//                            qualify, none certified yet.
+//                            qualify, none certified yet (a curation/legal task,
+//                            not an engineering one).
+//   ccmixter     ACTIVE   — the official query API (ccmixter.org/api/query) was
+//                            verified live 2026-11-29: every record carries a
+//                            machine-readable license_url + license_name, the
+//                            per-track sha1, the direct download_url and sizes.
+//                            The lic=by query param filters the attribution pool
+//                            at the source; the shared gate still re-verifies
+//                            every record on FRESH metadata at acquisition
+//                            (NC variants and unrecognized pools refuse). The
+//                            old registry reason "no API" was wrong — corrected
+//                            with primary-source evidence.
 //
 // Every non-active channel refuses by name — a caller never discovers the
 // refusal by silence.
@@ -83,9 +94,8 @@ export const ACQUISITION_CHANNELS: Record<string, AcquisitionChannel> = {
   ccmixter: {
     id: "ccmixter",
     label: "ccMixter (dig)",
-    status: "manual_only",
-    blockedReason: "no API — per-track license pool verification is a manual curation task",
-    licenseShape: "per-track license pool, attribution mandatory",
+    status: "active",
+    licenseShape: "per-track machine-readable license_url + license_name (the lic=by pool filter; NC and unrecognized pools re-refused at the gate on fresh metadata)",
   },
   fma: {
     id: "fma",
@@ -728,5 +738,275 @@ export async function acquireOpenverseAsset(input: {
   steps.push({ step: 10, name: "library ingest", ok: true, detail: `track ${track.id} ingested through the quota/storage walls — cost $0` });
 
   acqLog.info("openverse acquisition completed", { assetId: input.assetId, trackId: track.id, bytes: buffer.length });
+  return { steps, track: dtoOf(track), costMicros: 0 };
+}
+
+// ---------- ccMixter channel (activated 2026-11-29 — the "no API" reason was wrong) ----------
+//
+// The official query API (ccmixter.org/api/query?f=json) was verified live:
+//   • every record carries license_url (machine-readable, e.g. /licenses/by/4.0/)
+//     and license_name ("Attribution (4.0)"), the per-file sha1, direct
+//     download_url and byte sizes;
+//   • lic=by filters the attribution pool at the source (NC never fetched);
+//   • ids={upload_id} re-resolves ONE record for the acquire identity step.
+// The shared gate still re-verifies every record on FRESH metadata — NC
+// variants that slip through the pool filter and unrecognized pools refuse.
+// Attribution is mandatory on this channel by definition (the pool is CC BY).
+
+const CCMIXTER_API = "https://ccmixter.org/api/query";
+const CCMIXTER_UA = COMMONS_UA;
+
+interface CcmixterFile {
+  file_id?: number;
+  file_name?: string;
+  download_url?: string;
+  file_rawsize?: number;
+  file_format_info?: { mime_type?: string; "media-type"?: string };
+  file_extra?: { sha1?: string };
+}
+
+interface CcmixterRecord {
+  upload_id: number;
+  upload_name?: string;
+  user_name?: string;
+  user_real_name?: string;
+  file_page_url?: string;
+  license_url?: string;
+  license_name?: string;
+  files?: CcmixterFile[];
+}
+
+export interface CcmixterCandidate {
+  assetId: string;
+  title: string;
+  pageUrl: string;
+  fileUrl: string | null;
+  mime: string | null;
+  sizeBytes: number | null;
+  licenseShortName: string | null;
+  licenseUrl: string | null;
+  licenseCode: string | null;
+  artist: string | null;
+  attributionRequired: boolean;
+  licenseAllowed: boolean;
+  licenseRefusalReason: string | null;
+  descriptionUrl: string | null;
+}
+
+/** ccMixter license_url/name → the canonical name the row + receipts carry. */
+export function ccmixterLicenseName(licenseUrl: string | null, licenseName: string | null): string {
+  const url = licenseUrl ?? "";
+  const version = /\b(\d+\.\d+)\b/.exec(url)?.[1] ?? /\b(\d+\.\d+)\b/.exec(licenseName ?? "")?.[1] ?? null;
+  if (/\/licenses\/by-sa\//.test(url)) return version ? `CC BY-SA ${version}` : "CC BY-SA";
+  if (/\/licenses\/by\//.test(url)) return version ? `CC BY ${version}` : "CC BY";
+  if (/\/publicdomain\//.test(url)) return "Public Domain";
+  return (licenseName ?? "").trim() || "Unrecognized license";
+}
+
+const audioFileOf = (record: CcmixterRecord): CcmixterFile | null =>
+  (record.files ?? []).find((f) => f.download_url && (f.file_format_info?.["media-type"] ?? "audio") === "audio") ?? null;
+
+/** Search ccMixter for CC BY-licensed audio (official query API, lic=by pool). */
+export async function searchCcmixterMusic(query: string, limit = 12): Promise<CcmixterCandidate[]> {
+  const capped = Math.max(1, Math.min(limit, SEARCH_LIMIT_MAX));
+  const url = new URL(CCMIXTER_API);
+  url.searchParams.set("f", "json");
+  // q= is the API's full-text search param (verified live: any= is ignored).
+  url.searchParams.set("q", query.trim());
+  url.searchParams.set("lic", "by");
+  url.searchParams.set("limit", String(capped));
+
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { "User-Agent": CCMIXTER_UA, Accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+  } catch (err) {
+    // The raw undici cause (ECONNRESET, ETIMEDOUT, DNS, TLS…) is the only
+    // actionable part of a generic "fetch failed" — surface it by name.
+    const cause = (err as Error & { cause?: { code?: string; message?: string } }).cause;
+    throw new Error(`ccMixter search failed: ${(err as Error).message}${cause ? ` — cause: ${cause.code ?? cause.message}` : ""}`);
+  }
+  if (!res.ok) throw new Error(`ccMixter search failed: HTTP ${res.status}`);
+  const records = (await res.json()) as CcmixterRecord[];
+
+  const candidates: CcmixterCandidate[] = [];
+  for (const record of records) {
+    if (!record.upload_id) continue;
+    const file = audioFileOf(record);
+    const licenseNameRaw = record.license_name ?? null;
+    const licenseShortName = ccmixterLicenseName(record.license_url ?? null, licenseNameRaw);
+    const gate = licenseAllowed(licenseShortName, licenseShortName, licenseNameRaw);
+    candidates.push({
+      assetId: String(record.upload_id),
+      title: record.upload_name || "Untitled ccMixter track",
+      pageUrl: record.file_page_url ?? `https://ccmixter.org/api/query?f=json&ids=${record.upload_id}`,
+      fileUrl: file?.download_url ?? null,
+      mime: file?.file_format_info?.mime_type ?? null,
+      sizeBytes: file?.file_rawsize ?? null,
+      licenseShortName,
+      licenseUrl: record.license_url ?? null,
+      licenseCode: licenseShortName,
+      artist: record.user_real_name || record.user_name || null,
+      attributionRequired: gate.allowed,
+      licenseAllowed: gate.allowed,
+      licenseRefusalReason: gate.reason,
+      descriptionUrl: record.file_page_url ?? null,
+    });
+  }
+  return candidates.sort((a, b) => Number(b.licenseAllowed) - Number(a.licenseAllowed));
+}
+
+/**
+ * Acquire ONE ccMixter track through the same 10 steps as Commons/Openverse:
+ *   1  authorization   — the route checked the registry's ACTIVE verdict
+ *   2  identity        — the record re-resolved FRESH via ids={upload_id}
+ *   3  idempotency     — an org row with the same sourceUrl returns as-is
+ *   4  license verify  — the shared gate re-runs on FRESH metadata
+ *   5  size admission  — the track byte ceiling, before any transfer
+ *   6  download        — the API-provided download_url only
+ *   7  media verify    — magic bytes + the ffprobe audio wall (the ingest chain)
+ *   8  anchor          — 48 kHz stereo FLAC at −16 LUFS (the house ingest chain)
+ *   9  provenance      — source page, uploader, license name/url, per-file sha1,
+ *                        retrievedAt, sha256 fingerprint, $0 cost
+ *   10 library ingest  — the quota/storage walls ride ingestUploadedTrack;
+ *                        the row classifies C (channelVerified)
+ */
+export async function acquireCcmixterAsset(input: {
+  assetId: string;
+  orgId: string;
+}): Promise<AcquisitionReceipt> {
+  const steps: AcquisitionReceipt["steps"] = [];
+  const mark = (step: number, name: string, ok: boolean, detail: string) => {
+    steps.push({ step, name, ok, detail });
+    if (!ok) throw new AcquisitionError(steps, detail);
+  };
+
+  // 2 — identity: the record's CURRENT metadata, fresh from the API.
+  steps.push({ step: 2, name: "identity", ok: true, detail: `resolving upload ${input.assetId} through the official ccMixter API` });
+  const url = new URL(CCMIXTER_API);
+  url.searchParams.set("f", "json");
+  url.searchParams.set("ids", input.assetId);
+  const idRes = await fetch(url, { headers: { "User-Agent": CCMIXTER_UA, Accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+  if (!idRes.ok) {
+    const detail = `the upload "${input.assetId}" does not resolve on ccMixter (HTTP ${idRes.status})`;
+    steps.push({ step: 2, name: "identity", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const records = (await idRes.json()) as CcmixterRecord[];
+  const record = records.find((r) => String(r.upload_id) === input.assetId);
+  if (!record) {
+    const detail = `the upload "${input.assetId}" does not resolve on ccMixter (renamed or removed?)`;
+    steps.push({ step: 2, name: "identity", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+
+  // 3 — idempotency: an org row for the same source page returns as-is.
+  const pageUrl = record.file_page_url ?? `https://ccmixter.org/api/query?f=json&ids=${input.assetId}`;
+  const existing = await db.musicTrack.findFirst({
+    where: { organizationId: input.orgId, sourceUrl: pageUrl },
+  });
+  if (existing) {
+    steps.push({ step: 3, name: "idempotency", ok: true, detail: `already in this org's library (track ${existing.id}) — no second download` });
+    return { steps, track: dtoOf(existing), costMicros: 0 };
+  }
+  steps.push({ step: 3, name: "idempotency", ok: true, detail: "no existing row — proceeding" });
+
+  // 4 — license verification on FRESH metadata (the shared gate).
+  const licenseShortName = ccmixterLicenseName(record.license_url ?? null, record.license_name ?? null);
+  const gate = licenseAllowed(licenseShortName, licenseShortName, record.license_name ?? null);
+  mark(4, "license verify", gate.allowed, gate.allowed
+    ? `verified: ${licenseShortName} (${record.license_url ?? "license URL not reported by the API"})`
+    : gate.reason ?? "license refused");
+
+  // 5 — size admission BEFORE the transfer.
+  const file = audioFileOf(record);
+  const size = file?.file_rawsize ?? null;
+  if (size !== null && size > MAX_TRACK_BYTES) {
+    mark(5, "size admission", false, `the asset is ${(size / 1024 / 1024).toFixed(1)} MB — over the ${(MAX_TRACK_BYTES / 1024 / 1024).toFixed(0)} MB ceiling`);
+  }
+  mark(5, "size admission", true, size !== null ? `${(size / 1024 / 1024).toFixed(2)} MB admitted` : "size not reported by the API — the download ceiling still applies");
+
+  // 6 — download through the API-provided URL only.
+  const fileUrl = file?.download_url;
+  if (!fileUrl) {
+    const detail = "the API returned no direct download URL — nothing to download";
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const res = await fetch(fileUrl, { headers: { "User-Agent": CCMIXTER_UA }, signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) {
+    const detail = `the download failed: HTTP ${res.status}`;
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > MAX_TRACK_BYTES) {
+    const detail = `the downloaded file is ${(buffer.length / 1024 / 1024).toFixed(1)} MB — over the ${(MAX_TRACK_BYTES / 1024 / 1024).toFixed(0)} MB ceiling`;
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  mark(6, "download", true, `${(buffer.length / 1024 / 1024).toFixed(2)} MB fetched from the API-provided URL`);
+
+  // 7 — media verification (the container gate; the ffprobe wall rides the
+  // ingest chain below and refuses a non-audio file before the row exists).
+  try {
+    enforceAudioMagicBytes(buffer, "The acquired audio");
+    steps.push({ step: 7, name: "media verify", ok: true, detail: `container magic bytes verified (${buffer.length} bytes)` });
+  } catch (err) {
+    steps.push({ step: 7, name: "media verify", ok: false, detail: err instanceof Error ? err.message : "refused" });
+    throw new AcquisitionError(steps, "the downloaded bytes are not a recognized audio container");
+  }
+
+  // 8+9+10 — the house ingest chain: anchor, provenance, quota/storage walls,
+  // the C-classified row. The pool is attribution by definition — credit is
+  // mandatory and kept verbatim on the row.
+  const artist = record.user_real_name || record.user_name || null;
+  const attributionText = `${artist ?? record.upload_name ?? input.assetId} — ${licenseShortName}, via ccMixter (${pageUrl})`;
+  const sha1 = file?.file_extra?.sha1 ?? null;
+  const meta01: UploadTrackMeta = {
+    name: (record.upload_name ?? "ccMixter track").slice(0, 80) || "ccMixter track",
+    moods: "",
+    licenseType: licenseShortName,
+    sourceUrl: pageUrl,
+    commercialUse: true, // the gate already proved commercial use; the classifier still decides the category
+    attributionRequired: true,
+    attributionText,
+    licenseEvidence: record.license_url ?? pageUrl,
+    licenseUrl: record.license_url ?? undefined,
+    licenseVersion: versionOf(licenseShortName) ?? undefined,
+    contentIdNotes: `Acquired via the official ccMixter API — per-track license metadata verified at acquisition (${new Date().toISOString()}).${sha1 ? ` Per-file sha1 evidence: ${sha1}.` : ""}`,
+  };
+  let track: MusicTrack;
+  try {
+    track = await ingestUploadedTrack(buffer, meta01, {
+      channelVerified: true,
+      sourceProvider: "ccmixter",
+      provenanceExtra: {
+        channel: "ccmixter",
+        assetId: input.assetId,
+        assetPageUrl: pageUrl,
+        fileUrl,
+        fileName: file?.file_name ?? null,
+        licenseNameRaw: record.license_name ?? null,
+        licenseUrl: record.license_url ?? null,
+        uploader: record.user_name ?? null,
+        artist,
+        fileSha1: sha1,
+        attributionRequired: true,
+        retrievedAt: new Date().toISOString(),
+        acquiredBytes: buffer.length,
+        costMicros: 0,
+        acquisition: "controlled pipeline (10-step receipt retained by the caller)",
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    steps.push({ step: 8, name: "anchor + ingest", ok: false, detail: message });
+    throw new AcquisitionError(steps, `the ingest chain refused the asset: ${message}`);
+  }
+  steps.push({ step: 8, name: "anchor", ok: true, detail: "transcoded to 48 kHz stereo FLAC anchored at −16 LUFS (the house ingest chain)" });
+  steps.push({ step: 9, name: "provenance", ok: true, detail: "source page, uploader, license metadata, per-file sha1, retrievedAt, sha256 fingerprint retained on the row" });
+  steps.push({ step: 10, name: "library ingest", ok: true, detail: `track ${track.id} ingested through the quota/storage walls — cost $0` });
+
+  acqLog.info("ccmixter acquisition completed", { assetId: input.assetId, trackId: track.id, bytes: buffer.length });
   return { steps, track: dtoOf(track), costMicros: 0 };
 }

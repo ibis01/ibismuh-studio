@@ -8,6 +8,8 @@ import {
   acquireCommonsAsset,
   searchOpenverseMusic,
   acquireOpenverseAsset,
+  searchCcmixterMusic,
+  acquireCcmixterAsset,
   AcquisitionError,
 } from "@/lib/ibismuh/music-acquisition";
 
@@ -59,6 +61,10 @@ export async function POST(req: NextRequest) {
         const candidates = await searchOpenverseMusic(query);
         return NextResponse.json({ channel, query, candidates, costMicros: 0 });
       }
+      if (channel.id === "ccmixter") {
+        const candidates = await searchCcmixterMusic(query);
+        return NextResponse.json({ channel, query, candidates, costMicros: 0 });
+      }
       return NextResponse.json(
         { error: `Search is not wired for the "${channel.label}" channel (no automated lane)` },
         { status: 400 }
@@ -79,6 +85,15 @@ export async function POST(req: NextRequest) {
         const assetId = (body.assetId ?? body.title ?? "").trim();
         if (!assetId) return NextResponse.json({ error: "acquire needs the Openverse asset id" }, { status: 400 });
         const receipt = await acquireOpenverseAsset({
+          assetId,
+          orgId: auth.ctx.organizationId,
+        });
+        return NextResponse.json(receipt, { status: 201 });
+      }
+      if (channel.id === "ccmixter") {
+        const assetId = (body.assetId ?? body.title ?? "").trim();
+        if (!assetId) return NextResponse.json({ error: "acquire needs the ccMixter upload id" }, { status: 400 });
+        const receipt = await acquireCcmixterAsset({
           assetId,
           orgId: auth.ctx.organizationId,
         });
