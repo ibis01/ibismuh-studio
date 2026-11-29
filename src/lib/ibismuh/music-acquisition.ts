@@ -15,10 +15,16 @@
 //                            acquisition time (LicenseShortName/Url/UsageTerms),
 //                            the hosting policy requires a free license that
 //                            specifically allows commercial use.
-//   openverse     BLOCKED  — official API verified live, but the ToS clauses
-//                            (caching/attribution display/redistribution)
-//                            were not verifiable from the research environment;
-//                            activation fails closed until a clause review lands.
+//   openverse     ACTIVE   — official API verified live; the ToS clause review
+//                            LANDED 2026-11-29 (docs.openverse.org/terms_of_service.html,
+//                            full text fetched and reviewed): official-API-only use
+//                            respecting rate limits is permitted (§2), attribution
+//                            for CC BY/BY-SA works is mandatory and is kept on the
+//                            row (§2/§3), and the "made using Openverse — not
+//                            endorsed or certified" notice ships in the panel and
+//                            the provenance (§4). NC/ND never even reach the gate:
+//                            they are filtered at the API and refused at the gate.
+//                            Optional free API key raises the anonymous caps.
 //   incompetech / ccMixter / fma        MANUAL-ONLY — no API; platform staff
 //                            may curate individual tracks with per-track
 //                            evidence (Category C by hand), never automated.
@@ -36,6 +42,7 @@ import { log } from "./log";
 import type { MusicTrack } from "@prisma/client";
 import { ingestUploadedTrack, MAX_TRACK_BYTES, type UploadTrackMeta } from "./music";
 import { enforceAudioMagicBytes } from "./upload-limits";
+import { getUserSetting } from "./settings";
 
 const acqLog = log.child({ mod: "music-acquisition" });
 
@@ -63,9 +70,8 @@ export const ACQUISITION_CHANNELS: Record<string, AcquisitionChannel> = {
   openverse: {
     id: "openverse",
     label: "Openverse",
-    status: "blocked",
-    blockedReason: "the official API was verified live, but the ToS clauses (caching, attribution display, redistribution) have not been reviewed — activation fails closed until they are",
-    licenseShape: "per-asset (NC-filterable via API params)",
+    status: "active",
+    licenseShape: "per-asset machine-readable (cc0 / pdm / by / by-sa only — nc and nd filtered at the API, re-refused at the gate)",
   },
   incompetech: {
     id: "incompetech",
@@ -438,4 +444,289 @@ export function versionOf(licenseName: string): string | null {
 
 function dtoOf(t: MusicTrack): MusicTrackDTOish {
   return { id: t.id, name: t.name, category: t.licenseCategory, licenseType: t.licenseType };
+}
+
+// ---------- Openverse channel (activated 2026-11-29 — ToS review landed) ----------
+//
+// The obligations that came with the activation, each wired somewhere concrete:
+//   §2 rate limits / registration — every request honors the anonymous caps and
+//     an optional free API key (env IBISMUH_STUDIO_OPENVERSE_KEY or the
+//     user setting "music.openverse.key") is sent as a Bearer token.
+//   §2 no scraping — the OFFICIAL /v1/audio/ API only; a real User-Agent.
+//   §2 attribution for CC works — CC BY / CC BY-SA rows carry
+//     attributionRequired + a verbatim attributionText (same as Commons).
+//   §4 trademark — "made using Openverse; not endorsed or certified by
+//     Openverse" ships in the provenance notes and in the panel notice.
+
+const OPENVERSE_API = "https://api.openverse.org/v1";
+const OPENVERSE_UA = "IbismuhStudio-MusicDirector/1.0 (music acquisition via the official Openverse API; contact: platform@ibismuh.studio)";
+// NC/ND never enter the pipeline: they are filtered at the API itself.
+const OPENVERSE_LICENSE_FILTER = "cc0,pdm,by,by-sa";
+
+/** Openverse license code → the human name the row + receipts carry. */
+export function openverseLicenseName(code: string, version: string | null): string {
+  switch (code) {
+    case "cc0": return "CC0 1.0 Universal";
+    case "pdm": return "Public Domain Mark 1.0";
+    case "by": return version ? `CC BY ${version}` : "CC BY";
+    case "by-sa": return version ? `CC BY-SA ${version}` : "CC BY-SA";
+    default: return code;
+  }
+}
+
+interface OpenverseAudioDetail {
+  id: string;
+  title?: string;
+  foreign_landing_url?: string;
+  url?: string;
+  license?: string;
+  license_version?: string | null;
+  license_url?: string | null;
+  creator?: string | null;
+  filesize?: number | null;
+  filetype?: string | null;
+  duration?: number | null;
+  provider?: string | null;
+  source?: string | null;
+}
+
+export interface OpenverseCandidate {
+  /** The Openverse UUID — the stable identity the acquire step re-resolves. */
+  assetId: string;
+  title: string;
+  pageUrl: string;
+  fileUrl: string | null;
+  mime: string | null;
+  sizeBytes: number | null;
+  licenseShortName: string | null;
+  licenseUrl: string | null;
+  licenseCode: string | null;
+  artist: string | null;
+  attributionRequired: boolean;
+  licenseAllowed: boolean;
+  licenseRefusalReason: string | null;
+  descriptionUrl: string | null;
+}
+
+/** The optional Bearer token (ToS §2 "registration requirements"): env first,
+ *  then the per-user setting. Anonymous use stays legal — just heavily capped. */
+async function openverseToken(): Promise<string | null> {
+  const fromEnv = process.env.IBISMUH_STUDIO_OPENVERSE_KEY?.trim();
+  if (fromEnv) return fromEnv;
+  const fromSettings = await getUserSetting("music.openverse.key").catch(() => null);
+  return fromSettings?.trim() || null;
+}
+
+const openverseHeaders = async (): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = { "User-Agent": OPENVERSE_UA, Accept: "application/json" };
+  const token = await openverseToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+};
+
+/** Search Openverse for freely-licensed AUDIO (official /v1/audio/ endpoint).
+ *  NC/ND are filtered at the API; the gate re-runs per candidate so a search
+ *  result IS the recommendation with evidence attached. */
+export async function searchOpenverseMusic(query: string, limit = 12): Promise<OpenverseCandidate[]> {
+  const capped = Math.max(1, Math.min(limit, SEARCH_LIMIT_MAX));
+  const url = new URL(`${OPENVERSE_API}/audio/`);
+  url.searchParams.set("q", query.trim());
+  url.searchParams.set("license", OPENVERSE_LICENSE_FILTER);
+  url.searchParams.set("page_size", String(capped));
+  url.searchParams.set("mature", "false");
+
+  const res = await fetch(url, { headers: await openverseHeaders(), signal: AbortSignal.timeout(20_000) });
+  if (res.status === 429) {
+    throw new Error("Openverse rate limit reached — the anonymous caps are low; add a free API key (openverse.org/api) or try again later");
+  }
+  if (res.status === 401) {
+    throw new Error("Openverse rejected the configured API key (HTTP 401) — check the key or remove it to search anonymously");
+  }
+  if (!res.ok) throw new Error(`Openverse search failed: HTTP ${res.status}`);
+  const data = (await res.json()) as { results?: OpenverseAudioDetail[] };
+
+  const candidates: OpenverseCandidate[] = [];
+  for (const item of data.results ?? []) {
+    if (!item.id || !item.url) continue;
+    const code = item.license ?? "";
+    const licenseName = openverseLicenseName(code, item.license_version ?? null);
+    const gate = licenseAllowed(code, licenseName, null);
+    candidates.push({
+      assetId: item.id,
+      title: item.title || "Untitled Openverse track",
+      pageUrl: item.foreign_landing_url ?? `https://api.openverse.org/v1/audio/${item.id}/`,
+      fileUrl: item.url,
+      mime: item.filetype ? `audio/${item.filetype}` : null,
+      sizeBytes: item.filesize ?? null,
+      licenseShortName: licenseName,
+      licenseUrl: item.license_url ?? null,
+      licenseCode: code,
+      artist: item.creator ?? null,
+      attributionRequired: code === "by" || code === "by-sa",
+      licenseAllowed: gate.allowed,
+      licenseRefusalReason: gate.reason,
+      descriptionUrl: item.foreign_landing_url ?? null,
+    });
+  }
+  return candidates.sort((a, b) => Number(b.licenseAllowed) - Number(a.licenseAllowed));
+}
+
+/**
+ * Acquire ONE Openverse asset through the same 10 steps as Commons:
+ *   1  authorization   — the route checked the registry's ACTIVE verdict
+ *   2  identity        — fresh /v1/audio/{id} metadata (never the search page)
+ *   3  idempotency     — an org row with the same sourceUrl returns as-is
+ *   4  license verify  — the shared gate re-runs on FRESH metadata
+ *   5  size admission  — the track byte ceiling (or the post-download ceiling
+ *                        when the API does not report a size)
+ *   6  download        — the API-provided direct URL only
+ *   7  media verify    — magic bytes + the ffprobe audio wall (the ingest chain)
+ *   8  anchor          — 48 kHz stereo FLAC at −16 LUFS (the house ingest chain)
+ *   9  provenance      — source URL, creator, license name/url/version,
+ *                        retrievedAt, sha256 fingerprint, $0 cost, §4 notice
+ *   10 library ingest  — the quota/storage walls ride ingestUploadedTrack;
+ *                        the row classifies C (channelVerified)
+ */
+export async function acquireOpenverseAsset(input: {
+  assetId: string;
+  orgId: string;
+}): Promise<AcquisitionReceipt> {
+  const steps: AcquisitionReceipt["steps"] = [];
+  const mark = (step: number, name: string, ok: boolean, detail: string) => {
+    steps.push({ step, name, ok, detail });
+    if (!ok) throw new AcquisitionError(steps, detail);
+  };
+
+  // 2 — identity: the asset's CURRENT metadata, fresh from the API.
+  steps.push({ step: 2, name: "identity", ok: true, detail: `resolving asset ${input.assetId} through the official Openverse API` });
+  const detailRes = await fetch(`${OPENVERSE_API}/audio/${input.assetId}/`, {
+    headers: await openverseHeaders(),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!detailRes.ok) {
+    const detail = `the asset "${input.assetId}" does not resolve on Openverse (HTTP ${detailRes.status})`;
+    steps.push({ step: 2, name: "identity", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const asset = (await detailRes.json()) as OpenverseAudioDetail;
+
+  // 3 — idempotency: an org row for the same source page returns as-is.
+  const pageUrl = asset.foreign_landing_url ?? `${OPENVERSE_API}/audio/${input.assetId}/`;
+  const existing = await db.musicTrack.findFirst({
+    where: { organizationId: input.orgId, sourceUrl: pageUrl },
+  });
+  if (existing) {
+    steps.push({ step: 3, name: "idempotency", ok: true, detail: `already in this org's library (track ${existing.id}) — no second download` });
+    return { steps, track: dtoOf(existing), costMicros: 0 };
+  }
+  steps.push({ step: 3, name: "idempotency", ok: true, detail: "no existing row — proceeding" });
+
+  // 4 — license verification on FRESH metadata (the same shared gate).
+  const code = asset.license ?? "";
+  const licenseName = openverseLicenseName(code, asset.license_version ?? null);
+  const gate = licenseAllowed(code, licenseName, null);
+  mark(4, "license verify", gate.allowed, gate.allowed
+    ? `verified: ${licenseName} (${asset.license_url ?? "license URL not reported by the API"})`
+    : gate.reason ?? "license refused");
+
+  // 5 — size admission BEFORE the transfer (the API may not report a size —
+  // then the ceiling is enforced on the downloaded bytes at step 6).
+  const size = asset.filesize ?? null;
+  if (size !== null && size > MAX_TRACK_BYTES) {
+    mark(5, "size admission", false, `the asset is ${(size / 1024 / 1024).toFixed(1)} MB — over the ${(MAX_TRACK_BYTES / 1024 / 1024).toFixed(0)} MB ceiling`);
+  }
+  mark(5, "size admission", true, size !== null
+    ? `${(size / 1024 / 1024).toFixed(2)} MB admitted`
+    : "size not reported by the API — admitted provisionally, the download ceiling still applies");
+
+  // 6 — download through the API-provided URL only.
+  const fileUrl = asset.url;
+  if (!fileUrl) {
+    const detail = "the API returned no direct file URL — nothing to download";
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const res = await fetch(fileUrl, { headers: { "User-Agent": OPENVERSE_UA }, signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) {
+    const detail = `the download failed: HTTP ${res.status}`;
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > MAX_TRACK_BYTES) {
+    const detail = `the downloaded file is ${(buffer.length / 1024 / 1024).toFixed(1)} MB — over the ${(MAX_TRACK_BYTES / 1024 / 1024).toFixed(0)} MB ceiling`;
+    steps.push({ step: 6, name: "download", ok: false, detail });
+    throw new AcquisitionError(steps, detail);
+  }
+  mark(6, "download", true, `${(buffer.length / 1024 / 1024).toFixed(2)} MB fetched from the API-provided URL`);
+
+  // 7 — media verification (the container gate; the ffprobe wall rides the
+  // ingest chain below and refuses a non-audio file before the row exists).
+  try {
+    enforceAudioMagicBytes(buffer, "The acquired audio");
+    steps.push({ step: 7, name: "media verify", ok: true, detail: `container magic bytes verified (${buffer.length} bytes)` });
+  } catch (err) {
+    steps.push({ step: 7, name: "media verify", ok: false, detail: err instanceof Error ? err.message : "refused" });
+    throw new AcquisitionError(steps, "the downloaded bytes are not a recognized audio container");
+  }
+
+  // 8+9+10 — the house ingest chain: anchor, provenance, quota/storage walls,
+  // the C-classified row. provenanceJson carries the FULL record including
+  // the ToS §4 notice.
+  const creator = asset.creator ?? null;
+  const attributionRequired = code === "by" || code === "by-sa";
+  const attributionText = attributionRequired
+    ? `${creator ?? asset.title ?? input.assetId} — ${licenseName}, via Openverse (${pageUrl})`
+    : undefined;
+  const trademarkNotice = "Made using Openverse; not endorsed or certified by Openverse.";
+  const meta01: UploadTrackMeta = {
+    name: (asset.title ?? "Openverse track").replace(/^File:/, "").slice(0, 80) || "Openverse track",
+    moods: "",
+    licenseType: licenseName,
+    sourceUrl: pageUrl,
+    commercialUse: true, // the gate already proved commercial use; the classifier still decides the category
+    attributionRequired,
+    attributionText,
+    licenseEvidence: asset.license_url ?? pageUrl,
+    licenseUrl: asset.license_url ?? undefined,
+    licenseVersion: versionOf(licenseName) ?? undefined,
+    contentIdNotes: `Acquired via the official Openverse API — per-asset license metadata verified at acquisition (${new Date().toISOString()}). ${trademarkNotice}`,
+  };
+  let track: MusicTrack;
+  try {
+    track = await ingestUploadedTrack(buffer, meta01, {
+      channelVerified: true,
+      sourceProvider: "openverse",
+      provenanceExtra: {
+        channel: "openverse",
+        assetId: input.assetId,
+        assetPageUrl: pageUrl,
+        fileUrl,
+        licenseCode: code,
+        licenseShortName: licenseName,
+        licenseUrl: asset.license_url ?? null,
+        licenseVersion: asset.license_version ?? null,
+        creator,
+        provider: asset.provider ?? null,
+        source: asset.source ?? null,
+        durationMs: asset.duration ?? null,
+        attributionRequired,
+        retrievedAt: new Date().toISOString(),
+        acquiredBytes: buffer.length,
+        costMicros: 0,
+        trademarkNotice,
+        acquisition: "controlled pipeline (10-step receipt retained by the caller)",
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    steps.push({ step: 8, name: "anchor + ingest", ok: false, detail: message });
+    throw new AcquisitionError(steps, `the ingest chain refused the asset: ${message}`);
+  }
+  steps.push({ step: 8, name: "anchor", ok: true, detail: "transcoded to 48 kHz stereo FLAC anchored at −16 LUFS (the house ingest chain)" });
+  steps.push({ step: 9, name: "provenance", ok: true, detail: "source URL, creator, license metadata, retrievedAt, sha256 fingerprint retained on the row" });
+  steps.push({ step: 10, name: "library ingest", ok: true, detail: `track ${track.id} ingested through the quota/storage walls — cost $0` });
+
+  acqLog.info("openverse acquisition completed", { assetId: input.assetId, trackId: track.id, bytes: buffer.length });
+  return { steps, track: dtoOf(track), costMicros: 0 };
 }

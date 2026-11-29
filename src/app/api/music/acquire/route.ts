@@ -6,6 +6,8 @@ import {
   channelOrThrow,
   searchCommonsMusic,
   acquireCommonsAsset,
+  searchOpenverseMusic,
+  acquireOpenverseAsset,
   AcquisitionError,
 } from "@/lib/ibismuh/music-acquisition";
 
@@ -39,39 +41,53 @@ export async function POST(req: NextRequest) {
     channel?: string;
     query?: string;
     title?: string;
+    assetId?: string;
   };
 
   try {
     if (body.action === "search") {
       const query = (body.query ?? "").trim();
       if (query.length < 2) return NextResponse.json({ error: "Search needs a query (2+ chars)" }, { status: 400 });
-      // The search channel is the registry's first ACTIVE channel — a search
-      // against a blocked channel is a refusal by name too.
-      const channel = body.channel ?? "commons";
-      channelOrThrow(channel);
-      if (channel !== "commons") {
-        return NextResponse.json({ error: `Search is wired for the commons channel only right now ("${channel}" has no automated lane)` }, { status: 400 });
+      // The search channel is any ACTIVE channel — a search against a blocked
+      // channel is a refusal by name too.
+      const channel = channelOrThrow(body.channel ?? "commons");
+      if (channel.id === "commons") {
+        const candidates = await searchCommonsMusic(query);
+        return NextResponse.json({ channel, query, candidates, costMicros: 0 });
       }
-      const candidates = await searchCommonsMusic(query);
-      return NextResponse.json({
-        channel,
-        query,
-        candidates,
-        costMicros: 0, // the free path — the acquisition is never metered
-      });
+      if (channel.id === "openverse") {
+        const candidates = await searchOpenverseMusic(query);
+        return NextResponse.json({ channel, query, candidates, costMicros: 0 });
+      }
+      return NextResponse.json(
+        { error: `Search is not wired for the "${channel.label}" channel (no automated lane)` },
+        { status: 400 }
+      );
     }
 
     if (body.action === "acquire") {
-      if (!body.title) return NextResponse.json({ error: "acquire needs the asset title" }, { status: 400 });
       const channel = channelOrThrow(body.channel ?? "commons");
-      if (channel.id !== "commons") {
-        return NextResponse.json({ error: `the "${channel.label}" channel has no automated lane (manual curation only)` }, { status: 400 });
+      if (channel.id === "commons") {
+        if (!body.title) return NextResponse.json({ error: "acquire needs the asset title" }, { status: 400 });
+        const receipt = await acquireCommonsAsset({
+          title: body.title,
+          orgId: auth.ctx.organizationId,
+        });
+        return NextResponse.json(receipt, { status: 201 });
       }
-      const receipt = await acquireCommonsAsset({
-        title: body.title,
-        orgId: auth.ctx.organizationId,
-      });
-      return NextResponse.json(receipt, { status: 201 });
+      if (channel.id === "openverse") {
+        const assetId = (body.assetId ?? body.title ?? "").trim();
+        if (!assetId) return NextResponse.json({ error: "acquire needs the Openverse asset id" }, { status: 400 });
+        const receipt = await acquireOpenverseAsset({
+          assetId,
+          orgId: auth.ctx.organizationId,
+        });
+        return NextResponse.json(receipt, { status: 201 });
+      }
+      return NextResponse.json(
+        { error: `the "${channel.label}" channel has no automated lane (manual curation only)` },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

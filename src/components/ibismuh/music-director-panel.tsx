@@ -66,10 +66,12 @@ interface DirectorRecord {
 }
 
 interface AcquisitionCandidate {
+  /** Openverse candidates carry the stable UUID; Commons candidates use title. */
+  assetId?: string;
   title: string;
   pageUrl: string;
   fileUrl: string | null;
-  mime: string;
+  mime: string | null;
   sizeBytes: number | null;
   licenseShortName: string | null;
   licenseUrl: string | null;
@@ -332,12 +334,18 @@ export function MusicAcquisitionPanel() {
     }
   };
 
-  const acquire = async (title: string) => {
-    setAcquiring(title);
+  const acquire = async (candidate: AcquisitionCandidate) => {
+    const key = candidate.assetId ?? candidate.title;
+    setAcquiring(key);
     try {
-      const d = await post("/api/music/acquire", { action: "acquire", channel: selectedChannel, title });
+      const d = await post("/api/music/acquire", {
+        action: "acquire",
+        channel: selectedChannel,
+        title: candidate.title,
+        assetId: candidate.assetId,
+      });
       const steps = (d.steps as AcquisitionStep[]) ?? [];
-      setReceipt({ title, steps });
+      setReceipt({ title: candidate.title, steps });
       setShowReceipt(true);
       toast.success("Acquired — license verified, provenance retained ($0)");
       setRefreshKey((k) => k + 1); // the library reloads elsewhere via the event
@@ -345,7 +353,7 @@ export function MusicAcquisitionPanel() {
       const message = err instanceof Error ? err.message : "Acquisition refused";
       toast.error(message);
       // The refusal may carry the step receipt (the 409 shape) — show what ran.
-      setReceipt({ title, steps: [] });
+      setReceipt({ title: candidate.title, steps: [] });
     } finally {
       setAcquiring(null);
     }
@@ -428,15 +436,24 @@ export function MusicAcquisitionPanel() {
         </Button>
       </div>
 
+      {/* Openverse ToS §4 (the clause review that activated this channel):
+          the application must prominently indicate it was made using
+          Openverse but is not endorsed or certified by Openverse. */}
+      {selectedChannel === "openverse" && (
+        <p className="mt-2 text-xs text-muted-foreground/80">
+          Made using <span className="font-medium">Openverse</span> — not endorsed or certified by Openverse. CC BY / BY-SA tracks carry mandatory credit, kept with the track.
+        </p>
+      )}
+
       {/* Candidates */}
       {candidates.length > 0 && (
         <div className="mt-3 max-h-96 overflow-y-auto tf-scroll-bar rounded-xl border border-white/10 divide-y divide-white/5">
           {candidates.map((c) => (
-            <div key={c.title} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-white/[0.03]">
+            <div key={c.assetId ?? c.title} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-white/[0.03]">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium truncate">
+                <p className="text-xs font-medium truncate" title={c.title.replace(/^File:/, "")}>
                   {c.title.replace(/^File:/, "")}
-                  <span className="ml-1.5 text-xs text-muted-foreground">{c.mime.replace("audio/", "")}{c.sizeBytes ? ` · ${(c.sizeBytes / 1048576).toFixed(1)} MB` : ""}</span>
+                  <span className="ml-1.5 text-xs text-muted-foreground">{c.mime?.replace("audio/", "")}{c.sizeBytes ? ` · ${(c.sizeBytes / 1048576).toFixed(1)} MB` : ""}</span>
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {c.licenseShortName ?? "license not reported"}
@@ -449,12 +466,12 @@ export function MusicAcquisitionPanel() {
                 </p>
               </div>
               {c.licenseAllowed ? (
-                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void acquire(c.title)} disabled={acquiring !== null}>
-                  <Download className={`h-3 w-3 ${acquiring === c.title ? "animate-pulse" : ""}`} />
-                  {acquiring === c.title ? "Acquiring…" : "Acquire"}
+                <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={() => void acquire(c)} disabled={acquiring !== null}>
+                  <Download className={`h-3 w-3 ${acquiring === (c.assetId ?? c.title) ? "animate-pulse" : ""}`} />
+                  {acquiring === (c.assetId ?? c.title) ? "Acquiring…" : "Acquire"}
                 </Button>
               ) : (
-                <span title={c.licenseRefusalReason ?? "license refused"} className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/20">
+                <span title={c.licenseRefusalReason ?? "license refused"} className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/20 shrink-0">
                   <ShieldAlert className="h-3 w-3" /> Refused
                 </span>
               )}

@@ -26931,11 +26931,14 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(!acq.licenseAllowed("cc-by-nd-4.0", "CC BY-ND 4.0", null).allowed, "ND refuses (no derivatives)");
   ok(!acq.licenseAllowed(null, null, null).allowed, "NO metadata refuses — an unknown license is not a free license");
   ok(!acq.licenseAllowed(null, "Some weird custom license", null).allowed, "an unrecognized license refuses (the gate allows only CC0/CC BY/CC BY-SA/PD)");
-  // The channel registry: exactly ONE active channel; everything else refuses BY NAME.
+  // The channel registry: exactly TWO active channels — commons + openverse,
+  // each activated only after a landed primary-source review (commons: the
+  // hosting policy; openverse: the ToS clause review of 2026-11-29).
   const statuses = Object.values(acq.ACQUISITION_CHANNELS).map((c) => c.status);
-  eq(statuses.filter((s) => s === "active").length, 1, "exactly one acquisition channel is ACTIVE (commons)");
-  eq(acq.ACQUISITION_CHANNELS.commons.status, "active", "commons is the active channel (official API, license verified at acquisition)");
-  for (const id of ["openverse", "pixabay", "mixkit", "internet_archive"]) {
+  eq(statuses.filter((s) => s === "active").length, 2, "exactly two acquisition channels are ACTIVE (commons + openverse)");
+  eq(acq.ACQUISITION_CHANNELS.commons.status, "active", "commons is active (official API, license verified at acquisition)");
+  eq(acq.ACQUISITION_CHANNELS.openverse.status, "active", "openverse is active (official API, ToS clause review landed 2026-11-29)");
+  for (const id of ["pixabay", "mixkit", "internet_archive"]) {
     ok(acq.ACQUISITION_CHANNELS[id].status === "blocked" && Boolean(acq.ACQUISITION_CHANNELS[id].blockedReason), `${id} is blocked WITH the honest reason (never silence)`);
   }
   for (const id of ["incompetech", "ccmixter", "fma"]) {
@@ -26943,8 +26946,9 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   }
   // A blocked channel refuses by name — a caller never discovers it by silence.
   let refused = "";
-  try { acq.channelOrThrow("openverse"); } catch (e) { refused = e instanceof Error ? e.message : ""; }
-  ok(refused.includes("BLOCKED") && refused.includes("ToS"), "channelOrThrow refuses a blocked channel with its reason");
+  try { acq.channelOrThrow("pixabay"); } catch (e) { refused = e instanceof Error ? e.message : ""; }
+  ok(refused.includes("BLOCKED"), "channelOrThrow refuses a blocked channel with its reason");
+  ok(acq.channelOrThrow("openverse").status === "active", "the activated openverse channel passes channelOrThrow");
   try { acq.channelOrThrow("nonexistent"); refused = ""; } catch (e) { refused = e instanceof Error ? e.message : ""; }
   ok(refused.includes("Unknown acquisition channel"), "an unknown channel refuses by name too");
 
@@ -26956,6 +26960,13 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(src.includes("costMicros: 0"), "the free path records $0 — never metered, never invented");
   ok(src.includes("enforceAudioMagicBytes"), "the media verify rides the container gate");
   ok(src.includes("User-Agent"), "the Commons API rides a descriptive UA (the Wikimedia policy)");
+  // The openverse activation obligations (the ToS clause review of 2026-11-29):
+  ok(src.includes('sourceProvider: "openverse"'), "openverse acquisitions classify C with a named provider");
+  ok(src.includes("cc0,pdm,by,by-sa"), "nc/nd are filtered at the Openverse API — they never reach the gate");
+  ok(src.includes("not endorsed or certified by Openverse"), "the ToS §4 trademark notice ships in the provenance");
+  ok(src.includes("IBISMUH_STUDIO_OPENVERSE_KEY"), "the optional Bearer key rides env or the per-user setting (ToS §2 registration)");
+  const panelSrc = await fsp.readFile("src/components/ibismuh/music-director-panel.tsx", "utf8");
+  ok(panelSrc.includes("not endorsed or certified by Openverse"), "the panel prominently carries the Openverse notice (ToS §4)");
   const musicSrc = await fsp.readFile("src/lib/ibismuh/music.ts", "utf8");
   ok(musicSrc.includes("const fingerprint = await fingerprintBytes(buffer);"), "the fingerprint computes BEFORE classification (a C-claim precondition)");
 });
