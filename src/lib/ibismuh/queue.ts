@@ -150,8 +150,15 @@ const g = globalThis as typeof globalThis & { __ibismuhQueue?: QueueState };
  *
  * DATABASE_URL resolution mirrors the datasource-url.mjs law: process env
  * first, then the project .env (npm scripts / next dev run from the root).
+ *
+ * Exported for the datasource contract suite (scripts/test-datasource-
+ * contract.mts) so the FULL precedence matrix is pinned against the real
+ * resolver. The function re-reads env on every call — no caching — so tests
+ * may mutate process.env around a call; the module-level wiring below
+ * (`noClaim: resolveNoClaim()`) caches ONCE at boot, which is the boot
+ * contract, not a caching law.
  */
-function resolveNoClaim(): boolean {
+export function resolveNoClaim(): boolean {
   if (process.env.IBISMUH_STUDIO_ENQUEUE_ONLY === "1") return true;
   if (process.env.IBISMUH_STUDIO_CLAIM === "1") return false;
   if (process.env.IBISMUH_STUDIO_NO_CLAIM !== "1") return false;

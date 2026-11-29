@@ -9004,3 +9004,91 @@ d0802ec, ecddd8b, 467eadf, d07cae7, cefaccf); every fix landed with its
 honest receipt above. The engineering master plan's first demand is met:
 the baseline the plan's Phase 0 needs is now a GREEN revision, not a
 declared one.
+
+---
+
+**Production-readiness remediation (2026-11-29, on cb1d0aa).** The remediation program
+(ADR 0002 + the audit matrix in docs/audits/2026-11-29-remediation-audit-matrix.md) landed
+in five phase-labeled commits; every gate below was RUN, with receipts, not assumed.
+
+**Phase 1 — the studio render is real (ADR 0002).** The studio lane's three media stages
+were sleep() placeholders that still set `ready` (pipeline.ts:946-968, 1244-1250 at the
+baseline); `validating` was a zero-work label; no artifact, no checksum. Now: scene-render
+encodes one real ffmpeg segment per scene (declared Ken-Burns zoompan on a SINGLE input
+frame — a looped input restarts the d-cycle per frame; declared color-board fallback
+otherwise), audio-mix produces the real 48 kHz stereo AAC narration track (declared silent
+mix when no receipt), final-compose concats + muxes +faststart and then ffprobe-VALIDATES
+(container/h264/aac/dimensions/duration/size) before returning; `validating` stores the
+artifact (private, quota-admitted), size-verifies it, and persists the artifact contract
+(new nullable RenderJob columns: outputKey/bytes/sha256/container/codecs/width/height/fps/
+durationMs/validatedAt/validationJson/rendererVersion) in the SAME transaction as the
+validating→ready transition. No artifact, no ready. Start AND resume now share ONE QC
+eligibility function (render-eligibility.ts) — needs-repair requires a QC report that is
+fresh AND passing AND stamped for the exact queued plan fingerprint — evaluated inside the
+same transaction that allocates the job row (TOCTOU close-out); the historical gap
+(resume accepted needs-repair ungated) is closed. Delivery: /api/projects/[id]/artifact
+(tenant-scoped, Range streaming, presigned under s3). Receipt: scripts/test-studio-artifact.mts
+15/15 — real renders through the pipeline (B.1/B.2), a drifted asset fails honestly
+(provider-stale-asset → no artifact, C.1), repair+resume lands the artifact (C.2), the
+gate matrix (A) and the shared-gate e2e (D.1–D.4), cancellation with scratch cleanup (E.1).
+
+**Phase 2 — failure is not emptiness.** Library throws on non-2xx before parsing and keeps
+last-good; dashboard models videosFailed distinctly (quick-start gated on truth);
+settings' initial GET checks status AND shape, save is disabled until an authoritative
+load, and every sub-load is cancelled-guarded (a late loadAi can no longer wipe typed keys);
+usage keeps last-good with a working retry; plan-card gains a visible retry. Receipt:
+test:data-states 16/16 (source pins).
+
+**Phase 4 — persistence + disclosure.** Graphics doc saves adopt the whiteboard advisory-rev
+precedent (stale rev → 409 WITH the server's current doc; LWW stays the final law; no-rev
+PUTs keep writing — back-compat declared), the client preserves the local buffer on conflict
+with load/compare/retry; the render CTA gate is ONE shared rule (render-cta.ts) consumed by
+the board CTA AND the deck (the board CTA also stops reading a stale local renderMode); the
+Motion Graphics "$0" claim is narrowed to the native engine render with the voice/LLM
+metering disclosure. Receipt: test:render-cta 14/14; test:lane-drift 9/9; unit 1084/1084.
+
+**Phase 3+5 — guards + a11y.** Mobile nav carries aria-current="page" + tf-focusable
+(browser-verified at 390px); embedded (SameSite=None) cookie mutations now REJECT an absent
+Origin (default Lax unchanged; Bearer unaffected) — 11 new decision-matrix cases; the raw-db
+wall's dynamic-import bypasses (auth/lock, diag) route through sanctioned gateways;
+every requireUser route must .enter() or sit on an explicit allow-list (test:route-guards
+over 154 route files); the rate limiter's fail-open is BEHAVIORALLY tested (subprocess,
+poisoned DB → ok:true exactly once, loudly). Playwright gains Tablet 820 / Mobile 390
+projects scoped to the new shell battery (no-overflow + aria-current at three widths).
+Receipts: s30-unit-probe 52/52, test:route-guards 16 ✓, test:rate-limit-failopen 11 ✓,
+tenant-isolation green, e2e 56 passed/0 failed/1 intentional skip.
+
+**Phase 6 — the cb1d0aa trifecta, proven.** resolveNoClaim is exported and its precedence
+matrix is pinned (ENQUEUE_ONLY hard-override > CLAIM > NO_CLAIM×datasource; unset → claim;
+"" URL → enqueue-only); the datasource-url resolution law is pinned (env > .env, relative
+file: against the anchor dir, absolute/query-param/postgres passthrough) with consumer pins;
+the empty-DB boot guard and the billing missing-table once-guard are behaviorally proven in
+subprocesses; db-push.mjs imports the ONE law instead of re-implementing it. Receipt:
+test:datasource-contract 24/24; test:queue + test:queue-reliability green.
+
+**Forensics: the "[m]-eating display layer."** The audit's P3-1 ("ci.yml stores the literal
+`branches: ain]`") was a TOOLING ILLUSION: the byte sequence `[m` gets swallowed as an
+ANSI-escape prefix by terminal/capture pipelines, so `branches: [main]` DISPLAYS as
+`branches: ain]`. Hex proof: the stored blob is 5b6d61696e5d ("[main]") in both the
+worktree and HEAD; the hosted push runs firing was exactly what the correct trigger
+predicts. The in-file comments that documented the phantom corruption are rewritten; the
+auditor's od was the one tool that told the truth. ci.yml gained the five new battery
+steps; lint-budget returned to 0 (a dead eslint-disable for no-control-regex — the rule
+is not active under eslint-config-next — removed).
+
+**Gates actually run on this revision:** typecheck 0 · eslint 0/0 (budget PASS) · the full
+`npm run check` chain green end-to-end (every battery 0 failed; final steps restore-drill
+"the drill held" + alert:probe "HEALTH 0 failed") · unit 1084/1084 · studio-artifact 15/15 ·
+data-states 16/16 · render-cta 14/14 · route-guards 16 ✓ · datasource-contract 24/24 ·
+rate-limit-failopen 11 ✓ · s30 probe 52/52 · tenant-registry 12 ✓ · lane-drift 9/9 ·
+clean-clone PASS · production build zero warnings · e2e 56 passed / 0 failed / 1 skip.
+NOT run locally: docker-smoke and the Postgres job (CI-only lanes) — the hosted run below
+covers them.
+
+**Operator notes:** (1) Production census REQUIRED before relying on artifact delivery:
+rows with state='ready' AND outputKey IS NULL are pre-ADR jobs — they never auto-relabel;
+the studio panel shows an amber "no validated artifact" card and /api/projects/[id]/artifact
+answers 404 for them until a re-render lands. (2) Renderer identity: artifacts carry
+rendererVersion=ibismuh-studio-renderer-v1. (3) Rollback: revert the five commits — the
+schema columns are nullable/additive and the old pipeline code paths are untouched; QC
+gate rollback restores the ungated resume (do not ship that state).

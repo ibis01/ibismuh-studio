@@ -50,15 +50,17 @@ name: CI
 
 on:
   push:
-    # The file's own header contract: check on every push/PR. This line
-    # shipped corrupted as a mangled glob (the open-bracket and the m it opened were eaten, leaving an invalid unmatched-bracket pattern) since the 83ef064 restore — an
-    # invalid glob that silently narrowed push coverage (branch pushes never
-    # fired the battery; main kept working only because the PR lane and the
-    # coincidental glob behavior aligned). Restored to the documented list.
-    # Phase 1 repair (master plan after 941a6ee): the "restore" above never
-    # actually landed a valid glob — the line still parsed as the literal
-    # string "ain]", which matches NO branch, so push coverage stayed
-    # narrowed exactly as described. Now it is a real single-item list.
+    # The file's own header contract: check on every push/PR.
+    #
+    # OPERATOR NOTE (2026-11-29 remediation audit): this line was investigated
+    # THREE times as a suspected corruption ("branches: ain]" — as if the
+    # open-bracket and the m of "[main]" had been eaten). Every one of those
+    # investigations was a DISPLAY-LAYER ILLUSION: the byte sequence "[m"
+    # gets swallowed as an ANSI-escape prefix by terminal/capture pipelines,
+    # so "branches: [main]" DISPLAYS as "branches: ain]" while the stored
+    # blob (hex 5b6d61696e5d) was always correct — which is exactly why
+    # hosted push runs kept firing. Before editing this line based on what a
+    # terminal shows, hexdump it (od -c / python bytes.hex()).
     branches: [main]
   pull_request:
   # S128 (the PR #24 integration review, 2026-11-15): the Docker production
@@ -317,6 +319,44 @@ jobs:
       # recheck route runs the same gates against live plans.
       - name: QC gates (lane-scoped static gates)
         run: npm run test:qc-gates
+
+      # ADR 0002 — the studio render lane's artifact-backed acceptance
+      # battery: real ffmpeg composition -> ffprobe validation -> checksum ->
+      # durable storage -> ready, plus the shared start/resume QC gate
+      # (fingerprint-matched), failure honesty, repair+resume, cancellation.
+      # Self-seeding/cleanup fixtures on the bootstrapped SQLite DB.
+      - name: Studio artifact battery (ADR 0002 — real render + QC gate)
+        run: npm run test:studio-artifact
+
+      # Phase 2 (data-integrity UI): the error/empty/last-good states are
+      # pinned by source — non-2xx JSON never renders as empty, settings
+      # save is gated on an authoritative load, stale sub-responses are
+      # cancelled before they clobber user edits.
+      - name: Data-state battery (error/empty/last-good + settings guards)
+        run: npm run test:data-states
+
+      # Phase 4 (persistence + disclosure): the render CTA gate is ONE
+      # shared rule, the graphics doc carries the advisory-rev 409 law, and
+      # the Motion Graphics $0 claim is narrowed to what is guaranteed.
+      - name: Render CTA lockstep + graphics advisory-rev + cost disclosure
+        run: npm run test:render-cta
+
+      # Phase 3 (guards): every requireUser route enters the tenant context
+      # (or is on the explicit allow-list) and NO route file may bypass the
+      # raw-db wall via a dynamic import.
+      - name: Route guard coverage (enter() + dynamic-import ban)
+        run: npm run test:route-guards
+
+      # The cb1d0aa local-dev trifecta, proven: shared SQLite URL resolution
+      # matrix, datasource-aware queue-claim precedence, the empty-database
+      # boot guard, the billing once-guard, and the db-push dedup.
+      - name: Datasource contract battery (URL law + claim precedence + guards)
+        run: npm run test:datasource-contract
+
+      # The shared rate limiter's failure posture is BEHAVIORAL, not just a
+      # source pin: DB failure → fail OPEN exactly once, loudly, per process.
+      - name: Rate limiter fail-open battery (behavioral, subprocess)
+        run: npm run test:rate-limit-failopen
 
       # The re-audit's Phase A: the shared catalog contract — identity,
       # provenance, versioning, licensing, and deterministic search for BOTH

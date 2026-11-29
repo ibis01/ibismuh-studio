@@ -34,7 +34,6 @@ function normalize(line) {
     // contract judges CONTENT. Without this strip the colored prefix broke
     // the ^prisma:query anchor and every query line fell to the error-signal
     // sniff via the SQL column literally named `error` → 373 unknowns.
-    // eslint-disable-next-line no-control-regex
     .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
     // cuid2-style ids are lowercase, 20-32 chars — case-sensitive so camel

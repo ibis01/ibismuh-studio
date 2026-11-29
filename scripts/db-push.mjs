@@ -9,26 +9,27 @@
 // schema from the URL protocol, exactly like postinstall.mjs does.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// The ONE law for DATABASE_URL resolution (process env first, then .env) —
+// the same module prisma.config.ts, the runtime factory and the queue's
+// local-datasource check consume. This script no longer parses .env itself.
+import { resolveDatabaseUrl } from '../src/lib/ibismuh/datasource-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const envPath = join(root, '.env');
 
-// Resolve DATABASE_URL with the postinstall.mjs precedence: process env
-// FIRST (Vercel/CI inject it there), then the local .env, then the SQLite
-// fallback for fresh clones (postinstall will already have written the .env
-// by the time the boot chain reaches db:push, so this branch is a safety
-// net for bare invocations).
-let url = (process.env.DATABASE_URL || '').trim();
-if (!url && existsSync(envPath)) {
-  const m = readFileSync(envPath, 'utf8').match(
-    /^\s*DATABASE_URL\s*=\s*"?([^"\r\n]+)"?\s*$/m
-  );
-  url = m ? m[1].trim() : '';
-}
-if (!url) url = 'file:../db/custom.db';
+// resolveDatabaseUrl() reads .env from the process CWD; chdir pins that to
+// the project root so the law's .env leg stays root-relative (the .env lookup
+// used to be pinned to join(root, '.env')) no matter where the operator
+// invoked the script from — and the prisma CLI below always ran with
+// cwd: root anyway.
+process.chdir(root);
+
+// DATABASE_URL with the postinstall precedence (process env FIRST, then the
+// local .env), then the SQLite fallback for fresh clones (postinstall will
+// already have written the .env by the time the boot chain reaches db:push,
+// so this branch is a safety net for bare invocations).
+const url = resolveDatabaseUrl() || 'file:../db/custom.db';
 
 const isSqlite = url.startsWith('file:');
 const schema = isSqlite ? 'prisma/schema.sqlite.prisma' : 'prisma/schema.prisma';
