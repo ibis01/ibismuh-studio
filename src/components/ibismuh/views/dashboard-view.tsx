@@ -35,6 +35,7 @@ import {
   Radar,
   PlayCircle,
   CheckCircle2,
+  TriangleAlert,
   Workflow,
 } from "lucide-react";
 
@@ -63,6 +64,10 @@ export function DashboardView() {
   const setFocusVideoId = useAppStore((s) => s.setFocusVideoId);
   const [stats, setStats] = useState<StatsDTO | null>(null);
   const [videos, setVideos] = useState<VideoDTO[]>([]);
+  // R2 — failure is not emptiness: videosData === null means the recent-
+  // projects fetch FAILED (non-2xx or non-JSON), which must never read as
+  // "no projects yet" downstream (quick-start chips / section omission).
+  const [videosFailed, setVideosFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -81,6 +86,7 @@ export function DashboardView() {
       if (!cancelled) {
         setStats(statsData?.stats ?? null);
         setVideos(videosData?.videos ?? []);
+        setVideosFailed(videosData === null);
         setLoading(false);
       }
     });
@@ -114,7 +120,15 @@ export function DashboardView() {
         title="Could not load the dashboard"
         message="The stats service did not respond. Your projects and their progress are unaffected — retry when the service is back."
         retry={
-          <RetryButton onClick={() => useAppStore.getState().bumpRefresh()} />
+          // The retry must actually reset the load: setLoading(true) puts the
+          // skeleton back up while the refetch flies, instead of leaving the
+          // error card frozen on screen with no feedback.
+          <RetryButton
+            onClick={() => {
+              setLoading(true);
+              useAppStore.getState().bumpRefresh();
+            }}
+          />
         }
       />
     );
@@ -157,6 +171,14 @@ export function DashboardView() {
   const openVideo = (id: string) => {
     setFocusVideoId(id);
     setView("workspace");
+  };
+
+  // R2 — the recent-projects retry actually re-runs the load: the flag reset
+  // (setLoading(true)) plus the refresh bump re-enter the fetch effect, so a
+  // failed list can always recover without leaving the page.
+  const retryVideos = () => {
+    setLoading(true);
+    useAppStore.getState().bumpRefresh();
   };
 
   return (
@@ -211,8 +233,12 @@ export function DashboardView() {
               </Button>
             </div>
           </div>
-          {/* One-tap starts — prefill the guided brief (wired in T-4.3) */}
-          {videos.length === 0 && (
+          {/* One-tap starts — prefill the guided brief (wired in T-4.3).
+              R2: gated on the AUTHORITATIVE empty-studio signal AND on the
+              videos fetch having actually succeeded — a failed recent-
+              projects load must not advertise "start in one tap" as if the
+              user had no projects. */}
+          {stats.total === 0 && !videosFailed && (
             <div className="mt-5 pt-4 border-t border-white/8">
               <p className="tf-kicker mb-2.5">Start in one tap</p>
               <div className="flex flex-wrap gap-2">
@@ -520,8 +546,45 @@ export function DashboardView() {
       </div>
       )}
 
-      {/* Recent projects (T-4.2) — clickable, thumbnail-first */}
-      {videos.length > 0 && (
+      {/* Recent projects (T-4.2) — clickable, thumbnail-first. R2: a failed
+          fetch is not an empty list — the section stays visible with a
+          truthful inline error and a working retry, instead of silently
+          omitting itself (which read as "no projects yet"). */}
+      {videosFailed ? (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="font-semibold">Recent Projects</h3>
+              <p className="text-xs text-muted-foreground">
+                Pick up any production — click to open
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => setView("library")}
+            >
+              All projects
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+          <Card className="glass rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-red-500/12 border border-red-500/25 flex items-center justify-center shrink-0">
+                <TriangleAlert className="h-4.5 w-4.5 text-red-300" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">Could not load recent projects</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  The projects list did not arrive — this is not an empty studio. Your projects are safe in the Library.
+                </p>
+              </div>
+              <RetryButton onClick={retryVideos} />
+            </div>
+          </Card>
+        </div>
+      ) : videos.length > 0 ? (
         <div>
           <div className="flex items-center justify-between mb-3">
             <div>
@@ -587,7 +650,7 @@ export function DashboardView() {
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Activity feed — rows drill into the video (T-4.2) */}
       <Card className="glass rounded-2xl p-5">

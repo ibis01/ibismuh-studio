@@ -74,6 +74,9 @@ export function useMusicLibrary() {
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/music", { cache: "no-store" });
+      // R2 — a non-2xx JSON error body must not read as an empty library:
+      // throw before parsing so the catch keeps the previous tracks.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = (await res.json()) as {
         tracks: MusicTrackDTO[];
         settings: MusicSettingsDTO;
@@ -94,9 +97,12 @@ export function useMusicLibrary() {
         }).catch(() => null);
         if (seedRes?.ok) {
           const again = await fetch("/api/music", { cache: "no-store" });
-          const d2 = (await again.json()) as { tracks: MusicTrackDTO[]; settings: MusicSettingsDTO };
-          setTracks(d2.tracks ?? []);
-          setSettings(d2.settings ?? null);
+          // Same law for the post-seed reload: only a 2xx may touch tracks.
+          if (again.ok) {
+            const d2 = (await again.json()) as { tracks: MusicTrackDTO[]; settings: MusicSettingsDTO };
+            setTracks(d2.tracks ?? []);
+            setSettings(d2.settings ?? null);
+          }
         }
       }
     } catch {

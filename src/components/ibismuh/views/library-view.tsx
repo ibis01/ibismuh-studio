@@ -62,14 +62,20 @@ export function LibraryView() {
 
   const load = useCallback(() => {
     return fetch(`/api/videos?status=${filter}`)
-      .then((r) => r.json())
+      .then((r) => {
+        // R2 — a non-2xx body (even a JSON error) is a FAILURE, not an empty
+        // library: throw before parsing so it routes to the error state.
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
         setVideos(d.videos ?? []);
         setLoadError(false);
         setLoading(false);
       })
       .catch(() => {
-        setVideos([]);
+        // Failure keeps the last-good list — wiping it here would let one
+        // bad response pretend the user's projects no longer exist.
         setLoadError(true);
         setLoading(false);
       });

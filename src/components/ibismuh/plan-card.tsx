@@ -155,8 +155,21 @@ export function PlanCard() {
       {loading && !data ? (
         <div className="py-6 text-center text-xs text-muted-foreground">Loading plan…</div>
       ) : !data ? (
-        <div className="py-6 text-center text-xs text-muted-foreground">
-          Plan unavailable — try again in a moment.
+        // R2 — the persistent inline text keeps its place, but the retry
+        // affordance is now visible HERE: the header Refresh icon alone was
+        // too quiet for a failed card.
+        <div className="py-6 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-muted-foreground">
+          <span>Plan unavailable — try again in a moment.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="shrink-0 gap-2"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCw className={clsx("h-3.5 w-3.5", loading && "animate-spin")} />
+            Retry
+          </Button>
         </div>
       ) : (
         <div className="space-y-4">

@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RetryButton } from "@/components/ibismuh/shared";
 import {
   BarChart3,
   Download,
@@ -72,6 +73,13 @@ export function AccountDataCard() {
 
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [usageDays, setUsageDays] = useState(30);
+  // R2 — failure is not emptiness: a failed refresh keeps the last-good
+  // numbers (they are the newest truth that ever arrived) and raises
+  // usageError instead of wiping the panel to "nothing". usageNonce makes
+  // Retry — and re-clicking the SAME window button — a real reload instead
+  // of a no-op (the effect re-runs even when usageDays is unchanged).
+  const [usageError, setUsageError] = useState(false);
+  const [usageNonce, setUsageNonce] = useState(0);
   // Busy is DERIVED: the loaded data belongs to a day-window that no longer
   // matches the current one. The loader never sets state synchronously —
   // its setStates all land in the then/catch callbacks, after the fetch.
@@ -88,17 +96,28 @@ export function AccountDataCard() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: UsageResponse) => {
         setUsage(d);
+        setUsageError(false);
         setLoadedDays(days);
       })
       .catch(() => {
-        setUsage(null);
+        // R2 — keep the last-good usage: a failed refresh must not blank the
+        // panel (or look like "no usage this month"). The error flag says so
+        // truthfully and the retry affordance below is live.
+        setUsageError(true);
         setLoadedDays(days);
       });
   }, []);
 
   useEffect(() => {
     loadUsage(usageDays);
-  }, [loadUsage, usageDays]);
+  }, [loadUsage, usageDays, usageNonce]);
+
+  const retryUsage = () => {
+    // Drop the loaded-window marker first so the derived spinner actually
+    // shows during the reload, then re-arm the effect.
+    setLoadedDays(null);
+    setUsageNonce((n) => n + 1);
+  };
 
   const exportData = async () => {
     setExporting(true);
@@ -174,7 +193,13 @@ export function AccountDataCard() {
             {[7, 30, 90].map((d) => (
               <button
                 key={d}
-                onClick={() => setUsageDays(d)}
+                onClick={() => {
+                  // R2 — re-clicking the same window is a real reload, not
+                  // a no-op: the nonce re-runs the effect even when the
+                  // day-window is unchanged.
+                  setUsageDays(d);
+                  setUsageNonce((n) => n + 1);
+                }}
                 className={clsx(
                   "h-7 px-2.5 rounded-lg text-xs transition-colors",
                   usageDays === d
@@ -194,9 +219,14 @@ export function AccountDataCard() {
             Counting…
           </div>
         ) : !usage ? (
-          <p className="text-xs text-muted-foreground py-4">
-            The usage service did not answer. It will be here next time.
-          </p>
+          // R2 — truthful failure: the service did not answer, so say so and
+          // offer a retry that actually reloads (no numbers were faked).
+          <div className="py-4 flex flex-col sm:flex-row items-center justify-center gap-2.5 text-xs text-muted-foreground">
+            <p className="min-w-0 text-center sm:text-left">
+              The usage service did not answer — these numbers are unavailable right now. Your data is unaffected.
+            </p>
+            <RetryButton onClick={retryUsage} />
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3 mt-3">
@@ -225,6 +255,25 @@ export function AccountDataCard() {
                   className="h-full bg-brand-gradient rounded-full"
                   style={{ width: `${storagePct}%` }}
                 />
+              </div>
+            )}
+
+            {/* R2 — a failed refresh keeps the last-good numbers on screen,
+                but never silently: this note says they are stale and the
+                retry actually reloads. */}
+            {usageError && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-300/90">
+                <p className="min-w-0 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  The latest refresh failed — these are the last numbers that arrived.
+                </p>
+                <button
+                  type="button"
+                  onClick={retryUsage}
+                  className="shrink-0 underline underline-offset-2 hover:text-amber-200 transition-colors"
+                >
+                  Retry
+                </button>
               </div>
             )}
 

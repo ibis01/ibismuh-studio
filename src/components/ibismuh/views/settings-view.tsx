@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { useAppStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
@@ -78,6 +78,8 @@ import {
 import {
   useVoices,
   VoiceSelectWithPreview,
+  ErrorState,
+  RetryButton,
 } from "@/components/ibismuh/shared";
 import clsx from "clsx";
 import {
@@ -322,6 +324,14 @@ export function SettingsView() {
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
 
   const [loaded, setLoaded] = useState(false);
+  // R2 — the settings GET is the form's only source of truth. A failed load
+  // must NOT silently fall back to form defaults (a Save from that state
+  // would overwrite the user's real settings with defaults): the view shows
+  // an honest error + retry instead of the form, and Save All stays gated
+  // until an authoritative load has landed. loadNonce re-arms the effect for
+  // the retry (the loaders and the GET re-run from scratch).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadNonce, setLoadNonce] = useState(0);
   const [saving, setSaving] = useState(false);
   const { voices } = useVoices();
   const [form, setForm] = useState({
@@ -437,6 +447,13 @@ export function SettingsView() {
     },
   });
   const [provSaving, setProvSaving] = useState(false);
+  // R2 — the provider GET may land AFTER the user started editing (it flies
+  // while everything else loads). These refs mark surfaces the user has
+  // touched since mount, so a late in-flight response can never clobber
+  // their edits: touched provider rows / shared credentials are skipped
+  // entirely, and typed keys are additionally preserved field-wise.
+  const provTouchedRef = useRef<Set<CapabilityId>>(new Set());
+  const zaiTouchedRef = useRef(false);
   const [provTesting, setProvTesting] = useState<string | null>(null);
   const [provTests, setProvTests] = useState<
     Record<
@@ -472,11 +489,17 @@ export function SettingsView() {
   // The shared-credentials "What is this for?" explainer toggle.
   const [sharedHelpOpen, setSharedHelpOpen] = useState(false);
 
-  const loadYouTube = useCallback(async () => {
+  // R2 — every loader takes an optional stale-response guard. The main
+  // settings effect passes its own effect-local `cancelled` flag, so a late
+  // response after unmount (or a superseded retry pass) can never land in
+  // state. Callers outside the effect (save flows, polling, manual
+  // refreshes) omit the flag — their responses are the live ones.
+  const loadYouTube = useCallback(async (cancelled?: () => boolean) => {
     try {
       const res = await fetch("/api/youtube/status", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (cancelled?.()) return; // stale response — drop it
       setYt(data.status ?? null);
       setYtClientId(data.status?.clientId ?? "");
     } catch {
@@ -484,60 +507,81 @@ export function SettingsView() {
     }
   }, []);
 
-  const loadAi = useCallback(async () => {
+  const loadAi = useCallback(async (cancelled?: () => boolean) => {
     try {
       const res = await fetch("/api/settings/ai", { cache: "no-store" });
       if (!res.ok) return;
       const d = await res.json();
-      setZaiCreds({
-        provider: d.zai?.provider ?? "zai",
-        baseUrl: d.zai?.baseUrl ?? DEFAULT_ZAI_BASE_URL,
-        apiKey: "",
-        hasKey: Boolean(d.zai?.hasKey),
-        maskedKey: d.zai?.maskedKey ?? "",
-      });
+      if (cancelled?.()) return; // stale response — drop it
+      // R2 — this response carries apiKey: "" for every row. A user who
+      // typed a key, or switched a provider, WHILE it was in flight must
+      // not be clobbered by it: touched surfaces keep their local state
+      // entirely, and the typed-key fields are always restored from local
+      // state (never overwritten with the empty string from the wire).
+      setZaiCreds((f) =>
+        zaiTouchedRef.current
+          ? f
+          : {
+              provider: d.zai?.provider ?? f.provider,
+              baseUrl: d.zai?.baseUrl ?? f.baseUrl,
+              apiKey: f.apiKey,
+              hasKey: Boolean(d.zai?.hasKey),
+              maskedKey: d.zai?.maskedKey ?? "",
+            },
+      );
       setProv((f) => ({
-        chat: {
-          ...f.chat,
-          ...(d.capabilities?.chat ?? {}),
-          apiKey: "",
-          keys: d.capabilities?.chat?.keys ?? f.chat.keys,
-        },
-        tts: {
-          ...f.tts,
-          ...(d.capabilities?.tts ?? {}),
-          apiKey: "",
-          keys: d.capabilities?.tts?.keys ?? f.tts.keys,
-        },
-        asr: {
-          ...f.asr,
-          ...(d.capabilities?.asr ?? {}),
-          apiKey: "",
-          keys: d.capabilities?.asr?.keys ?? f.asr.keys,
-        },
-        image: {
-          ...f.image,
-          ...(d.capabilities?.image ?? {}),
-          apiKey: "",
-          keys: d.capabilities?.image?.keys ?? f.image.keys,
-        },
-        video: {
-          ...f.video,
-          ...(d.capabilities?.video ?? {}),
-          apiKey: "",
-          keys: d.capabilities?.video?.keys ?? f.video.keys,
-        },
+        chat: provTouchedRef.current.has("chat")
+          ? f.chat
+          : {
+              ...f.chat,
+              ...(d.capabilities?.chat ?? {}),
+              apiKey: f.chat.apiKey,
+              keys: d.capabilities?.chat?.keys ?? f.chat.keys,
+            },
+        tts: provTouchedRef.current.has("tts")
+          ? f.tts
+          : {
+              ...f.tts,
+              ...(d.capabilities?.tts ?? {}),
+              apiKey: f.tts.apiKey,
+              keys: d.capabilities?.tts?.keys ?? f.tts.keys,
+            },
+        asr: provTouchedRef.current.has("asr")
+          ? f.asr
+          : {
+              ...f.asr,
+              ...(d.capabilities?.asr ?? {}),
+              apiKey: f.asr.apiKey,
+              keys: d.capabilities?.asr?.keys ?? f.asr.keys,
+            },
+        image: provTouchedRef.current.has("image")
+          ? f.image
+          : {
+              ...f.image,
+              ...(d.capabilities?.image ?? {}),
+              apiKey: f.image.apiKey,
+              keys: d.capabilities?.image?.keys ?? f.image.keys,
+            },
+        video: provTouchedRef.current.has("video")
+          ? f.video
+          : {
+              ...f.video,
+              ...(d.capabilities?.video ?? {}),
+              apiKey: f.video.apiKey,
+              keys: d.capabilities?.video?.keys ?? f.video.keys,
+            },
       }));
     } catch {
       /* non-critical */
     }
   }, []);
 
-  const loadScores = useCallback(async () => {
+  const loadScores = useCallback(async (cancelled?: () => boolean) => {
     try {
       const res = await fetch("/api/settings/ai/score", { cache: "no-store" });
       if (!res.ok) return;
       const d = await res.json();
+      if (cancelled?.()) return; // stale response — drop it
       if (d.capabilities && typeof d.capabilities === "object")
         setProvScores(d.capabilities);
     } catch {
@@ -545,17 +589,18 @@ export function SettingsView() {
     }
   }, []);
 
-  const loadJobs = useCallback(async () => {
+  const loadJobs = useCallback(async (cancelled?: () => boolean) => {
     setJobsLoading(true);
     try {
       const res = await fetch("/api/jobs?limit=15", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (cancelled?.()) return; // stale response — drop it
       setJobs(data.jobs ?? []);
     } catch {
       /* history is non-critical — leave stale rows */
     } finally {
-      setJobsLoading(false);
+      if (!cancelled?.()) setJobsLoading(false);
     }
   }, []);
 
@@ -601,10 +646,24 @@ export function SettingsView() {
   };
 
   useEffect(() => {
+    // R2 — stale-response guard: a response from a superseded mount/retry
+    // pass must never touch this pass's state.
+    let cancelled = false;
     fetch("/api/settings")
-      .then((r) => r.json())
+      .then((r) => {
+        // A non-2xx body is a FAILED load — never parse it into the form.
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
-        const s = d.settings ?? {};
+        if (cancelled) return;
+        // Shape check: a 2xx without a settings object is also a failed
+        // load, NOT a license to keep rendering defaults.
+        const s = d?.settings;
+        if (!s || typeof s !== "object") {
+          setLoadFailed(true);
+          return;
+        }
         setForm((f) => ({
           ...f,
           defaultNiche: s.defaultNiche ?? f.defaultNiche,
@@ -624,19 +683,28 @@ export function SettingsView() {
           aiImagePerMin: Number(s.aiImagePerMin ?? 8),
           aiVideoPerMin: Number(s.aiVideoPerMin ?? 4),
         }));
+        setLoaded(true);
       })
-      .catch(() => undefined)
-      .finally(() => setLoaded(true));
+      .catch(() => {
+        if (cancelled) return;
+        // Failure keeps `loaded` false — the form (which would read as the
+        // user's settings while actually holding defaults) is withheld and
+        // an honest error + retry takes its place.
+        setLoadFailed(true);
+      });
 
     const timer = setTimeout(() => {
-      void loadJobs();
-      void loadYouTube();
-      void loadAi();
-      void loadScores();
+      void loadJobs(() => cancelled);
+      void loadYouTube(() => cancelled);
+      void loadAi(() => cancelled);
+      void loadScores(() => cancelled);
     }, 0);
 
-    return () => clearTimeout(timer);
-  }, [loadJobs, loadYouTube, loadAi, loadScores]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [loadJobs, loadYouTube, loadAi, loadScores, loadNonce]);
 
 
 
@@ -645,6 +713,10 @@ export function SettingsView() {
   // for two save buttons or remember which one they need.
   const handleSaveAll = async () => {
     if (saving || provSaving) return;
+    // R2 — never persist from an unverified state: while the authoritative
+    // load has failed (or not landed), the form may hold defaults, and a
+    // save here would overwrite the user's real settings with them.
+    if (loadFailed) return;
     setSaving(true);
     setProvSaving(true);
     try {
@@ -709,6 +781,10 @@ export function SettingsView() {
       }
 
       // Refresh from server so the UI reflects exactly what was persisted.
+      // The save superseded every local edit — clear the touched markers so
+      // the refresh can land (masked keys / saved-key badges come back).
+      provTouchedRef.current.clear();
+      zaiTouchedRef.current = false;
       await loadAi();
       bumpRefresh();
 
@@ -865,6 +941,10 @@ export function SettingsView() {
         }
       }
 
+      // The save superseded every local edit — clear the touched markers so
+      // the refresh below can land (masked keys / badges come back).
+      provTouchedRef.current.clear();
+      zaiTouchedRef.current = false;
       await loadAi();
       toast({
         title: "AI providers updated",
@@ -951,6 +1031,9 @@ export function SettingsView() {
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // The server-side copy superseded any local edits for this row — the
+      // refresh below must be allowed to land (not skipped as "touched").
+      provTouchedRef.current.delete(cap);
       await loadAi();
       toast({
         title: `${CAPABILITY_META[cap].label} now shares the script provider's account`,
@@ -964,6 +1047,33 @@ export function SettingsView() {
       });
     }
   };
+
+  // R2 — the retry re-arms the whole authoritative load pass (the settings
+  // GET plus every loader) by bumping loadNonce; the error state clears so
+  // the skeleton shows while the refetch flies.
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoadNonce((n) => n + 1);
+  };
+
+  // R2 — failure is not emptiness: with a failed authoritative load the
+  // form is withheld (it would read as "these are your settings" while
+  // actually holding defaults — and Save would persist them). An honest
+  // error with a working retry takes its place; the retry re-arms the whole
+  // load pass (GET + every loader) via loadNonce.
+  if (loadFailed) {
+    return (
+      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+        <div className="hidden lg:block" />
+        <ErrorState
+          icon={ShieldCheck}
+          title="Could not load your settings"
+          message="The settings service did not respond. Nothing was changed — your saved settings are intact. Retry to load them before editing."
+          retry={<RetryButton onClick={retryLoad} />}
+        />
+      </div>
+    );
+  }
 
   if (!loaded) {
     return (
@@ -1469,6 +1579,9 @@ export function SettingsView() {
               <Select
                 value={zaiCreds.provider}
                 onValueChange={(v) => {
+                  // R2 — touched: a late in-flight credentials GET must not
+                  // revert the provider the user just picked.
+                  zaiTouchedRef.current = true;
                   const prov = CHAT_PROVIDERS.find((p) => p.id === v);
                   setZaiCreds((f) => ({
                     ...f,
@@ -1493,9 +1606,11 @@ export function SettingsView() {
               <Label>API base URL</Label>
               <Input
                 value={zaiCreds.baseUrl}
-                onChange={(e) =>
-                  setZaiCreds((f) => ({ ...f, baseUrl: e.target.value }))
-                }
+                onChange={(e) => {
+                  // R2 — touched: keep the user's typing over a late GET.
+                  zaiTouchedRef.current = true;
+                  setZaiCreds((f) => ({ ...f, baseUrl: e.target.value }));
+                }}
                 placeholder={DEFAULT_ZAI_BASE_URL}
                 className="bg-white/5 border-white/10 text-xs font-mono h-9"
               />
@@ -1504,9 +1619,12 @@ export function SettingsView() {
               <Label>API key</Label>
               <SecretInput
                 value={zaiCreds.apiKey}
-                onChange={(e) =>
-                  setZaiCreds((f) => ({ ...f, apiKey: e.target.value }))
-                }
+                onChange={(e) => {
+                  // R2 — touched: a late GET carries apiKey:"" and must
+                  // never wipe the key being typed.
+                  zaiTouchedRef.current = true;
+                  setZaiCreds((f) => ({ ...f, apiKey: e.target.value }));
+                }}
                 placeholder={
                   zaiCreds.hasKey
                     ? `saved (${zaiCreds.maskedKey}) — type to replace`
@@ -1558,6 +1676,9 @@ export function SettingsView() {
             // behavior (S159), and a freshly picked provider pops its
             // setup guide open.
             const changeProvider = (v: string) => {
+              // R2 — a user switch supersedes the in-flight provider GET:
+              // mark the row touched so the late response cannot revert it.
+              provTouchedRef.current.add(cap);
               setProv((f) => {
                 const p = providers.find((x) => x.id === v);
                 const fallbackModel =
@@ -2491,7 +2612,10 @@ export function SettingsView() {
           </p>
           <Button
             onClick={handleSaveAll}
-            disabled={saving || provSaving}
+            // R2 — gated on the authoritative load: while it failed (or is
+            // being retried), the form may not reflect the user's real
+            // settings, so saving is disabled until the load lands.
+            disabled={saving || provSaving || loadFailed}
             className="bg-brand-gradient hover:opacity-90 font-semibold min-w-40 shrink-0"
           >
             {saving || provSaving ? (
