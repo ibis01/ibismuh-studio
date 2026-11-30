@@ -47,6 +47,7 @@ import {
 } from "../src/lib/ibismuh/whiteboard/timing";
 import { compareFrameRgb, parityVerdict, PIXEL_TOLERANCE } from "../src/lib/ibismuh/whiteboard/parity";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "../src/lib/ibismuh/whiteboard/wb-page";
+import { effectiveCameraKeys } from "../src/lib/ibismuh/whiteboard/camera-director";
 import type { AnimationEvent } from "../src/lib/ibismuh/whiteboard/storyboard";
 
 // ---------------------------------------------------------------------------
@@ -192,6 +193,10 @@ async function main(): Promise<void> {
       const scene = project.scenes[si];
       const durationMs = sceneMs[si];
       const events: AnimationEvent[] = beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta);
+      // G2 — the SAME effective-camera seam the render path resolved (the
+      // diff here would compare the director's framing against the drift
+      // and report a phantom parity failure).
+      const camKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags });
       const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs, undefined);
       const fadeKeys = new Set(tracedSplit?.remainder ?? []);
       const prevScene = si > 0 ? project.scenes[si - 1] : null;
@@ -229,7 +234,7 @@ async function main(): Promise<void> {
         fs.mkdirSync(previewDir, { recursive: true });
         for (const f of picks) {
           const tMs = (f / fps) * 1000;
-          await page.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles), width, height))})`);
+          await page.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles, camKeys), width, height))})`);
           // The PREVIEW artifact: a lossless PNG of the applier surface —
           // kept on disk (receipt material) and decoded to raw RGB through
           // ffmpeg (page.screenshot returns ENCODED bytes, not pixels).

@@ -8582,7 +8582,9 @@ await test("S67 scaffold: deterministic, narration-copied, budgeted, validator-c
   for (const s of a.scenes) {
     eq(s.animations, [], "events empty — the engine's fill law schedules at render");
     ok(s.placements.length > 0, `scene ${s.id}: has placements`);
-    eq(s.camera.length, 1, `scene ${s.id}: default camera`);
+    // G6 — the planner is cameraless BY DESIGN: the render-time camera
+    // director owns scaffolded framing (author keys would suppress it).
+    eq(s.camera.length, 0, `scene ${s.id}: cameraless — the director owns framing`);
   }
   const lib = loadLibrary();
   const validated = validateWhiteboardProject(a, lib.libraryIndex);
@@ -8833,8 +8835,18 @@ await test("S68 scaffold: 9:16 / 1:1 boards carry their own center and proportio
   eq(p916.width, 1080, "width taken");
   eq(p916.height, 1920, "height taken");
   for (const s of p916.scenes) {
-    eq(s.camera[0].cx, 540, `scene ${s.id}: camera centers at width/2`);
-    eq(s.camera[0].cy, 960, `scene ${s.id}: camera centers at height/2`);
+    // G6 — the planner is cameraless; the 9:16 centering law lives in
+    // cameraAt's fallback (the PROJECT's own dims) + the director's
+    // containment clamps, so the historical right-edge bug stays dead.
+    eq(s.camera.length, 0, `scene ${s.id}: cameraless (the director owns framing)`);
+  }
+  // The fallback centers on the project's own dims (the S68 law, now at
+  // the cameraAt seam): a 1080-wide board centers at 540, not 960.
+  {
+    const { cameraAt, cameraDrift } = await import("../src/lib/ibismuh/whiteboard/timing");
+    const cam = cameraAt(p916.scenes[0], 1080, 1920, 0);
+    approx(cam.cx, 540 + cameraDrift(0).dx, 1e-6, "the cameraless fallback centers at width/2");
+    approx(cam.cy, 960 + cameraDrift(0).dy, 1e-6, "the cameraless fallback centers at height/2");
   }
   // 16:9 placements remap by the axis ratios: x·(1080/1920) = 800·0.5625 = 450,
   // y·(1920/1080) = 420·1.7̄ = 746.67 → 747.
@@ -8849,10 +8861,16 @@ await test("S68 scaffold: 9:16 / 1:1 boards carry their own center and proportio
   const v = validateWhiteboardProject(p916, lib.libraryIndex);
   ok(v.project !== null, `9:16 scaffold validates clean: ${v.errors.join(" · ")}`);
 
-  // 1:1 — 1080×1080.
+  // 1:1 — 1080×1080. G6: cameraless; the centering law rides cameraAt's
+  // fallback (the project's own dims).
   const p11 = scaffoldWhiteboardProject({ scenes: SCENES_IN, topic: "Square", width: 1080, height: 1080 });
-  eq(p11.scenes[0].camera[0].cx, 540, "1:1 camera centers at width/2");
-  eq(p11.scenes[0].camera[0].cy, 540, "1:1 camera centers at height/2");
+  eq(p11.scenes[0].camera.length, 0, "1:1 cameraless (the director owns framing)");
+  {
+    const { cameraAt, cameraDrift } = await import("../src/lib/ibismuh/whiteboard/timing");
+    const cam = cameraAt(p11.scenes[0], 1080, 1080, 0);
+    approx(cam.cx, 540 + cameraDrift(0).dx, 1e-6, "1:1 fallback centers at width/2");
+    approx(cam.cy, 540 + cameraDrift(0).dy, 1e-6, "1:1 fallback centers at height/2");
+  }
 });
 
 await test("S68 scaffold: out-of-band dims fall back to the house 1920×1080@24", async () => {
@@ -15133,7 +15151,30 @@ await test("W5 director: deterministic; a ≤1-beat scene returns [] (the drift 
   };
   const dur = sceneDurationMs(solo, null);
   const events = beatSceneEvents(solo, dur, geo, tags);
-  eq(directCamera(solo, 1920, 1080, dur, geo, events, { assetTags: tags }), [], "a single-beat scene keeps the drift fallback");
+  // G3+G8 — the single-beat adoption: ONE content framing (G3), and when
+  // the framing zooms meaningfully with room to move, a SLOW PUSH-IN to it
+  // (G8): a two-key plan — open wider at t=0, push to the framing over a
+  // long eased window (≤ 0.25 scale, ≥ 2400ms — the onset-stability
+  // carve-out class). Pre-G3 this returned [] (the blind full-frame drift).
+  const soloKeys = directCamera(solo, 1920, 1080, dur, geo, events, { assetTags: tags });
+  const soloFraming = soloKeys[soloKeys.length - 1];
+  ok(soloKeys.length === 1 || soloKeys.length === 2, `the solo scene adopts a framing plan (${soloKeys.length} keys)`);
+  ok(soloFraming.scale >= 1 && soloFraming.scale <= 1.6, "the solo framing obeys the zoom clamp");
+  ok(soloFraming.cx > 700 && soloFraming.cx < 1000, `the solo framing centers on the placed content (cx ${soloFraming.cx})`);
+  if (soloKeys.length === 2) {
+    eq(soloKeys[0].startMs, 0, "the push opens at the scene's first frame");
+    eq(soloKeys[0].durationMs, 0, "the opening key never travels");
+    ok(soloKeys[1].durationMs >= 2400, `the push is a slow one (${soloKeys[1].durationMs}ms ≥ 2400)`);
+    ok(Math.abs(soloKeys[1].scale - soloKeys[0].scale) <= 0.25, "the push's zoom delta rides the carve-out bound");
+    ok(soloKeys[1].startMs + soloKeys[1].durationMs <= dur, "the push completes inside the scene");
+    const { cameraPolicies } = await import("../src/lib/ibismuh/whiteboard/camera-director");
+    const v = cameraPolicies(soloKeys, events, 1920, 1080);
+    ok(v.length === 0, `the push plan passes the policies (${v.map((x) => x.reason).join(" · ")})`);
+  }
+  // A scene with NO drawable geometry still declines (the drift fallback).
+  const empty: WhiteboardScene = { ...solo, placements: [] };
+  const emptyEvents = beatSceneEvents(empty, dur, geo, tags);
+  eq(directCamera(empty, 1920, 1080, dur, geo, emptyEvents, { assetTags: tags }), [], "no drawable geometry → no keys (the drift fallback)");
   // Determinism on a multi-beat scene: byte-identical double-run.
   const multi: WhiteboardScene = {
     ...solo,

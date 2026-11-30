@@ -57,7 +57,10 @@ const PROJECT = {
       animations: [],
       camera: [
         { startMs: 0, durationMs: 0, cx: 960, cy: 540, scale: 1 },
-        { startMs: 300, durationMs: 10200, cx: 1180, cy: 620, scale: 1.14 },
+        // G2 fix: cx 1180 → 1100 — the W5 containment policy (viewport inside
+        // the board + 24px) post-dates these authored keys; 1180 put the
+        // viewport's right edge 78px past the safe margin.
+        { startMs: 300, durationMs: 10200, cx: 1100, cy: 620, scale: 1.14 },
       ],
     },
     {
@@ -94,8 +97,10 @@ const PROJECT = {
       ],
       camera: [
         { startMs: 0, durationMs: 0, cx: 960, cy: 540, scale: 1 },
-        { startMs: 400, durationMs: 4400, cx: 1120, cy: 500, scale: 1.1 },
-        { startMs: 10000, durationMs: 4000, cx: 900, cy: 560, scale: 1.02 },
+        // G2 fix: 1120 → 1070 (right edge), 900 → 920 (left edge) — the
+        // containment policy again.
+        { startMs: 400, durationMs: 4400, cx: 1070, cy: 500, scale: 1.1 },
+        { startMs: 10000, durationMs: 4000, cx: 920, cy: 560, scale: 1.02 },
       ],
     },
     {
@@ -112,7 +117,8 @@ const PROJECT = {
       camera: [
         { startMs: 0, durationMs: 0, cx: 960, cy: 540, scale: 1 },
         { startMs: 400, durationMs: 4000, cx: 1010, cy: 640, scale: 1.28 },
-        { startMs: 7600, durationMs: 4500, cx: 1180, cy: 720, scale: 1.08 },
+        // G2 fix: 1180/720 → 1050/600 — both edges were past the safe margin.
+        { startMs: 7600, durationMs: 4500, cx: 1050, cy: 600, scale: 1.08 },
       ],
     },
     {

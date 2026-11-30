@@ -145,7 +145,10 @@ await test("a cue-less rich scene emits NO placementId fields (the byte-identity
       eq(pl.placementId, undefined, `scene ${s.id} placement ${pl.assetId}: no placementId field on the wire`);
     }
   }
-  eq(p.scenes[1].placements.length, 2, "the cue-less middle keeps primary + support");
+  // G4 — the accent join: cue-less middles now carry primary + support +
+  // the decorative accent (the density fix; the byte-identity law below
+  // still holds — the accent never carries a placementId either).
+  eq(p.scenes[1].placements.length, 3, "the cue-less middle keeps primary + support + the G4 accent");
 });
 
 await test("a fallback-cycle pick never repeats (no rule, no narration evidence)", () => {

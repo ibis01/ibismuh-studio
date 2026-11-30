@@ -420,11 +420,26 @@ export const FALLBACK_CYCLE = [
 // stamped from one die.
 const GEN_TITLE_PLACEMENT: Placement = { x: 430, y: 96, scale: 1.3, rotateDeg: 0 };
 const GEN_CLOSE_PLACEMENT: Placement = { x: 430, y: 100, scale: 1.3, rotateDeg: 0 };
-const RICH_OPENER_PRIMARY: Placement = { x: 560, y: 500, scale: 2.0, rotateDeg: 0 };
-const RICH_OPENER_SUPPORT: Placement = { x: 1240, y: 560, scale: 1.5, rotateDeg: 0 };
-const RICH_PRIMARY: Placement = { x: 660, y: 400, scale: 2.4, rotateDeg: 0 };
-const RICH_SUPPORT_LEFT: Placement = { x: 260, y: 560, scale: 1.6, rotateDeg: 0 };
-const RICH_SUPPORT_RIGHT: Placement = { x: 1280, y: 560, scale: 1.6, rotateDeg: 0 };
+const RICH_OPENER_PRIMARY: Placement = { x: 620, y: 460, scale: 2.6, rotateDeg: 0 };
+const RICH_OPENER_SUPPORT: Placement = { x: 1230, y: 600, scale: 2.0, rotateDeg: 0 };
+// G7 — the composition constants grew. The frame audit's dominant reading
+// (three rounds, independently): "comically small icons floating in a
+// vast white field" — the primary filled ~25% of frame height, the accent
+// ~12%. The pre-G7 scales were authored for a hand-authored demo, not for
+// the planner's auto-composed boards. The new sizes put the primary at
+// ~56-60% of frame height and the support/accent at ~35-28%, with the
+// slots pulled toward the board's center mass so the camera director's
+// union framing lands at meaningful zoom on clustered content.
+const RICH_PRIMARY: Placement = { x: 760, y: 300, scale: 3.2, rotateDeg: 0 };
+const RICH_SUPPORT_LEFT: Placement = { x: 280, y: 620, scale: 2.2, rotateDeg: 0 };
+const RICH_SUPPORT_RIGHT: Placement = { x: 1440, y: 560, scale: 2.2, rotateDeg: 0 };
+// G4 — the accent slots: a third element for plain rich scenes, seated in
+// the bottom corner OPPOSITE the scene's support pick (the primary's
+// upper-center mass, the support's side slot, and the accent's far corner
+// triangulate the board — the frame audit's #2 defect was 1-2 icons
+// floating in an 80%-empty canvas).
+const RICH_ACCENT_LEFT: Placement = { x: 300, y: 660, scale: 1.5, rotateDeg: 0 };
+const RICH_ACCENT_RIGHT: Placement = { x: 1440, y: 660, scale: 1.5, rotateDeg: 0 };
 const RICH_CLOSER_PRIMARY: Placement = { x: 560, y: 540, scale: 1.9, rotateDeg: 0 };
 
 /** The concept library grid: a 320px board sits left-of-center; the
@@ -584,6 +599,32 @@ function supportForScene(narration: string, position: number, exclude: ReadonlyS
   return FALLBACK_CYCLE[(position + 3) % FALLBACK_CYCLE.length];
 }
 
+// G4 — the accent picks: the DECORATIVE third concept for plain rich
+// scenes. Not another keyword concept (the primary+support pair already
+// carry the semantics) — a connective/emblematic flourish the narration's
+// OWN language selects: flow language earns the arrow, energy language the
+// spark, rhythm language the pulse. Null when everything is excluded (the
+// accent never forces a repeat — a scene short on distinct art skips it
+// honestly rather than boarding the same icon twice).
+const ACCENT_PICKS: { re: RegExp; assetId: string }[] = [
+  { re: /\b(send|sends|sent|flow|flows?|return|returns?|connect|links?|leads? to|carry|carries|deliver)\b/i, assetId: "arrow-curve" },
+  { re: /\b(spark|idea|ideas|energy|fire[sd]?|burst|flash|sudden|insight|inspire)\b/i, assetId: "spark" },
+  { re: /\b(beat|beats|rhythm|pulse|wave|cycle|cycles|repeats?|pattern|regular)\b/i, assetId: "ecg-pulse" },
+  { re: /\b(goal|target|aim|result|success|complete|completed|done|win|achieve)\b/i, assetId: "check-badge" },
+  { re: /\b(time|clock|minute|hour|day|year|always|never|every)\b/i, assetId: "clock" },
+];
+const ACCENT_FALLBACK_CYCLE = ["arrow-curve", "spark", "ecg-pulse", "check-badge", "clock"];
+function accentForScene(narration: string, position: number, exclude: ReadonlySet<string>): string | null {
+  for (const { re, assetId } of ACCENT_PICKS) {
+    if (re.test(narration) && !exclude.has(assetId)) return assetId;
+  }
+  for (let k = 0; k < ACCENT_FALLBACK_CYCLE.length; k++) {
+    const cand = ACCENT_FALLBACK_CYCLE[(position + 2 + k) % ACCENT_FALLBACK_CYCLE.length];
+    if (!exclude.has(cand)) return cand;
+  }
+  return null;
+}
+
 /**
  * Build the starter project. PURE and DETERMINISTIC: same scenes → the same
  * project JSON byte-for-byte (the determinism law extends to the planner).
@@ -711,6 +752,18 @@ export function scaffoldWhiteboardProject(input: {
           placement: remap(i % 2 === 1 ? RICH_SUPPORT_LEFT : RICH_SUPPORT_RIGHT),
           order: 1,
         });
+        // G4 — the accent: a third, decorative element seated in the bottom
+        // corner opposite the support pick, chosen by the narration's own
+        // connective/emblematic language (flow → arrow, energy → spark,
+        // rhythm → pulse). Skips honestly when no distinct art remains.
+        const accent = accentForScene(richText, i, new Set([primary, support, ...(carry ?? [])]));
+        if (accent !== null) {
+          placements.push({
+            assetId: accent,
+            placement: remap(i % 2 === 1 ? RICH_ACCENT_RIGHT : RICH_ACCENT_LEFT),
+            order: 2,
+          });
+        }
       }
       prevPrimary = rodeCompound ? rodeCompound.id : primary;
       prevCompound = rodeCompound;
@@ -720,7 +773,14 @@ export function scaffoldWhiteboardProject(input: {
         background: i % 2 === 1 ? "#f8f5ee" : "#ffffff",
         placements,
         animations: [], // scheduleScene's fill law owns the draw schedule
-        camera: [{ cx: width / 2, cy: height / 2, scale: 1, startMs: 0, durationMs: 0 }],
+        // G6 — cameraless BY DESIGN: the pre-G6 static center key was a
+        // pre-director artifact that SUPPRESSED the render-time camera
+        // director (author keys are senior in effectiveCameraKeys, so the
+        // planner's placeholder key froze every scaffolded render at
+        // full-frame). The director now owns scaffolded framing: multi-beat
+        // scenes get beat-to-beat travels, single-beat scenes get one
+        // content framing, geometry-less scenes keep the drift fallback.
+        camera: [],
       };
     }
 
@@ -753,7 +813,9 @@ export function scaffoldWhiteboardProject(input: {
       background: "#ffffff",
       placements,
       animations: [], // scheduleScene's fill law owns the draw schedule
-      camera: [{ cx: width / 2, cy: height / 2, scale: 1, startMs: 0, durationMs: 0 }],
+      // G6 — cameraless here too (the legacy path's placeholder key had the
+      // same director-suppressing effect; see the rich branch's note).
+      camera: [],
     };
   });
 

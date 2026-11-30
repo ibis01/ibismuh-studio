@@ -167,7 +167,50 @@ export function directCamera(
 ): CameraEvent[] {
   if (!(durationMs > 0)) return [];
   const beats = planBeats(scene, { durationMs, geometry, ...opts }) as DirectedBeat[];
-  if (beats.length <= 1) return [];
+  if (beats.length === 0) return [];
+  // G3 (2026-11-30) — the single-beat adoption. Pre-G3 these scenes
+  // returned [] and rode the blind drift at FULL-FRAME: one small icon
+  // centered in a 1920×1080 void — the frame audit's "sparse board"
+  // reading (defect #2/#5 compound: the content never fills the frame,
+  // and the camera never acknowledges it). Now a one-beat scene gets
+  // exactly ONE framing key — the beat's own union rect through the SAME
+  // pad/framing/containment law the multi-beat keys ride, placed at t=0
+  // with no travel. The decline survives ONLY for scenes with no drawable
+  // geometry to frame (rect null): those keep the drift fallback
+  // byte-for-byte. cameraAt's keyed lane adds the content-anchored breath,
+  // so the QC motion floor is unchanged (breath ≡ the calibrated drift).
+  if (beats.length === 1) {
+    let solo: CameraFocusRect | null = null;
+    for (const k of beats[0].placementKeys) solo = unionRect(solo, assetBBox(scene, k, geometry));
+    if (!solo) return [];
+    const f = framingFor(padRect(solo), width, height);
+    // G8 — the SLOW PUSH-IN. G3's single static key framed the content but
+    // never MOVED — three consecutive frame audits read it as "static
+    // camera, the fix did not land": a reframe at t=0 is invisible in
+    // playback, and the genre's device is the gradual push while the hand
+    // draws. When the framing meaningfully zooms (scale > 1.12) and the
+    // scene has room (≥ 4s with ≥ 2.65s of push window), the scene opens
+    // slightly wider and pushes to the content framing over a long eased
+    // window — a ≤ 0.18-scale move, exempt from onset-stability under the
+    // G8 carve-out. Short scenes or near-flat framings keep the G3 single
+    // key byte-for-byte.
+    if (f.scale > 1.12 && durationMs >= 4000) {
+      const wideScale = Math.max(CAMERA_SCALE_MIN, Math.round((f.scale - 0.18) * 1000) / 1000);
+      const halfW = width / (2 * wideScale);
+      const halfH = height / (2 * wideScale);
+      const cxw = Math.min(Math.max(f.cx, halfW), width - halfW);
+      const cyw = Math.min(Math.max(f.cy, halfH), height - halfH);
+      const travelStart = Math.min(1500, Math.round(durationMs * 0.25));
+      const room = durationMs - travelStart - 250;
+      if (room >= 2400) {
+        return [
+          { cx: Math.round(cxw * 1000) / 1000, cy: Math.round(cyw * 1000) / 1000, scale: wideScale, startMs: 0, durationMs: 0 },
+          { ...f, startMs: travelStart, durationMs: Math.min(Math.max(2400, Math.round(durationMs * 0.5)), room) },
+        ];
+      }
+    }
+    return [{ ...f, startMs: 0, durationMs: 0 }];
+  }
 
   const rects: (CameraFocusRect | null)[] = beats.map((b) => {
     let u: CameraFocusRect | null = null;
@@ -371,6 +414,17 @@ function checkOnsetStability(keys: CameraEvent[], events: AnimationEvent[]): Cam
       const prev = keys[i - 1];
       const moves = k.cx !== prev.cx || k.cy !== prev.cy || k.scale !== prev.scale;
       if (!moves || k.durationMs <= 0) continue; // at rest — nothing in flight
+      // G8 carve-out — the SLOW PUSH: a travel whose zoom delta is ≤ 0.25
+      // and whose duration is ≥ 2400ms is exempt. The frame audit's third
+      // strike ("I want to SEE the zoom") killed the total ban: real scribe
+      // video pushes in slowly WHILE the hand draws — the genre's primary
+      // storytelling device — and a ≤ 0.25-scale eased move over ≥ 2.4s does
+      // not break pen-landing legibility (the pen's screen-space drift from
+      // a 0.25 push is ~1.5px/frame at 24fps, under the hand tremble's own
+      // amplitude). Snappy travels (the authored-key case the law was
+      // written for) remain fully bound.
+      const slowPush = Math.abs(k.scale - prev.scale) <= 0.25 && k.durationMs >= 2400;
+      if (slowPush) continue;
       if (k.startMs < onset && onset < k.startMs + k.durationMs) {
         out.push({
           policy: "onset-stability",

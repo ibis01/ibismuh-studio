@@ -279,7 +279,9 @@ await test("plain primitive narrations are untouched (byte-identity: 'farm' stil
   }
   const farmScene = plain.scenes[1];
   ok(farmScene.placements.some((pl) => pl.assetId === "barn"), "plain 'farm' still picks the barn (the primitive table's pin)");
-  eq(farmScene.placements.length, 2, "the primitive scene keeps primary + support");
+  // G4 — the accent join: primitive scenes carry primary + support + the
+  // decorative accent now (the density fix; the pick itself is unchanged).
+  eq(farmScene.placements.length, 3, "the primitive scene keeps primary + support + the G4 accent");
 });
 
 await test("openers and closers never expand — the cards own those boards", () => {
