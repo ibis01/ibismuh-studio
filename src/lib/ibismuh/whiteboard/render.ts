@@ -20,6 +20,14 @@ import type { WhiteboardAsset } from "./assets";
 import { handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter } from "../audiomix";
 import { ensureSfx } from "../sfx";
+// W1 receipt honesty — the engine BOOKS its own cut expectation: the
+// assembly is a hard concat of the per-scene encodes, so every scene
+// boundary is a must-appear cut on the delivered clock (the render
+// manifest carries it; runQcJob aligns the pixels to it — cut-alignment
+// MEASURES for every whiteboard render instead of reporting "no timeline
+// reconstruction").
+import { expectedCutsForTimeline } from "../render-qc";
+import type { ExpectedCuts } from "../render-qc";
 // W7 — the cue planner (PURE): the SFX event mapping rides the SAME
 // frame-quantized clock the tracks and the render loop read.
 import { whiteboardSfxCues, type SfxCue } from "./sfx-plan";
@@ -38,11 +46,13 @@ import { sceneVoiceAnchors } from "./voice-anchors";
 import type { WordAnchors } from "./timing";
 import {
   buildGeometry,
+  drawingGenuineness,
   estimateProjectFrames,
   frameAt,
   resolveCarriedInk,
   tracedSplitForScene,
   WB_RENDER_FRAME_BUDGET,
+  type DrawingGenuineness,
   type FrameState,
 } from "./timing";
 // W2 — the semantic beat compiler: the render seam schedules through the
@@ -135,8 +145,10 @@ export async function normalizeVoSlot(
  *  Cue times are ABSOLUTE composition-clock ms; `sceneOffsetMs` re-bases
  *  them to the scene's own clock. Every cue rides adelay + a per-kind mix
  *  gain, amixed at normalize=0 (no hidden divider) and padded to the
- *  scene's exact length. Deterministic: same cues → same file. */
-async function buildSceneSfxFile(
+ *  scene's exact length. Deterministic: same cues → same file. Exported for
+ *  the stage-resumable tooling (the demo harness assembles per-scene SFX
+ *  parts through THIS function — one SFX builder, never a second). */
+export async function buildSceneSfxFile(
   cues: SfxCue[],
   sceneOffsetMs: number,
   durSec: number,
@@ -276,6 +288,12 @@ export interface WhiteboardRenderResult {
    *  measured (null loudness = fully silent or unmeasurable — receipted,
    *  never fabricated). */
   audio: EngineAudioReceipt;
+  /** W1 — the engine's OWN cut expectation: every scene boundary is a hard
+   *  cut at the frame-quantized delivered clock (the assembly concat). The
+   *  job persists it on the render manifest and QC aligns the pixels to it
+   *  — cut-alignment measures instead of reporting "no timeline
+   *  reconstruction" (the honest-receipt law). */
+  expectedCuts: ExpectedCuts;
   /** The frame plan as contract tracks (visual/audio/subtitle). */
   tracks: TimelineTrack[];
   /** The composition plan derived FROM those tracks (origin "tracks"). */
@@ -283,6 +301,11 @@ export interface WhiteboardRenderResult {
   /** W6 — each scene's board mode in scene order (the S117 manifest
    *  records it; additive observability). */
   boardModes: BoardMode[];
+  /** D6 (genuine-stroke directive) — each scene's drawing-genuineness
+   *  receipt in scene order: what was genuinely drawn progressively vs
+   *  revealed by other means (mask wipes, fades, traced remainders). A
+   *  scene that only reveals reports progressiveShare 0 — loudly. */
+  genuineness: DrawingGenuineness[];
 }
 
 // ---------------------------------------------------------------------------
@@ -585,6 +608,16 @@ export async function renderWhiteboard(
   // bug: we JUST derived the tracks from a validated project + the
   // estimator's clamped durations; it is not a user-fixable state).
   const clock = framePlanClock(sceneMs, project.fps);
+  // W1 — book the cuts: the concat list assembles sceneFiles IN ORDER and
+  // every boundary is a style-"cut" (zero-debt) boundary, so the offsets
+  // are the frame-quantized cumulative delivered seconds — the SAME clock
+  // the tracks and the assembly assert ride. Pure + cheap; the expectation
+  // is booked even for a single scene (empty cuts: any detected cut is
+  // then a genuine continuity break, the qc.ts contract).
+  const expectedCuts = expectedCutsForTimeline(
+    clock.scenes.map((s) => s.deliveredSec),
+    clock.scenes.slice(1).map(() => ({ style: "cut" as const, durationSec: 0 }))
+  );
   const tracks = whiteboardTracks(project, sceneMs, {
     voSceneIds: voResolved.keys(),
     musicOn: bed != null,
@@ -605,8 +638,15 @@ export async function renderWhiteboard(
   );
   // S147 — the matcher's extended vocabulary: the assets' alts + role (the
   // effects' phrase scoring rides the same build the tags ride).
-  const assetMeta = new Map<string, { alts?: string[]; role?: string }>(
-    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role }])
+  // D4 — durWeight joins the SAME map: the beat compiler and the fill-law
+  // fallback read the authored speed weights from it (absent → ×1).
+  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number }>(
+    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, durWeight: a.durWeight }])
+  );
+  // D6 — the library's glyph-mode assets (their draw_path events are
+  // handwriting contours, counted as genuine strokes AND handwriting).
+  const glyphAssets = new Set(
+    [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
   );
   const geometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
@@ -633,6 +673,8 @@ export async function renderWhiteboard(
   // W7 — the per-scene schedules (the SFX cue planner reads them after the
   // loop; the frame plan itself is untouched — SFX never affects frames).
   const eventsByScene: AnimationEvent[][] = [];
+  // D6 — the per-scene genuineness receipts, collected in scene order.
+  const genuinenessByScene: DrawingGenuineness[] = [];
   try {
     for (let si = 0; si < project.scenes.length; si++) {
       const scene = project.scenes[si];
@@ -660,6 +702,9 @@ export async function renderWhiteboard(
       // reads. Null split → empty set → byte-identical setup.
       const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsBySceneId.get(scene.id));
       const fadeKeys = new Set(tracedSplit?.remainder ?? []);
+      // D6 — this scene's drawing-genuineness receipt (the no-false-success
+      // law: the result STATES what was drawn progressively vs revealed).
+      genuinenessByScene.push(drawingGenuineness(events, { glyphAssets, remainderKeys: fadeKeys }));
       const frames = clock.scenes[si].frames;
       // W6 — the carry plan: a continuous scene inherits the PREVIOUS
       // scene's ink, resolved as DATA at the previous scene's own clock
@@ -856,7 +901,9 @@ export async function renderWhiteboard(
       file: finalFile,
       tracks,
       plan,
+      expectedCuts,
       boardModes: project.scenes.map((s) => s.board?.mode ?? "clean"),
+      genuineness: genuinenessByScene,
       audio,
     };
   } finally {

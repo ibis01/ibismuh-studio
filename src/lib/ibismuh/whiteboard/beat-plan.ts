@@ -252,6 +252,10 @@ function beatActionOf(
 export interface AssetBeatMeta {
   alts?: readonly string[];
   role?: string;
+  /** D4 (genuine-stroke directive) — the authored per-asset drawing-speed
+   *  weight; the beat compiler's fill-law arithmetic multiplies the length
+   *  weight by it (absent ⇒ ×1 ⇒ byte-identical compile). */
+  durWeight?: number;
 }
 
 /** Concept cue table — WHAT the narrator is mentioning, keyed by the
@@ -618,7 +622,11 @@ export function compileBeats(
   scene: WhiteboardScene,
   durationMs: number,
   geometry: Map<string, AssetGeometry>,
-  traced?: { allowed?: ReadonlyMap<string, ReadonlySet<string>>; remainder?: readonly string[] }
+  traced?: { allowed?: ReadonlyMap<string, ReadonlySet<string>>; remainder?: readonly string[] },
+  // D4 (genuine-stroke directive) — the authored per-asset speed weights
+  // (assetId → durWeight). Absent map ⇒ ×1 ⇒ byte-identical compile (the
+  // additive-absent law).
+  durWeights?: ReadonlyMap<string, number>
 ): AnimationEvent[] {
   const events: AnimationEvent[] = [...scene.animations];
   const claimed = claimedKeys(scene);
@@ -649,7 +657,10 @@ export function compileBeats(
         for (const [pathId, segs] of geo.paths) {
           if (claimed.has(`${key}::${pathId}`)) continue;
           if (allowedSet && !allowedSet.has(pathId)) continue;
-          items.push({ kind: "path", assetId, key, id: pathId, weight: Math.max(120, totalLength(segs) * scale) });
+          // D4 — the authored per-asset speed weight rides the ONE weight
+          // law the fill law uses (absent → ×1 → byte-identical).
+          const durW = durWeights?.get(assetId) ?? 1;
+          items.push({ kind: "path", assetId, key, id: pathId, weight: Math.max(120, totalLength(segs) * scale) * durW });
         }
       }
       const texts = TEXT_IDS_BY_ASSET.get(assetId) ?? [];
@@ -782,11 +793,21 @@ export function beatSceneEvents(
   // fade pre-hide — one source, both surfaces).
   const split = tracedSplitForScene(scene, geometry, assetTags, durationMs, anchors);
   const traced = split ? { allowed: split.allowed, remainder: split.remainder } : undefined;
-  const fallback = () => scheduleScene(scene, durationMs, geometry, anchors, traced);
+  // D4 — the authored speed weights flow to BOTH compile paths from the
+  // ONE assetMeta map the renderer and the editor build (absent → no map).
+  let durWeights: Map<string, number> | undefined;
+  if (assetMeta) {
+    for (const [id, m] of assetMeta) {
+      if (typeof m?.durWeight === "number" && Number.isFinite(m.durWeight) && m.durWeight !== 1) {
+        (durWeights ??= new Map()).set(id, m.durWeight);
+      }
+    }
+  }
+  const fallback = () => scheduleScene(scene, durationMs, geometry, anchors, { ...traced, durWeights });
   if (!(durationMs > 0)) return fallback();
   const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta });
   if (beats.length === 0) return fallback();
-  const events = compileBeats(beats, scene, durationMs, geometry, traced);
+  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights);
   // A usable plan always adds the unclaimed work; an empty list here is
   // the degenerate corner (nothing drawable at all) — the fill law's
   // output would be identical, so either path agrees. Take the fallback

@@ -262,8 +262,19 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     hand.style.display = "";
     const wob = 5 * Math.sin(p.tMs / 210.0);
     const s = (Number(hand.dataset.scale || "1")) * (p.hand.scale || 1);
+    // D1 (genuine-stroke directive) — the hand RESPONDS to direction: the
+    // plan's hand.angle (the active stroke's tangent + placement rotation,
+    // radians) becomes a damped, clamped wrist lean on top of the aesthetic
+    // base — rotate(base + clamp(angleDeg × 0.3, ±24) + wob). Full tangent
+    // alignment reads robotic; zero response reads dead. THE plan-side
+    // mirror lives in timing.ts (HAND_TILT_GAIN/MAX/BASE + handTiltDeg —
+    // one formula, two riders, pinned together). The hand group is
+    // tip-anchored (the inner translate puts HAND_TIP on the follow point),
+    // so the lean pivots the wrist around the pen tip and the tip never
+    // leaves the stroke.
+    const tilt = Math.max(-24, Math.min(24, ((Number(p.hand.angle) || 0) * 180 / Math.PI) * 0.3));
     hand.setAttribute("transform",
-      "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + (-32 + wob) + ") scale(" + s + ")");
+      "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + (-32 + tilt + wob) + ") scale(" + s + ")");
     const poses = hand.querySelectorAll("[data-pose]");
     for (const g of poses) {
       g.style.display = g.getAttribute("data-pose") === p.hand.pose ? "" : "none";

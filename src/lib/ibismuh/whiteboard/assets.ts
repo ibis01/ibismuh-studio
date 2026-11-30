@@ -9,7 +9,7 @@
 // the categorized education/science/business/history library is the
 // dedicated asset phase (plan §C / Phase 2). Coordinates are asset-space
 // (see each viewBox); the scene places them via Placement.
-import { countPathCommands, sanitizeSvg } from "./svg";
+import { countPathCommands, reversePathD, sanitizeSvg } from "./svg";
 import { TEXT_CHARS_BY_ID, TEXT_IDS_BY_ASSET, TEXT_ANCHORS } from "./timing";
 import { applyGlyphTextMode } from "./text-draw";
 import { withSketchPasses } from "./sketch";
@@ -56,6 +56,20 @@ export interface WhiteboardAsset {
    *  S139 sketch pass byte-for-byte (the additive-absent law). */
   roughness?: number;
   bowing?: number;
+  /** D2 (genuine-stroke directive, 2026-11-30) — per-stroke DIRECTION
+   *  control: these path ids draw from their END point (exact command-level
+   *  reversal via reversePathD before extraction + sketch derivation, so
+   *  the dash reveal, the hand and the derived -od/-h passes all follow the
+   *  flipped direction). Absent/empty → byte-identical registration (the
+   *  additive-absent law). Arrows should be AUTHORED head-last instead of
+   *  reversed — the W3 orientation law judges the pre-transform markup. */
+  reversePaths?: string[];
+  /** D3 (genuine-stroke directive) — glyph-mode text gains a GENERATED
+   *  underline stroke drawn after the letterforms (one path per text, from
+   *  the MEASURED run width — never an estimate). Glyph-mode-only: marker
+   *  assets keep authored underline paths (the width model cannot measure
+   *  browser text honestly). Absent → no underline (byte-identical). */
+  underline?: boolean;
 }
 
 const A = (
@@ -63,7 +77,7 @@ const A = (
   viewBox: { w: number; h: number },
   tags: string[],
   svg: string,
-  meta: Partial<Pick<WhiteboardAsset, "role" | "penGroups" | "drawOrder" | "durWeight" | "framing" | "alts" | "a11y" | "textMode" | "roughness" | "bowing">> = {}
+  meta: Partial<Pick<WhiteboardAsset, "role" | "penGroups" | "drawOrder" | "durWeight" | "framing" | "alts" | "a11y" | "textMode" | "roughness" | "bowing" | "reversePaths" | "underline">> = {}
 ): WhiteboardAsset => ({ id, viewBox, tags, svg: sanitizeSvg(svg), ...meta });
 
 // ---------------------------------------------------------------------------
@@ -515,6 +529,24 @@ export interface ExtractedAsset {
  *  per frame. */
 export const WB_PATH_COMMAND_BUDGET = 512;
 
+/** D2 (genuine-stroke directive) — rewrite the `d` of the listed path ids
+ *  with their exact reversal (reversePathD). Attribute-anchored matching —
+ *  the same discipline extractAsset uses, so an id can never be confused
+ *  with path data. Unknown ids are silently ignored: a reversal request for
+ *  a path that does not exist is an authoring typo, not a corruption — and
+ *  the validator/extract gates downstream judge whatever actually renders.
+ *  PURE (string → string). */
+export function applyReversePaths(svg: string, ids: readonly string[]): string {
+  const wanted = new Set(ids);
+  return svg.replace(/<path\b[^>]*>/g, (tag) => {
+    const id = /\sid="([^"]+)"/.exec(tag)?.[1];
+    if (!id || !wanted.has(id)) return tag;
+    const d = /\sd="([^"]+)"/.exec(tag)?.[1];
+    if (!d) return tag;
+    return tag.replace(/\sd="([^"]+)"/, ` d="${reversePathD(d)}"`);
+  });
+}
+
 /** Extract drawable elements from an asset's markup (trusted, well-formed
  *  library markup — regex extraction; the sanitizer already ran on load).
  *  S65: the id-charset law and the per-path command budget apply HERE —
@@ -618,13 +650,23 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
     // machinery. No metadata → the asset is byte-identical (the fallback law).
     let effective = a;
     if (a.textMode === "glyph") {
-      const glyph = applyGlyphTextMode(a.svg);
+      const glyph = applyGlyphTextMode(a.svg, { underline: a.underline === true });
       effective = { ...a, svg: glyph.svg };
       // replaced texts leave ex.texts — re-register their anchors so
       // checkReadability and the W5 framing policy still measure them
       for (const t of glyph.replacedAnchors) {
         TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
       }
+    }
+    // D2 (genuine-stroke directive) — per-stroke direction: the listed
+    // paths' `d` is reversed BEFORE the sketch pass derives its siblings
+    // and BEFORE extraction indexes geometry, so the PAGE seam (which
+    // embeds effective.svg verbatim — see below), the drawable index and
+    // the derived -od/-h passes all ride the SAME reversed `d`. Nothing
+    // downstream can diverge from what the pen draws. Absent → skip
+    // (byte-identical; the additive-absent law).
+    if (a.reversePaths && a.reversePaths.length > 0) {
+      effective = { ...effective, svg: applyReversePaths(effective.svg, a.reversePaths) };
     }
     // S139 — the sketch pass: every stroke gains a seeded retrace, every
     // filled shape a clipped hatch, BEFORE extraction — the derived paths

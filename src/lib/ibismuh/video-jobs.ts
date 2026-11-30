@@ -65,7 +65,7 @@ import type { EngineBed } from "./audiomix";
 import { qcForVideo, qcForPreview, type QcReport } from "./qc";
 import { commitSceneChanges } from "./scene-revisions";
 import { registerSceneArtifact } from "./scene-artifacts";
-import { resolveRenderAssembly, manifestOf } from "./render-assembly";
+import { resolveRenderAssembly, manifestOf, parseRenderManifest } from "./render-assembly";
 import { resolveRenderAspect } from "./video-lanes";
 import {
   resolveContentPolicy,
@@ -2178,7 +2178,7 @@ export async function runSlideJob(entityId: string): Promise<void> {
         userId: ctx.userId,
         videoId,
         stage: "storyboard",
-        message: `Slide ${sceneIndex} re-designed (${source === "llm" ? "fresh AI take" : "deterministic fallback"}): "${spec.headline.slice(0, 60)}"`,
+        message: `Slide ${sceneIndex} re-designed (${source === "llm" ? "fresh AI take" : "deterministic fallback"}): "${spec.headline.slice(0, 60)}`,
       },
     });
   } catch (err) {
@@ -2447,19 +2447,24 @@ export async function runWhiteboardJob(
       });
     }
 
+    // W6 — the whiteboard final now records the S117 manifest (it
+    // never did — a latent staleness gap: a whiteboard video with
+    // revision history could not PROVE its assembly), and each entry
+    // stamps the board policy the render consumed (additive field).
+    // W1 — the render's OWN cut expectation books the manifest too: the
+    // engine's clock IS the timeline (S143), so runQcJob's cut-alignment
+    // lens aligns pixels to the boundaries the render actually assembled —
+    // measured, never "no timeline reconstruction". The expectation rides
+    // the additive manifest field (the W6 source pin holds the call shape).
+    const wbManifest = manifestOf(await resolveRenderAssembly(video), "whiteboard", result.boardModes);
+    wbManifest.expectedCuts = result.expectedCuts;
     await db.video.update({
       where: { id: videoId },
       data: {
         hasVideo: true,
         videoDuration: Math.round(durationSec * 10) / 10,
         error: null,
-        // W6 — the whiteboard final now records the S117 manifest (it
-        // never did — a latent staleness gap: a whiteboard video with
-        // revision history could not PROVE its assembly), and each entry
-        // stamps the board policy the render consumed (additive field).
-        renderManifest: JSON.stringify(
-          manifestOf(await resolveRenderAssembly(video), "whiteboard", result.boardModes)
-        ),
+        renderManifest: JSON.stringify(wbManifest),
       },
     });
 
@@ -2913,6 +2918,18 @@ export async function runQcJob(videoId: string): Promise<void> {
         }
         expectedCuts = expectedCutsForTimeline(docDur, settings);
       }
+    }
+    // W1 — the engine lanes book their own cuts: the whiteboard final's
+    // render manifest carries the expectation the render assembled from
+    // (the engine's clock IS the timeline — the S143 law; the story
+    // timeline doc above is not what a whiteboard final was cut on).
+    // Neither the graphics doc nor a timeline exists for a whiteboard
+    // video, so the manifest is the only honest reconstruction — an
+    // absent manifest expectation keeps the "unmeasured, never clean"
+    // fallback exactly as before.
+    if (expectedCuts === null) {
+      const manifest = parseRenderManifest(video.renderManifest);
+      if (manifest?.expectedCuts) expectedCuts = manifest.expectedCuts;
     }
     // S49 (L4) — the QC re-run honors the content policy exactly like the
     // post-render battery: restricted policy → the visual scan re-runs on the
