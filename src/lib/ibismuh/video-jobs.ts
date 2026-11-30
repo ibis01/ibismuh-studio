@@ -2170,7 +2170,7 @@ export async function runSlideJob(entityId: string): Promise<void> {
         userId: ctx.userId,
         videoId,
         stage: "storyboard",
-        message: `Slide ${sceneIndex} re-designed (${source === "llm" ? "fresh AI take" : "deterministic fallback"}): "${spec.headline.slice(0, 60)}`,
+        message: `Slide ${sceneIndex} re-designed (${source === "llm" ? "fresh AI take" : "deterministic fallback"}): "${spec.headline.slice(0, 60)}"`,
       },
     });
   } catch (err) {
