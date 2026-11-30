@@ -26981,6 +26981,328 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(musicSrc.includes("const fingerprint = await fingerprintBytes(buffer);"), "the fingerprint computes BEFORE classification (a C-claim precondition)");
 });
 
+// ===========================================================================
+// GENUINE-STROKE DIRECTIVE (2026-11-30) — D1/D2/D3/D4/D6/D7 laws.
+// The whiteboard hand RESPONDS to direction; strokes carry a direction
+// override; authored speed weights ride the ONE weight law; glyph text
+// gains generated underlines; renders carry a drawing-genuineness receipt;
+// the entry clamp rides the real board. Every law pins its byte-identity
+// fallback (the additive-absent law) beside its new behavior.
+// ===========================================================================
+suiteStart("genuine-stroke directive — direction, lean, speed, underline, genuineness");
+
+/** The suite's no-`!` law: a missing value under a law that promises one is
+ *  a FAILURE — fail loudly, never escape the type system. */
+function req<T>(v: T | undefined | null, what: string): T {
+  if (v === undefined || v === null) throw new Error(`pin expected a value: ${what}`);
+  return v;
+}
+
+await test("D2 reversePathD: exact geometric reversal (L/C closed shape — cyclic-exact, opposite traversal)", async () => {
+  const { reversePathD, pathSegments, totalLength, sampleAtLength } = await import("../src/lib/ibismuh/whiteboard/svg");
+  const d = "M 10 10 L 90 10 C 120 10 120 90 90 90 Z";
+  const rev = reversePathD(d);
+  const fwd = pathSegments(d)[0].points;
+  const back = pathSegments(rev)[0].points;
+  // A closed loop flattens with a duplicated closing vertex; the reversed
+  // pen starts where the ORIGINAL pen ended (the loop is walked backwards
+  // from there), so the sequences are CYCLIC rotations of each other.
+  // Compare as cycles: drop the duplicated closing vertex, rotate to align.
+  const uniq = (pts: { x: number; y: number }[]): { x: number; y: number }[] =>
+    pts.length > 1 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) < 1e-9
+      ? pts.slice(0, -1)
+      : pts;
+  const f = uniq(fwd);
+  const b = uniq(back);
+  eq(b.length, f.length, "the reversed loop carries the same vertex count");
+  const expected = [...f].reverse();
+  const offset = b.findIndex((p) => Math.hypot(p.x - expected[0].x, p.y - expected[0].y) < 0.05);
+  ok(offset >= 0, `the reversed pen starts on the expected loop (offset ${offset})`);
+  for (let i = 0; i < f.length; i++) {
+    const a = b[(offset + i) % b.length];
+    const e = expected[i];
+    ok(Math.hypot(a.x - e.x, a.y - e.y) < 0.05, `cyclic vertex ${i} ≡ forward-reversed (Δ=${Math.hypot(a.x - e.x, a.y - e.y).toFixed(4)})`);
+  }
+  approx(totalLength(pathSegments(rev)), totalLength(pathSegments(d)), 0.05, "the reversed length is the same ink");
+  // The pen ENTERS at the original traversal's last drawn vertex (90,90).
+  const start = sampleAtLength(pathSegments(rev), 0);
+  approx(start.point.x, 90, 0.05, "the reversed pen starts at the original end");
+  approx(start.point.y, 90, 0.05);
+  // Determinism: byte-identical double-run.
+  eq(reversePathD(d), rev, "double-run byte-identical");
+});
+
+await test("D2 reversePathD: S/T smooth chains expand BEFORE reversing (no re-reflection deformation)", async () => {
+  const { reversePathD, pathSegments } = await import("../src/lib/ibismuh/whiteboard/svg");
+  const d = "M 0 0 C 10 0 20 0 30 10 S 50 30 60 30 T 80 10";
+  const rev = reversePathD(d);
+  const fwd = pathSegments(d)[0].points;
+  const back = pathSegments(rev)[0].points;
+  eq(back.length, fwd.length, "S/T chain flattens to the same point count");
+  let worst = 0;
+  for (let i = 0; i < fwd.length; i++) {
+    worst = Math.max(worst, Math.hypot(back[i].x - fwd[fwd.length - 1 - i].x, back[i].y - fwd[fwd.length - 1 - i].y));
+  }
+  ok(worst < 0.05, `the reversed smooth chain is the same curve walked backwards (worst Δ=${worst.toFixed(4)})`);
+});
+
+await test("D2 reversePathD: arcs flip sweep, relative commands absolutize, implicit repeats expand", async () => {
+  const { reversePathD, pathSegments, totalLength } = await import("../src/lib/ibismuh/whiteboard/svg");
+  const d = "m 10 10 l 20 0 10 10 a 15 15 0 1 1 20 0 q 10 10 0 10";
+  const rev = reversePathD(d);
+  ok(/ A 15 15 0 1 0 /.test(rev), `the arc's sweep flag flipped (got: ${rev.slice(0, 140)})`);
+  ok(/^-?M /.test(rev) || /M /.test(rev), "the reversed d is absolute (starts with M)");
+  approx(totalLength(pathSegments(rev)), totalLength(pathSegments(d)), 0.1, "relative/implicit input reverses to the same ink");
+  const fwd = pathSegments(d)[0].points;
+  const back = pathSegments(rev)[0].points;
+  eq(back.length, fwd.length, "same point count through the relative + implicit-repeat input");
+});
+
+await test("D2 applyReversePaths: only the listed ids rewrite, byte-identical double-run", async () => {
+  const { applyReversePaths } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const svg = '<path id="p1" d="M 10 10 L 90 10"/><path id="p2" d="M 0 0 L 5 5"/>';
+  const out = applyReversePaths(svg, ["p1"]);
+  ok(/id="p1" d="M 90 10 L 10 10"/.test(out), `p1 rewrote reversed (got: ${out})`);
+  ok(/id="p2" d="M 0 0 L 5 5"/.test(out), "p2 stayed untouched");
+  eq(applyReversePaths(svg, ["p1"]), out, "double-run byte-identical");
+  eq(applyReversePaths(svg, []), svg, "an empty list is byte-identical (the additive-absent law)");
+});
+
+await test("D2 direction end-to-end: a reversed asset draws from its END through the real library seam", async () => {
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const asset = {
+    id: "rev-test",
+    viewBox: { w: 100, h: 100 },
+    tags: ["generic"],
+    svg: '<path id="rp" d="M 10 10 L 90 10" fill="none" stroke="#1d3557" stroke-width="4"/>',
+    reversePaths: ["rp"],
+  };
+  const lib = loadLibrary([asset]);
+  ok(lib.warnings.length === 0, "the reversed asset passes the W3 validator");
+  const ex = req(lib.extracted.get("rev-test"), "rev-test extraction");
+  ok(ex.paths[0].d.startsWith("M 90 10"), `the drawable index rides the reversed d (got: ${ex.paths[0].d})`);
+  const pageAsset = req(lib.assets.get("rev-test"), "rev-test registration");
+  ok(pageAsset.svg.includes('d="M 90 10 L 10 10"'), "the PAGE seam embeds the same reversed d (one source)");
+});
+
+await test("D1 handTiltDeg: the lean law — damped, clamped, mirrored in the applier string", async () => {
+  const { handTiltDeg, HAND_TILT_GAIN, HAND_TILT_MAX_DEG, HAND_TILT_BASE_DEG } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { APPLY_FRAME_FN } = await import("../src/lib/ibismuh/whiteboard/wb-page");
+  eq(HAND_TILT_GAIN, 0.3, "gain");
+  eq(HAND_TILT_MAX_DEG, 24, "clamp");
+  eq(HAND_TILT_BASE_DEG, -32, "base");
+  approx(handTiltDeg(0), -32, 1e-9, "horizontal stroke → the bare aesthetic base");
+  approx(handTiltDeg(Math.PI / 2), -32 + 24, 1e-9, "straight down clamps at +24 (90° × 0.3 = 27 > 24)");
+  approx(handTiltDeg(-Math.PI), -32 - 24, 1e-9, "leftward clamps at −24 (180° × 0.3 = 54 > 24)");
+  approx(handTiltDeg(0.2), -32 + (0.2 * 180 / Math.PI) * 0.3, 1e-9, "gentle angles lean proportionally");
+  approx(handTiltDeg(NaN), -32, 1e-9, "a non-finite angle degrades to the base, never NaN in the transform");
+  // The mirror pin: the applier embeds THE SAME law (one formula, two riders).
+  ok(APPLY_FRAME_FN.includes("* 0.3"), "the applier multiplies the angle by the SAME gain");
+  ok(APPLY_FRAME_FN.includes("-32 + tilt"), "the applier rides the SAME aesthetic base");
+  ok(APPLY_FRAME_FN.includes("Math.min(24") && APPLY_FRAME_FN.includes("Math.max(-24"), "the applier clamps at the SAME ±24°");
+});
+
+await test("D1 the hand angle actually changes the rendered rotation across a direction change", async () => {
+  const { handAt, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const geo = buildGeometry([
+    { id: "hr", paths: [{ id: "p", d: "M 100 100 L 400 100" }] },
+    { id: "hd", paths: [{ id: "p", d: "M 100 100 L 100 400" }] },
+  ]);
+  const mkScene = (assetId: string): WhiteboardScene => ({
+    id: "s",
+    narration: "one stroke",
+    background: "#ffffff",
+    placements: [{ assetId, placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } }],
+    animations: [],
+    camera: [],
+  });
+  const ev = (assetId: string): never[] | unknown[] => [{ type: "draw_path", assetId, pathId: "p", startMs: 0, durationMs: 1000 }];
+  const midRight = handAt(ev("hr") as never[], mkScene("hr"), geo, 500);
+  const midDown = handAt(ev("hd") as never[], mkScene("hd"), geo, 500);
+  ok(midRight.visible && midDown.visible, "both strokes carry a visible hand");
+  approx(midRight.angle, 0, 0.01, "the horizontal stroke's plan angle is 0 rad");
+  approx(midDown.angle, Math.PI / 2, 0.02, "the vertical stroke's plan angle is +π/2 rad");
+  // The plan's angle DIFFERS between the two directions — the payload
+  // carries the signal the applier now consumes (the applier pin lives in
+  // the tilt-law test; the plan-side signal is pinned here).
+  ok(Math.abs(midRight.angle - midDown.angle) > 1, "the two directions emit distinct plan angles");
+  eq(JSON.stringify(handAt(ev("hr") as never[], mkScene("hr"), geo, 500)), JSON.stringify(midRight), "double-run byte-identical");
+});
+
+await test("D4 durWeights: the authored speed weight rides the ONE weight law, window preserved, absent map byte-identical", async () => {
+  const { scheduleScene, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const geo = buildGeometry([
+    { id: "hero", paths: [{ id: "p", d: "M 0 0 L 900 0" }] },
+    { id: "detail", paths: [{ id: "p", d: "M 0 0 L 150 0" }] },
+  ]);
+  const scene: WhiteboardScene = {
+    id: "s",
+    narration: "a hero stroke then a detail",
+    background: "#ffffff",
+    placements: [
+      { assetId: "hero", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } },
+      { assetId: "detail", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } },
+    ],
+    animations: [],
+    camera: [],
+  };
+  const base = scheduleScene(scene, 8000, geo);
+  const weighted = scheduleScene(scene, 8000, geo, undefined, { durWeights: new Map([["hero", 0.5]]) });
+  const baseHero = req(base.find((e) => e.assetId === "hero"), "base hero event");
+  const weightedHero = req(weighted.find((e) => e.assetId === "hero"), "weighted hero event");
+  const baseDetail = req(base.find((e) => e.assetId === "detail"), "base detail event");
+  const weightedDetail = req(weighted.find((e) => e.assetId === "detail"), "weighted detail event");
+  ok(weightedHero.durationMs < baseHero.durationMs, `the weighted hero draws faster (${weightedHero.durationMs} < ${baseHero.durationMs})`);
+  ok(weightedDetail.durationMs > baseDetail.durationMs, `the freed time re-enters the detail (${weightedDetail.durationMs} > ${baseDetail.durationMs})`);
+  // The fill law's QC contract: the draw span STILL ends at the window edge.
+  const baseEnd = Math.max(...base.filter((e) => e.type === "draw_path").map((e) => e.startMs + e.durationMs));
+  const weightedEnd = Math.max(...weighted.filter((e) => e.type === "draw_path").map((e) => e.startMs + e.durationMs));
+  eq(weightedEnd, baseEnd, "the window's right edge is preserved EXACTLY");
+  // The additive-absent law: a map without the asset is byte-identical.
+  eq(JSON.stringify(scheduleScene(scene, 8000, geo, undefined, { durWeights: new Map([["other", 0.5]]) })), JSON.stringify(base), "an unrelated map is byte-identical");
+  eq(JSON.stringify(scheduleScene(scene, 8000, geo, undefined, { durWeights: new Map([["hero", 1]]) })), JSON.stringify(base), "a ×1 weight is byte-identical");
+});
+
+await test("D4 durWeights through beatSceneEvents: the compile path AND the fallback ride the same map", async () => {
+  const { scheduleScene, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { beatSceneEvents } = await import("../src/lib/ibismuh/whiteboard/beat-plan");
+  const geo = buildGeometry([
+    { id: "hero", paths: [{ id: "p", d: "M 0 0 L 900 0" }] },
+    { id: "detail", paths: [{ id: "p", d: "M 0 0 L 150 0" }] },
+  ]);
+  const scene: WhiteboardScene = {
+    id: "s",
+    narration: "the hero stroke draws, then the detail arrives while the narrator speaks.",
+    background: "#ffffff",
+    placements: [
+      { assetId: "hero", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } },
+      { assetId: "detail", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } },
+    ],
+    animations: [],
+    camera: [],
+  };
+  const tags = new Map([["hero", ["generic"]], ["detail", ["generic"]]]);
+  const metaPlain = new Map([["hero", {}], ["detail", {}]]);
+  const metaWeighted = new Map([["hero", { durWeight: 0.5 }], ["detail", {}]]);
+  const plain = beatSceneEvents(scene, 8000, geo, tags, undefined, metaPlain);
+  const weighted = beatSceneEvents(scene, 8000, geo, tags, undefined, metaWeighted);
+  const plainHero = req(plain.find((e) => e.type === "draw_path" && e.assetId === "hero"), "plain hero");
+  const weightedHero = req(weighted.find((e) => e.type === "draw_path" && e.assetId === "hero"), "weighted hero");
+  const plainDetail = req(plain.find((e) => e.type === "draw_path" && e.assetId === "detail"), "plain detail");
+  const weightedDetail = req(weighted.find((e) => e.type === "draw_path" && e.assetId === "detail"), "weighted detail");
+  ok(weightedHero.durationMs < plainHero.durationMs, `the compile path honors the weight (${plainHero.durationMs} → ${weightedHero.durationMs})`);
+  ok(weightedDetail.durationMs > plainDetail.durationMs, "the freed time re-enters the unweighted sibling");
+  // The fallback law: the SAME weights must flow to scheduleScene when the
+  // plan degenerates (a scene whose narration produces no beats).
+  const degenerate: WhiteboardScene = { ...scene, narration: "" };
+  const fbPlain = scheduleScene(degenerate, 8000, geo);
+  const fbWeighted = beatSceneEvents(degenerate, 8000, geo, tags, undefined, metaWeighted);
+  ok(fbWeighted.some((e) => e.type === "draw_path"), "the fallback still schedules");
+  const fbPlainHero = req(fbPlain.find((e) => e.type === "draw_path" && e.assetId === "hero"), "fallback plain hero");
+  const fbWeightedHero = req(fbWeighted.find((e) => e.type === "draw_path" && e.assetId === "hero"), "fallback weighted hero");
+  ok(fbWeightedHero.durationMs < fbPlainHero.durationMs, `the fallback honors the weight too (${fbWeightedHero.durationMs} < ${fbPlainHero.durationMs})`);
+});
+
+await test("D6 drawingGenuineness: the no-false-success accounting — classes, share, empty scene", async () => {
+  const { drawingGenuineness } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const events = [
+    { type: "draw_path", assetId: "ink", pathId: "p1", startMs: 0, durationMs: 500 },
+    { type: "draw_path", assetId: "ink", pathId: "p2", startMs: 630, durationMs: 500 },
+    { type: "draw_path", assetId: "hw", pathId: "t1-g0-0", startMs: 1260, durationMs: 400 },
+    { type: "write_text", assetId: "marker", textId: "big", startMs: 1800, durationMs: 400 },
+    { type: "reveal_color", assetId: "ink", pathId: "p3", startMs: 2400, durationMs: 600 },
+    { type: "reveal_color", assetId: "traced", pathId: "sk-9", startMs: 2400, durationMs: 600 },
+  ];
+  const g = drawingGenuineness(events, {
+    glyphAssets: new Set(["hw"]),
+    remainderKeys: new Set(["traced::sk-9"]),
+  });
+  eq(g.progressiveStrokes, 3, "three genuine strokes");
+  eq(g.handwrittenStrokes, 1, "one handwriting contour");
+  eq(g.maskWipeTexts, 1, "one marker wipe");
+  eq(g.fadedReveals, 2, "two fades");
+  eq(g.tracedRemainderFades, 1, "one traced remainder");
+  eq(g.progressiveShare, 0.5, "3 of 6 drawable items drawn progressively");
+  const empty = drawingGenuineness([]);
+  eq(empty.progressiveShare, 0, "an empty scene reports 0 — never a fake pass");
+  const revealOnly = drawingGenuineness([
+    { type: "reveal_color", assetId: "traced", pathId: "sk-1", startMs: 0, durationMs: 600 },
+  ], { remainderKeys: new Set(["traced::sk-1"]) });
+  eq(revealOnly.progressiveShare, 0, "a scene that only fades reports 0 share — loudly");
+});
+
+await test("D3 underline: the generated underline rides the MEASURED width, after the letterforms, deterministically", async () => {
+  const { applyGlyphTextMode } = await import("../src/lib/ibismuh/whiteboard/text-draw");
+  const text = '<text id="t1" x="20" y="40" font-size="48" fill="#1d3557">Hello</text>';
+  const withUl = applyGlyphTextMode(text, { underline: true });
+  const m = /<path id="t1-ul" d="([^"]+)"/.exec(withUl.svg);
+  ok(!!m, `the underline path exists (got: ${withUl.svg.slice(-220)})`);
+  const um = req(m, "t1-ul match");
+  ok(um.index > withUl.svg.lastIndexOf('id="t1-g'), "the underline comes AFTER the letterform contours (document order = draw order)");
+  // The geometry: baseline 40 → uy = 40 + 48×0.22 = 50.56; start x = 20.
+  ok(um[1].startsWith("M 20 50.56"), `the underline starts at the baseline-derived y (got: ${um[1].slice(0, 30)})`);
+  // The width is the MEASURED run — the underline's end x equals 20 + width.
+  const { measureGlyphWidth } = await import("../src/lib/ibismuh/whiteboard/text-draw");
+  const w = measureGlyphWidth("Hello", 48);
+  ok(um[1].includes(` ${Math.round((20 + w / 2) * 100) / 100} `) || new RegExp(`Q ${(20 + w / 2).toFixed(2).replace(/\.?0+$/, "")}`).test(um[1]), "the mid control rides the measured half-width");
+  const without = applyGlyphTextMode(text);
+  ok(!without.svg.includes("-ul"), "absent option → no underline (byte-identical legacy path)");
+  eq(applyGlyphTextMode(text, { underline: true }).svg, withUl.svg, "double-run byte-identical");
+  // Underline honors the anchor adjust (middle) — it spans the RENDERED run.
+  const mid = applyGlyphTextMode('<text id="t2" x="100" y="40" font-size="48" text-anchor="middle" fill="#1d3557">Hi</text>', { underline: true });
+  const m2 = /<path id="t2-ul" d="M ([\d.]+) /.exec(mid.svg);
+  ok(!!m2, "the middle-anchored underline exists");
+  ok(Number(req(m2, "t2-ul match")[1]) < 100, `the middle-anchored underline starts LEFT of the anchor (${m2?.[1]})`);
+});
+
+await test("D3 underline through the library: registration emits a drawable the scheduler draws", async () => {
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const asset = {
+    id: "ul-test",
+    viewBox: { w: 200, h: 80 },
+    tags: ["generic", "label"],
+    svg: '<text id="lbl" x="10" y="40" font-size="40" fill="#1d3557">Done</text>',
+    textMode: "glyph" as const,
+    underline: true,
+  };
+  const lib = loadLibrary([asset]);
+  ok(lib.warnings.length === 0, "the underlined asset passes the W3 validator");
+  const ex = req(lib.extracted.get("ul-test"), "ul-test extraction");
+  const ids = ex.paths.map((p) => p.id);
+  ok(ids.some((i) => i === "lbl-ul"), `the underline is a drawable path (${ids.join(",")})`);
+  // The sketch pass derives -od/-h siblings for every stroke (including the
+  // underline's own); the underline MAIN stroke must still come after every
+  // letterform main stroke (document order = draw order within the asset).
+  const lastGlyphIdx = ids.reduce((acc, id, i) => (id.includes("lbl-g") ? i : acc), -1);
+  ok(ids.indexOf("lbl-ul") > lastGlyphIdx, `the underline follows every letterform (${ids.indexOf("lbl-ul")} > ${lastGlyphIdx})`);
+  const page = req(lib.assets.get("ul-test"), "ul-test registration");
+  ok(!page.svg.includes("<text"), "the text element is gone from the page seam (the glyph proof's law)");
+});
+
+await test("D7 entry clamp: the pen enters inside the REAL board — portrait clamped, 1920 byte-identical", async () => {
+  const { handAt, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const geo = buildGeometry([{ id: "edge", paths: [{ id: "p", d: "M 900 960 L 960 960" }] }]);
+  const scene: WhiteboardScene = {
+    id: "s",
+    narration: "a stroke near the right edge",
+    background: "#ffffff",
+    placements: [{ assetId: "edge", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 } }],
+    animations: [],
+    camera: [],
+  };
+  const events = [{ type: "draw_path", assetId: "edge", pathId: "p", startMs: 800, durationMs: 400 }];
+  // Portrait board (1080 wide): the entry x clamps at 1080 − 60 = 1020.
+  const portrait = handAt(events as never[], scene, geo, 0, undefined, { width: 1080, height: 1920 });
+  approx(portrait.x, 1020, 1e-9, `the portrait entry clamps inside the 1080 board (got ${portrait.x})`);
+  // Landscape 1920: the clamp is inert — identical to the pre-D7 constant
+  // (rest.x 900 + 420 = 1320 < 1860, so no clamp fires).
+  const landscape = handAt(events as never[], scene, geo, 0, undefined, { width: 1920, height: 1080 });
+  approx(landscape.x, Math.min(1860, 900 + 420), 1e-9, "the 1920 law is unchanged");
+  // And the dims-absent legacy path defaults to the 1920 law.
+  const legacy = handAt(events as never[], scene, geo, 0);
+  approx(legacy.x, landscape.x, 1e-9, "absent dims → the 1920 default");
+});
+
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
 
 for (const f of failures) console.log(`  ✗ ${f}`);

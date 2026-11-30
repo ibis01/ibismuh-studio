@@ -315,7 +315,7 @@ function isPaint(fill: string | undefined): fill is string {
   return fill !== undefined && fill !== "none" && fill.trim() !== "";
 }
 
-export function applyGlyphTextMode(svg: string): GlyphModeResult {
+export function applyGlyphTextMode(svg: string, opts: { underline?: boolean } = {}): GlyphModeResult {
   const replacedAnchors: GlyphModeResult["replacedAnchors"] = [];
   const out = svg.replace(/<text\b([^>]*)>([^<]*)<\/text>/g, (full, attrs: string, contentRaw: string) => {
     const content = unescapeEntities(contentRaw.trim());
@@ -351,8 +351,22 @@ export function applyGlyphTextMode(svg: string): GlyphModeResult {
         )
       )
       .join("");
+    // D3 (genuine-stroke directive) — the generated underline: ONE drawable
+    // path AFTER the letterforms (document order = draw order — the pen
+    // underlines when the word is finished), geometry from the MEASURED run
+    // width (the glyph table's own advances — never the char-count model),
+    // a hand-drawn quadratic sag (deterministic — no randomness), the
+    // letterforms' own ink and pen width. The hand rides it like any stroke.
+    let underline = "";
+    if (opts.underline === true && layout.width > 1) {
+      const uy = y + size * 0.22; // below the baseline, clear of descenders
+      const sag = size * 0.045;
+      underline =
+        `<path id="${id}-ul" d="M ${fmt2(ox)} ${fmt2(uy)} Q ${fmt2(ox + layout.width / 2)} ${fmt2(uy + sag)} ${fmt2(ox + layout.width)} ${fmt2(uy - sag * 0.4)}"` +
+        ` fill="none" stroke="${fillRaw}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    }
     replacedAnchors.push({ id, x, y, size });
-    return glyphPaths;
+    return glyphPaths + underline;
   });
   return { svg: out, replacedAnchors };
 }

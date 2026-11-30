@@ -237,6 +237,231 @@ export function normalizeCommands(cmds: PathCommand[]): PathCommand[] {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// 2b. D2 (genuine-stroke directive, 2026-11-30) — exact command-level path
+// reversal.
+//
+// The engine draws a stroke from its authored point order (the pen enters at
+// the first command's point). Assets authored "wrong-way" therefore draw
+// wrong-way, and the engine had NO per-stroke direction override (the
+// reference products expose per-item reverse). `reversePathD` flips the
+// traversal direction while preserving the geometry EXACTLY — the reversed
+// `d` outlines the same ink — so everything downstream (dash reveal, hand
+// sampling, sketch derivation) rides the reversed path with zero seam
+// changes.
+//
+// Mechanics, each exact:
+//   - input is normalized first (implicit repeats expanded — the same
+//     normalizeCommands the flattener trusts), so "M 0 0 10 10" reverses
+//     fully;
+//   - C/S collapse to C (S's reflected control point is COMPUTED against
+//     the pre-reversal traversal and emitted absolute — a reversed S chain
+//     would re-reflect against the new traversal and deform), Q/T collapse
+//     to Q for the same reason;
+//   - arcs keep rx/ry/rotation/large-arc and FLIP the sweep flag (the two
+//     arcs between two endpoints swap traversal direction; large-arc is
+//     direction-independent);
+//   - a closed subpath (trailing Z) reverses to: M at the last point,
+//     segments walked backwards, then Z closes back to the M point — the
+//     stroked outline is the same closed loop;
+//   - relative commands are absolutized during the walk (the emitted `d` is
+//     absolute throughout);
+//   - numbers emit through fmt2 — the ONE fixed-decimal serializer (the
+//     byte-stable `d` law).
+//
+// Multi-subpath `d` reverses per subpath (this function is geometry-exact
+// for any input; the W3 validator separately outlaws multi-subpath ASSETS —
+// a mid-path M teleports the hand — so library/upload paths never carry
+// one).
+// ---------------------------------------------------------------------------
+
+/** One absolute segment of a walked subpath (the reversal's working IR). */
+type ReverseSeg =
+  | { k: "L"; to: Point }
+  | { k: "C"; c1: Point; c2: Point; to: Point }
+  | { k: "Q"; q: Point; to: Point }
+  | { k: "A"; rx: number; ry: number; rot: number; laf: number; sf: number; to: Point };
+
+/** Reverse a path's traversal direction exactly. See the block comment
+ *  above — geometry-preserving, byte-stable, pure. */
+export function reversePathD(d: string): string {
+  const cmds = normalizeCommands(parsePathData(d));
+  if (cmds.length === 0) return d;
+  interface Sub {
+    start: Point;
+    segs: ReverseSeg[];
+    closed: boolean;
+  }
+  const subs: Sub[] = [];
+  let cx = 0;
+  let cy = 0; // current point (grammar default: the origin)
+  let sx = 0;
+  let sy = 0; // subpath start
+  let lastC: Point | null = null; // previous cubic control (S reflection)
+  let lastQ: Point | null = null; // previous quadratic control (T reflection)
+  let cur: Sub | null = null;
+
+  for (const { cmd, args } of cmds) {
+    const upper = cmd.toUpperCase();
+    const rel = cmd !== upper;
+    const A = (n: number, anchor: number): number => (rel ? anchor + n : n);
+    const open = (): Sub => {
+      if (!cur) {
+        cur = { start: { x: cx, y: cy }, segs: [], closed: false };
+        subs.push(cur);
+      }
+      return cur;
+    };
+    switch (upper) {
+      case "M": {
+        cx = A(args[0], cx);
+        cy = A(args[1], cy);
+        sx = cx;
+        sy = cy;
+        cur = { start: { x: cx, y: cy }, segs: [], closed: false };
+        subs.push(cur);
+        lastC = null;
+        lastQ = null;
+        break;
+      }
+      case "L": {
+        const nx = A(args[0], cx);
+        const ny = A(args[1], cy);
+        open().segs.push({ k: "L", to: { x: nx, y: ny } });
+        cx = nx;
+        cy = ny;
+        lastC = null;
+        lastQ = null;
+        break;
+      }
+      case "H": {
+        const nx = A(args[0], cx);
+        open().segs.push({ k: "L", to: { x: nx, y: cy } });
+        cx = nx;
+        lastC = null;
+        lastQ = null;
+        break;
+      }
+      case "V": {
+        const ny = A(args[0], cy);
+        open().segs.push({ k: "L", to: { x: cx, y: ny } });
+        cy = ny;
+        lastC = null;
+        lastQ = null;
+        break;
+      }
+      case "C": {
+        const c1 = { x: A(args[0], cx), y: A(args[1], cy) };
+        const c2 = { x: A(args[2], cx), y: A(args[3], cy) };
+        const p = { x: A(args[4], cx), y: A(args[5], cy) };
+        open().segs.push({ k: "C", c1, c2, to: p });
+        lastC = c2;
+        lastQ = null;
+        cx = p.x;
+        cy = p.y;
+        break;
+      }
+      case "S": {
+        // Expand the smooth shorthand to its effective absolute cubic
+        // BEFORE reversing — a reversed S would re-reflect against the new
+        // traversal and deform the curve.
+        const c1 = lastC
+          ? { x: 2 * cx - lastC.x, y: 2 * cy - lastC.y }
+          : { x: cx, y: cy };
+        const c2 = { x: A(args[0], cx), y: A(args[1], cy) };
+        const p = { x: A(args[2], cx), y: A(args[3], cy) };
+        open().segs.push({ k: "C", c1, c2, to: p });
+        lastC = c2;
+        lastQ = null;
+        cx = p.x;
+        cy = p.y;
+        break;
+      }
+      case "Q": {
+        const q = { x: A(args[0], cx), y: A(args[1], cy) };
+        const p = { x: A(args[2], cx), y: A(args[3], cy) };
+        open().segs.push({ k: "Q", q, to: p });
+        lastQ = q;
+        lastC = null;
+        cx = p.x;
+        cy = p.y;
+        break;
+      }
+      case "T": {
+        const q = lastQ ? { x: 2 * cx - lastQ.x, y: 2 * cy - lastQ.y } : { x: cx, y: cy };
+        const p = { x: A(args[0], cx), y: A(args[1], cy) };
+        open().segs.push({ k: "Q", q, to: p });
+        lastQ = q;
+        lastC = null;
+        cx = p.x;
+        cy = p.y;
+        break;
+      }
+      case "A": {
+        const rx = args[0];
+        const ry = args[1];
+        const rot = args[2];
+        const laf = args[3];
+        const sf = args[4];
+        const p = { x: A(args[5], cx), y: A(args[6], cy) };
+        open().segs.push({ k: "A", rx, ry, rot, laf, sf, to: p });
+        lastC = null;
+        lastQ = null;
+        cx = p.x;
+        cy = p.y;
+        break;
+      }
+      case "Z": {
+        if (cur) cur.closed = true;
+        // The closing line returns the pen to the subpath start.
+        cx = sx;
+        cy = sy;
+        lastC = null;
+        lastQ = null;
+        cur = null;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  // Serialize: each subpath reversed independently, original subpath order
+  // preserved (reversal is direction WITHIN a stroke, not stroke order).
+  const out: string[] = [];
+  for (const sub of subs) {
+    if (sub.segs.length === 0) continue;
+    const last = sub.segs[sub.segs.length - 1].to;
+    // A closed subpath's reversed pen: start where the ORIGINAL pen ended
+    // (before the closing line), walk backwards, then Z returns to the
+    // reversed M point — the same closed loop, opposite traversal.
+    const parts: string[] = [`M ${fmt2(last.x)} ${fmt2(last.y)}`];
+    for (let i = sub.segs.length - 1; i >= 0; i--) {
+      const seg = sub.segs[i];
+      // `seg` traversed (prev → seg.to); reversed it traverses (seg.to → prev).
+      const prev = i > 0 ? sub.segs[i - 1].to : sub.start;
+      switch (seg.k) {
+        case "L":
+          parts.push(`L ${fmt2(prev.x)} ${fmt2(prev.y)}`);
+          break;
+        case "C":
+          parts.push(`C ${fmt2(seg.c2.x)} ${fmt2(seg.c2.y)} ${fmt2(seg.c1.x)} ${fmt2(seg.c1.y)} ${fmt2(prev.x)} ${fmt2(prev.y)}`);
+          break;
+        case "Q":
+          parts.push(`Q ${fmt2(seg.q.x)} ${fmt2(seg.q.y)} ${fmt2(prev.x)} ${fmt2(prev.y)}`);
+          break;
+        case "A":
+          parts.push(`A ${fmt2(seg.rx)} ${fmt2(seg.ry)} ${fmt2(seg.rot)} ${seg.laf ? 1 : 0} ${seg.sf ? 0 : 1} ${fmt2(prev.x)} ${fmt2(prev.y)}`);
+          break;
+      }
+    }
+    if (sub.closed) parts.push("Z");
+    out.push(parts.join(" "));
+  }
+  if (out.length === 0) return d;
+  return out.join(" ");
+}
+
 /** Flatten parsed commands into subpaths with cumulative lengths. */
 export function flattenPath(cmdsIn: PathCommand[]): PathSegment[] {
   const cmds = normalizeCommands(cmdsIn);

@@ -38,11 +38,13 @@ import { sceneVoiceAnchors } from "./voice-anchors";
 import type { WordAnchors } from "./timing";
 import {
   buildGeometry,
+  drawingGenuineness,
   estimateProjectFrames,
   frameAt,
   resolveCarriedInk,
   tracedSplitForScene,
   WB_RENDER_FRAME_BUDGET,
+  type DrawingGenuineness,
   type FrameState,
 } from "./timing";
 // W2 — the semantic beat compiler: the render seam schedules through the
@@ -283,6 +285,11 @@ export interface WhiteboardRenderResult {
   /** W6 — each scene's board mode in scene order (the S117 manifest
    *  records it; additive observability). */
   boardModes: BoardMode[];
+  /** D6 (genuine-stroke directive) — each scene's drawing-genuineness
+   *  receipt in scene order: what was genuinely drawn progressively vs
+   *  revealed by other means (mask wipes, fades, traced remainders). A
+   *  scene that only reveals reports progressiveShare 0 — loudly. */
+  genuineness: DrawingGenuineness[];
 }
 
 // ---------------------------------------------------------------------------
@@ -605,8 +612,15 @@ export async function renderWhiteboard(
   );
   // S147 — the matcher's extended vocabulary: the assets' alts + role (the
   // effects' phrase scoring rides the same build the tags ride).
-  const assetMeta = new Map<string, { alts?: string[]; role?: string }>(
-    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role }])
+  // D4 — durWeight joins the SAME map: the beat compiler and the fill-law
+  // fallback read the authored speed weights from it (absent → ×1).
+  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number }>(
+    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, durWeight: a.durWeight }])
+  );
+  // D6 — the library's glyph-mode assets (their draw_path events are
+  // handwriting contours, counted as genuine strokes AND handwriting).
+  const glyphAssets = new Set(
+    [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
   );
   const geometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
@@ -633,6 +647,8 @@ export async function renderWhiteboard(
   // W7 — the per-scene schedules (the SFX cue planner reads them after the
   // loop; the frame plan itself is untouched — SFX never affects frames).
   const eventsByScene: AnimationEvent[][] = [];
+  // D6 — the per-scene genuineness receipts, collected in scene order.
+  const genuinenessByScene: DrawingGenuineness[] = [];
   try {
     for (let si = 0; si < project.scenes.length; si++) {
       const scene = project.scenes[si];
@@ -660,6 +676,9 @@ export async function renderWhiteboard(
       // reads. Null split → empty set → byte-identical setup.
       const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsBySceneId.get(scene.id));
       const fadeKeys = new Set(tracedSplit?.remainder ?? []);
+      // D6 — this scene's drawing-genuineness receipt (the no-false-success
+      // law: the result STATES what was drawn progressively vs revealed).
+      genuinenessByScene.push(drawingGenuineness(events, { glyphAssets, remainderKeys: fadeKeys }));
       const frames = clock.scenes[si].frames;
       // W6 — the carry plan: a continuous scene inherits the PREVIOUS
       // scene's ink, resolved as DATA at the previous scene's own clock
@@ -857,6 +876,7 @@ export async function renderWhiteboard(
       tracks,
       plan,
       boardModes: project.scenes.map((s) => s.board?.mode ?? "clean"),
+      genuineness: genuinenessByScene,
       audio,
     };
   } finally {
