@@ -516,6 +516,12 @@ export function tracedSplitForScene(
 export const TEXT_IDS_BY_ASSET = new Map<string, string[]>();
 export const TEXT_CHARS_BY_ID = new Map<string, number>();
 
+// W8 — filled by assets.ts at module init (the SAME injection law as the
+// text registries above): asset id → viewBox dims, the pure eraser wipe's
+// bounds input (the carried-ink union box needs each carried asset's own
+// size; the scheduler cannot touch markup to measure it).
+export const ASSET_SIZES_BY_ID = new Map<string, { w: number; h: number }>();
+
 // ---------------------------------------------------------------------------
 // The frame plan
 // ---------------------------------------------------------------------------
@@ -735,6 +741,111 @@ export function resolveCarriedInk(
     colors,
     exit: board.exit ?? "keep",
     transitionMs: board.transitionMs ?? BOARD_EXIT_DEFAULT_MS,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// W8 — the eraser choreography. The blind review's finding: a carried-ink
+// board-clear (BoardExit "erase") un-drew the ink through the dash law
+// with NO agent performing it — the hand ignored the wipe entirely (or,
+// before W7, vanished). The genuine engine's answer: during the erase
+// window the hand HOLDS THE DUSTER and wipes the exact area it is
+// clearing — a deterministic three-row zigzag over the carried ink's
+// union box, entering from below-right (picking the duster up), and
+// handing off to the pen's first-stroke start point at the window's end
+// (joint-continuous with handAt's glide-in, no teleport).
+//
+// PURE + deterministic: same carried plan + clock + board dims →
+// byte-identical state. The wipe drives NO ink — the dash law owns the
+// un-draw (lockstep applies to laid ink; the wipe is the area agent).
+// ---------------------------------------------------------------------------
+export const ERASER_WIPE_PASSES = 3;
+export const ERASER_WIPE_MARGIN = 90;
+export const ERASER_ENTRY_SPAN = 0.15;
+export const ERASER_EXIT_SPAN = 0.08;
+
+/** The wipe's state at scene time t, or null outside the erase window /
+ *  when the board is not erasing. `handoff` is the pen's first-stroke
+ *  start point (the exit phase eases toward it) — null when the scene has
+ *  no pen work (the duster exits the way it entered). */
+export function eraserWipeAt(
+  carried: CarriedInkPlan,
+  tMs: number,
+  width: number,
+  height: number,
+  handoff: { x: number; y: number } | null
+): FrameHandState | null {
+  if (carried.exit !== "erase") return null;
+  const windowMs = Math.max(1, carried.transitionMs);
+  if (tMs < 0 || tMs > windowMs) return null;
+  // The carried ink's union box (placement origin + the asset's registered
+  // viewBox dims; an unregistered size falls back to a 240-unit square at
+  // the origin — deterministic, and the house library always registers).
+  let lo = { x: Infinity, y: Infinity };
+  let hi = { x: -Infinity, y: -Infinity };
+  for (const [key, pl] of carried.placements) {
+    const size = ASSET_SIZES_BY_ID.get(carried.assetIds.get(key) ?? key) ?? { w: 240, h: 240 };
+    const x0 = pl.x;
+    const y0 = pl.y;
+    const x1 = pl.x + size.w * pl.scale;
+    const y1 = pl.y + size.h * pl.scale;
+    lo = { x: Math.min(lo.x, x0), y: Math.min(lo.y, y0) };
+    hi = { x: Math.max(hi.x, x1), y: Math.max(hi.y, y1) };
+  }
+  if (!Number.isFinite(lo.x)) return null;
+  const left = Math.max(0, lo.x - ERASER_WIPE_MARGIN);
+  const right = Math.min(width, hi.x + ERASER_WIPE_MARGIN);
+  const top = Math.max(0, lo.y - ERASER_WIPE_MARGIN);
+  const bottom = Math.min(height, hi.y + ERASER_WIPE_MARGIN);
+  const rowH = (bottom - top) / ERASER_WIPE_PASSES;
+  // The sweep spans: entry (pick up the duster) → 3 rows with the vertical
+  // connectors → exit (hand off toward the pen / leave). Normalized spans.
+  const innerSpan = (1 - ERASER_ENTRY_SPAN - ERASER_EXIT_SPAN) / (ERASER_WIPE_PASSES * 2 - 1);
+  const rowY = (i: number): number => top + rowH * (i + 0.5);
+  const entry = { x: Math.min(width - 40, right + 220), y: Math.min(height - 40, bottom + 140) };
+  type Way = { x: number; y: number; dir: -1 | 0 | 1 };
+  const ways: Way[] = [];
+  ways.push({ x: right, y: rowY(0), dir: -1 }); // entry ends at row-0's right edge
+  for (let i = 0; i < ERASER_WIPE_PASSES; i++) {
+    const toLeft = i % 2 === 0; // row 0 sweeps right→left, then zigzags
+    ways.push({ x: toLeft ? left : right, y: rowY(i), dir: toLeft ? -1 : 1 });
+    if (i + 1 < ERASER_WIPE_PASSES) ways.push({ x: toLeft ? left : right, y: rowY(i + 1), dir: 0 });
+  }
+  const u = Math.max(0, Math.min(1, tMs / windowMs));
+  const at = (spanStart: number, spanEnd: number, a: Way, b: Way, lift = false): Way => {
+    const g = easeInOut(Math.max(0, Math.min(1, (u - spanStart) / (spanEnd - spanStart))));
+    const base = { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, dir: g >= 0.5 ? b.dir : a.dir };
+    return lift ? { ...base, y: base.y - HAND_TRAVEL_LIFT * Math.sin(Math.PI * g) } : base;
+  };
+  let pos: Way;
+  let angle = 0;
+  if (u < ERASER_ENTRY_SPAN) {
+    pos = at(0, ERASER_ENTRY_SPAN, { ...entry, dir: 0 }, ways[0], true);
+  } else if (u >= 1 - ERASER_EXIT_SPAN) {
+    const from = ways[ways.length - 1];
+    const to: Way = handoff ? { x: handoff.x, y: handoff.y, dir: 0 } : { ...entry, dir: 0 };
+    pos = at(1 - ERASER_EXIT_SPAN, 1, from, to, true);
+  } else {
+    const inner = u - ERASER_ENTRY_SPAN;
+    const spanIdx = Math.min(ways.length - 2, Math.floor(inner / innerSpan));
+    pos = at(
+      ERASER_ENTRY_SPAN + spanIdx * innerSpan,
+      ERASER_ENTRY_SPAN + (spanIdx + 1) * innerSpan,
+      ways[spanIdx],
+      ways[spanIdx + 1],
+      ways[spanIdx + 1].dir === 0 // the vertical connectors lift the duster
+    );
+  }
+  // The duster tilts INTO its sweep (a real wipe leans into the stroke);
+  // the verticals keep the previous tilt (dir 0).
+  angle = pos.dir === 0 ? angle : pos.dir * 0.05;
+  return {
+    visible: true,
+    x: pos.x,
+    y: pos.y,
+    angle,
+    pose: "erase",
+    scale: 1,
   };
 }
 
@@ -1094,6 +1205,41 @@ export function frameAt(
       exit: carriedExitAt(carried, project.width, tMs),
     };
   }
+  // W8 — the eraser choreography: while a carried-ink board-clear runs
+  // (exit "erase"), the hand HOLDS THE DUSTER over the area it is clearing
+  // instead of ignoring the wipe. The pen keeps its lockstep law: any pen
+  // event already active in this frame wins (the duster never interrupts
+  // laid ink), and the wipe's exit phase hands off to the pen's
+  // first-stroke start point so the pose change stays joint-continuous.
+  // Non-erase exits (keep/fade/pan-away) never enter — byte-identical.
+  const carriedPlan = carried ?? null;
+  const baseHand = handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height });
+  let hand: FrameHandState = baseHand;
+  if (carriedLayer && carriedLayer.exit.erase > 0 && carriedPlan?.exit === "erase") {
+    const penActive = events.some(
+      (e) => (e.type === "draw_path" || e.type === "write_text") && tMs >= e.startMs && tMs < e.startMs + e.durationMs
+    );
+    if (!penActive) {
+      // The handoff target: handAt's own state at the moment the override
+      // ends (the window boundary, or the first pen start when the pen
+      // begins inside the window). Easing toward THAT point keeps the
+      // pose change joint-continuous with whatever handAt shows next —
+      // no teleport at the boundary.
+      let firstPenStart: number | null = null;
+      for (const e of events) {
+        if (e.type === "draw_path" || e.type === "write_text") {
+          firstPenStart = firstPenStart === null ? e.startMs : Math.min(firstPenStart, e.startMs);
+        }
+      }
+      const boundaryMs = Math.min(
+        Math.max(1, carriedPlan.transitionMs),
+        firstPenStart ?? Math.max(1, carriedPlan.transitionMs)
+      );
+      const handoff = handAt(events, scene, geometry, boundaryMs, roles, { width: project.width, height: project.height });
+      const wipe = eraserWipeAt(carriedPlan, tMs, project.width, project.height, handoff && handoff.visible ? { x: handoff.x, y: handoff.y } : null);
+      if (wipe) hand = wipe;
+    }
+  }
   return {
     tMs,
     draws,
@@ -1101,7 +1247,7 @@ export function frameAt(
     colors,
     placements,
     carried: carriedLayer,
-    hand: handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height }),
+    hand,
     camera: cameraAt(scene, project.width, project.height, tMs),
   };
 }
