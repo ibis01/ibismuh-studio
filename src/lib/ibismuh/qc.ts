@@ -25,6 +25,14 @@
 // The render never fails because of QC — the report drives the QC badge in
 // the UI so a human can inspect before export/upload.
 //
+// W1 — the report carries an EXPLICIT overall verdict (`overall`) beside
+// the legacy `passed` flag: "pass" only when every emitted check measured
+// and passed, "fail" when any measured check failed, "unmeasured" when
+// nothing failed but at least one lens could not run. The verdict is
+// STATED, never inferred by the reader — a receipt whose overall is not
+// printed is not a receipt (the external review's exact finding:
+// "overall (unreported)").
+//
 // Every check carries a THREE-STATE status:
 //   "pass"       — measured and within bounds
 //   "fail"       — measured and out of bounds
@@ -99,6 +107,12 @@ export { check as qcCheck, analyzePass, ffprobeJson };
 
 export interface QcReport {
   passed: boolean;
+  /** W1 — the explicit verdict the badge and every receipt read: "pass"
+   *  only when every check measured AND passed; "fail" when any measured
+   *  check failed; "unmeasured" when nothing failed but at least one lens
+   *  could not run. Reports written before this field existed carry no
+   *  verdict — readers treat absence as "unmeasured", never clean. */
+  overall: QcStatus;
   checkedAt: string;
   durationSec: number;
   checks: QcCheck[];
@@ -868,10 +882,20 @@ export async function runQcReport(opts: {
     );
   }
 
+  // W1 — the stated verdict: fail outranks unmeasured outranks pass (the
+  // reader's inference is pre-computed here, once, by the report itself).
+  const overall: QcStatus = checks.some((c) => c.status === "fail")
+    ? "fail"
+    : checks.some((c) => c.status === "unmeasured")
+      ? "unmeasured"
+      : "pass";
   return {
     // The report is clean only when EVERY check actually ran AND passed —
     // an unmeasured check keeps the overall badge red/amber for a human.
     passed: checks.length > 0 && checks.every((c) => c.status === "pass"),
+    // An EMPTY report (the pathological shape the battery never emits) is
+    // unmeasured — the same fail-closed law parseQcReport applies.
+    overall: checks.length > 0 ? overall : "unmeasured",
     checkedAt: new Date().toISOString(),
     durationSec: Math.round(duration * 10) / 10,
     checks,
