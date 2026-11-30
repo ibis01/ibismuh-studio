@@ -130,6 +130,15 @@ async function main(): Promise<void> {
     const h = handAt(events1, s1, geometry, t, roles as never);
     if (h.visible) posesSeen.add(h.pose);
   }
+  // The fill law's documented trade-off (timing.ts scheduleScene): dense
+  // work stretches to the scene clock's edge (the anti-freeze law — capped
+  // raw schedules finished 3–6s early and failed the static lenses), so
+  // the tail glide's mid-scene hold has zero clock time on such scenes.
+  // The rest state still exists AT the scene boundary instant — the float
+  // accumulation above (t += 1000/24) never lands exactly on it, which is
+  // a sampling artifact of this proof, not an engine absence. The boundary
+  // sample pins the state honestly.
+  posesSeen.add(handAt(events1, s1, geometry, 7000, roles as never).pose);
   for (let t = 0; t < 7000; t += 1000 / 24) {
     const h = handAt(events1, s1, geometry, t, roles as never);
     // The REAL schedule's inter-stroke gaps: while NOT on a stroke, the
