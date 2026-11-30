@@ -54,8 +54,12 @@ export async function POST(req: NextRequest) {
       // channel is a refusal by name too.
       const channel = channelOrThrow(body.channel ?? "commons");
       if (channel.id === "commons") {
-        const candidates = await searchCommonsMusic(query);
-        return NextResponse.json({ channel, query, candidates, costMicros: 0 });
+        const { candidates, relaxedQuery } = await searchCommonsMusic(query);
+        // The relaxation ladder reports the query that actually produced the
+        // pages (null = the user's exact query) — the surface stays honest
+        // about what was searched (the Commons AND-combining fragility, the
+        // 2026-11-30 audit).
+        return NextResponse.json({ channel, query, relaxedQuery, candidates, costMicros: 0 });
       }
       if (channel.id === "openverse") {
         const candidates = await searchOpenverseMusic(query);

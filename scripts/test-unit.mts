@@ -26981,6 +26981,81 @@ await test("MD-4 the acquisition law: authorized channels only, the license gate
   ok(musicSrc.includes("const fingerprint = await fingerprintBytes(buffer);"), "the fingerprint computes BEFORE classification (a C-claim precondition)");
 });
 
+// ---------- Phase Twelve + the relaxation ladder (2026-11-30 audit series) ----------
+
+await test("the Commons relaxation ladder: pure steps, honest relaxedQuery, the measured zero-result class covered", async () => {
+  const acq = await import("../src/lib/ibismuh/music-acquisition");
+  // The ladder is deterministic — full query first, then the term prefixes.
+  eq(acq.relaxQuerySteps("calm ambient piano"), ["calm ambient piano", "calm ambient", "calm"], "a 3-word query relaxes through its prefixes (the measured 'calm ambient piano' → 0 pages class)");
+  eq(acq.relaxQuerySteps("piano"), ["piano"], "a 1-word query is already terminal");
+  eq(acq.relaxQuerySteps("  spaced   words  "), ["spaced words", "spaced"], "whitespace normalizes before the ladder");
+  eq(acq.relaxQuerySteps(""), [], "an empty query yields no steps");
+  eq(acq.relaxQuerySteps("a b c d e"), ["a b c d e", "a b c d", "a b c"], "the ladder caps at 3 attempts");
+});
+
+await test("avsync parseSilencedetect: the ffmpeg 7/8 log-prefix drift tolerated, malformed input never reads clean", async () => {
+  const { parseSilencedetect } = await import("../src/lib/ibismuh/avsync");
+  const ff7 = "[silencedetect @ 0x1] silence_start: 0.0\n[silencedetect @ 0x1] silence_end: 0.521 | silence_duration: 0.521\n[silencedetect @ 0x1] silence_start: 3.316\n[silencedetect @ 0x1] silence_end: 3.854";
+  const iv = parseSilencedetect(ff7);
+  eq(iv.length, 2, "two intervals parsed");
+  eq(iv[0].start, 0.0, "first interval start");
+  eq(iv[0].end, 0.521, "first interval end (the first speech onset)");
+  const ff8 = "[Parsed_silencedetect_1 @ 0x2] lavfi.silencedetect.silence_start: 1.2 | [Parsed_silencedetect_1 @ 0x2] lavfi.silencedetect.silence_end: 2.4";
+  eq(parseSilencedetect(ff8).length, 1, "the ffmpeg 8 log shape parses too");
+  eq(parseSilencedetect("no detectors here").length, 0, "unparseable stderr → no intervals (the caller answers unmeasured)");
+});
+
+await test("avsync the verdicts: SFX-polluted windows match their own voice run, unmeasured never reads clean, the measured 21ms constant passes the container lens", async () => {
+  const av = await import("../src/lib/ibismuh/avsync");
+  // SFX lands ~40ms into the scene; the voice rides LEAD_SEC later. The
+  // nearest-run matching must pick the VOICE run for the voice contract.
+  const cands = av.speechCandidatesIn(
+    [{ start: 0, end: 3.0 }, { start: 3.0, end: 3.04 }, { start: 3.04, end: 3.85 }, { start: 3.85, end: 6.9 }, { start: 6.9, end: 6.94 }],
+    3.0, 3.333
+  );
+  eq(cands.length, 3, "three speech runs open inside the window (SFX, voice, next SFX)");
+  const m = av.nearestWithin(3.35 + 0.5, cands, 0.15);
+  ok(m !== null && Math.abs(m.onset - 3.85) < 1e-9, "the expected voice onset matches the VOICE run, not the SFX run");
+  eq(av.nearestWithin(3.85, [3.04], 0.15), null, "a candidate outside the tolerance matches nothing");
+
+  // The narration-alignment verdict — the three honest states.
+  const windows = [
+    { startSec: 0, durSec: 3.333, expectedOnsetSec: 0.85 },
+    { startSec: 3.333, durSec: 3.333, expectedOnsetSec: 4.18 },
+    { startSec: 6.666, durSec: 3.333, expectedOnsetSec: 7.5 },
+  ];
+  const pass = av.narrationAlignmentVerdict({ windows, candidatesSec: [[0.86], [4.19], [7.51]], toleranceSec: 0.15 });
+  eq(pass.status, "pass", "onsets inside ±0.15s pass");
+  const fail = av.narrationAlignmentVerdict({ windows, candidatesSec: [[0.86], [4.19], []], toleranceSec: 0.15 });
+  eq(fail.status, "fail", "a missed window fails");
+  ok(fail.note.includes("scene 3"), "the fail names the missed scene");
+  const unmeasured = av.narrationAlignmentVerdict({ windows, candidatesSec: [[], [], []], toleranceSec: 0.15 });
+  eq(unmeasured.status, "unmeasured", "no measurable window → unmeasured (never clean)");
+
+  // The container verdict — the Stage 1 measured constants ride inside.
+  const real = av.streamAlignmentVerdict({ videoStart: 0.021029, audioStart: 0, videoDur: 16.666667, audioDur: 16.687667 });
+  eq(real.status, "pass", "the measured concat constant (~21ms start, ~21ms length) passes");
+  const broken = av.streamAlignmentVerdict({ videoStart: 0, audioStart: 0.4, videoDur: 16.667, audioDur: 15.0 });
+  eq(broken.status, "fail", "a mux-level shift or truncated audio fails");
+  ok(broken.note.includes("starts"), "the fail names the moving number");
+});
+
+await test("the QC battery carries the Phase Twelve lenses (contract-scoped emission, shared evidence code)", async () => {
+  const qcSrc = await fsp.readFile("src/lib/ibismuh/qc.ts", "utf8");
+  ok(qcSrc.includes('check("av-sync"'), "the container lens is emitted (mux truth on the delivered final)");
+  ok(qcSrc.includes('check("narration-alignment"'), "the stitch-clock lens is emitted");
+  ok(qcSrc.includes("from \"./avsync\""), "QC renders the evidence through the ONE shared avsync module");
+  const renderSrc = await fsp.readFile("src/lib/ibismuh/render.ts", "utf8");
+  ok(renderSrc.includes("measureNarrationAlignment({ basePath, windows })"), "the render measures the stitch clock on the live bedless base");
+  ok(renderSrc.includes("narrationAlignment,"), "the render receipt carries the evidence");
+  const jobsSrc = await fsp.readFile("src/lib/ibismuh/video-jobs.ts", "utf8");
+  ok(jobsSrc.includes("result.narrationAlignment ?? null"), "the QC call forwards the evidence (absent = not emitted)");
+  const routeSrc = await fsp.readFile("src/app/api/music/acquire/route.ts", "utf8");
+  ok(routeSrc.includes("relaxedQuery"), "the search response reports the query that actually ran");
+  const panelSrc = await fsp.readFile("src/components/ibismuh/music-director-panel.tsx", "utf8");
+  ok(panelSrc.includes("relaxedQuery") && panelSrc.includes("showing the closest search"), "the panel says what was actually searched (the honesty note)");
+});
+
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
 
 for (const f of failures) console.log(`  ✗ ${f}`);

@@ -138,6 +138,8 @@ import type { DocSceneSettings } from "./timeline";
 import { MUSIC_SLIDER_GAIN } from "./music";
 import { expectedCutsForTimeline } from "./render-qc";
 import type { ExpectedCuts } from "./render-qc";
+import { measureNarrationAlignment, measureSpeechOnset } from "./avsync";
+import type { NarrationAlignmentEvidence } from "./avsync";
 
 // S57/T-57.2 — the module's logger (the old [render] prefix became a binding).
 const renderLog = log.child({ mod: "render" });
@@ -292,6 +294,12 @@ export interface RenderResult {
   /** S36 — where the assembled timeline says cuts and blend windows sit on
    *  the blended clock; the QC cut-alignment lens holds the pixels to it. */
   expectedCuts?: ExpectedCuts;
+  /** Phase Twelve — the stitch-clock evidence QC renders as the
+   *  narration-alignment check: voice onsets measured on the bedless
+   *  pre-mix against blendedStart + LEAD_SEC + the scene WAV's own speech
+   *  onset. null when the expectation was unknowable (a missing/unmeasurable
+   *  WAV) — the check is then not emitted, never fabricated. */
+  narrationAlignment?: NarrationAlignmentEvidence | null;
   /** S35 — the per-scene liveliness ledger: which channel played and why.
    *  Reflects what PLAYED (an i2v scene that fell back mid-render reports
    *  the fallback), so the render row and the worklog can audit the
@@ -2536,6 +2544,32 @@ export async function renderVideo(opts: RenderOptions): Promise<RenderResult> {
         ? segments
         : shiftSegmentsForBlendMulti(segments, boundary);
 
+    // Phase Twelve — the stitch-clock evidence. The pre-mix base is the ONLY
+    // bedless artifact of the render (the final lays the ducked bed under
+    // the voice, which makes speech-onset detection on the final
+    // indistinguishable from music), so the measurement runs HERE, while the
+    // base lives, through the QC module's own lens code (avsync.ts — one
+    // source of truth). Expectation per scene: blendedStart + LEAD_SEC +
+    // the scene WAV's own speech onset. Any unknowable expectation (a
+    // missing or non-speech WAV) skips the evidence entirely — the check is
+    // not emitted, never fabricated. The delivered final's mux truth is
+    // re-probed independently by QC's av-sync lens.
+    let narrationAlignment: NarrationAlignmentEvidence | null = null;
+    {
+      const wavs = scenes.map((s) => path.join(dir, sceneWavFile(s.index)));
+      if (wavs.every((w) => fs.existsSync(w))) {
+        const onsets = await Promise.all(wavs.map((w) => measureSpeechOnset(w)));
+        if (onsets.every((o) => o != null)) {
+          const windows = blended.map((seg, i) => ({
+            startSec: Math.round(seg.start * 1000) / 1000,
+            durSec: Math.round(seg.duration * 1000) / 1000,
+            expectedOnsetSec: Math.round((seg.start + LEAD_SEC + (onsets[i] as number)) * 1000) / 1000,
+          }));
+          narrationAlignment = await measureNarrationAlignment({ basePath, windows });
+        }
+      }
+    }
+
     // S2/S43 — the caption override chain: the doc's studio-edited caption
     // first, then a human-edited row caption (captionUser), else the smart
     // path's word-synced narration chunks. One helper feeds BOTH caption
@@ -2648,6 +2682,8 @@ export async function renderVideo(opts: RenderOptions): Promise<RenderResult> {
       // executed, per scene), so the graph's flips read as designed
       // boundaries instead of "unexpected" cuts (T-55.2).
       expectedCuts: expectedCutsForTimeline(durations, boundary, shotJoinMarks),
+      // Phase Twelve — the stitch-clock evidence for QC's narration-alignment lens.
+      narrationAlignment,
       // S35 — the liveliness ledger (what played, per scene, and why).
       liveliness,
     };

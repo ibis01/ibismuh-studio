@@ -304,6 +304,11 @@ export function MusicAcquisitionPanel() {
   const [receipt, setReceipt] = useState<{ title: string; steps: AcquisitionStep[] } | null>(null);
   const [showReceipt, setShowReceipt] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  // The relaxation ladder's honesty note: when the Commons channel answered
+  // with a relaxed query (the AND-combining fragility — the exact query
+  // returned zero pages), the surface SAYS what was actually searched
+  // instead of silently showing different results.
+  const [relaxedQuery, setRelaxedQuery] = useState<string | null>(null);
   // The selected source channel — defaults to "commons" (the only active
   // channel today). Active channels are clickable; blocked/manual_only
   // channels show a tooltip explaining WHY they're not available.
@@ -323,9 +328,11 @@ export function MusicAcquisitionPanel() {
     }
     setSearching(true);
     setReceipt(null);
+    setRelaxedQuery(null);
     try {
       const d = await post("/api/music/acquire", { action: "search", query, channel: selectedChannel });
       setCandidates((d.candidates as AcquisitionCandidate[]) ?? []);
+      setRelaxedQuery(typeof d.relaxedQuery === "string" ? d.relaxedQuery : null);
       if (((d.candidates as AcquisitionCandidate[]) ?? []).length === 0) toast.message("No audio candidates matched — try different words");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Search failed");
@@ -442,6 +449,15 @@ export function MusicAcquisitionPanel() {
       {selectedChannel === "openverse" && (
         <p className="mt-2 text-xs text-muted-foreground/80">
           Made using <span className="font-medium">Openverse</span> — not endorsed or certified by Openverse. CC BY / BY-SA tracks carry mandatory credit, kept with the track.
+        </p>
+      )}
+
+      {/* The relaxation ladder's honesty note: the exact query returned zero
+          pages, the shown results answered a shorter prefix — say so. */}
+      {relaxedQuery && candidates.length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground/80">
+          No results for <span className="font-medium">&ldquo;{query.trim()}&rdquo;</span> — showing the closest search,{" "}
+          <span className="font-medium">&ldquo;{relaxedQuery}&rdquo;</span>. Fewer words usually finds more.
         </p>
       )}
 

@@ -1409,7 +1409,15 @@ export async function runRenderJob(
         frameRate,
         restrictedScan,
         subjectScan,
-        textScan
+        textScan,
+        // Phase Twelve — the stitch-clock evidence the render measured on
+        // the bedless base. The three slots between textScan and the
+        // evidence (designedFreezes / graphicsLane / sceneCutThreshold) are
+        // story-lane-irrelevant here: undefined keeps each default law.
+        undefined,
+        undefined,
+        undefined,
+        result.narrationAlignment ?? null
       );
       await db.video.update({
         where: { id: videoId },

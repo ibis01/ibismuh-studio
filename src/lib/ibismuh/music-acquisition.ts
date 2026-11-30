@@ -205,26 +205,81 @@ const cleanMeta = (v: string | undefined): string | null => {
 /** Search Commons for freely-licensed AUDIO matching the query (official
  *  MediaWiki API, generator=search over the File namespace). Each candidate
  *  carries its machine-read license metadata + the gate's verdict — the
- *  search result IS the recommendation with evidence attached. */
-export async function searchCommonsMusic(query: string, limit = 12): Promise<CommonsCandidate[]> {
+ *  search result IS the recommendation with evidence attached.
+ *
+ *  THE RELAXATION LADDER (2026-11-30, measured): Commons AND-combines the
+ *  query's terms over a small audio corpus, so natural multi-word queries
+ *  return ZERO pages ("calm ambient piano filetype:audio" → 0; "calm piano"
+ *  → 12; "ambient music" → 12 — live-probed). A zero-result first search is
+ *  exactly what reads as "the free-music provider is broken". The ladder
+ *  retries the significant-term prefix (drop the last term, ≤ 3 total
+ *  attempts), stops at the first non-empty page set, and reports the query
+ *  that actually produced the results (`relaxedQuery`) so the surface stays
+ *  honest about what was searched. Deterministic — no synonym rewriting, no
+ *  cross-channel fan-out, no padding from unrelated queries. */
+export interface CommonsSearchResult {
+  candidates: CommonsCandidate[];
+  /** The query that produced the returned pages (null = the user's exact query). */
+  relaxedQuery: string | null;
+}
+
+/**
+ * The relaxation steps for one query, pure and unit-pinned: the full query
+ * first, then the significant-term prefixes (words ≥ 3 chars are the
+ * significant ones; stop words ride along on the first step only).
+ * A 1-word query is already terminal (no ladder).
+ */
+export function relaxQuerySteps(query: string, maxSteps = 3): string[] {
+  const q = query.trim().replace(/\s+/g, " ");
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const steps = [q];
+  let current = words;
+  while (steps.length < maxSteps && current.length > 1) {
+    current = current.slice(0, -1);
+    const step = current.join(" ").trim();
+    if (step) steps.push(step);
+  }
+  return steps;
+}
+
+export async function searchCommonsMusic(
+  query: string,
+  limit = 12
+): Promise<CommonsSearchResult> {
   const capped = Math.max(1, Math.min(limit, SEARCH_LIMIT_MAX));
-  const url = new URL(COMMONS_API);
-  url.searchParams.set("action", "query");
-  url.searchParams.set("format", "json");
-  url.searchParams.set("generator", "search");
-  url.searchParams.set("gsrsearch", `${query.trim()} filetype:audio`);
-  url.searchParams.set("gsrnamespace", "6");
-  url.searchParams.set("gsrlimit", String(capped));
-  url.searchParams.set("prop", "imageinfo");
-  url.searchParams.set("iiprop", "url|size|mime|extmetadata");
+  const steps = relaxQuerySteps(query);
 
-  const res = await fetch(url, { headers: { "User-Agent": COMMONS_UA }, signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`Commons search failed: HTTP ${res.status}`);
-  const data = (await res.json()) as { query?: { pages?: Record<string, CommonsImageInfo> } };
-  const pages = Object.values(data.query?.pages ?? {});
+  for (const [stepIdx, step] of steps.entries()) {
+    const url = new URL(COMMONS_API);
+    url.searchParams.set("action", "query");
+    url.searchParams.set("format", "json");
+    url.searchParams.set("generator", "search");
+    url.searchParams.set("gsrsearch", `${step} filetype:audio`);
+    url.searchParams.set("gsrnamespace", "6");
+    url.searchParams.set("gsrlimit", String(capped));
+    url.searchParams.set("prop", "imageinfo");
+    url.searchParams.set("iiprop", "url|size|mime|extmetadata");
 
+    const res = await fetch(url, { headers: { "User-Agent": COMMONS_UA }, signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) throw new Error(`Commons search failed: HTTP ${res.status}`);
+    const data = (await res.json()) as { query?: { pages?: Record<string, CommonsImageInfo> } };
+    const pages = Object.values(data.query?.pages ?? {});
+    if (pages.length > 0) {
+      return {
+        candidates: candidatesFromPages(data.query?.pages ?? {}),
+        relaxedQuery: stepIdx === 0 ? null : step,
+      };
+    }
+  }
+  // Every ladder step came back empty — report the user's own query as the
+  // searched one (a relaxed query that produced nothing is not evidence).
+  return { candidates: [], relaxedQuery: null };
+}
+
+function candidatesFromPages(pages: Record<string, CommonsImageInfo>): CommonsCandidate[] {
   const candidates: CommonsCandidate[] = [];
-  for (const page of pages) {
+  for (const page of Object.values(pages)) {
     const info = page.imageinfo?.[0];
     if (!info) continue;
     const mime = info.mime ?? "";

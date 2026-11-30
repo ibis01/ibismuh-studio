@@ -56,6 +56,8 @@ import {
   CUT_TOL_SEC,
 } from "./render-qc";
 import type { ExpectedCuts } from "./render-qc";
+import { narrationAlignmentVerdict, probeStreamAlignment, streamAlignmentVerdict } from "./avsync";
+import type { NarrationAlignmentEvidence } from "./avsync";
 
 const execFileAsync = promisify(execFile);
 
@@ -350,6 +352,12 @@ export async function runQcReport(opts: {
    *  (0.025) still sits ABOVE the format's in-scene per-frame motion
    *  (≤ ~0.015 — the P5 proof's recorded finding). Absent = 0.40. */
   sceneCutThreshold?: number;
+  /** Phase Twelve — the narration-alignment evidence the render measured on
+   *  the bedless pre-mix base through avsync.ts (the stitch clock: voice
+   *  onsets vs blendedStart + LEAD_SEC + wavOnset). Absent (engine lanes,
+   *  unmeasurable expectations) = the check is not emitted — the same
+   *  contract-scoped emission every lens follows. */
+  narrationAlignment?: NarrationAlignmentEvidence | null;
 }): Promise<QcReport> {
   const aspect: QcAspect =
     opts.expectedAspect === "9:16" ? "9:16" : opts.expectedAspect === "1:1" ? "1:1" : "16:9";
@@ -448,6 +456,37 @@ export async function runQcReport(opts: {
         `video ${duration.toFixed(1)}s vs narration ${opts.narrationSec.toFixed(1)}s`,
         `drift ${drift >= 0 ? "+" : ""}${drift.toFixed(1)}s (tolerance ±${tolerance.toFixed(0)}s — scene lead-ins add a few seconds)`
       )
+    );
+  }
+
+  // 2b) Phase Twelve — the A/V sync lenses. The CONTAINER lens probes the
+  //     delivered final whenever the file carries both streams (music on or
+  //     off — the mux is measurable regardless); the NARRATION lens renders
+  //     the stitch-clock evidence the caller measured on the bedless pre-mix
+  //     (absent = not emitted, the contract-scoped emission every lens
+  //     follows). The measured pipeline constant (~21 ms AAC priming, the
+  //     Stage 1 probe) rides far inside the container thresholds; a real mux
+  //     fault or a shifted stitch clock moves real numbers.
+  if (exists && probeClean && hasAudioStream) {
+    const alignment = await probeStreamAlignment(opts.mp4Path);
+    if (!alignment) {
+      checks.push(
+        check("av-sync", "Audio and video streams aligned (mux truth)", "unmeasured",
+          "ffprobe could not read the stream layout")
+      );
+    } else {
+      const verdict = streamAlignmentVerdict(alignment);
+      checks.push(
+        check("av-sync", "Audio and video streams aligned (mux truth)", verdict.status,
+          verdict.value, verdict.note || undefined)
+      );
+    }
+  }
+  if (opts.narrationAlignment && opts.narrationAlignment.windows.length > 0) {
+    const verdict = narrationAlignmentVerdict(opts.narrationAlignment);
+    checks.push(
+      check("narration-alignment", "Narration starts with the picture (stitch clock)", verdict.status,
+        verdict.value, verdict.note || undefined)
     );
   }
 
@@ -894,7 +933,8 @@ export async function qcForVideo(
   textScan?: { status: "pass" | "fail" | "unmeasured"; value: string; detail?: string },
   designedFreezes?: [number, number][],
   graphicsLane?: boolean,
-  sceneCutThreshold?: number
+  sceneCutThreshold?: number,
+  narrationAlignment?: NarrationAlignmentEvidence | null
 ): Promise<QcReport> {
   // Storage seam (T-3.7): ffprobe/readFile need real paths — materialize
   // returns the uploads path locally, a cached download under s3.
@@ -917,6 +957,7 @@ export async function qcForVideo(
     designedFreezes,
     graphicsLane,
     sceneCutThreshold,
+    narrationAlignment,
   });
 }
 
