@@ -25,6 +25,7 @@ import {
   type AnimationEvent,
   type BoardExit,
   type BoardPolicy,
+  type CameraEvent,
   type WhiteboardProject,
   type WhiteboardScene,
   type WhiteboardAssetPlacement,
@@ -614,10 +615,18 @@ export function cameraAt(
   scene: WhiteboardScene,
   width: number,
   height: number,
-  tMs: number
+  tMs: number,
+  keysOverride?: CameraEvent[]
 ): FrameCameraState {
-  const keys = scene.camera.length > 0
-    ? scene.camera
+  // G2 — the EFFECTIVE keys: an override (the render/editor seam's
+  // effectiveCameraKeys) replaces the doc's own keys when provided;
+  // absent → the doc's keys, byte-for-byte today's behavior. The
+  // drift-vs-breath lane follows the EFFECTIVE set: directed keys are
+  // KEYED scenes (content-anchored breath), an empty effective set is the
+  // cameraless fallback (blind drift).
+  const effective = keysOverride ?? scene.camera;
+  const keys = effective.length > 0
+    ? effective
     : [{ cx: width / 2, cy: height / 2, scale: 1, startMs: 0, durationMs: 0 }];
   let state = { cx: keys[0].cx, cy: keys[0].cy, scale: keys[0].scale };
   for (let i = 1; i < keys.length; i++) {
@@ -633,7 +642,7 @@ export function cameraAt(
       scale: prev.scale + (k.scale - prev.scale) * e,
     };
   }
-  if (scene.camera.length === 0) {
+  if (effective.length === 0) {
     const drift = cameraDrift(tMs);
     return { cx: state.cx + drift.dx, cy: state.cy + drift.dy, scale: state.scale };
   }
@@ -1049,7 +1058,8 @@ export function frameAt(
   geometry: Map<string, AssetGeometry>,
   tMs: number,
   carried?: CarriedInkPlan | null,
-  roles?: Map<string, AssetRole>
+  roles?: Map<string, AssetRole>,
+  cameraKeys?: CameraEvent[]
 ): FrameState {
   const draws = new Map<string, number>();
   const texts = new Map<string, number>();
@@ -1102,7 +1112,7 @@ export function frameAt(
     placements,
     carried: carriedLayer,
     hand: handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height }),
-    camera: cameraAt(scene, project.width, project.height, tMs),
+    camera: cameraAt(scene, project.width, project.height, tMs, cameraKeys),
   };
 }
 

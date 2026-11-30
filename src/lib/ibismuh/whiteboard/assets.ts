@@ -89,30 +89,47 @@ const HEART_OUTLINE =
 
 // W7 — the tool hands as named consts: the LEFT mirrors derive from these
 // (one art source, zero drift), and the style map selects among them.
+//
+// G1 (whiteboard/2D breakthrough directive, 2026-11-30) — the hand gained a
+// BODY. The pre-G1 art was a bare tool with two thin finger curls, which
+// read on screen as "a floating pen with a decorative squiggle" (the VLM
+// frame audit's #1 whiteboard defect: a disembodied pen breaks the genre's
+// core illusion — every reference product shows a hand+arm). The new art
+// keeps every registered invariant (viewBox 140×170, tip (70,150), asset
+// ids, the one-source left mirror, W3 validator clean) and adds: a solid
+// fist gripping the barrel, a thumb, three finger creases where the hand
+// wraps the tool, and a SLEEVED forearm exiting toward the frame's corner —
+// under the base −32° tilt that arm enters the picture from the lower
+// right, exactly where a seated artist's arm would. The grip block is one
+// shared const interpolated into all three tools (one art source, zero
+// drift across the family), and the pose sub-assets carry the same arm so
+// the pen-up travel and the tail park never switch to an arm-less look.
+const HAND_GRIP_ART = `
+  <path id="hd-arm" d="M 96 86 C 104 114, 112 142, 120 170 L 140 150 C 128 124, 118 98, 110 76 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hd-cuff" d="M 100 96 L 113 86 L 122 112 L 109 122 Z" fill="#1d3557" stroke="none"/>
+  <path id="hd-fist" d="M 52 76 C 50 60, 62 50, 78 50 C 94 50, 108 58, 112 74 C 116 88, 112 102, 100 110 C 88 117, 72 117, 62 110 C 52 103, 48 90, 52 76 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="hd-thumb" d="M 56 82 C 46 80, 38 86, 39 96 C 40 106, 50 110, 58 106 C 64 103, 66 94, 63 89 C 61 86, 58 83, 56 82 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="hd-crease-1" d="M 60 68 C 68 66, 76 66, 84 68" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
+  <path id="hd-crease-2" d="M 58 82 C 68 80, 78 80, 86 82" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
+  <path id="hd-crease-3" d="M 58 96 C 68 94, 78 94, 86 96" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
+`;
 const ASSET_HAND_MARKER = A("hand-marker", { w: 140, h: 170 }, ["hand", "marker"], `
   <path id="hd-nib" d="M 70 150 L 60 126 L 80 126 Z" fill="#1d3557" stroke="none"/>
   <path id="hd-body" d="M 60 126 L 80 126 L 82 66 L 58 66 Z" fill="#e63946" stroke="#1d3557" stroke-width="3"/>
   <path id="hd-band" d="M 58 66 L 82 66 L 84 50 L 56 50 Z" fill="#1d3557" stroke="none"/>
   <path id="hd-cap" d="M 56 50 L 84 50 L 84 38 L 56 38 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-  <path id="hd-fingers" d="M 82 118 C 108 110, 118 82, 108 56 C 102 40, 88 34, 78 38 L 80 52 C 94 52, 100 66, 98 82 C 96 98, 90 106, 82 104 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hd-thumb" d="M 60 106 C 46 102, 38 88, 46 78 C 51 71, 60 72, 64 78" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/>
-  <path id="hd-palm" d="M 84 52 C 96 54, 102 62, 100 72" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
-`);
+${HAND_GRIP_ART}`);
 const ASSET_HAND_PENCIL = A("hand-pencil", { w: 140, h: 170 }, ["hand", "pencil"], `
   <path id="hp-tip" d="M 70 150 L 62 132 L 78 132 Z" fill="#1d3557" stroke="none"/>
   <path id="hp-wood" d="M 62 132 L 78 132 L 84 112 L 56 112 Z" fill="#e9c46a" stroke="#1d3557" stroke-width="3"/>
   <path id="hp-body" d="M 56 112 L 84 112 L 86 46 L 54 46 Z" fill="#f4a261" stroke="#1d3557" stroke-width="3"/>
   <path id="hp-ferrule" d="M 54 46 L 86 46 L 88 34 L 52 34 Z" fill="#457b9d" stroke="none"/>
   <path id="hp-eraser" d="M 52 34 L 88 34 L 88 24 L 52 24 Z" fill="#e76f51" stroke="#1d3557" stroke-width="3"/>
-  <path id="hp-fingers" d="M 82 118 C 108 110, 118 82, 108 56 C 102 40, 88 34, 78 38 L 80 52 C 94 52, 100 66, 98 82 C 96 98, 90 106, 82 104 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hp-thumb" d="M 60 106 C 46 102, 38 88, 46 78 C 51 71, 60 72, 64 78" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/>
-`);
+${HAND_GRIP_ART.replace(/hd-/g, "hp-")}`);
 const ASSET_HAND_CHALK = A("hand-chalk", { w: 140, h: 170 }, ["hand", "chalk"], `
   <path id="hk-tip" d="M 70 150 L 62 134 L 78 134 Z" fill="#f1faee" stroke="#1d3557" stroke-width="2.5"/>
   <path id="hk-stick" d="M 62 134 L 78 134 L 84 58 L 56 58 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3"/>
-  <path id="hk-fingers" d="M 82 118 C 108 110, 118 82, 108 56 C 102 40, 88 34, 78 38 L 80 52 C 94 52, 100 66, 98 82 C 96 98, 90 106, 82 104 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hk-thumb" d="M 60 106 C 46 102, 38 88, 46 78 C 51 71, 60 72, 64 78" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/>
-`);
+${HAND_GRIP_ART.replace(/hd-/g, "hk-")}`);
 
 const BASE_ASSETS: WhiteboardAsset[] = [
   A("heart-main", { w: 200, h: 200 }, ["science", "heart", "benchmark"], `
@@ -458,16 +475,19 @@ function leftHandVariant(a: WhiteboardAsset, id: string): WhiteboardAsset {
 }
 
 const HAND_POSE_POINT = A("hand-point", { w: 140, h: 170 }, ["hand", "point"], `
-  <path id="hq-finger" d="M 64 150 C 60 134, 60 120, 62 110 C 64 102, 78 102, 78 110 L 76 150 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hq-fist" d="M 58 118 C 40 118, 34 92, 48 76 C 58 64, 88 64, 98 76 C 110 90, 106 116, 92 124 C 84 128, 68 128, 58 118 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hq-cuff" d="M 42 88 C 38 68, 40 54, 48 44 C 64 34, 84 34, 98 44 C 104 54, 104 70, 100 86" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hq-arm" d="M 96 86 C 104 114, 112 142, 120 170 L 140 150 C 128 124, 118 98, 110 76 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hq-cuffband" d="M 100 96 L 113 86 L 122 112 L 109 122 Z" fill="#1d3557" stroke="none"/>
+  <path id="hq-finger" d="M 64 150 C 60 134, 60 120, 62 110 C 64 102, 78 102, 78 110 L 76 150 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="hq-fist" d="M 58 118 C 40 118, 34 92, 48 76 C 58 64, 88 64, 98 76 C 110 90, 106 116, 92 124 C 84 128, 68 128, 58 118 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="hq-knuckle" d="M 62 84 C 68 80, 76 80, 82 84" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
 `);
 const HAND_POSE_REST = A("hand-rest", { w: 140, h: 170 }, ["hand", "rest"], `
-  <path id="hr-palm" d="M 48 150 C 42 128, 42 104, 50 88 C 58 74, 82 72, 92 84 C 102 96, 102 122, 96 142 C 94 150, 88 154, 80 154 L 56 154 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="hr-arm" d="M 96 86 C 104 114, 112 142, 120 170 L 140 150 C 128 124, 118 98, 110 76 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hr-cuffband" d="M 100 96 L 113 86 L 122 112 L 109 122 Z" fill="#1d3557" stroke="none"/>
+  <path id="hr-palm" d="M 48 150 C 42 128, 42 104, 50 88 C 58 74, 82 72, 92 84 C 102 96, 102 122, 96 142 C 94 150, 88 154, 80 154 L 56 154 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hr-index" d="M 52 92 C 48 106, 48 128, 52 148" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-middle" d="M 66 88 C 62 106, 62 130, 66 150" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-ring" d="M 80 92 C 78 108, 78 130, 82 148" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
-  <path id="hr-cuff" d="M 46 96 C 40 78, 44 60, 54 50 C 70 38, 90 40, 100 52 C 106 62, 106 76, 102 88" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
 `);
 
 /** The named tip points, extending HAND_TIP: hand-asset id → tip. Every

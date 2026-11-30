@@ -398,3 +398,36 @@ export function cameraPolicies(
     ...checkOnsetStability(keys, events),
   ];
 }
+
+// ---------------------------------------------------------------------------
+// G2 (whiteboard/2D breakthrough directive, 2026-11-30) — the PLUG.
+//
+// directCamera was built and pinned in W5 but never had a render-path
+// consumer: the planner emitted a static center key, the flagship demo
+// passed `camera: []`, and every default render rode the blind drift —
+// the frame audit's #5 whiteboard defect ("no camera continuity: static
+// full-frame shots with hard teleport cuts; the board never links its
+// elements with a move"). This seam is the plug: the renderer AND the
+// editor preview both resolve a scene's EFFECTIVE camera through it (one
+// source, preview ≡ final), passing the result to frameAt's cameraKeys
+// override. Author keys stay SENIOR — an authored camera is never
+// rewritten; the director only adopts a cameraless scene, and only when
+// the beat plan gives it a story to frame (>1 beat with geometry).
+// Declined scenes return [] and ride the drift fallback byte-for-byte.
+// ---------------------------------------------------------------------------
+
+/** The scene's EFFECTIVE camera keys — the one seam the render path and
+ *  the editor preview both call. PURE: (scene, geometry, events, duration)
+ *  → keys, deterministic, so a re-render and a preview agree frame-for-frame. */
+export function effectiveCameraKeys(
+  scene: WhiteboardScene,
+  width: number,
+  height: number,
+  durationMs: number,
+  geometry: Map<string, AssetGeometry>,
+  events: AnimationEvent[],
+  opts?: Omit<PlanBeatsOptions, "durationMs" | "geometry">
+): CameraEvent[] {
+  if (scene.camera.length > 0) return scene.camera;
+  return directCamera(scene, width, height, durationMs, geometry, events, opts);
+}

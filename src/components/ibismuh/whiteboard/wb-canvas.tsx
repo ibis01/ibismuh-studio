@@ -42,6 +42,9 @@ import {
 // W2 — the semantic beat compiler: the preview schedules through the same
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
+// G2 — the camera seam the render runs (preview ≡ final): cameraless
+// scenes adopt the content-directed keys here exactly like render.ts.
+import { effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
 import { placementKey, type WhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
 
@@ -129,12 +132,19 @@ function sceneRuntime(
   // derivation the scheduler used (one source, both surfaces) — the setup
   // pre-hides these paths with the marker the applier's fade reads.
   const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs);
+  // G2 — the scene's EFFECTIVE camera, resolved through the SAME seam the
+  // render path uses (author keys senior; cameraless multi-beat scenes
+  // adopt the content-directed keys) so the preview's framing is the
+  // final's framing, frame for frame.
+  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta);
+  const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags });
   return {
     lib,
     geometry,
     scene,
     durationMs,
-    events: beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta),
+    events,
+    cameraKeys,
     carry,
     roles,
     fadeKeys: new Set(tracedSplit?.remainder ?? []),
@@ -322,7 +332,7 @@ export default function WbCanvas({
       const rt2 = runtimeRef.current;
       const win = iframe.contentWindow;
       if (!rt2 || !win) return;
-      const frame = frameAt(project, rt2.scene, rt2.events, rt2.geometry, tMs, rt2.carry, rt2.roles);
+      const frame = frameAt(project, rt2.scene, rt2.events, rt2.geometry, tMs, rt2.carry, rt2.roles, rt2.cameraKeys);
       const payload = framePayload(frame, project.width, project.height);
       (win as unknown as { __wbApply?: (p: string) => boolean }).__wbApply?.(payload);
     };

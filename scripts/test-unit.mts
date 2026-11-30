@@ -15256,6 +15256,107 @@ await test("W5 framing receipts: the directed W1 benchmark keys pass every polic
   ok(directedScenes >= 3, `the benchmark carries directed scenes (${directedScenes} across aspects)`);
 });
 
+// ===========================================================================
+// G2 (whiteboard/2D breakthrough directive, 2026-11-30) — the camera PLUG.
+// directCamera existed and was pinned, but nothing in the render path called
+// it: the planner emitted a static center key, the flagship demo passed
+// `camera: []`, and every default render rode the blind drift. These pins
+// hold the plug in place: the effectiveCameraKeys seam (author keys senior,
+// cameraless multi-beat scenes adopted, declined scenes keep the drift),
+// frameAt's cameraKeys override (keyed lane = content-anchored breath, NOT
+// the blind drift), and the legacy call shape (absent override → today's
+// frames byte-for-byte).
+// ===========================================================================
+
+await test("G2 effectiveCameraKeys: author keys stay senior; cameraless multi-beat adopts; determinism", async () => {
+  const { effectiveCameraKeys, directCamera, cameraPolicies } = await import("../src/lib/ibismuh/whiteboard/camera-director");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { buildGeometry, sceneDurationMs } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { beatSceneEvents } = await import("../src/lib/ibismuh/whiteboard/beat-plan");
+  const { buildBenchmarkProject, W1_ASPECTS, W1_ASPECT_IDS } = await import("../src/lib/ibismuh/whiteboard/benchmark-scenarios");
+  const lib = loadLibrary();
+  const geo = buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+  const tags = new Map([...lib.assets.values()].map((a) => [a.id, a.tags] as [string, string[]]));
+  const { width, height } = W1_ASPECTS["16:9"];
+  const project = buildBenchmarkProject("16:9");
+  let adopted = 0;
+  for (const scene of project.scenes) {
+    const dur = sceneDurationMs(scene, null);
+    const events = beatSceneEvents(scene, dur, geo, tags);
+    const eff = effectiveCameraKeys(scene, width, height, dur, geo, events, { assetTags: tags });
+    // The seam is the director for cameraless scenes (byte-equal), and the
+    // author's keys verbatim whenever the scene carries any.
+    const direct = directCamera(scene, width, height, dur, geo, events, { assetTags: tags });
+    if (scene.camera.length > 0) {
+      eq(eff, scene.camera, `${scene.id}: authored keys ride VERBATIM (senior, never rewritten)`);
+    } else {
+      eq(eff, direct, `${scene.id}: cameraless resolves to the director's keys byte-for-byte`);
+      if (eff.length > 0) adopted++;
+      // Adopted keys must clear the director's own policy set (the same
+      // containment/onset-stability contract authored keys must satisfy).
+      const v = cameraPolicies(eff, events, width, height);
+      ok(v.length === 0, `${scene.id}: the adopted keys pass the policies (${v.map((x) => x.reason).join(" · ")})`);
+    }
+    // Determinism: the seam double-runs byte-identical.
+    eq(
+      JSON.stringify(effectiveCameraKeys(scene, width, height, dur, geo, events, { assetTags: tags })),
+      JSON.stringify(eff),
+      `${scene.id}: the seam double-runs byte-identical`
+    );
+  }
+  ok(adopted >= 1, `the frozen benchmark actually adopts directed keys somewhere (${adopted} scenes)`);
+  ok(W1_ASPECT_IDS.length > 0, "aspects enumerated");
+});
+
+await test("G2 frameAt cameraKeys override: the keyed lane rides breath, not the blind drift; absent override stays byte-identical", async () => {
+  const { frameAt, cameraAt, cameraDrift, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { effectiveCameraKeys } = await import("../src/lib/ibismuh/whiteboard/camera-director");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { beatSceneEvents } = await import("../src/lib/ibismuh/whiteboard/beat-plan");
+  const { buildBenchmarkProject, W1_ASPECTS } = await import("../src/lib/ibismuh/whiteboard/benchmark-scenarios");
+  const { sceneDurationMs } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const lib = loadLibrary();
+  const geo = buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+  const tags = new Map([...lib.assets.values()].map((a) => [a.id, a.tags] as [string, string[]]));
+  const project = buildBenchmarkProject("16:9");
+  // Find a scene the director adopts (multi-beat, cameraless).
+  let target: typeof project.scenes[number] | null = null;
+  let targetKeys: import("../src/lib/ibismuh/whiteboard/storyboard").CameraEvent[] = [];
+  for (const scene of project.scenes) {
+    if (scene.camera.length > 0) continue;
+    const dur = sceneDurationMs(scene, null);
+    const events = beatSceneEvents(scene, dur, geo, tags);
+    const keys = effectiveCameraKeys(scene, W1_ASPECTS["16:9"].width, W1_ASPECTS["16:9"].height, dur, geo, events, { assetTags: tags });
+    if (keys.length > 1) { target = scene; targetKeys = keys; break; }
+  }
+  ok(target !== null, "a multi-beat cameraless scene exists in the frozen benchmark");
+  if (target) {
+    const dur = sceneDurationMs(target, null);
+    const events = beatSceneEvents(target, dur, geo, tags);
+    const t = dur * 0.6;
+    // With the override: the frame's camera rides the keys + breath.
+    const withKeys = frameAt(project, target, events, geo, t, null, undefined, targetKeys);
+    // Without: today's behavior (cameraless drift) — byte-identical law.
+    const legacy = frameAt(project, target, events, geo, t, null, undefined);
+    const drift = cameraDrift(t);
+    ok(
+      Math.abs(legacy.camera.cx - (withKeys.camera.cx + drift.dx)) > 1,
+      "the override actually changes the framing (the plug is live)"
+    );
+    // The overridden camera equals cameraAt over the SAME override (the
+    // pass-through law — frameAt never re-derives camera on its own).
+    const direct = cameraAt(target, W1_ASPECTS["16:9"].width, W1_ASPECTS["16:9"].height, t, targetKeys);
+    eq(withKeys.camera.cx, direct.cx, "frameAt passes the override through to cameraAt (cx)");
+    eq(withKeys.camera.cy, direct.cy, "frameAt passes the override through to cameraAt (cy)");
+    eq(withKeys.camera.scale, direct.scale, "frameAt passes the override through to cameraAt (scale)");
+    // The overridden lane is the KEYED lane: the camera breathes around the
+    // content framing; it must NOT equal the cameraless drift wander.
+    const keyed = cameraAt(target, W1_ASPECTS["16:9"].width, W1_ASPECTS["16:9"].height, t, targetKeys);
+    const cameraless = cameraAt(target, W1_ASPECTS["16:9"].width, W1_ASPECTS["16:9"].height, t, []);
+    ok(keyed.cx !== cameraless.cx || keyed.cy !== cameraless.cy, "keyed ≠ cameraless at the same instant (different lanes)");
+  }
+});
+
 
 // ===========================================================================
 // W4 slice 2 — the committed glyph-outline table + the pure layout (S120 §3
@@ -15921,7 +16022,7 @@ await test("W6 render seam + manifest: the carry wiring and the additive boardMo
   ok(renderSrc.includes("resolveCarriedInk"), "render.ts imports the carry resolver");
   ok(/const carryPlan =[\s\S]*?resolveCarriedInk\(prevScene, sceneMs\[si - 1\], scene\.board\)/.test(renderSrc), "the loop resolves the carry from the PREVIOUS scene's clock");
   ok(/composeScene\(scene, project, lib\.assets, carryPlan\)/.test(renderSrc), "the compose receives the carry plan");
-  ok(/frameAt\(project, scene, events, geometry, tMs, carryPlan, assetRoles\)/.test(renderSrc), "the frame plan receives the carry plan (and the W7 roles)");
+  ok(/frameAt\(project, scene, events, geometry, tMs, carryPlan, assetRoles(, camKeys)?\)/.test(renderSrc), "the frame plan receives the carry plan (and the W7 roles; G2 appends the camera seam's keys)");
   ok(renderSrc.includes("boardModes: project.scenes.map"), "the result carries per-scene board modes");
   const asmSrc = fs.readFileSync("src/lib/ibismuh/render-assembly.ts", "utf8");
   ok(asmSrc.includes("boardMode?:"), "AssemblyEntry carries the additive boardMode");
@@ -15932,7 +16033,7 @@ await test("W6 render seam + manifest: the carry wiring and the additive boardMo
   const canvasSrc = fs.readFileSync("src/components/ibismuh/whiteboard/wb-canvas.tsx", "utf8");
   ok(canvasSrc.includes("resolveCarriedInk"), "the editor resolves the SAME carry plan");
   ok(/composeScene\(rt\.scene, project, rt\.lib\.assets, rt\.carry\)/.test(canvasSrc), "the editor composes with the carry plan");
-  ok(/frameAt\(project, rt2\.scene, rt2\.events, rt2\.geometry, tMs, rt2\.carry, rt2\.roles\)/.test(canvasSrc), "the editor frames with the carry plan (and the W7 roles)");
+  ok(/frameAt\(project, rt2\.scene, rt2\.events, rt2\.geometry, tMs, rt2\.carry, rt2\.roles(, rt2\.cameraKeys)?\)/.test(canvasSrc), "the editor frames with the carry plan (and the W7 roles; G2 appends the camera seam's keys)");
 });
 
 
@@ -16418,7 +16519,7 @@ await test("W7 seams: the render consumes the family + the sfx layer; the page s
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   ok(renderSrc.includes("handAssetIdFor(project.hand.style, project.hand.side)"), "the tool hand resolves per style+side");
   ok(renderSrc.includes("assetRoles"), "the pose selector's roles map is built");
-  ok(/frameAt\(project, scene, events, geometry, tMs, carryPlan, assetRoles\)/.test(renderSrc), "the frame plan receives the roles");
+  ok(/frameAt\(project, scene, events, geometry, tMs, carryPlan, assetRoles(, camKeys)?\)/.test(renderSrc), "the frame plan receives the roles (G2 appends the camera seam's keys)");
   ok(renderSrc.includes("whiteboardSfxCues"), "the SFX cue plan feeds the render");
   ok(renderSrc.includes("project.sfxOn"), "the SFX layer reads the doc's own flag");
   ok(renderSrc.includes("buildSceneSfxFile"), "the per-scene assembler exists");

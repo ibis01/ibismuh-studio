@@ -58,6 +58,10 @@ import {
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
 import { beatSceneEvents } from "./beat-plan";
+// G2 — the camera director's PLUG: cameraless scenes adopt the
+// content-directed keys here AND in the editor preview (one source,
+// preview ≡ final). Author keys stay senior inside the seam.
+import { effectiveCameraKeys } from "./camera-director";
 import type { AssetGeometry } from "./timing";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
@@ -695,6 +699,12 @@ export async function renderWhiteboard(
       // window (the strokes land on the words that introduce them);
       // anchorless scenes keep the estimator byte-for-byte.
       const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta);
+      // G2 — the scene's EFFECTIVE camera: author keys stay senior; a
+      // cameraless scene with a multi-beat story adopts the content-directed
+      // keys (the same resolution the editor preview runs — preview ≡ final).
+      // The keys ride frameAt's override; declined scenes stay cameraless
+      // and keep the drift fallback byte-for-byte.
+      const camKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags });
       eventsByScene.push(events);
       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
       // derivation the scheduler just used (one source) — the setup pass
@@ -769,7 +779,7 @@ export async function renderWhiteboard(
         const frameDetail = `${sceneTag} frame ${f}`;
         await withRenderGate(
           { engine: "whiteboard", gate: "apply", detail: frameDetail },
-          () => apply(frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles)),
+          () => apply(frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles, camKeys)),
         );
         await withRenderGate(
           { engine: "whiteboard", gate: "screenshot", detail: frameDetail },
