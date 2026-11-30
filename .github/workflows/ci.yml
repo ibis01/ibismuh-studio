@@ -445,7 +445,7 @@ jobs:
       # does not need a clone to reconstruct the verdict.
       - name: Upload governance receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: governance-receipts
           path: |
@@ -505,7 +505,7 @@ jobs:
       # log it read.
       - name: Upload build log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log
           path: build.log
@@ -835,7 +835,7 @@ jobs:
       # to the commit) rides out as a build artifact even on failure.
       - name: Upload log-contract receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-log-contract-receipt
           path: |
@@ -848,7 +848,7 @@ jobs:
       # from a local re-run.
       - name: Upload E2E failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-failure-artifacts
           path: test-results
