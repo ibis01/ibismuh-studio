@@ -244,6 +244,17 @@ export function withSketchPasses(svg: string, assetId: string, knobs?: RoughKnob
     const dRaw = /\sd="([^"]+)"/.exec(tag)?.[1];
     if (!id || !dRaw) return full;
     if (id.endsWith(OVERDRAW_SUFFIX) || id.endsWith(HATCH_SUFFIX)) return full; // derived ids never re-derive
+    // The glyph-seam skip (the traced-skip law's own argument, 2026-11-30):
+    // the handwriting transform's committed outlines (`-g<i>-<j>` contours,
+    // the generated `-ul` underline) ARE the drawing's linework — a seeded
+    // retrace would TRIPLE the scheduler's work items on dense handwritten
+    // scenes (the demo probe: a 21-contour title ballooned to 63 work items
+    // and overflowed its beat window), and a boustrophedon hatch inside a
+    // 100px letterform is noise, not crayon body. The letterform draws as
+    // the pen wrote it — pure, once. Hand-authored paths that happen to end
+    // in `-ul` ride the same skip (an authored underline IS a deliberate
+    // single stroke).
+    if (/-g\d+-\d+$/.test(id) || /-ul$/.test(id)) return full;
     const attrs = pathAttrs(tag);
     // S164 — knob-active paths roughen FIRST (the pass rides BEHIND the
     // sketch derivations); the marker keeps re-runs byte-identical.
