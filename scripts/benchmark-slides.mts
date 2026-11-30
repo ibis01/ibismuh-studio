@@ -58,9 +58,9 @@ const MP8_SCRATCH = "/tmp/mp8-uploads";
 const ROOT_TMP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRATCH_DB = path.join(MP8_SCRATCH, "benchmark-scratch.db");
 process.env.IBISMUH_STUDIO_UPLOAD_ROOT ||= MP8_SCRATCH;
+fs.mkdirSync(MP8_SCRATCH, { recursive: true });
 if (!fs.existsSync(SCRATCH_DB)) fs.copyFileSync(path.join(ROOT_TMP, "db", "custom.db"), SCRATCH_DB);
 process.env.DATABASE_URL = `file:${SCRATCH_DB}`;
-fs.mkdirSync(MP8_SCRATCH, { recursive: true });
 
 import {
   Ledger,

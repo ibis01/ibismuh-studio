@@ -52,10 +52,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const SCRATCH_DB = path.join(MP8_SCRATCH, "benchmark-scratch.db");
 process.env.IBISMUH_STUDIO_UPLOAD_ROOT ||= MP8_SCRATCH;
+fs.mkdirSync(MP8_SCRATCH, { recursive: true });
 if (!fs.existsSync(SCRATCH_DB)) fs.copyFileSync(path.join(ROOT, "db", "custom.db"), SCRATCH_DB);
 process.env.DATABASE_URL = `file:${SCRATCH_DB}`;
 process.env.IBISMUH_STUDIO_AUTH_SECRET ||= "mp8-benchmark-secret-0123456789";
-fs.mkdirSync(MP8_SCRATCH, { recursive: true });
 
 const FP = await import("../src/lib/ibismuh/failpoints");
 const storage = await import("../src/lib/ibismuh/storage");
