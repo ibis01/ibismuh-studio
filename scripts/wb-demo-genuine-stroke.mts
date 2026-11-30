@@ -50,6 +50,7 @@ import { buildGeometry, drawingGenuineness, sceneDurationMs } from "../src/lib/i
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import { sceneVoiceAnchors } from "../src/lib/ibismuh/whiteboard/voice-anchors";
 import { runQcReport } from "../src/lib/ibismuh/qc";
+import { expectedCutsForTimeline } from "../src/lib/ibismuh/render-qc";
 import { assembleEngineFinal, type EngineBed } from "../src/lib/ibismuh/audiomix";
 import { bedExpression, ORIGINAL_LIBRARY } from "../src/lib/ibismuh/music";
 
@@ -393,7 +394,10 @@ const probeJson = JSON.parse(probe.stdout);
 console.log("=== ffprobe ===");
 console.log(JSON.stringify(probeJson, null, 1));
 
-// The QC battery.
+// The QC battery. W1 — the harness books the cut expectation the SAME way
+// the engine does (hard-concat scene boundaries on the delivered clock),
+// so cut-alignment MEASURES in the receipt instead of reporting "no
+// timeline reconstruction" (the W1 receipt gap, closed).
 console.log("=== QC battery ===");
 const totalNarrationSec = sceneMs.reduce((a, b) => a + b, 0) / 1000;
 const qc = await runQcReport({
@@ -403,9 +407,48 @@ const qc = await runQcReport({
   srtPath: null,
   expectedAspect: "16:9",
   frameRate: 24,
+  expectedCuts: expectedCutsForTimeline(
+    clock.scenes.map((s) => s.deliveredSec),
+    clock.scenes.slice(1).map(() => ({ style: "cut" as const, durationSec: 0 }))
+  ),
 });
-const qcChecks = (qc as { checks?: { id: string; status: string }[] }).checks ?? [];
-for (const c of qcChecks) console.log(`  ${c.id}: ${c.status}`);
+const qcChecks = (qc as { checks?: { id: string; status: string; value?: string }[] }).checks ?? [];
+for (const c of qcChecks) console.log(`  ${c.id}: ${c.status}${c.value ? ` (${c.value})` : ""}`);
+console.log(`  overall: ${(qc as { overall?: string }).overall ?? "unreported"}`);
+
+// The W1 environment receipt — the runtime the demo actually rode, stamped
+// against the contract runtimes (node 24 = the ci.yml + Dockerfile pin; the
+// pinned playwright's own chromium revision). A receipt that cannot say
+// WHAT it ran on is not evidence (the review's Node-version mismatch and
+// browser-config findings land here). Never fabricated: a failed probe
+// stays "unknown".
+async function renderEnvironmentReceipt() {
+  const ffmpegLine = await execFileAsync("ffmpeg", ["-version"])
+    .then((r) => String(r.stdout).split("\n")[0]?.trim() ?? "unknown")
+    .catch(() => "unknown");
+  let playwright = "unknown";
+  let chromiumPath = "unknown";
+  try {
+    const pw = await import("playwright");
+    chromiumPath = pw.chromium.executablePath();
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "node_modules", "playwright-core", "package.json"), "utf8")
+    ) as { version?: string };
+    playwright = pkg.version ?? "unknown";
+  } catch {
+    /* unknown stays */
+  }
+  return {
+    node: process.version,
+    nodeContract: "24 (ci.yml + Dockerfile pin)",
+    nodeMatchesContract: process.version.startsWith("v24."),
+    platform: `${process.platform} ${process.arch}`,
+    ffmpeg: ffmpegLine,
+    playwright,
+    chromiumPath,
+  };
+}
+const environment = await renderEnvironmentReceipt();
 
 // The frame forensics — named timestamps for visual inspection.
 const framesDir = path.join(OUT_DIR, "forensics");
@@ -423,9 +466,11 @@ for (const t of sampleTimes) {
 }
 console.log(`forensics: ${sampleTimes.length} frames -> ${framesDir}`);
 
-// The receipt JSON — the render's own record.
+// The receipt JSON — the render's own record. W1: the environment stamp
+// (what actually ran) and the stated QC verdict ride alongside the checks.
 const receipt = {
   generatedAt: new Date().toISOString(),
+  environment,
   project: { title: project.title, scenes: scenes.map((s) => s.id), fps: project.fps, width: project.width, height: project.height },
   assets: DEMO_ASSETS.map((a) => a.id),
   narration: DEMO_NARRATION,
@@ -438,7 +483,10 @@ const receipt = {
   },
   genuineness,
   probe: probeJson,
-  qc: qcChecks.map((c) => ({ id: c.id, status: c.status })),
+  qc: {
+    overall: (qc as { overall?: string }).overall ?? "unreported",
+    checks: qcChecks.map((c) => ({ id: c.id, status: c.status, value: c.value ?? "" })),
+  },
 };
 fs.writeFileSync(path.join(OUT_DIR, "receipt.json"), JSON.stringify(receipt, null, 2));
 console.log(`receipt: ${path.join(OUT_DIR, "receipt.json")}`);
