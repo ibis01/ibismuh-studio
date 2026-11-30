@@ -81,12 +81,27 @@ export interface RenderAssembly {
   changed: boolean;
 }
 
+/** The serialized cut expectation (render-qc.ts ExpectedCuts, wire shape —
+ *  structurally identical; declared here so this module stays leaf-pure
+ *  with no runtime import of the render-qc probe shell). */
+export interface ExpectedCutsShape {
+  cuts: number[];
+  windows: [number, number][];
+}
+
 /** The manifest stored on the row (schema 1). */
 export interface RenderManifest {
   schema: 1;
   renderedAt: string;
   mode: string;
   entries: AssemblyEntry[];
+  /** W1 — the engine's own cut expectation (the whiteboard lane books its
+   *  hard-concat scene boundaries at the frame-quantized delivered clock).
+   *  ADDITIVE observability: the staleness comparison ignores it; runQcJob
+   *  reads it when neither the graphics doc nor a story timeline can
+   *  reconstruct the expectation (the engine's clock IS the timeline — the
+   *  S143 law). Absent on every pre-W1 manifest (tolerant parse). */
+  expectedCuts?: ExpectedCutsShape;
 }
 
 export type RenderStaleness =
@@ -122,11 +137,36 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
     // boardMode; absent reads undefined, never a guess.
     boardMode: typeof e.boardMode === "string" ? e.boardMode : undefined,
   }));
+  // W1 — additive, tolerant: the engine lanes' cut expectation rides the
+  // manifest only when the writer booked one; every array member must be a
+  // finite number and every window a 2-tuple, or the field reads undefined
+  // (a corrupt expectation can never poison the cut-alignment lens — the
+  // fallback stays "unmeasured", never a wrong measurement).
+  const numArr = (v: unknown): number[] | null =>
+    Array.isArray(v) && v.every((n) => typeof n === "number" && Number.isFinite(n))
+      ? (v as number[])
+      : null;
+  let expectedCuts: ExpectedCutsShape | undefined;
+  if (obj.expectedCuts && typeof obj.expectedCuts === "object") {
+    const ec = obj.expectedCuts as Record<string, unknown>;
+    const cuts = numArr(ec.cuts);
+    const windows = Array.isArray(ec.windows)
+      ? (ec.windows as unknown[]).map((w) =>
+          Array.isArray(w) && w.length === 2 && w.every((n) => typeof n === "number" && Number.isFinite(n))
+            ? ([w[0], w[1]] as [number, number])
+            : null
+        )
+      : null;
+    if (cuts && windows && windows.every((w) => w !== null)) {
+      expectedCuts = { cuts, windows: windows as [number, number][] };
+    }
+  }
   return {
     schema: 1,
     renderedAt: typeof obj.renderedAt === "string" ? obj.renderedAt : new Date(0).toISOString(),
     mode: typeof obj.mode === "string" ? obj.mode : "",
     entries,
+    ...(expectedCuts ? { expectedCuts } : {}),
   };
 }
 
@@ -273,11 +313,14 @@ export async function resolveRenderAssembly(video: Video): Promise<RenderAssembl
 /** Build the manifest a landed final render records. `boardModes` (W6)
  *  stamps each scene's board policy additively — a manifest written before
  *  W6 (or by another lane) stays field-absent, and the tolerant parse
- *  reads both shapes. */
+ *  reads both shapes. `expectedCuts` (W1) books the engine lanes' own cut
+ *  expectation the same way — absent on every manifest that does not
+ *  carry one. */
 export function manifestOf(
   assembly: RenderAssembly,
   mode: string,
-  boardModes?: readonly string[]
+  boardModes?: readonly string[],
+  expectedCuts?: ExpectedCutsShape
 ): RenderManifest {
   const entries: AssemblyEntry[] = assembly.entries.map((e, i) =>
     boardModes && i < boardModes.length ? { ...e, boardMode: boardModes[i] } : e
@@ -287,6 +330,7 @@ export function manifestOf(
     renderedAt: new Date().toISOString(),
     mode,
     entries,
+    ...(expectedCuts ? { expectedCuts } : {}),
   };
 }
 

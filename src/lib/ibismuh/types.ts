@@ -722,6 +722,12 @@ export interface SlideDTO {
 
 export interface QcReportDTO {
   passed: boolean;
+  /** W1 — the explicit verdict (qc.ts): "pass" only when every check
+   * measured AND passed; "fail" when any failed; "unmeasured" when nothing
+   * failed but at least one lens could not run. Reports written before the
+   * field existed carry no verdict — the badge treats absence as
+   * "unmeasured" (never clean). */
+  overall?: QcStatusDTO;
   checkedAt: string;
   durationSec: number;
   checks: QcCheckDTO[];
