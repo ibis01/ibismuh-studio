@@ -137,8 +137,10 @@ export async function normalizeVoSlot(
  *  Cue times are ABSOLUTE composition-clock ms; `sceneOffsetMs` re-bases
  *  them to the scene's own clock. Every cue rides adelay + a per-kind mix
  *  gain, amixed at normalize=0 (no hidden divider) and padded to the
- *  scene's exact length. Deterministic: same cues → same file. */
-async function buildSceneSfxFile(
+ *  scene's exact length. Deterministic: same cues → same file. Exported for
+ *  the stage-resumable tooling (the demo harness assembles per-scene SFX
+ *  parts through THIS function — one SFX builder, never a second). */
+export async function buildSceneSfxFile(
   cues: SfxCue[],
   sceneOffsetMs: number,
   durSec: number,
