@@ -1,0 +1,31 @@
+revalidation pass (2026-11-30): close the residual gaps the first remediation left
+
+Phase 0 re-audit at 92ec81e (four evidence passes + executed batteries,
+matrix: docs/audits/2026-11-30-revalidation-matrix.md) confirmed the prior
+pass's P0 render/QC work is real and green, and found five residual gaps.
+This commit closes them:
+
+- security: voice.ts dynamically imported @/lib/db (the raw UNSCOPED client)
+  — a static-lint bypass. Now the tenant-scoped client; the route-guards
+  dynamic-import ban extends to all 295 lib sources (17/17).
+- data integrity: account-card usage window-switch race — a superseded
+  response could overwrite current data and wedge the derived spinner.
+  usageDaysRef guard drops stale successes and failures alike.
+- P1-11 completion: graphics scaffold writes the {rev, doc} envelope (the
+  whiteboard precedent — the bare write reset the advisory clock); the
+  two-editor stale-rev e2e + the conflict-UX browser test land; lockstep
+  pins C.5/B.4 (16/16).
+- disclosure: the whiteboard mode's unconditional '(no image gen, $0)' is
+  narrowed to the render with voice metering; create-view's resume CTA
+  rides the one renderGateReason law.
+- verification: studio-artifact suite F exercises the HTTP delivery route
+  with a real signed session (owner sha256 stream, Range 206, disposition,
+  cross-tenant 404, anonymous 401, no-artifact 404) — 21/21; new behavioral
+  data-state browser battery (500-JSON, abort, malformed-200, retry);
+  the 16-script CI-vs-check delta wired into ci.yml after each passed
+  locally.
+
+All batteries green at this SHA (receipts in the matrix §2); typecheck and
+lint clean. Additive only — no schema change, no migration, no user data
+touched. Hosted CI receipt for this SHA pending a push (no credentials in
+the audit environment).
