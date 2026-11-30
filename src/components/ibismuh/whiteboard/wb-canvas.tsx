@@ -102,8 +102,10 @@ function sceneRuntime(
   );
   // S147 — the matcher's extended vocabulary (the same build the renderer
   // makes): alts + role, so the preview's beat plan matches the final's.
-  const assetMeta = new Map<string, { alts?: string[]; role?: string }>(
-    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role }])
+  // D4 — durWeight joins the SAME map (the preview's schedules ride the
+  // authored speed weights exactly like the final render — one source).
+  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number }>(
+    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, durWeight: a.durWeight }])
   );
   // W7 — the pose selector's vocabulary (the same build the renderer makes).
   const roles = new Map<string, AssetRole>();

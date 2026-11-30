@@ -176,6 +176,13 @@ export interface SceneScheduleOpts {
   allowed?: ReadonlyMap<string, ReadonlySet<string>>;
   /** "assetId::pathId" keys that fade-reveal at the boundary. */
   remainder?: readonly string[];
+  /** D4 (genuine-stroke directive) — assetId → the authored per-asset
+   *  drawing-speed weight (WhiteboardAsset.durWeight): the fill law's
+   *  length weight multiplies it, so a 0.6-weighted emphasis asset draws
+   *  proportionally faster inside the SAME window (the window edges never
+   *  move — the fill law's QC contract). Absent map → ×1 → byte-identical
+   *  schedules for every legacy caller (the additive-absent law). */
+  durWeights?: ReadonlyMap<string, number>;
 }
 
 // Phase B — the opts keys above are documented as assetId-keyed and STAY
@@ -335,7 +342,10 @@ export function scheduleScene(
       if (claimed.has(`${key}::${pathId}`)) continue;
       if (allowedSet && !allowedSet.has(pathId)) continue;
       const len = totalLength(segs) * pl.placement.scale;
-      work.push({ kind: "path", assetId: pl.assetId, key, id: pathId, weight: Math.max(120, len) * derivedFactor(pathId) });
+      // D4 — the authored per-asset speed weight rides the ONE weight law
+      // (absent → ×1 → byte-identical; the additive-absent law).
+      const durW = opts?.durWeights?.get(pl.assetId) ?? 1;
+      work.push({ kind: "path", assetId: pl.assetId, key, id: pathId, weight: Math.max(120, len) * derivedFactor(pathId) * durW });
     }
     const texts = TEXT_IDS_BY_ASSET.get(pl.assetId) ?? [];
     for (const textId of texts) {
@@ -922,8 +932,12 @@ export function handAt(
       // The pen ENTERS the frame fast and decelerates into the first
       // stroke (ease-out) — the scene-open receipt: a resting pen on an
       // empty canvas is indistinguishable from a frozen frame.
+      // D7 — the entry clamps ride the REAL board (dims): the hardcoded
+      // 1860/60 pair was the 1920-wide law and slightly off-path on
+      // portrait/1:1 boards. At 1920 wide this is byte-identical.
+      const boardW = dims?.width ?? 1920;
       const u = 1 - Math.pow(1 - Math.max(0, Math.min(1, tMs / first.startMs)), 2);
-      const entryX = Math.min(1860, rest.x + 420);
+      const entryX = Math.min(boardW - 60, rest.x + 420);
       const entryY = Math.max(60, rest.y - 240);
       return { visible: true, x: entryX + (rest.x - entryX) * u, y: entryY + (rest.y - entryY) * u, angle: rest.angle, pose: rest.pose, scale: 1 };
     }
@@ -990,6 +1004,37 @@ export function handParkPoint(
 
 // Text anchors (asset-space) — registered by assets.ts.
 export const TEXT_ANCHORS = new Map<string, { x: number; y: number; size: number }>();
+
+// ---------------------------------------------------------------------------
+// D1 (genuine-stroke directive, 2026-11-30) — the hand's DIRECTION lean.
+//
+// `handAt` has always computed `FrameHandState.angle` (the stroke tangent +
+// placement rotation, radians; shortest-path lerped across pen lifts) — and
+// the applier ignored it, rendering a fixed aesthetic tilt. The lean law:
+// the plan's angle is DAMPED and CLAMPED, never followed fully — a hand
+// that aligns its pen with every tangent reads robotic (the reference
+// engines' hand sprites barely rotate); a hand that never responds to
+// direction reads dead. gain 0.3, clamp ±24°, on top of the −32° aesthetic
+// base. THE applier embeds the same three numbers (one formula, two riders
+// — the PEN_WIDTH_BREATHE mirror pattern), pinned together by the unit
+// battery.
+// ---------------------------------------------------------------------------
+
+/** The damped fraction of the stroke direction that becomes wrist lean. */
+export const HAND_TILT_GAIN = 0.3;
+/** The lean clamp (degrees) — direction responds, the wrist never snaps. */
+export const HAND_TILT_MAX_DEG = 24;
+/** The aesthetic base tilt (degrees) — the pose art's authored resting angle. */
+export const HAND_TILT_BASE_DEG = -32;
+
+/** The applier's final hand rotation for one frame-state angle (radians).
+ *  PURE + exported so the unit battery pins the applier's embedded copy
+ *  against THIS law (the mirror pattern). */
+export function handTiltDeg(angleRad: number): number {
+  const deg = (Number.isFinite(angleRad) ? angleRad : 0) * (180 / Math.PI);
+  const lean = Math.max(-HAND_TILT_MAX_DEG, Math.min(HAND_TILT_MAX_DEG, deg * HAND_TILT_GAIN));
+  return HAND_TILT_BASE_DEG + lean;
+}
 
 /** Compute one frame's full state. PURE.
  *
@@ -1116,4 +1161,78 @@ export function buildGeometry(
     geo.set(a.id, { paths, totalLen });
   }
   return geo;
+}
+
+// ---------------------------------------------------------------------------
+// D6 (genuine-stroke directive, 2026-11-30) — the GENUINENESS RECEIPT.
+//
+// The directive's honesty law: "the system does not falsely report success
+// when only a static image has been revealed." The engine's drawing IS
+// genuine (dash reveal on real geometry), but the render result never
+// STATED the accounting. `drawingGenuineness` classifies one scene's
+// scheduled events into what was genuinely drawn vs revealed by other
+// means, and computes the progressive share — a scene that only wipes text
+// and fades fills reports 0 share, loudly. PURE over (events, opts).
+// ---------------------------------------------------------------------------
+
+export interface DrawingGenuineness {
+  /** draw_path events — strokes revealed along their own geometry (the
+   *  genuine progressive drawing; includes handwriting contours). */
+  progressiveStrokes: number;
+  /** Of those, the handwriting outlines (glyph-mode text contours and
+   *  generated underlines) — handwriting is stroke drawing, counted in
+   *  BOTH numbers. */
+  handwrittenStrokes: number;
+  /** write_text events — the marker wipe (a mask reveal over browser
+   *  text), NOT drawing. */
+  maskWipeTexts: number;
+  /** reveal_color events — fades (fill reveals + the traced remainder),
+   *  NOT drawing. */
+  fadedReveals: number;
+  /** Of those, the traced-placement completion fades (over-cap raster
+   *  remainder — the honest-labeled reveal). */
+  tracedRemainderFades: number;
+  /** progressiveStrokes / (progressiveStrokes + maskWipeTexts +
+   *  fadedReveals), 3dp; 0 when nothing drawable was scheduled. A scene
+   *  that only reveals reports 0 — the no-false-success law. */
+  progressiveShare: number;
+}
+
+/** Classify one scene's schedule into genuine drawing vs reveals. PURE.
+ *  `glyphAssets` carries the library's glyph-mode asset ids (handwriting
+ *  contours); `remainderKeys` carries the traced split's fade keys
+ *  ("placementKey::pathId" — the exact keys the scheduler emitted). */
+export function drawingGenuineness(
+  events: AnimationEvent[],
+  opts?: {
+    glyphAssets?: ReadonlySet<string>;
+    remainderKeys?: ReadonlySet<string>;
+  }
+): DrawingGenuineness {
+  let progressiveStrokes = 0;
+  let handwrittenStrokes = 0;
+  let maskWipeTexts = 0;
+  let fadedReveals = 0;
+  let tracedRemainderFades = 0;
+  for (const e of events) {
+    if (e.type === "draw_path") {
+      progressiveStrokes += 1;
+      if (opts?.glyphAssets?.has(e.assetId)) handwrittenStrokes += 1;
+    } else if (e.type === "write_text") {
+      maskWipeTexts += 1;
+    } else if (e.type === "reveal_color") {
+      fadedReveals += 1;
+      const key = `${eventPlacementKey(e)}${e.pathId ? "::" + e.pathId : ""}`;
+      if (opts?.remainderKeys?.has(key)) tracedRemainderFades += 1;
+    }
+  }
+  const denom = progressiveStrokes + maskWipeTexts + fadedReveals;
+  return {
+    progressiveStrokes,
+    handwrittenStrokes,
+    maskWipeTexts,
+    fadedReveals,
+    tracedRemainderFades,
+    progressiveShare: denom > 0 ? Math.round((progressiveStrokes / denom) * 1000) / 1000 : 0,
+  };
 }
