@@ -2649,8 +2649,14 @@ export function ProductionWorkspace({
                 <>
                   <CircleX className="h-2.5 w-2.5 mr-1" />
                   {(() => {
-                    const fails = video.qc.checks.filter((c) => qcCheckStatus(c) === "fail").length;
-                    const unmeasured = video.qc.checks.filter((c) => qcCheckStatus(c) === "unmeasured").length;
+                    // W1 — the report's own measurement receipt is the
+                    // count source when present (new rows); pre-W1 stored
+                    // rows fall back to deriving the counts from the
+                    // checks as before. The stated `overall` verdict
+                    // drives the pass/fail icon above.
+                    const receipt = video.qc.receipt;
+                    const fails = receipt ? receipt.fail : video.qc.checks.filter((c) => qcCheckStatus(c) === "fail").length;
+                    const unmeasured = receipt ? receipt.unmeasured : video.qc.checks.filter((c) => qcCheckStatus(c) === "unmeasured").length;
                     return [fails && `${fails} flagged`, unmeasured && `${unmeasured} not measured`]
                       .filter(Boolean)
                       .join(" · ");
