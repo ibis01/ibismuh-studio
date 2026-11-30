@@ -108,7 +108,7 @@ export function composeScene(
     <g id="camera"><rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="${bg}"/>
     <rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="url(#paper-dots)"/>
 ${body}
-    <g id="hand" style="display:none"><g id="hand-inner" transform="translate(${-HAND_TIP.x} ${-HAND_TIP.y})"><g data-pose="write" id="hp-write"></g><g data-pose="draw" id="hp-draw"></g><g data-pose="point" id="hp-point"></g><g data-pose="circle" id="hp-circle"></g><g data-pose="rest" id="hp-rest"></g></g></g>
+    <g id="hand" style="display:none"><g id="hand-inner" transform="translate(${-HAND_TIP.x} ${-HAND_TIP.y})"><g data-pose="write" id="hp-write"></g><g data-pose="draw" id="hp-draw"></g><g data-pose="point" id="hp-point"></g><g data-pose="circle" id="hp-circle"></g><g data-pose="rest" id="hp-rest"></g><g data-pose="erase" id="hp-erase"></g></g></g>
     </g>
   </svg></body></html>`;
   return { html, pathEls, textEls, pathAssetIds };

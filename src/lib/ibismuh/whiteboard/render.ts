@@ -434,6 +434,8 @@ export interface ScenePageSetupArgs {
   toolHand: WhiteboardAsset;
   pointHand: WhiteboardAsset;
   restHand: WhiteboardAsset;
+  /** W8 — the board duster (the carried-ink erase window's pose). */
+  eraserHand: WhiteboardAsset;
   handScale: number;
 }
 
@@ -445,7 +447,7 @@ export async function setupScenePage(
   page: import("playwright").Page,
   args: ScenePageSetupArgs
 ): Promise<void> {
-  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, handScale } = args;
+  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale } = args;
   // Setup pass: defs root + the hand pose groups + dasharrays from OUR
   // geometry (the pure module owns the truth about every stroke length).
   await page.evaluate(
@@ -469,6 +471,7 @@ export async function setupScenePage(
         point: pointHand.svg,
         circle: pointHand.svg,
         rest: restHand.svg,
+        erase: eraserHand.svg,
       },
       handScale,
     }
@@ -666,7 +669,8 @@ export async function renderWhiteboard(
   const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
   const pointHand = lib.assets.get("hand-point");
   const restHand = lib.assets.get("hand-rest");
-  if (!toolHand || !pointHand || !restHand) {
+  const eraserHand = lib.assets.get("hand-eraser");
+  if (!toolHand || !pointHand || !restHand || !eraserHand) {
     throw new Error("the hand family is missing from the library");
   }
 
@@ -768,6 +772,7 @@ export async function renderWhiteboard(
             toolHand,
             pointHand,
             restHand,
+            eraserHand,
             handScale: project.hand.scale,
           }),
       ); // — the compose gate closes here

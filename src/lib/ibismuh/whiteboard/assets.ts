@@ -10,7 +10,7 @@
 // dedicated asset phase (plan §C / Phase 2). Coordinates are asset-space
 // (see each viewBox); the scene places them via Placement.
 import { countPathCommands, reversePathD, sanitizeSvg } from "./svg";
-import { TEXT_CHARS_BY_ID, TEXT_IDS_BY_ASSET, TEXT_ANCHORS } from "./timing";
+import { ASSET_SIZES_BY_ID, TEXT_CHARS_BY_ID, TEXT_IDS_BY_ASSET, TEXT_ANCHORS } from "./timing";
 import { applyGlyphTextMode } from "./text-draw";
 import { withSketchPasses } from "./sketch";
 import { validWhiteboardId } from "./storyboard";
@@ -443,8 +443,12 @@ export const HAND_TIP = { x: 70, y: 150 } as const;
 
 /** The pose a hand asset renders for (W7). write/draw ride the style
  *  asset; point/circle ride hand-point; rest rides hand-rest. Selected by
- *  the W3 role metadata of the ACTIVE stroke (pose mapping in timing.ts). */
-export type HandPose = "write" | "draw" | "point" | "circle" | "rest";
+ *  the W3 role metadata of the ACTIVE stroke (pose mapping in timing.ts).
+ *  W8 — "erase" rides hand-eraser: the carried-ink board-clear window
+ *  (BoardExit "erase") shows the hand HOLDING THE DUSTER and wiping the
+ *  area it is actually clearing — the old law let the ink retreat with
+ *  no agent performing it (the blind review's eraser-switch finding). */
+export type HandPose = "write" | "draw" | "point" | "circle" | "rest" | "erase";
 
 /** Which hand asset id a project's `hand.style` (and side) selects. */
 export const HAND_ASSET_BY_STYLE: Record<"marker" | "pencil" | "chalk", string> = {
@@ -489,6 +493,18 @@ const HAND_POSE_REST = A("hand-rest", { w: 140, h: 170 }, ["hand", "rest"], `
   <path id="hr-middle" d="M 66 88 C 62 106, 62 130, 66 150" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-ring" d="M 80 92 C 78 108, 78 130, 82 148" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
 `);
+// W8 — the board duster: the contact FACE is the felt's bottom edge,
+// centered at (70, 150) — the family's shared HAND_TIP anchor (the wipe
+// math lands the felt exactly where the erase is happening). The grip
+// mirrors the tool hands' finger/thumb conventions (one art vocabulary).
+const HAND_POSE_ERASER = A("hand-eraser", { w: 140, h: 170 }, ["hand", "erase"], `
+  <path id="he-felt" d="M 34 138 L 106 138 L 106 150 L 34 150 Z" fill="#1d3557" stroke="none"/>
+  <path id="he-felt-edge" d="M 34 150 L 106 150" fill="none" stroke="#1d3557" stroke-width="2"/>
+  <path id="he-body" d="M 36 106 L 104 106 L 106 138 L 34 138 Z" fill="#e76f51" stroke="#1d3557" stroke-width="3"/>
+  <path id="he-plate" d="M 40 92 L 100 92 L 104 106 L 36 106 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="he-fingers" d="M 104 118 C 122 112, 130 92, 122 74 C 116 62, 104 58, 96 62 L 98 76 C 108 76, 112 84, 110 94 C 108 104, 104 110, 100 108 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3.5"/>
+  <path id="he-thumb" d="M 100 96 C 90 92, 86 84, 90 78 C 94 74, 100 76, 102 80" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/>
+`);
 
 /** The named tip points, extending HAND_TIP: hand-asset id → tip. Every
  *  current entry IS HAND_TIP (the family's shared anchor); the map exists
@@ -503,6 +519,7 @@ export const HAND_TIPS: Record<string, { x: number; y: number }> = {
   "hand-chalk-l": { ...HAND_TIP },
   "hand-point": { ...HAND_TIP },
   "hand-rest": { ...HAND_TIP },
+  "hand-eraser": { ...HAND_TIP },
 };
 
 export const ASSETS: WhiteboardAsset[] = [
@@ -520,6 +537,7 @@ export const ASSETS: WhiteboardAsset[] = [
   leftHandVariant(ASSET_HAND_CHALK, "hand-chalk-l"),
   HAND_POSE_POINT,
   HAND_POSE_REST,
+  HAND_POSE_ERASER,
 ];
 
 // ---------------------------------------------------------------------------
@@ -730,6 +748,9 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
       TEXT_CHARS_BY_ID.set(`${a.id}::${t.id}`, t.content.length);
       TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
     }
+    // W8 — register the scheduler's size registry (the eraser wipe's
+    // bounds read the viewBox dims; every registered asset lands here).
+    ASSET_SIZES_BY_ID.set(a.id, { w: a.viewBox.w, h: a.viewBox.h });
   };
   // W3: every built-in rides its own validator — a failure is a bug in
   // the library itself and says so loudly (the suite pins all-pass).

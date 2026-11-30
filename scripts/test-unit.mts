@@ -357,6 +357,17 @@ const MEASURED_ANALYSIS_IDS = [
 function assertReportInvariants(report: {
   passed: boolean;
   checks: { id: string; status: string; pass: boolean }[];
+  /** The stated verdict (qc.ts W1): "pass" | "fail" | "unmeasured". */
+  overall?: string;
+  /** The per-status measurement receipt (qc.ts qcOverall). */
+  receipt?: {
+    total: number;
+    pass: number;
+    fail: number;
+    unmeasured: number;
+    status: "pass" | "fail" | "unmeasured";
+    unmeasuredIds: string[];
+  };
 }) {
   ok(report.checks.length > 0, "report must contain checks");
   for (const c of report.checks)
@@ -364,6 +375,34 @@ function assertReportInvariants(report: {
   const hasUnmeasured = report.checks.some((c) => c.status === "unmeasured");
   if (hasUnmeasured) ok(!report.passed, "any unmeasured check must fail the report");
   else eq(report.passed, report.checks.every((c) => c.status === "pass"), "overall passed");
+  // W1 — the stated verdict rides the same three-state law (fail outranks
+  // unmeasured outranks pass) and can NEVER read "pass" with unmeasured
+  // checks (the honest-middle law, pinned on every fixture).
+  if (report.overall !== undefined) {
+    const expected = report.checks.some((c) => c.status === "fail")
+      ? "fail"
+      : hasUnmeasured
+        ? "unmeasured"
+        : "pass";
+    eq(report.overall, expected, "overall stated verdict derivation");
+  }
+  // W1 receipt integrity — every report runQcReport writes carries its own
+  // per-status aggregate beside the verdict, and the receipt can NEVER
+  // read "pass" while a check went unmeasured.
+  ok(report.receipt !== undefined, "report carries the measurement receipt");
+  if (report.receipt) {
+    const o = report.receipt;
+    eq(o.total, report.checks.length, "receipt.total");
+    eq(o.pass, report.checks.filter((c) => c.status === "pass").length, "receipt.pass");
+    eq(o.fail, report.checks.filter((c) => c.status === "fail").length, "receipt.fail");
+    eq(o.unmeasured, report.checks.filter((c) => c.status === "unmeasured").length, "receipt.unmeasured");
+    eq(o.unmeasuredIds.join(","), report.checks.filter((c) => c.status === "unmeasured").map((c) => c.id).join(","), "receipt.unmeasuredIds");
+    const expected = o.fail > 0 ? "fail" : o.unmeasured > 0 ? "unmeasured" : "pass";
+    eq(o.status, expected, "receipt.status three-state derivation");
+    if (o.unmeasured > 0) oneOf(o.status, ["unmeasured", "fail"], "receipt never 'pass' with unmeasured checks");
+    if (o.fail > 0) eq(o.status, "fail", "any measured fail dominates the receipt");
+    if (report.overall !== undefined) eq(o.status, report.overall, "the receipt agrees with the stated verdict");
+  }
 }
 
 // ---------- suite: audio mix chain builders (pure) ----------
@@ -8004,6 +8043,52 @@ await test("S64 timing: frameAt — progress ramp, camera drift, pen follows/res
   approx(done.hand.x, 290, 1e-6, "parked below-right of the stroke end (100+190, clamped in-board)");
   approx(done.hand.y, 130, 1e-6, "parked at the board-margin clamp (0+120 → 130)");
   eq(done.hand.pose, "rest", "the park keeps the rest pose");
+});
+
+await test("W8 eraser choreography — the duster wipes the area it is clearing", async () => {
+  const { eraserWipeAt, frameAt, buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { composeScene } = await import("../src/lib/ibismuh/whiteboard/wb-page");
+  const geo = buildGeometry([{ id: "a1", paths: [{ id: "p1", d: "M 0 0 L 100 0" }] }]);
+  const carried = {
+    placements: new Map([["a1", { x: 700, y: 400, scale: 2, rotateDeg: 0 }]]),
+    assetIds: new Map([["a1", "a1"]]),
+    colors: new Map<string, number>(),
+    exit: "erase" as const,
+    transitionMs: 900,
+  };
+  // Non-erase exits never enter; outside the window never enters.
+  eq(eraserWipeAt({ ...carried, exit: "fade" }, 400, 1920, 1080, null), null, "fade exit: no duster");
+  eq(eraserWipeAt(carried, 1000, 1920, 1080, null), null, "past the window: no duster");
+  // Inside the window: the duster is visible, in the erase pose, over the
+  // carried ink's union box (the placement + scale bounds, margin-clamped).
+  const w0 = eraserWipeAt(carried, 0, 1920, 1080, null);
+  const wMid = eraserWipeAt(carried, 450, 1920, 1080, null);
+  const wEnd = eraserWipeAt(carried, 900, 1920, 1080, { x: 100, y: 15 });
+  ok(w0 && w0.visible && w0.pose === "erase", "the duster enters at window open");
+  ok(wMid && wMid.visible && wMid.pose === "erase", "the duster mid-wipe");
+  ok(wEnd && wEnd.visible, "the duster exits toward the handoff");
+  approx(wEnd?.x ?? 0, 100, 0.5, "the exit lands ON the handoff point (joint-continuous)");
+  approx(wEnd?.y ?? 0, 15, 0.5, "the exit lands ON the handoff y");
+  // The wipe MOVES: the mid-window x differs from both row edges' rest
+  // state (it is sweeping, not parked).
+  ok(w0 && wMid && Math.abs(wMid.x - w0.x) > 40, "the wipe actually sweeps (x moves across the box)");
+  // Determinism: same inputs → byte-identical state.
+  eq(JSON.stringify(eraserWipeAt(carried, 450, 1920, 1080, null)), JSON.stringify(wMid), "the wipe is deterministic");
+  // frameAt rides the override: during the window the hand carries the
+  // duster; a pen event already active keeps its lockstep; fade exits
+  // keep the base hand byte-for-byte.
+  const project: WhiteboardProject = { title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 }, scenes: [WB_PLAIN] };
+  const scene: WhiteboardScene = { ...WB_PLAIN, board: { mode: "continuous", exit: "erase", transitionMs: 900 } };
+  const penDuring = [{ type: "draw_path" as const, assetId: "a1", pathId: "p1", startMs: 400, durationMs: 900 }];
+  const fErase = frameAt(project, scene, [], geo, 450, carried as never);
+  ok(fErase.hand.visible && fErase.hand.pose === "erase", "frameAt: the duster holds during the erase window");
+  const fPen = frameAt(project, scene, penDuring, geo, 450, carried as never);
+  oneOf(fPen.hand.pose, ["write", "draw", "point", "circle"], "the pen wins while a stroke is active (lockstep law)");
+  const fFade = frameAt(project, scene, [], geo, 450, { ...carried, exit: "fade" } as never);
+  ok(fFade.hand.pose !== "erase", "fade exits keep the base hand (byte-identical)");
+  // The page carries the erase pose group (both surfaces ride one compose).
+  const html = composeScene(scene, project, new Map(), carried as never).html;
+  ok(html.includes('data-pose="erase"'), "the composed page carries the erase pose group");
 });
 
 await test("S64 timing: cameraAt — eased keyframes; W5: keys ride the DIRECTED breath, the fallback drift stays cameraless", async () => {

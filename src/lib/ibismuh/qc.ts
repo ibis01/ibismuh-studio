@@ -107,6 +107,48 @@ function check(
 // builder — scene scope re-slices the SAME probes, never re-implements them).
 export { check as qcCheck, analyzePass, ffprobeJson };
 
+// W1 receipt integrity (the external blind review, 2026-11-30): the report
+// previously answered only "did everything pass" (`passed`) and left every
+// consumer to re-derive HOW MEASURED the evidence is from the raw checks —
+// the exact gap that let a doc-less video's cut-alignment check sit
+// "unmeasured" with no top-level trace. The aggregate below is the report's
+// own receipt: counts per status, which ids could not run, and a three-state
+// verdict that can NEVER read "pass" while a check went unmeasured.
+export interface QcReportOverall {
+  total: number;
+  pass: number;
+  fail: number;
+  unmeasured: number;
+  /** "pass" — every check measured and within bounds; "fail" — at least one
+   * measured failure; "unmeasured" — no measured failure but ≥1 check did
+   * not run (the honest middle the `passed` flag's every()-law already
+   * refuses to call clean). */
+  status: "pass" | "fail" | "unmeasured";
+  /** Check ids with status "unmeasured" — the machine-readable answer to
+   * "what did this report NOT measure" (the blind-review aggregation reads
+   * this; no consumer re-derives it from `checks` again). */
+  unmeasuredIds: string[];
+}
+
+/** The one aggregation (the S113 no-private-copies law): every QcReport
+ * constructor — the full battery here, any future lane scope — rides THIS
+ * function, so the receipt's semantics cannot drift between constructors. */
+export function qcOverall(checks: QcCheck[]): QcReportOverall {
+  const pass = checks.filter((c) => c.status === "pass").length;
+  const fail = checks.filter((c) => c.status === "fail").length;
+  const unmeasuredIds = checks
+    .filter((c) => c.status === "unmeasured")
+    .map((c) => c.id);
+  return {
+    total: checks.length,
+    pass,
+    fail,
+    unmeasured: unmeasuredIds.length,
+    status: fail > 0 ? "fail" : unmeasuredIds.length > 0 ? "unmeasured" : checks.length > 0 ? "pass" : "unmeasured",
+    unmeasuredIds,
+  };
+}
+
 export interface QcReport {
   passed: boolean;
   /** W1 — the explicit verdict the badge and every receipt read: "pass"
@@ -118,6 +160,11 @@ export interface QcReport {
   checkedAt: string;
   durationSec: number;
   checks: QcCheck[];
+  /** W1 — the per-status measurement receipt (see QcReportOverall): counts
+   *  per status, unmeasuredIds naming what did not run. Beside (not instead
+   *  of) the stated verdict: the verdict answers "clean or not", the
+   *  receipt answers "what did this report actually measure". */
+  receipt: QcReportOverall;
   /** S45 — evidence scope. Absent/undefined = the FULL render (final.mp4,
    * every historical report). "preview" = a first-N-scenes preview render:
    * honest partial evidence for the badge, NEVER certifying the final
@@ -938,6 +985,13 @@ export async function runQcReport(opts: {
     checkedAt: new Date().toISOString(),
     durationSec: Math.round(duration * 10) / 10,
     checks,
+    // W1 — the measurement receipt beside the stated verdict: a doc-less
+    // video's cut-alignment "unmeasured" is no longer invisible at the
+    // top level. receipt.status reads "unmeasured" and unmeasuredIds
+    // names the check, so the badge and the blind-review aggregation
+    // distinguish "verified clean" from "could not verify" by reading
+    // the receipt, not by re-deriving it from the checks.
+    receipt: qcOverall(checks),
   };
 }
 

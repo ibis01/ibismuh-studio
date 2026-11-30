@@ -266,15 +266,18 @@ export default function WbCanvas({
       defs.id = "defs-root";
       board.appendChild(defs);
       // W7 — the pose groups (the project's style + side picks the tool).
+      // W8 — the duster rides alongside (the carried-ink erase window).
       const toolHand = rt.lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
       const pointHand = rt.lib.assets.get("hand-point");
       const restHand = rt.lib.assets.get("hand-rest");
+      const eraserHand = rt.lib.assets.get("hand-eraser");
       const hands: Record<string, string> = {
         write: toolHand?.svg ?? "",
         draw: toolHand?.svg ?? "",
         point: pointHand?.svg ?? "",
         circle: pointHand?.svg ?? "",
         rest: restHand?.svg ?? "",
+        erase: eraserHand?.svg ?? "",
       };
       for (const [pose, svg] of Object.entries(hands)) {
         const el = hand.querySelector(`[data-pose="${pose}"]`);

@@ -720,6 +720,19 @@ export interface SlideDTO {
   generating: boolean; // per-slide design re-roll in flight
 }
 
+/** W1 receipt integrity — the per-status aggregate the post-render battery
+ *  (qc.ts qcOverall) writes on every report. Optional on the DTO so stored
+ *  reports that predate the field still parse (parseQcReport passes stored
+ *  JSON through verbatim); every NEW report carries it. */
+export interface QcReportOverallDTO {
+  total: number;
+  pass: number;
+  fail: number;
+  unmeasured: number;
+  status: "pass" | "fail" | "unmeasured";
+  unmeasuredIds: string[];
+}
+
 export interface QcReportDTO {
   passed: boolean;
   /** W1 — the explicit verdict (qc.ts): "pass" only when every check
@@ -731,6 +744,11 @@ export interface QcReportDTO {
   checkedAt: string;
   durationSec: number;
   checks: QcCheckDTO[];
+  /** W1 — the report's own measurement receipt: counts per status, which
+   *  ids did not run, and a three-state receipt status that never reads
+   *  "pass" while a check went unmeasured. Beside (not instead of) the
+   *  stated `overall` verdict. Absent on pre-W1 stored rows. */
+  receipt?: QcReportOverallDTO;
   /** S45 — "preview" when the standing report measured a first-N-scenes
    * preview render (honest partial evidence for the badge; the ship gate
    * refuses to certify final.mp4 on it). Absent = a full render. */
