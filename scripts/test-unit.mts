@@ -27009,14 +27009,21 @@ await test("avsync the verdicts: SFX-polluted windows match their own voice run,
   const av = await import("../src/lib/ibismuh/avsync");
   // SFX lands ~40ms into the scene; the voice rides LEAD_SEC later. The
   // nearest-run matching must pick the VOICE run for the voice contract.
+  // Collection anchors the SILENCE END (the onset itself) — the interval may
+  // open ~16ms before the window (the previous scene's tail decays into the
+  // lead silence), which the Stage 1 drift artifact measured.
   const cands = av.speechCandidatesIn(
     [{ start: 0, end: 3.0 }, { start: 3.0, end: 3.04 }, { start: 3.04, end: 3.85 }, { start: 3.85, end: 6.9 }, { start: 6.9, end: 6.94 }],
     3.0, 3.333
   );
-  eq(cands.length, 3, "three speech runs open inside the window (SFX, voice, next SFX)");
+  eq(cands.length, 3, "the boundary-tail run, the SFX run and the voice run are collectable (the next scene's SFX sits beyond window+tol)");
   const m = av.nearestWithin(3.35 + 0.5, cands, 0.15);
   ok(m !== null && Math.abs(m.onset - 3.85) < 1e-9, "the expected voice onset matches the VOICE run, not the SFX run");
   eq(av.nearestWithin(3.85, [3.04], 0.15), null, "a candidate outside the tolerance matches nothing");
+  // The pre-window interval (tail decay opens 3.316 < window 3.333, ends 3.855) —
+  // the END anchor must still collect it (the Stage 1 artifact's measured shape).
+  const decayed = av.speechCandidatesIn([{ start: 3.316, end: 3.855 }, { start: 6.65, end: 7.188 }], 3.333, 3.333);
+  ok(decayed.length === 1 && Math.abs(decayed[0] - 3.855) < 1e-9, "an interval opening before the window still yields its onset (the measured decay shape)");
 
   // The narration-alignment verdict — the three honest states.
   const windows = [

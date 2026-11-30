@@ -86,19 +86,26 @@ export function firstOnsetAfter(silences: SilenceInterval[], windowStart: number
 }
 
 /**
- * Speech-run candidates inside one window: the END of every silence interval
- * that opens inside [windowStart, windowStart + windowDur). A speech run
- * begins where silence ends. SFX runs and the voice run both appear — the
- * verdict's nearest-matching picks the run the contract actually predicts.
+ * Speech-run candidates for one window: the END of every silence interval
+ * that closes inside [windowStart, windowStart + windowDur + tol). A speech
+ * run BEGINS where silence ends — the onset itself is the anchor. The
+ * interval may OPEN slightly before the window (the previous scene's tail
+ * decays into the lead silence ~16ms early — measured on the Stage 1 drift
+ * artifact), so filtering on the interval START would lose onsets the
+ * tolerance would accept; the end-anchored window + the matching tolerance
+ * as collection guard keeps every acceptable onset collectable. SFX runs
+ * and the voice run both appear — nearest-matching picks the run the
+ * contract actually predicts.
  */
 export function speechCandidatesIn(
   silences: SilenceInterval[],
   windowStart: number,
-  windowDur: number
+  windowDur: number,
+  tolSec = 0.15
 ): number[] {
   const lo = windowStart - 1e-6;
-  const hi = windowStart + windowDur;
-  return silences.filter((s) => s.start >= lo && s.start < hi).map((s) => s.end);
+  const hi = windowStart + windowDur + tolSec;
+  return silences.filter((s) => s.end >= lo && s.end < hi).map((s) => s.end);
 }
 
 /** Nearest measured candidate to `expected`, or null when none is within tol. */
@@ -294,7 +301,7 @@ export async function measureNarrationAlignment(input: {
     return {
       windows: input.windows,
       candidatesSec: input.windows.map((w) =>
-        speechCandidatesIn(silences, w.startSec, w.durSec)
+        speechCandidatesIn(silences, w.startSec, w.durSec, toleranceSec)
       ),
       toleranceSec,
     };
