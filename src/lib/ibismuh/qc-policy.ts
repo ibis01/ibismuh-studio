@@ -52,8 +52,10 @@ export interface QcPolicyEntry {
 }
 
 /** Bumped whenever a severity flips or a check is added — stamped into every
- * gate decision so a stored decision can name the policy that made it. */
-export const QC_POLICY_VERSION = "s53-v1";
+ * gate decision so a stored decision can name the policy that made it.
+ * s53-v2: the Phase Twelve A/V sync lenses joined (av-sync block;
+ * narration-alignment report until calibration evidence justifies a flip). */
+export const QC_POLICY_VERSION = "s53-v2";
 
 /**
  * The enforcement matrix. Every check id qc.ts can emit is classified
@@ -96,6 +98,14 @@ export const QC_ENFORCEMENT_MATRIX: Record<string, QcPolicyEntry> = {
   "cut-alignment": {
     severity: "block",
     why: "stray cuts (broken stitch) or missing cuts (swallowed seam) break the timeline contract",
+  },
+  "av-sync": {
+    severity: "block",
+    why: "audio/video stream misalignment is a mux fault the player cannot repair — the container probe measured the pipeline's own constant (~21ms AAC priming, a 5-scene 2026-11-30 probe) and the ±120ms/±1s limits sit far above it, so only real faults trip",
+  },
+  "narration-alignment": {
+    severity: "report",
+    why: "the stitch clock (voice onsets vs blendedStart + LEAD_SEC + the WAV's own onset, ±0.15s) — REPORT until calibration evidence justifies a flip: the tolerance is new, SFX-merged runs still miss honestly (the S53 doctrine for text-artifacts)",
   },
   loudness: {
     severity: "report",

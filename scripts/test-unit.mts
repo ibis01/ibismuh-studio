@@ -5366,14 +5366,17 @@ await test("S39 tenant ALS: module-graph duplication shares one storage", async 
 // matrix must classify exactly these, no more, no less: an id missing here is
 // a check nobody decided on; an extra id is a classification for a check
 // that never runs (drift the day a check is renamed). S49 added
-// "restricted-visual"; S53 added "subject-continuity" + "text-artifacts" —
-// all three emitted only when the caller ran the respective scan, but each
-// IS part of the battery's emission set and carries a severity.
+// "restricted-visual"; S53 added "subject-continuity" + "text-artifacts";
+// the 2026-11-30 audit added "av-sync" (container mux truth) +
+// "narration-alignment" (the stitch clock) — both emitted only when their
+// evidence exists, but each IS part of the battery's emission set and
+// carries a severity.
 const S40_EMITTED_IDS = [
   "playable", "duration", "black-frames", "frozen-frames", "aspect",
   "loudness", "true-peak", "loudness-range", "dead-air", "static-shots",
   "flicker", "stutter", "cut-alignment", "tail-fade", "captions",
   "restricted-visual", "subject-continuity", "text-artifacts",
+  "av-sync", "narration-alignment",
 ] as const;
 
 const s40Check = (id: string, status: "pass" | "fail" | "unmeasured") => ({
@@ -5393,7 +5396,7 @@ const s40Report = (
   checks,
 });
 
-await test("S40 matrix: every battery check classified exactly once — 10 block, 8 report", () => {
+await test("S40 matrix: every battery check classified exactly once — 11 block, 9 report", () => {
   const matrixIds = Object.keys(QC_ENFORCEMENT_MATRIX).sort();
   const emitted = [...S40_EMITTED_IDS].sort();
   eq(matrixIds, emitted, "matrix ids == battery emission set (both directions)");
@@ -5402,11 +5405,11 @@ await test("S40 matrix: every battery check classified exactly once — 10 block
     oneOf(entry.severity, ["block", "report"], `${id} severity`);
     ok(entry.why.length > 10, `${id} carries a readable rationale`);
   }
-  eq(QC_BLOCKING_COUNT, 10, "ten blocking checks — S49 added restricted-visual deliberately (a flip here is a deliberate act)");
+  eq(QC_BLOCKING_COUNT, 11, "eleven blocking checks — S49 added restricted-visual, the 2026-11-30 audit added av-sync deliberately (a flip here is a deliberate act)");
   eq(
     Object.values(QC_ENFORCEMENT_MATRIX).filter((e) => e.severity === "report").length,
-    8,
-    "eight report-severity checks (S53 added subject-continuity + text-artifacts deliberately)"
+    9,
+    "nine report-severity checks (S53 added subject-continuity + text-artifacts; the audit added narration-alignment deliberately)"
   );
   ok(QC_POLICY_VERSION.length > 0, "policy version stamped");
 });
