@@ -168,6 +168,25 @@ export const WB_COMPOUNDS: readonly WhiteboardCompoundSpec[] = [
     a11y: "The water-cycle composition: the sun, the droplet, the watering can and the sprout as one growth loop.",
     footprint: { w: 560, h: 560 },
   },
+  // G9 — the circulation composition: the heart, the lungs, the blood and
+  // the flow between them, for the "right side sends blood to the lungs"
+  // sentence class a single primitive cannot illustrate. G15c — the
+  // offsets tightened for the RICH_COMPOUND's 2.2 scale (the heart
+  // protagonist rides near the primary's visual weight without the parts
+  // leaving the board).
+  {
+    id: "heart-circulation",
+    parts: [
+      { assetId: "heart-anatomy", dx: 0, dy: 40 },
+      { assetId: "lungs-pair", dx: 240, dy: -140, scale: 0.85 },
+      { assetId: "droplet", dx: -240, dy: -50, scale: 0.85 },
+      { assetId: "arrow-curve", dx: 140, dy: -180, scale: 0.8 },
+    ],
+    tags: ["composition", "health", "circulation", "heart"],
+    aliases: ["blood flow", "heart and lungs", "circulation"],
+    a11y: "The circulation composition: the heart, the lungs, a blood drop and the flow arrow drawn as one loop.",
+    footprint: { w: 860, h: 520 },
+  },
 ];
 
 /** The compound id → spec index (the consumers' one lookup). */

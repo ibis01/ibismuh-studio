@@ -167,7 +167,11 @@ async function main(): Promise<void> {
   const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
   const pointHand = lib.assets.get("hand-point");
   const restHand = lib.assets.get("hand-rest");
-  if (!toolHand || !pointHand || !restHand) throw new Error("the hand family is missing from the library");
+  // W8 — the board duster's pose: the merge that gave setupScenePage its
+  // required eraserHand arg missed this script (parity was last run green
+  // BEFORE the W8 merge — the "30/30" receipt predates it). Restored.
+  const eraserHand = lib.assets.get("hand-eraser");
+  if (!toolHand || !pointHand || !restHand || !eraserHand) throw new Error("the hand family is missing from the library");
 
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--force-color-profile=srgb", "--font-render-hinting=none"] });
@@ -224,6 +228,7 @@ async function main(): Promise<void> {
           toolHand,
           pointHand,
           restHand,
+          eraserHand,
           handScale: project.hand.scale,
         });
 

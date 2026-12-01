@@ -13,7 +13,7 @@ import {
 import { WB_COMPOUNDS } from "@/lib/ibismuh/whiteboard/compounds";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary, replaceVideoUpload } from "@/lib/ibismuh/whiteboard/asset-store";
-import { buildGeneratedCards } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import { buildGeneratedCards, buildKeywordChips } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -82,7 +82,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     topic: video.topic ?? "",
     lastNarration: scenes[scenes.length - 1]?.narration ?? "",
   });
-  for (const card of generatedCards) {
+  // G16 — the per-scene keyword chips (the scene titles, handwritten by
+  // the pen as narration anchors). Same upload/store law as the cards;
+  // idempotent per scaffold.
+  const keywordChips = buildKeywordChips({ videoId: id, scenes });
+  const scaffoldAssets = [...generatedCards, ...keywordChips];
+  for (const card of scaffoldAssets) {
     await replaceVideoUpload({ id: video.id, organizationId: video.organizationId }, card, auth.ctx.userId);
   }
 
@@ -111,7 +116,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       height: typeof b.height === "number" ? b.height : undefined,
       fps: typeof b.fps === "number" ? b.fps : undefined,
       catalog: buildPlannerCatalog(lib.assets.values(), WB_COMPOUNDS),
-      generatedAssets: generatedCards,
+      generatedAssets: scaffoldAssets,
       profileId: typeof b.profileId === "string" ? b.profileId : undefined,
       compounds: WB_COMPOUNDS,
     });
@@ -124,7 +129,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       width: typeof b.width === "number" ? b.width : undefined,
       height: typeof b.height === "number" ? b.height : undefined,
       fps: typeof b.fps === "number" ? b.fps : undefined,
-      generatedAssets: generatedCards,
+      generatedAssets: scaffoldAssets,
       profileId: typeof b.profileId === "string" ? b.profileId : undefined,
     });
   }

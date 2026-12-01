@@ -901,8 +901,13 @@ await test("the compiled events persist as explicit (senior) and the receipt rid
     y: pl.placement.y,
   }));
   const compiled = compileCompoundChoreography({ preset: "assembly-cascade", members, events: schedule });
+  // G12: the scaffolded scene-2 carries a continuous board policy — the
+  // staging re-seats it as SCENE 1, where a carry is illegal (nothing to
+  // inherit). The board policy belongs to the scene's ORIGINAL position;
+  // the staged copy strips it.
+  const { board: _stagedBoard, ...sceneBody } = scene;
   const staged = {
-    ...mkProject([{ ...scene, animations: compiled, choreography: "assembly-cascade" }]),
+    ...mkProject([{ ...sceneBody, animations: compiled, choreography: "assembly-cascade" }]),
   };
   const r = v(staged);
   ok(r.project !== null, `the choreographed scene validates clean: ${r.errors.join(" · ")}`);

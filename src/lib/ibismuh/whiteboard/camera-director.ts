@@ -44,9 +44,14 @@ export const CAMERA_SCALE_MIN = 1;
 export const CAMERA_SCALE_MAX = 1.6;
 
 /** Focus-rect padding: a fraction of the rect's larger side (min floor),
- *  so ink never touches the viewport edge. */
-export const CAMERA_RECT_PAD_RATIO = 0.18;
-export const CAMERA_RECT_PAD_MIN = 40;
+ *  so ink never touches the viewport edge. G10/G11 (2026-12-01): was
+ *  0.18/40 — the padded union landed near full-board span, the framing
+ *  clamped to ~scale 1.0, and the round-7 frame audit read the boards as
+ *  "content in one small cluster, 60-80% dead space". 0.10/32 keeps ink
+ *  off the edge with genre-typical tightness — the content fills the
+ *  frame at rest. */
+export const CAMERA_RECT_PAD_RATIO = 0.1;
+export const CAMERA_RECT_PAD_MIN = 32;
 
 export interface CameraFocusRect {
   x0: number;
@@ -155,7 +160,15 @@ function penOnsets(events: AnimationEvent[]): number[] {
  *  scene has no content-driven story to frame (≤1 beat): the drift
  *  fallback stays (the demotion law). Keys[0] frames beat 0 from the
  *  scene's first frame; every later key's travel COMPLETES by its beat's
- *  stroke onset (the camera rests when the pen lands). */
+ *  stroke onset (the camera rests when the pen lands).
+ *
+ *  G14 — `carryRect`: the accumulated board a continuous scene inherits
+ *  (render/preview compute it through carryRectFor). When present, the
+ *  scene OPENS on the carry-union framing (the cut lands on the whole
+ *  accumulated board — not a decapitated slice of it) and pushes to the
+ *  content framing over a long eased window: the genre's signature
+ *  accumulate-then-push move. The push rides the G8 carve-out class
+ *  (Δ ≤ 0.25, ≥ 2400ms), so onset-stability holds by construction. */
 export function directCamera(
   scene: WhiteboardScene,
   width: number,
@@ -163,9 +176,10 @@ export function directCamera(
   durationMs: number,
   geometry: Map<string, AssetGeometry>,
   events: AnimationEvent[],
-  opts?: Omit<PlanBeatsOptions, "durationMs" | "geometry">
+  opts?: Omit<PlanBeatsOptions, "durationMs" | "geometry"> & { carryRect?: CameraFocusRect | null }
 ): CameraEvent[] {
   if (!(durationMs > 0)) return [];
+  const carryRect = opts?.carryRect ?? null;
   const beats = planBeats(scene, { durationMs, geometry, ...opts }) as DirectedBeat[];
   if (beats.length === 0) return [];
   // G3 (2026-11-30) — the single-beat adoption. Pre-G3 these scenes
@@ -184,6 +198,24 @@ export function directCamera(
     for (const k of beats[0].placementKeys) solo = unionRect(solo, assetBBox(scene, k, geometry));
     if (!solo) return [];
     const f = framingFor(padRect(solo), width, height);
+    // G14 — the carry opening: frame the ACCUMULATED board (carry ∪
+    // content), then push. The wide scale never sits below f−0.25 (the
+    // carve-out bound) — when the carry union is tighter than that, its
+    // own framing wins and the push is correspondingly gentler.
+    let wideScale: number | null = null;
+    let wideCx = 0;
+    let wideCy = 0;
+    if (carryRect) {
+      const carryUnion = unionRect(carryRect, solo);
+      const carryF = carryUnion ? framingFor(padRect(carryUnion), width, height) : null;
+      if (carryF) {
+        wideScale = Math.max(CAMERA_SCALE_MIN, Math.round(Math.max(carryF.scale, f.scale - 0.25) * 1000) / 1000);
+        const halfW = width / (2 * wideScale);
+        const halfH = height / (2 * wideScale);
+        wideCx = Math.min(Math.max(carryF.cx, halfW), width - halfW);
+        wideCy = Math.min(Math.max(carryF.cy, halfH), height - halfH);
+      }
+    }
     // G8 — the SLOW PUSH-IN. G3's single static key framed the content but
     // never MOVED — three consecutive frame audits read it as "static
     // camera, the fix did not land": a reframe at t=0 is invisible in
@@ -192,19 +224,22 @@ export function directCamera(
     // scene has room (≥ 4s with ≥ 2.65s of push window), the scene opens
     // slightly wider and pushes to the content framing over a long eased
     // window — a ≤ 0.18-scale move, exempt from onset-stability under the
-    // G8 carve-out. Short scenes or near-flat framings keep the G3 single
-    // key byte-for-byte.
-    if (f.scale > 1.12 && durationMs >= 4000) {
-      const wideScale = Math.max(CAMERA_SCALE_MIN, Math.round((f.scale - 0.18) * 1000) / 1000);
-      const halfW = width / (2 * wideScale);
-      const halfH = height / (2 * wideScale);
-      const cxw = Math.min(Math.max(f.cx, halfW), width - halfW);
-      const cyw = Math.min(Math.max(f.cy, halfH), height - halfH);
+    // G8 carve-out. A carry opening replaces the −0.18 wide key (the
+    // accumulated board IS the wide framing). Short scenes or near-flat
+    // framings keep the G3 single key byte-for-byte.
+    const opensWide = wideScale !== null ? wideScale < f.scale - 0.02 : f.scale > 1.12;
+    if (opensWide && durationMs >= 4000) {
+      const ws =
+        wideScale ?? Math.max(CAMERA_SCALE_MIN, Math.round((f.scale - 0.18) * 1000) / 1000);
+      const halfW = width / (2 * ws);
+      const halfH = height / (2 * ws);
+      const cxw = Math.min(Math.max(wideScale !== null ? wideCx : f.cx, halfW), width - halfW);
+      const cyw = Math.min(Math.max(wideScale !== null ? wideCy : f.cy, halfH), height - halfH);
       const travelStart = Math.min(1500, Math.round(durationMs * 0.25));
       const room = durationMs - travelStart - 250;
       if (room >= 2400) {
         return [
-          { cx: Math.round(cxw * 1000) / 1000, cy: Math.round(cyw * 1000) / 1000, scale: wideScale, startMs: 0, durationMs: 0 },
+          { cx: Math.round(cxw * 1000) / 1000, cy: Math.round(cyw * 1000) / 1000, scale: ws, startMs: 0, durationMs: 0 },
           { ...f, startMs: travelStart, durationMs: Math.min(Math.max(2400, Math.round(durationMs * 0.5)), room) },
         ];
       }
@@ -241,10 +276,42 @@ export function directCamera(
     const f = framings[i];
     if (!f || !rect) continue;
     if (keys.length === 0) {
-      keys.push({ ...f, startMs: 0, durationMs: 0 });
-      restAt = 0;
-      rest = f;
-      curRect = rect;
+      // G14 — the carry opening on the multi-beat path: the cut lands on
+      // the ACCUMULATED board (carry ∪ beat 0), then the camera pushes to
+      // beat 0's framing over the G8 carve-out window. Without the room
+      // for a legal push, the beat-0 framing stands (today's behavior).
+      let opened = false;
+      if (carryRect && durationMs >= 4000) {
+        const carryUnion = unionRect(carryRect, rect);
+        const carryF = carryUnion ? framingFor(padRect(carryUnion), width, height) : null;
+        const wideScale =
+          carryF !== null
+            ? Math.max(CAMERA_SCALE_MIN, Math.round(Math.max(carryF.scale, f.scale - 0.25) * 1000) / 1000)
+            : null;
+        if (wideScale !== null && wideScale < f.scale - 0.02 && carryF !== null) {
+          const travelStart = Math.min(1500, Math.round(durationMs * 0.25));
+          const room = durationMs - travelStart - 250;
+          if (room >= 2400) {
+            const halfW = width / (2 * wideScale);
+            const halfH = height / (2 * wideScale);
+            const cxw = Math.min(Math.max(carryF.cx, halfW), width - halfW);
+            const cyw = Math.min(Math.max(carryF.cy, halfH), height - halfH);
+            const pushMs = Math.min(Math.max(2400, Math.round(durationMs * 0.5)), room);
+            keys.push({ cx: Math.round(cxw * 1000) / 1000, cy: Math.round(cyw * 1000) / 1000, scale: wideScale, startMs: 0, durationMs: 0 });
+            keys.push({ ...f, startMs: travelStart, durationMs: pushMs });
+            restAt = travelStart + pushMs;
+            rest = f;
+            curRect = rect;
+            opened = true;
+          }
+        }
+      }
+      if (!opened) {
+        keys.push({ ...f, startMs: 0, durationMs: 0 });
+        restAt = 0;
+        rest = f;
+        curRect = rect;
+      }
       continue;
     }
     if (rest && f.cx === rest.cx && f.cy === rest.cy && f.scale === rest.scale) continue; // same framing — no travel
@@ -480,8 +547,32 @@ export function effectiveCameraKeys(
   durationMs: number,
   geometry: Map<string, AssetGeometry>,
   events: AnimationEvent[],
-  opts?: Omit<PlanBeatsOptions, "durationMs" | "geometry">
+  opts?: Omit<PlanBeatsOptions, "durationMs" | "geometry"> & { carryRect?: CameraFocusRect | null }
 ): CameraEvent[] {
   if (scene.camera.length > 0) return scene.camera;
   return directCamera(scene, width, height, durationMs, geometry, events, opts);
+}
+
+/** G14 — the accumulated board a continuous scene inherits, as a focus
+ *  rect: the union of the PREVIOUS scene's carried placements, sampled
+ *  through the same geometry the pen rides. Pure; null when the scene
+ *  carries nothing (clean scenes and openers). The carry list honors the
+ *  board policy's own matching law (a name matches a placement key first,
+ *  else any placement of that assetId; absent/empty = every placement). */
+export function carryRectFor(
+  scene: WhiteboardScene,
+  prevScene: WhiteboardScene | null,
+  geometry: Map<string, AssetGeometry>
+): CameraFocusRect | null {
+  if (!prevScene || scene.board?.mode !== "continuous") return null;
+  const wanted = scene.board?.carryPlacements;
+  let rect: CameraFocusRect | null = null;
+  for (const p of prevScene.placements) {
+    if (wanted && wanted.length > 0) {
+      const key = placementKey(p);
+      if (!wanted.includes(key) && !wanted.includes(p.assetId)) continue;
+    }
+    rect = unionRect(rect, assetBBox(prevScene, placementKey(p), geometry));
+  }
+  return rect;
 }

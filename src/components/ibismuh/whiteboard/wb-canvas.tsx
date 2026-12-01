@@ -44,7 +44,7 @@ import {
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
 // G2 — the camera seam the render runs (preview ≡ final): cameraless
 // scenes adopt the content-directed keys here exactly like render.ts.
-import { effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
+import { carryRectFor, effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
 import { placementKey, type WhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
 
@@ -135,9 +135,12 @@ function sceneRuntime(
   // G2 — the scene's EFFECTIVE camera, resolved through the SAME seam the
   // render path uses (author keys senior; cameraless multi-beat scenes
   // adopt the content-directed keys) so the preview's framing is the
-  // final's framing, frame for frame.
+  // final's framing, frame for frame. G14 — the carry rect rides the same
+  // one-source helper the render seam uses: a continuous scene OPENS on
+  // its accumulated board in the preview exactly as it does in the MP4.
   const events = beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta);
-  const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags });
+  const carryRect = carryRectFor(scene, prevScene, geometry);
+  const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect });
   return {
     lib,
     geometry,

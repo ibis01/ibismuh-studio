@@ -233,6 +233,29 @@ export const LIBRARY_PACK: WhiteboardAsset[] = [
   P("heartbeat-line", { w: 140, h: 80 }, ["health", "pulse", "heartbeat", "fitness", "cardio", "vitals"], `
     <path id="hb-line" d="M 10 44 L 44 44 L 56 18 L 74 68 L 86 32 L 94 44 L 130 44" ${st(RED, 4.5)}/>
   `, { alts: ["ecg", "pulse trace"], a11y: "A heartbeat pulse trace." }),
+  // G9 (2026-12-01) — the anatomy pair the heart-explainer class needs.
+  // The frame audit's #1 product-path defect: a "How Your Heart Works"
+  // video drew cameras ("Picture a pump…") and microscopes while the
+  // subject itself NEVER appeared. Stroke-only, one stroke per path, the
+  // septum/dividers END at the silhouette without crossing it (crossings
+  // BETWEEN paths are legal; a self-crossing is not).
+  P("heart-anatomy", { w: 140, h: 130 }, ["health", "heart", "anatomy", "chambers", "organ", "cardiac"], `
+    <path id="ha-half-l" d="M 70 46 C 46 22, 16 38, 19 68 C 21 92, 48 110, 70 124" ${st(RED, 4.5)}/>
+    <path id="ha-half-r" d="M 70 46 C 94 22, 124 38, 121 68 C 119 92, 92 110, 70 124" ${st(RED, 4.5)}/>
+    <path id="ha-aorta" d="M 70 46 C 64 34, 72 26, 84 24" ${st(INK, 4)}/>
+    <path id="ha-septum" d="M 70 48 C 66 72, 74 98, 70 120" ${st(INK, 4)}/>
+    <path id="ha-div-l" d="M 30 78 C 42 86, 56 88, 67 86" ${st(BLUE, 3.5)}/>
+    <path id="ha-div-r" d="M 110 78 C 98 86, 84 88, 73 86" ${st(BLUE, 3.5)}/>
+  `, { alts: ["four-chamber heart", "heart with septum"], a11y: "An anatomical heart outline with the septum wall and chamber dividers." }),
+  P("lungs-pair", { w: 150, h: 120 }, ["health", "lungs", "breathing", "breath", "oxygen", "respiration"], `
+    <path id="lg-trachea" d="M 75 10 L 75 42" ${st(INK, 4.5)}/>
+    <path id="lg-bronch-l" d="M 75 42 C 69 50, 60 55, 51 58" ${st(INK, 4)}/>
+    <path id="lg-bronch-r" d="M 75 42 C 81 50, 90 55, 99 58" ${st(INK, 4)}/>
+    <path id="lg-lobe-l" d="M 48 38 C 24 44, 10 66, 15 92 C 31 103, 52 99, 56 78 C 58 62, 56 47, 48 38 Z" ${st(TEAL, 4.5)}/>
+    <path id="lg-lobe-r" d="M 102 38 C 126 44, 140 66, 135 92 C 119 103, 98 99, 94 78 C 92 62, 94 47, 102 38 Z" ${st(TEAL, 4.5)}/>
+    <path id="lg-sac-l" d="M 30 72 C 36 78, 44 80, 50 78" ${st(BLUE, 3)}/>
+    <path id="lg-sac-r" d="M 120 72 C 114 78, 106 80, 100 78" ${st(BLUE, 3)}/>
+  `, { alts: ["lungs", "respiratory pair"], a11y: "Two lungs with a trachea and bronchi between them." }),
   P("pill-capsule", { w: 130, h: 80 }, ["health", "medicine", "pill", "drug", "dose", "pharmacy"], `
     <path id="pc-body-l" d="M 45 24 A 22 22 0 1 0 45 56" ${st(RED, 4.5)}/>
     <path id="pc-body-r" d="M 85 24 A 22 22 0 1 1 85 56" ${st(GOLD, 4.5)}/>

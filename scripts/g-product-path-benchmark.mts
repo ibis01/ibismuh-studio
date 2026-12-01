@@ -34,7 +34,7 @@ const TOPIC = "How Your Heart Works";
 async function main(): Promise<void> {
   await fs.mkdir(OUT_DIR, { recursive: true });
 
-  const [{ loadLibrary }, { validateWhiteboardProject }, { scaffoldWhiteboardProject, buildGeneratedCards },
+  const [{ loadLibrary }, { validateWhiteboardProject }, { scaffoldWhiteboardProject, buildGeneratedCards, buildKeywordChips },
          { renderWhiteboard, probeDurationSec }, { bedExpression, ORIGINAL_LIBRARY }, { runQcReport }] = await Promise.all([
     import("../src/lib/ibismuh/whiteboard/assets"),
     import("../src/lib/ibismuh/whiteboard/storyboard"),
@@ -44,14 +44,17 @@ async function main(): Promise<void> {
     import("../src/lib/ibismuh/qc"),
   ]);
 
-  // 1. The planner's RICH path — the product default.
+  // 1. The planner's RICH path — the product default (G16: the keyword
+  // chips ride the same generated-assets merge the production route uses).
   const cards = buildGeneratedCards({ videoId: "gbench", topic: TOPIC, lastNarration: SCENES[SCENES.length - 1].narration });
+  const chips = buildKeywordChips({ videoId: "gbench", scenes: SCENES });
+  const genAssets = [...cards, ...chips];
   const scaffolded = scaffoldWhiteboardProject({
     scenes: SCENES,
     topic: TOPIC,
-    generatedAssets: cards,
+    generatedAssets: genAssets,
   });
-  const lib = loadLibrary(cards);
+  const lib = loadLibrary(genAssets);
   const { project, errors } = validateWhiteboardProject(scaffolded, lib.libraryIndex);
   if (!project) throw new Error(`planner project invalid: ${errors.join("; ")}`);
   await fs.writeFile(path.join(OUT_DIR, "project.json"), JSON.stringify(project, null, 2));
@@ -78,7 +81,7 @@ async function main(): Promise<void> {
   const { scenes, file } = await renderWhiteboard(project, {
     outDir: OUT_DIR,
     musicPath: bedPath,
-    uploadedAssets: cards,
+    uploadedAssets: genAssets,
     onProgress: (label, frac) => {
       process.stdout.write(`\r[${Math.round(frac * 100)}%] ${label}                    `);
     },

@@ -26,6 +26,7 @@ import {
   scaffoldWhiteboardProject,
   WB_GENERATED_CLOSE_PREFIX,
   WB_GENERATED_TITLE_PREFIX,
+  WB_KW_PREFIX,
   type ScaffoldSceneInput,
 } from "./whiteboard-planner";
 // W2 — the beat layer: the model MAY propose beats in the same schema the
@@ -61,7 +62,10 @@ export function isPlannerReservedAssetId(id: string): boolean {
   return (
     WB_PLANNER_RESERVED_IDS.has(id) ||
     id.startsWith(WB_GENERATED_TITLE_PREFIX) ||
-    id.startsWith(WB_GENERATED_CLOSE_PREFIX)
+    id.startsWith(WB_GENERATED_CLOSE_PREFIX) ||
+    // G16 — the per-scene keyword chips are captions, not concepts: the
+    // LLM catalog never offers them (the native scaffold places them).
+    id.startsWith(WB_KW_PREFIX)
   );
 }
 

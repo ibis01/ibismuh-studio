@@ -261,7 +261,15 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
   } else {
     hand.style.display = "";
     const wob = 5 * Math.sin(p.tMs / 210.0);
-    const s = (Number(hand.dataset.scale || "1")) * (p.hand.scale || 1);
+    // G15 — SCREEN-SPACE HAND SIZE: the hand lives inside the camera group
+    // (the pen-tip lockstep requires it), so the camera's zoom used to
+    // resize it — three audit rounds read the same asset at three apparent
+    // sizes as "multiple hands / a speck / a giant fist". The scribe
+    // genre's hands are composited at CONSTANT screen size (VideoScribe
+    // literally does this); dividing by the camera's scale cancels the
+    // zoom: on-screen size = base × pose, always. The tip anchor is the
+    // group's local origin, so the tip still tracks the stroke exactly.
+    const s = (Number(hand.dataset.scale || "1")) * (p.hand.scale || 1) / (p.camera.scale || 1);
     // D1 (genuine-stroke directive) — the hand RESPONDS to direction: the
     // plan's hand.angle (the active stroke's tangent + placement rotation,
     // radians) becomes a damped, clamped wrist lean on top of the aesthetic

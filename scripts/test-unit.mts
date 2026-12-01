@@ -8816,9 +8816,21 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
   for (let i = 1; i < primaries.length; i++) {
     ok(primaries[i] !== primaries[i - 1], `scene ${i + 1}: primary differs from the previous scene's (${primaries[i - 1]} → ${primaries[i]})`);
   }
-  // Paper tone alternates.
-  eq(p.scenes[1].background, "#f8f5ee", "odd scene rides the cream paper");
-  eq(p.scenes[2].background, "#ffffff", "even scene rides the white paper");
+  // G12 — the continuous rich board rides ONE paper (the S137 alternation
+  // read as grade flicker once ink carries across the cut; the round-7
+  // audit's finding). Scenes 2+ carry the continuous board policy; the
+  // opener stays clean (nothing to carry).
+  eq(p.scenes[1].background, "#ffffff", "the continuous board rides one paper (G12)");
+  eq(p.scenes[2].background, "#ffffff", "the continuous board rides one paper (G12)");
+  eq(p.scenes[0].board, undefined, "the opener is a clean board (nothing to carry)");
+  eq(p.scenes[1].board?.mode, "continuous", "scene 2 inherits the previous board's ink (G12)");
+  eq(p.scenes[1].board?.exit, "fade", "the carried ink leaves as a DELIBERATE fade, never a passive crop (G15b)");
+  eq(p.scenes[1].board?.transitionMs, 1600, "the exit fade is a graceful 1.6s (G15b)");
+  eq(p.scenes[3].board?.mode, "continuous", "middle scenes stay continuous (G12)");
+  // G13→G14a — the scaffolded hand rides the house scale 1.0 (the 0.85
+  // experiment read as a speck with a glitch-arm; the camera's tighter
+  // content framing answers the occlusion instead).
+  eq(p.hand.scale, 1, "the scaffolded hand rides the house scale (G14a)");
   // The rich doc validates clean against the MERGED library (built-ins + cards).
   const lib = loadLibrary(cards);
   ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);
@@ -8845,6 +8857,149 @@ await test("S137 additive law: without generated assets the planner is byte-iden
   // And the generated path never fires when the cards are absent.
   eq(scaffoldWhiteboardProject({ scenes, topic: "t", generatedAssets: buildGeneratedCards({ videoId: "vid9", topic: "" }) }).scenes[1].placements.length, 1,
     "blank-topic cards → legacy layout");
+});
+
+await test("G9 semantic wave: the heart explainer draws its subject", async () => {
+  const { scaffoldWhiteboardProject, buildGeneratedCards, KEYWORD_PICKS, multiPickCue } =
+    await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  // The round-7 product-path benchmark's story, verbatim class — the audit
+  // that graded the semantic mismatch D ("cameras for chambers, the subject
+  // never drawn").
+  const HEART = [
+    { index: 1, title: "How Your Heart Works", narration: "How does your heart actually work? Sixty to a hundred beats every minute, every minute of your life." },
+    { index: 2, title: "Four chambers", narration: "Picture a pump with four hollow chambers and a wall down the middle that keeps the two sides completely separate." },
+    { index: 3, title: "The loop", narration: "The right side sends tired blood to the lungs, and the left side fires fresh oxygen-rich blood out to the entire body." },
+    { index: 4, title: "The spark", narration: "A tiny cluster of cells fires the electrical spark that ripples through the muscle and sets the beat." },
+    { index: 5, title: "All your life", narration: "All of that, sixty to a hundred times every minute. Your heart never takes a weekend." },
+  ];
+  const cards = buildGeneratedCards({ videoId: "g9pin", topic: "How Your Heart Works", lastNarration: HEART[4].narration });
+  const p = scaffoldWhiteboardProject({ scenes: HEART, topic: "How Your Heart Works", generatedAssets: cards });
+  const again = scaffoldWhiteboardProject({ scenes: HEART, topic: "How Your Heart Works", generatedAssets: cards });
+  eq(JSON.stringify(p), JSON.stringify(again), "the G9 scaffold is deterministic");
+  // The verb trap is dead: "Picture a pump…" boards NO camera anywhere.
+  ok(!p.scenes.some((s) => s.placements.some((pl) => pl.assetId === "camera-photo")),
+    "the imperative \"Picture…\" never boards a camera (G9)");
+  // The topic anchor: opener, chambers scene, and closer board the subject.
+  eq(p.scenes[0].placements[1].assetId, "heart-anatomy", "the opener anchors on the topic's heart (G9)");
+  eq(p.scenes[1].placements[0].assetId, "heart-anatomy", "the chambers scene draws the heart — the narration's word outranks the carry (G9)");
+  eq(p.scenes[4].placements[1].assetId, "heart-anatomy", "the closer echoes the topic's heart (G9)");
+  // The chambers scene boards ONE anatomy drawing — never a twin pair.
+  eq(p.scenes[1].placements.filter((pl) => pl.assetId === "heart-anatomy").length, 1,
+    "\"four hollow chambers\" boards ONE heart (noTwin, G9)");
+  // The circulation scene rides the compound (heart + lungs + blood + flow).
+  const loopIds = p.scenes[2].placements.map((pl) => pl.assetId);
+  ok(loopIds.includes("heart-anatomy") && loopIds.includes("lungs-pair") && loopIds.includes("droplet"),
+    "the blood-to-the-lungs scene rides heart-circulation (G9)");
+  // The rule table's own shapes.
+  const cameraRule = KEYWORD_PICKS.find((k) => k.assetId === "camera-photo");
+  ok(cameraRule !== undefined, "the camera rule exists");
+  if (cameraRule) {
+    ok(cameraRule.re.test("take a picture of the camera"), "the camera rule still matches noun usage");
+    ok(!cameraRule.re.test("Picture a pump with four chambers"), "the camera rule refuses the imperative");
+  }
+  const checkRule = KEYWORD_PICKS.find((k) => k.assetId === "check-badge");
+  ok(checkRule !== undefined, "the check rule exists");
+  if (checkRule) {
+    ok(!checkRule.re.test("the right side pumps blood"), "directional \"right\" is not correctness");
+    ok(checkRule.re.test("that is the right answer"), "correctness phrases still match");
+  }
+  const heartRule = KEYWORD_PICKS.find((k) => k.assetId === "heart-anatomy");
+  ok(heartRule !== undefined, "the heart rule exists");
+  if (heartRule) {
+    ok(multiPickCue(HEART[1].narration, heartRule.re), "the chamber sentence DOES carry a count cue…");
+    eq(heartRule.noTwin, true, "…but the anatomy rule refuses the twin (G9)");
+  }
+  // The count lane still twins honest counted concepts — and adjacently.
+  // (The count scene must be a MIDDLE scene: openers and closers never
+  // repeat by law — the cards own those boards.)
+  const counted = scaffoldWhiteboardProject({
+    scenes: [
+      { index: 1, title: "Small habits", narration: "Small habits compound into something bigger over the years." },
+      { index: 2, title: "Two coins", narration: "Put two coins in the jar every single week." },
+      { index: 3, title: "The payoff", narration: "That is how consistency wins in the end." },
+    ],
+    topic: "Consistency",
+    generatedAssets: buildGeneratedCards({ videoId: "g9twin", topic: "Consistency" }),
+  });
+  const twinScene = counted.scenes.find((s) => s.placements.filter((pl) => pl.assetId === "coin").length === 2);
+  ok(twinScene !== undefined, "a counted coin concept still boards its twin");
+  if (twinScene) {
+    const coins = twinScene.placements.filter((pl) => pl.assetId === "coin");
+    ok(Math.abs(coins[0].placement.x - coins[1].placement.x) < 600, "the twin sits ADJACENT to its primary (G11)");
+    ok(twinScene.board?.mode !== "continuous" || !twinScene.board.carryPlacements?.includes("coin"),
+      "the re-placed coin is never also carried (the narrowed-carry law)");
+  }
+  // G13: the close card's frame hugs its measured text.
+  const closeCard = cards.find((a) => a.id.startsWith("wb-close-"));
+  ok(closeCard !== undefined && closeCard.viewBox.w < 840, "the close card's frame hugs the measured text (G13)");
+  // The whole G9 board validates clean against the merged library.
+  const lib = loadLibrary(cards);
+  const validated = validateWhiteboardProject(p, lib.libraryIndex);
+  ok(validated.project !== null, `the G9 board validates clean: ${validated.errors.join(" · ")}`);
+});
+
+await test("G16 keyword chips: the narration beats get written captions", async () => {
+  const { buildKeywordChips, scaffoldWhiteboardProject, buildGeneratedCards, WB_KW_PREFIX } =
+    await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+  const { isPlannerReservedAssetId, buildPlannerCatalog } =
+    await import("../src/lib/ibismuh/whiteboard/llm-planner");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const HEART = [
+    { index: 1, title: "How Your Heart Works", narration: "How does your heart actually work? Sixty to a hundred beats every minute." },
+    { index: 2, title: "Four chambers", narration: "Picture a pump with four hollow chambers and a wall down the middle." },
+    { index: 3, title: "The loop", narration: "The right side sends tired blood to the lungs." },
+    { index: 4, title: "The spark", narration: "A tiny cluster of cells fires the electrical spark." },
+    { index: 5, title: "All your life", narration: "Your heart never takes a weekend." },
+  ];
+  // Deterministic + one chip per distinct title + glyph mode.
+  const chipsA = buildKeywordChips({ videoId: "g16pin", scenes: HEART });
+  const chipsB = buildKeywordChips({ videoId: "g16pin", scenes: HEART });
+  eq(JSON.stringify(chipsA), JSON.stringify(chipsB), "the chip builder is deterministic");
+  eq(chipsA.length, 5, "five distinct titles → five chips");
+  ok(chipsA.every((c) => c.textMode === "glyph"), "every chip rides glyph handwriting");
+  ok(chipsA.every((c) => c.id.startsWith(`${WB_KW_PREFIX}g16pin-`)), "the id convention holds");
+  // A repeated title de-duplicates (a repeat reads as a stamp).
+  const dupScenes = [
+    { index: 1, title: "Same", narration: "One." },
+    { index: 2, title: "Same", narration: "Two." },
+  ];
+  eq(buildKeywordChips({ videoId: "g16dup", scenes: dupScenes }).length, 1, "one chip per distinct title");
+  // The reserved law: chips never enter the LLM catalog.
+  ok(isPlannerReservedAssetId(`${WB_KW_PREFIX}g16pin-2`), "the chip id is planner-reserved");
+  const catalog = buildPlannerCatalog([
+    { id: "coin", tags: ["money"], viewBox: { w: 200, h: 200 } },
+    { id: `${WB_KW_PREFIX}g16pin-2`, tags: ["generic", "keyword"], viewBox: { w: 300, h: 84 } },
+  ]);
+  eq(catalog.map((c) => c.id), ["coin"], "the catalog never offers the chips");
+  // The scaffold consumes the chips: middle plain scenes carry the chip
+  // between primary and support; opener/closer/compound scenes skip it.
+  const cards = buildGeneratedCards({ videoId: "g16pin", topic: "How Your Heart Works", lastNarration: HEART[4].narration });
+  const assets = [...cards, ...chipsA];
+  const p = scaffoldWhiteboardProject({ scenes: HEART, topic: "How Your Heart Works", generatedAssets: assets });
+  const chipOn = (i: number) => p.scenes[i].placements.find((pl) => pl.assetId.startsWith(WB_KW_PREFIX));
+  ok(chipOn(1) !== undefined, "scene 2 carries its keyword chip");
+  eq(chipOn(1)?.order, 0, "the chip LEADS the scene (G17: written as the concept is spoken)");
+  ok(chipOn(0) === undefined, "the opener skips the chip (the title card owns that board)");
+  ok(chipOn(4) === undefined, "the closer skips the chip (the close card owns that board)");
+  ok(chipOn(2) !== undefined, "the compound scene carries its chip bottom-center (G17)");
+  const compoundChip = chipOn(2);
+  if (compoundChip) {
+    const compoundParts = p.scenes[2].placements.filter((pl) => !pl.assetId.startsWith(WB_KW_PREFIX));
+    ok(compoundParts.every((pl) => (pl.order ?? 0) >= 1), "the compound parts shift behind the chip (G17)");
+  }
+  const again = scaffoldWhiteboardProject({ scenes: HEART, topic: "How Your Heart Works", generatedAssets: assets });
+  eq(JSON.stringify(p), JSON.stringify(again), "the chip scaffold is deterministic");
+  // Absent chips → byte-identical scaffold (the additive law).
+  const noChips = scaffoldWhiteboardProject({ scenes: HEART, topic: "How Your Heart Works", generatedAssets: cards });
+  ok(noChips.scenes.every((s) => !s.placements.some((pl) => pl.assetId.startsWith(WB_KW_PREFIX))),
+    "no chips passed → none placed (the additive law)");
+  // The chip scaffold validates clean against the merged library.
+  const lib = loadLibrary(assets);
+  const v = validateWhiteboardProject(p, lib.libraryIndex);
+  ok(v.project !== null, `the chip board validates clean: ${v.errors.join(" · ")}`);
 });
 
 await test("S137 reserved law: the LLM planner keeps the generated cards structural and out of the catalog", async () => {

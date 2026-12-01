@@ -15,7 +15,7 @@ import type { WhiteboardAsset } from "./assets";
 import { WB_COMPOUND_INDEX, expandCompound, type WhiteboardCompoundSpec } from "./compounds";
 import { applyWhiteboardProfile } from "./profiles";
 import type { WhiteboardAssetPlacement, WhiteboardProject, WhiteboardScene } from "./storyboard";
-import { WB_BUDGETS, derivePlacementId } from "./storyboard";
+import { WB_BUDGETS, derivePlacementId, placementKey } from "./storyboard";
 import type { Placement } from "./svg";
 import { measureGlyphWidth, wrapGlyphLines } from "./text-draw";
 
@@ -51,6 +51,10 @@ export interface ScaffoldSceneInput {
 export const WB_GENERATED_TITLE_PREFIX = "wb-title-";
 /** The synthesized close card's asset-id prefix. */
 export const WB_GENERATED_CLOSE_PREFIX = "wb-close-";
+/** G16 — the per-scene keyword chip's asset-id prefix. Ids follow the
+ * `wb-kw-<videoId>-<sceneIndex>` convention; the planner-reserved law
+ * keeps them out of the LLM catalog (they are captions, not concepts). */
+export const WB_KW_PREFIX = "wb-kw-";
 
 const XML_ESCAPES: Record<string, string> = {
   "&": "&amp;",
@@ -186,6 +190,41 @@ export function buildGeneratedCards(input: {
   return cards;
 }
 
+/** G16 — build the per-scene KEYWORD chips: the scene's own title, written
+ *  by the hand as a one-line caption under the scene's primary concept.
+ *  Four audit rounds asked for the same thing ("give text a job per scene:
+ *  '60–100 BPM', '4 CHAMBERS' — text carries none of the load today"):
+ *  the scribe genre anchors every narration beat with a written keyword.
+ *  The scene title IS the keyword (the storyboard authors it). Glyph mode
+ *  when the committed table covers it; uncovered charset → no chip (the
+ *  honest skip, not a wiped fake). One chip per distinct title — a
+ *  repeated title reads as a stamp, not a lesson. PURE. */
+export function buildKeywordChips(input: {
+  videoId: string;
+  scenes: { index: number; title: string }[];
+}): WhiteboardAsset[] {
+  const chips: WhiteboardAsset[] = [];
+  const seen = new Set<string>();
+  for (const s of input.scenes) {
+    const text = s.title.trim().slice(0, 24);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const font = RICH_KEYWORD_FONT;
+    const w = measureGlyphWidth(text, font);
+    if (!Number.isFinite(w) || w <= 0) continue;
+    chips.push({
+      id: `${WB_KW_PREFIX}${input.videoId}-${s.index}`,
+      viewBox: { w: Math.ceil(w) + 24, h: 84 },
+      tags: ["generic", "keyword"],
+      textMode: "glyph",
+      svg: `<text id="kw-line" x="12" y="60" font-size="${font}" fill="#1d3557" font-weight="bold">${escapeXml(text)}</text>`,
+    });
+  }
+  return chips;
+}
+
 function buildTitleCard(videoId: string, topic: string): WhiteboardAsset | null {
   // S139 — the card law: text WRAPS ON MEASURED Caveat advances (the glyph
   // table is the one metric), the size walks down until the whole topic
@@ -258,13 +297,21 @@ function buildCloseCard(videoId: string, topic: string, lastNarration: string): 
   const bigFits = Number.isFinite(measureGlyphWidth(big, bigFont)) && (measureGlyphWidth(big, bigFont) ?? 0) < 700;
   const smallFits = Number.isFinite(measureGlyphWidth(small, smallFont)) && (measureGlyphWidth(small, smallFont) ?? 0) < 700;
   const glyphMode = bigFits && smallFits;
+  // G13 — the box HUGS the measured text. The fixed 740-wide box left the
+  // short takeaway ("Heart") floating in the left sliver of a mostly-empty
+  // red frame (the audit's closing-card reading). The width rides the wider
+  // of the two measured lines plus the card's own margins, clamped to the
+  // honest bounds; the viewBox follows the ink so placement math stays true.
+  const bigW = glyphMode ? measureGlyphWidth(big, bigFont) ?? 0 : big.length * bigFont * 0.62;
+  const smallW = glyphMode ? measureGlyphWidth(small, smallFont) ?? 0 : small.length * smallFont * 0.55;
+  const boxRight = Math.max(300, Math.min(740, Math.round(Math.max(bigW, smallW)) + 104));
   return {
     id: `${WB_GENERATED_CLOSE_PREFIX}${videoId}`,
-    viewBox: { w: 840, h: 260 },
+    viewBox: { w: Math.min(840, boxRight + 28), h: 260 },
     tags: ["generic", "close"],
     ...(glyphMode ? { textMode: "glyph" as const } : {}),
     svg:
-      `<path id="cl-box" d="M 28 28 L 28 216 L 740 216 L 740 28 Z" fill="none" stroke="#e63946" stroke-width="5" stroke-linecap="round"/>` +
+      `<path id="cl-box" d="M 28 28 L 28 216 L ${boxRight} 216 L ${boxRight} 28 Z" fill="none" stroke="#e63946" stroke-width="5" stroke-linecap="round"/>` +
       `<text id="cl-big" x="52" y="116" font-size="${bigFont}" fill="#1d3557" font-weight="bold">${escapeXml(big)}</text>` +
       `<text id="cl-small" x="52" y="182" font-size="${smallFont}" fill="#457b9d">${escapeXml(small)}</text>`,
   };
@@ -277,16 +324,21 @@ function buildCloseCard(videoId: string, topic: string, lastNarration: string): 
 // ---------------------------------------------------------------------------
 
 /** Exported for the catalog integrity suite: every pick must name a
- *  registered library asset (the dead-end law). */
-export const KEYWORD_PICKS: { re: RegExp; assetId: string }[] = [
-  { re: /\b(money|dollar|cost|price|revenue|budget|profit|paid|expensive|cheap)\b/i, assetId: "coin" },
+ *  registered library asset (the dead-end law). G9 — `noTwin` marks a
+ *  concept the count lane must never double ("four hollow chambers" is ONE
+ *  heart with four chambers, not two hearts): the twin branch checks it. */
+export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] = [
+  // G9 — "coins?" joined the money vocabulary: a narration that SAYS coins
+  // wants the coin (the word previously claimed nothing — the count lane's
+  // own receipt language worked around it with "cost").
+  { re: /\b(money|dollar|cost|price|revenue|budget|profit|paid|expensive|cheap|coins?)\b/i, assetId: "coin" },
   { re: /\b(grow|growth|increase|rise|trend|boost|scale|higher)\b/i, assetId: "arrow-growth" },
   { re: /\b(data|chart|stat|percent|metric|measure|number|graph)\b/i, assetId: "bar-chart" },
   { re: /\b(idea|innovate|innovation|invent|insight|think|creative)\b/i, assetId: "lightbulb" },
   { re: /\b(world|global|internet|country|countries|international|online)\b/i, assetId: "globe" },
   { re: /\b(time|deadline|schedule|minute|hour|fast|slow|wait)\b/i, assetId: "clock" },
   { re: /\b(launch|start|begin|first|pilot|ship|release)\b/i, assetId: "rocket" },
-  { re: /\b(check|verify|correct|right|proven|safe|quality|benefit|advantage)\b/i, assetId: "check-badge" },
+  { re: /\b(check|verify|correct|proven|safe|quality|benefit|advantage|right (?:answer|choice|way|thing|decision|call|move|track))\b/i, assetId: "check-badge" },
   // S-PAK — the production pack's concepts. Appended AFTER the starter
   // rules: first-hit-wins keeps every existing pick identical, and the new
   // rules use words the starter table does not claim (no overlap).
@@ -385,9 +437,29 @@ export const KEYWORD_PICKS: { re: RegExp; assetId: string }[] = [
   { re: /\b(crown|royal|leader|leadership)\b/i, assetId: "crown-royal" },
   { re: /\b(anchor|grounded|stability|stable)\b/i, assetId: "anchor-steady" },
   { re: /\b(paint|painting|brush|artwork|artist)\b/i, assetId: "brush-paint" },
-  { re: /\b(camera|photo|photograph|picture|snapshot)\b/i, assetId: "camera-photo" },
+  // G9 (2026-12-01) — the verb trap: "Picture a pump…" is an IMPERATIVE,
+  // not a photograph. The camera rule now refuses the verb form (a bare
+  // "picture" followed by a determiner/pronoun object) while nouns
+  // ("take a picture", "the picture of") still match. Found by the
+  // product-path frame audit: the heart explainer boarded TWO cameras for
+  // the four-chambers scene because "Picture a pump" fired this rule and
+  // "two sides" fired the count lane in the same sentence.
+  { re: /\b(camera|photo(graph)?s?|snapshot|pictures?(?!\s+(?:a|an|the|this|that|it|them|yourself|yourselves)\b))\b/i, assetId: "camera-photo" },
   { re: /\b(glasses|spectacles|eyeglasses)\b/i, assetId: "glasses-read" },
   { re: /\bladder\b/i, assetId: "ladder-up" },
+  // G9 — the semantic wave, appended AFTER every prior rule (first-hit-wins
+  // keeps every existing pick identical; the battery pins this). The
+  // round-7 product-path audit graded the heart explainer D precisely
+  // because the subject NEVER appeared: bare "heart" had no rule, and the
+  // anatomy words fell through to the fallback cycle. `noTwin` on the
+  // anatomy pair — a counted chamber sentence boards ONE anatomy drawing.
+  { re: /\b(hearts?|chambers?|septum|ventricles?|atria|atrium)\b/i, assetId: "heart-anatomy", noTwin: true },
+  { re: /\b(lungs?|breathing|breath|inhale|exhale|oxygen)\b/i, assetId: "lungs-pair", noTwin: true },
+  { re: /\b(blood|veins?|arteries?|arterial)\b/i, assetId: "droplet" },
+  // The "beat" vocabulary lesson (the S67 pin's own receipt): bare "beats"
+  // claims label-speak ("Beat 2") and music alike — only the unambiguous
+  // compounds ride the pulse rule.
+  { re: /\b(heartbeats?|heart rate|pulse|pulsing|bpm)\b/i, assetId: "ecg-pulse" },
 ];
 
 /** The no-cue fallback cycle (deterministic by scene position): the starter
@@ -431,16 +503,30 @@ const RICH_OPENER_SUPPORT: Placement = { x: 1230, y: 600, scale: 2.0, rotateDeg:
 // slots pulled toward the board's center mass so the camera director's
 // union framing lands at meaningful zoom on clustered content.
 const RICH_PRIMARY: Placement = { x: 760, y: 300, scale: 3.2, rotateDeg: 0 };
-const RICH_SUPPORT_LEFT: Placement = { x: 280, y: 620, scale: 2.2, rotateDeg: 0 };
-const RICH_SUPPORT_RIGHT: Placement = { x: 1440, y: 560, scale: 2.2, rotateDeg: 0 };
+// G11 — the slots pulled further toward the center mass. The round-7
+// audit's dead-space reading ("content in one small cluster or off to one
+// side, 60-80% of the board empty"): the corner seats put the content
+// union at near-full-board span, so the director's padded framing landed
+// near scale 1.0 and the ink read small and lost. Tighter seats → tighter
+// union → the framing zooms and the content fills the frame.
+const RICH_SUPPORT_LEFT: Placement = { x: 430, y: 590, scale: 2.2, rotateDeg: 0 };
+const RICH_SUPPORT_RIGHT: Placement = { x: 1330, y: 540, scale: 2.2, rotateDeg: 0 };
 // G4 — the accent slots: a third element for plain rich scenes, seated in
 // the bottom corner OPPOSITE the scene's support pick (the primary's
 // upper-center mass, the support's side slot, and the accent's far corner
 // triangulate the board — the frame audit's #2 defect was 1-2 icons
 // floating in an 80%-empty canvas).
-const RICH_ACCENT_LEFT: Placement = { x: 300, y: 660, scale: 1.5, rotateDeg: 0 };
-const RICH_ACCENT_RIGHT: Placement = { x: 1440, y: 660, scale: 1.5, rotateDeg: 0 };
-const RICH_CLOSER_PRIMARY: Placement = { x: 560, y: 540, scale: 1.9, rotateDeg: 0 };
+const RICH_ACCENT_LEFT: Placement = { x: 470, y: 730, scale: 1.5, rotateDeg: 0 };
+const RICH_ACCENT_RIGHT: Placement = { x: 1310, y: 730, scale: 1.5, rotateDeg: 0 };
+// G11 — the count lane's twin seat: ADJACENT to the primary at near-equal
+// scale, not the far support corner. A counted concept reads as a PAIR
+// ("two coins" side by side); the old far-corner seat read as two
+// unrelated icons on a mostly-empty board (the audit's scene-2 reading).
+const RICH_TWIN: Placement = { x: 1180, y: 360, scale: 2.9, rotateDeg: 0 };
+// G16 — the closer's primary rides the OPENER's visual weight (the last
+// scene's concept was 40% smaller than the first's — the scale-drift
+// reading across four audit rounds).
+const RICH_CLOSER_PRIMARY: Placement = { x: 560, y: 540, scale: 2.6, rotateDeg: 0 };
 
 /** The concept library grid: a 320px board sits left-of-center; the
  *  title/close cards span the top when their scene kind calls for them.
@@ -484,11 +570,31 @@ export const WB_COMPOUND_PICKS: { re: RegExp; compoundId: string }[] = [
   { re: /\bmoney (flow|cycle|system)\b|\bgrowth (cycle|engine)\b/i, compoundId: "money-growth-cycle" },
   { re: /\bonline (class|classroom|course|lesson|school)\b|\bvirtual classroom\b|\be-?learning\b/i, compoundId: "online-classroom" },
   { re: /\bwater (cycle|harvest|system)\b|\brain harvest\b/i, compoundId: "water-harvest-cycle" },
+  // G9 — the circulation composition's phrases (multi-word, as the compound
+  // lane's law demands — the primitive table claims the single words).
+  { re: /\b(circulatory system|blood (?:flow|circulates?|travels?)|through (?:your |the |a )heart|to the lungs|heart and lungs|lungs and back)\b/i, compoundId: "heart-circulation" },
 ];
 
-/** The composition slot: parts spread ±400-ish scene-space units around it
- *  at scale 1 (the specs' offsets are authored for this reference). */
-const RICH_COMPOUND: Placement = { x: 960, y: 500, scale: 1.0, rotateDeg: 0 };
+// G14c/G15c — the composition slot: parts spread around it at the scale the
+// placement carries (the specs' offsets multiply). 1.0 was the audit's
+// "heart shrunken to a thumbnail, ~120px" — the composition IS the
+// scene's content and must read at content size (2.2 puts the heart
+// protagonist near the RICH_PRIMARY's visual weight).
+const RICH_COMPOUND: Placement = { x: 960, y: 500, scale: 2.2, rotateDeg: 0 };
+// G16/G17 — the keyword chip's seat: centered under the primary's mass
+// (the chip's own width centers it — the scaffold computes x per chip).
+// G17 — the chip LEADS the scene (order 0, before the primary): the audit
+// round-11 finding was captions "written too late relative to the scene's
+// content" — the genre writes the keyword as the concept is SPOKEN, then
+// draws the picture under it. Font 64 at scale 1.3 rides the audit's
+// "~1.5× so it's legible at 1080p".
+const RICH_KEYWORD_Y = 745;
+const RICH_KEYWORD_SCALE = 1.3;
+const RICH_KEYWORD_FONT = 64;
+// G17 — the compound scene's chip seat: bottom-center, under the
+// composition (the audit wanted the caption on the system scene too).
+const RICH_COMPOUND_KEYWORD_Y = 930;
+const RICH_COMPOUND_KEYWORD_SCALE = 1.2;
 
 /** The scene's compound pick: the first compound phrase whose composition
  *  isn't the previous scene's board (the anti-repeat carry). Deterministic.
@@ -524,11 +630,13 @@ function pickForScene(narration: string, position: number, exclude?: ReadonlySet
 export interface ResolvedPick {
   assetId: string;
   rule: RegExp | null;
+  /** G9 — the pick's rule refuses a count-lane twin (anatomy). */
+  noTwin?: boolean;
 }
 
 function resolvePick(narration: string, position: number, exclude?: ReadonlySet<string>): ResolvedPick {
-  for (const { re, assetId } of KEYWORD_PICKS) {
-    if (re.test(narration) && !exclude?.has(assetId)) return { assetId, rule: re };
+  for (const { re, assetId, noTwin } of KEYWORD_PICKS) {
+    if (re.test(narration) && !exclude?.has(assetId)) return { assetId, rule: re, ...(noTwin ? { noTwin } : {}) };
   }
   for (let k = 0; k < FALLBACK_CYCLE.length; k++) {
     const cand = FALLBACK_CYCLE[(position + k) % FALLBACK_CYCLE.length];
@@ -681,6 +789,13 @@ export function scaffoldWhiteboardProject(input: {
       : 24;
   const remap = (pl: Placement) => remapPlacement(pl, width, height);
 
+  // G9 — the topic anchor: the FIRST rule hit on the topic string. A video
+  // titled "How Your Heart Works" must DRAW a heart on its opening and
+  // closing boards even when the narration's own words never say it (the
+  // round-7 audit's headline defect: the subject never appeared). Null
+  // when the topic names no concept — the narration pick stands (additive).
+  const topicPick = KEYWORD_PICKS.find(({ re }) => re.test(input.topic))?.assetId ?? null;
+
   // S137 — resolve the generated cards (rich path) vs the built-ins (legacy).
   const genTitleId =
     (input.generatedAssets ?? []).find((a) => a.id.startsWith(WB_GENERATED_TITLE_PREFIX))?.id ?? null;
@@ -690,6 +805,10 @@ export function scaffoldWhiteboardProject(input: {
   // a primitive assetId OR a compound id (with its parts riding the carry).
   let prevPrimary = "";
   let prevCompound: WhiteboardCompoundSpec | null = null;
+  // G12 — the previous rich scene's placements, for the board-policy carry
+  // list (narrowed to what the NEXT scene does not re-place — the
+  // validator's carried-and-re-placed law).
+  let prevRichPlacements: WhiteboardAssetPlacement[] = [];
 
   const scenes: WhiteboardScene[] = input.scenes.map((s, i) => {
     const isFirst = i === 0;
@@ -698,14 +817,45 @@ export function scaffoldWhiteboardProject(input: {
 
     if (genTitleId !== null) {
       // ---- S137 rich path: the topic's own cards, a LARGE primary and a
-      // supporting concept per scene, alternating paper tones. The
-      // anti-repeat exclusion keeps the previous scene's primary off this
-      // board (the bar-chart×3/rocket×3 repetition the receipt caught).
+      // supporting concept per scene, one paper, a continuous board (G12).
+      // The anti-repeat exclusion keeps the previous scene's primary off
+      // this board (the bar-chart×3/rocket×3 repetition the receipt
+      // caught) — except where the narration itself names the subject
+      // (the G9 anchor: earned repetition is not noise).
       const richText = `${s.title} ${s.narration}`;
+      // G16 — this scene's keyword chip (absent when the caller passed no
+      // chips — additive; the no-chip scaffold is byte-identical).
+      const chip =
+        (input.generatedAssets ?? []).find(
+          (a) => a.id.startsWith(WB_KW_PREFIX) && a.id.endsWith(`-${s.index}`)
+        ) ?? null;
       const compoundSpec = pickCompoundForScene(richText, prevPrimary);
       const carry = carryExclude(prevPrimary, prevCompound);
       const resolved = resolvePick(richText, i, carry);
-      const primary = resolved.assetId;
+      // G9 — the topic anchor rides the opener, the closer, and ANY scene
+      // whose narration NAMES the subject: a "How Your Heart Works" video
+      // draws a heart on the boards that talk about the heart, even when
+      // the anti-repeat carry just drew one (the narration's own word is
+      // the authority — the carry exists to stop UNEARNED repetition of
+      // generic icons, not to mute the video's subject). The closer echoes
+      // the subject unless the previous scene just drew it.
+      const topicRule =
+        topicPick !== null
+          ? KEYWORD_PICKS.find((k) => k.assetId === topicPick && k.re.test(richText)) ?? null
+          : null;
+      const anchored =
+        topicPick !== null && (topicRule !== null || isFirst || (isLast && !carry?.has(topicPick)))
+          ? topicPick
+          : null;
+      const primary = anchored ?? resolved.assetId;
+      // The count lane judges the pick that ACTUALLY boarded: the anchor's
+      // own rule when it fired (the anchor rides narration evidence too —
+      // "the cost of two tickets" twins the topic's coin), else the
+      // resolved pick's. The opener/closer anchor (no narration evidence)
+      // carries no rule — those branches board before the count lane and
+      // never twin, exactly as before.
+      const activeRule = anchored !== null ? topicRule?.re ?? null : resolved.rule;
+      const activeNoTwin = anchored !== null ? topicRule?.noTwin === true : resolved.noTwin === true;
       const support = supportForScene(richText, i, new Set([primary, ...(carry ?? [])]));
       let rodeCompound: WhiteboardCompoundSpec | null = null;
       if (isFirst) {
@@ -725,14 +875,28 @@ export function scaffoldWhiteboardProject(input: {
         // The re-audit's P0 closure: the expansion is INSTANCED (the first
         // instance keeps the legacy part names) and every part carries its
         // group mark — scaffolded compositions are group-aware for free.
+        // G17 — the compound scene carries its keyword chip too, seated
+        // bottom-center under the composition, WRITTEN FIRST (the parts'
+        // base order shifts up one).
         rodeCompound = compoundSpec;
-        placements.push(...expandCompound(compoundSpec, remap(RICH_COMPOUND), 0, compoundSpec.id));
-      } else if (resolved.rule !== null && multiPickCue(richText, resolved.rule)) {
+        if (chip !== null) {
+          const chipScale = RICH_COMPOUND_KEYWORD_SCALE;
+          const chipX = Math.round(960 - (chip.viewBox.w * chipScale) / 2);
+          placements.push({
+            assetId: chip.id,
+            placement: remap({ x: chipX, y: RICH_COMPOUND_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
+            order: 0,
+          });
+        }
+        placements.push(...expandCompound(compoundSpec, remap(RICH_COMPOUND), chip !== null ? 1 : 0, compoundSpec.id));
+      } else if (activeRule !== null && activeNoTwin !== true && multiPickCue(richText, activeRule)) {
         // ---- Phase B slice 2, the count lane: the narration NUMBERS this
         // concept — board it twice under explicit placement ids (both named;
         // derivePlacementId mints the pair's second key off the first), the
-        // twin rides the parity support slot, and the support pick steps
-        // aside (the count is the scene's second concept).
+        // twin rides the ADJACENT seat (G11 — a pair, not two corners), and
+        // the support pick steps aside (the count is the scene's second
+        // concept). G9: anatomy rules refuse the twin (noTwin) — "four
+        // hollow chambers" is one heart, not two.
         placements.push({
           assetId: primary,
           placementId: primary,
@@ -742,15 +906,28 @@ export function scaffoldWhiteboardProject(input: {
         placements.push({
           assetId: primary,
           placementId: derivePlacementId({ placements }, primary) ?? primary,
-          placement: remap(i % 2 === 1 ? RICH_SUPPORT_LEFT : RICH_SUPPORT_RIGHT),
+          placement: remap(RICH_TWIN),
           order: 1,
         });
       } else {
-        placements.push({ assetId: primary, placement: remap(RICH_PRIMARY), order: 0 });
+        // G17 — the chip LEADS: order 0 (written as the concept is spoken),
+        // then the primary, support, accent.
+        placements.push({ assetId: primary, placement: remap(RICH_PRIMARY), order: chip !== null ? 1 : 0 });
+        if (chip !== null) {
+          const chipScale = RICH_KEYWORD_SCALE;
+          const chipX = Math.round(
+            RICH_PRIMARY.x + (120 * RICH_PRIMARY.scale) / 2 - (chip.viewBox.w * chipScale) / 2
+          );
+          placements.push({
+            assetId: chip.id,
+            placement: remap({ x: chipX, y: RICH_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
+            order: 0,
+          });
+        }
         placements.push({
           assetId: support,
           placement: remap(i % 2 === 1 ? RICH_SUPPORT_LEFT : RICH_SUPPORT_RIGHT),
-          order: 1,
+          order: chip !== null ? 2 : 1,
         });
         // G4 — the accent: a third, decorative element seated in the bottom
         // corner opposite the support pick, chosen by the narration's own
@@ -761,18 +938,46 @@ export function scaffoldWhiteboardProject(input: {
           placements.push({
             assetId: accent,
             placement: remap(i % 2 === 1 ? RICH_ACCENT_RIGHT : RICH_ACCENT_LEFT),
-            order: 2,
+            order: chip !== null ? 3 : 2,
           });
         }
       }
       prevPrimary = rodeCompound ? rodeCompound.id : primary;
       prevCompound = rodeCompound;
+      // G12/G15b — the continuous carry, NARROWED: the scene inherits the previous
+      // board's ink EXCEPT what it re-places (the validator refuses a
+      // placement that is both carried and re-placed — the same ink drawn
+      // twice is an ambiguity, not a recap). Re-placing the subject (the G9
+      // anchor redrawing the heart) simply means the subject redraws fresh;
+      // everything else accumulates. The carried ink then FADES OUT over the
+      // scene's first 1.6s (G15b): the cut lands on the accumulated board
+      // (the G14 carry opening frames it whole), and the old work dissolves
+      // as the camera pushes into the new hero — a DELIBERATE exit, never
+      // the passive edge-cropping three audit rounds read as "decapitation"
+      // ("keep" held the old ink on stage while the tight rest framing
+      // sliced it at the viewport's edges). Nothing left to carry → a clean
+      // board (the honest spelling, not an empty carryPlacements — empty
+      // means ALL).
+      const rePlaced = new Set(placements.map((pl) => pl.assetId));
+      const carryKeys = prevRichPlacements
+        .filter((pp) => !rePlaced.has(pp.assetId))
+        .map((pp) => placementKey(pp));
+      const boardPolicy =
+        isFirst || carryKeys.length === 0
+          ? undefined
+          : { mode: "continuous" as const, exit: "fade" as const, transitionMs: 1600, carryPlacements: carryKeys };
+      prevRichPlacements = placements;
       return {
         id: `scene-${s.index}`,
         narration: s.narration,
-        background: i % 2 === 1 ? "#f8f5ee" : "#ffffff",
+        // G12 — ONE paper for the continuous rich board. The S137 alternation
+        // (cream on odd scenes) reads as color-grade flicker once ink carries
+        // across the cut (the round-7 audit's finding); a continuous board
+        // rides one paper, the way the genre's boards do.
+        background: "#ffffff",
         placements,
         animations: [], // scheduleScene's fill law owns the draw schedule
+        ...(boardPolicy ? { board: boardPolicy } : {}),
         // G6 — cameraless BY DESIGN: the pre-G6 static center key was a
         // pre-director artifact that SUPPRESSED the render-time camera
         // director (author keys are senior in effectiveCameraKeys, so the
@@ -825,6 +1030,15 @@ export function scaffoldWhiteboardProject(input: {
       width,
       height,
       fps,
+      // G13→G14a — the rich scaffold's hand rides the house scale 1.0. The
+      // 0.85 experiment (round 8's audit) read as "a tiny speck … the arm
+      // reads as a glitch artifact": the G1 arm/fist detail needs its full
+      // size to read as an arm at all, and the camera zoom carries the
+      // apparent size. The occlusion complaint is answered by the camera's
+      // tighter content framing instead (the hand draws where the camera
+      // already looks). The LEGACY path keeps the house scale 1 — the
+      // byte-identical contract. A chosen profile's own hand recipe still
+      // wins (applyWhiteboardProfile overwrites on apply).
       hand: { style: "marker", scale: 1 },
       scenes,
     },
