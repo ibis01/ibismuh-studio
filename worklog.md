@@ -9130,3 +9130,15 @@ the three-engines mirror pin) and one band revision the benchmark's own law
 demanded ("the band needs revision, not the engine" — the G9 anatomy ids
 OUTRAN the 2026-11 vocabulary). Every fix landed with its local receipt
 before the push.
+
+**GF1 — the graphics floor's color law (2026-12-01, commit d661748).** The
+Phase-Zero audit's Tier-3 item 12: the deterministic scaffold rendered
+monochrome because nothing ever SET the optional payload colors the schemas
+accepted and the renderer consumed. NATIVE_PALETTE (the house six — one look
+across engines) now rides every scaffold text site and the opener's icon
+accent; authored docs stay byte-identical (absent = the compose ink). The
+graphics golden re-baselined deliberately; VLM spot-check on the new golden:
+"navy + red accent + teal icon on white, not monochrome." Gates: typecheck 0,
+lint 0, unit 1107/1107, graphics-design 55/55, s87 --only=D 46/46 — and the
+other three baselines re-rendered BYTE-IDENTICAL again (the free
+determinism proof).
