@@ -413,7 +413,10 @@ export function DashboardView() {
 
       {stats.total === 0 && chartTotal === 0 && stats.inPipeline === 0 ? (
         /* A4 — a designed empty studio instead of two charts of zeros: one
-           inviting panel that points at the first production. */
+           inviting panel that points at the first production. The interior
+           carries the production rail (the "runs on rails" promise, drawn)
+           so the panel reads as a designed surface, not a void waiting for
+           content (the 2026-12 layout review's interior dead-space finding). */
         <Card className="glass rounded-2xl px-6 py-8 sm:py-10 relative overflow-hidden">
           <div
             aria-hidden="true"
@@ -431,6 +434,49 @@ export function DashboardView() {
               approve every step. Charts and pipeline stats light up as soon
               as the first project exists.
             </p>
+            {/* The rail itself — the five stages every project rides */}
+            <ol className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-2.5 w-full max-w-2xl">
+              {[
+                { id: "create", label: "Brief" },
+                { id: "script", label: "Script" },
+                { id: "voiceover", label: "Voice" },
+                { id: "thumbnail", label: "Scenes" },
+                { id: "publish", label: "Ship" },
+              ].map((s, i, arr) => {
+                const StageIcon = STAGE_ICONS[s.id] ?? FileText;
+                return (
+                  <li key={s.id} className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/4 px-3 py-1.5 text-xs text-white/75">
+                      <StageIcon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      {s.label}
+                    </span>
+                    {i < arr.length - 1 && (
+                      <ArrowRight
+                        className="h-3 w-3 text-white/30"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+              <Button
+                onClick={() => setView("create")}
+                className="bg-brand-gradient hover:opacity-90 font-semibold"
+              >
+                <Wand2 className="h-4 w-4" />
+                Start the first one
+              </Button>
+              <Button
+                onClick={() => setView("research")}
+                variant="outline"
+                className="border-white/15"
+              >
+                <Radar className="h-4 w-4" />
+                Find a topic first
+              </Button>
+            </div>
           </div>
         </Card>
       ) : (

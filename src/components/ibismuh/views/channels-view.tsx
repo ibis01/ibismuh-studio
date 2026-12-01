@@ -104,8 +104,8 @@ export function ChannelsView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5 flex flex-col flex-1">
+      <div className="flex items-center justify-between shrink-0">
         <p className="text-sm text-muted-foreground">
           Run one channel or a whole lineup — each keeps its own niche.
         </p>
@@ -131,6 +131,7 @@ export function ChannelsView() {
         </div>
       ) : channels.length === 0 ? (
         <EmptyState
+          fill
           icon={Radio}
           title="No channels yet"
           hint="Create your first channel — videos can then be assigned to it in the studio."

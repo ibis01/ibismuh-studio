@@ -182,13 +182,25 @@ function ReviewSheet() {
 
   if (error || !token) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center p-8">
-        <div className="rounded-lg border border-red-300 bg-red-50 p-6 text-center">
+      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-8">
+        {/* The reviewer is independent of the org — no app shell. The error
+            state still carries the brand and the next step so the page reads
+            as a designed dead-end, not a blank void (the 2026-12 layout
+            review). */}
+        <p className="text-sm font-semibold tracking-tight text-neutral-400">
+          Ibismuh Studio · Blind review
+        </p>
+        <div className="w-full rounded-lg border border-red-300 bg-red-50 p-6 text-center">
           <h1 className="text-lg font-semibold text-red-800">Review link problem</h1>
           <p className="mt-2 text-sm text-red-700">
             {error ?? "This review link is incomplete — the operator's link carries a reviewer token after ?t=."}
           </p>
         </div>
+        <p className="max-w-md text-center text-sm leading-6 text-neutral-500">
+          Check that the link was pasted whole (it may have been wrapped or
+          truncated by your messenger), or ask the operator who sent it to
+          re-share your personal review link.
+        </p>
       </main>
     );
   }

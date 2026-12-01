@@ -148,8 +148,9 @@ export function AnalyticsView() {
   // No published (or synced) videos yet — explain the loop instead of an empty page.
   if (!hasData) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 flex flex-col flex-1">
         <EmptyState
+          fill
           icon={TrendingIcon}
           title={data && data.publishedCount > 0 ? "Sync your channel's stats" : "Analytics wake up after your first upload"}
           hint={

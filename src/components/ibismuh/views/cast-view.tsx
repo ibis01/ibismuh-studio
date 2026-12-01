@@ -198,8 +198,8 @@ export function CastView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-5 flex flex-col flex-1">
+      <div className="flex items-center justify-between gap-3 shrink-0">
         <p className="text-sm text-muted-foreground">
           Recurring hosts with a locked visual identity — GLM designs the persona,
           CogView paints the reference, image-editing keeps every scene on-model.
@@ -224,6 +224,7 @@ export function CastView() {
         </div>
       ) : characters.length === 0 ? (
         <EmptyState
+          fill
           icon={Users}
           title="No characters yet"
           hint="Create a recurring host — videos assigned to them keep the same face, outfit and voice everywhere."

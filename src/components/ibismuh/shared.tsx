@@ -144,14 +144,27 @@ export function EmptyState({
   title,
   hint,
   action,
+  fill = false,
 }: {
   icon: LucideIcon;
   title: string;
   hint?: string;
   action?: React.ReactNode;
+  /**
+   * Vertical-fill mode for WHOLE-VIEW empty states. The card centers inside
+   * the space the view actually owns instead of hugging the top of the page
+   * and leaving a dead void down to the footer (the 2026-12 layout review's
+   * dominant finding). Requires the view root to be a stretched flex column
+   * (`flex flex-col flex-1`) inside the page shell's flex-column main.
+   */
+  fill?: boolean;
 }) {
-  return (
-    <div className="glass rounded-2xl p-8 sm:p-10 flex flex-col items-center text-center">
+  const card = (
+    <div
+      className={`glass rounded-2xl p-8 sm:p-10 flex flex-col items-center text-center ${
+        fill ? "w-full max-w-xl" : ""
+      }`}
+    >
       <div className="h-16 w-16 rounded-2xl bg-primary/10 border border-primary/25 flex items-center justify-center">
         <Icon className="h-7 w-7 text-primary" />
       </div>
@@ -161,6 +174,10 @@ export function EmptyState({
       )}
       {action && <div className="mt-6">{action}</div>}
     </div>
+  );
+  if (!fill) return card;
+  return (
+    <div className="flex-1 min-h-0 flex items-center justify-center">{card}</div>
   );
 }
 

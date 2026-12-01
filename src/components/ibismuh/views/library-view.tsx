@@ -124,8 +124,8 @@ export function LibraryView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-5 flex flex-col flex-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <Tabs value={filter} onValueChange={setFilter} className="w-full sm:w-auto">
           <TabsList className="bg-white/4 border border-white/8 h-10 w-full sm:w-auto overflow-x-auto tf-scroll-bar">
             {FILTERS.map((f) => (
@@ -171,6 +171,7 @@ export function LibraryView() {
         </div>
       ) : videos.length === 0 ? (
         <EmptyState
+          fill
           icon={LibraryIcon}
           title={filter === "all" ? "No projects yet" : "No projects in this stage"}
           hint={

@@ -371,8 +371,12 @@ export default function Home() {
           </header>
 
           {/* View content — A3: a touch more vertical air on desktop so the
-              content column and the sticky header feel like two zones. */}
-          <main className="flex-1 px-4 sm:px-6 py-6 sm:py-8 w-full max-w-[1400px] mx-auto">
+              content column and the sticky header feel like two zones.
+              2026-12 layout law: main is a flex column so a view whose whole
+              content is an empty state can vertically CENTER it in the space
+              the shell owns (EmptyState fill) instead of leaving a dead void
+              down to the sticky footer. */}
+          <main className="flex-1 px-4 sm:px-6 py-6 sm:py-8 w-full max-w-[1400px] mx-auto flex flex-col">
             {view === "dashboard" && <DashboardView />}
             {/* Every destination renders itself — no hub tab strips (the
                 sidebar is the ONE navigation map; legacy hub ids normalize

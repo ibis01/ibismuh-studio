@@ -74,6 +74,7 @@ import {
   Presentation,
   Ban,
   Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import {
   useVoices,
@@ -1167,6 +1168,45 @@ export function SettingsView() {
               aria-label="Toggle automatic thumbnail"
             />
           </div>
+        </div>
+
+        {/* The auto-pilot rail — what "launch" actually runs, drawn. Fills
+            the card's lower half so the two-toggle card doesn't strand a
+            ragged void beside Content Defaults (the 2026-12 layout review). */}
+        <div className="mt-4 pt-3.5 border-t border-white/8">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3">
+            The one-click pipeline
+          </p>
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-2">
+            {[
+              { icon: Wand2, label: "Brief" },
+              { icon: ScanText, label: "Script" },
+              { icon: Mic, label: "Voice", on: form.autoVoiceover },
+              { icon: ImageIcon, label: "Cover", on: form.autoThumbnail },
+              { icon: Play, label: "Ship" },
+            ].map((s, i, arr) => (
+              <li key={s.label} className="flex items-center gap-2">
+                <span
+                  title={
+                    "on" in s && !s.on
+                      ? "This stage is off — run it yourself in the studio"
+                      : `Runs automatically: ${s.label}`
+                  }
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${
+                    "on" in s && !s.on
+                      ? "border-white/8 bg-white/2 text-muted-foreground/60"
+                      : "border-white/12 bg-white/4 text-white/75"
+                  }`}
+                >
+                  <s.icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  {s.label}
+                </span>
+                {i < arr.length - 1 && (
+                  <ArrowRight className="h-3 w-3 text-white/30" aria-hidden="true" />
+                )}
+              </li>
+            ))}
+          </ol>
         </div>
       </Card>
 

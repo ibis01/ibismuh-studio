@@ -584,8 +584,18 @@ export function ResearchView() {
     return { best, avg, split };
   }, [active]);
 
+  // The never-scanned state centers BOTH columns as a unit (lg:items-center)
+  // so the short scan panel and the centered empty card read as one balanced
+  // composition instead of a top-aligned column beside a floating one (the
+  // 2026-12 layout review's vertical-imbalance finding).
+  const neverScanned = loaded && !scanning && sessions.length === 0;
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
+    <div
+      className={`flex flex-col lg:flex-row gap-6 flex-1 min-h-0 ${
+        neverScanned ? "lg:items-center" : ""
+      }`}
+    >
       {/* Scan panel */}
       <div className="lg:w-80 shrink-0 space-y-6">
         <Card className="glass border-white/8 rounded-2xl p-5">
@@ -711,7 +721,7 @@ export function ResearchView() {
       </div>
 
       {/* Results */}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 flex flex-col">
         {scanning ? (
           <div>
             <div className="glass rounded-2xl p-5 mb-5 flex items-center gap-3">
@@ -853,21 +863,53 @@ export function ResearchView() {
             }
           />
         ) : loaded ? (
-          <EmptyState
-            icon={Radar}
-            title="No scans yet"
-            hint="Point the radar at a niche and let GLM surface high-potential topics with search volume, competition and viral scores — then send any idea straight into production."
-            action={
-              <Button
-                onClick={runScan}
-                disabled={scanning}
-                className="bg-brand-gradient hover:opacity-90 text-white font-semibold"
-              >
-                <Radar className="h-4 w-4" />
-                Run your first scan
-              </Button>
-            }
-          />
+          <div className="flex flex-col items-center gap-5">
+            <EmptyState
+              fill
+              icon={Radar}
+              title="No scans yet"
+              hint="Point the radar at a niche and let GLM surface high-potential topics with search volume, competition and viral scores — then send any idea straight into production."
+              action={
+                <Button
+                  onClick={runScan}
+                  disabled={scanning}
+                  className="bg-brand-gradient hover:opacity-90 text-white font-semibold"
+                >
+                  <Radar className="h-4 w-4" />
+                  Run your first scan
+                </Button>
+              }
+            />
+            {/* The scoring legend — the three numbers every idea carries,
+                explained. Fills the never-scanned composition's lower half
+                with the page's own vocabulary (the 2026-12 layout review). */}
+            <div className="w-full max-w-xl grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+              {[
+                {
+                  title: "Viral score",
+                  body: "0–100 composite of hook strength, retention shape and format fit — the radar's headline number.",
+                },
+                {
+                  title: "Competition",
+                  body: "Low / medium / high — how crowded the exact search intent already is on YouTube.",
+                },
+                {
+                  title: "Search volume",
+                  body: "Monthly demand for the topic's core keywords, from the research providers.",
+                },
+              ].map((c) => (
+                <div
+                  key={c.title}
+                  className="glass border border-white/8 rounded-xl p-4"
+                >
+                  <p className="text-xs font-semibold text-primary">{c.title}</p>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    {c.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {[0, 1, 2, 3].map((i) => (

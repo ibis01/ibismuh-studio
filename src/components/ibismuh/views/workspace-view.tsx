@@ -110,6 +110,7 @@ export function WorkspaceView({ area }: { area: ViewId }) {
   if (!video) {
     return (
       <EmptyState
+        fill
         icon={LibraryIcon}
         title="No project open"
         hint="The workspace hosts one project at a time — open one from Projects, or start something new."

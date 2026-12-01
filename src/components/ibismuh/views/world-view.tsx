@@ -119,9 +119,32 @@ function WorldSection({
       </div>
 
       {items.length === 0 ? (
-        <div className="glass rounded-2xl px-5 py-6 text-xs text-muted-foreground leading-relaxed">
-          Nothing here yet. {meta.hint}
-        </div>
+        /* A designed empty section (the 2026-12 layout review): the bare
+           "Nothing here yet" one-liner left the page mostly void — each
+           empty kind now carries its own panel with icon, hint and CTA so
+           the World page reads as a workspace that's ready, not empty. */
+        <button
+          type="button"
+          onClick={() => onCreate(kind)}
+          className="tf-focusable w-full glass rounded-2xl border border-dashed border-white/12 px-6 py-7 flex flex-col sm:flex-row items-center gap-4 text-left hover:border-primary/35 hover:bg-white/4 transition-colors group"
+        >
+          <div className="h-11 w-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:bg-primary/12 group-hover:border-primary/25 transition-colors">
+            <meta.icon className="h-5 w-5 text-primary" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <p className="text-sm font-medium">
+              No {meta.plural.toLowerCase()} yet
+            </p>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+              {meta.hint} The AI Director weaves every active entry into scene
+              art for set continuity.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary shrink-0">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Add {meta.label.toLowerCase()}
+          </span>
+        </button>
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {items.map((it) => (
@@ -419,9 +442,9 @@ export function WorldView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 flex flex-col flex-1">
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
             <Globe className="h-6 w-6 text-primary" />
@@ -442,7 +465,13 @@ export function WorldView() {
           ))}
         </div>
       ) : (
-        <div className="space-y-8">
+        <div
+          className={`space-y-8 ${
+            locations.length === 0 && props.length === 0
+              ? "flex-1 min-h-0 flex flex-col justify-center"
+              : ""
+          }`}
+        >
           <WorldSection
             kind="location"
             items={locations}

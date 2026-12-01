@@ -47,6 +47,7 @@ import {
   FileText,
   Mic,
   ImageIcon,
+  Rocket,
   Check,
   Loader2,
   X,
@@ -2010,8 +2011,15 @@ export function CreateView() {
         </div>
       </Card>
 
-      {/* Right — pipeline & results */}
-      <div className="lg:col-span-7 space-y-5">
+      {/* Right — pipeline & results. When nothing has launched yet the
+          column centers its two cards as a group (no giant stretched empty
+          panel, no trailing dead column — the 2026-12 layout review). */}
+      <div
+        className={clsx(
+          "lg:col-span-7 space-y-5 flex flex-col",
+          !video && !anyRunning && "justify-center",
+        )}
+      >
         {/* Stepper */}
         <Card className="glass rounded-2xl p-5">
           <div className="flex items-center justify-between mb-5">
@@ -2132,7 +2140,7 @@ export function CreateView() {
 
         {/* Results */}
         {!video && !anyRunning && (
-          <Card className="glass rounded-2xl p-8 flex flex-col items-center text-center">
+          <Card className="glass rounded-2xl p-8 min-h-[14rem] flex flex-col items-center justify-center text-center">
             <div className="h-16 w-16 rounded-2xl bg-white/4 border border-white/10 flex items-center justify-center">
               <Play className="h-7 w-7 text-muted-foreground" />
             </div>
@@ -2141,6 +2149,53 @@ export function CreateView() {
               Configure the blueprint on the left and launch production. Results
               will stream in here stage by stage.
             </p>
+          </Card>
+        )}
+
+        {/* What launch runs — the pre-run explainer fills the column beside
+            the tall blueprint form (no trailing dead column), and doubles as
+            onboarding: every stage card above, explained. */}
+        {!video && !anyRunning && (
+          <Card className="glass rounded-2xl p-5">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3">
+              What launch runs
+            </p>
+            <ol className="space-y-3">
+              {[
+                {
+                  icon: Wand2,
+                  title: "Script + metadata",
+                  body: "GLM turns your brief into a titled script with description and tags — story formats get a scene-by-scene breakdown with camera direction.",
+                },
+                {
+                  icon: Mic,
+                  title: "Narration",
+                  body: "The default narrator (Voice Studio) records the script; pronunciation overrides apply automatically.",
+                },
+                {
+                  icon: ImageIcon,
+                  title: "Cover + scenes",
+                  body: "CogView paints the 16:9 cover; story formats also paint every scene with your cast's identity locked.",
+                },
+                {
+                  icon: Rocket,
+                  title: "Ship it",
+                  body: "The Inspector's QC gate checks the package, then the Calendar gives it an upload day.",
+                },
+              ].map((s) => (
+                <li key={s.title} className="flex items-start gap-3">
+                  <div className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                    <s.icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{s.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                      {s.body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </Card>
         )}
 

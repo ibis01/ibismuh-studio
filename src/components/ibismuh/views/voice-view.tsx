@@ -465,6 +465,11 @@ export function VoiceView() {
   const studioCount = voices.length - clonesInCatalog;
   const cloneCount = profiles.length;
 
+  // Scroll target for the grid's clone CTA tile — points at the clone
+  // studio card below so the catalog's ragged last row carries an action
+  // instead of dead columns (the 2026-12 layout review's orphan-card finding).
+  const cloneSectionRef = useRef<HTMLDivElement | null>(null);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -600,6 +605,29 @@ export function VoiceView() {
               </Card>
             );
           })}
+          {/* Clone shortcut — fills the grid's last slot (an orphan card
+              otherwise strands two-thirds of the row) and points at the
+              clone studio below. */}
+          <button
+            type="button"
+            onClick={() =>
+              cloneSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              })
+            }
+            className="tf-focusable glass border border-dashed border-white/15 rounded-2xl p-4 flex flex-col items-center justify-center gap-2.5 text-center min-h-[150px] hover:border-primary/40 hover:bg-white/4 transition-colors group"
+          >
+            <div className="h-10 w-10 rounded-xl bg-white/6 border border-white/10 flex items-center justify-center group-hover:bg-primary/15 group-hover:border-primary/30 transition-colors">
+              <Wand2 className="h-4.5 w-4.5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium">Clone your own</p>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-[220px]">
+                3–30s of clean speech becomes a reusable narration voice
+              </p>
+            </div>
+          </button>
         </div>
         {previewError && (
           <p className="text-xs leading-relaxed text-red-400/90 mt-3 px-1" role="alert">
@@ -727,7 +755,7 @@ export function VoiceView() {
       </Card>
 
       {/* Clone studio */}
-      <Card className="glass border-white/8 rounded-2xl p-5">
+      <Card ref={cloneSectionRef} className="glass border-white/8 rounded-2xl p-5 scroll-mt-20">
         <div className="flex items-center gap-2.5 mb-1">
           <div className="h-8 w-8 rounded-lg bg-brand-gradient flex items-center justify-center shrink-0 glow-brand-soft">
             <Wand2 className="h-4 w-4 text-white" />

@@ -474,10 +474,12 @@ export function CalendarView() {
         </Card>
       </div>
 
-      {/* Sidebar: ready to schedule */}
-      <div className="lg:w-80 shrink-0">
-        <Card className="glass border-white/8 rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-3">
+      {/* Sidebar: ready to schedule — stretches to the calendar column's
+          height (the flex row's default) so a short ready-list doesn't strand
+          a blank column below it (the 2026-12 layout review's finding). */}
+      <div className="lg:w-80 shrink-0 flex flex-col">
+        <Card className="glass border-white/8 rounded-2xl p-5 flex flex-col flex-1 min-h-0">
+          <div className="flex items-center justify-between mb-3 shrink-0">
             <p className="font-semibold text-sm">Ready to schedule</p>
             <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
               {readyVideos.length}
@@ -506,7 +508,7 @@ export function CalendarView() {
               }
             />
           ) : schedulable.length === 0 ? (
-            <div className="text-center py-6">
+            <div className="flex-1 min-h-[8rem] flex flex-col items-center justify-center text-center py-6">
               <p className="text-sm text-muted-foreground">
                 No videos are ready yet.
               </p>
@@ -520,7 +522,7 @@ export function CalendarView() {
               </Button>
             </div>
           ) : (
-            <div className="space-y-2 max-h-[26rem] overflow-y-auto tf-scroll-bar pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto tf-scroll-bar pr-1 space-y-2">
               {schedulable.map((v) => (
                 <div
                   key={v.id}
@@ -554,6 +556,67 @@ export function CalendarView() {
               ))}
             </div>
           )}
+
+          {/* This month, at a glance — fills the sidebar interior with the
+              month's own numbers instead of blank space (the 2026-12 layout
+              review's sidebar finding). */}
+          <div className="mt-4 pt-4 border-t border-white/8 shrink-0">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2.5">
+              This month
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                {
+                  label: "Planned",
+                  value: monthSlots.length,
+                },
+                {
+                  label: "Done",
+                  value: monthSlots.filter((s) => s.done).length,
+                },
+                {
+                  label: "Placeholders",
+                  value: monthSlots.filter((s) => !s.videoId).length,
+                },
+              ].map((m) => (
+                <div
+                  key={m.label}
+                  className="rounded-xl border border-white/8 bg-white/3 py-2.5 px-1"
+                >
+                  <p className="text-lg font-bold tf-num leading-none">
+                    {m.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1 truncate">
+                    {m.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Cadence guide — the page's operating manual. */}
+          <div className="mt-4 shrink-0">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2.5">
+              Keeping cadence
+            </p>
+            <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <li className="flex gap-2">
+                <span className="font-semibold text-primary shrink-0">1.</span>
+                Finish a video, then immediately give it the next open day —
+                the calendar never runs dry.
+              </li>
+              <li className="flex gap-2">
+                <span className="font-semibold text-primary shrink-0">2.</span>
+                Mark a slot done after the upload goes live; the streak and the
+                month counts stay honest.
+              </li>
+              <li className="flex gap-2">
+                <span className="font-semibold text-primary shrink-0">3.</span>
+                Aim for 2–3 uploads a week — consistency beats bursts for the
+                algorithm.
+              </li>
+            </ol>
+          </div>
         </Card>
       </div>
 
