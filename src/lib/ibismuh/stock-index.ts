@@ -69,6 +69,21 @@ export function clipKey(c: Pick<StockCandidate, "source" | "id">): string {
 // ---------- fetch plumbing (the only I/O in this module) ----------
 
 /**
+ * Pure: the operator-facing error for a provider's non-OK response (null =
+ * nothing to throw). Exported so the offline suite pins the WORDS exactly —
+ * footage and photos share this law (stock-image-index.ts rides fetchJson),
+ * and a provider-status change that reshapes an error must fail the suite,
+ * not quietly confuse an operator.
+ */
+export function providerFetchError(status: number, body: string): Error | null {
+  if (status === 401 || status === 403)
+    return new Error("invalid API key (check it in Settings → Stock footage)");
+  if (status === 429) return new Error("rate limited — try again in a minute");
+  if (status >= 400) return new Error(`HTTP ${status}${body ? `: ${body.slice(0, 160)}` : ""}`);
+  return null;
+}
+
+/**
  * The guarded JSON transport both stock lanes ride (footage + photos): the
  * destination is provider-shaped, the bytes are capped, the time is bounded,
  * and the operator-facing errors are pinned. Exported for the image lane
@@ -90,17 +105,33 @@ export async function fetchJson(
     throw err;
   }
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    if (res.status === 401 || res.status === 403)
-      throw new Error("invalid API key (check it in Settings → Stock footage)");
-    if (res.status === 429) throw new Error("rate limited — try again in a minute");
-    throw new Error(`HTTP ${res.status}${body ? `: ${body.slice(0, 160)}` : ""}`);
+    throw (
+      providerFetchError(res.status, await res.text().catch(() => "")) ??
+      new Error(`provider returned ${res.status}`)
+    );
   }
   return await res.json();
 }
 
 // ---------- Pexels (video search) ----------
 // https://www.pexels.com/api/documentation/#videos
+//
+// THE PATH LAW (S187 provider-contract audit, 2026-12): the docs' current
+// video shape is https://api.pexels.com/v1/videos/search — the /videos/
+// spelling this file rode before is the legacy form, documented for
+// deprecation (verified live 2026-12-01: unknown paths 404 while BOTH
+// /videos/search and /v1/videos/search answer 401 without a key, so the
+// old path resolves today but sits on a deprecation clock). The URL is
+// BUILT by an exported pure function: the offline suite pins the exact
+// request shape, so a silent path drift fails the suite — never production.
+
+/** Pure: the exact Pexels video-search request (landscape mp4 pool). */
+export function pexelsVideoSearchUrl(query: string): string {
+  return (
+    `https://api.pexels.com/v1/videos/search?query=${encodeURIComponent(query)}` +
+    `&orientation=landscape&size=medium&per_page=15`
+  );
+}
 
 interface PexelsVideoFile {
   link?: string;
@@ -156,15 +187,20 @@ const pexelsAdapter: StockSourceAdapter = {
   license: "Pexels License",
   keyUrl: "https://www.pexels.com/api/",
   async search(query, apiKey) {
-    const url =
-      `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}` +
-      `&orientation=landscape&size=medium&per_page=15`;
-    return pexelsParse(await fetchJson(url, { Authorization: apiKey }));
+    return pexelsParse(await fetchJson(pexelsVideoSearchUrl(query), { Authorization: apiKey }));
   },
 };
 
 // ---------- Pixabay (film = live-action footage, not animations) ----------
 // https://pixabay.com/api/docs/#api_videos
+
+/** Pure: the exact Pixabay video-search request (film pool, safe-search on). */
+export function pixabayVideoSearchUrl(query: string, apiKey: string): string {
+  return (
+    `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}` +
+    `&q=${encodeURIComponent(query)}&video_type=film&safesearch=true&per_page=24`
+  );
+}
 
 /** Pure: normalize a Pixabay video-search response into candidates. */
 export function pixabayParse(data: unknown): StockCandidate[] {
@@ -212,10 +248,7 @@ const pixabayAdapter: StockSourceAdapter = {
   license: "Pixabay Content License",
   keyUrl: "https://pixabay.com/api/docs/#api_key",
   async search(query, apiKey) {
-    const url =
-      `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}` +
-      `&q=${encodeURIComponent(query)}&video_type=film&safesearch=true&per_page=24`;
-    return pixabayParse(await fetchJson(url, {}));
+    return pixabayParse(await fetchJson(pixabayVideoSearchUrl(query, apiKey), {}));
   },
 };
 

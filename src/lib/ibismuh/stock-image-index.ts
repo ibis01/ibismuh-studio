@@ -117,21 +117,40 @@ export function pexelsPhotoParse(data: unknown): StockImageCandidate[] {
   return out;
 }
 
+// ---------- Pexels (photo search) ----------
+// The photo lane always rode the /v1/ namespace (S187: the video lane now
+// joins it there); the URL is built by an exported pure function so the
+// offline suite pins the exact request shape.
+
+/** Pure: the exact Pexels photo-search request (landscape pool). */
+export function pexelsPhotoSearchUrl(query: string): string {
+  return (
+    `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}` +
+    `&orientation=landscape&size=medium&per_page=15`
+  );
+}
+
 const pexelsImageAdapter: StockImageSourceAdapter = {
   id: "pexels",
   label: "Pexels",
   license: "Pexels License",
   keyUrl: "https://www.pexels.com/api/",
   async search(query, apiKey) {
-    const url =
-      `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}` +
-      `&orientation=landscape&size=medium&per_page=15`;
-    return pexelsPhotoParse(await fetchJson(url, { Authorization: apiKey }));
+    return pexelsPhotoParse(await fetchJson(pexelsPhotoSearchUrl(query), { Authorization: apiKey }));
   },
 };
 
 // ---------- Pixabay (photo search) ----------
 // https://pixabay.com/api/docs/
+
+/** Pure: the exact Pixabay photo-search request (horizontal photos, safe-search on). */
+export function pixabayPhotoSearchUrl(query: string, apiKey: string): string {
+  return (
+    `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}` +
+    `&q=${encodeURIComponent(query)}&image_type=photo&orientation=horizontal` +
+    `&safesearch=true&per_page=24`
+  );
+}
 
 /** Pure: normalize a Pixabay photo-search response into candidates. */
 export function pixabayPhotoParse(data: unknown): StockImageCandidate[] {
@@ -175,11 +194,7 @@ const pixabayImageAdapter: StockImageSourceAdapter = {
   license: "Pixabay Content License",
   keyUrl: "https://pixabay.com/api/docs/#api_key",
   async search(query, apiKey) {
-    const url =
-      `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}` +
-      `&q=${encodeURIComponent(query)}&image_type=photo&orientation=horizontal` +
-      `&safesearch=true&per_page=24`;
-    return pixabayPhotoParse(await fetchJson(url, {}));
+    return pixabayPhotoParse(await fetchJson(pixabayPhotoSearchUrl(query, apiKey), {}));
   },
 };
 

@@ -22,6 +22,7 @@
 
 import { db } from "./tenant-db";
 import * as storage from "./storage";
+import { createHash } from "node:crypto";
 import { safeFetch } from "./net-guard";
 import { sceneQueries, contentWords } from "./stock-query";
 import {
@@ -35,6 +36,7 @@ import {
 import { rankCandidates } from "./stock-ranker";
 import { verifyClip } from "./stock-verify";
 import { fetchImagesForScenes } from "./stock-image";
+import { admitStockAsset } from "./media-ledger";
 import type { Scene, StockRef } from "./types";
 import { currentCtx } from "./tenant";
 import { log } from "./log";
@@ -191,8 +193,8 @@ async function fetchForScene(
   for (const { entry } of ranked.slice(0, 3)) {
     const clip = entry.candidate;
     try {
-      const ok = await downloadClip(videoId, scene.index, clip.url);
-      if (!ok) continue;
+      const download = await downloadClip(videoId, scene.index, clip.url);
+      if (!download.ok) continue;
       // Multi-frame verification. The storage seam provides the LOCAL path —
       // s3-safe (the pre-S89 gate read the local dir directly, a latent
       // break under the s3 driver).
@@ -209,6 +211,46 @@ async function fetchForScene(
         });
         continue;
       }
+      // S189 — RECORD-FIRST: the ledger row + the decision row land BEFORE
+      // the Scene.stock JSON projection (the ref carries the row's id as
+      // assetId). A ledger failure never fails the acquisition — admitStock
+      // logs and returns null, and the ref then has no assetId (the export
+      // manifest reports the ref as provenance "scene-json").
+      const assetId = await admitStockAsset({
+        videoId,
+        sceneId: scene.id,
+        sceneIndex: scene.index,
+        kind: "video",
+        provider: clip.source,
+        providerAssetId: clip.id,
+        sourcePageUrl: clip.pageUrl,
+        storageKey: `${videoId}/${stockFile(scene.index)}`,
+        bytes: download.bytes,
+        sha256: download.sha256,
+        width: clip.width,
+        height: clip.height,
+        durationSec: clip.durationSec,
+        queryUsed: entry.matchedQueries[0] ?? queries[0] ?? "",
+        matchedQueries: entry.matchedQueries,
+        authorName: clip.author,
+        attributionText: `Footage by ${clip.author} (${clip.source === "pexels" ? "Pexels" : "Pixabay"})`,
+        verification: {
+          verdict: verdict.pass === true ? "pass" : "unverified",
+          record: {
+            framesSampled: verdict.framesSampled,
+            framesPassed: verdict.framesPassed,
+            motionDelta: verdict.motionDelta,
+            verdict: verdict.pass === true ? "pass" : "unverified",
+            summary: verdict.reason,
+          },
+        },
+        candidates: ranked.slice(0, 3).map((r) => ({
+          source: r.entry.candidate.source,
+          id: r.entry.candidate.id,
+          score: r.score,
+          pageUrl: r.entry.candidate.pageUrl,
+        })),
+      });
       return {
         source: clip.source,
         file: stockFile(scene.index),
@@ -220,6 +262,7 @@ async function fetchForScene(
         providerId: clip.id,
         width: clip.width,
         height: clip.height,
+        ...(assetId ? { assetId } : {}),
         verification: {
           framesSampled: verdict.framesSampled,
           framesPassed: verdict.framesPassed,
@@ -237,8 +280,14 @@ async function fetchForScene(
   return null;
 }
 
-/** Download + sanity-check one clip into the video dir. */
-async function downloadClip(videoId: string, sceneIndex: number, url: string): Promise<boolean> {
+/** Download + sanity-check one clip into the video dir. S189: the caller
+ *  needs the admitted bytes' size + sha256 for the ledger, so the download
+ *  REPORTS them instead of reducing to a boolean. */
+async function downloadClip(
+  videoId: string,
+  sceneIndex: number,
+  url: string
+): Promise<{ ok: boolean; bytes: number | null; sha256: string | null }> {
   // Guarded transport: stock CDN URLs are provider-returned (a compromised
   // or malicious provider response could point anywhere) — validate the
   // destination, cap the bytes, bound the time.
@@ -247,15 +296,15 @@ async function downloadClip(videoId: string, sceneIndex: number, url: string): P
       timeoutMs: 60_000,
       maxBytes: 256 * 1024 * 1024,
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { ok: false, bytes: null, sha256: null };
     const buf = Buffer.from(await res.arrayBuffer());
     // A real HD mp4 clip is megabytes; an error page or thumbnail is not.
-    if (buf.length < 200_000) return false;
+    if (buf.length < 200_000) return { ok: false, bytes: null, sha256: null };
     // Storage seam (T-3.7): clip persists through the driver (quota + s3).
     await storage.put(`${videoId}/${stockFile(sceneIndex)}`, buf);
-    return true;
+    return { ok: true, bytes: buf.length, sha256: createHash("sha256").update(buf).digest("hex") };
   } catch {
-    return false;
+    return { ok: false, bytes: null, sha256: null };
   }
 }
 
@@ -263,9 +312,19 @@ export function stockFile(index: number): string {
   return `stock-${String(index).padStart(2, "0")}.mp4`;
 }
 
-export async function readSceneStock(videoId: string, index: number): Promise<Buffer | null> {
+/**
+ * The storage key for one scene's stock clip (S188) — the guard lives here so
+ * every reader (full-buffer legacy + range delivery) shares one key law.
+ * Null on an out-of-range index.
+ */
+export function sceneStockKey(videoId: string, index: number): string | null {
   if (!Number.isInteger(index) || index < 1 || index > 99) return null;
-  const key = `${videoId}/${stockFile(index)}`;
+  return `${videoId}/${stockFile(index)}`;
+}
+
+export async function readSceneStock(videoId: string, index: number): Promise<Buffer | null> {
+  const key = sceneStockKey(videoId, index);
+  if (!key) return null;
   if (!(await storage.exists(key))) return null;
   return storage.get(key);
 }

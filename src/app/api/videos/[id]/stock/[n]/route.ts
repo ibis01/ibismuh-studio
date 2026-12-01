@@ -3,7 +3,8 @@ import { z } from "zod";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseScenes } from "@/lib/ibismuh/story";
-import { readSceneStock, readStockKeys, sanitizeStockQuery } from "@/lib/ibismuh/stock";
+import { sceneStockKey, readStockKeys, sanitizeStockQuery } from "@/lib/ibismuh/stock";
+import { deliverMedia } from "@/lib/ibismuh/media-delivery";
 import { startJob, isJobRunning, lastJobError, jobFleetStatus } from "@/lib/ibismuh/jobs";
 import { runStockSceneJob } from "@/lib/ibismuh/queue-handlers";
 
@@ -15,7 +16,16 @@ const ParamsSchema = z.object({
   n: z.coerce.number().int().positive(),
 });
 
-/** GET — stream one scene's stock clip (drives the filmstrip hover preview). */
+/**
+ * GET — stream one scene's stock clip (drives the filmstrip hover preview).
+ *
+ * S188 — the delivery rides THE ONE MEDIA-DELIVERY LAW (media-delivery.ts):
+ * s3 → presigned 302 (bytes CDN→client), local → byte-range streaming
+ * (Range → 206 + Content-Range, unsatisfiable → 416). The pre-S188 shape
+ * read the WHOLE clip into a Buffer per request — one full copy per
+ * concurrent viewer and no seeking, exactly the shape the storage driver
+ * exists to prevent.
+ */
 export async function GET(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -30,16 +40,17 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const video = await db.video.findUnique({ where: { id } });
   if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
-  const buf = await readSceneStock(id, index);
-  if (!buf) return NextResponse.json({ error: "No stock clip for this scene" }, { status: 404 });
-
-  return new NextResponse(new Uint8Array(buf), {
-    headers: {
-      "Content-Type": "video/mp4",
-      "Content-Length": String(buf.length),
-      "Cache-Control": "private, max-age=60",
-    },
-  });
+  // Tenant scope proven above; deliverMedia 404s (null) on a missing object.
+  const key = sceneStockKey(id, index);
+  const delivered = key
+    ? await deliverMedia(req, key, {
+        contentType: "video/mp4",
+        cacheControl: "private, max-age=60", // clips are replaced by re-search
+      })
+    : null;
+  if (!delivered)
+    return NextResponse.json({ error: "No stock clip for this scene" }, { status: 404 });
+  return delivered;
 }
 
 /**

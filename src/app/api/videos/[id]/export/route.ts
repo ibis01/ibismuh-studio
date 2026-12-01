@@ -13,6 +13,8 @@ import { parseTimeline } from "@/lib/ibismuh/timeline";
 import { getApprovedAudioMap } from "@/lib/ibismuh/director-plan";
 import { applyQcPolicy, overrideNoteText, parseQcReport, qcEnforcementMode, qcOverrideEvidenceValid, stampOverrideNote } from "@/lib/ibismuh/qc-policy";
 import { renderStaleness } from "@/lib/ibismuh/render-assembly";
+import { buildRightsManifestDoc, type ManifestMusicInput } from "@/lib/ibismuh/media-ledger";
+import { log } from "@/lib/ibismuh/log";
 import * as storage from "@/lib/ibismuh/storage";
 
  type Ctx = { params: Promise<{ id: string }> };
@@ -262,18 +264,23 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   // CREDITS.txt — every music + footage license in one paste-ready file, so a
   // monetized upload can always prove its soundtrack and b-roll are safe.
   // ("a technically good video does not create copyright problems later")
+  // S189 — the music truth resolves ONCE, hoisted here: the credits file and
+  // the rights manifest below must name the SAME bed (the S7 mirror law, now
+  // with one resolution point). A resolve failure omits the music credits
+  // (the pre-S189 behavior) and the manifest ships without a music entry.
+  let musicEnabled = false;
+  let resolvedMusic: Awaited<ReturnType<typeof resolveMusicForVideo>> | null = null;
   try {
-    // S7 (audit) — credits mirror the render's music truth EXACTLY (doc pick
-    // > plan > row, via musicBedActive + the same resolver inputs), so the
-    // license listed is the track the render actually lays: a doc pick or a
-    // plan mood can no longer make the credits name a different bed — or
-    // skip one — than the export ships.
     const docPick = docMusicPick(parseTimeline(video.timeline)?.renderPrefs ?? null);
-    const musicEnabled = musicBedActive(docPick, await isMusicEnabledForVideo(video));
+    musicEnabled = musicBedActive(docPick, await isMusicEnabledForVideo(video));
     const planAudio = await getApprovedAudioMap(video.id);
-    const resolvedMusic = musicEnabled
+    resolvedMusic = musicEnabled
       ? await resolveMusicForVideo(video, planAudio.musicMood, docPick)
       : null;
+  } catch {
+    resolvedMusic = null;
+  }
+  try {
     const creditLines: string[] = [
       `CREDITS & LICENSES — "${video.title ?? video.topic}"`,
       `Exported ${new Date().toISOString()}`,
@@ -309,7 +316,10 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       for (const s of stockScenes) {
         const stock = s.stock;
         if (!stock) continue;
-        creditLines.push(`Scene ${s.index}: ${stock.credit} — ${stock.pageUrl}`);
+        creditLines.push(
+          `Scene ${s.index}: ${stock.credit} — ${stock.pageUrl}`,
+          stock.license ? `  License: ${stock.license}` : `  License: recorded in rights-manifest.json`
+        );
       }
     }
     creditLines.push(
@@ -317,12 +327,56 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       `== SOUND EFFECTS ==`,
       "All accents are synthesized in-app (royalty-free by construction — no sampled SFX).",
       ``,
-      `Paste the attribution lines above into your YouTube description when the license requires it.`
+      `Paste the attribution lines above into your YouTube description when the license requires it.`,
+      `Per-asset provenance (source page, license URL, retrieval time, content hash): rights-manifest.json.`
     );
     addText(`${base}/CREDITS.txt`, creditLines.join("\n").replace(/\n==/g, "\n\n=="));
   } catch {
     // Credits must never block an export — a resolveMusicForVideo failure
     // (e.g. deleted pinned track) just omits the file.
+  }
+
+  // S189 — THE RIGHTS MANIFEST + the fail-closed rejection gate. Every
+  // selected asset's provenance (provider identity, source page, license
+  // record, retrieval time, content hash, verification verdict) ships as a
+  // machine-readable file; legacy pre-S189 scene-JSON refs are recorded as
+  // provenance "scene-json" — visible, honest, never claimed as ledger-
+  // backed. An asset EXPLICITLY marked rightsStatus "rejected" holds the
+  // export with 409 (a rejection is a fact about which bytes may ship, not
+  // a judgment a QC override can accept); "unreviewed"/"provider-licensed"
+  // ships with its record attached, per the product copy law (recorded
+  // provenance, never a blanket legal guarantee).
+  try {
+    const assetRows = await db.mediaAsset.findMany({ where: { videoId: video.id } });
+    const manifest = buildRightsManifestDoc({
+      videoId: video.id,
+      title: video.title,
+      scenes,
+      assetRows,
+      music: resolvedMusic
+        ? (resolvedMusic.track as unknown as ManifestMusicInput)
+        : null,
+    });
+    if (manifest.rejected.length > 0) {
+      return NextResponse.json(
+        {
+          error: `Export on hold — ${manifest.rejected.length} scene asset${manifest.rejected.length === 1 ? "" : "s"} carr${manifest.rejected.length === 1 ? "ies" : "y"} a rejected rights record (scenes ${manifest.rejected.map((r) => r.sceneIndex).join(", ")}). Replace the rejected footage/photo for those scenes, or clear the rejection in the media ledger.`,
+          blocked: true,
+          gate: "rights",
+          rejected: manifest.rejected,
+        },
+        { status: 409 }
+      );
+    }
+    addText(`${base}/rights-manifest.json`, JSON.stringify(manifest.doc, null, 2));
+  } catch (err) {
+    // Fail-open, RECORDED: a manifest infrastructure failure must not wedge
+    // the export — the CREDITS.txt license lines still ship. The gate that
+    // DOES hold the export is the explicit-rejection check above.
+    log.child({ mod: "export" }).warn("rights manifest build failed (export continues, file omitted)", {
+      video: video.id,
+      err: err instanceof Error ? err.message : String(err),
+    });
   }
 
   // Media assets — resolved through the storage driver (T-3.7)

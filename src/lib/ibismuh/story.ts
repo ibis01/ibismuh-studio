@@ -61,6 +61,15 @@ export function sceneWavFile(index: number): string {
   return `scene-${String(index).padStart(2, "0")}.wav`;
 }
 
+/**
+ * The storage key for one scene's voiceover WAV (S188) — the guard lives here
+ * so every reader shares one key law. Null on an out-of-range index.
+ */
+export function sceneWavKey(videoId: string, index: number): string | null {
+  if (!Number.isInteger(index) || index < 1 || index > 99) return null;
+  return `${videoId}/${sceneWavFile(index)}`;
+}
+
 /** 2026-11 render-gate fix — restore a scene's published inputs into the
  *  scratch tree before any local-disk gate. Scene art is published through
  *  the storage driver (the storyboard generation / edit / upload paths all
@@ -374,8 +383,8 @@ export async function readSceneImage(videoId: string, index: number): Promise<Bu
  * final mix can never disagree about what was said where.
  */
 export async function readSceneWav(videoId: string, index: number): Promise<Buffer | null> {
-  if (!Number.isInteger(index) || index < 1 || index > 99) return null;
-  const key = `${videoId}/${sceneWavFile(index)}`;
+  const key = sceneWavKey(videoId, index);
+  if (!key) return null;
   if (!(await storage.exists(key))) return null;
   return storage.get(key);
 }

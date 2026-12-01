@@ -205,6 +205,10 @@ export const BASELINE_SENTINELS = [
     migration: "20261201200000_s127_studio_tenant_composite_fk",
     index: ["StudioProject", "StudioProject_id_organizationId_key"],
   },
+  // S189 — the media/provenance ledger + the decision trail. Fingerprint on
+  // the MediaAsset TABLE: a db-push'd current schema carries it, and
+  // replaying the migration against one would collide on the CREATE TABLE.
+  { migration: "20261201230000_s189_media_ledger", table: "MediaAsset" },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

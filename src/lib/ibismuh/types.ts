@@ -182,6 +182,10 @@ export interface StockRef {
   width?: number;
   height?: number;
   verification?: StockVerification;
+  // S189 — the media-ledger row this admitted clip points at (media-ledger.ts).
+  // Null/absent on legacy refs and on a recorded ledger-admission failure —
+  // the export manifest then reports the ref as provenance "scene-json".
+  assetId?: string;
 }
 
 /**
@@ -215,6 +219,8 @@ export interface StockImageRef {
   width?: number;
   height?: number;
   verification?: StockImageVerification;
+  // S189 — the media-ledger row this admitted photo points at (media-ledger.ts).
+  assetId?: string;
 }
 
 export const CAMERAS = [

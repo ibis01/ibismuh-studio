@@ -22,9 +22,11 @@
 
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { createHash } from "node:crypto";
 import { db } from "./tenant-db";
 import * as storage from "./storage";
 import { safeFetch } from "./net-guard";
+import { admitStockAsset } from "./media-ledger";
 import { contentWords, sceneQueries } from "./stock-query";
 import {
   buildSceneImageIndex,
@@ -149,8 +151,13 @@ export async function verifyImage(opts: {
   };
 }
 
-/** Download + size-floor one photo into the video dir. */
-async function downloadImage(videoId: string, sceneIndex: number, url: string): Promise<boolean> {
+/** Download + size-floor one photo into the video dir. S189: reports the
+ *  admitted bytes' size + sha256 for the ledger (the clip lane's law). */
+async function downloadImage(
+  videoId: string,
+  sceneIndex: number,
+  url: string
+): Promise<{ ok: boolean; bytes: number | null; sha256: string | null }> {
   // Guarded transport: photo CDN URLs are provider-returned (a compromised
   // or malicious provider response could point anywhere) — validate the
   // destination, cap the bytes, bound the time (the clip lane's law).
@@ -159,14 +166,14 @@ async function downloadImage(videoId: string, sceneIndex: number, url: string): 
       timeoutMs: 60_000,
       maxBytes: IMAGE_MAX_BYTES,
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { ok: false, bytes: null, sha256: null };
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < IMAGE_MIN_BYTES) return false;
+    if (buf.length < IMAGE_MIN_BYTES) return { ok: false, bytes: null, sha256: null };
     // Storage seam (T-3.7): the photo persists through the driver (quota + s3).
     await storage.put(`${videoId}/${stockImageFile(sceneIndex)}`, buf);
-    return true;
+    return { ok: true, bytes: buf.length, sha256: createHash("sha256").update(buf).digest("hex") };
   } catch {
-    return false;
+    return { ok: false, bytes: null, sha256: null };
   }
 }
 
@@ -202,8 +209,8 @@ async function fetchImageForScene(
   for (const { entry } of ranked.slice(0, 3)) {
     const photo = entry.candidate;
     try {
-      const ok = await downloadImage(videoId, scene.index, photo.url);
-      if (!ok) continue;
+      const download = await downloadImage(videoId, scene.index, photo.url);
+      if (!download.ok) continue;
       const verdict = await storage.withLocalFile(
         `${videoId}/${stockImageFile(scene.index)}`,
         (p) => verifyImage({ imagePath: p, scene })
@@ -217,6 +224,41 @@ async function fetchImageForScene(
         });
         continue;
       }
+      // S189 — RECORD-FIRST (the clip lane's law, mirrored): the ledger row +
+      // the decision row land before the Scene.stockImage projection; a
+      // ledger failure never fails the photo run (fail-open, recorded).
+      const assetId = await admitStockAsset({
+        videoId,
+        sceneId: scene.id,
+        sceneIndex: scene.index,
+        kind: "image",
+        provider: photo.source,
+        providerAssetId: photo.id,
+        sourcePageUrl: photo.pageUrl,
+        storageKey: `${videoId}/${stockImageFile(scene.index)}`,
+        bytes: download.bytes,
+        sha256: download.sha256,
+        width: verdict.width ?? photo.width,
+        height: verdict.height ?? photo.height,
+        queryUsed: entry.matchedQueries[0] ?? queries[0] ?? "",
+        matchedQueries: entry.matchedQueries,
+        authorName: photo.author,
+        attributionText: `Photo by ${photo.author} (${photo.source === "pexels" ? "Pexels" : "Pixabay"})`,
+        verification: {
+          verdict: verdict.pass === true ? "pass" : "unverified",
+          record: {
+            verdict: verdict.pass === true ? "pass" : "unverified",
+            score: verdict.score,
+            summary: verdict.summary,
+          },
+        },
+        candidates: ranked.slice(0, 3).map((r) => ({
+          source: r.entry.candidate.source,
+          id: r.entry.candidate.id,
+          score: r.score,
+          pageUrl: r.entry.candidate.pageUrl,
+        })),
+      });
       return {
         source: photo.source,
         file: stockImageFile(scene.index),
@@ -227,6 +269,7 @@ async function fetchImageForScene(
         providerId: photo.id,
         width: verdict.width ?? photo.width,
         height: verdict.height ?? photo.height,
+        ...(assetId ? { assetId } : {}),
         verification: {
           // The never-silent law: only the inspector's clear band makes
           // "pass"; a fail-open accept is stamped unverified, visibly.
@@ -245,9 +288,18 @@ async function fetchImageForScene(
   return null;
 }
 
-export async function readSceneStockImage(videoId: string, index: number): Promise<Buffer | null> {
+/**
+ * The storage key for one scene's stock photo (S188) — the guard lives here
+ * so every reader shares one key law. Null on an out-of-range index.
+ */
+export function sceneStockImageKey(videoId: string, index: number): string | null {
   if (!Number.isInteger(index) || index < 1 || index > 99) return null;
-  const key = `${videoId}/${stockImageFile(index)}`;
+  return `${videoId}/${stockImageFile(index)}`;
+}
+
+export async function readSceneStockImage(videoId: string, index: number): Promise<Buffer | null> {
+  const key = sceneStockImageKey(videoId, index);
+  if (!key) return null;
   if (!(await storage.exists(key))) return null;
   return storage.get(key);
 }

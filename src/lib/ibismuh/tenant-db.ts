@@ -91,6 +91,12 @@ export const ORG_SCOPED_MODELS = new Set(
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows (the composite video scope rides the org filter).
     "musicdirectorpick",
+    // S189 — the media/provenance ledger + the scene media decision trail
+    // are org-owned content like every other tenant row (admission writes
+    // carry an explicit organizationId; the registration keeps request-scoped
+    // reads/writes inside the tenant guard — the S136 defense-in-depth law).
+    "mediaasset",
+    "scenemediadecision",
   ].map((m) => m.toLowerCase())
 );
 

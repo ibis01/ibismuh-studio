@@ -80,7 +80,10 @@ import {
   configuredSources,
   mergeIntoIndex,
   pexelsParse,
+  pexelsVideoSearchUrl,
   pixabayParse,
+  pixabayVideoSearchUrl,
+  providerFetchError,
   type SceneIndexEntry,
   type StockCandidate,
 } from "../src/lib/ibismuh/stock-index";
@@ -97,7 +100,9 @@ import {
   imageKey,
   mergeIntoImageIndex,
   pexelsPhotoParse,
+  pexelsPhotoSearchUrl,
   pixabayPhotoParse,
+  pixabayPhotoSearchUrl,
   type SceneImageIndexEntry,
   type StockImageCandidate,
 } from "../src/lib/ibismuh/stock-image-index";
@@ -112,6 +117,13 @@ import {
   rankImageCandidates,
 } from "../src/lib/ibismuh/stock-image-ranker";
 import type { Scene } from "../src/lib/ibismuh/types";
+import { parseRangeHeader } from "../src/lib/ibismuh/media-delivery";
+import {
+  buildRightsManifestDoc,
+  manifestEntryFromSceneRef,
+  parseProviderIdFromPageUrl,
+  stockLicenseRecord,
+} from "../src/lib/ibismuh/media-ledger";
 import {
   costEfficiencyFromMicroUsd,
   DEFAULT_WEIGHTS,
@@ -1204,6 +1216,188 @@ await test("configuredSources: zero keys throws the pinned operator error", () =
   const only = configuredSources({ pexels: "k", pixabay: "" });
   eq(only.length, 1, "one key → one adapter");
   eq(only[0].id, "pexels", "the configured one");
+});
+
+suiteStart(
+  "S187 provider contract — the request shape is pinned, the error words are pinned"
+);
+
+await test("pexelsVideoSearchUrl: the documented /v1/ video-search path, byte-pinned", () => {
+  eq(
+    pexelsVideoSearchUrl("ocean waves"),
+    "https://api.pexels.com/v1/videos/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15",
+    "the exact documented request — the legacy /videos/search spelling is deprecated and must never return"
+  );
+  ok(
+    pexelsVideoSearchUrl("storm & coast").includes("query=storm%20%26%20coast"),
+    "the query is encoded, never concatenated raw"
+  );
+});
+
+await test("pixabayVideoSearchUrl: the documented videos API — key param, film, safesearch", () => {
+  eq(
+    pixabayVideoSearchUrl("storm", "k"),
+    "https://pixabay.com/api/videos/?key=k&q=storm&video_type=film&safesearch=true&per_page=24",
+    "the exact documented request"
+  );
+  ok(
+    !pixabayVideoSearchUrl("a", "k").includes("Authorization"),
+    "pixabay rides the key QUERY param (its docs' shape), no auth header"
+  );
+});
+
+await test("photo lane URLs: pexelsPhotoSearchUrl/pixabayPhotoSearchUrl pinned to their documented shapes", () => {
+  eq(
+    pexelsPhotoSearchUrl("ocean waves"),
+    "https://api.pexels.com/v1/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15",
+    "photos ride /v1/search (the photo namespace never moved)"
+  );
+  eq(
+    pixabayPhotoSearchUrl("storm", "k"),
+    "https://pixabay.com/api/?key=k&q=storm&image_type=photo&orientation=horizontal&safesearch=true&per_page=24",
+    "the exact documented photo request"
+  );
+});
+
+await test("providerFetchError: the operator-facing words are pinned (footage and photos share the transport law)", () => {
+  eq(
+    providerFetchError(401, "")?.message ?? "",
+    "invalid API key (check it in Settings → Stock footage)",
+    "401"
+  );
+  eq(
+    providerFetchError(403, "")?.message ?? "",
+    "invalid API key (check it in Settings → Stock footage)",
+    "403"
+  );
+  eq(providerFetchError(429, "")?.message ?? "", "rate limited — try again in a minute", "429");
+  eq(
+    providerFetchError(500, "upstream broke")?.message ?? "",
+    "HTTP 500: upstream broke",
+    "5xx carries a body excerpt"
+  );
+  eq(providerFetchError(404, "")?.message ?? "", "HTTP 404", "a body-less error stays body-less");
+  eq(providerFetchError(200, ""), null, "2xx is not an error");
+});
+
+suiteStart("S188 media delivery — the Range arithmetic is pure and pinned");
+
+await test("parseRangeHeader: explicit, open-ended, suffix, invalid, absent", () => {
+  eq(parseRangeHeader(null, 100), null, "no header → the plain-200 path");
+  eq(parseRangeHeader("banana", 100), null, "a non-bytes unit is ignored → plain 200");
+  eq(parseRangeHeader("bytes=0-49", 100), { start: 0, end: 49 }, "explicit head range");
+  eq(parseRangeHeader("bytes=50-", 100), { start: 50, end: 99 }, "open-ended → to EOF");
+  eq(
+    parseRangeHeader("bytes=-10", 100),
+    { start: 90, end: 99 },
+    "THE SUFFIX LAW: bytes=-10 is the LAST 10 bytes (the pre-S188 mp4 block read it as 0-10)"
+  );
+  eq(parseRangeHeader("bytes=-500", 100), { start: 0, end: 99 }, "suffix larger than the object clamps to the whole object");
+  eq(parseRangeHeader("bytes=100-", 100), "invalid", "start beyond EOF → 416");
+  eq(parseRangeHeader("bytes=90-120", 100), { start: 90, end: 99 }, "end beyond EOF clamps, still satisfiable");
+  eq(parseRangeHeader("bytes=60-50", 100), "invalid", "inverted range → 416");
+  eq(parseRangeHeader("bytes=-0", 100), "invalid", "a zero-length suffix is unsatisfiable");
+});
+
+suiteStart("S189 media ledger — the license records, the identity parse, the manifest doc");
+
+await test("stockLicenseRecord: the canonical per-provider facts (never an invented version)", () => {
+  const pexels = stockLicenseRecord("pexels");
+  ok(pexels !== null, "pexels has a record");
+  if (pexels) {
+    eq(pexels.licenseLabel, "Pexels License", "the label matches the adapter's stamp");
+    eq(pexels.licenseUrl, "https://www.pexels.com/license/", "the CANONICAL license page");
+    eq(pexels.attributionRequired, false, "attribution appreciated, not required");
+  }
+  const pixabay = stockLicenseRecord("pixabay");
+  ok(pixabay !== null, "pixabay has a record");
+  if (pixabay) {
+    eq(pixabay.licenseUrl, "https://pixabay.com/service/license-summary/", "the Content License summary page");
+    ok(!("licenseVersion" in pixabay) || pixabay.licenseVersion === undefined, "no version invented — the page is the record");
+  }
+  eq(stockLicenseRecord("unknown-provider"), null, "an unknown provider has NO record — admission stamps unreviewed");
+});
+
+await test("parseProviderIdFromPageUrl: the backfill's best-effort identity (slugs end -<id>)", () => {
+  eq(parseProviderIdFromPageUrl("https://www.pexels.com/video/waves-crashing-815530/"), "815530", "pexels slug tail");
+  eq(parseProviderIdFromPageUrl("https://pixabay.com/videos/ocean-waves-aerial-99212/"), "99212", "pixabay slug tail");
+  eq(parseProviderIdFromPageUrl("https://example.com/no-id-here/"), null, "no numeric tail → null (never guessed)");
+  eq(parseProviderIdFromPageUrl(""), null, "empty → null");
+});
+
+await test("manifestEntryFromSceneRef: the legacy projection is honest (provenance scene-json)", () => {
+  const entry = manifestEntryFromSceneRef("v1", 3, {
+    source: "pexels",
+    file: "stock-03.mp4",
+    query: "waves",
+    credit: "Footage by Ada (Pexels)",
+    pageUrl: "https://www.pexels.com/video/waves-815530/",
+    durationSec: 12,
+    verification: { verdict: "pass", framesSampled: 3, framesPassed: 3, motionDelta: 4.2, summary: "ok" },
+  });
+  eq(entry.provenance, "scene-json", "legacy refs are NEVER claimed as ledger-backed");
+  eq(entry.storageKey, "v1/stock-03.mp4", "the key the bytes live under");
+  eq(entry.providerAssetId, "815530", "best-effort identity from the page slug");
+  eq(entry.licenseLabel, "Pexels License", "the canonical record fills the license label");
+  eq(entry.attributionText, "Footage by Ada (Pexels)", "the credit line is the attribution text");
+  eq(entry.retrievedAt, null, "retrieval time UNKNOWN for legacy refs — recorded as unknown, never guessed");
+  eq(entry.contentHash, null, "no hash without probed bytes");
+  eq(entry.verificationStatus, "passed", "the ref's verdict projects to the ledger vocabulary");
+});
+
+await test("buildRightsManifestDoc: ledger-backed entries win, rejected rights fail the export", () => {
+  const scenes = [
+    { index: 1, stock: { source: "pexels", file: "stock-01.mp4", query: "q", credit: "c", pageUrl: "p", durationSec: 10 } },
+    { index: 2, stock: { source: "pixabay", file: "stock-02.mp4", query: "q", credit: "c", pageUrl: "p", durationSec: 10 } },
+  ] as unknown as Scene[];
+  const ledgerRow = {
+    kind: "video",
+    sceneIndex: 1,
+    provider: "pexels",
+    providerAssetId: "815530",
+    sourcePageUrl: "https://www.pexels.com/video/waves-815530/",
+    authorName: "Ada",
+    licenseLabel: "Pexels License",
+    licenseUrl: "https://www.pexels.com/license/",
+    licenseVersion: null,
+    attributionRequired: false,
+    attributionText: "Footage by Ada (Pexels)",
+    retrievedAt: new Date("2026-12-01T10:00:00Z"),
+    contentHash: "abc123",
+    bytes: 5000000,
+    storageKey: "v1/stock-01.mp4",
+    rightsStatus: "provider-licensed",
+    verificationStatus: "passed",
+  };
+
+  const clean = buildRightsManifestDoc({ videoId: "v1", title: "T", scenes, assetRows: [ledgerRow] });
+  eq(clean.rejected.length, 0, "provider-licensed ships");
+  eq(clean.counts.ledger, 1, "scene 1 rides the ledger row");
+  eq(clean.counts.sceneJson, 1, "scene 2 (no row) records as scene-json");
+  const s1 = (clean.doc.stockVideo as { provenance: string; contentHash: string | null }[])[0];
+  eq(s1.provenance, "ledger", "scene 1 provenance = ledger");
+  eq(s1.contentHash, "abc123", "the admitted bytes' hash travels with the manifest");
+  ok(String(clean.doc.note).includes("not a blanket legal guarantee"), "THE COPY LAW: recorded provenance, never a blanket guarantee");
+
+  const rejected = buildRightsManifestDoc({
+    videoId: "v1",
+    title: "T",
+    scenes,
+    assetRows: [{ ...ledgerRow, rightsStatus: "rejected" }],
+  });
+  eq(rejected.rejected.length, 1, "THE GATE: an explicit rejection fails the export");
+  eq(rejected.rejected[0].sceneIndex, 1, "the offending scene is named");
+
+  const withMusic = buildRightsManifestDoc({
+    videoId: "v1",
+    title: "T",
+    scenes: [] as unknown as Scene[],
+    assetRows: [],
+    music: { name: "Aurora", licenseType: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", commercialUse: true, attributionRequired: true, attributionText: "Music: Aurora (CC BY 4.0)" },
+  });
+  eq(withMusic.counts.music, 1, "the music entry rides the manifest");
+  const m = withMusic.doc.music as { attributionRequired: boolean; licenseUrl: string | null };
+  eq(m.attributionRequired, true, "music attribution requirement carried");
 });
 
 suiteStart("S89 stock ranker — floors + factors");
@@ -2759,6 +2953,10 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows — the scoped registry covers any request-scoped access.
     "musicdirectorpick",
+    // S189 — the media/provenance ledger + the scene media decision trail
+    // (the record-first law: org-owned content, registered like every
+    // other tenant row).
+    "mediaasset", "scenemediadecision",
   ];
   for (const m of expected) {
     ok(ORG_SCOPED_MODELS.has(m), `"${m}" is org-scoped`);

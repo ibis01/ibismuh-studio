@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
-import { readSceneWav } from "@/lib/ibismuh/story";
+import { sceneWavKey } from "@/lib/ibismuh/story";
+import { deliverMedia } from "@/lib/ibismuh/media-delivery";
 
 type Ctx = { params: Promise<{ id: string; n: string }> };
 
@@ -18,6 +19,9 @@ const ParamsSchema = z.object({
  * The Timeline Studio's preview player syncs narration to the playhead with
  * these files: the render's audio graph measures the exact same WAVs, so
  * what the preview plays is what the final mix will say.
+ *
+ * S188 — delivered through THE ONE MEDIA-DELIVERY LAW (presigned 302 under
+ * s3, byte-range streaming under local) instead of a full-buffer read.
  */
 export async function GET(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req);
@@ -35,18 +39,16 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
-  const wav = await readSceneWav(id, n);
-  if (!wav)
+  const key = sceneWavKey(id, n);
+  const delivered = key
+    ? await deliverMedia(req, key, {
+        contentType: "audio/wav",
+        // Immutable per (video, scene) — voiceover regeneration rewrites the
+        // file, and the studio's audio pool re-fetches on replay anyway.
+        cacheControl: "private, max-age=3600",
+      })
+    : null;
+  if (!delivered)
     return NextResponse.json({ error: "Scene voiceover not found" }, { status: 404 });
-
-  return new NextResponse(new Uint8Array(wav), {
-    status: 200,
-    headers: {
-      "Content-Type": "audio/wav",
-      "Content-Length": String(wav.length),
-      // Immutable per (video, scene) — voiceover regeneration rewrites the
-      // file, and the studio's audio pool re-fetches on replay anyway.
-      "Cache-Control": "private, max-age=3600",
-    },
-  });
+  return delivered;
 }

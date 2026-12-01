@@ -95,6 +95,9 @@ model Organization {
   sceneArtifacts      SceneArtifact[]
   // S115 — the durable repair records (Stage 4).
   sceneRepairs        SceneRepair[]
+  // S189 — the canonical media/provenance ledger + the scene media decision trail.
+  mediaAssets         MediaAsset[]
+  sceneMediaDecisions SceneMediaDecision[]
   // Phase 9 — the webhook dead-letter store (nullable org: an event may
   // predate tenant resolution) + the per-tier render admission counters.
   webhookDeadLetters  WebhookDeadLetter[]
@@ -508,6 +511,10 @@ model Video {
   sceneArtifacts         SceneArtifact[]
   // S115 — Stage 4: the durable repair proposals + their approval ladder.
   sceneRepairs           SceneRepair[]
+  // S189 — the canonical media/provenance ledger + the scene media decision
+  // trail (classic video lane). Cascades with the video.
+  mediaAssets            MediaAsset[]
+  sceneMediaDecisions    SceneMediaDecision[]
 
   @@index([organizationId])
   @@index([status])
@@ -1633,4 +1640,96 @@ model ReviewReceipt {
   passed        Boolean
   signedAt      DateTime      @default(now())
   session       ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// S189 — the canonical media/provenance ledger (the 2026-12-01 remote review,
+// Phase 2). The Scene.stock / Scene.stockImage JSON stays the render-time
+// CONTRACT; the ROW is the rights-and-provenance record the contract POINTS
+// at (StockRef.assetId). One row per admitted storage object per (org,
+// video): a refetch that replaces the bytes UPDATES the row in place (new
+// hash, new rights snapshot) — the decision trail (SceneMediaDecision)
+// carries the history. House law: JSON payloads are TEXT columns, never Json.
+//
+// THE IDENTITY LAW: never an expiring CDN URL. Identity = (provider,
+// providerAssetId, sourcePageUrl) + the ADMITTED bytes under storageKey,
+// hashed (sha256) at admission. The provider response facts ride
+// provenanceJson so a later terms/API change cannot erase what was known
+// when the asset was acquired.
+model MediaAsset {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  videoId              String?
+  sceneId              String? // stable Scene.id when the video carries ids
+  sceneIndex           Int?
+  kind                 String // video | image | audio
+  sourceKind           String   @default("stock") // stock | generated | uploaded | builtin | reused
+  provider             String? // pexels | pixabay | commons | openverse | ccmixter | ...
+  providerAssetId      String?
+  sourcePageUrl        String?
+  storageKey           String // the admitted object under the org's storage
+  contentHash          String? // sha256 of the stored bytes at admission (null = not yet probed, e.g. pre-backfill)
+  bytes                Int?
+  width                Int?
+  height               Int?
+  fps                  Int?
+  durationSec          Float?
+  queryUsed            String?
+  matchedQueriesJson   String? // JSON string[] — every query that surfaced this candidate
+  authorName           String?
+  licenseLabel         String?
+  licenseUrl           String?
+  licenseVersion       String?
+  attributionRequired  Boolean  @default(false)
+  attributionText      String?
+  providerTermsVersion String?
+  retrievedAt          DateTime @default(now())
+  // unreviewed | provider-licensed | attribution-required | restricted | rejected | approved
+  // (admitStockAsset stamps provider-licensed when the provider's canonical
+  // license record is known; anything weaker stays visible, never marketed)
+  rightsStatus       String   @default("unreviewed")
+  verificationStatus String   @default("unverified") // passed | unverified | rejected
+  verificationJson   String? // the multi-frame record (stock-verify.ts), TEXT per the house law
+  provenanceJson     String? // {endpoint, docsUrl, origin: acquisition|backfill, asOf}
+  createdBy          String? // the job/user that admitted the asset
+  createdAt          DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  video        Video?       @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  decisions    SceneMediaDecision[]
+
+  // One ledger row per admitted object: a replaced download updates in place.
+  @@unique([organizationId, videoId, storageKey])
+  @@index([organizationId, provider, providerAssetId])
+  @@index([videoId])
+  @@index([rightsStatus])
+  @@index([organizationId])
+}
+
+// S189 — the scene media DECISION trail: "the system proposed this; a human
+// (or the acquisition policy) accepted that". One row per accept/replace/
+// lock/clear, actor-recorded, with the ranked candidate snapshot at decision
+// time — the audit trail the review's Phase 3 asks for, landed with the
+// ledger it audits. Append-only by convention (rows are never edited).
+model SceneMediaDecision {
+  id             String   @id @default(cuid())
+  organizationId String
+  videoId        String
+  sceneId        String? // stable Scene.id when the video carries ids
+  sceneIndex     Int
+  assetId        String? // the MediaAsset the decision consumed
+  decision       String // accepted | replaced | locked | cleared | proposed
+  actor          String   @default("auto") // "auto" (the acquisition pipeline) | the acting user id
+  auto           Boolean  @default(true)
+  reason         String? // the selection rationale / replacement reason
+  candidatesJson String? // the ranked snapshot at decision time (top candidates + scores)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  video        Video        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  asset        MediaAsset?  @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([videoId, sceneIndex])
+  @@index([organizationId, createdAt])
+  @@index([organizationId])
 }
