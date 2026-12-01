@@ -268,7 +268,10 @@ const FIXED_QUERIES: readonly FixedQuery[] = [
   {
     query: "heart and lungs",
     expectedConcepts: ["heart", "lungs"],
-    acceptable: ["heart-pulse", "heart-main", "heart-labels", "lungs", "stethoscope"],
+    // G9 — the anatomy wave's ids joined the band: heart-anatomy and
+    // lungs-pair are the BEST answers now (the engine outran the band; the
+    // benchmark's own law says revise the band, not the engine).
+    acceptable: ["heart-pulse", "heart-main", "heart-labels", "lungs", "stethoscope", "heart-anatomy", "lungs-pair", "heartbeat-line"],
     unacceptable: ["tractor", "solar-panel"],
     headTerm: "lungs",
     fallbackId: "health-cast",
