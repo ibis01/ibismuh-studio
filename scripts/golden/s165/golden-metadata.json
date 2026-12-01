@@ -27,6 +27,14 @@
       "maxFrameFailures": 2,
       "minAudioCorrelation": null,
       "fixture": "A hand-built 4s Scene3D doc (640x360 @24fps, lit ground + cube + pillar + sphere under the S160 look seam: sky dome + sun shadows + Neutral tone map, one glide camera key with measured-out ease) through the SwiftShader chromium lane. Silent — scene-3d.mp4 carries no audio stream (minAudioCorrelation=null)."
+    },
+    {
+      "engine": "character",
+      "baseline": "character-golden.mp4",
+      "minPsnr": 30,
+      "maxFrameFailures": 2,
+      "minAudioCorrelation": null,
+      "fixture": "MP8 wiring — the S125 smoke rig (standard slots + mouth variants + pose sheet) through the REAL native-rig channel (renderRigScene: chromium + poseAt + ffmpeg). One 3000ms scene at 24fps on a 480x270 canvas, the word-proportional estimate clock (no ASR anchors — the declared deterministic fallback), zero AI spend. The character golden previously lived only in scripts/golden/character/ with no CI consumer; s87 Part D now runs it on every push (the Phase-Zero audit's finding: the rig lane was the only engine whose golden never gated). Silent — the rig scene clip is video-only (minAudioCorrelation=null)."
     }
   ]
 }

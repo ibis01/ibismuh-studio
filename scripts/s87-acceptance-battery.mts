@@ -583,10 +583,57 @@ async function renderGoldenScene3d(dir: string): Promise<string> {
   return res.file;
 }
 
+/** MP8 → s87 Part D — the CHARACTER lane's golden fixture: the S125 smoke
+ *  rig (standard slots + mouth variants + pose sheet) through the REAL
+ *  native-rig channel (renderRigScene — chromium + poseAt + ffmpeg). One
+ *  3000ms scene at 24fps on a 480x270 canvas, the word-proportional
+ *  estimate clock (no ASR — the declared deterministic fallback). Silent:
+ *  the rig scene clip is video-only (minAudioCorrelation null). The
+ *  character golden existed (scripts/golden/character/) but was never wired
+ *  into the CI gate — the Phase-Zero audit's finding ("the rig lane has no
+ *  golden/visual pin" in the chain that runs on every push). This wires it. */
+async function renderGoldenCharacter(dir: string): Promise<string> {
+  const { K1_SMOKE_FIXTURE } = await import("./k1-rig-smoke.mts");
+  const { renderRigScene } = await import("../src/lib/ibismuh/characters/rig-render");
+  const {
+    validateRigDoc,
+    validateRigParts,
+    scaffoldRigDoc,
+  } = await import("../src/lib/ibismuh/characters/rig2d");
+  const { planRigTimeline } = await import("../src/lib/ibismuh/characters/rig-director");
+  const artCheck = validateRigParts(K1_SMOKE_FIXTURE.art);
+  if (artCheck.parts === null) {
+    throw new Error(`the golden character fixture's parts fail the validator gate: ${JSON.stringify(artCheck)}`);
+  }
+  const scaffolded = scaffoldRigDoc({ parts: K1_SMOKE_FIXTURE.seeds, art: K1_SMOKE_FIXTURE.art });
+  const docCheck = scaffolded.doc
+    ? validateRigDoc({ ...scaffolded.doc, poses: K1_SMOKE_FIXTURE.poseSheet }, artCheck.parts)
+    : { doc: null, errors: ["scaffold refused"], warnings: [] };
+  if (!docCheck.doc) {
+    throw new Error(`the golden character fixture's rig doc fails the validator gate: ${docCheck.errors.join("; ")}`);
+  }
+  const plan = planRigTimeline({
+    narration: K1_SMOKE_FIXTURE.narration,
+    rig: docCheck.doc,
+    durationMs: 3000,
+    anchors: null,
+  });
+  const res = await renderRigScene({
+    rig: docCheck.doc,
+    art: artCheck.parts,
+    timeline: plan.timeline,
+    speech: plan.speech,
+    slot: { sceneIndex: 1, durationMs: 3000 },
+    opts: { outDir: dir, canvas: { width: 480, height: 270 }, fps: 24 },
+  });
+  return res.file;
+}
+
 const GOLDEN_FIXTURES: Record<string, (dir: string) => Promise<string>> = {
   graphics: renderGoldenGraphics,
   whiteboard: renderGoldenWhiteboard,
   scene3d: renderGoldenScene3d,
+  character: renderGoldenCharacter,
 };
 
 async function partD(): Promise<void> {
@@ -599,8 +646,8 @@ async function partD(): Promise<void> {
   if (meta.version !== 1 || !Array.isArray(meta.engines) || meta.engines.length === 0) {
     throw new Error("the golden metadata is not a v1 engines table — the harness cannot run");
   }
-  check("GOLDEN", "the committed metadata covers three engines",
-    meta.engines.length === 3 && meta.engines.every((e) => e.engine && e.baseline),
+  check("GOLDEN", "the committed metadata covers four engines",
+    meta.engines.length === 4 && meta.engines.every((e) => e.engine && e.baseline),
     meta.engines.map((e) => e.engine).join(", "));
 
   for (const engine of meta.engines) {
