@@ -9206,3 +9206,20 @@ Work Log:
 Stage Summary:
 - The review's implementable sequence (steps 1-11) is now fully closed at this HEAD; steps 12-14 stay honestly gated (human scorers; staging environment; release candidate after both).
 - The portrait surface finally has an AUTHORED law — not "only aspect conversion".
+
+---
+Task ID: 13 (2026-12-01, fifth wave)
+Agent: main (Z.ai)
+Task: The review's standing UI instruction — "make sure there is no unnecessary empty space on any page" — executed against every page of the app, then push. "when you're done push and make sure there is no unnecessary empty space on any page."
+
+Work Log:
+- RE-ESTABLISHED THE WORKSPACE: the review verdict text was audited against HEAD (9b50bd0) first — the W1 wiring defects it names (expectedCuts, narrationSec/srtPath, typed overall, the unmeasured-blocking gate) were ALREADY closed by the Task-10/11/12 waves (the verdict predates 93d8d34); the implementable sequence steps 1-11 hold. The genuinely actionable item was the page-layout instruction.
+- THE MEASUREMENT: dev server up on the repo-local SQLite (the ambient sandbox DATABASE_URL points at a foreign DB — overridden per the documented law), a fresh account registered through the real /api/auth/register, agent-browser at 1440x900 with the session cookie, all 17 views + /login + /review + /studio screenshotted, every screenshot graded by VLM against a strict dead-space rubric (four rounds until convergence).
+- THE DOMINANT DEFECT (10 views): the whole-view empty-state card hugged the top of the content column and stranded a ~400px dead void down to the sticky footer (Projects, Director, Storyboard, Canvas, Timeline Studio, Inspector, Cast, World, Analytics, Channels). CLOSED STRUCTURALLY: EmptyState gains `fill` (the card centers in the space the view owns, capped at max-w-xl so a sparse card never spans 1200px); <main> becomes a flex column; the ten view roots stretch and hand their leftover height to the fill.
+- THE CONTENT-DRIVEN FILLS (centering alone still reads sparse on the tallest empties): Home's first-production panel draws the production rail (Brief→Script→Voice→Scenes→Ship + CTAs); Settings' Production defaults draws the one-click pipeline rail (off stages dim) closing the ragged void beside Content Defaults; World's empty kinds render designed dashed panels (icon+hint+CTA) and center as a group; Topic Radar centers BOTH columns as one composition (lg:items-center) and adds the scoring legend (viral score / competition / search volume explained); Calendar's sidebar stretches to the month grid's height and gains "This month" stats + the cadence guide; Create's results column centers stepper+empty as a group and adds the "What launch runs" explainer; Voice Studio's catalog grid gains a clone-CTA tile that scrolls to the clone studio (the orphan card no longer strands two-thirds of its row); /review's invalid-token dead-end carries the brand line + recovery hint.
+- HONEST NON-DEFECTS (measured, not changed): /studio's centered empty state measured 331px above / 331px below — balanced by construction and pinned by e2e; the Home page's "cut off" bottom is the viewport scroll boundary, not a void; the remaining VLM notes on centered empty-states are the intentional breathing room of the pattern itself (Cast verified by direct measurement: 180px/210px around the card).
+- GATES: typecheck 0 · lint 0/0 · unit 1119/1119 (repo-local DB) · responsive-layout 18/18 · data-states 16/16 · render-cta 14/14 · browser audit round 4: 13/17 views CLEAN, the rest carrying only intentional centered-empty whitespace; zero console errors; mobile 375px spot-checks (Home, World, Topic Radar, Calendar) CLEAN.
+
+Stage Summary:
+- Every page of the app now either fills its space with real content or centers its empty state as a designed composition — no view strands a dead void to the footer.
+- Pushed as 829e4ba (which also carried the previous session's unpushed 9b50bd0 P1-D wave to origin).
