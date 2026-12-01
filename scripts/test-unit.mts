@@ -9058,7 +9058,9 @@ await test("W1 blind-review gate: the machinery is pinned (package, votes, alpha
 
   // --- fail-closed vote validation ---
   const pkg = built.pkg;
-  const itemKey = pkg.items[0]!.key;
+  const firstItem = pkg.items[0];
+  if (!firstItem) throw new Error("the fixture package carries no items");
+  const itemKey = firstItem.key;
   const baseVote: BlindVote = {
     itemKey, judgeId: "j1", criterion: "hand-behavior", verdict: "pass", recordedAt: "2026-12-01T00:00:01Z",
   };
@@ -9072,7 +9074,8 @@ await test("W1 blind-review gate: the machinery is pinned (package, votes, alpha
   const batch = validateBlindVotes([baseVote, { ...baseVote, judgeId: "j2", verdict: "flag" }, { ...baseVote, criterion: "vibes" }], pkg);
   eq(batch.accepted.length, 2, "the batch accepts the two honest votes");
   eq(batch.refused.length, 1, "the batch refuses the junk vote");
-  ok(batch.refused[0]!.reason.includes("vibes"), "the refusal names its reason (no silent drops)");
+  const firstRefusal = batch.refused[0];
+  ok(firstRefusal !== undefined && firstRefusal.reason.includes("vibes"), "the refusal names its reason (no silent drops)");
 
   // --- Krippendorff's alpha (nominal, coincidence-matrix form) ---
   eq(krippendorffAlphaNominal([["pass", "pass"], ["fail", "fail"]]), 1, "perfect agreement → 1");
@@ -24864,7 +24867,7 @@ await test("S165 (d) the golden-video harness — committed baselines + the tole
   };
   eq(meta.version, 1, "the metadata is versioned");
   ok(meta.rebaseline.includes("--write-golden"), "the deliberate re-baseline command is on record");
-  eq(meta.engines.map((e) => e.engine), ["graphics", "whiteboard", "scene3d"], "the harness covers THREE engines (the audit's acceptance)");
+  eq(meta.engines.map((e) => e.engine), ["graphics", "whiteboard", "scene3d", "character"], "the harness covers FOUR engines (the MP8 wiring added the character lane — the rig golden gates CI at last)");
   for (const e of meta.engines) {
     ok(typeof e.minPsnr === "number" && e.minPsnr >= 20 && e.minPsnr <= 45, `${e.engine}: the PSNR floor sits in the codec-drift-safe band (got ${e.minPsnr})`);
     ok(Number.isInteger(e.maxFrameFailures) && e.maxFrameFailures >= 0 && e.maxFrameFailures <= 8, `${e.engine}: maxFrameFailures is a sane small integer (got ${e.maxFrameFailures})`);
