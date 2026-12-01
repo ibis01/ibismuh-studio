@@ -1,0 +1,451 @@
+{
+  "stage": "w1-narrated",
+  "what": "whiteboard benchmark — W1N — the narrated lane (real VO, anchor ladder, AV-sync receipts)",
+  "definition": {
+    "module": "src/lib/ibismuh/whiteboard/benchmark-scenarios.ts",
+    "projectHashes": {
+      "16:9": "a2206816d387b60aabb55df536061ae839bcbf2c81173cb59de343a1358df3ed"
+    },
+    "fps": 24,
+    "totalDurationMs": 50375,
+    "sceneIds": [
+      "w1-title",
+      "w1-process",
+      "w1-comparison",
+      "w1-phrase",
+      "w1-conclusion"
+    ],
+    "voice": "jam (house TTS)",
+    "fixtures": "scripts/fixtures/w1-vo",
+    "narrationSec": 48.56,
+    "voSpans": [
+      {
+        "id": "w1-title",
+        "startSec": 0,
+        "durationSec": 8.708
+      },
+      {
+        "id": "w1-process",
+        "startSec": 8.708,
+        "durationSec": 12.833
+      },
+      {
+        "id": "w1-comparison",
+        "startSec": 21.542,
+        "durationSec": 11.417
+      },
+      {
+        "id": "w1-phrase",
+        "startSec": 32.958,
+        "durationSec": 8.708
+      },
+      {
+        "id": "w1-conclusion",
+        "startSec": 41.667,
+        "durationSec": 8.708
+      }
+    ]
+  },
+  "recordedAt": "2026-12-01T06:12:21.519Z",
+  "environment": {
+    "node": "v24.22.3",
+    "nodeContract": "24 (production Dockerfile)",
+    "nodeContractSatisfied": true,
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "chromium": "chromium-1200, chromium-1255, chromium_headless_shell-1200, chromium_headless_shell-1255"
+  },
+  "aspects": {
+    "16:9": {
+      "aspect": "16:9",
+      "dim": "1920x1080",
+      "outDir": "validation/w1/narrated/aspect-16x9",
+      "durationSec": 50.45,
+      "decodedFrames": 1209,
+      "expectedFrames": 1209,
+      "renderWallMs": 133105,
+      "sceneReceipts": [
+        {
+          "id": "w1-title",
+          "frames": 209,
+          "durationMs": 8690
+        },
+        {
+          "id": "w1-process",
+          "frames": 308,
+          "durationMs": 12830
+        },
+        {
+          "id": "w1-comparison",
+          "frames": 274,
+          "durationMs": 11410
+        },
+        {
+          "id": "w1-phrase",
+          "frames": 209,
+          "durationMs": 8690
+        },
+        {
+          "id": "w1-conclusion",
+          "frames": 209,
+          "durationMs": 8690
+        }
+      ],
+      "samples": [
+        {
+          "id": "w1-title",
+          "kind": "title",
+          "tSec": 5.225,
+          "sha256": "84936bd23b55fd3612013518cfe0f076f77f1ca57adf52f4642fa3fb75b8025f",
+          "inkCoverage": 0.9174763695987654,
+          "darkRatio": 0.037622974537037036,
+          "meanLuma": 244.82544116805775
+        },
+        {
+          "id": "w1-process",
+          "kind": "process diagram",
+          "tSec": 16.408,
+          "sha256": "a42b8f1986af99f2298754ba95eacc6ef6c5f3c474d86b6acca9c677e73a8873",
+          "inkCoverage": 0.9426904899691358,
+          "darkRatio": 0.012270929783950618,
+          "meanLuma": 250.61850982558127
+        },
+        {
+          "id": "w1-comparison",
+          "kind": "comparison",
+          "tSec": 28.392,
+          "sha256": "ebe790e1b5208bd532ff1b551f6bff9690e31287d11c14f76b1249ca3cc1f512",
+          "inkCoverage": 0.9318851273148148,
+          "darkRatio": 0.027468171296296296,
+          "meanLuma": 247.18382378047735
+        },
+        {
+          "id": "w1-phrase",
+          "kind": "handwritten key phrase",
+          "tSec": 38.183,
+          "sha256": "d06445e812b2d645622bfdb307f04e9edae1ba94e20c5deaaa506f67848e180f",
+          "inkCoverage": 0.9350395447530864,
+          "darkRatio": 0.03782648533950617,
+          "meanLuma": 246.88023269529802
+        },
+        {
+          "id": "w1-conclusion",
+          "kind": "conclusion",
+          "tSec": 46.892,
+          "sha256": "999246e6e0d42027715c6792b1e92949912178cc838093f99d85a6687d07d65e",
+          "inkCoverage": 0.9564530285493827,
+          "darkRatio": 0.019601176697530864,
+          "meanLuma": 250.41204302458377
+        }
+      ],
+      "seams": [
+        {
+          "between": [
+            "w1-title",
+            "w1-process"
+          ],
+          "lastTSec": 8.625,
+          "firstTSec": 8.7292,
+          "outgoing": {
+            "sha256": "d8ba58fe83127e340928c6a619a6fe3b272b5a67bd5f8598ce694d74573dd11b",
+            "inkCoverage": 0.9001822916666666,
+            "darkRatio": 0.05448350694444445,
+            "meanLuma": 241.26014994554308
+          },
+          "incoming": {
+            "sha256": "11c95d8d83db03a60fc141f72e61fdc9fd1909b3c7d37c9e9eb308bcec235595",
+            "inkCoverage": 0.9777811535493827,
+            "darkRatio": 0.0017332175925925926,
+            "meanLuma": 254.04428060156053
+          }
+        },
+        {
+          "between": [
+            "w1-process",
+            "w1-comparison"
+          ],
+          "lastTSec": 21.4583,
+          "firstTSec": 21.5625,
+          "outgoing": {
+            "sha256": "9317e1055341d537b72af64063ffd1ce4804ea7ab2db02e42dfbeab0a74e6e48",
+            "inkCoverage": 0.9346180555555555,
+            "darkRatio": 0.015093074845679013,
+            "meanLuma": 249.6791751188202
+          },
+          "incoming": {
+            "sha256": "df0e7fac110cc311a6e2a7536cd19f2fc4759f3a498c9964dae922973ccec123",
+            "inkCoverage": 0.9785956790123457,
+            "darkRatio": 0.0017418981481481482,
+            "meanLuma": 254.08152787537696
+          }
+        },
+        {
+          "between": [
+            "w1-comparison",
+            "w1-phrase"
+          ],
+          "lastTSec": 32.875,
+          "firstTSec": 32.9792,
+          "outgoing": {
+            "sha256": "4611714daa44d83010314ee4272fcf9e968dee9adce262849cadfb65f613009d",
+            "inkCoverage": 0.9311130401234567,
+            "darkRatio": 0.02652777777777778,
+            "meanLuma": 247.20096600229306
+          },
+          "incoming": {
+            "sha256": "3b1d0e169c34253c0b20753194e322094c71e19ab6e3ab4437da0b6fc18ab090",
+            "inkCoverage": 0.9783145254629629,
+            "darkRatio": 0.0017336998456790123,
+            "meanLuma": 254.07239575221806
+          }
+        },
+        {
+          "between": [
+            "w1-phrase",
+            "w1-conclusion"
+          ],
+          "lastTSec": 41.5833,
+          "firstTSec": 41.6875,
+          "outgoing": {
+            "sha256": "4b5ecc4141f8e00ab51c04800e5959086b6e4e406d11fcf8daffaaee2aaec6fc",
+            "inkCoverage": 0.9234553433641975,
+            "darkRatio": 0.04625144675925926,
+            "meanLuma": 245.42372887340568
+          },
+          "incoming": {
+            "sha256": "61db083ce2c9a633f32feb2bf7ecb57f5841047eba010bf3e07b7f62b5199e8f",
+            "inkCoverage": 0.9819309413580247,
+            "darkRatio": 0,
+            "meanLuma": 254.47262201003085
+          }
+        }
+      ],
+      "qc": {
+        "overall": "pass",
+        "checks": [
+          {
+            "id": "playable",
+            "status": "pass"
+          },
+          {
+            "id": "duration",
+            "status": "pass"
+          },
+          {
+            "id": "av-sync",
+            "status": "pass"
+          },
+          {
+            "id": "narration-alignment",
+            "status": "pass"
+          },
+          {
+            "id": "black-frames",
+            "status": "pass"
+          },
+          {
+            "id": "frozen-frames",
+            "status": "pass"
+          },
+          {
+            "id": "aspect",
+            "status": "pass"
+          },
+          {
+            "id": "loudness",
+            "status": "pass"
+          },
+          {
+            "id": "true-peak",
+            "status": "pass"
+          },
+          {
+            "id": "loudness-range",
+            "status": "pass"
+          },
+          {
+            "id": "dead-air",
+            "status": "pass"
+          },
+          {
+            "id": "static-shots",
+            "status": "pass"
+          },
+          {
+            "id": "flicker",
+            "status": "pass"
+          },
+          {
+            "id": "stutter",
+            "status": "pass"
+          },
+          {
+            "id": "cut-alignment",
+            "status": "pass"
+          },
+          {
+            "id": "tail-fade",
+            "status": "pass"
+          },
+          {
+            "id": "captions",
+            "status": "pass"
+          }
+        ],
+        "cuts": {
+          "detected": [
+            8.749349,
+            21.582682,
+            32.999349,
+            41.707682
+          ],
+          "expected": [
+            8.708333333333334,
+            21.541666666666668,
+            32.958333333333336,
+            41.66666666666667
+          ],
+          "blendWindows": [],
+          "toleranceSec": 0.6,
+          "missing": [],
+          "unexpected": [],
+          "verified": [
+            8.708333333333334,
+            21.541666666666668,
+            32.958333333333336,
+            41.66666666666667
+          ],
+          "verifyRatios": [
+            {
+              "t": 8.708333333333334,
+              "ratio": 3.59,
+              "bnd": 14.099
+            },
+            {
+              "t": 21.541666666666668,
+              "ratio": 3.338,
+              "bnd": 5.941
+            },
+            {
+              "t": 32.958333333333336,
+              "ratio": 3.597,
+              "bnd": 8.304
+            },
+            {
+              "t": 41.66666666666667,
+              "ratio": 2.777,
+              "bnd": 9.699
+            }
+          ]
+        }
+      },
+      "narration": {
+        "voFiles": [
+          {
+            "id": "w1-title",
+            "file": "scripts/fixtures/w1-vo/scene-1.wav",
+            "sha256": "7ea429477594cdd1a118a73be6d4b7ae33a664f2df996e51309ad32dc7007af4",
+            "durationSec": 8.34
+          },
+          {
+            "id": "w1-process",
+            "file": "scripts/fixtures/w1-vo/scene-2.wav",
+            "sha256": "8d67b796e92b854ceeb02d1b46d136712f8569755b10a5231f4566afd3bb885c",
+            "durationSec": 12.48
+          },
+          {
+            "id": "w1-comparison",
+            "file": "scripts/fixtures/w1-vo/scene-3.wav",
+            "sha256": "b149523245e3ccd46a1ed2edb22ae9b9b9891429eca2d6a2e79c95ad3a87561e",
+            "durationSec": 11.06
+          },
+          {
+            "id": "w1-phrase",
+            "file": "scripts/fixtures/w1-vo/scene-4.wav",
+            "sha256": "abbcff7f34790206b60ea1fa4af967cd3baad6e894b828378905c809ef900234",
+            "durationSec": 8.34
+          },
+          {
+            "id": "w1-conclusion",
+            "file": "scripts/fixtures/w1-vo/scene-5.wav",
+            "sha256": "42729ab54ce8a3f37070c004b7accb59b13c9a880111f1988f034a79caca9655",
+            "durationSec": 8.34
+          }
+        ],
+        "narrationSec": 48.56,
+        "srtSha256": "5bb6522ae6de284366249f59d81698c36ac516253dcafa5d2b249e6ea2939e58",
+        "alignment": {
+          "windows": [
+            {
+              "startSec": 0,
+              "durSec": 8.708,
+              "expectedOnsetSec": 1.842
+            },
+            {
+              "startSec": 8.708,
+              "durSec": 12.833,
+              "expectedOnsetSec": 9.867
+            },
+            {
+              "startSec": 21.542,
+              "durSec": 11.417,
+              "expectedOnsetSec": 21.903
+            },
+            {
+              "startSec": 32.958,
+              "durSec": 8.708,
+              "expectedOnsetSec": 33.238
+            },
+            {
+              "startSec": 41.667,
+              "durSec": 8.708,
+              "expectedOnsetSec": 42.585
+            }
+          ],
+          "candidatesSec": [
+            [
+              1.841917,
+              5.232271,
+              6.041688,
+              8.844771
+            ],
+            [
+              8.844771,
+              9.884354,
+              11.187958,
+              14.267917,
+              16.304542,
+              17.590521,
+              18.265271,
+              19.723542
+            ],
+            [
+              21.929813,
+              24.246333,
+              26.688708,
+              30.079812
+            ],
+            [
+              33.282812,
+              35.822958,
+              37.502167,
+              41.807313
+            ],
+            [
+              41.807313,
+              42.646417,
+              45.705458,
+              46.98975,
+              48.222875,
+              50.453333
+            ]
+          ],
+          "toleranceSec": 0.15
+        }
+      }
+    }
+  },
+  "gate": {
+    "passed": true,
+    "failures": []
+  }
+}

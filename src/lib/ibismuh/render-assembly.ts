@@ -89,6 +89,14 @@ export interface ExpectedCutsShape {
   windows: [number, number][];
 }
 
+/** W1N — the narration-alignment evidence shape (avsync.ts's
+ * NarrationAlignmentEvidence, JSON-stored on the render manifest). */
+export interface NarrationAlignmentShape {
+  windows: { startSec: number; durSec: number; expectedOnsetSec: number }[];
+  candidatesSec: number[][];
+  toleranceSec: number;
+}
+
 /** The manifest stored on the row (schema 1). */
 export interface RenderManifest {
   schema: 1;
@@ -102,6 +110,12 @@ export interface RenderManifest {
    *  reconstruct the expectation (the engine's clock IS the timeline — the
    *  S143 law). Absent on every pre-W1 manifest (tolerant parse). */
   expectedCuts?: ExpectedCutsShape;
+  /** W1N — the narration-alignment evidence the whiteboard render measured
+   *  on the bedless base. ADDITIVE observability (same law as
+   *  expectedCuts): the staleness comparison ignores it; runQcJob replays
+   *  it into the QC battery so the narrated contract survives a QC re-run
+   *  on the standing final. Absent on every pre-W1N manifest. */
+  narrationAlignment?: NarrationAlignmentShape;
 }
 
 export type RenderStaleness =
@@ -161,12 +175,51 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
       expectedCuts = { cuts, windows: windows as [number, number][] };
     }
   }
+  // W1N — the narration-alignment evidence (the whiteboard lane measured
+  // it on the bedless base; runQcJob replays it into the battery). Same
+  // tolerant law: a corrupt field is dropped, never a wrong measurement.
+  let narrationAlignment: NarrationAlignmentShape | undefined;
+  if (obj.narrationAlignment && typeof obj.narrationAlignment === "object") {
+    const na = obj.narrationAlignment as Record<string, unknown>;
+    const naWindows = Array.isArray(na.windows)
+      ? (na.windows as unknown[]).map((w) =>
+          w && typeof w === "object" &&
+          typeof (w as Record<string, unknown>).startSec === "number" &&
+          typeof (w as Record<string, unknown>).durSec === "number" &&
+          typeof (w as Record<string, unknown>).expectedOnsetSec === "number"
+            ? {
+                startSec: (w as { startSec: number }).startSec,
+                durSec: (w as { durSec: number }).durSec,
+                expectedOnsetSec: (w as { expectedOnsetSec: number }).expectedOnsetSec,
+              }
+            : null
+        )
+      : null;
+    const naCandidates = Array.isArray(na.candidatesSec)
+      ? (na.candidatesSec as unknown[]).map((c) => numArr(c))
+      : null;
+    if (
+      naWindows &&
+      naWindows.every((w) => w !== null) &&
+      naCandidates &&
+      naCandidates.every((c) => c !== null) &&
+      typeof na.toleranceSec === "number" &&
+      Number.isFinite(na.toleranceSec)
+    ) {
+      narrationAlignment = {
+        windows: naWindows as NarrationAlignmentShape["windows"],
+        candidatesSec: naCandidates as number[][],
+        toleranceSec: na.toleranceSec,
+      };
+    }
+  }
   return {
     schema: 1,
     renderedAt: typeof obj.renderedAt === "string" ? obj.renderedAt : new Date(0).toISOString(),
     mode: typeof obj.mode === "string" ? obj.mode : "",
     entries,
     ...(expectedCuts ? { expectedCuts } : {}),
+    ...(narrationAlignment ? { narrationAlignment } : {}),
   };
 }
 

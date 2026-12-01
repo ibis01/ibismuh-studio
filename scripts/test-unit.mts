@@ -790,6 +790,64 @@ try {
       oneOf(statusOf(r, id), ["pass", "fail"], `${id} on decodable input`);
   });
 
+  // W-receipt (the external review's Phase-A acceptance): the cut-alignment
+  // lens measures when the timeline ships, and the report carries the
+  // STRUCTURED evidence — detected/expected/tolerance/missing/unexpected —
+  // beside the check's strings. Two visually distinct moving scenes hard-
+  // concatenated at 2.0s = the exact shape the whiteboard assembly books
+  // at every boundary.
+  await test("W-receipt: cut-alignment measures and the report carries the structured evidence", async () => {
+    const cutMp4 = path.join(tmp, "twoscene.mp4");
+    await genFixture(cutMp4, [
+      "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=24:duration=2",
+      "-f", "lavfi", "-i", "testsrc=size=320x240:rate=24:duration=2",
+      "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+      "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]",
+      "-map", "[v]", "-map", "2:a",
+      "-af", "afade=t=out:st=2.8:d=1.2",
+      ...FFMPEG_COMMON, "-shortest",
+    ]);
+    const { expectedCutsForTimeline, CUT_VERIFY_RATIO } = await import("../src/lib/ibismuh/render-qc.ts");
+    const expected = expectedCutsForTimeline([2, 2], [{ style: "cut", durationSec: 0 }]);
+    const r = await runQcReport({ ...qcOpts(cutMp4), expectedCuts: expected, frameRate: 24 });
+
+    const cut = r.checks.find((c) => c.id === "cut-alignment");
+    ok(cut !== undefined, "the cut-alignment check is emitted");
+    eq(cut?.status, "pass", "the concat's own boundary lands in place");
+
+    ok(r.cuts !== undefined, "the report carries the structured cut evidence");
+    eq(r.cuts?.detected.length, 1, `exactly one cut detected (got ${JSON.stringify(r.cuts?.detected)})`);
+    approx(r.cuts?.detected[0] ?? -1, 2.0, 0.1, "at the 2.0s boundary");
+    eq(r.cuts?.expected.length, 1, "one expected cut booked");
+    approx(r.cuts?.expected[0] ?? -1, 2.0, 1e-9, "at 2.0s");
+    eq(r.cuts?.blendWindows.length, 0, "no blend windows on a cut boundary");
+    approx(r.cuts?.toleranceSec ?? -1, 0.6, 1e-9, "the house tolerance rides the evidence");
+    eq(r.cuts?.missing.length, 0, "nothing missing");
+    eq(r.cuts?.unexpected.length, 0, "nothing stray");
+    // The direct boundary verification — a dense testsrc2→testsrc hard cut
+    // must verify on local contrast even if scdet's threshold missed it.
+    ok(
+      (r.cuts?.verified ?? []).some((t) => Math.abs(t - 2.0) < 1e-9),
+      `the 2.0s cut is boundary-verified (got ${JSON.stringify(r.cuts?.verified ?? [])})`
+    );
+    ok(
+      (r.cuts?.verifyRatios ?? []).length === 1 && (r.cuts?.verifyRatios[0]?.ratio ?? 0) > CUT_VERIFY_RATIO,
+      "the measured ratio rides the evidence above the law's floor"
+    );
+    assertReportInvariants(r);
+  });
+
+  await test("W-receipt: without a timeline the lens stays unmeasured and carries NO evidence", async () => {
+    // The fail-closed converse: a doc-less video (the pre-W-receipt W1
+    // benchmark's exact shape) reports unmeasured — and the structured
+    // field is ABSENT, not empty (a consumer never mistakes "no evidence"
+    // for "measured clean").
+    const r = await runQcReport(qcOpts(fadeMp4));
+    eq(statusOf(r, "cut-alignment"), "unmeasured", "no timeline → unmeasured, never clean");
+    ok(r.cuts === undefined, "no structured evidence without a timeline");
+    assertReportInvariants(r);
+  });
+
   // S136 — the narration-sync verdicts (W1-4 acceptance: the fixture proves
   // the QC check detects audio/video misalignment). The battery's ONLY
   // A/V-sync-sanity check ran with narrationSec: null in every pre-S136
@@ -5215,6 +5273,60 @@ await test("S36 single-scene expectation: any detected cut is a genuine continui
   eq(single.cuts.length, 0, "no boundaries");
   eq(single.windows.length, 0, "no windows");
   eq(alignCuts([7.5], single).unexpected.length, 1, "a stray cut in a single-scene render breaks continuity");
+});
+
+await test("W-receipt: the W1 frozen spans through the cut law — exact, missing, extra interior, blend", async () => {
+  const { alignCuts, expectedCutsForTimeline } = await import("../src/lib/ibismuh/render-qc.ts");
+  // The external review's Phase-A acceptance: the benchmark's OWN frozen
+  // spans (7.5 + 8.5 + 8.0 + 7.0 + 7.0 = 38.0s) through the SAME law the
+  // render books — every boundary a style-"cut" on the delivered clock.
+  const spans = [7.5, 8.5, 8.0, 7.0, 7.0];
+  const exp = expectedCutsForTimeline(
+    spans,
+    spans.slice(1).map(() => ({ style: "cut" as const, durationSec: 0 }))
+  );
+  eq(exp.cuts.length, 4, "four boundaries booked as hard cuts");
+  approx(exp.cuts[0] ?? -1, 7.5, 1e-9, "cut 1 at the first span end");
+  approx(exp.cuts[1] ?? -1, 16.0, 1e-9, "cut 2 at 7.5+8.5");
+  approx(exp.cuts[2] ?? -1, 24.0, 1e-9, "cut 3 at +8.0");
+  approx(exp.cuts[3] ?? -1, 31.0, 1e-9, "cut 4 at +7.0");
+  eq(exp.windows.length, 0, "no blend windows on the concat clock");
+
+  // A cut exactly on each boundary: nothing missing, nothing stray.
+  const exact = alignCuts([...exp.cuts], exp);
+  eq(exact.missing.length, 0, "exact cuts on every boundary — nothing missing");
+  eq(exact.unexpected.length, 0, "and nothing stray");
+
+  // A boundary the pixels never show is booked missing.
+  const missing = alignCuts(exp.cuts.filter((c) => Math.abs(c - 16.0) > 1e-9), exp);
+  eq(missing.missing.length, 1, "the dropped boundary is booked missing");
+  approx(missing.missing[0] ?? -1, 16.0, 1e-9, "at 16.0s");
+
+  // An extra interior cut (mid-scene, away from every boundary) is stray.
+  const extra = alignCuts([...exp.cuts, 12.0], exp);
+  eq(extra.unexpected.length, 1, "the interior cut is booked stray");
+  approx(extra.unexpected[0] ?? -1, 12.0, 1e-9, "at 12.0s");
+
+  // A blend boundary carries NO must-appear obligation — a detection inside
+  // the window is explained; its absence is not "missing".
+  const blend = expectedCutsForTimeline([7.5, 8.5], [{ style: "fade", durationSec: 0.5 }]);
+  eq(blend.cuts.length, 0, "the blend books no hard cut");
+  eq(blend.windows.length, 1, "it books a window instead");
+  eq(alignCuts([7.5], blend).unexpected.length, 0, "a detection at the blend is explained");
+  eq(alignCuts([], blend).missing.length, 0, "no detection at the blend is NOT missing");
+});
+
+await test("W-receipt: the boundary-contrast verdict law (pure)", async () => {
+  const { cutVerified, CUT_VERIFY_RATIO, CUT_VERIFY_ABS_FLOOR } = await import("../src/lib/ibismuh/render-qc.ts");
+  // The measured shapes (the W1 finals, 2026-12-01): a true sparse-ink cut
+  // reads ~2× its local floor; mid-scene motion reads ~1×.
+  ok(cutVerified(4.5, 2.1, 1.8), "a 2.1× boundary jump over quiet neighbors verifies");
+  ok(cutVerified(11.0, 2.2, 1.9), "the dense-ink class verifies with room");
+  ok(!cutVerified(2.2, 2.2, 2.4), "mid-scene motion (ratio ~1×) does NOT verify");
+  ok(!cutVerified(4.5, 4.4, 4.7), "active drawing (ratio ~1×) does NOT verify");
+  // The absolute floor — a frozen render cannot verify on ratio alone.
+  ok(!cutVerified(0.9, 0.001, 0.001), "a 900× ratio over frozen neighbors fails the absolute floor");
+  ok(CUT_VERIFY_RATIO === 1.5 && CUT_VERIFY_ABS_FLOOR === 2.0, "the calibrated law is the pinned constant");
 });
 
 // ---------- S36-audit — spend-gate observability (escape hatches surfaced) ----------
@@ -14503,8 +14615,9 @@ await test("w1: the baseline receipt, the rubric doc and the text-reveal fix are
       stage?: string;
       gate?: { passed?: boolean };
       determinismPin?: { sampleHashesIdentical?: boolean; sceneFrameCountsIdentical?: boolean };
-      aspects?: Record<string, { samples?: unknown[]; seams?: unknown[]; sceneReceipts?: unknown[] }>;
+      aspects?: Record<string, { samples?: unknown[]; seams?: unknown[]; sceneReceipts?: unknown[]; qc?: { overall?: string; checks?: { id?: string; status?: string }[]; cuts?: { verified?: number[]; missing?: number[]; unexpected?: number[] } } }>;
       rubric?: { dimensions?: string[] };
+      environment?: { node?: string; nodeContractSatisfied?: boolean };
     };
     ok(baseline.stage === "W1", "the receipt is a W1 record");
     ok(baseline.gate?.passed === true, "the receipt's gate is GREEN (no failures recorded)");
@@ -14523,6 +14636,81 @@ await test("w1: the baseline receipt, the rubric doc and the text-reveal fix are
     ok(
       (baseline.rubric?.dimensions?.length ?? 0) === 9,
       "the receipt cites the nine-dimension rubric"
+    );
+    // W-receipt (the external review's Phase-A contract, now structural):
+    // every aspect's QC verdict is TYPED and reads "pass" (fully measured,
+    // zero unmeasured ship-gate checks — the fail-closed law), the cut
+    // lens measured (not "no timeline reconstruction"), all boundaries
+    // present under the scdet+verification complement, and the runtime
+    // contract (Node 24) is stated and satisfied on the receipt itself.
+    for (const [aspect, a] of Object.entries(baseline.aspects ?? {})) {
+      eq(a.qc?.overall, "pass", `${aspect}: the typed overall verdict reads pass (not "(unreported)")`);
+      const cut = a.qc?.checks?.find((c) => c.id === "cut-alignment");
+      eq(cut?.status, "pass", `${aspect}: cut-alignment MEASURED and passing`);
+      eq(a.qc?.cuts?.missing?.length, 0, `${aspect}: no missing cuts`);
+      eq(a.qc?.cuts?.unexpected?.length, 0, `${aspect}: no stray cuts`);
+      ok(
+        (a.qc?.cuts?.verified?.length ?? 0) === 4,
+        `${aspect}: all four boundaries boundary-verified`
+      );
+    }
+    ok(
+      baseline.environment?.nodeContractSatisfied === true,
+      "the receipt records the production Node-24 runtime contract as satisfied"
+    );
+  }
+
+  // W1N — the narrated lane's frozen baseline (its OWN manifest; never
+  // combined with the silent receipt's numbers — the review's law).
+  const narratedPath = fs
+    .readdirSync("docs/baselines")
+    .filter((f) => f.startsWith("w1-narrated-baseline-"))
+    .sort()
+    .pop();
+  ok(narratedPath !== undefined, "a w1-narrated-baseline-*.json receipt is committed (the narrated evidence lane)");
+  if (narratedPath) {
+    const narr = JSON.parse(fs.readFileSync(path.join("docs/baselines", narratedPath), "utf8")) as {
+      stage?: string;
+      gate?: { passed?: boolean };
+      definition?: { narrationSec?: number; voSpans?: { id: string }[] };
+      aspects?: Record<string, {
+        decodedFrames?: number | null;
+        expectedFrames?: number;
+        qc?: { overall?: string; checks?: { id?: string; status?: string }[]; cuts?: { verified?: number[] } };
+        narration?: { voFiles?: { id: string; file: string; sha256: string; durationSec: number | null }[]; narrationSec?: number; srtSha256?: string | null; alignment?: { windows?: unknown[] } | null };
+      }>;
+    };
+    ok(narr.stage === "w1-narrated", "the narrated receipt is a W1N record");
+    ok(narr.gate?.passed === true, "the narrated lane's gate is GREEN");
+    const a = narr.aspects?.["16:9"];
+    ok(a !== undefined, "the narrated receipt carries the 16:9 aspect");
+    eq(a?.qc?.overall, "pass", "the narrated QC verdict reads pass");
+    for (const id of ["narration-alignment", "captions", "av-sync", "cut-alignment", "duration"]) {
+      eq(
+        a?.qc?.checks?.find((c) => c.id === id)?.status,
+        "pass",
+        `the narrated contract's ${id} check measured and passed`
+      );
+    }
+    ok((a?.qc?.cuts?.verified?.length ?? 0) === 4, "all four narrated boundaries verified");
+    ok((a?.narration?.alignment?.windows?.length ?? 0) === 5, "five stitch-clock alignment windows measured");
+    ok((a?.narration?.srtSha256 ?? "").length > 0, "the SRT's hash rides the receipt");
+    // The VO fixtures are COMMITTED and immutable — the lane is reproducible
+    // from a clean clone, and the hashes bind the receipt to those exact
+    // files (a drifted fixture fails here, loudly).
+    for (const v of a?.narration?.voFiles ?? []) {
+      const fixture = path.join("scripts/fixtures/w1-vo", path.basename(v.file));
+      ok(fs.existsSync(fixture), `the VO fixture ${path.basename(v.file)} is committed`);
+      if (fs.existsSync(fixture)) {
+        const sha = crypto.createHash("sha256").update(fs.readFileSync(fixture)).digest("hex");
+        eq(sha, v.sha256, `the VO fixture ${path.basename(v.file)} matches the receipt's hash (immutable narration)`);
+      }
+    }
+    ok(
+      (narr.definition?.voSpans?.length ?? 0) === 5 &&
+        typeof narr.definition?.narrationSec === "number" &&
+        narr.definition.narrationSec > 40,
+      "the narrated definition carries the five VO spans and the total speech seconds"
     );
   }
 

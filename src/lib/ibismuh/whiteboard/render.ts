@@ -75,6 +75,8 @@ import type { AnimationEvent, BoardMode, WhiteboardProject } from "./storyboard"
 // carries a gate name + budget (page-load / compose / apply / screenshot /
 // encode / probe), so a wedged render names WHICH gate is stuck.
 import { withRenderGate } from "../render-gates";
+import { measureNarrationAlignment, measureSpeechOnset } from "../avsync";
+import type { NarrationAlignmentEvidence } from "../avsync";
 
 const execFileP = promisify(execFile);
 
@@ -244,6 +246,22 @@ export const WB_CHROMIUM_LAUNCH_ARGS = [
   ...WB_CHROMIUM_DETERMINISM_ARGS,
 ] as const;
 
+/** W-receipt — the whiteboard lane's scene-cut calibration (the graphics
+ * lane's P5 precedent, measured on THIS lane's own output): the story
+ * lanes' 0.40 default exists for whole-frame imagery changes, but a
+ * whiteboard seam is an ink-swap on the same paper — the outgoing ink
+ * clears to a clean board while the hand and the dot-grid board persist,
+ * so the cut scores FAR below 0.40 and reads as "missing" under the story
+ * threshold. Measured on the W1 16:9 baseline (2026-12-01, scdet over the
+ * real final): the four frame-exact seams score 0.114 / 0.034 / 0.059 /
+ * 0.058 while the WORST in-scene motion (hand drawing, camera pushes,
+ * duster wipes, keyword chips) stays under 0.02. The 0.025 floor — the
+ * same calibrated value the graphics lane measured for its subtle-cut
+ * class — separates both sides with margin: every seam above, every
+ * in-scene frame below. Consumers: the W1 benchmark's QC call and the
+ * production runQcJob whiteboard branch (one constant, both seams). */
+export const WHITEBOARD_SCENE_CUT_THRESHOLD = 0.025;
+
 export interface RenderWhiteboardOptions {
   outDir: string;
   /** Real narration audio per scene id (absolute or cwd-relative path). */
@@ -310,6 +328,14 @@ export interface WhiteboardRenderResult {
    *  revealed by other means (mask wipes, fades, traced remainders). A
    *  scene that only reveals reports progressiveShare 0 — loudly. */
   genuineness: DrawingGenuineness[];
+  /** W1N — the stitch-clock narration evidence measured on the BEDLESS
+   *  base (the story lane's Phase-Twelve law, mirrored for the concat
+   *  clock): per scene, the window on the delivered clock + the
+   *  expectation (concatStart + the scene VO's own speech onset — the
+   *  whiteboard mix starts the VO at the cut, no story-lane LEAD). Absent
+   *  when no VO rode the render or any onset was unknowable — the honest
+   *  skip, never a fabricated number. */
+  narrationAlignment?: NarrationAlignmentEvidence | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -868,6 +894,49 @@ export async function renderWhiteboard(
     const listFile = path.join(opts.outDir, "concat.txt");
     fs.writeFileSync(listFile, sceneFiles.map((s) => `file '${path.resolve(s.file)}'`).join("\n") + "\n");
 
+    // W1N — the stitch-clock narration evidence, measured BEFORE the bed
+    // rides (the story lane's law: the final's ducked bed makes onset
+    // detection on the mixed artifact unreliable — the base is the ONLY
+    // honest measurement point). The whiteboard's VO starts at the scene
+    // cut (no LEAD_SEC — the encode maps the VO at scene start), so the
+    // expectation per scene is concatStart + the scene WAV's own onset.
+    // Any unknowable onset (missing/non-speech WAV) skips the evidence
+    // entirely — the check is not emitted, never fabricated.
+    let narrationAlignment: NarrationAlignmentEvidence | null = null;
+    if (anyVoAudio) {
+      try {
+        const onsets = await Promise.all(
+          clock.scenes.map(async (_cs, i) => {
+            const voPath = voResolved.get(project.scenes[i].id);
+            return voPath ? await measureSpeechOnset(voPath) : null;
+          })
+        );
+        if (onsets.every((o) => o != null)) {
+          let start = 0;
+          const windows = clock.scenes.map((cs, i) => {
+            const w = {
+              startSec: Math.round(start * 1000) / 1000,
+              durSec: Math.round(cs.deliveredSec * 1000) / 1000,
+              expectedOnsetSec: Math.round((start + (onsets[i] as number)) * 1000) / 1000,
+            };
+            start += cs.deliveredSec;
+            return w;
+          });
+          const basePath = path.join(opts.outDir, "vo-base.wav");
+          await runFfmpeg([
+            "-y", "-v", "error",
+            "-f", "concat", "-safe", "0",
+            "-i", listFile,
+            "-vn", "-c:a", "pcm_s16le",
+            basePath,
+          ], "vo base concat (alignment evidence)");
+          narrationAlignment = await measureNarrationAlignment({ basePath, windows });
+        }
+      } catch {
+        narrationAlignment = null; // the honest skip — never a dead render
+      }
+    }
+
     // W7 — the SFX layer (project.sfxOn, decision §10.4): the cue plan is
     // PURE over the SAME clock the picture used; the layer assembles per
     // scene (the amix graph's wall), concats, and rides the final mix
@@ -925,6 +994,7 @@ export async function renderWhiteboard(
       boardModes: project.scenes.map((s) => s.board?.mode ?? "clean"),
       genuineness: genuinenessByScene,
       audio,
+      narrationAlignment,
     };
   } finally {
     await browser.close();

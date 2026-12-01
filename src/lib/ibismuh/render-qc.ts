@@ -348,7 +348,7 @@ export async function detectSceneCuts(
   file: string,
   /** The scene-score threshold — the story lanes' 0.40 (whole-frame
    *  imagery changes); the graphics lane calibrates LOWER because its
-   *  hard cuts can be as subtle as a background-tone swap (a white →
+   * hard cuts can be as subtle as a background-tone swap (a white →
    *  off-white deck cut scores ~0.03). In-scene kinetic motion stays
    *  under even the calibrated floor (per-frame deltas ≤ ~0.015 — the
    *  P5 proof's recorded finding). */
@@ -370,4 +370,122 @@ export async function detectSceneCuts(
   } catch {
     return { cuts: [], measured: false };
   }
+}
+
+// ---------------------------------------------------------------------------
+// W-receipt — direct boundary verification (the sparse-ink blind spot).
+//
+// The scene-score probe measures ABSOLUTE per-pixel change, so a hard cut
+// between sparse line-art boards can score in the same band as in-scene
+// motion: measured on the W1 finals (2026-12-01), the honest seams of the
+// 9:16/1:1 renders score 0.023–0.024 while the worst in-scene motion sits
+// at 0.018 — no threshold separates them with margin. But the QUESTION the
+// lens answers is narrower than "is this a big scene change": it is "did
+// the pixels change ABRUPTLY at the booked time". A concat boundary sits
+// between the outgoing scene's end-hold (ink static, hand parked) and the
+// incoming scene's opening — so the LOCAL CONTRAST across the boundary
+// pair is the direct measurement: boundary MAD vs the MADs of the
+// neighboring inter-frame pairs inside each scene. Measured on the same
+// finals: true cuts 1.6×–6.0× the local floor, mid-scene controls
+// 0.8×–1.0× — a clean separating law with the margin the threshold lacks.
+// ---------------------------------------------------------------------------
+
+/** A cut is VERIFIED when its boundary pair's mean-abs-diff is at least
+ * this multiple of the neighboring in-scene inter-frame diffs. Measured
+ * floor on true cuts: 1.6×; controls: ≤1.0×. */
+export const CUT_VERIFY_RATIO = 1.5;
+/** And at least this large in absolute 8-bit luma units — a frozen render
+ * (near-zero neighbors) cannot verify on ratio alone. */
+export const CUT_VERIFY_ABS_FLOOR = 2.0;
+
+/** The verdict law, pure — pinned by the unit battery beside the shell.
+ * `bnd` is the boundary pair's MAD; `pre`/`post` the neighboring pairs'
+ * MADs inside the outgoing/incoming scenes. */
+export function cutVerified(bnd: number, pre: number, post: number): boolean {
+  return (
+    bnd >= CUT_VERIFY_RATIO * Math.max(pre, post, 1e-6) &&
+    bnd >= CUT_VERIFY_ABS_FLOOR
+  );
+}
+
+/** Mean-abs-diff of two equal-length grayscale buffers (sampled — every
+ * 7th byte; the law needs the magnitude, not per-pixel exactness). */
+function grayMad(a: Buffer, b: Buffer): number {
+  const n = Math.min(a.length, b.length);
+  if (n < 7) return 0;
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i + 6 < n; i += 7) {
+    sum += Math.abs(a[i] - b[i]);
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}
+
+/** Decode one grayscale frame at tSec (input-seek, single frame). */
+async function decodeGrayFrame(file: string, tSec: number): Promise<Buffer | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      "ffmpeg",
+      [
+        "-v", "error",
+        "-ss", tSec.toFixed(4),
+        "-i", file,
+        "-frames:v", "1",
+        "-f", "rawvideo",
+        "-pix_fmt", "gray",
+        "pipe:1",
+      ],
+      { timeout: 60_000, maxBuffer: 64 * 1024 * 1024, encoding: "buffer" }
+    );
+    return stdout.length > 0 ? (stdout as unknown as Buffer) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verify every expected hard cut by direct boundary contrast. For each
+ * booked time T: the frame pair straddling round(T·fps) — plus the ±1
+ * frame pairs as tolerance — is verified when the best pair passes the
+ * cutVerified law. Returns the verified times (a subset of expected.cuts)
+ * and never throws (a decode failure simply leaves that cut unverified —
+ * the scdet probe and the tolerance carry the honest floor).
+ */
+export async function verifyExpectedCuts(
+  file: string,
+  expected: ExpectedCuts,
+  fps: number
+): Promise<{ verified: number[]; ratios: { t: number; ratio: number; bnd: number }[] }> {
+  const verified: number[] = [];
+  const ratios: { t: number; ratio: number; bnd: number }[] = [];
+  const cache = new Map<number, Buffer | null>();
+  const frame = async (idx: number): Promise<Buffer | null> => {
+    if (!cache.has(idx)) cache.set(idx, await decodeGrayFrame(file, idx / fps));
+    return cache.get(idx) ?? null;
+  };
+  for (const t of expected.cuts) {
+    const n = Math.round(t * fps);
+    let best = { ratio: 0, bnd: 0, pre: 0, post: 0 };
+    // the boundary pair, plus one frame of slip tolerance on either side
+    for (const [a, b, c] of [
+      [n - 2, n - 1, n],
+      [n - 1, n, n + 1],
+      [n, n + 1, n + 2],
+    ] as const) {
+      const [fA, fB, fC] = await Promise.all([frame(a), frame(b), frame(c)]);
+      const fD = await frame(c + 1);
+      if (!fA || !fB || !fC || !fD) continue;
+      const pre = grayMad(fA, fB);
+      const bnd = grayMad(fB, fC);
+      const post = grayMad(fC, fD);
+      const ratio = bnd / Math.max(pre, post, 1e-6);
+      if (ratio > best.ratio) best = { ratio, bnd, pre, post };
+    }
+    ratios.push({ t, ratio: Number(best.ratio.toFixed(3)), bnd: Number(best.bnd.toFixed(3)) });
+    if (cutVerified(best.bnd, best.pre, best.post)) {
+      verified.push(t);
+    }
+  }
+  return { verified, ratios };
 }

@@ -60,6 +60,7 @@ import {
   detectStutter,
   detectSceneCuts,
   alignCuts,
+  verifyExpectedCuts,
   STUTTER_LIMITS,
   CUT_TOL_SEC,
 } from "./render-qc";
@@ -149,6 +150,30 @@ export function qcOverall(checks: QcCheck[]): QcReportOverall {
   };
 }
 
+/** W-receipt (the external review, 2026-12-01): the cut-alignment check's
+ * strings named the mismatch COUNTS but never the raw numbers — a receipt
+ * consumer had to re-run the probe to learn where the detected cuts sat or
+ * what the expectation was. This is the structured evidence, emitted by
+ * the one place that already computes it: the detections on the delivered
+ * clock, the expectation (hard cuts + blend windows), the tolerance, and
+ * the two mismatch lists. Present when (and only when) the caller supplied
+ * a timeline AND the scene-change probe measured — the same contract as
+ * the check's own "unmeasured" honesty. */
+export interface CutAlignmentEvidence {
+  detected: number[];
+  expected: number[];
+  blendWindows: [number, number][];
+  toleranceSec: number;
+  missing: number[];
+  unexpected: number[];
+  /** W-receipt — the direct boundary verification (the sparse-ink blind
+   *  spot): booked cuts the boundary-contrast law confirmed, with the
+   *  measured ratios. A cut detected by scdet OR verified by boundary
+   *  contrast is present; only both-missed cuts read "missing". */
+  verified: number[];
+  verifyRatios: { t: number; ratio: number; bnd: number }[];
+}
+
 export interface QcReport {
   passed: boolean;
   /** W1 — the explicit verdict the badge and every receipt read: "pass"
@@ -165,6 +190,13 @@ export interface QcReport {
    *  of) the stated verdict: the verdict answers "clean or not", the
    *  receipt answers "what did this report actually measure". */
   receipt: QcReportOverall;
+  /** W-receipt — the cut-alignment lens's structured evidence (see
+   *  CutAlignmentEvidence). The check's strings stay the human story; this
+   *  is the machine receipt the benchmarks and the blind-review aggregation
+   *  read — no consumer re-runs the probe to learn what the report already
+   *  measured. Absent = no timeline was supplied, or the probe could not
+   *  run (the check itself reads "unmeasured" there). */
+  cuts?: CutAlignmentEvidence;
   /** S45 — evidence scope. Absent/undefined = the FULL render (final.mp4,
    * every historical report). "preview" = a first-N-scenes preview render:
    * honest partial evidence for the badge, NEVER certifying the final
@@ -424,6 +456,9 @@ export async function runQcReport(opts: {
     opts.expectedAspect === "9:16" ? "9:16" : opts.expectedAspect === "1:1" ? "1:1" : "16:9";
   const aspectSpec = ASPECT_TARGET[aspect];
   const checks: QcCheck[] = [];
+  // W-receipt — the cut lens's structured evidence, filled where the check
+  // itself measures (see CutAlignmentEvidence).
+  let cutsEvidence: CutAlignmentEvidence | null = null;
   const exists = fs.existsSync(opts.mp4Path);
   const expectedBlack = opts.expectedBlack ?? [];
 
@@ -838,10 +873,21 @@ export async function runQcReport(opts: {
 
     if (opts.expectedCuts) {
       const sc = await detectSceneCuts(opts.mp4Path, opts.sceneCutThreshold);
+      // W-receipt — the direct boundary verification: the scdet probe
+      // measures ABSOLUTE change, so a sparse-ink hard cut can sit in the
+      // same band as in-scene motion (the whiteboard seam finding: honest
+      // seams 0.023–0.024 vs in-scene 0.018). The boundary-contrast law
+      // answers the narrower question directly — "did the pixels change
+      // abruptly at the booked time" — and a cut present under EITHER
+      // probe is present. Only a both-missed cut reads "missing".
+      const vf = await verifyExpectedCuts(opts.mp4Path, opts.expectedCuts, opts.frameRate ?? 30);
       const aligned = sc.measured
         ? alignCuts(sc.cuts, opts.expectedCuts, CUT_TOL_SEC)
         : { unexpected: [], missing: [] };
-      const cutBad = aligned.unexpected.length > 0 || aligned.missing.length > 0;
+      const missing = aligned.missing.filter(
+        (c) => !vf.verified.some((t) => Math.abs(t - c) <= 1e-9)
+      );
+      const cutBad = aligned.unexpected.length > 0 || missing.length > 0;
       checks.push(
         check(
           "cut-alignment",
@@ -854,7 +900,7 @@ export async function runQcReport(opts: {
           !sc.measured
             ? "not measured"
             : cutBad
-              ? `${aligned.unexpected.length} unexpected, ${aligned.missing.length} missing`
+              ? `${aligned.unexpected.length} unexpected, ${missing.length} missing`
               : opts.expectedCuts.cuts.length === 0
                 ? "no stray cuts"
                 : `all ${opts.expectedCuts.cuts.length} cut${opts.expectedCuts.cuts.length === 1 ? "" : "s"} in place`,
@@ -864,12 +910,27 @@ export async function runQcReport(opts: {
                 ...aligned.unexpected
                   .slice(0, 4)
                   .map((t) => `stray cut at ${t.toFixed(1)}s`),
-                ...aligned.missing
+                ...missing
                   .slice(0, 4)
                   .map((t) => `timeline cut missing at ${t.toFixed(1)}s`),
               ].join(", ")
         )
       );
+      // W-receipt — the raw numbers beside the strings, once, where they
+      // were computed (the benchmark receipts and the blind-review
+      // aggregation read this instead of re-running the probe).
+      if (sc.measured) {
+        cutsEvidence = {
+          detected: sc.cuts,
+          expected: opts.expectedCuts.cuts,
+          blendWindows: opts.expectedCuts.windows,
+          toleranceSec: CUT_TOL_SEC,
+          missing,
+          unexpected: aligned.unexpected,
+          verified: vf.verified,
+          verifyRatios: vf.ratios,
+        };
+      }
     } else {
       checks.push(
         check(
@@ -992,6 +1053,8 @@ export async function runQcReport(opts: {
     // distinguish "verified clean" from "could not verify" by reading
     // the receipt, not by re-deriving it from the checks.
     receipt: qcOverall(checks),
+    // W-receipt — the cut lens's structured evidence, when it measured.
+    ...(cutsEvidence ? { cuts: cutsEvidence } : {}),
   };
 }
 

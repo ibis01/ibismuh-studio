@@ -91,6 +91,7 @@ import { sanitizeMotion } from "./motion";
 import {
   renderWhiteboard,
   probeDurationSec,
+  WHITEBOARD_SCENE_CUT_THRESHOLD,
 } from "./whiteboard/render";
 // S167 — the scene-story 3D engine lane: the video's scene3d doc renders
 // through the shared chromium rasterizer (render3d) and joins the assembly
@@ -2458,6 +2459,12 @@ export async function runWhiteboardJob(
     // the additive manifest field (the W6 source pin holds the call shape).
     const wbManifest = manifestOf(await resolveRenderAssembly(video), "whiteboard", result.boardModes);
     wbManifest.expectedCuts = result.expectedCuts;
+    // W1N — the stitch-clock narration evidence rides the manifest the
+    // same way (additive): runQcJob replays it into the battery so the
+    // narrated contract survives a QC re-run on the standing final.
+    if (result.narrationAlignment) {
+      wbManifest.narrationAlignment = result.narrationAlignment;
+    }
     await db.video.update({
       where: { id: videoId },
       data: {
@@ -2931,6 +2938,15 @@ export async function runQcJob(videoId: string): Promise<void> {
       const manifest = parseRenderManifest(video.renderManifest);
       if (manifest?.expectedCuts) expectedCuts = manifest.expectedCuts;
     }
+    // W1N — the whiteboard lane's stitch-clock narration evidence replays
+    // from the manifest (the render measured it on the bedless base; a QC
+    // re-run on the standing final cannot re-derive it — the bed is baked
+    // in). Absent manifest evidence = the check is not emitted (the honest
+    // skip, never fabricated).
+    const wbNarrationAlignment = (() => {
+      const manifest = parseRenderManifest(video.renderManifest);
+      return manifest?.narrationAlignment ?? null;
+    })();
     // S49 (L4) — the QC re-run honors the content policy exactly like the
     // post-render battery: restricted policy → the visual scan re-runs on the
     // standing final.mp4 (fail-closed on any scan failure).
@@ -2991,8 +3007,18 @@ export async function runQcJob(videoId: string): Promise<void> {
       video.renderMode === "graphics",
       // The graphics lane's scene-cut calibration — the format's subtle
       // background-tone cuts sit far below the story lanes' 0.40 (the P5
-      // proof's recorded finding).
-      video.renderMode === "graphics" ? 0.025 : undefined
+      // proof's recorded finding). The whiteboard lane rides its own
+      // measured constant (the W-receipt calibration: seams 0.034–0.114,
+      // in-scene < 0.02 — the same ink-swap physics class).
+      video.renderMode === "graphics"
+        ? 0.025
+        : video.renderMode === "whiteboard"
+          ? WHITEBOARD_SCENE_CUT_THRESHOLD
+          : undefined,
+      // W1N — the manifest's narration-alignment evidence (the whiteboard
+      // lane's own measurement; null for every other lane — the check is
+      // not emitted, exactly as before).
+      wbNarrationAlignment
     );
     await db.video.update({
       where: { id: videoId },

@@ -118,12 +118,17 @@ preview/venv/
 
 # W1 harness receipts: the harness writes its DATED local receipt here on
 # every run (the W2/W3/W5 convention is to run the gate, then leave it
-# uncommitted). The frozen W1 BEFORE-picture is the ONLY committed baseline;
-# the pin reads the latest w1-whiteboard-baseline-*.json in the tree and
-# expects all three aspects — a partial (single-aspect) local run must never
-# land. A deliberate re-baseline updates the exception below on purpose.
+# uncommitted). Two DELIBERATE frozen baselines are committed: the
+# 2026-11-13 BEFORE-picture, and the 2026-12-01 AFTER — the W-receipt
+# re-baseline (typed overall + measured cut-alignment + the boundary
+# verification + the Node-24 runtime contract, the external review's
+# Phase-A contract closed); the pin reads the latest
+# w1-whiteboard-baseline-*.json in the tree and expects all three aspects
+# — a partial (single-aspect) local run must never land. A deliberate
+# re-baseline updates the exceptions below on purpose.
 docs/baselines/w1-whiteboard-baseline-*.json
 !docs/baselines/w1-whiteboard-baseline-2026-11-13.json
+!docs/baselines/w1-whiteboard-baseline-2026-12-01.json
 
 # S136 — patch artifacts must never ride the statically-served public dir
 public/*.patch

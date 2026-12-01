@@ -36,6 +36,7 @@ import {
   W1_FPS,
   W1_RUBRIC_DIMENSIONS,
   W1_SCENE_IDS,
+  W1_SCENE_KINDS,
   W1_TRACED_FIXTURE,
   W1_SUBJECT_SLOTS,
   SUBJECT_IDS,
@@ -51,6 +52,7 @@ import {
   w1SeamPlan,
   w1TotalDurationMs,
   type W1AspectId,
+  type W1SceneId,
 } from "../src/lib/ibismuh/whiteboard/benchmark-scenarios";
 import { traceRasterToStrokes } from "../src/lib/ibismuh/whiteboard/trace";
 
@@ -58,8 +60,10 @@ type SubjectIdUnion = (typeof SUBJECT_IDS)[number] | "science";
 import type { WhiteboardAsset } from "../src/lib/ibismuh/whiteboard/assets";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
-import { renderWhiteboard, probeDurationSec } from "../src/lib/ibismuh/whiteboard/render";
+import { renderWhiteboard, probeDurationSec, WHITEBOARD_SCENE_CUT_THRESHOLD } from "../src/lib/ibismuh/whiteboard/render";
 import { runQcReport } from "../src/lib/ibismuh/qc";
+import { formatSrtCues } from "../src/lib/ibismuh/captions";
+import type { NarrationAlignmentEvidence } from "../src/lib/ibismuh/avsync";
 import { bedExpression, ORIGINAL_LIBRARY } from "../src/lib/ibismuh/music";
 
 const execFileP = promisify(execFile);
@@ -159,6 +163,44 @@ function chromiumReceipt(): string {
   }
 }
 
+/** The production runtime contract the receipts are judged against (the
+ * external review's environment finding: a Node-22 receipt is valid for
+ * ITS environment but is not the production-runtime receipt). Stated on
+ * every receipt as `nodeContract` + `nodeContractSatisfied` — an
+ * off-contract run is DISCLOSED, never silently relabeled. */
+const RUNTIME_NODE_CONTRACT = "24 (production Dockerfile)";
+
+function runtimeEnvironment() {
+  return {
+    node: process.version,
+    nodeContract: RUNTIME_NODE_CONTRACT,
+    nodeContractSatisfied: process.version.startsWith("v24."),
+  };
+}
+
+/** W-receipt — the render-runtime preflight (the review's browser-
+ * provisioning finding): a clean `npm ci` does NOT provision Playwright's
+ * pinned Chromium, and a benchmark that discovers that 80 seconds into a
+ * render reports a deep launcher error. The preflight fails FAST with the
+ * actionable fix (the production Docker image provisions the browser;
+ * local runs must do it once). */
+function assertChromiumProvisioned(): void {
+  const cache = path.join(os.homedir(), ".cache", "ms-playwright");
+  let provisioned = false;
+  try {
+    provisioned = fs.readdirSync(cache).some((d) => d.includes("chromium"));
+  } catch {
+    provisioned = false;
+  }
+  if (!provisioned) {
+    throw new Error(
+      "render runtime not provisioned: no ms-playwright chromium cache — " +
+        "run `npx playwright install chromium` before the benchmark " +
+        "(the production Docker image provisions it; local renders need it once)"
+    );
+  }
+}
+
 // The house music bed (the s64 pattern): the QC battery's "playable"
 // contract is H.264 + AAC — production whiteboard renders always carry
 // the bed, so the baseline must too. Audio-only: zero effect on the
@@ -196,7 +238,36 @@ interface AspectReceipt {
     outgoing: FrameStats;
     incoming: FrameStats;
   }[];
-  qc: { overall: string; checks: { id: string; status: string }[] };
+  qc: {
+    overall: "pass" | "fail" | "unmeasured" | "error";
+    checks: { id: string; status: string }[];
+    /** W-receipt — the cut lens's structured evidence (the render's own
+     * booked timeline, the probe's detections, the tolerance, both
+     * mismatch lists). Present when the lens measured. */
+    cuts?: {
+      detected: number[];
+      expected: number[];
+      blendWindows: [number, number][];
+      toleranceSec: number;
+      missing: number[];
+      unexpected: number[];
+      /** W-receipt — the direct boundary verification (the sparse-ink
+       *  blind spot): booked cuts the boundary-contrast law confirmed,
+       *  with the measured local-contrast ratios. */
+      verified: number[];
+      verifyRatios: { t: number; ratio: number; bnd: number }[];
+    };
+  };
+  /** W1N — the narrated lane's evidence: the VO fixtures' immutable
+   * hashes + measured durations, the narrationSec the QC battery judged
+   * against, the SRT's hash, and the stitch-clock alignment evidence the
+   * render measured on the bedless base. Present only on narrated runs. */
+  narration?: {
+    voFiles: { id: string; file: string; sha256: string; durationSec: number | null }[];
+    narrationSec: number;
+    srtSha256: string | null;
+    alignment: NarrationAlignmentEvidence | null;
+  };
 }
 
 // The benchmark stage's harness: the W1 frozen set IS the science slot;
@@ -214,6 +285,16 @@ interface RenderHarness {
   sceneCount: number;
   /** Extra (uploaded/traced) assets merged into the render library. */
   extraAssets?: WhiteboardAsset[];
+  /** W1N — the narrated lane: real VO per scene id. Presence switches the
+   * render to the production narration path (voFiles + asrAnchors) and
+   * the QC battery to the narrated contract (narrationSec + SRT + the
+   * stitch-clock alignment evidence). */
+  voFiles?: Map<string, string>;
+  /** W1N — the probed VO durations (seconds) per scene id, and their sum
+   * as the QC narrationSec (probed ONCE in main; the render's own clock
+   * derives from the same files). */
+  voDurations?: Map<string, number>;
+  voFilesNarrationSec?: number;
 }
 
 const W1_HARNESS: RenderHarness = {
@@ -248,6 +329,13 @@ async function renderAspect(
   const result = await renderWhiteboard(valid, {
     outDir,
     musicPath: path.join(OUT_DIR, "bed.flac"),
+    // W1N — the narrated lane rides the PRODUCTION narration path: real
+    // VO slots (normalized to the loudness contract), the anchor ladder
+    // (ASR when a provider answers; silence-run refinement otherwise —
+    // the ladder's own honest degradation, never a failed render).
+    ...(harness.voFiles && harness.voFiles.size > 0
+      ? { voFiles: harness.voFiles, asrAnchors: true }
+      : {}),
     ...(harness.extraAssets && harness.extraAssets.length > 0 ? { uploadedAssets: harness.extraAssets } : {}),
     onProgress: (l, frac) => {
       const pct = Math.round(frac * 100);
@@ -296,16 +384,58 @@ async function renderAspect(
   // The house QC battery (the same lenses the ship gate runs) — with the
   // aspect + fps this render was BUILT for, exactly as production passes
   // them (a 9:16 whiteboard video is not a squeezed 16:9).
+  // W-receipt — the cut-alignment lens finally has its timeline: the
+  // render's OWN booked expectation (the concat order + the frame-quantized
+  // delivered clock render.ts derives), never a second source of truth.
+  // The external review's exact finding — "cut-alignment: unmeasured …
+  // the benchmark does not pass expectedCuts" — closes here.
+  // W1N — the narrated lane's QC inputs, built from the render's OWN
+  // outputs (never a second source of truth): the SRT from the plan's
+  // delivered windows through the captions module's overlap law, the
+  // narrationSec from the VO fixtures' probed durations (probed once in
+  // main, carried on the harness), and the stitch-clock evidence the
+  // render measured on its bedless base.
+  let srtPath: string | null = null;
+  let srtSha256: string | null = null;
+  let narrationSec: number | null = null;
+  if (harness.voFiles && harness.voFiles.size > 0) {
+    narrationSec = harness.voFilesNarrationSec ?? null;
+    const cues = result.plan.scenes.map((ps, i) => ({
+      start: ps.startSec,
+      end: ps.startSec + Math.max(0.5, ps.durationSec),
+      text: project.scenes[i]?.narration ?? "",
+    }));
+    const srt = formatSrtCues(cues);
+    srtPath = path.join(outDir, "subtitles.srt");
+    fs.writeFileSync(srtPath, srt);
+    srtSha256 = sha256(srt);
+  }
+
   const qc = await runQcReport({
     mp4Path: result.file,
     videoDuration: durSec,
-    narrationSec: null,
-    srtPath: null,
+    narrationSec,
+    srtPath,
     expectedAspect: aspect,
     frameRate: W1_FPS,
-  }).catch((e: unknown) => ({ error: String(e), checks: [] as { id?: string; status?: string }[] }));
-  const qcAny = qc as { checks?: { id?: string; status?: string }[]; overall?: string };
-  const checks = (qcAny.checks ?? []).map((c) => ({ id: c.id ?? "?", status: c.status ?? "?" }));
+    expectedCuts: result.expectedCuts,
+    // The lane's measured calibration (the graphics P5 precedent): a
+    // whiteboard seam is an ink-swap on the same paper — 0.034–0.114
+    // measured vs in-scene motion < 0.02. The story default 0.40 would
+    // book every honest cut "missing".
+    sceneCutThreshold: WHITEBOARD_SCENE_CUT_THRESHOLD,
+    // W1N — the stitch-clock evidence the render measured on the bedless
+    // base (absent when any onset was unknowable — the honest skip).
+    narrationAlignment: result.narrationAlignment ?? null,
+  }).catch((e: unknown): null => {
+    console.error(`[${label}] QC CRASHED — the receipt will record the error honestly: ${e}`);
+    return null;
+  });
+  // W-receipt — the typed verdict straight off the report (fail >
+  // unmeasured > pass, the qc.ts law); "error" is the crash shape the
+  // old "(unreported)" fallback used to blur. A crash no longer passes
+  // the gate silently — gateReceipts demands overall === "pass".
+  const checks = (qc?.checks ?? []).map((c) => ({ id: c.id, status: c.status }));
   fs.writeFileSync(
     path.join(outDir, "qc.json"),
     JSON.stringify({ aspect, durSec, qc }, null, 2)
@@ -326,7 +456,26 @@ async function renderAspect(
     })),
     samples,
     seams,
-    qc: { overall: qcAny.overall ?? "(unreported)", checks },
+    qc: {
+      overall: qc ? qc.overall : "error",
+      checks,
+      ...(qc?.cuts ? { cuts: qc.cuts } : {}),
+    },
+    ...(harness.voFiles && harness.voFiles.size > 0
+      ? {
+          narration: {
+            voFiles: [...harness.voFiles.entries()].map(([id, file]) => ({
+              id,
+              file: path.relative(process.cwd(), file),
+              sha256: sha256(fs.readFileSync(file)),
+              durationSec: harness.voDurations?.get(id) ?? null,
+            })),
+            narrationSec: narrationSec ?? 0,
+            srtSha256,
+            alignment: result.narrationAlignment ?? null,
+          },
+        }
+      : {}),
   };
 }
 
@@ -362,6 +511,21 @@ function gateReceipts(
     const qcFails = r.qc.checks.filter((c) => c.status === "fail");
     if (qcFails.length > 0)
       failures.push(`${aspect}: qc fails — ${qcFails.map((c) => c.id).join(", ")}`);
+    // W-receipt — the fail-closed law the external review demanded: the
+    // gate demands a FULLY MEASURED clean report, not a no-fails one. An
+    // unmeasured lens ("could not verify") or a crashed battery ("error")
+    // holds the baseline exactly like a measured failure — "zero unmeasured
+    // ship-gate checks" is now structural, not a reading convention.
+    if (r.qc.overall !== "pass")
+      failures.push(`${aspect}: qc overall ${r.qc.overall} — the receipt must be fully measured and clean`);
+    // W-receipt — the cut lens's own numbers, when it measured: every
+    // booked boundary present, nothing stray.
+    if (r.qc.cuts) {
+      if (r.qc.cuts.missing.length > 0)
+        failures.push(`${aspect}: cuts missing at ${r.qc.cuts.missing.map((t) => t.toFixed(2) + "s").join(", ")}`);
+      if (r.qc.cuts.unexpected.length > 0)
+        failures.push(`${aspect}: stray cuts at ${r.qc.cuts.unexpected.map((t) => t.toFixed(2) + "s").join(", ")}`);
+    }
   }
   return failures;
 }
@@ -397,14 +561,14 @@ async function renderReceiptDir(
       fps: W1_FPS,
       totalDurationMs: harness.totalDurationMs(aspects[0]),
       sceneIds: harness.buildProject(aspects[0]).scenes.map((s) => s.id),
-      ...(harness.id !== "traced-seed"
+      ...(harness.id !== "traced-seed" && harness.id !== "w1-narrated"
         ? { spans: subjectSpans(harness.id as SubjectIdUnion) }
         : {}),
       ...extraDefinition,
     },
     recordedAt: new Date().toISOString(),
     environment: {
-      node: process.version,
+      ...runtimeEnvironment(),
       ffmpeg: await toolVersion("ffmpeg", ["-version"]),
       chromium: chromiumReceipt(),
     },
@@ -420,6 +584,9 @@ async function renderReceiptDir(
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  // W-receipt — the runtime preflight: fail fast, with the fix, before any
+  // render spends a minute discovering the browser is missing.
+  assertChromiumProvisioned();
   const aspectsIdx = args.indexOf("--aspects");
   const aspectsEq = args.find((a) => a.startsWith("--aspects="));
   const aspectsRaw = aspectsEq
@@ -442,6 +609,96 @@ async function main(): Promise<void> {
     : subjectIdx >= 0 ? args[subjectIdx + 1] ?? "" : "";
   const traced = args.includes("--traced");
   if (traced && subjectRaw) throw new Error("--traced and --subject are one mode per run");
+  const narrated = args.includes("--narrated");
+  if (narrated && (traced || subjectRaw))
+    throw new Error("--narrated is its own mode per run (one of --subject/--traced/--narrated)");
+
+  // --narrated: W1N — the narrated lane (the external review's missing
+  // evidence lane). The SAME frozen five scenes, but with REAL VO per
+  // scene (the committed fixtures, house TTS voice "jam"), the production
+  // narration path (voFiles + asrAnchors → VO-measured scene durations,
+  // word-anchor ladder), and the narrated QC contract (narrationSec + SRT
+  // + the stitch-clock alignment evidence the render measured on its
+  // bedless base). Its OWN manifest — never combined with the silent
+  // baseline's numbers (the review's law: "make the narration lane its
+  // own immutable manifest").
+  if (narrated) {
+    const aspects = aspectsGiven ?? (["16:9"] as W1AspectId[]);
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    const voDir = path.resolve("scripts/fixtures/w1-vo");
+    const voFiles = new Map<string, string>();
+    const voDurations = new Map<string, number>();
+    let narrationSec = 0;
+    for (const [i, id] of W1_SCENE_IDS.entries()) {
+      const f = path.join(voDir, `scene-${i + 1}.wav`);
+      if (!fs.existsSync(f))
+        throw new Error(`--narrated: VO fixture missing: ${f} (scripts/fixtures/w1-vo — the immutable narrated-lane set)`);
+      const d = await probeDurationSec(f);
+      if (d === null || d <= 0) throw new Error(`--narrated: VO fixture unreadable: ${f}`);
+      voFiles.set(id, f);
+      voDurations.set(id, d);
+      narrationSec += d;
+    }
+    // The VO-measured spans (the production law: voMs + 350ms tail) —
+    // tracked in FRAME space (frameCount: round(ms·fps/1000), min 1): the
+    // delivered boundary is a frame index, and ms-rounded times can land
+    // sub-millisecond EARLY (decoding the outgoing scene's last frame as
+    // "incoming" — the live catch at the 21.5417s boundary). The seam
+    // probes decode at (boundaryFrame + 0.5)/fps — unambiguously the
+    // incoming scene's first frame whatever the ms rounding does.
+    let cumFrames = 0;
+    const spans = W1_SCENE_IDS.map((id) => {
+      const voMs = Math.round((voDurations.get(id) as number) * 1000);
+      const frames = Math.max(1, Math.round(((voMs + 350) / 1000) * W1_FPS));
+      const s = { id, startMs: Math.round((cumFrames / W1_FPS) * 1000), durationMs: Math.round((frames / W1_FPS) * 1000), endMs: Math.round(((cumFrames + frames) / W1_FPS) * 1000), startFrame: cumFrames, endFrame: cumFrames + frames };
+      cumFrames += frames;
+      return s;
+    });
+    const totalMs = spans[spans.length - 1].endMs;
+    const harness: RenderHarness = {
+      id: "w1-narrated",
+      label: "W1N — the narrated lane (real VO, anchor ladder, AV-sync receipts)",
+      buildProject: (a) => {
+        // The production law: NO explicit durationMs — the VO-measured
+        // clock (voMs + 350) wins, exactly what a narrated product render
+        // derives. The frozen placements/animations stay byte-identical.
+        const p = buildBenchmarkProject(a);
+        for (const s of p.scenes) delete s.durationMs;
+        return p;
+      },
+      totalDurationMs: () => totalMs,
+      samplePlan: () =>
+        spans.map((s) => ({ id: s.id, kind: W1_SCENE_KINDS[s.id as W1SceneId], tSec: Math.round((s.startMs + s.durationMs * 0.6) / 1000 * 1000) / 1000 })),
+      seamPlan: () => {
+        const seams: { between: [string, string]; lastTSec: number; firstTSec: number }[] = [];
+        for (let i = 0; i < spans.length - 1; i++) {
+          const b = spans[i].endFrame; // the incoming scene's first frame index
+          seams.push({
+            between: [spans[i].id, spans[i + 1].id],
+            lastTSec: Number(((b - 2) / W1_FPS).toFixed(4)), // the outgoing scene's tail
+            firstTSec: Number(((b + 0.5) / W1_FPS).toFixed(4)), // solidly the incoming first frame
+          });
+        }
+        return seams;
+      },
+      sceneCount: W1_SCENE_IDS.length,
+      voFiles,
+      voDurations,
+      voFilesNarrationSec: narrationSec,
+    };
+    // The bed must cover the NARRATED clock (~50s, not the silent lane's
+    // 38s) — the QC battery's playable contract rides the bed's AAC.
+    await synthBed(path.join(OUT_DIR, "bed.flac"), totalMs / 1000);
+    await renderReceiptDir(harness, aspects, path.join(OUT_DIR, "narrated"),
+      path.join(OUT_DIR, "narrated", "w1-narrated-<date>.json"),
+      {
+        voice: "jam (house TTS)",
+        fixtures: "scripts/fixtures/w1-vo",
+        narrationSec: Number(narrationSec.toFixed(2)),
+        voSpans: spans.map((s) => ({ id: s.id, startSec: s.startMs / 1000, durationSec: s.durationMs / 1000 })),
+      });
+    return;
+  }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const bedPath = path.join(OUT_DIR, "bed.flac");
@@ -623,7 +880,7 @@ async function main(): Promise<void> {
     },
     recordedAt: new Date().toISOString(),
     environment: {
-      node: process.version,
+      ...runtimeEnvironment(),
       ffmpeg: await toolVersion("ffmpeg", ["-version"]),
       playwright: await toolVersion("node_modules/.bin/playwright", ["--version"]),
       chromium: chromiumReceipt(),

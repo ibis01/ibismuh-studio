@@ -1,0 +1,929 @@
+{
+  "stage": "W1",
+  "what": "whiteboard perceptual baseline — five fixed scene types × three aspects",
+  "definition": {
+    "module": "src/lib/ibismuh/whiteboard/benchmark-scenarios.ts",
+    "projectHashes": {
+      "16:9": "488237559e75adaa407fc7c42921f0b5ec91798f81f74e7c81c44b2cfacf7efa",
+      "9:16": "674ea3db98d437e6ac7dd750072f50103d3a95f2de4b7801f0d2a474b1155df8",
+      "1:1": "c745ea6042419d100978bb116f6470434753ea311788b38ae12e9a6f6af3e871"
+    },
+    "fps": 24,
+    "totalDurationMs": 38000,
+    "sceneIds": [
+      "w1-title",
+      "w1-process",
+      "w1-comparison",
+      "w1-phrase",
+      "w1-conclusion"
+    ],
+    "spans": [
+      {
+        "id": "w1-title",
+        "kind": "title",
+        "startMs": 0,
+        "durationMs": 7500,
+        "endMs": 7500
+      },
+      {
+        "id": "w1-process",
+        "kind": "process diagram",
+        "startMs": 7500,
+        "durationMs": 8500,
+        "endMs": 16000
+      },
+      {
+        "id": "w1-comparison",
+        "kind": "comparison",
+        "startMs": 16000,
+        "durationMs": 8000,
+        "endMs": 24000
+      },
+      {
+        "id": "w1-phrase",
+        "kind": "handwritten key phrase",
+        "startMs": 24000,
+        "durationMs": 7000,
+        "endMs": 31000
+      },
+      {
+        "id": "w1-conclusion",
+        "kind": "conclusion",
+        "startMs": 31000,
+        "durationMs": 7000,
+        "endMs": 38000
+      }
+    ],
+    "narrations": {
+      "w1-title": "Your heart beats about one hundred thousand times every single day. Today, we draw how it keeps you alive.",
+      "w1-process": "Here is the loop. The right side pumps blood to the lungs to pick up oxygen. The left side then fires it out to the whole body.",
+      "w1-comparison": "An athlete's resting heart beats about forty times a minute. The average heart sits near seventy. Training makes every beat count.",
+      "w1-phrase": "If you remember one number, make it this one: sixty to one hundred beats every minute.",
+      "w1-conclusion": "Now you can draw the heart yourself. Sketch it, label it, and share the story."
+    }
+  },
+  "recordedAt": "2026-12-01T05:56:17.907Z",
+  "environment": {
+    "node": "v24.22.3",
+    "nodeContract": "24 (production Dockerfile)",
+    "nodeContractSatisfied": true,
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "playwright": "Version 1.65.1",
+    "chromium": "chromium-1200, chromium-1255, chromium_headless_shell-1200, chromium_headless_shell-1255"
+  },
+  "aspects": {
+    "16:9": {
+      "aspect": "16:9",
+      "dim": "1920x1080",
+      "outDir": "validation/w1/aspect-16x9",
+      "durationSec": 38,
+      "decodedFrames": 912,
+      "expectedFrames": 912,
+      "renderWallMs": 91101,
+      "sceneReceipts": [
+        {
+          "id": "w1-title",
+          "frames": 180,
+          "durationMs": 7500
+        },
+        {
+          "id": "w1-process",
+          "frames": 204,
+          "durationMs": 8500
+        },
+        {
+          "id": "w1-comparison",
+          "frames": 192,
+          "durationMs": 8000
+        },
+        {
+          "id": "w1-phrase",
+          "frames": 168,
+          "durationMs": 7000
+        },
+        {
+          "id": "w1-conclusion",
+          "frames": 168,
+          "durationMs": 7000
+        }
+      ],
+      "samples": [
+        {
+          "id": "w1-title",
+          "kind": "title",
+          "tSec": 4.5,
+          "sha256": "84ca275c5ca75d5b49cae4795957a5480167c66ff15556e1618c26a69be116f0",
+          "inkCoverage": 0.9132600308641975,
+          "darkRatio": 0.04279320987654321,
+          "meanLuma": 243.78740369052883
+        },
+        {
+          "id": "w1-process",
+          "kind": "process diagram",
+          "tSec": 12.6,
+          "sha256": "508618d3027e07bca2da6d27dc658130182db76d9df4e71cb9c636f034c661c1",
+          "inkCoverage": 0.9439289158950618,
+          "darkRatio": 0.01144483024691358,
+          "meanLuma": 250.76387516359526
+        },
+        {
+          "id": "w1-comparison",
+          "kind": "comparison",
+          "tSec": 20.8,
+          "sha256": "1547488a94ff9c3390cbb94ab482f4d9c0881b8f88ab9cc812a7a7989a7f9b48",
+          "inkCoverage": 0.9339448302469135,
+          "darkRatio": 0.02419801311728395,
+          "meanLuma": 247.5471939152836
+        },
+        {
+          "id": "w1-phrase",
+          "kind": "handwritten key phrase",
+          "tSec": 28.2,
+          "sha256": "b342efe17561b4a5f34941fdb45c8e69e414a6c49aad70a6225f088845123cf9",
+          "inkCoverage": 0.935068962191358,
+          "darkRatio": 0.03904562114197531,
+          "meanLuma": 246.63602547530326
+        },
+        {
+          "id": "w1-conclusion",
+          "kind": "conclusion",
+          "tSec": 35.2,
+          "sha256": "65ef2ab97bfba42b98b681cc1579dfbade16e9f17025521bef5bca0e76a51c40",
+          "inkCoverage": 0.9578641010802469,
+          "darkRatio": 0.018473186728395062,
+          "meanLuma": 250.65427802264944
+        }
+      ],
+      "seams": [
+        {
+          "between": [
+            "w1-title",
+            "w1-process"
+          ],
+          "lastTSec": 7.438,
+          "firstTSec": 7.5,
+          "outgoing": {
+            "sha256": "30aa94a77eb2e4eae61c81ca9f062ae0a7a0ee9d71b08927d38de7ba3f5c0013",
+            "inkCoverage": 0.9021764081790123,
+            "darkRatio": 0.0528858024691358,
+            "meanLuma": 241.66578593585547
+          },
+          "incoming": {
+            "sha256": "11c95d8d83db03a60fc141f72e61fdc9fd1909b3c7d37c9e9eb308bcec235595",
+            "inkCoverage": 0.9777811535493827,
+            "darkRatio": 0.0017332175925925926,
+            "meanLuma": 254.04428060156053
+          }
+        },
+        {
+          "between": [
+            "w1-process",
+            "w1-comparison"
+          ],
+          "lastTSec": 15.938,
+          "firstTSec": 16,
+          "outgoing": {
+            "sha256": "914da5f848546379870a46c11cbb5e10739c2bba3bc6655fbbbd207d086f909a",
+            "inkCoverage": 0.9339375964506172,
+            "darkRatio": 0.01517312885802469,
+            "meanLuma": 249.65151212708884
+          },
+          "incoming": {
+            "sha256": "7cbb5cd6afbf50f12fedb8686ea51d4fb984784b973b84fd77b0dc1f427fb5ee",
+            "inkCoverage": 0.9782687114197531,
+            "darkRatio": 0.001744309413580247,
+            "meanLuma": 254.06728891763026
+          }
+        },
+        {
+          "between": [
+            "w1-comparison",
+            "w1-phrase"
+          ],
+          "lastTSec": 23.938,
+          "firstTSec": 24,
+          "outgoing": {
+            "sha256": "08888787b2ca10df280d018289d7249b43fbf2db16a81232119f13e4c22d02fe",
+            "inkCoverage": 0.9316261574074074,
+            "darkRatio": 0.026730324074074073,
+            "meanLuma": 247.21697680801535
+          },
+          "incoming": {
+            "sha256": "d5156e209d9086a4ea7dd1f2989fa415e81d99315156bc49a41c8102ae7b7dad",
+            "inkCoverage": 0.9816719714506172,
+            "darkRatio": 0,
+            "meanLuma": 254.46664448302468
+          }
+        },
+        {
+          "between": [
+            "w1-phrase",
+            "w1-conclusion"
+          ],
+          "lastTSec": 30.938,
+          "firstTSec": 31,
+          "outgoing": {
+            "sha256": "7d7d24d3db5f046301dad3066ccdb07c903ae2f63bf1773bb288536f75ee923a",
+            "inkCoverage": 0.923353587962963,
+            "darkRatio": 0.04642650462962963,
+            "meanLuma": 245.3759396392358
+          },
+          "incoming": {
+            "sha256": "ab0070eb64c9149ea239936b9f27fd34ee840a2886a77ce95ce68836c1692e67",
+            "inkCoverage": 0.9819319058641975,
+            "darkRatio": 0,
+            "meanLuma": 254.47263213734564
+          }
+        }
+      ],
+      "qc": {
+        "overall": "pass",
+        "checks": [
+          {
+            "id": "playable",
+            "status": "pass"
+          },
+          {
+            "id": "av-sync",
+            "status": "pass"
+          },
+          {
+            "id": "black-frames",
+            "status": "pass"
+          },
+          {
+            "id": "frozen-frames",
+            "status": "pass"
+          },
+          {
+            "id": "aspect",
+            "status": "pass"
+          },
+          {
+            "id": "loudness",
+            "status": "pass"
+          },
+          {
+            "id": "true-peak",
+            "status": "pass"
+          },
+          {
+            "id": "loudness-range",
+            "status": "pass"
+          },
+          {
+            "id": "dead-air",
+            "status": "pass"
+          },
+          {
+            "id": "static-shots",
+            "status": "pass"
+          },
+          {
+            "id": "flicker",
+            "status": "pass"
+          },
+          {
+            "id": "stutter",
+            "status": "pass"
+          },
+          {
+            "id": "cut-alignment",
+            "status": "pass"
+          },
+          {
+            "id": "tail-fade",
+            "status": "pass"
+          }
+        ],
+        "cuts": {
+          "detected": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "expected": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "blendWindows": [],
+          "toleranceSec": 0.6,
+          "missing": [],
+          "unexpected": [],
+          "verified": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "verifyRatios": [
+            {
+              "t": 7.5,
+              "ratio": 5.968,
+              "bnd": 13.74
+            },
+            {
+              "t": 16,
+              "ratio": 2.345,
+              "bnd": 5.995
+            },
+            {
+              "t": 24,
+              "ratio": 4.005,
+              "bnd": 7.928
+            },
+            {
+              "t": 31,
+              "ratio": 2.48,
+              "bnd": 9.736
+            }
+          ]
+        }
+      }
+    },
+    "9:16": {
+      "aspect": "9:16",
+      "dim": "1080x1920",
+      "outDir": "validation/w1/aspect-9x16",
+      "durationSec": 38,
+      "decodedFrames": 912,
+      "expectedFrames": 912,
+      "renderWallMs": 88310,
+      "sceneReceipts": [
+        {
+          "id": "w1-title",
+          "frames": 180,
+          "durationMs": 7500
+        },
+        {
+          "id": "w1-process",
+          "frames": 204,
+          "durationMs": 8500
+        },
+        {
+          "id": "w1-comparison",
+          "frames": 192,
+          "durationMs": 8000
+        },
+        {
+          "id": "w1-phrase",
+          "frames": 168,
+          "durationMs": 7000
+        },
+        {
+          "id": "w1-conclusion",
+          "frames": 168,
+          "durationMs": 7000
+        }
+      ],
+      "samples": [
+        {
+          "id": "w1-title",
+          "kind": "title",
+          "tSec": 4.5,
+          "sha256": "b4c7a566ab5b0ad2fe555cb55812cc7c5388a4ae0e44a60d1b4730a82f9554b5",
+          "inkCoverage": 0.9168205054012346,
+          "darkRatio": 0.0432445987654321,
+          "meanLuma": 244.11312730225657
+        },
+        {
+          "id": "w1-process",
+          "kind": "process diagram",
+          "tSec": 12.6,
+          "sha256": "aae9bbd8822ae31f8d047ce5824035832003c2fb00040ed9e6ac33a97e6cf902",
+          "inkCoverage": 0.9563671875,
+          "darkRatio": 0.007749324845679012,
+          "meanLuma": 252.0937993415155
+        },
+        {
+          "id": "w1-comparison",
+          "kind": "comparison",
+          "tSec": 20.8,
+          "sha256": "532875239380ca10837d5a73498879016c6be1ae5bfb6f134e177464c12191ca",
+          "inkCoverage": 0.9605116705246913,
+          "darkRatio": 0.010054012345679013,
+          "meanLuma": 251.66130174187882
+        },
+        {
+          "id": "w1-phrase",
+          "kind": "handwritten key phrase",
+          "tSec": 28.2,
+          "sha256": "bcdc40c050b735b9e2390d17be8c07c7a3975c2732f910b798ea4691f29ae052",
+          "inkCoverage": 0.9589240933641975,
+          "darkRatio": 0.017474440586419754,
+          "meanLuma": 250.90309266678747
+        },
+        {
+          "id": "w1-conclusion",
+          "kind": "conclusion",
+          "tSec": 35.2,
+          "sha256": "8aa10f1e9340322c4242873be63112149a21713adec7adc67aa602369c6ed8f9",
+          "inkCoverage": 0.9649204282407408,
+          "darkRatio": 0.012260320216049383,
+          "meanLuma": 251.9299706423446
+        }
+      ],
+      "seams": [
+        {
+          "between": [
+            "w1-title",
+            "w1-process"
+          ],
+          "lastTSec": 7.438,
+          "firstTSec": 7.5,
+          "outgoing": {
+            "sha256": "9d260b7d2ebeb8e29afff0cafd3e27c3389b465a16a60dc0236a5bc8e2e4abe5",
+            "inkCoverage": 0.9165123456790123,
+            "darkRatio": 0.04305266203703704,
+            "meanLuma": 244.15837234108653
+          },
+          "incoming": {
+            "sha256": "4a949819f7dc64904d0e0bc5e784f2565ebb32e965a0ccef7eff58e2a6b1e277",
+            "inkCoverage": 0.9782002314814815,
+            "darkRatio": 0.0017341820987654322,
+            "meanLuma": 254.03004215798623
+          }
+        },
+        {
+          "between": [
+            "w1-process",
+            "w1-comparison"
+          ],
+          "lastTSec": 15.938,
+          "firstTSec": 16,
+          "outgoing": {
+            "sha256": "16b4d68035a10313f0c90a33087ce62b76a97f101591b6a482b2c68cb8dc31e6",
+            "inkCoverage": 0.9495896026234568,
+            "darkRatio": 0.010308159722222222,
+            "meanLuma": 251.24499655988814
+          },
+          "incoming": {
+            "sha256": "197b42c21bbb8dc2bcbcc3246e1c4d02d1ee9a178129ea2d3e3e1a856bc9cc8d",
+            "inkCoverage": 0.9724242862654321,
+            "darkRatio": 0.0017390046296296296,
+            "meanLuma": 254.0390308305325
+          }
+        },
+        {
+          "between": [
+            "w1-comparison",
+            "w1-phrase"
+          ],
+          "lastTSec": 23.938,
+          "firstTSec": 24,
+          "outgoing": {
+            "sha256": "ea65c2851bd0b4390d090eed42fb647d7933c0bd5d5d0a4caee354491074b088",
+            "inkCoverage": 0.9591059027777777,
+            "darkRatio": 0.011089891975308642,
+            "meanLuma": 251.49379283426939
+          },
+          "incoming": {
+            "sha256": "c29625ec6378c68d85ff355edbc3268e881a48b7627c014d5a35c7069159a3ac",
+            "inkCoverage": 0.978491512345679,
+            "darkRatio": 0.0017298418209876544,
+            "meanLuma": 254.06657802150488
+          }
+        },
+        {
+          "between": [
+            "w1-phrase",
+            "w1-conclusion"
+          ],
+          "lastTSec": 30.938,
+          "firstTSec": 31,
+          "outgoing": {
+            "sha256": "6c8fe49116338a83dafebc030b7206d1c7633c6c78b1b33430c6d3fbd9169382",
+            "inkCoverage": 0.9518745177469136,
+            "darkRatio": 0.020387249228395063,
+            "meanLuma": 250.33723236477266
+          },
+          "incoming": {
+            "sha256": "ffece1971c929d07321934a0c3d26df20a40fce580f682da56c04d4b55f7ee4c",
+            "inkCoverage": 0.9772053433641975,
+            "darkRatio": 0.0017457561728395062,
+            "meanLuma": 254.03346478259905
+          }
+        }
+      ],
+      "qc": {
+        "overall": "pass",
+        "checks": [
+          {
+            "id": "playable",
+            "status": "pass"
+          },
+          {
+            "id": "av-sync",
+            "status": "pass"
+          },
+          {
+            "id": "black-frames",
+            "status": "pass"
+          },
+          {
+            "id": "frozen-frames",
+            "status": "pass"
+          },
+          {
+            "id": "aspect",
+            "status": "pass"
+          },
+          {
+            "id": "loudness",
+            "status": "pass"
+          },
+          {
+            "id": "true-peak",
+            "status": "pass"
+          },
+          {
+            "id": "loudness-range",
+            "status": "pass"
+          },
+          {
+            "id": "dead-air",
+            "status": "pass"
+          },
+          {
+            "id": "static-shots",
+            "status": "pass"
+          },
+          {
+            "id": "flicker",
+            "status": "pass"
+          },
+          {
+            "id": "stutter",
+            "status": "pass"
+          },
+          {
+            "id": "cut-alignment",
+            "status": "pass"
+          },
+          {
+            "id": "tail-fade",
+            "status": "pass"
+          }
+        ],
+        "cuts": {
+          "detected": [
+            7.5,
+            24,
+            31
+          ],
+          "expected": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "blendWindows": [],
+          "toleranceSec": 0.6,
+          "missing": [],
+          "unexpected": [],
+          "verified": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "verifyRatios": [
+            {
+              "t": 7.5,
+              "ratio": 5.255,
+              "bnd": 11.355
+            },
+            {
+              "t": 16,
+              "ratio": 2.142,
+              "bnd": 4.473
+            },
+            {
+              "t": 24,
+              "ratio": 2.341,
+              "bnd": 4.247
+            },
+            {
+              "t": 31,
+              "ratio": 2.262,
+              "bnd": 5.431
+            }
+          ]
+        }
+      }
+    },
+    "1:1": {
+      "aspect": "1:1",
+      "dim": "1080x1080",
+      "outDir": "validation/w1/aspect-1x1",
+      "durationSec": 38,
+      "decodedFrames": 912,
+      "expectedFrames": 912,
+      "renderWallMs": 56789,
+      "sceneReceipts": [
+        {
+          "id": "w1-title",
+          "frames": 180,
+          "durationMs": 7500
+        },
+        {
+          "id": "w1-process",
+          "frames": 204,
+          "durationMs": 8500
+        },
+        {
+          "id": "w1-comparison",
+          "frames": 192,
+          "durationMs": 8000
+        },
+        {
+          "id": "w1-phrase",
+          "frames": 168,
+          "durationMs": 7000
+        },
+        {
+          "id": "w1-conclusion",
+          "frames": 168,
+          "durationMs": 7000
+        }
+      ],
+      "samples": [
+        {
+          "id": "w1-title",
+          "kind": "title",
+          "tSec": 4.5,
+          "sha256": "9de17fa999650ecdcafc869ab25a6172f0e42ed1b873af594c2c681f51eb1896",
+          "inkCoverage": 0.9256850137174212,
+          "darkRatio": 0.03435442386831276,
+          "meanLuma": 246.19645186039867
+        },
+        {
+          "id": "w1-process",
+          "kind": "process diagram",
+          "tSec": 12.6,
+          "sha256": "7d57081146562b2bc9c860d36eed8ec548404cfbb2588147400f4e740a5bd86b",
+          "inkCoverage": 0.9545901920438957,
+          "darkRatio": 0.007761488340192044,
+          "meanLuma": 252.00523628925012
+        },
+        {
+          "id": "w1-comparison",
+          "kind": "comparison",
+          "tSec": 20.8,
+          "sha256": "db2686c93a193c72eae8b7285a993a8332cd370dbe585068fa126eca73496a86",
+          "inkCoverage": 0.9474931412894376,
+          "darkRatio": 0.016030521262002745,
+          "meanLuma": 250.0057447894053
+        },
+        {
+          "id": "w1-phrase",
+          "kind": "handwritten key phrase",
+          "tSec": 28.2,
+          "sha256": "acd77e71bcbca3134ac0dc6a240cde3829dd04a8fc1fc937a7ff68773f9d19a8",
+          "inkCoverage": 0.9492764060356653,
+          "darkRatio": 0.02354766803840878,
+          "meanLuma": 249.6052602544356
+        },
+        {
+          "id": "w1-conclusion",
+          "kind": "conclusion",
+          "tSec": 35.2,
+          "sha256": "da98553bb7cc8b3e9d83e9d93f2ef9371f92c079b9885deafaa87a5745ec0b8d",
+          "inkCoverage": 0.963241598079561,
+          "darkRatio": 0.012109910836762688,
+          "meanLuma": 251.8889423348862
+        }
+      ],
+      "seams": [
+        {
+          "between": [
+            "w1-title",
+            "w1-process"
+          ],
+          "lastTSec": 7.438,
+          "firstTSec": 7.5,
+          "outgoing": {
+            "sha256": "854028e58ef53e506984488a72149283e2ae8d0f26577742ca25ef1c4e0bfb0c",
+            "inkCoverage": 0.9241075102880658,
+            "darkRatio": 0.03447959533607682,
+            "meanLuma": 246.0725472791332
+          },
+          "incoming": {
+            "sha256": "21b40e08ab8610a1decece6d4bbf3d6f0ea3bb037c684e663d81a53c2d80839e",
+            "inkCoverage": 0.9753703703703703,
+            "darkRatio": 0.0030881344307270233,
+            "meanLuma": 253.75469903052053
+          }
+        },
+        {
+          "between": [
+            "w1-process",
+            "w1-comparison"
+          ],
+          "lastTSec": 15.938,
+          "firstTSec": 16,
+          "outgoing": {
+            "sha256": "519edaf3e4072d7c773b93196ba860fc337fd12941cdbff39a64c8828752d13b",
+            "inkCoverage": 0.9475102880658436,
+            "darkRatio": 0.010217764060356653,
+            "meanLuma": 251.2889116232464
+          },
+          "incoming": {
+            "sha256": "4967b855e57c0f071c1e15822754aa618b27ad58aef68dedf63a484b32c5238f",
+            "inkCoverage": 0.9766589506172839,
+            "darkRatio": 0.003092421124828532,
+            "meanLuma": 253.78849342935314
+          }
+        },
+        {
+          "between": [
+            "w1-comparison",
+            "w1-phrase"
+          ],
+          "lastTSec": 23.938,
+          "firstTSec": 24,
+          "outgoing": {
+            "sha256": "586a464124364b680d7d6c7d7e9f5f2dbabb6b3ac7fbd5da1ccf7be4e59c21a2",
+            "inkCoverage": 0.951457475994513,
+            "darkRatio": 0.014813957475994514,
+            "meanLuma": 250.4011637938972
+          },
+          "incoming": {
+            "sha256": "9aaa2a1a9ef216ec3d667b55c3c1ac2848c2ac31b78fba28ab7a89bb97f34524",
+            "inkCoverage": 0.9802803497942387,
+            "darkRatio": 0.0006978737997256516,
+            "meanLuma": 254.33209191495192
+          }
+        },
+        {
+          "between": [
+            "w1-phrase",
+            "w1-conclusion"
+          ],
+          "lastTSec": 30.938,
+          "firstTSec": 31,
+          "outgoing": {
+            "sha256": "a63f7d25256a5fd9e1e756a50748cdd0c3fa652e274b854b43d52d96fd28f8a3",
+            "inkCoverage": 0.9427151920438958,
+            "darkRatio": 0.02771604938271605,
+            "meanLuma": 248.95346219393764
+          },
+          "incoming": {
+            "sha256": "fdc13941164e826ee78898a8e11ae01927bed4c9cded32a621d7de4869f23654",
+            "inkCoverage": 0.9824211248285323,
+            "darkRatio": 0.00009173525377229081,
+            "meanLuma": 254.46663340003428
+          }
+        }
+      ],
+      "qc": {
+        "overall": "pass",
+        "checks": [
+          {
+            "id": "playable",
+            "status": "pass"
+          },
+          {
+            "id": "av-sync",
+            "status": "pass"
+          },
+          {
+            "id": "black-frames",
+            "status": "pass"
+          },
+          {
+            "id": "frozen-frames",
+            "status": "pass"
+          },
+          {
+            "id": "aspect",
+            "status": "pass"
+          },
+          {
+            "id": "loudness",
+            "status": "pass"
+          },
+          {
+            "id": "true-peak",
+            "status": "pass"
+          },
+          {
+            "id": "loudness-range",
+            "status": "pass"
+          },
+          {
+            "id": "dead-air",
+            "status": "pass"
+          },
+          {
+            "id": "static-shots",
+            "status": "pass"
+          },
+          {
+            "id": "flicker",
+            "status": "pass"
+          },
+          {
+            "id": "stutter",
+            "status": "pass"
+          },
+          {
+            "id": "cut-alignment",
+            "status": "pass"
+          },
+          {
+            "id": "tail-fade",
+            "status": "pass"
+          }
+        ],
+        "cuts": {
+          "detected": [
+            7.5,
+            24
+          ],
+          "expected": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "blendWindows": [],
+          "toleranceSec": 0.6,
+          "missing": [],
+          "unexpected": [],
+          "verified": [
+            7.5,
+            16,
+            24,
+            31
+          ],
+          "verifyRatios": [
+            {
+              "t": 7.5,
+              "ratio": 3.446,
+              "bnd": 9.789
+            },
+            {
+              "t": 16,
+              "ratio": 1.786,
+              "bnd": 4.711
+            },
+            {
+              "t": 24,
+              "ratio": 2.61,
+              "bnd": 5.019
+            },
+            {
+              "t": 31,
+              "ratio": 1.569,
+              "bnd": 6.275
+            }
+          ]
+        }
+      }
+    }
+  },
+  "determinismPin": {
+    "aspect": "16:9",
+    "runs": 2,
+    "sampleHashesIdentical": true,
+    "sceneFrameCountsIdentical": true,
+    "hashes": [
+      [
+        "84ca275c5ca75d5b49cae4795957a5480167c66ff15556e1618c26a69be116f0",
+        "508618d3027e07bca2da6d27dc658130182db76d9df4e71cb9c636f034c661c1",
+        "1547488a94ff9c3390cbb94ab482f4d9c0881b8f88ab9cc812a7a7989a7f9b48",
+        "b342efe17561b4a5f34941fdb45c8e69e414a6c49aad70a6225f088845123cf9",
+        "65ef2ab97bfba42b98b681cc1579dfbade16e9f17025521bef5bca0e76a51c40"
+      ],
+      [
+        "84ca275c5ca75d5b49cae4795957a5480167c66ff15556e1618c26a69be116f0",
+        "508618d3027e07bca2da6d27dc658130182db76d9df4e71cb9c636f034c661c1",
+        "1547488a94ff9c3390cbb94ab482f4d9c0881b8f88ab9cc812a7a7989a7f9b48",
+        "b342efe17561b4a5f34941fdb45c8e69e414a6c49aad70a6225f088845123cf9",
+        "65ef2ab97bfba42b98b681cc1579dfbade16e9f17025521bef5bca0e76a51c40"
+      ]
+    ]
+  },
+  "rubric": {
+    "doc": "docs/audits/w1-blind-rubric.md",
+    "dimensions": [
+      "stroke-naturalness",
+      "semantic-order",
+      "narration-alignment",
+      "camera-readability",
+      "hand-realism",
+      "continuity",
+      "text-readability",
+      "audio",
+      "comprehension"
+    ]
+  },
+  "gate": {
+    "passed": true,
+    "failures": []
+  }
+}
