@@ -9117,3 +9117,16 @@ Stage Summary:
 - The whiteboard product path climbed D → B− across seven measured VLM audit rounds on real rendered output, with every intermediate law change pinned (battery 1107/1107, the full whiteboard family green, preview-parity 30/30, s87 46/46).
 - CI's red root cause (the stale golden) closed by the documented deliberate re-baseline; the character lane's golden now gates every push.
 - Honest remains: the standing human blind gate (3 judges on real clips) is still PENDING (machinery ≠ a verdict); production ops (worker stall, 178-commit deploy gap, email probes) are operator-gated and untouched from this sandbox.
+
+**CI IS GREEN (2026-12-01, commit d1ab61f, run 46569010082).** The first fully
+green run since 1843d2a5c (Nov 28) — nine/nine jobs: Typecheck·Lint·Unit
+(including the WS10 query benchmark whose band adopted the anatomy ids),
+Money-path coverage, Production build, Clean-clone bootstrap, Secret scan,
+Release-gate governance, PostgreSQL integration, Docker production smoke,
+and E2E (Playwright) — which carries the s87 golden battery now gating FOUR
+engines (the re-baselined whiteboard + the newly-wired character lane).
+Two review catches on the way (the blind-review pins' non-null assertions;
+the three-engines mirror pin) and one band revision the benchmark's own law
+demanded ("the band needs revision, not the engine" — the G9 anatomy ids
+OUTRAN the 2026-11 vocabulary). Every fix landed with its local receipt
+before the push.
