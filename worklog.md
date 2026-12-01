@@ -9243,3 +9243,18 @@ Work Log:
 Stage Summary:
 - The review's step 1 (the three P1 defects) and step 6's code findings are closed at this HEAD, each pinned by a new or extended battery; the audit census is refreshed on this exact tree.
 - Still HONESTLY OPEN (not claimed, unchanged from the review): the >=3-human blind visual verdict; operator-gated staging drills (provisioning, delivered-render receipt, worker recovery, cancellation, backup/restore, load); the Stripe test-mode lifecycle and a live-provider run; and the hosted CI receipt for the new SHA (this push requests it — the receipt lands when the run reports).
+
+---
+Task ID: 14b (2026-12-01, sixth wave addendum)
+Agent: main (Z.ai)
+Task: The hosted CI receipt for the remediation wave + the release-candidate freeze.
+
+Work Log:
+- First push (6d6f701): CI run 46730582308 FAILED at the typography-scale gate — three sub-12px utilities: the two text-[10px] stage badges introduced by the create-page explainer rework, plus a PRE-EXISTING text-[11px] calendar stat label from 829e4ba (the empty-space wave never got a CI run — this was the first, and the stale-receipt gap the review flagged had hidden it). Honest note: the first CI run for this wave was red, not green.
+- Fix (37bbff8): all three are text-xs — typography-scale PASS locally (0 sub-12px across 590 files), then pushed.
+- RECEIPT: CI run 46732599860 on 37bbff8 — https://github.com/ibis01/ibismuh-studio/actions/runs/46732599860 — conclusion SUCCESS, all jobs green: Typecheck · Lint · Unit; Money-path coverage; Production build; PostgreSQL integration (migrations + wedge recovery — the P1-1 baselining changes validated against real Postgres); Secret scan (gitleaks); Release-gate governance; Docker production smoke; Clean-clone bootstrap; E2E (Playwright).
+- The release-candidate SHA is frozen as tag rc-2026-12-01 → 37bbff8.
+
+Stage Summary:
+- The review's step 2 (freeze an RC SHA + obtain its hosted CI receipt) is closed: rc-2026-12-01 with an all-green hosted run.
+- Still open, unchanged: the >=3-human blind visual verdict on RC-bound artifacts, operator-gated staging drills, and the Stripe test-mode lifecycle.
