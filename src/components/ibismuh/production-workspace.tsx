@@ -3233,7 +3233,7 @@ export function ProductionWorkspace({
                       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                         Cloned voices
                       </p>
-                      <div className="max-h-40 overflow-y-auto space-y-1 pr-0.5">
+                      <div className="max-h-40 overflow-y-auto tf-scroll-bar space-y-1 pr-0.5">
                         {cloneProfiles.map((p) => {
                           const previewPending = pendingAuditions.includes(p.id);
                           return (
@@ -4494,7 +4494,7 @@ export function ProductionWorkspace({
           </Button>
         </div>
       ) : scenes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/12 bg-white/3 px-4 py-8 text-center">
+        <div className="rounded-xl border border-dashed border-white/12 bg-white/3 px-4 py-6 text-center">
           <p className="text-sm text-muted-foreground">
             No scenes yet — write the scene script in the Director area first.
           </p>

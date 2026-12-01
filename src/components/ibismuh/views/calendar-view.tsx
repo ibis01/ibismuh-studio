@@ -395,7 +395,7 @@ export function CalendarView() {
         </div>
 
         {/* Desktop: month grid */}
-        <Card className="hidden lg:block glass border-white/8 rounded-2xl overflow-hidden">
+        <Card className="hidden lg:block glass border-white/8 rounded-2xl overflow-hidden p-0 gap-0">
           <div className="grid grid-cols-7 border-b border-white/8 bg-white/2">
             {WEEKDAYS.map((d) => (
               <div

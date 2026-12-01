@@ -310,7 +310,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/30 to-transparent"
       />
       <div className="relative w-full max-w-sm">
-        <div className="flex flex-col items-center gap-3 mb-8 text-center">
+        <div className="flex flex-col items-center gap-3 mb-6 text-center">
           <IbismuhLogo size={64} />
           <h1 className="text-2xl font-bold tracking-tight">
             Ibismuh <span className="text-gradient">Studio</span>

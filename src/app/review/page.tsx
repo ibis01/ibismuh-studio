@@ -230,7 +230,7 @@ function ReviewSheet() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-4 py-10">
+    <main className="mx-auto min-h-screen max-w-3xl px-4 py-8">
       <header className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Blind video review</h1>
         <p className="mt-1 text-sm text-neutral-500">
@@ -253,7 +253,7 @@ function ReviewSheet() {
       </section>
 
       {view.submittedAt ? (
-        <section className="mb-8 rounded-lg border border-emerald-200 bg-emerald-50 p-5">
+        <section className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-5">
           <h2 className="font-semibold text-emerald-800">
             Your submission is recorded (version {view.submissionVersion})
           </h2>
@@ -265,7 +265,7 @@ function ReviewSheet() {
       ) : null}
 
       {artifact ? (
-        <section aria-label={`clip ${idx + 1} of ${view.artifacts.length}`} className="mb-10">
+        <section aria-label={`clip ${idx + 1} of ${view.artifacts.length}`} className="mb-8">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-lg font-semibold">
               Clip {idx + 1} of {view.artifacts.length}

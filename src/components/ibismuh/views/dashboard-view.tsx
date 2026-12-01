@@ -184,7 +184,7 @@ export function DashboardView() {
   return (
     <div className="space-y-6">
       {/* Quick-start hero (T-4.2) — actions + one-tap topic chips */}
-      <Card className="glass rounded-2xl overflow-hidden relative">
+      <Card className="glass rounded-2xl overflow-hidden p-0 gap-0 relative">
         <div className="absolute inset-0 bg-grid opacity-60" aria-hidden="true" />
         {/* A4 — the two-hue wash: cyan light from the top-right, blue from
             the bottom-left; the content sits in the lit middle. */}
@@ -196,7 +196,7 @@ export function DashboardView() {
           className="tf-aurora tf-aurora-blue -bottom-32 -left-16 h-64 w-80"
           aria-hidden="true"
         />
-        <div className="relative p-5 sm:p-7">
+        <div className="relative p-5 sm:p-6">
           <div className="flex flex-col md:flex-row md:items-center gap-5">
             <div className="flex-1 min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/35 bg-primary/15 px-3 py-1 text-xs font-medium text-cyan-100">
@@ -417,7 +417,7 @@ export function DashboardView() {
            carries the production rail (the "runs on rails" promise, drawn)
            so the panel reads as a designed surface, not a void waiting for
            content (the 2026-12 layout review's interior dead-space finding). */
-        <Card className="glass rounded-2xl px-6 py-8 sm:py-10 relative overflow-hidden">
+        <Card className="glass rounded-2xl px-6 py-6 sm:py-8 relative overflow-hidden">
           <div
             aria-hidden="true"
             className="tf-aurora tf-aurora-cyan -top-24 right-0 h-56 w-72"

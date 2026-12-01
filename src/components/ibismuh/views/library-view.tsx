@@ -194,7 +194,7 @@ export function LibraryView() {
           {videos.map((v) => (
             <Card
               key={v.id}
-              className="glass rounded-2xl overflow-hidden group hover:border-primary/25 transition-all duration-300"
+              className="glass rounded-2xl overflow-hidden p-0 gap-0 group hover:border-primary/25 transition-all duration-300"
             >
               <div className="flex flex-col">
                 {/* Thumb strip */}

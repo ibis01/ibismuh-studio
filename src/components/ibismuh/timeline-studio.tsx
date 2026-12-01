@@ -3430,7 +3430,7 @@ export function TimelineStudio({
               dismiss
             </button>
           </div>
-          <div className="max-h-44 space-y-1 overflow-y-auto">
+          <div className="max-h-44 space-y-1 overflow-y-auto tf-scroll-bar">
             {assist.map((s, i) => (
               <div
                 key={`${s.sceneIndex}-${s.kind}-${i}`}
@@ -3488,7 +3488,7 @@ export function TimelineStudio({
             <SkeletonRows rows={3} rowClassName="h-14" />
           </div>
         ) : (
-          <div className="py-8 text-center text-xs text-muted-foreground">
+          <div className="py-6 text-center text-xs text-muted-foreground">
             No timeline yet — scenes + narration build one automatically.
             <div className="mt-3">
               <Button size="sm" onClick={() => void assemble()} disabled={!canAssemble}>
@@ -3499,7 +3499,7 @@ export function TimelineStudio({
           </div>
         )
       ) : timeline.scenes.length === 0 ? (
-        <div className="py-8 text-center text-xs text-muted-foreground">
+        <div className="py-6 text-center text-xs text-muted-foreground">
           The timeline has no scenes. Generate the script + storyboard first.
         </div>
       ) : (

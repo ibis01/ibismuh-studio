@@ -97,7 +97,7 @@ export default function LoginPage() {
         {/* A4 — the card wears a brand-ramp edge (the masked gradient ring);
             the glass panel keeps its own depth law inside. */}
         <div>
-          <div className="glass tf-glow-edge rounded-2xl p-8">
+          <div className="glass tf-glow-edge rounded-2xl p-7">
           <div className="flex flex-col items-center text-center">
             <ForgeMark className="h-16 w-16 drop-shadow-[0_0_24px_rgba(34,211,238,0.4)]" />
             <h1 className="mt-4 text-2xl font-bold tracking-tight">
@@ -108,7 +108,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="mt-8">
+          <div className="mt-6">
             {checking ? (
               <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />

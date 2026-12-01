@@ -466,7 +466,7 @@ export function WorldView() {
         </div>
       ) : (
         <div
-          className={`space-y-8 ${
+          className={`space-y-6 ${
             locations.length === 0 && props.length === 0
               ? "flex-1 min-h-0 flex flex-col justify-center"
               : ""

@@ -208,7 +208,7 @@ export function CommandPalette() {
 
           <div ref={listRef} className="max-h-[46vh] overflow-y-auto tf-scroll-bar py-2">
             {filtered.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-white/45">
+              <p className="px-4 py-6 text-center text-sm text-white/45">
                 Nothing matches “{query}”.
               </p>
             ) : (

@@ -928,7 +928,7 @@ export function VoiceView() {
               {profiles.length} total · audition plays the clone-time preview
             </span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 max-h-96 overflow-y-auto tf-scroll-bar pr-1">
             {profiles.map((p) => {
               const previewPending = pendingAuditions.includes(p.id);
               return (

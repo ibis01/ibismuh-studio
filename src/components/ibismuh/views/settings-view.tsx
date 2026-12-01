@@ -1063,7 +1063,7 @@ export function SettingsView() {
   // load pass (GET + every loader) via loadNonce.
   if (loadFailed) {
     return (
-      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 items-start">
         <div className="hidden lg:block" />
         <ErrorState
           icon={ShieldCheck}
@@ -1077,7 +1077,7 @@ export function SettingsView() {
 
   if (!loaded) {
     return (
-      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 items-start">
         <Skeleton className="hidden lg:block h-[26rem] rounded-2xl bg-white/5" />
         <div className="min-w-0 space-y-4">
           <Skeleton className="h-9 rounded-xl bg-white/5 lg:hidden" />
@@ -1109,7 +1109,7 @@ export function SettingsView() {
   ];
 
   return (
-    <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+    <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 items-start">
       <SettingsSideRail />
       <div className="min-w-0 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0">
         <SettingsSectionNav />

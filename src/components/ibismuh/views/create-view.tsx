@@ -2140,7 +2140,7 @@ export function CreateView() {
 
         {/* Results */}
         {!video && !anyRunning && (
-          <Card className="glass rounded-2xl p-8 min-h-[14rem] flex flex-col items-center justify-center text-center">
+          <Card className="glass rounded-2xl p-6 min-h-[12rem] flex flex-col items-center justify-center text-center">
             <div className="h-16 w-16 rounded-2xl bg-white/4 border border-white/10 flex items-center justify-center">
               <Play className="h-7 w-7 text-muted-foreground" />
             </div>
@@ -2233,7 +2233,7 @@ export function CreateView() {
 
         {video && (
           <>
-            <Card className="glass rounded-2xl overflow-hidden">
+            <Card className="glass rounded-2xl overflow-hidden p-0 gap-0">
               <div className="p-5 border-b border-white/6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
