@@ -2152,34 +2152,42 @@ export function CreateView() {
           </Card>
         )}
 
-        {/* What launch runs — the pre-run explainer fills the column beside
+        {/* What launch does — the pre-run explainer fills the column beside
             the tall blueprint form (no trailing dead column), and doubles as
-            onboarding: every stage card above, explained. */}
+            onboarding: the full workflow, honestly labeled. Launch itself
+            ONLY starts the script stage (the create action queues the
+            project and returns); narration, art and shipping are separate
+            next steps you run from the video page — 2026-12 P2/P3: the old
+            copy implied launch ran all four stages itself. */}
         {!video && !anyRunning && (
           <Card className="glass rounded-2xl p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3">
-              What launch runs
+              What launch does
             </p>
             <ol className="space-y-3">
               {[
                 {
                   icon: Wand2,
                   title: "Script + metadata",
+                  when: "Starts now",
                   body: "GLM turns your brief into a titled script with description and tags — story formats get a scene-by-scene breakdown with camera direction.",
                 },
                 {
                   icon: Mic,
                   title: "Narration",
+                  when: "Next step",
                   body: "The default narrator (Voice Studio) records the script; pronunciation overrides apply automatically.",
                 },
                 {
                   icon: ImageIcon,
                   title: "Cover + scenes",
+                  when: "Next step",
                   body: "CogView paints the 16:9 cover; story formats also paint every scene with your cast's identity locked.",
                 },
                 {
                   icon: Rocket,
                   title: "Ship it",
+                  when: "Later, your call",
                   body: "The Inspector's QC gate checks the package, then the Calendar gives it an upload day.",
                 },
               ].map((s) => (
@@ -2188,7 +2196,18 @@ export function CreateView() {
                     <s.icon className="h-4 w-4 text-primary" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{s.title}</p>
+                    <p className="text-sm font-medium">
+                      {s.title}{" "}
+                      <span
+                        className={
+                          s.when === "Starts now"
+                            ? "ml-1 rounded-full bg-emerald-500/15 text-emerald-400 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide"
+                            : "ml-1 rounded-full bg-white/5 text-muted-foreground px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide"
+                        }
+                      >
+                        {s.when}
+                      </span>
+                    </p>
                     <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                       {s.body}
                     </p>

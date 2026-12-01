@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { scrollIntoViewRespectMotion } from "@/lib/ibismuh/ui-motion";
 import { useAppStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
@@ -146,9 +147,7 @@ function useActiveSettingsSection(): string {
 }
 
 function jumpToSection(id: string) {
-  document
-    .getElementById(id)
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  scrollIntoViewRespectMotion(document.getElementById(id), { block: "start" });
 }
 
 function SettingsSectionNav() {

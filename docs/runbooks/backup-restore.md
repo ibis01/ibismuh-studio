@@ -25,6 +25,18 @@ verifies it by listing it back (`pg_restore --list`), writes a `.sha256`
 sidecar, and — when `BACKUP_S3_URI` is set — uploads both to object storage
 (Cloudflare R2 / any S3-compatible bucket) via the `aws` CLI or `rclone`.
 
+**2026-12 P1 — tooling + failure semantics.** The production image ships the
+tooling this command needs: `pg_dump`/`pg_restore` from the PostgreSQL apt
+repo pinned to major 17 (Debian's stock client is PG 15 and cannot dump a
+PG ≥ 16 server), plus `rclone` as the uploader (see the Dockerfile backup
+layer). A **requested** offsite upload that cannot be completed — uploader
+missing, upload command failing, or the uploaded object absent from the
+remote listing — is a **fatal job failure** (exit 1), never a local-only
+warning: the nightly cron must not report success while the off-provider
+copy silently never happened. `BACKUP_S3_URI` unset remains the explicit
+local-only opt-out (warning + exit 0). The contract is pinned by
+`scripts/test-backup.mts` §5.
+
 ## 2. Scheduling the nightly dump
 
 The dump must run on a machine that is always on and holds the production

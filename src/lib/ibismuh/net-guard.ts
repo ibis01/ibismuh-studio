@@ -693,7 +693,40 @@ export async function safeFetch(
         current = next;
         continue;
       }
-      return res;
+      // 2026-12 P2 — seam FIDELITY: the byte cap is part of safeFetch's
+      // contract, so the hermetic transport enforces the same two walls the
+      // undici lane does (declared content-length pre-check + in-flight
+      // byte counter). Without this, batteries exercising maxBytes behavior
+      // (voice-clone URL bounds) would silently test nothing.
+      const declared = Number(res.headers.get("content-length") ?? 0);
+      if (declared > maxBytes)
+        throw new UrlGuardError(
+          `Response is ${(declared / 1024 / 1024).toFixed(0)} MB — the limit is ${(maxBytes / 1024 / 1024).toFixed(0)} MB`,
+        );
+      if (!res.body) return res;
+      let received = 0;
+      const source = res.body as unknown as ReadableStream<Uint8Array>;
+      const capped = source.pipeThrough(
+        new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, controller) {
+            received += chunk.byteLength;
+            if (received > maxBytes) {
+              controller.error(
+                new UrlGuardError(
+                  `Download exceeded the ${(maxBytes / 1024 / 1024).toFixed(0)} MB limit`,
+                ),
+              );
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+        }),
+      );
+      return new Response(capped, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers as unknown as Headers,
+      });
     }
     throw new UrlGuardError(`Too many redirects (>${maxRedirects})`);
   }

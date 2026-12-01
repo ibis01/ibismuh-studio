@@ -197,6 +197,61 @@ async function main(): Promise<void> {
         schemaSrc.includes('fields: [musicTrackId, organizationId], references: [id, organizationId]'),
       "6.4  the schema carries all three composite tenant foreign keys",
     );
+
+    // ---- 7. the studio lane's composite tenant key (2026-12 P2, s127) ----
+    console.log("\n— 7. Studio lane: a child row cannot point at another org's project (s127 composite FK)");
+
+    const projectA = await rawDb.studioProject.create({
+      data: { organizationId: orgA.id, title: `iso probe ${run}`, lane: "classic", format: "f", renderMode: "m" },
+    });
+
+    // Same-org child: accepted.
+    await rawDb.planRevision.create({
+      data: {
+        projectId: projectA.id,
+        organizationId: orgA.id,
+        revision: 1,
+        status: "draft",
+        lane: "classic",
+        fingerprint: "x",
+        briefHash: "h",
+        planJson: "{}",
+        laneDocJson: "{}",
+      },
+    });
+    ok(true, "7.1  a same-org PlanRevision attaches to its project (composite FK accepts valid pairs)");
+
+    // Cross-org child (org B's id on org A's project): rejected by the DB.
+    let s127Rejected = false;
+    let s127Code = "";
+    try {
+      await rawDb.planRevision.create({
+        data: {
+          projectId: projectA.id,
+          organizationId: orgB.id,
+          revision: 2,
+          status: "draft",
+          lane: "classic",
+          fingerprint: "x",
+          briefHash: "h",
+          planJson: "{}",
+          laneDocJson: "{}",
+        },
+      });
+    } catch (err) {
+      s127Rejected = true;
+      s127Code = String((err as { code?: string }).code ?? "");
+    }
+    ok(
+      s127Rejected && s127Code === "P2003",
+      `7.2  a RAW cross-organization PlanRevision insert is rejected by the composite FOREIGN KEY (code ${s127Code})`,
+    );
+
+    // And the schema pin: all six studio children carry the composite relation.
+    ok(
+      schemaSrc.split("fields: [projectId, organizationId], references: [id, organizationId]").length === 7,
+      "7.3  all six studio child relations use the composite tenant key (PlanRevision, AssetRecord, AudioReceiptRecord, RenderJob, QcReportRecord, StudioEvent)",
+    );
   } finally {
     // Cleanup: remove the probe rows (raw, both orgs)
     await withCtxNull(async () => {

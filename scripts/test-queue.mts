@@ -89,7 +89,7 @@ async function phaseA(): Promise<void> {
   const { registerDefaultHandlers, resumableKinds } = await import(
     "../src/lib/ibismuh/queue-handlers"
   );
-  const { registerJobHandler, handlerKinds, createPendingJob, kickQueue, initQueue, setClaiming } =
+  const { registerJobHandler, handlerKinds, createPendingJob, kickQueue, initQueue, setClaiming, currentJobLease } =
     await import("../src/lib/ibismuh/queue");
 
   registerDefaultHandlers();
@@ -136,9 +136,15 @@ async function phaseA(): Promise<void> {
 
   let spyEntityId = "";
   let spyPayload: unknown = "never-called";
+  // S100/P1 (2026-12) — the executor must expose the job's lease to the
+  // handler's async chain (currentJobLease), the context renderVideo's
+  // publication fence reads. Recorded here through the REAL execute path
+  // (claim → executeClaimed → handler).
+  let spyLease: { jobId: string; leaseToken: number } | null | "never-called" = "never-called";
   registerJobHandler("slide", async (entityId, payload) => {
     spyEntityId = entityId;
     spyPayload = payload;
+    spyLease = currentJobLease();
   });
 
   const { jobId } = await createPendingJob({
@@ -163,6 +169,13 @@ async function phaseA(): Promise<void> {
   ok(
     JSON.stringify(spyPayload) === JSON.stringify({ sceneIndex: 2, instruction: "make it night" }),
     `handler received the PARSED payload (${JSON.stringify(spyPayload)})`
+  );
+  const leaseRow = await db.job.findUnique({ where: { id: jobId }, select: { leaseToken: true } });
+  ok(
+    spyLease !== "never-called" && spyLease !== null &&
+      spyLease.jobId === jobId &&
+      spyLease.leaseToken === leaseRow?.leaseToken,
+    `handler ran inside the job lease context (jobId + token ${leaseRow?.leaseToken} — the render publish fence's input)`
   );
 
   // Corrupt payload degrades to null instead of killing the job.

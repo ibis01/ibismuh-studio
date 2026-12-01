@@ -40,6 +40,18 @@ const execFileAsync = promisify(execFile);
 
 /** Zhipu clone API limits (documented): sample ≤ 10 MB, 3-30s recommended. */
 export const MAX_SAMPLE_BYTES = 10 * 1024 * 1024;
+
+/**
+ * 2026-12 P2 (remote review) — the deliberate cap for URL-IMPORTED voice
+ * samples. The pipeline only ever keeps the first MAX_SAMPLE_SEC seconds,
+ * so anything past tens of megabytes is pure waste; the previous 200 MB
+ * allowance let several authenticated imports buffer and transcode up to
+ * 200 MB each simultaneously (memory + CPU pressure). safeFetch enforces
+ * the cap DURING the stream — a content-length pre-check plus an in-flight
+ * byte counter that errors before arrayBuffer() can materialize the body —
+ * so an oversized response aborts at the network layer, never in ffmpeg.
+ */
+export const MAX_URL_SAMPLE_BYTES = 50 * 1024 * 1024;
 export const MIN_SAMPLE_SEC = 2; // slightly below the recommended 3s — be kind
 export const MAX_SAMPLE_SEC = 30; // longer samples are TRIMMED to the first 30s
 
@@ -358,7 +370,10 @@ export async function prepareSample(
   stageExt: string,
 ): Promise<{ wav: Buffer; durationSec: number }> {
   if (raw.length < 1000) throw new Error("That file is too small to contain a voice");
-  if (raw.length > 200 * 1024 * 1024)
+  // 2026-12 P2: the same deliberate bound as the URL import path (uploads
+  // are already walled at MAX_SAMPLE_BYTES in the route; this is the
+  // defense-in-depth backstop for every entry point).
+  if (raw.length > MAX_URL_SAMPLE_BYTES)
     throw new Error("That file is enormous — trim it to the 3-30 seconds you want cloned");
 
   const dir = path.join(os.tmpdir(), `ibismuh-clone-${randomUUID().slice(0, 8)}`);
@@ -439,11 +454,15 @@ async function zhipuConfig() {
   return { baseUrl, key };
 }
 
-/** Download a sample from the public internet (SSRF-guarded like voice.ts). */
-async function downloadSample(url: string): Promise<{ buffer: Buffer; filename: string }> {
+/** Download a sample from the public internet (SSRF-guarded like voice.ts).
+ *  Exported for the URL-bound battery in test-unit.mts. */
+export async function downloadSample(url: string): Promise<{ buffer: Buffer; filename: string }> {
   const res = await safeFetch(url, {
     timeoutMs: 120_000,
-    maxBytes: 200 * 1024 * 1024,
+    // 2026-12 P2: the deliberate URL-import bound — enforced mid-stream by
+    // safeFetch (see MAX_URL_SAMPLE_BYTES), so an oversized response never
+    // materializes in memory.
+    maxBytes: MAX_URL_SAMPLE_BYTES,
     headers: { "User-Agent": "IbismuhStudio/1.0 (+voice-clone)" },
   });
   if (!res.ok)

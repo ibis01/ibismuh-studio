@@ -160,16 +160,65 @@ export const BASELINE_SENTINELS = [
   { migration: "20261106000000_s40_qc_enforcement", column: ["Video", "qcOverrideAt"] },
   { migration: "20261107000000_s46_auth_attempt", table: "AuthAttempt" },
   { migration: "20261107000000_s49_content_policy", column: ["Video", "contentPolicy"] },
+  // 2026-12 P1 remediation — the tail sentinels had silently stopped at s49
+  // again (the exact S60 failure mode: a db-push'd CURRENT schema baselines
+  // only through s49, then migrate deploy replays s67's ADD COLUMN and
+  // wedges). The list now runs through the chain tail. Two migrations
+  // deliberately carry NO sentinel and are safe to replay on a fully-current
+  // schema (unit-pinned by the chain-coverage guard in test-unit.mts):
+  //   • s_hardening_license_default — a single idempotent ALTER COLUMN SET
+  //     DEFAULT; no schema artifact to fingerprint, replay is a no-op.
+  //   • audit_f2_sandbox_org_backfill — guarded DO block, no-op unless
+  //     exactly one Organization exists AND 'local' rows remain.
+  { migration: "20261110000000_s67_whiteboard_doc", column: ["Video", "whiteboardProject"] },
+  { migration: "20261110120000_s69_whiteboard_assets", table: "WhiteboardAssetUpload" },
+  { migration: "20261110130000_s72_retention_report", column: ["Video", "retentionReport"] },
+  { migration: "20261111000000_s88_reference_analysis", column: ["Video", "referenceAnalysis"] },
+  { migration: "20261111090000_s94_scene3d", column: ["Video", "scene3d"] },
+  { migration: "20261113150000_s100_job_leases", column: ["Job", "leaseToken"] },
+  { migration: "20261113160000_s101_storage_reservations", table: "StorageReservation" },
+  { migration: "20261114000000_s102_rate_limit_counters", table: "RateLimitCounter" },
+  { migration: "20261115000000_s112_scene_revisions", table: "SceneRevision" },
+  { migration: "20261116000000_s113_scene_artifacts", table: "SceneArtifact" },
+  { migration: "20261117000000_s115_repair_cost_idempotency", table: "SceneRepair" },
+  { migration: "20261118000000_s116_scene_recheck", column: ["SceneRevision", "recheck"] },
+  { migration: "20261119000000_s117_render_manifest", column: ["Video", "renderManifest"] },
+  { migration: "20261120000000_s123_graphics_doc", column: ["Video", "graphicsDoc"] },
+  { migration: "20261120000000_s123_graphics_project", column: ["Video", "graphicsProject"] },
+  { migration: "20261121000000_s125_character_rig", column: ["Character", "rigDoc"] },
+  { migration: "20261122000000_s126_graphics_imports", table: "GraphicsImport" },
+  // s_hardening_tenant_fk fingerprints on its composite UNIQUE INDEX — a
+  // column/table check cannot see it (it only adds constraints), and a
+  // db-push'd current schema HAS "Channel_id_organizationId_key", so
+  // replaying the migration would collide on DROP CONSTRAINT/CREATE INDEX.
+  {
+    migration: "20261123130000_s_hardening_tenant_fk",
+    index: ["Channel", "Channel_id_organizationId_key"],
+  },
+  { migration: "20261124000000_wb_p0_trace_meta", column: ["WhiteboardAssetUpload", "traced"] },
+  // s127 — the studio tenant-composite FK. Like s_hardening_tenant_fk it is
+  // constraint-only work (no table/column artifact), so it fingerprints on
+  // its composite UNIQUE INDEX; a db-push'd current schema carries it (the
+  // schema declares @@unique([id, organizationId]) + composite relations),
+  // and replaying the migration against one would collide on the index.
+  {
+    migration: "20261201200000_s127_studio_tenant_composite_fk",
+    index: ["StudioProject", "StudioProject_id_organizationId_key"],
+  },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
  *  be baselined as applied? [] when nothing matches (empty/unmanaged
  *  database — deploy the whole chain). Newest sentinel wins; the chain is
- *  cumulative, so an older sentinel implies everything before it ran. */
+ *  cumulative, so an older sentinel implies everything before it ran.
+ *  hasIndex is optional so older callers (and pinned unit tests) that only
+ *  fingerprint tables/columns keep working; index sentinels simply cannot
+ *  match without it. */
 export function decideBaselinePrefix(
   sentinels,
   hasTable,
-  hasColumn
+  hasColumn,
+  hasIndex = () => false
 ) {
   for (let i = sentinels.length - 1; i >= 0; i--) {
     const s = sentinels[i];
@@ -178,14 +227,16 @@ export function decideBaselinePrefix(
         !(s.unlessColumn && hasColumn(s.unlessColumn[0], s.unlessColumn[1]))
       : s.column
         ? hasColumn(s.column[0], s.column[1])
-        : false;
+        : s.index
+          ? hasIndex(s.index[0], s.index[1])
+          : false;
     if (present) return sentinels.slice(0, i + 1).map((x) => x.migration);
   }
   return [];
 }
 
 /** Read the Postgres schema fingerprint: public tables + the sentinel
- *  (table, column) pairs. */
+ *  (table, column, index) tuples. */
 async function pgFingerprint(prisma) {
   const tables = await prisma.$queryRawUnsafe(
     `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public'`
@@ -204,9 +255,26 @@ async function pgFingerprint(prisma) {
     );
     for (const c of cols) columns.add(`${table}.${c.name}`);
   }
+  // Index sentinels (unique constraints surface in pg_indexes under their
+  // constraint name — e.g. "Channel_id_organizationId_key"). Only tables
+  // that exist are probed; a missing table means its indexes cannot either.
+  const indexTables = new Set(
+    BASELINE_SENTINELS.filter((s) => s.index)
+      .map((s) => s.index[0])
+      .filter((t) => tableSet.has(t))
+  );
+  const indexes = new Set();
+  for (const table of indexTables) {
+    const idx = await prisma.$queryRawUnsafe(
+      `SELECT indexname AS name FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = '${table}'`
+    );
+    for (const i of idx) indexes.add(`${table}.${i.name}`);
+  }
   return {
     hasTable: (t) => tableSet.has(t),
     hasColumn: (t, c) => columns.has(`${t}.${c}`),
+    hasIndex: (t, i) => indexes.has(`${t}.${i}`),
   };
 }
 
@@ -296,7 +364,7 @@ async function postgresMigrate(prisma) {
 
   if (!managed) {
     const fp = await pgFingerprint(prisma);
-    const prefix = decideBaselinePrefix(BASELINE_SENTINELS, fp.hasTable, fp.hasColumn);
+    const prefix = decideBaselinePrefix(BASELINE_SENTINELS, fp.hasTable, fp.hasColumn, fp.hasIndex);
     if (prefix.length > 0) {
       log(
         `unmanaged schema detected (newest sentinel: ${prefix[prefix.length - 1]}) — ` +

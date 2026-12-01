@@ -35,6 +35,7 @@ import { withCtx, withCtxNull, type TenantCtx } from "./tenant";
 import { errorText } from "@/lib/ibismuh/redact";
 import { log } from "./log";
 import { JobCancelledError, requestCancel, runWithCancelKey } from "./cancel";
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { JobKind } from "./jobs";
 import { HEAVY_JOB_KINDS } from "./video-lanes";
 import type { Prisma } from "@prisma/client";
@@ -99,6 +100,42 @@ const DEFAULT_MAX_ATTEMPTS = 2;
  */
 export const LEASE_TTL_MS = Number(process.env.IBISMUH_STUDIO_LEASE_TTL_MS ?? 90_000);
 export const LEASE_RENEW_MS = Math.max(5_000, Math.floor(LEASE_TTL_MS / 3));
+
+/** S100/P1 (2026-12) — thrown by lease-fenced side effects (render artifact
+ *  publication, final video-metadata writes) when the lease was lost before
+ *  the effect landed. The executor maps it to a RETRY outcome; the fenced
+ *  terminal write then discards it when the newer claimant already owns the
+ *  row. A stale worker must never publish over a retry's artifact or write
+ *  stale final metadata. */
+export class LeaseLostError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LeaseLostError";
+  }
+}
+
+// S100/P1 (2026-12) — the lease context of the job whose body is executing
+// on this async chain. Handlers (and everything they call — renderVideo, the
+// metadata writes) read it via currentJobLease() and fence their terminal
+// side effects: a queued final publishes attempt-specifically and promotes
+// only while the lease is still held. Direct (non-queued) callers see null
+// and keep the unfenced fast path — a preview is not a certified final.
+const jobLeaseStorage = new AsyncLocalStorage<{ jobId: string; leaseToken: number }>();
+
+/** The lease of the currently-executing job body, or null outside a job. */
+export function currentJobLease(): { jobId: string; leaseToken: number } | null {
+  return jobLeaseStorage.getStore() ?? null;
+}
+
+/** Run `fn` with a job-lease context. The executor uses this for job bodies;
+ *  tests use it to simulate one deterministically. */
+export function runWithJobLease<T>(
+  jobId: string,
+  leaseToken: number,
+  fn: () => Promise<T>
+): Promise<T> {
+  return jobLeaseStorage.run({ jobId, leaseToken }, fn);
+}
 
 // ---------------------------------------------------------------------------
 // State (globalThis so Next.js HMR reloads keep sharing it)
@@ -706,8 +743,9 @@ async function executeClaimed(
       // Re-enter the enqueue-time tenant ctx — the deferred call would
       // otherwise run outside any scope (ALS follows the CALLER's context).
       const body = () => runWithCancelKey(jobKey, closure.fn);
-      if (closure.ctx) await withCtx(closure.ctx, body);
-      else await withCtxNull(body);
+      const leased = () => jobLeaseStorage.run({ jobId, leaseToken }, body);
+      if (closure.ctx) await withCtx(closure.ctx, leased);
+      else await withCtxNull(leased);
     } else if (handler) {
       const ctx = await ctxFromRow(organizationId, userId);
       if (!ctx) throw new Error("Job row has no user to run as — cannot restore tenant context");
@@ -722,12 +760,23 @@ async function executeClaimed(
           log.warn("job payload failed to parse — running with defaults", { jobId, kind });
         }
       }
-      await withCtx(ctx, () => runWithCancelKey(jobKey, () => handler(entityId, payload)));
+      await withCtx(ctx, () =>
+        jobLeaseStorage.run({ jobId, leaseToken }, () =>
+          runWithCancelKey(jobKey, () => handler(entityId, payload))
+        )
+      );
     }
   } catch (err) {
     if (err instanceof JobCancelledError) {
       outcome = "cancelled";
       errorMessage = errorText(err, "Cancelled by the user");
+    } else if (err instanceof LeaseLostError) {
+      // A fenced side effect refused to land (lease lost mid-run). Treat it
+      // as a retry, not a hard failure: if this worker was reclaimed, the
+      // fenced terminal write discards the outcome entirely; if the lease
+      // merely expired (transient DB outage), requeueing is the safe path.
+      outcome = "retry";
+      errorMessage = errorText(err, "Job lease lost mid-run — requeued");
     } else {
       jobError = err;
       errorMessage = errorText(err, `${kind} job failed`);

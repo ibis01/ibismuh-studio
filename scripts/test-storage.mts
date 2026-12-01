@@ -146,6 +146,91 @@ async function main(): Promise<void> {
     ok(true, "the swept bytes are reclaimable (512 MiB admits again)");
     await afterSweep.release();
 
+    // 7. S3 QUOTA PARITY (2026-12 P2, remote review) — removePrefix under
+    //    the s3 driver releases the deleted objects' bytes from the
+    //    StorageUsage ledger, exactly like the local branch. Proven through
+    //    the net-guard test seam (a hermetic fake S3 speaking the same
+    //    signed request path production uses): PUT two objects under a
+    //    prefix, assert the ledger holds their bytes, removePrefix, assert
+    //    the objects are gone AND the ledger is back to zero.
+    {
+      const { __installTestTransport } = await import("../src/lib/ibismuh/net-guard.ts");
+      const s3objects = new Map<string, Buffer>();
+      const fakeS3 = async (url: URL | string, init?: import("undici").RequestInit) => {
+        const u = new URL(String(url));
+        const key = decodeURIComponent(
+          u.pathname.replace(/^\/[^/]+/, "").replace(/^\//, "")
+        );
+        const method = String(init?.method ?? "GET").toUpperCase();
+        if (u.searchParams.has("list-type")) {
+          const prefix = u.searchParams.get("prefix") ?? "";
+          const keys = [...s3objects.keys()].filter((k) => k.startsWith(prefix));
+          const body = keys.map((k) => `<Key>${encodeURIComponent(k)}</Key>`).join("");
+          return new Response(`<ListBucketResult>${body}</ListBucketResult>`, { status: 200 });
+        }
+        if (method === "PUT") {
+          const buf = Buffer.from(await new Response(init?.body as BodyInit | undefined).arrayBuffer());
+          s3objects.set(key, buf);
+          return new Response(null, { status: 200 });
+        }
+        if (method === "HEAD") {
+          const buf = s3objects.get(key);
+          if (!buf) return new Response(null, { status: 404 });
+          return new Response(null, { status: 200, headers: { "content-length": String(buf.length) } });
+        }
+        if (method === "DELETE") {
+          if (!s3objects.has(key)) return new Response(null, { status: 404 });
+          s3objects.delete(key);
+          return new Response(null, { status: 204 });
+        }
+        return new Response(`unsupported ${method}`, { status: 400 });
+      };
+
+      const prev = {
+        driver: process.env.IBISMUH_STUDIO_STORAGE_DRIVER,
+        bucket: process.env.IBISMUH_STUDIO_S3_BUCKET,
+        key: process.env.IBISMUH_STUDIO_S3_ACCESS_KEY_ID,
+        secret: process.env.IBISMUH_STUDIO_S3_SECRET_ACCESS_KEY,
+        region: process.env.IBISMUH_STUDIO_S3_REGION,
+        endpoint: process.env.IBISMUH_STUDIO_S3_ENDPOINT,
+      };
+      process.env.IBISMUH_STUDIO_STORAGE_DRIVER = "s3";
+      process.env.IBISMUH_STUDIO_S3_BUCKET = "probe-bucket";
+      process.env.IBISMUH_STUDIO_S3_ACCESS_KEY_ID = "probe-key";
+      process.env.IBISMUH_STUDIO_S3_SECRET_ACCESS_KEY = "probe-secret";
+      process.env.IBISMUH_STUDIO_S3_REGION = "auto";
+      process.env.IBISMUH_STUDIO_S3_ENDPOINT = "https://s3.probe.invalid";
+      __installTestTransport(fakeS3);
+
+      try {
+        const { put: s3Put, removePrefix, stat: s3Stat } = await import("../src/lib/ibismuh/storage");
+        await withCtx({ userId: "probe-user", organizationId: org.id, role: "owner" }, async () => {
+          // Clean slate for the parity measurement (earlier sections'
+          // committed rows were wiped in §6, but be explicit).
+          await db.storageUsage.deleteMany({ where: { organizationId: org.id } });
+
+          await s3Put("s3probe/one.bin", Buffer.alloc(1000));
+          await s3Put("s3probe/two.bin", Buffer.alloc(2500));
+          ok((await usageBytes(org.id)) === 3500, "s3 put() commits both objects' bytes (3500)");
+
+          const removed = await removePrefix("s3probe");
+          ok(removed === 2, `removePrefix removed both objects under the s3 driver (removed=${removed})`);
+          ok((await s3Stat("s3probe/one.bin")) === null, "object one.bin is gone from the bucket");
+          ok((await s3Stat("s3probe/two.bin")) === null, "object two.bin is gone from the bucket");
+          ok(
+            (await usageBytes(org.id)) === 0,
+            `s3 removePrefix RELEASES the deleted bytes (usage=${await usageBytes(org.id)} — was 3500; the old branch left the ledger charged forever)`
+          );
+        });
+      } finally {
+        __installTestTransport(null);
+        for (const [k, v] of Object.entries(prev)) {
+          if (v === undefined) delete process.env[k as keyof NodeJS.ProcessEnv];
+          else process.env[k as keyof NodeJS.ProcessEnv] = v;
+        }
+      }
+    }
+
     // cleanup — probe files on the local driver + probe rows (org cascades)
     await fs.rm("uploads/probe", { recursive: true, force: true }).catch(() => {});
   } finally {

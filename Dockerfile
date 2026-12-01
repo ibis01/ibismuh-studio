@@ -56,6 +56,32 @@ RUN apt-get update \
     ffmpeg ca-certificates tini fonts-liberation \
   && rm -rf /var/lib/apt/lists/*
 
+# Backup tooling (2026-12 P1 remediation). The DOCUMENTED production backup
+# flow (docs/runbooks/backup-restore.md §2 — cron / `fly ssh console` runs
+# `npm run db:backup:pg` INSIDE this machine) requires pg_dump + pg_restore
+# and an S3 uploader in the image; until now none of them shipped, so the
+# runbook's command exited at "pg_dump not installed" and the offsite
+# upload degraded to a local-only warning.
+#   • pg client: Debian bookworm's `postgresql-client` is PG 15 and CANNOT
+#     dump a PG >= 16 server (pg_dump requires client >= server major), so
+#     the client comes from the PostgreSQL apt repo, major PINNED to 17
+#     (pg_dump 17 dumps 17-and-older servers — bump the pin when the
+#     production server major moves past it; the pin is what makes the
+#     backup reproducible instead of riding whatever Debian ships).
+#   • uploader: rclone (the script's aws-CLI path remains for environments
+#     that ship it; the script treats a requested-but-missing uploader as
+#     a FATAL failure, never a local-only warning).
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl gnupg \
+  && install -d -m 0755 /usr/share/postgresql-common/pgdg \
+  && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+       -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+       > /etc/apt/sources.list.d/pgdg.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends postgresql-client-17 rclone \
+  && rm -rf /var/lib/apt/lists/*
+
 # Browser home for the Whiteboard/slides engines (DEPLOYMENT.md §5.1) —
 # outside the (wiped) home cache, world-readable at /opt/ms-playwright.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright

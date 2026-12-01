@@ -37,7 +37,7 @@ import os from "os";
 import path from "path";
 import { Readable } from "stream";
 import { currentCtx } from "./tenant";
-import { s3Config, s3Fetch, s3List, s3Presign } from "./storage-s3";
+import { s3Config, s3Copy, s3Fetch, s3List, s3Presign } from "./storage-s3";
 import { bumpUsage, reserveStorageBytes, storageQuotaBytes, type StoragePutReservation } from "./storage-quota";
 
 // The two extracted halves re-export through the facade — every existing
@@ -376,6 +376,46 @@ export async function remove(key: string): Promise<void> {
   if (ctx && prior) await bumpUsage(ctx.organizationId, -prior.size);
 }
 
+/**
+ * S100/P1 (2026-12) — the lease-fenced artifact PROMOTE. A queued render
+ * first publishes to an attempt-scoped key (putFromPath reserves + commits
+ * quota for it like any object); once the caller confirms the lease is
+ * still held, promote() moves the bytes to the final key:
+ *   • local driver: same-volume rename (atomic)
+ *   • s3 driver:    server-side copy (x-amz-copy-source) + delete of the
+ *                   attempt key — no bytes flow through the app
+ * Quota stays exact: the attempt's committed bytes simply become the
+ * final's, so the only ledger delta is releasing the FINAL key's previous
+ * object (if any). A crash between copy and attempt-delete leaves an
+ * attempt-scoped orphan under the video's prefix — removePrefix() cleans
+ * it with the rest of the video's objects.
+ */
+export async function promote(attemptKey: string, finalKey: string): Promise<void> {
+  const ak = normalizeKey(attemptKey);
+  const fk = normalizeKey(finalKey);
+  const prior = await stat(fk);
+
+  if (storageDriverKind() === "s3") {
+    const cfg = s3Config();
+    if (!cfg) throw new Error("storage: s3 driver selected but IBISMUH_STUDIO_S3_* env is incomplete");
+    const res = await s3Copy(ak, fk, cfg);
+    if (!res.ok) {
+      throw new Error(`storage: COPY "${ak}" → "${fk}" → ${res.status} ${await res.text().catch(() => "")}`);
+    }
+    // Best-effort attempt-key cleanup; an orphan is harmless (prefix
+    // deletion reclaims it) and must never fail the promote itself.
+    await s3Fetch("DELETE", ak, cfg).catch(() => undefined);
+  } else {
+    const src = localPathForKey(ak);
+    const dest = localPathForKey(fk);
+    await ensureDirFor(dest);
+    await fsp.rename(src, dest); // same volume — atomic
+  }
+
+  const ctx = currentCtx();
+  if (ctx && prior) await bumpUsage(ctx.organizationId, -prior.size);
+}
+
 /** Wipe every object under a prefix (DELETE /api/videos/[id] cleanup). */
 export async function removePrefix(prefix: string): Promise<number> {
   const p = normalizeKey(prefix);
@@ -397,13 +437,36 @@ export async function removePrefix(prefix: string): Promise<number> {
 
   // s3 — delete-by-prefix. Signed LIST (s3List — anonymous LISTs 403) then
   // per-object signed DELETEs.
+  // 2026-12 P2 (remote review): quota parity with the local branch. The s3
+  // branch used to delete the objects and return a count WITHOUT releasing
+  // their bytes — every deleted R2/S3 artifact kept consuming the org's
+  // StorageUsage ledger forever. Now each object is HEAD'd for its size
+  // BEFORE the DELETE (a HEAD after deletion 404s), and a confirmed removal
+  // (2xx) releases exactly that object's bytes. A 404 (already gone) has no
+  // ledger effect — its bytes were released when it was actually removed.
+  // Ledger failures never abort the sweep: a partially-freed prefix is
+  // better than an aborted cleanup (and the failure is logged for the
+  // operator to reconcile).
   const cfg = s3Config();
   if (!cfg) throw new Error("storage: s3 driver selected but IBISMUH_STUDIO_S3_* env is incomplete");
+  const ctx = currentCtx();
   let removed = 0;
   const keys = await s3List(cfg, p + "/");
   for (const objectKey of keys) {
+    const prior = await stat(objectKey).catch(() => null);
     const res = await s3Fetch("DELETE", objectKey, cfg);
-    if (res.ok || res.status === 404) removed += 1;
+    if (res.ok) {
+      removed += 1;
+      if (ctx && prior && prior.size > 0) {
+        await bumpUsage(ctx.organizationId, -prior.size).catch((err) => {
+          log.warn("storage: failed to release deleted object bytes from the usage ledger", {
+            key: objectKey,
+            bytes: prior.size,
+            err,
+          });
+        });
+      }
+    }
   }
   return removed;
 }

@@ -1346,6 +1346,10 @@ model StudioProject {
   events                StudioEvent[]
 
   @@index([organizationId, updatedAt])
+  // 2026-12 P2 (remote review F-09): the composite tenant key — children
+  // reference (id, organizationId) so a child can never point at another
+  // org's project (the DB now enforces what the routes assumed).
+  @@unique([id, organizationId])
 }
 
 model PlanRevision {
@@ -1362,7 +1366,7 @@ model PlanRevision {
   planJson       String // serialized plan envelope (canonical)
   laneDocJson    String // PlannerOutput JSON (scenes, story bible, continuity, plannerMeta)
   createdAt      DateTime      @default(now())
-  project        StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project        StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@unique([projectId, revision])
   @@index([projectId, status])
@@ -1385,7 +1389,7 @@ model AssetRecord {
   sceneRef       String?
   bytes          Int           @default(0)
   createdAt      DateTime      @default(now())
-  project        StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project        StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@unique([projectId, assetId])
   @@index([projectId, kind])
@@ -1402,7 +1406,7 @@ model AudioReceiptRecord {
   receiptJson      String // canonical AudioReceipt JSON
   narrationAssetId String? // AssetRecord.id of the narration wav
   createdAt        DateTime      @default(now())
-  project          StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project          StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([projectId])
 }
@@ -1446,7 +1450,7 @@ model RenderJob {
   validatedAt      DateTime?
   validationJson   String? // per-check validation receipt (container/codec/dimensions/duration/size)
   rendererVersion  String? // e.g. "ibismuh-studio-renderer-v1" (ADR 0002 provenance)
-  project          StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project          StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([projectId, state])
 }
@@ -1460,7 +1464,7 @@ model QcReportRecord {
   planFingerprint String?
   checksJson      String // QcCheck[] JSON
   ranAt           DateTime      @default(now())
-  project         StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project         StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([projectId, ranAt])
 }
@@ -1474,7 +1478,7 @@ model StudioEvent {
   level          String        @default("info")
   message        String
   createdAt      DateTime      @default(now())
-  project        StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project        StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([projectId, createdAt])
 }

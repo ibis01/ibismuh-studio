@@ -81,7 +81,8 @@ function sigv4Headers(
   method: string,
   key: string,
   payload: Buffer | string,
-  extraQuery: Record<string, string> = {}
+  extraQuery: Record<string, string> = {},
+  extraHeaders: Record<string, string> = {}
 ): { url: string; headers: Record<string, string> } {
   const amzDate = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); // YYYYMMDDTHHMMSSZ
   const dateStamp = amzDate.slice(0, 8);
@@ -102,10 +103,17 @@ function sigv4Headers(
     .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(query[k])}`)
     .join("&");
 
+  // Extra headers (e.g. x-amz-copy-source) ride the SAME sorted canonical
+  // header machinery — every x-amz-* header a request carries must be part
+  // of SignedHeaders or S3 rejects the signature. Header names are lowercased
+  // per the SigV4 canonical form.
   const headers: Record<string, string> = {
     host,
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate,
+    ...Object.fromEntries(
+      Object.entries(extraHeaders).map(([k, v]) => [k.toLowerCase(), v])
+    ),
   };
   const signedHeaders = Object.keys(headers).sort().join(";");
   const canonicalHeaders = Object.keys(headers)
@@ -168,9 +176,10 @@ export async function s3Fetch(
   key: string,
   cfg: S3Config,
   body?: Buffer,
-  extraQuery?: Record<string, string>
+  extraQuery?: Record<string, string>,
+  extraHeaders?: Record<string, string>
 ): Promise<Response> {
-  const { url, headers } = sigv4Headers(cfg, method, key, body ?? Buffer.alloc(0), extraQuery);
+  const { url, headers } = sigv4Headers(cfg, method, key, body ?? Buffer.alloc(0), extraQuery, extraHeaders);
   // The S3 endpoint is OPERATOR-configured storage infrastructure (env
   // vars — including private MinIO), so private destinations are allowed by
   // design (open mode). What is still enforced: http(s) protocol (a bad
@@ -193,6 +202,22 @@ export async function s3Fetch(
     timeoutMs,
     maxBytes: isRead ? 2 * 1024 * 1024 * 1024 : 64 * 1024 * 1024,
     allowPrivateHosts: true, // operator-configured storage backend, not user input
+  });
+}
+
+/** S100/P1 (2026-12) — server-side copy (PUT + x-amz-copy-source). Used by
+ *  the lease-fenced artifact promote: an attempt-scoped upload is promoted
+ *  to its final key atomically at the storage backend, with no bytes
+ *  flowing through the app. The source key must be pre-normalized. */
+export async function s3Copy(
+  srcKey: string,
+  destKey: string,
+  cfg: S3Config
+): Promise<Response> {
+  const copySource = `/${cfg.bucket}/${encodeS3Key(srcKey)}`;
+  return s3Fetch("PUT", destKey, cfg, Buffer.alloc(0), undefined, {
+    "x-amz-copy-source": copySource,
+    "x-amz-metadata-directive": "COPY",
   });
 }
 

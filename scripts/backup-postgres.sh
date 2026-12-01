@@ -84,21 +84,48 @@ echo "[backup:pg] verified: readable archive, $TABLES tables with data"
 sha256sum "$DUMP" > "$DUMP.sha256"
 echo "[backup:pg] checksum: $(cut -d' ' -f1 "$DUMP.sha256")"
 
-# --- 4. off-box upload (optional; aws CLI preferred, rclone fallback) -------
+# --- 4. off-box upload (BACKUP_S3_URI requests it; aws CLI preferred,
+#        rclone fallback) — 2026-12 P1: a REQUESTED offsite upload that
+#        cannot be completed is a FATAL failure, never a warning. A backup
+#        that only exists on the machine it backs up is not a backup, and
+#        exiting 0 would let the nightly cron report success while the
+#        offsite copy silently never happened. ---------------------------------
 SIZE="$(du -h "$DUMP" | cut -f1)"
 if [ -n "${BACKUP_S3_URI:-}" ]; then
+  UPLOADER="none"
   if command -v aws >/dev/null 2>&1; then
+    UPLOADER="aws"
+  elif command -v rclone >/dev/null 2>&1; then
+    UPLOADER="rclone"
+  fi
+  if [ "$UPLOADER" = "none" ]; then
+    echo "[backup:pg] FATAL: BACKUP_S3_URI is set but neither aws nor rclone is installed." >&2
+    echo "[backup:pg]        An off-box copy was REQUESTED and cannot be made; refusing to" >&2
+    echo "[backup:pg]        succeed with a local-only dump. The production image ships rclone" >&2
+    echo "[backup:pg]        (Dockerfile backup layer); verify the image or unset BACKUP_S3_URI" >&2
+    echo "[backup:pg]        to explicitly opt into local-only backups." >&2
+    exit 1
+  fi
+
+  if [ "$UPLOADER" = "aws" ]; then
     aws s3 cp "$DUMP" "$BACKUP_S3_URI/ibismuh-$STAMP.dump"
     aws s3 cp "$DUMP.sha256" "$BACKUP_S3_URI/ibismuh-$STAMP.dump.sha256"
-    echo "[backup:pg] uploaded via aws CLI to $BACKUP_S3_URI"
-  elif command -v rclone >/dev/null 2>&1; then
-    rclone copy "$DUMP" "rclone-remote:${BACKUP_S3_URI#s3://}" 2>/dev/null \
-      || rclone copyto "$DUMP" "$BACKUP_S3_URI/ibismuh-$STAMP.dump"
-    echo "[backup:pg] uploaded via rclone to $BACKUP_S3_URI"
+    REMOTE_LISTING="$(aws s3 ls "$BACKUP_S3_URI/ibismuh-$STAMP.dump" || true)"
   else
-    echo "[backup:pg] WARNING: BACKUP_S3_URI set but neither aws nor rclone found —" >&2
-    echo "[backup:pg]          dump remains local-only at $DUMP" >&2
+    # rclone's S3 backend reads the standard AWS_* env vars; copyto maps a
+    # single file onto an exact destination object.
+    rclone copyto "$DUMP" "$BACKUP_S3_URI/ibismuh-$STAMP.dump"
+    rclone copyto "$DUMP.sha256" "$BACKUP_S3_URI/ibismuh-$STAMP.dump.sha256"
+    REMOTE_LISTING="$(rclone lsf --format s -s -- "s3:${BACKUP_S3_URI#s3:}/ibismuh-$STAMP.dump" 2>/dev/null || true)"
   fi
+  # Existence check: the uploaded object must appear in the bucket listing.
+  if [ -z "$REMOTE_LISTING" ]; then
+    echo "[backup:pg] FATAL: upload commands exited 0 but the object is absent from the" >&2
+    echo "[backup:pg]        remote listing ($BACKUP_S3_URI/ibismuh-$STAMP.dump). Treating the" >&2
+    echo "[backup:pg]        requested offsite backup as failed." >&2
+    exit 1
+  fi
+  echo "[backup:pg] uploaded via $UPLOADER to $BACKUP_S3_URI and verified present remotely"
 else
   echo "[backup:pg] WARNING: BACKUP_S3_URI not set — dump is local-only;" >&2
   echo "[backup:pg]          keep at least one copy off this machine"

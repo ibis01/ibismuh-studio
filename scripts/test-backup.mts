@@ -15,8 +15,9 @@ import { createPrisma } from "../src/lib/ibismuh/prisma-factory.mjs";
 // modes; the restore roundtrip is SQLite-specific because Postgres restore
 // is `psql < dump.sql`.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 
@@ -133,6 +134,123 @@ ok("backup row counts match the live DB");
 
 // 4. Cleanup.
 fs.rmSync(backupDir, { recursive: true, force: true });
+
+// ---------------------------------------------------------------------------
+// 5. backup-postgres.sh contract (2026-12 P1): a REQUESTED offsite upload
+//    that cannot be completed is FATAL (exit 1), never a local-only warning;
+//    a completed upload must be verifiably present remotely. Proven with
+//    stub pg_dump/pg_restore/aws binaries on a crafted PATH — the script's
+//    own decision logic, no Postgres or network required.
+{
+  const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), "backup-pg-stub-"));
+  const awsDir = fs.mkdtempSync(path.join(os.tmpdir(), "backup-pg-aws-"));
+  const backupDir2 = fs.mkdtempSync(path.join(os.tmpdir(), "backup-pg-out-"));
+
+  const writeStub = (dir: string, name: string, body: string) => {
+    const p = path.join(dir, name);
+    fs.writeFileSync(p, `#!/bin/bash\n${body}\n`);
+    fs.chmodSync(p, 0o755);
+    return p;
+  };
+
+  // pg_dump stub: writes a plausible custom-format dump file (--file=PATH form).
+  writeStub(
+    stubDir,
+    "pg_dump",
+    `for a in "$@"; do case "$a" in --file=*) printf 'PGDMPSTUB' > "\${a#--file=}";; esac; done`
+  );
+  // pg_restore --list stub: emits TABLE DATA lines (the verification pass).
+  writeStub(stubDir, "pg_restore", `if [ "$1" = "--list" ]; then echo "TABLE DATA public Organization"; echo "TABLE DATA public Video"; fi`);
+  // aws stub (in its OWN dir so 5.1 can run without any uploader): records
+  // commands, and `aws s3 ls <key>` lists the object once it was copied.
+  const awsLog = path.join(awsDir, "aws.log");
+  writeStub(
+    awsDir,
+    "aws",
+    `echo "$*" >> "${awsLog}"
+     if [ "$1" = "s3" ] && [ "$2" = "ls" ]; then
+       # list the object only when it was actually copied there
+       if grep -q -- "s3 cp .* $3" "${awsLog}" 2>/dev/null; then echo "2026-12-01 00:00:00 1234 ibismuh-x.dump"; fi
+     fi`
+  );
+
+  const runScript = (env: Record<string, string>, withAws = true) => {
+    const res = spawnSync("bash", [path.join(ROOT, "scripts", "backup-postgres.sh")], {
+      env: {
+        ...process.env,
+        // pg stubs always; the aws stub only when the scenario wants an
+        // uploader — system PATH keeps date/du/grep usable and cannot leak
+        // an uploader (none is installed in CI/sandbox images).
+        PATH: `${withAws ? awsDir + path.delimiter : ""}${stubDir}${path.delimiter}${process.env.PATH}`,
+        DATABASE_URL: "postgresql://stub:stub@localhost:5432/stub",
+        IBISMUH_STUDIO_BACKUP_DIR: backupDir2,
+        ...env,
+      },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return {
+      code: res.status ?? 1,
+      out: String(res.stdout ?? "") + String(res.stderr ?? ""),
+    };
+  };
+
+  // 5.1 — uploader missing + BACKUP_S3_URI set => FATAL.
+  const noUploader = runScript({ BACKUP_S3_URI: "s3://bucket/ibismuh" }, false);
+  if (noUploader.code === 0 || !noUploader.out.includes("FATAL")) {
+    fail(
+      `5.1 requested offsite upload with NO uploader must exit 1 with FATAL (got exit ${noUploader.code}: ${noUploader.out.slice(0, 200)})`
+    );
+  }
+  ok("5.1  BACKUP_S3_URI set + no uploader => exit 1 (FATAL), not a warning");
+
+  // 5.2 — uploader present, upload + remote listing succeed => exit 0.
+  fs.rmSync(awsLog, { force: true });
+  const withUploader = runScript({ BACKUP_S3_URI: "s3://bucket/ibismuh" });
+  if (withUploader.code !== 0) {
+    fail(`5.2 upload with the aws stub should succeed (exit ${withUploader.code}: ${withUploader.out.slice(0, 300)})`);
+  }
+  ok("5.2  BACKUP_S3_URI set + aws uploader + verified listing => exit 0");
+
+  // 5.3 — upload requested but the listing shows nothing => FATAL.
+  fs.rmSync(awsLog, { force: true });
+  writeStub(
+    awsDir,
+    "aws",
+    `echo "$*" >> "${awsLog}"
+     if [ "$1" = "s3" ] && [ "$2" = "cp" ]; then exit 1; fi
+     exit 0`
+  );
+  const brokenUpload = runScript({ BACKUP_S3_URI: "s3://bucket/ibismuh" });
+  if (brokenUpload.code === 0) {
+    fail("5.3 a failing upload command must fail the job (exit 0 observed)");
+  }
+  ok("5.3  failing upload command => non-zero exit (set -e does not swallow it)");
+
+  // 5.4 — no BACKUP_S3_URI => local-only warning, exit 0 (explicit opt-out).
+  fs.rmSync(awsLog, { force: true });
+  writeStub(
+    awsDir,
+    "aws",
+    `echo "$*" >> "${awsLog}"
+     if [ "$1" = "s3" ] && [ "$2" = "ls" ]; then echo "2026-12-01 00:00:00 1234 ibismuh-x.dump"; fi`
+  );
+  const localOnly = runScript({});
+  if (localOnly.code !== 0 || !localOnly.out.includes("local-only")) {
+    fail(`5.4 local-only mode must warn + exit 0 (exit ${localOnly.code})`);
+  }
+  ok("5.4  no BACKUP_S3_URI => warning + exit 0 (explicit local-only opt-out)");
+
+  // 5.5 — the production image pins the tooling (source pins).
+  const dockerfile = fs.readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+  if (!/postgresql-client-17/.test(dockerfile) || !dockerfile.includes("rclone")) {
+    fail("5.5 Dockerfile must ship the pinned pg client (PGDG 17) + rclone uploader");
+  }
+  ok("5.5  Dockerfile ships postgresql-client-17 (PGDG pin) + rclone");
+
+  fs.rmSync(stubDir, { recursive: true, force: true });
+  fs.rmSync(awsDir, { recursive: true, force: true });
+  fs.rmSync(backupDir2, { recursive: true, force: true });
+}
+
 console.log("[backup-test] ALL GREEN — backup + restore roundtrip verified.");
-
-

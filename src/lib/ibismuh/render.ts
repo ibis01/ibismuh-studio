@@ -29,6 +29,7 @@ import { videoDir } from "./ai";
 import { zaiClientFor } from "./zai-client";
 import { zaiVideoViaClient } from "./providers/zai-video-core";
 import * as storage from "./storage";
+import { currentJobLease, LeaseLostError, renewLease } from "./queue";
 import { aiCall } from "./budget";
 import { db } from "./tenant-db";
 import { beginSceneArtifact, finalizeSceneArtifact } from "./scene-artifacts";
@@ -1742,6 +1743,46 @@ export async function statVideoFile(
 
 // ---------- Orchestrator ----------
 
+/**
+ * S100/P1 (2026-12) — the lease-fenced artifact publication. When the caller
+ * runs as a queued job (currentJobLease() set), the artifact is published
+ * ATTEMPT-SPECIFICALLY (<videoId>/.attempts/<token>/<name>) and promoted to
+ * the final key only while the lease is still held: a stale worker whose
+ * lease was reaped mid-render (a retry already running, possibly already
+ * publishing its own final) can no longer clobber the newer attempt's
+ * artifact — it aborts with LeaseLostError and the queue discards its
+ * outcome, leaving the attempt bytes quarantined under the attempt key
+ * (prefix deletion reclaims them with the rest of the video's objects).
+ * Direct (non-queued) callers keep the plain publish: they own the row
+ * exclusively by construction.
+ *
+ * `hooks.afterAttemptPublish` fires between the attempt publish and the
+ * lease check — the seam the lease-fence integration test uses to interleave
+ * a reclamation exactly where the race lives.
+ */
+export async function publishLeasedArtifact(
+  videoId: string,
+  finalKey: string,
+  localFile: string,
+  hooks?: { afterAttemptPublish?: () => Promise<void> }
+): Promise<void> {
+  const lease = currentJobLease();
+  if (!lease) {
+    await storage.putFromPath(finalKey, localFile);
+    return;
+  }
+  const attemptKey = `${videoId}/.attempts/${lease.leaseToken}/${finalKey.split("/").pop()}`;
+  await storage.putFromPath(attemptKey, localFile);
+  if (hooks?.afterAttemptPublish) await hooks.afterAttemptPublish();
+  const stillLeased = await renewLease(lease.jobId, lease.leaseToken);
+  if (!stillLeased) {
+    throw new LeaseLostError(
+      `render lease lost before publishing ${finalKey} — attempt artifact quarantined at ${attemptKey}`
+    );
+  }
+  await storage.promote(attemptKey, finalKey);
+}
+
 /** Compose the video. Caller (route job) updates the DB afterwards. */
 export async function renderVideo(opts: RenderOptions): Promise<RenderResult> {
   const dir = videoDir(opts.videoId);
@@ -2657,14 +2698,16 @@ export async function renderVideo(opts: RenderOptions): Promise<RenderResult> {
     const durationSec = await probeDuration(outPath);
     const fileBytes = fs.statSync(outPath).size;
 
-    // Storage seam (T-3.7): publish the finished artifact through the driver
-    // (s3: upload from scratch; local: no-op move + quota accounting) and
-    // persist the caption track the same way. Snapshot sizes first — the s3
-    // branch consumes the scratch file.
-    await storage.putFromPath(`${opts.videoId}/${outName}`, outPath);
+    // Storage seam (T-3.7) + the S100/P1 (2026-12) LEASE FENCE: publish the
+    // finished artifact through the driver, and — when this render runs as a
+    // queued job — publish ATTEMPT-SPECIFICALLY and promote to the final key
+    // only while the lease is still held (see publishLeasedArtifact). Direct
+    // (non-queued) callers — previews, ad-hoc renders — keep the plain
+    // publish: they own the row exclusively by construction.
+    await publishLeasedArtifact(opts.videoId, `${opts.videoId}/${outName}`, outPath);
     if (!isPreview) {
       const exportSrt = path.join(dir, "subtitles.srt");
-      await storage.putFromPath(`${opts.videoId}/subtitles.srt`, exportSrt);
+      await publishLeasedArtifact(opts.videoId, `${opts.videoId}/subtitles.srt`, exportSrt);
     }
 
     return {

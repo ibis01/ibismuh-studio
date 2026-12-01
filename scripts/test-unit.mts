@@ -4003,13 +4003,17 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const { BASELINE_SENTINELS, decideBaselinePrefix } = await import("../scripts/migrate-stage2.mjs");
   const S = BASELINE_SENTINELS;
 
-  // Fingerprint builder: a set of present tables + (table, column) pairs.
-  const fp = (tables: string[], cols: string[] = []) => {
+  // Fingerprint builder: a set of present tables + (table, column) pairs +
+  // (table, index) pairs (the 2026-12 tail sentinels key on composite
+  // unique indexes — column checks cannot see constraint-only migrations).
+  const fp = (tables: string[], cols: string[] = [], idxs: string[] = []) => {
     const t = new Set(tables);
     const c = new Set(cols);
+    const i = new Set(idxs);
     return {
       hasTable: (x: string) => t.has(x),
       hasColumn: (x: string, y: string) => c.has(`${x}.${y}`),
+      hasIndex: (x: string, y: string) => i.has(`${x}.${y}`),
     };
   };
 
@@ -4058,7 +4062,12 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
     "s40-era schema → newest sentinel is s40"
   );
 
-  // Fully modern db-push'd schema → the entire chain is baselined.
+  // Fully modern db-push'd schema → the entire sentinel chain is baselined
+  // (2026-12 P1: previously this fixture stopped at s49-era artifacts and
+  // STILL expected the whole chain — the exact silent drift that wedged
+  // real deploys when s67's ADD COLUMN replayed). A current db-push schema
+  // carries every artifact through the chain tail — INCLUDING the composite
+  // unique indexes from s_hardening_tenant_fk and (s127) StudioProject.
   const modern = fp(
     [
       "User",
@@ -4070,6 +4079,14 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
       "ApiToken",
       "SpendReservation",
       "AuthAttempt",
+      "WhiteboardAssetUpload",
+      "StorageReservation",
+      "RateLimitCounter",
+      "SceneRevision",
+      "SceneArtifact",
+      "SceneRepair",
+      "GraphicsImport",
+      "StudioProject",
     ],
     [
       "Video.shotList",
@@ -4078,12 +4095,79 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
       "CreditLedger.reconcilesId",
       "Video.qcOverrideAt",
       "Video.contentPolicy",
-    ]
+      "Video.whiteboardProject",
+      "Video.retentionReport",
+      "Video.referenceAnalysis",
+      "Video.scene3d",
+      "Job.leaseToken",
+      "SceneRevision.recheck",
+      "Video.renderManifest",
+      "Video.graphicsDoc",
+      "Video.graphicsProject",
+      "Character.rigDoc",
+      "WhiteboardAssetUpload.traced",
+    ],
+    ["Channel.Channel_id_organizationId_key", "StudioProject.StudioProject_id_organizationId_key"]
+  );
+  const modernPrefix = decideBaselinePrefix(S, modern.hasTable, modern.hasColumn, modern.hasIndex);
+  eq(
+    modernPrefix[modernPrefix.length - 1],
+    "20261201200000_s127_studio_tenant_composite_fk",
+    "modern schema → baselines through the chain tail sentinel"
+  );
+  ok(
+    modernPrefix.includes("20261123130000_s_hardening_tenant_fk"),
+    "modern schema → the tenant_fk sentinel is inside the baseline prefix"
+  );
+
+  // s67-era db-push (whiteboardProject landed, s69's table not) → baseline
+  // through s67; deploy applies s69 onward.
+  const s67era = fp(
+    ["AuthAttempt", "Setting"],
+    ["Video.contentPolicy", "Video.whiteboardProject"]
+  );
+  const s67Prefix = decideBaselinePrefix(S, s67era.hasTable, s67era.hasColumn, s67era.hasIndex);
+  eq(
+    s67Prefix[s67Prefix.length - 1],
+    "20261110000000_s67_whiteboard_doc",
+    "s67-era schema → newest sentinel is s67"
+  );
+
+  // s126-era db-push (GraphicsImport exists, composite FKs NOT yet) →
+  // baseline through s126; deploy applies license_default + tenant_fk +
+  // wb_p0 + audit_f2 (the intended upgrade path for that legacy era).
+  const s126era = fp(
+    ["SceneRevision", "SceneArtifact", "SceneRepair", "GraphicsImport"],
+    ["Video.graphicsProject", "Character.rigDoc"]
+  );
+  const s126Prefix = decideBaselinePrefix(S, s126era.hasTable, s126era.hasColumn, s126era.hasIndex);
+  eq(
+    s126Prefix[s126Prefix.length - 1],
+    "20261122000000_s126_graphics_imports",
+    "s126-era schema → newest sentinel is s126"
+  );
+  ok(
+    !s126Prefix.includes("20261123130000_s_hardening_tenant_fk"),
+    "s126-era schema → tenant_fk is NOT baselined (deploy must add the FKs)"
+  );
+
+  // tenant_fk-era db-push (composite unique index present, traced column
+  // not yet) → baseline through tenant_fk; deploy applies wb_p0 + audit_f2.
+  const tenantFkEra = fp(
+    ["GraphicsImport"],
+    ["Character.rigDoc"],
+    ["Channel.Channel_id_organizationId_key"]
+  );
+  const tenantFkPrefix = decideBaselinePrefix(
+    S,
+    tenantFkEra.hasTable,
+    tenantFkEra.hasColumn,
+    tenantFkEra.hasIndex
   );
   eq(
-    decideBaselinePrefix(S, modern.hasTable, modern.hasColumn).length,
-    S.length,
-    "modern schema → whole chain baselined (deploy is a no-op)"
+    tenantFkPrefix[tenantFkPrefix.length - 1],
+    "20261123130000_s_hardening_tenant_fk",
+    "tenant_fk-era schema → the INDEX sentinel wins without any column artifact"
   );
 
   // Mid-era: stage5_world ran (Location exists) but billing not yet →
@@ -4102,6 +4186,69 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");
+});
+
+await test("migrate-stage2: sentinel list covers every non-replayable migration (drift guard)", async () => {
+  const { BASELINE_SENTINELS } = await import("../scripts/migrate-stage2.mjs");
+  const S = BASELINE_SENTINELS;
+
+  // Migrations with NO schema artifact to fingerprint, proven replay-safe on
+  // a fully-current db-push'd schema. Adding one requires a comment in
+  // migrate-stage2.mjs explaining the replay safety, and this test updated.
+  const REPLAYABLE = new Set([
+    "20261123120000_s_hardening_license_default", // ALTER COLUMN SET DEFAULT only — idempotent
+    "20261126230000_audit_f2_sandbox_org_backfill", // guarded DO block — no-op unless exactly 1 org with 'local' rows
+  ]);
+
+  const migrationsDir = path.join(process.cwd(), "prisma", "migrations");
+  const entries = (await fsp.readdir(migrationsDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+
+  // Non-idempotent DDL classes: replaying any of these against a schema that
+  // already has the artifact fails (duplicate column/table/constraint) —
+  // exactly the s67 wedge the 2026-12 review flagged.
+  const NON_IDEMPOTENT = [
+    /^\s*CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS)/im,
+    /^\s*ALTER\s+TABLE\s+[^;]*\bADD\s+COLUMN\b/im,
+    /^\s*ALTER\s+TABLE\s+[^;]*\bADD\s+CONSTRAINT\b/im,
+    /^\s*CREATE\s+(UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS)/im,
+    /^\s*ALTER\s+TABLE\s+[^;]*\bDROP\s+(CONSTRAINT|INDEX|COLUMN)\b/im,
+    /^\s*CREATE\s+TYPE\b/im,
+    /^\s*DROP\s+TABLE\b/im,
+    // DDL hidden inside DO-block EXECUTE strings (guarded migrations like
+    // s127) is equally non-replayable — the regex above the string form.
+    /^\s*EXECUTE\s+'(?:ALTER\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS))/im,
+  ];
+
+  const sentinelNames = new Set<string>(
+    S.map((s: { migration: string }) => s.migration)
+  );
+  const missing: string[] = [];
+  const stale: string[] = [];
+  let checked = 0;
+
+  for (const dir of entries) {
+    const sql = await fsp.readFile(path.join(migrationsDir, dir, "migration.sql"), "utf8");
+    const nonIdempotent = NON_IDEMPOTENT.some((re) => re.test(sql));
+    if (!nonIdempotent) continue;
+    checked++;
+    if (!sentinelNames.has(dir) && !REPLAYABLE.has(dir)) {
+      missing.push(dir);
+    }
+  }
+  for (const name of sentinelNames) {
+    if (!entries.includes(name)) stale.push(name);
+  }
+
+  eq(missing.length, 0, `every non-replayable migration has a baseline sentinel (missing: ${missing.join(", ")})`);
+  eq(stale.length, 0, `every sentinel names a real migration directory (stale: ${stale.join(", ")})`);
+  ok(checked > 20, `drift guard actually scanned the chain (${checked} non-replayable migrations)`);
+  ok(
+    REPLAYABLE.size === 0 || [...REPLAYABLE].every((r) => entries.includes(r)),
+    "REPLAYABLE allowlist names real migrations"
+  );
 });
 
 // ---------- preview lanes (Timeline Studio projection) ----------
@@ -17823,6 +17970,91 @@ await test("S121 consent ledger: the clone flow's consent law (parseCloneConsent
   ok(huge.ok && huge.consent && huge.consent.text.length === 2000, "the statement is capped at 2000 chars");
 });
 
+await test("2026-12 P2: URL voice-clone imports are bounded mid-stream (MAX_URL_SAMPLE_BYTES)", async () => {
+  const vc = await import("../src/lib/ibismuh/voice-clone");
+  const { __installTestTransport } = await import("../src/lib/ibismuh/net-guard.ts");
+
+  eq(vc.MAX_URL_SAMPLE_BYTES, 50 * 1024 * 1024, "the deliberate URL-import bound is 50 MB (was 200 MB)");
+
+  // Hermetic transport: a tiny public-internet stand-in speaking the exact
+  // request path downloadSample signs through.
+  const seen: string[] = [];
+  __installTestTransport(async (url, init) => {
+    const u = new URL(String(url));
+    seen.push(`${String(init?.method ?? "GET").toUpperCase()} ${u.pathname}`);
+    if (u.pathname === "/redirect") {
+      return new Response(null, { status: 302, headers: { location: "https://public.example/clip.wav" } });
+    }
+    if (u.pathname === "/huge-declared") {
+      return new Response(null, {
+        status: 200,
+        headers: { "content-length": String(vc.MAX_URL_SAMPLE_BYTES + 1) },
+      });
+    }
+    if (u.pathname === "/huge-undeclared") {
+      // No content-length — the cap must catch it IN the stream.
+      const chunk = new Uint8Array(10 * 1024 * 1024);
+      const stream = new ReadableStream<Uint8Array>({
+        start(c) {
+          for (let i = 0; i < 6; i++) c.enqueue(chunk); // 60 MB total
+          c.close();
+        },
+      });
+      return new Response(stream, { status: 200 });
+    }
+    if (u.pathname === "/clip.wav") {
+      const body = new Uint8Array(8192); // > the 1000-byte sanity floor
+      return new Response(body, { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  });
+
+  try {
+    // 1. A normal link downloads and names the file from the path.
+    const ok1 = await vc.downloadSample("https://public.example/clip.wav");
+    eq(ok1.buffer.length, 8192, "a normal link downloads its bytes");
+    eq(ok1.filename, "clip.wav", "the filename comes from the URL path");
+
+    // 2. A redirect is followed to the final object. (The seam's Response
+    //    carries no .url, so the filename falls back to the ORIGINAL link's
+    //    last segment — "redirect" — which is fine: the contract under test
+    //    is that the redirect is FOLLOWED and the final bytes arrive.)
+    const ok2 = await vc.downloadSample("https://public.example/redirect");
+    eq(ok2.buffer.length, 8192, "a redirected link downloads the FINAL object's bytes");
+    ok(seen.some((s) => s === "GET /clip.wav"), `the redirect was followed (${seen.join(", ")})`);
+
+    // 3. An oversized DECLARED response is refused before the body streams.
+    let refusedDeclared = "";
+    try {
+      await vc.downloadSample("https://public.example/huge-declared");
+    } catch (err) {
+      refusedDeclared = err instanceof Error ? err.message : String(err);
+    }
+    ok(/limit/i.test(refusedDeclared), `a declared-oversized link is refused at the network layer ("${refusedDeclared.slice(0, 60)}")`);
+
+    // 4. An oversized UNDECLARED response aborts MID-STREAM — the body never
+    //    materializes as one buffer.
+    let refusedStream = "";
+    try {
+      await vc.downloadSample("https://public.example/huge-undeclared");
+    } catch (err) {
+      refusedStream = err instanceof Error ? err.message : String(err);
+    }
+    ok(/limit/i.test(refusedStream), `an undeclared-oversized stream aborts before full allocation ("${refusedStream.slice(0, 60)}")`);
+
+    // 5. prepareSample's backstop uses the same bound.
+    let refusedPrepare = "";
+    try {
+      await vc.prepareSample(Buffer.alloc(vc.MAX_URL_SAMPLE_BYTES + 1), ".wav");
+    } catch (err) {
+      refusedPrepare = err instanceof Error ? err.message : String(err);
+    }
+    ok(/enormous/i.test(refusedPrepare), "prepareSample refuses bytes over the same deliberate bound");
+  } finally {
+    __installTestTransport(null);
+  }
+});
+
 await test("S121 word-offset arithmetic: chunked audio shifts measured words by the measured chunk start", async () => {
   const verify = await import("../src/lib/ibismuh/verify");
   eq(verify.shiftAsrWord({ word: "hi", start: 1.2, end: 1.5 }, 25), { word: "hi", start: 26.2, end: 26.5 }, "second-chunk offset");
@@ -28506,6 +28738,67 @@ await test("D7 entry clamp: the pen enters inside the REAL board — portrait cl
   // And the dims-absent legacy path defaults to the 1920 law.
   const legacy = handAt(events as never[], scene, geo, 0);
   approx(legacy.x, landscape.x, 1e-9, "absent dims → the 1920 default");
+});
+
+await test("2026-12 P2/P3: scrollIntoViewRespectMotion honors prefers-reduced-motion", async () => {
+  const ui = await import("../src/lib/ibismuh/ui-motion");
+
+  // A stub element capturing scrollIntoView's options.
+  const makeEl = () => {
+    const calls: Array<Record<string, unknown>> = [];
+    return {
+      calls,
+      scrollIntoView(opts?: ScrollIntoViewOptions) {
+        calls.push({ ...(opts ?? {}) });
+      },
+    } as unknown as Element & { calls: Array<Record<string, unknown>> };
+  };
+
+  // No window (SSR / unit runner): defaults to smooth, never crashes.
+  const g = globalThis as { window?: unknown; matchMedia?: unknown };
+  const savedWindow = g.window;
+  const savedMatchMedia = g.matchMedia;
+  delete g.window;
+  ok(ui.prefersReducedMotion() === false, "no window → not reduced (SSR-safe)");
+  const el1 = makeEl();
+  ui.scrollIntoViewRespectMotion(el1, { block: "center" });
+  eq(el1.calls[0]?.behavior, "smooth", "no window → smooth scroll requested");
+  eq(el1.calls[0]?.block, "center", "the block option rides through");
+
+  // Reduced motion ON → "auto".
+  try {
+    (g as { window?: unknown }).window = {
+      matchMedia: (q: string) => ({ matches: q.includes("reduce") }),
+    };
+    ok(ui.prefersReducedMotion() === true, "matchMedia reduce → reduced");
+    const el2 = makeEl();
+    ui.scrollIntoViewRespectMotion(el2);
+    eq(el2.calls[0]?.behavior, "auto", "reduced motion → instant (auto) positioning");
+  } finally {
+    if (savedWindow === undefined) delete g.window;
+    else g.window = savedWindow;
+    if (savedMatchMedia === undefined) delete g.matchMedia;
+    else g.matchMedia = savedMatchMedia;
+  }
+
+  // Null element: a no-op, never a crash (ref.current can be null).
+  ui.scrollIntoViewRespectMotion(null);
+  ok(true, "null element is a safe no-op");
+
+  // Source pins: the shipped smooth-scroll call sites route through the helper.
+  const fs = await import("node:fs");
+  const voiceView = fs.readFileSync("src/components/ibismuh/views/voice-view.tsx", "utf8");
+  ok(
+    !voiceView.includes('scrollIntoView({') &&
+      voiceView.includes("scrollIntoViewRespectMotion(cloneSectionRef.current"),
+    "voice-view's clone shortcut scrolls via the reduced-motion helper",
+  );
+  const settingsView = fs.readFileSync("src/components/ibismuh/views/settings-view.tsx", "utf8");
+  ok(
+    !settingsView.includes('behavior: "smooth"') &&
+      settingsView.includes("scrollIntoViewRespectMotion(document.getElementById"),
+    "settings-view's section jump scrolls via the reduced-motion helper",
+  );
 });
 
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);

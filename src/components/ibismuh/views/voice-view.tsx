@@ -13,6 +13,7 @@
 // (voices + profiles) so this view never has to guess.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { scrollIntoViewRespectMotion } from "@/lib/ibismuh/ui-motion";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -611,8 +612,7 @@ export function VoiceView() {
           <button
             type="button"
             onClick={() =>
-              cloneSectionRef.current?.scrollIntoView({
-                behavior: "smooth",
+              scrollIntoViewRespectMotion(cloneSectionRef.current, {
                 block: "center",
               })
             }

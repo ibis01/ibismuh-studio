@@ -47,6 +47,7 @@ import { ingestCustomAudio } from "./voice";
 import { deriveStatus } from "./status";
 import { runQualityGate } from "./quality";
 import { renderVideo, invalidateRenderedArtifacts, musicProfileForNiche, droneSource } from "./render";
+import { currentJobLease, LeaseLostError, renewLease } from "./queue";
 import type { LivelinessDecision } from "./liveliness";
 import { draftColdStartOpener, pickBestScene, renderShort } from "./shorts";
 import { convertClassicToScenes } from "./convert";
@@ -1420,6 +1421,19 @@ export async function runRenderJob(
         undefined,
         result.narrationAlignment ?? null
       );
+      // S100/P1 (2026-12) — fence the FINAL metadata write by the job lease.
+      // A stale worker whose lease was reaped mid-render (a retry already
+      // running, possibly already publishing its own final) must not mark
+      // the video ready with this attempt's QC/manifest: the conditional
+      // lease touch discards it instead, and the retry reports its own
+      // outcome. renderVideo already fenced the artifact publish the same
+      // way; this guards the row mutation.
+      const lease = currentJobLease();
+      if (lease && !(await renewLease(lease.jobId, lease.leaseToken))) {
+        throw new LeaseLostError(
+          `render lease lost before writing final metadata for ${videoId} — stale attempt discarded`
+        );
+      }
       await db.video.update({
         where: { id: videoId },
         data: {
