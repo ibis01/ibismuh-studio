@@ -9182,3 +9182,10 @@ Stage Summary:
 - Phase C BUILT: the blind review is now a SERVICE — kit minting, blinding, per-reviewer permutation, distribution, collection, statistics, receipts. The human score stays human: nothing in the system scores a video; the machinery only makes the evidence trustworthy.
 - The standing gate is now OPERABLE: mint the kit, distribute links, collect three+ independent submissions, unmask, read the receipt. The verdict itself waits for real reviewers (the honest pending state).
 - Honest remains: production ops (worker stall, deploy gap, staging drills) stay operator-gated; the narrated ASR rung rides the provider ladder (degrades to silence-run refinement when no provider answers — measured, honest).
+
+---
+Task ID: 11 (append) — the live verification + the two catches the browser surfaced
+- THE PROXY LAW: the reviewer token routes sat behind the session gate (the proxy 401'd them before the token could authenticate) — the PUBLIC_API exemption now names the four token-authed review routes with the why (independent reviewers have no org account; the per-assignment token IS the auth; the operator routes stay gated; the per-IP rate limit still applies).
+- THE HYDRATION LAW: the page's `typeof window` token read was the exact React anti-pattern (server/client branch) — a live hydration mismatch, caught in the browser, fixed with the App Router's own pattern (useSearchParams inside a Suspense boundary; the static shell renders the fallback, the sheet hydrates with the real token).
+- BROWSER-VERIFIED (the standard of done): the sheet renders (rubric first, the recorded submission reflected, the stills sheet unlocked after the two server-counted watches); the player streams the real 7.1MB MP4 through the token-scoped media route; all 9 dimensions score; the next-clip gate unlocks per-clip; the submit gate stays locked until EVERY clip × dimension is scored; zero console errors; HTTP-level: bad token 404, locked sheet 403, full submission version 1, partial submission 422 refused whole.
+- Unit: 1117/1117.

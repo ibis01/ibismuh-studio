@@ -10,7 +10,8 @@
 // enforces the unlock; this page only shows what the server released).
 // The score is entirely the reviewer's — nothing here scores anything.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 interface ReviewerView {
   sessionId: string;
@@ -32,12 +33,24 @@ interface ScoreDraft {
 const SCORE_LABELS = ["1 — poor", "2 — weak", "3 — fair", "4 — good", "5 — excellent"];
 
 export default function ReviewSheetPage() {
-  // The token is a URL constant (useMemo once, client-side; no setState
-  // in the effect — the hooks law).
-  const token = useMemo(
-    () => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("t")),
-    []
+  // The App Router law: useSearchParams in a client page rides a Suspense
+  // boundary (the static shell renders the fallback; the sheet hydrates
+  // with the real token — no server/client branch, no hydration mismatch).
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-8">
+          <p className="text-neutral-500">Loading your review sheet…</p>
+        </main>
+      }
+    >
+      <ReviewSheet />
+    </Suspense>
   );
+}
+
+function ReviewSheet() {
+  const token = useSearchParams().get("t");
   const [view, setView] = useState<ReviewerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [idx, setIdx] = useState(0);

@@ -66,6 +66,16 @@ const PUBLIC_API = new Set<string>([
   // against IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET) is the auth. The proxy's
   // per-IP rate limit still applies (Stripe retries on 429 — fine).
   "/api/billing/webhook",
+  // W-review (Phase C) — the blind review's REVIEWER surface. Independent
+  // reviewers have no org account (that is the design); each route
+  // authenticates by the per-assignment reviewer TOKEN (sha256-hashed at
+  // rest — stronger than a session for this purpose: one session, one
+  // sheet, no org surface). The operator routes (/api/review/sessions*)
+  // stay behind the session/Bearer gate. The per-IP rate limit applies.
+  "/api/review/view",
+  "/api/review/media",
+  "/api/review/submit",
+  "/api/review/events",
 ]);
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
