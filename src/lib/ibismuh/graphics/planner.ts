@@ -34,6 +34,7 @@ import {
   nativeCameraFor,
   nativeEnterFor,
   nativeExitFor,
+  NATIVE_PALETTE,
   remapPlacement,
   textPayload,
 } from "./native-defaults";
@@ -392,6 +393,7 @@ export {
   nativeEnterFor,
   nativeExitFor,
   nativePlacementFor,
+  NATIVE_PALETTE,
   remapPlacement,
   textPayload,
 } from "./native-defaults";
@@ -456,7 +458,7 @@ function bulletElements(narration: string, maxBullets: number, width: number, he
         "bullet",
         remapPlacement({ x: 960, y: 590 + 150 * i, scale: 1, rotateDeg: 0 }, width, height),
         i,
-        { text: textPayload("bullet", capLine(s)) },
+        { text: { ...textPayload("bullet", capLine(s)), color: NATIVE_PALETTE.bullet } },
       ),
     );
   }
@@ -465,7 +467,7 @@ function bulletElements(narration: string, maxBullets: number, width: number, he
 
 function headlineAt(width: number, height: number, text: string, y: number, sizePx: number): GraphicsElement {
   return element("headline", "headline", remapPlacement({ x: 960, y, scale: 1, rotateDeg: 0 }, width, height), 0, {
-    text: { text, sizePx },
+    text: { text, sizePx, color: NATIVE_PALETTE.headline },
   });
 }
 
@@ -530,12 +532,12 @@ export function scaffoldGraphicsDoc(input: {
       // the opener with a keyword-picked icon accent.
       elements.push(
         element("title", "headline", remapPlacement({ x: 960, y: isFirst ? 480 : 460, scale: 1, rotateDeg: 0 }, width, height), 0, {
-          text: { ...textPayload("headline", capLine(s.title || s.narration, 80)), ...(isLast ? { sizePx: 72 } : { sizePx: 76 }) },
+          text: { ...textPayload("headline", capLine(s.title || s.narration, 80)), ...(isLast ? { sizePx: 72 } : { sizePx: 76 }), color: NATIVE_PALETTE.headline },
         }),
       );
       elements.push(
         element("kicker", "subhead", remapPlacement({ x: 960, y: isFirst ? 620 : 610, scale: 1, rotateDeg: 0 }, width, height), 0, {
-          text: textPayload("subhead", topic),
+          text: { ...textPayload("subhead", topic), color: NATIVE_PALETTE.kicker },
         }),
       );
       if (isFirst) {
@@ -544,7 +546,7 @@ export function scaffoldGraphicsDoc(input: {
         if (icon !== undefined) {
           elements.push(
             element("accent", "icon", remapPlacement(DEFAULT_PLACEMENT_169.icon, width, height), 0, {
-              icon: { paths: [...icon.paths] },
+              icon: { paths: [...icon.paths], color: NATIVE_PALETTE.icon },
             }),
           );
         }
@@ -582,7 +584,7 @@ export function scaffoldGraphicsDoc(input: {
         const context = splitSentences(s.narration)[0] ?? s.title;
         elements.push(
           element("context", "subhead", remapPlacement(DEFAULT_PLACEMENT_169.subhead, width, height), 0, {
-            text: textPayload("subhead", capLine(context, 120)),
+            text: { ...textPayload("subhead", capLine(context, 120)), color: NATIVE_PALETTE.subhead },
           }),
         );
         return { id: `scene-${s.index}`, narration: s.narration, background: "#ffffff", elements };

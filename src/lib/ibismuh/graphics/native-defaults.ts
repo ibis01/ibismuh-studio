@@ -250,3 +250,21 @@ export function capLine(s: string, max = 90): string {
 export function textPayload(kind: GraphicsElementKind, text: string): { text: string; sizePx: number } {
   return { text, sizePx: DEFAULT_SIZE_PX[kind] ?? 48 };
 }
+
+/** GF1 (graphics floor, 2026-12-01) — the native scaffold's COLOR LAW.
+ * The Phase-Zero audit's floor reading: "monochrome black-on-white, upper-
+ * left clustering" — the payload schemas ACCEPT color (text + icon), the
+ * renderer consumes it (frame.ts p.color ?? ink), but the deterministic
+ * scaffold never SET it, so the no-provider degradation floor rendered in
+ * one ink. The palette is the HOUSE family (the whiteboard's own six —
+ * one look across engines): navy headlines, slate subheads, the red
+ * kicker accent, teal icon accents. Authored docs are untouched (the
+ * fields stay optional — absent = the compose ink, byte-identical). */
+export const NATIVE_PALETTE = {
+  headline: "#1d3557",
+  subhead: "#457b9d",
+  bullet: "#1d3557",
+  quote: "#1d3557",
+  kicker: "#e63946",
+  icon: "#2a9d8f",
+} as const;
