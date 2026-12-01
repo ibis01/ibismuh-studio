@@ -552,6 +552,89 @@ function remapPlacement(pl: Placement, width: number, height: number): Placement
 }
 
 // ---------------------------------------------------------------------------
+// P1-D (excellence) — the portrait/square authored reflow.
+//
+// docs/whiteboard/excellence-gap-analysis.md §1 P1-D: the per-axis remap
+// above is "only aspect conversion" — on a 9:16 board it drops the
+// content block wherever the 16:9 slot ratios land (title scenes ride
+// high, ~55% of the board dead below; sparse pairs float in one corner).
+// The review's law: portrait needs AUTHORED reflow + utilization rules.
+//
+// This is the planner-side law (the frozen benchmark is deliberately NOT
+// edited — the S146 finding-3 law): planner-authored videos reflow,
+// the pinned 16:9 surface stays byte-identical by construction.
+//
+// The law, per scene (over the REMAPPED anchors):
+//   1. UTILIZATION — a sparse block (max axis span under the floor) scales
+//      up uniformly around its center, bounded by the cap. Uniform is the
+//      safety argument: relative geometry (and so the no-new-overlap
+//      property) is preserved exactly; only the block grows.
+//   2. GOLDEN RE-SEAT — the block's horizontal center goes to the true
+//      center; the vertical center is clamped INTO the golden window
+//      [0.382h, 0.618h] (the band classical portrait composition places
+//      content around). High title blocks drop to the band's lower edge;
+//      low cards rise to its upper edge; in-band blocks stay put.
+//   3. 16:9 (and every landscape board) returns the placements untouched —
+//      byte-identity for the pinned surface.
+// Deterministic, pure, byte-identical on double-run.
+// ---------------------------------------------------------------------------
+
+/** The golden window (of board height) the content block's center must
+ *  land inside on portrait/square boards. */
+export const WB_GOLDEN_LO = 0.382;
+export const WB_GOLDEN_HI = 0.618;
+/** Utilization: below this max-axis-span fraction of the board, a block
+ *  scales up (bounded by the cap) instead of floating in dead space. */
+export const WB_UTIL_FLOOR = 0.45;
+export const WB_UTIL_CAP = 1.35;
+
+export function reflowPlacementsForAspect(
+  placements: WhiteboardAssetPlacement[],
+  width: number,
+  height: number
+): WhiteboardAssetPlacement[] {
+  // Landscape boards keep the authored 16:9 remap — the byte-identical
+  // surface. Portrait AND square boards reflow (h === w is the square
+  // class the review names beside portrait).
+  if (height < width || placements.length === 0) return placements;
+
+  const xs = placements.map((p) => p.placement.x);
+  const ys = placements.map((p) => p.placement.y);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const spanX = x1 - x0;
+  const spanY = y1 - y0;
+
+  // The utilization scale. A zero-span (single-anchor) block reads as
+  // maximally sparse — it takes the cap (the single-subject utilization
+  // rule; the anchor's own asset scale rides the same multiplier).
+  const current = Math.max(spanX / width, spanY / height);
+  const u =
+    current >= WB_UTIL_FLOOR
+      ? 1
+      : Math.min(WB_UTIL_CAP, WB_UTIL_FLOOR / Math.max(current, Number.EPSILON));
+
+  // The golden re-seat: x → true center; y → clamped into the band.
+  const targetCy = Math.min(height * WB_GOLDEN_HI, Math.max(height * WB_GOLDEN_LO, cy));
+
+  return placements.map((p) => ({
+    ...p,
+    placement: {
+      ...p.placement,
+      x: Math.round(cx + (p.placement.x - cx) * u + (width / 2 - cx)),
+      y: Math.round(cy + (p.placement.y - cy) * u + (targetCy - cy)),
+      scale: Math.round(p.placement.scale * u * 1000) / 1000,
+      rotateDeg: p.placement.rotateDeg,
+    },
+  }));
+}
+
+
+// ---------------------------------------------------------------------------
 // Phase B slice 3 — the composition lane (compound asset graphs).
 //
 // A compound is a NAMED COMPOSITION of registered primitives
@@ -966,6 +1049,17 @@ export function scaffoldWhiteboardProject(input: {
         isFirst || carryKeys.length === 0
           ? undefined
           : { mode: "continuous" as const, exit: "fade" as const, transitionMs: 1600, carryPlacements: carryKeys };
+      // P1-D — the portrait/square authored reflow rides the ASSEMBLED scene
+      // block (uniform, relative geometry preserved). The carry list stores
+      // the REFLOWED placements so the doc and the carry never disagree.
+      // 16:9 scaffolds are byte-identical (the reflow returns the input).
+      const reflowed = reflowPlacementsForAspect(placements, width, height);
+      // The landscape byte-identity path returns the SAME array — only
+      // replace contents when the reflow produced a new one (aliasing guard).
+      if (reflowed !== placements) {
+        placements.length = 0;
+        placements.push(...reflowed);
+      }
       prevRichPlacements = placements;
       return {
         id: `scene-${s.index}`,
@@ -1010,6 +1104,14 @@ export function scaffoldWhiteboardProject(input: {
         placement: remap(CONCEPT_PLACEMENT),
         order: 0,
       });
+    }
+
+    // P1-D — the legacy path rides the same reflow seam (one law, both
+    // planners). 16:9 stays byte-identical by construction.
+    const legacyReflowed = reflowPlacementsForAspect(placements, width, height);
+    if (legacyReflowed !== placements) {
+      placements.length = 0;
+      placements.push(...legacyReflowed);
     }
 
     return {

@@ -5276,7 +5276,7 @@ await test("S36 single-scene expectation: any detected cut is a genuine continui
 });
 
 await test("W-receipt: the W1 frozen spans through the cut law — exact, missing, extra interior, blend", async () => {
-  const { alignCuts, expectedCutsForTimeline } = await import("../src/lib/ibismuh/render-qc.ts");
+  const { alignCuts, expectedCutsForTimeline, CUT_TOL_SEC } = await import("../src/lib/ibismuh/render-qc.ts");
   // The external review's Phase-A acceptance: the benchmark's OWN frozen
   // spans (7.5 + 8.5 + 8.0 + 7.0 + 7.0 = 38.0s) through the SAME law the
   // render books — every boundary a style-"cut" on the delivered clock.
@@ -5307,9 +5307,37 @@ await test("W-receipt: the W1 frozen spans through the cut law — exact, missin
   eq(extra.unexpected.length, 1, "the interior cut is booked stray");
   approx(extra.unexpected[0] ?? -1, 12.0, 1e-9, "at 12.0s");
 
+  // The TOLERANT class — scene-detect fires on the first frame of the NEW
+  // scene, so a real cut lands BESIDE the booked boundary, not exactly on
+  // it. Inside CUT_TOL_SEC the detection explains (and its boundary is not
+  // booked missing); past the tolerance the detection is BOTH stray and its
+  // boundary booked missing.
+  const insideTol = alignCuts(exp.cuts.map((c) => c + 0.5), exp);
+  eq(insideTol.unexpected.length, 0, "a cut 0.5s beside every boundary is explained (inside CUT_TOL_SEC)");
+  eq(insideTol.missing.length, 0, "and no boundary is booked missing");
+
+  // Note: the `<=` inclusivity of the tolerance window is pinned by reading
+  // the law (alignCuts) and the evidence's toleranceSec assertion — a
+  // detection arithmetically EXACTLY at the edge is measure-zero in
+  // production (ffprobe times and timeline sums live on different number
+  // lines), so an FP-exact equality pin would test floating point, not the
+  // contract.
+
+  const beyondTol = alignCuts(exp.cuts.map((c) => c + CUT_TOL_SEC + 0.1), exp);
+  eq(beyondTol.unexpected.length, 4, "past CUT_TOL_SEC every detection is stray");
+  eq(beyondTol.missing.length, 4, "and every boundary is booked missing (both truths at once)");
+
+  // A blend detection just past the window + tolerance does NOT inherit the
+  // window's amnesty — it is stray, like any mid-scene cut.
+  const blend = expectedCutsForTimeline([7.5, 8.5], [{ style: "fade", durationSec: 0.5 }]);
+  const pastWindow = blend.windows[0]?.[1] !== undefined
+    ? alignCuts([blend.windows[0][1] + CUT_TOL_SEC + 0.1], blend)
+    : null;
+  ok(pastWindow !== null, "the blend books a window to test against");
+  eq(pastWindow?.unexpected.length ?? -1, 1, "a detection past window + tolerance is stray");
+
   // A blend boundary carries NO must-appear obligation — a detection inside
   // the window is explained; its absence is not "missing".
-  const blend = expectedCutsForTimeline([7.5, 8.5], [{ style: "fade", durationSec: 0.5 }]);
   eq(blend.cuts.length, 0, "the blend books no hard cut");
   eq(blend.windows.length, 1, "it books a window instead");
   eq(alignCuts([7.5], blend).unexpected.length, 0, "a detection at the blend is explained");
@@ -9346,11 +9374,17 @@ await test("S68 scaffold: 9:16 / 1:1 boards carry their own center and proportio
     approx(cam.cx, 540 + cameraDrift(0).dx, 1e-6, "the cameraless fallback centers at width/2");
     approx(cam.cy, 960 + cameraDrift(0).dy, 1e-6, "the cameraless fallback centers at height/2");
   }
-  // 16:9 placements remap by the axis ratios: x·(1080/1920) = 800·0.5625 = 450,
-  // y·(1920/1080) = 420·1.7̄ = 746.67 → 747.
+  // P1-D (the deliberate frame movement, the gap-analysis's portrait reflow):
+  // the scene's placements ride the authored reflow after the axis remap —
+  // a single-anchor block takes the utilization cap (u = 1.35) and re-seats
+  // horizontally at true center; vertically it was already inside the
+  // golden window (747 ∈ [733.44, 1186.56]) so the band clamp holds it.
+  // Remap: x 800·0.5625 = 450 → center 540; y 420·1.7̄ = 747 → 747;
+  // scale 1.6·0.5625 = 0.9 → ×1.35 = 1.215.
   const concept = p916.scenes[1].placements[0];
-  eq(concept.placement.x, 450, "concept x remaps by width/1920");
-  eq(concept.placement.y, 747, "concept y remaps by height/1080");
+  eq(concept.placement.x, 540, "P1-D: the single-anchor block re-seats at true horizontal center");
+  eq(concept.placement.y, 747, "and keeps its remapped y (already inside the golden window)");
+  eq(concept.placement.scale, 1.215, "the utilization cap rides the anchor scale (0.9 × 1.35)");
   // Determinism extends to the dims: same input → byte-identical.
   const p916b = scaffoldWhiteboardProject({ scenes: SCENES_IN, topic: "Shorts", width: 1080, height: 1920 });
   eq(JSON.stringify(p916), JSON.stringify(p916b), "9:16 scaffold is deterministic");
@@ -9379,6 +9413,153 @@ await test("S68 scaffold: out-of-band dims fall back to the house 1920×1080@24"
   eq(junk1.fps, 24, "fps beyond 60 → default");
   const junk2 = scaffoldWhiteboardProject({ scenes: SCENES_IN, topic: "t", width: "wide" as unknown as number });
   eq(junk2.width, 1920, "non-numeric width → default");
+});
+
+// ---------------------------------------------------------------------------
+// Excellence P1-D — the portrait/square authored reflow
+// (docs/whiteboard/excellence-gap-analysis.md §1 P1-D). Landscape boards
+// are byte-identical by construction; portrait and square re-seat the
+// scene's content block: utilization scale (bounded) + golden-window
+// clamp. Uniform scaling preserves relative geometry — no new overlaps.
+// ---------------------------------------------------------------------------
+await test("excellence P1-D: landscape boards are byte-identical, portrait and square reflow", async () => {
+  const { reflowPlacementsForAspect, WB_GOLDEN_LO, WB_GOLDEN_HI, WB_UTIL_FLOOR, WB_UTIL_CAP } =
+    await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+  const block = [
+    { assetId: "a", placement: { x: 428, y: 533, scale: 1.8, rotateDeg: 0 } },
+    { assetId: "b", placement: { x: 242, y: 1049, scale: 1.24, rotateDeg: 0 } },
+    { assetId: "c", placement: { x: 737, y: 1298, scale: 0.84, rotateDeg: 0 } },
+  ];
+
+  // Landscape (1920×1080 AND any h < w board): returned UNTOUCHED — the
+  // byte-identity law for the pinned 16:9 surface (same reference, same
+  // numbers).
+  const l1 = reflowPlacementsForAspect(block, 1920, 1080);
+  eq(l1, block, "16:9 returns the input array untouched");
+  const l2 = reflowPlacementsForAspect(block, 2000, 900);
+  eq(JSON.stringify(l2), JSON.stringify(block), "every landscape board is byte-identical");
+
+  // Portrait (1080×1920): a SPARSE block — anchors (350,533), (700,1298),
+  // spans x 350 (0.324w), y 765 (0.398h) → current 0.398 < floor →
+  // u = 0.45/0.398 = 1.1306 (under the cap). The block grows by exactly u,
+  // re-seats at true horizontal center, and its vertical center clamps
+  // into the golden window (cy 915.5 = 0.4768h — in-band, holds).
+  const sparse = [
+    { assetId: "a", placement: { x: 350, y: 533, scale: 1.8, rotateDeg: 0 } },
+    { assetId: "b", placement: { x: 700, y: 1298, scale: 1.24, rotateDeg: 0 } },
+  ];
+  const p = reflowPlacementsForAspect(sparse, 1080, 1920);
+  const u = Math.min(WB_UTIL_CAP, WB_UTIL_FLOOR / Math.max(350 / 1080, 765 / 1920));
+  ok(u > 1 && u <= WB_UTIL_CAP, `the sparse block earns a bounded growth factor (${u.toFixed(4)})`);
+  const ratios = p.map((r, i) => r.placement.scale / sparse[i].placement.scale);
+  ok(
+    ratios.every((r) => Math.abs(r - u) < 1e-3),
+    `scales ride u exactly (3-decimal rounding law: ${ratios.map((r) => r.toFixed(4)).join(", ")} ≈ ${u.toFixed(4)})`
+  );
+  // Uniform growth preserves relative geometry: pairwise anchor distances
+  // scale by exactly u (integer rounding slack ≤ 1% — no new overlaps, no
+  // reordering).
+  const d0 = Math.hypot(700 - 350, 1298 - 533);
+  const d1 = Math.hypot(p[1].placement.x - p[0].placement.x, p[1].placement.y - p[0].placement.y);
+  approx(d1 / d0, u, 0.01, "pairwise distances scale by exactly u (relative geometry preserved)");
+  const pxs = p.map((r) => r.placement.x);
+  const pys = p.map((r) => r.placement.y);
+  approx((Math.min(...pxs) + Math.max(...pxs)) / 2, 540, 0.6, "re-seats at true horizontal center");
+  const newCy = (Math.min(...pys) + Math.max(...pys)) / 2;
+  ok(
+    newCy >= 1920 * WB_GOLDEN_LO - 0.6 && newCy <= 1920 * WB_GOLDEN_HI + 0.6,
+    `the vertical center sits inside the golden window (got ${newCy.toFixed(1)})`
+  );
+  // The floor is reached when the cap allows: spanY after ≈ floor.
+  const spanYAfter = Math.max(...pys) - Math.min(...pys);
+  approx(spanYAfter, 1920 * WB_UTIL_FLOOR, 1.5, "the sparse block's span grows to the utilization floor");
+
+  // A DENSE block (max axis span ≥ the floor) keeps its scales (u = 1) —
+  // the utilization rule never SHRINKS authored content.
+  const dense = [
+    { assetId: "a", placement: { x: 100, y: 300, scale: 1, rotateDeg: 0 } },
+    { assetId: "b", placement: { x: 980, y: 1300, scale: 1, rotateDeg: 0 } },
+  ];
+  const dn = reflowPlacementsForAspect(dense, 1080, 1920);
+  approx(dn[0].placement.scale, 1, 1e-9, "a dense block keeps its scales (u = 1)");
+
+  // Square (1080×1080) reflows too — the review names the square class
+  // beside portrait.
+  const sq = reflowPlacementsForAspect(block, 1080, 1080);
+  ok(sq !== block, "square boards reflow (a new array, the reflowed law)");
+
+  // Determinism: double-run byte-identical.
+  eq(
+    JSON.stringify(reflowPlacementsForAspect(block, 1080, 1920)),
+    JSON.stringify(reflowPlacementsForAspect(block, 1080, 1920)),
+    "double-run byte-identical"
+  );
+
+  // The high-title class (the gap-analysis's observed defect: the opener
+  // block rides high with the lower half dead): anchors centered at
+  // 0.32h — BELOW the band — clamp up to the band's lower edge.
+  const highTitle = [
+    { assetId: "card", placement: { x: 242, y: 171, scale: 0.73, rotateDeg: 0 } },
+    { assetId: "hero", placement: { x: 349, y: 818, scale: 1.46, rotateDeg: 0 } },
+    { assetId: "support", placement: { x: 692, y: 1067, scale: 1.13, rotateDeg: 0 } },
+  ];
+  const ht = reflowPlacementsForAspect(highTitle, 1080, 1920);
+  const htYs = ht.map((r) => r.placement.y);
+  const htCy = (Math.min(...htYs) + Math.max(...htYs)) / 2;
+  approx(htCy, 1920 * WB_GOLDEN_LO, 1.5, "a high block clamps to the golden band's lower edge");
+  // The low-card class (phrase card landing at the scene's bottom edge):
+  // centered past the band's upper edge clamps DOWN into the band.
+  const lowCard = [
+    { assetId: "phrase", placement: { x: 300, y: 1500, scale: 0.8, rotateDeg: 0 } },
+    { assetId: "support", placement: { x: 700, y: 1700, scale: 0.9, rotateDeg: 0 } },
+  ];
+  const lc = reflowPlacementsForAspect(lowCard, 1080, 1920);
+  const lcYs = lc.map((r) => r.placement.y);
+  const lcCy = (Math.min(...lcYs) + Math.max(...lcYs)) / 2;
+  approx(lcCy, 1920 * WB_GOLDEN_HI, 1.5, "a low block clamps to the golden band's upper edge");
+
+  // Zero-span (single-anchor) blocks take the utilization cap — the
+  // single-subject rule the gap analysis names.
+  const single = [{ assetId: "solo", placement: { x: 450, y: 747, scale: 0.9, rotateDeg: 0 } }];
+  const solo = reflowPlacementsForAspect(single, 1080, 1920);
+  approx(solo[0].placement.scale, 0.9 * WB_UTIL_CAP, 1e-9, "a single anchor rides the utilization cap");
+  approx(solo[0].placement.x, 540, 1e-9, "and re-seats at true horizontal center");
+
+  // Empty input stays empty (the honest spelling).
+  eq(reflowPlacementsForAspect([], 1080, 1920).length, 0, "empty placements stay empty");
+});
+
+await test("excellence P1-D: the scaffold reflows planner-authored portrait scenes end-to-end", async () => {
+  const { scaffoldWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+  const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { WB_GOLDEN_LO, WB_GOLDEN_HI } = await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+
+  const p916 = scaffoldWhiteboardProject({
+    scenes: SCENES_IN,
+    topic: "Shorts",
+    width: 1080,
+    height: 1920,
+  });
+  for (const s of p916.scenes) {
+    if (s.placements.length === 0) continue;
+    const ys = s.placements.map((pl) => pl.placement.y);
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    ok(
+      cy >= 1920 * WB_GOLDEN_LO - 1 && cy <= 1920 * WB_GOLDEN_HI + 1,
+      `scene ${s.id}: the content block's center sits inside the golden window (got ${cy.toFixed(1)})`
+    );
+  }
+  // The reflowed portrait scaffold still validates clean against the one gate.
+  const lib = loadLibrary();
+  const v = validateWhiteboardProject(p916, lib.libraryIndex);
+  ok(v.project !== null, `the reflowed 9:16 scaffold validates clean: ${v.errors.join(" · ")}`);
+
+  // And the 16:9 scaffold is UNTOUCHED by the reflow seam (the pinned
+  // surface rides byte-identical — asserted by the S67/S137 pins too).
+  const p169 = scaffoldWhiteboardProject({ scenes: SCENES_IN, topic: "Heart", width: 1920, height: 1080 });
+  const p169b = scaffoldWhiteboardProject({ scenes: SCENES_IN, topic: "Heart", width: 1920, height: 1080 });
+  eq(JSON.stringify(p169), JSON.stringify(p169b), "the 16:9 scaffold stays deterministic");
 });
 
 await test("S68 validator: a cameraless doc stays EMPTY; the dimension-aware center is the render fallback; explicit keys pass the policies", async () => {

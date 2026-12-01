@@ -89,6 +89,22 @@
   (content bbox vs board area, bounded). The frozen benchmark is deliberately
   NOT edited (the S146 finding-3 law); the improvement lands in the PLANNER so
   planner-authored videos benefit, with the five-subject suites as receipts.
+- **Status (2026-12-01): CLOSED in the planner.** `reflowPlacementsForAspect`
+  (whiteboard-planner.ts, pure) rides both scaffold paths after the per-axis
+  remap: landscape boards return the placements untouched (byte-identical by
+  construction — the pinned 16:9 surface never moves); portrait AND square
+  boards (a) scale a sparse block uniformly around its center to the
+  utilization floor, bounded by the 1.35 cap (uniform scaling preserves
+  relative geometry — no new overlaps), and (b) clamp the block's vertical
+  center into the golden window [0.382h, 0.618h] with the horizontal center
+  at true center. Pinned by the updated S68 pin (the deliberate movement) +
+  two P1-D test blocks (landscape byte-identity, sparse/dense/high/low/single
+  classes, determinism, scaffold end-to-end + validator-clean). Receipt: a
+  planner-authored 1080×1920 render (3 scenes) puts every scene's content
+  block center at 38.2–43.5% of board height (inside the band) — the
+  phrase-card scene reads card ~30–42% / subject ~62–74%, horizontally
+  centered. The frozen W1 benchmark is untouched by construction (the
+  benchmark authoring does not ride the planner seam).
 
 ### P2-E — Uniform stroke urgency (D5, coupled to P0-B)
 
