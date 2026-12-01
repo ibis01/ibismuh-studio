@@ -34,7 +34,7 @@ evidence reads NOT VERIFIED, never PASS.
 | Aggregation: per-criterion pass rates + **Krippendorff's alpha** (nominal, coincidence-matrix). Pinned by the 2-rater identity (α ≡ Scott's pi — the n-divisor form reproduces it exactly; total disagreement → α ≤ 0; single pairable unit → null, never fabricated) | **PASS** |
 | Verdict law: α ≥ 0.667 (Krippendorff's tentative floor) AND pass rate ≥ 0.8 AND ≥ 3 judges; below = **pending**, never a fabricated pass | **PASS** |
 | CLI: `scripts/wb-blind-review.mts` — `package` (cuts scene clips, builds the blind sheet + operator-only private map), `vote` (validate + merge, refusals printed), `aggregate` (receipt to `validation/wb-demo/blind-review/receipt.json`) | **PASS** |
-| Unit pins for the new module | **NOT VERIFIED** — deliberately out of this wave's scope (no test code written); the battery is green because the module is new and additive. Pinning it is the next wave's first task |
+| Unit pins for the new module | **PASS** — the full machinery suite (criteria vocabulary, FNV-1a fingerprint vectors, the blind package's strip/key/scramble + private map, fail-closed vote validation with surfaced refusals, Krippendorff's alpha: perfect agreement / total disagreement / the Scott's-pi 2-rater identity / the not-computable shapes, and the verdict law: below-3-judges → pending, disagreement → failed, agreed-but-unfavorable → failed, flags reported never counted) — `scripts/test-unit.mts` "W1 blind-review gate" (battery 1107/1107) |
 | A real human gate RUN on a render | **PENDING** — requires 3 humans + the demo clips; the machinery exists, the humans have not voted |
 
 ## Verification receipts (this machine, this branch)

@@ -9002,6 +9002,149 @@ await test("G16 keyword chips: the narration beats get written captions", async 
   ok(v.project !== null, `the chip board validates clean: ${v.errors.join(" · ")}`);
 });
 
+await test("W1 blind-review gate: the machinery is pinned (package, votes, alpha, verdict law)", async () => {
+  const {
+    BLIND_CRITERIA,
+    resolveBlindCriterion,
+    blindFingerprint,
+    buildBlindReviewPackage,
+    validateBlindVote,
+    validateBlindVotes,
+    krippendorffAlphaNominal,
+    aggregateBlindVotes,
+    BLIND_MIN_JUDGES,
+    BLIND_ALPHA_FLOOR,
+    BLIND_PASS_RATE,
+  } = await import("../src/lib/ibismuh/whiteboard/blind-review");
+  type BlindVote = import("../src/lib/ibismuh/whiteboard/blind-review").BlindVote;
+
+  // --- the closed criteria vocabulary ---
+  eq(BLIND_CRITERIA.length, 7, "seven closed criteria");
+  ok(resolveBlindCriterion("drawing-authenticity") !== null, "a known criterion resolves");
+  eq(resolveBlindCriterion("vibes"), null, "an invented criterion refuses");
+
+  // --- the opaque fingerprint (FNV-1a 32-bit, 8 hex chars) ---
+  eq(blindFingerprint(""), "811c9dc5", "the FNV-1a offset basis vector");
+  eq(blindFingerprint("a"), "e40c292c", "the FNV-1a 'a' vector");
+  eq(blindFingerprint("heart"), blindFingerprint("heart"), "deterministic");
+  ok(/^[0-9a-f]{8}$/.test(blindFingerprint("anything")), "8 lowercase hex chars");
+
+  // --- the blind package: strip + key + scramble ---
+  const scenes = [
+    { sceneKey: "scene-1", clipPath: "clips/s1.mp4", durationSec: 7.2 },
+    { sceneKey: "scene-2", clipPath: "clips/s2.mp4", durationSec: 8.1 },
+    { sceneKey: "scene-3", clipPath: "clips/s3.mp4", durationSec: 6.4 },
+  ];
+  const built = buildBlindReviewPackage({ subjectIdentity: "W1 demo — heart", scenes, createdAt: "2026-12-01T00:00:00Z" });
+  const builtAgain = buildBlindReviewPackage({ subjectIdentity: "W1 demo — heart", scenes, createdAt: "2026-12-01T00:00:00Z" });
+  eq(JSON.stringify(built.pkg), JSON.stringify(builtAgain.pkg), "the package build is deterministic (judges see the same sheet)");
+  eq(built.pkg.items.length, 3, "one item per scene clip");
+  ok(built.pkg.items.every((i) => /^item-[0-9a-f]{8}$/.test(i.key)), "items carry opaque keys");
+  const serialized = JSON.stringify(built.pkg);
+  ok(!serialized.includes("scene-1") && !serialized.includes("scene-2") && !serialized.includes("scene-3"),
+    "the judge sheet never names a scene (the blind law)");
+  ok(!serialized.includes("heart"), "the judge sheet never names the subject");
+  eq(new Set(built.pkg.items.map((i) => i.key)).size, 3, "item keys are distinct");
+  // The private map translates back 1:1.
+  eq(new Set(built.privateMap.map((p) => p.sceneKey)).size, 3, "the private map covers every scene");
+  for (const pm of built.privateMap) {
+    ok(built.pkg.items.some((i) => i.key === pm.itemKey), `the private map's item ${pm.itemKey} exists in the package`);
+  }
+  // The scramble is by fingerprint: the presentation order is not the scene order's echo.
+  const orderKeys = built.pkg.items.map((i) => i.key);
+  const mapKeys = built.privateMap.map((p) => p.itemKey);
+  ok(JSON.stringify(orderKeys) !== JSON.stringify(mapKeys) || orderKeys.length === 1,
+    "the deterministic scramble is not required to be the identity (fingerprint sort)");
+
+  // --- fail-closed vote validation ---
+  const pkg = built.pkg;
+  const itemKey = pkg.items[0]!.key;
+  const baseVote: BlindVote = {
+    itemKey, judgeId: "j1", criterion: "hand-behavior", verdict: "pass", recordedAt: "2026-12-01T00:00:01Z",
+  };
+  eq(validateBlindVote(baseVote, pkg).ok, true, "a well-formed vote validates");
+  eq(validateBlindVote({ ...baseVote, itemKey: "item-deadbeef" }, pkg).ok, false, "an unknown item key refuses");
+  eq(validateBlindVote({ ...baseVote, judgeId: "   " }, pkg).ok, false, "an empty judge id refuses (no anonymous votes)");
+  eq(validateBlindVote({ ...baseVote, criterion: "vibes" }, pkg).ok, false, "an off-vocabulary criterion refuses");
+  eq(validateBlindVote({ ...baseVote, verdict: "meh" as never }, pkg).ok, false, "an unknown verdict refuses");
+  eq(validateBlindVote({ ...baseVote, note: "x".repeat(601) }, pkg).ok, false, "an over-long note refuses");
+  eq(validateBlindVote({ ...baseVote, recordedAt: "" }, pkg).ok, false, "a missing timestamp refuses");
+  const batch = validateBlindVotes([baseVote, { ...baseVote, judgeId: "j2", verdict: "flag" }, { ...baseVote, criterion: "vibes" }], pkg);
+  eq(batch.accepted.length, 2, "the batch accepts the two honest votes");
+  eq(batch.refused.length, 1, "the batch refuses the junk vote");
+  ok(batch.refused[0]!.reason.includes("vibes"), "the refusal names its reason (no silent drops)");
+
+  // --- Krippendorff's alpha (nominal, coincidence-matrix form) ---
+  eq(krippendorffAlphaNominal([["pass", "pass"], ["fail", "fail"]]), 1, "perfect agreement → 1");
+  ok((krippendorffAlphaNominal([["pass", "fail"], ["fail", "pass"]]) ?? 0) <= 0, "total disagreement → α ≤ 0");
+  // The Scott's pi identity (two raters): pi = (Po − Pe)/(1 − Pe) must equal α.
+  const piUnits = [["pass", "pass"], ["pass", "fail"]];
+  const po = 0.5; // one agreeing unit of two
+  const pHat = 0.75, fHat = 0.25;
+  const pe = pHat * pHat + fHat * fHat;
+  const pi = (po - pe) / (1 - pe);
+  approx(krippendorffAlphaNominal(piUnits) ?? NaN, pi, 1e-4, "the 2-rater alpha ≡ Scott's pi (the divisor-n law; the function's own 4-dp rounding)");
+  eq(krippendorffAlphaNominal([["pass", "fail"]]), null, "a single pairable unit → null (not a guess)");
+  eq(krippendorffAlphaNominal([["pass", "pass"], ["pass", "pass"]]), 1, "single-category zero disagreement → the perfect limit (≥2 pairable units)");
+  eq(krippendorffAlphaNominal([["pass", "pass"]]), null, "one pairable unit is still not computable — even in perfect agreement");
+  eq(krippendorffAlphaNominal([[null, null], ["pass", null]]), null, "all-missing data → null");
+  ok(krippendorffAlphaNominal([["pass", "pass", null], ["fail", "fail", "fail"]]) === 1, "missing judges tolerated (null = no vote)");
+
+  // --- the aggregation + verdict law ---
+  // Fewer than the minimum judges → PENDING, never a fabricated pass.
+  const twoJudgeVotes: BlindVote[] = [];
+  for (const j of ["j1", "j2"]) {
+    for (const item of pkg.items) {
+      twoJudgeVotes.push({ itemKey: item.key, judgeId: j, criterion: "overall-craft", verdict: "pass", recordedAt: "2026-12-01T00:00:02Z" });
+    }
+  }
+  const twoJudge = aggregateBlindVotes(validateBlindVotes(twoJudgeVotes, pkg).accepted, pkg);
+  eq(twoJudge.overall, "pending", "two judges → pending (the human gate needs three)");
+  eq(twoJudge.perCriterion.find((c) => c.criterion === "overall-craft")?.verdict, "pending", "the criterion verdict is pending below the judge floor");
+  eq(twoJudge.judges, 2, "two judges counted");
+  // Three judges in PERFECT agreement on every criterion → PASS.
+  const threeJudgeVotes: BlindVote[] = [];
+  for (const j of ["j1", "j2", "j3"]) {
+    for (const item of pkg.items) {
+      for (const c of BLIND_CRITERIA) {
+        threeJudgeVotes.push({ itemKey: item.key, judgeId: j, criterion: c.id, verdict: "pass", recordedAt: "2026-12-01T00:00:03Z" });
+      }
+    }
+  }
+  const passed = aggregateBlindVotes(validateBlindVotes(threeJudgeVotes, pkg).accepted, pkg);
+  eq(passed.overall, "pass", "three judges, perfect agreement → the gate PASSES");
+  ok(passed.perCriterion.every((c) => c.alpha === 1 && c.passRate === 1), "every criterion: α 1, pass rate 1");
+  eq(passed.votesCounted, 3 * 3 * 7, "every vote counted");
+  // Three judges in DISAGREEMENT → FAILED (the reliability law).
+  const disagreeVotes: BlindVote[] = [];
+  const verdictsByJudge: Record<string, "pass" | "fail"> = { j1: "pass", j2: "pass", j3: "fail" };
+  for (const [j, verdict] of Object.entries(verdictsByJudge)) {
+    for (const item of pkg.items) {
+      disagreeVotes.push({ itemKey: item.key, judgeId: j, criterion: "overall-craft", verdict, recordedAt: "2026-12-01T00:00:04Z" });
+    }
+  }
+  const disagreed = aggregateBlindVotes(validateBlindVotes(disagreeVotes, pkg).accepted, pkg);
+  eq(disagreed.perCriterion.find((c) => c.criterion === "overall-craft")?.verdict, "failed",
+    "α below the floor → the criterion fails on reliability (re-brief the judges)");
+  eq(disagreed.overall, "failed", "one failed criterion → the overall gate fails");
+  // Agreed but unfavorable → failed; flags are reported, never counted as either side.
+  const unfavorable: BlindVote[] = [];
+  for (const j of ["j1", "j2", "j3"]) {
+    for (const item of pkg.items) {
+      unfavorable.push({ itemKey: item.key, judgeId: j, criterion: "text-legibility", verdict: j === "j3" ? "flag" : "fail", recordedAt: "2026-12-01T00:00:05Z" });
+    }
+  }
+  const unf = aggregateBlindVotes(validateBlindVotes(unfavorable, pkg).accepted, pkg);
+  const unfCriterion = unf.perCriterion.find((c) => c.criterion === "text-legibility");
+  eq(unfCriterion?.verdict, "failed", "agreed but unfavorable (pass rate 0 < 0.8) → failed");
+  eq(unfCriterion?.flagCount, 3, "the flags are reported");
+  eq(unfCriterion?.passRate, 0, "flags never inflate the pass rate");
+  // The thresholds ride the receipt (the gate states its own law).
+  eq(passed.thresholds.minJudges, BLIND_MIN_JUDGES, "the receipt carries the judge floor");
+  eq(passed.thresholds.alphaFloor, BLIND_ALPHA_FLOOR, "the receipt carries the alpha floor");
+  eq(passed.thresholds.passRate, BLIND_PASS_RATE, "the receipt carries the pass-rate floor");
+});
+
 await test("S137 reserved law: the LLM planner keeps the generated cards structural and out of the catalog", async () => {
   const { isPlannerReservedAssetId, buildPlannerCatalog } = await import("../src/lib/ibismuh/whiteboard/llm-planner");
   ok(isPlannerReservedAssetId(`wb-title-${S137_VIDEO}`), "generated title id is reserved");
