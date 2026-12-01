@@ -73,37 +73,37 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships      Membership[]
-  channels         Channel[]
-  characters       Character[]
-  videos           Video[]
-  activities       Activity[]
-  researchSessions ResearchSession[]
-  slots            ScheduleSlot[]
-  stats            VideoStat[]
-  voiceProfiles    VoiceProfile[]
-  musicTracks      MusicTrack[]
-  musicDirectorPicks MusicDirectorPick[]
-  jobs             Job[]
-  storageUsage     StorageUsage?
-  usageRecords     UsageRecord[]
+  memberships         Membership[]
+  channels            Channel[]
+  characters          Character[]
+  videos              Video[]
+  activities          Activity[]
+  researchSessions    ResearchSession[]
+  slots               ScheduleSlot[]
+  stats               VideoStat[]
+  voiceProfiles       VoiceProfile[]
+  musicTracks         MusicTrack[]
+  musicDirectorPicks  MusicDirectorPick[]
+  jobs                Job[]
+  storageUsage        StorageUsage?
+  usageRecords        UsageRecord[]
   // S32 — the $5 door's durable reservation rows.
-  spendReservations SpendReservation[]
+  spendReservations   SpendReservation[]
   // S101 / P0.3 — durable in-flight storage holds (atomic quota admission).
   storageReservations StorageReservation[]
-  appearances      CharacterAppearance[]
-  locations        Location[]
-  props            Prop[]
+  appearances         CharacterAppearance[]
+  locations           Location[]
+  props               Prop[]
   // S112 — scene revision history (Stage 1 of Scene-Level Editing & Repair).
-  sceneRevisions   SceneRevision[]
+  sceneRevisions      SceneRevision[]
   // S113 — per-scene artifact provenance (Stage 2).
-  sceneArtifacts   SceneArtifact[]
+  sceneArtifacts      SceneArtifact[]
   // S115 — the durable repair records (Stage 4).
-  sceneRepairs     SceneRepair[]
+  sceneRepairs        SceneRepair[]
   // Phase 9 — the webhook dead-letter store (nullable org: an event may
   // predate tenant resolution) + the per-tier render admission counters.
-  webhookDeadLetters WebhookDeadLetter[]
-  tierRenderCounters TierRenderCounter[]
+  webhookDeadLetters  WebhookDeadLetter[]
+  tierRenderCounters  TierRenderCounter[]
 }
 
 // One user per organization row. Exactly one member holds role "owner" —
@@ -149,23 +149,22 @@ model Session {
 // card lists + revokes them. The signed payload is unchanged — only the
 // registry gates it now.
 model ApiToken {
-  id          String    @id @default(cuid())
-  userId      String
+  id         String    @id @default(cuid())
+  userId     String
   // The signed token's jti — resolveApiCtx looks the row up by it.
-  jti         String    @unique
+  jti        String    @unique
   // User-chosen label ("render farm script", "laptop CLI").
-  name        String?
-  createdAt   DateTime  @default(now())
+  name       String?
+  createdAt  DateTime  @default(now())
   // Refreshed at most once a minute per token (not one write per request).
-  lastUsedAt  DateTime?
-  expiresAt   DateTime
-  revokedAt   DateTime?
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastUsedAt DateTime?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
 }
-
 
 // Deployment-level key/value store for app-wide flags — the AuthGate's
 // enabled switch + access-password hash (auth.ts). Restored by the
@@ -256,8 +255,8 @@ model Channel {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   videos         Video[]
 
-  @@index([organizationId])
   @@unique([id, organizationId])
+  @@index([organizationId])
 }
 
 model Character {
@@ -290,8 +289,8 @@ model Character {
   videos          Video[]
   appearances     CharacterAppearance[]
 
-  @@index([organizationId])
   @@unique([id, organizationId])
+  @@index([organizationId])
 }
 
 model Video {
@@ -396,14 +395,14 @@ model Video {
   // directorState: null (never run) | "proposed" (awaiting human approval) |
   // "approved" (plan steers image prompts, motion + transitions) | "dismissed".
   // consistency is the JSON ContinuityReport from the VLM per-scene check.
-  shotList      String?
-  directorState String?
-  consistency   String?
+  shotList        String?
+  directorState   String?
+  consistency     String?
   // Stage 5 (module A) — web sources captured from the research idea this
   // video was greenlit from (or attached at create). JSON array of
   // ResearchSource { url, name, host }; the Script tab links out to them.
   researchSources String?
-  appearances   CharacterAppearance[]
+  appearances     CharacterAppearance[]
 
   // Stage 6 — the assembled preview timeline (per-scene start/end times,
   // transitions, audio levels, caption cues) produced by POST /assemble.
@@ -465,7 +464,7 @@ model Video {
   // keyframes, primitive objects, lights — the deterministic scaffold or a
   // future Blender adapter's output). The tenth JSON doc column; null = no
   // 3D scene scaffolded. Versioned inside the doc (version 1).
-  scene3d String?
+  scene3d           String?
   // S117 — the RENDER MANIFEST: JSON RenderManifest (render-assembly.ts),
   // the exact revision set final.mp4 was assembled from (per scene: the
   // stable sceneId, the source — approved revision | v1 baseline | row —
@@ -491,12 +490,12 @@ model Video {
   // law (SQLite + Postgres behave identically).
   graphicsDoc String?
 
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  activities   Activity[]
-  slots        ScheduleSlot[]
-  stats        VideoStat[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  organization           Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  activities             Activity[]
+  slots                  ScheduleSlot[]
+  stats                  VideoStat[]
   // S69 — the Whiteboard Engine's uploaded-asset manifest (E9 Phase C /
   // E11 §7 gate 7): one row per user SVG registered into this video's
   // whiteboard library. The storage object lives at
@@ -508,12 +507,12 @@ model Video {
   // S112 — Scene-Level Editing & Repair (Stage 1): the immutable per-scene
   // revision history. Cascades with the video (history dies with its
   // project); rows are append-only by construction (see SceneRevision).
-  sceneRevisions        SceneRevision[]
+  sceneRevisions         SceneRevision[]
   // S113 — Stage 2: per-scene artifact provenance (prompts, input hashes,
   // costs). Cascades with the video.
-  sceneArtifacts        SceneArtifact[]
+  sceneArtifacts         SceneArtifact[]
   // S115 — Stage 4: the durable repair proposals + their approval ladder.
-  sceneRepairs          SceneRepair[]
+  sceneRepairs           SceneRepair[]
 
   @@index([organizationId])
   @@index([status])
@@ -531,18 +530,22 @@ model WhiteboardAssetUpload {
   organizationId String
   videoId        String
   assetId        String
-  /** The sniffed root viewBox (design §7 gate 2) — placement geometry is
-   *  viewBox-space; the row is the manifest, the object is the fragment. */
+  /**
+   * The sniffed root viewBox (design §7 gate 2) — placement geometry is
+   * viewBox-space; the row is the manifest, the object is the fragment.
+   */
   viewBoxW       Int
   viewBoxH       Int
   bytes          Int      @default(0)
   uploadedBy     String
-  /** P0 raster-to-stroke — the trace provenance as JSON TEXT (the house
-   *  law keeps it TEXT, not Json, so SQLite and Postgres behave
-   *  identically): {strokes, commands, sourceBytes, sourceFormat, ms,
-   *  quality, prompt?, policyId?}. Additive + nullable; pre-P0 rows carry
-   *  null. The original raster is intentionally not persisted (trace-only
-   *  flow) — this receipt IS the provenance record. */
+  /**
+   * P0 raster-to-stroke — the trace provenance as JSON TEXT (the house
+   * law keeps it TEXT, not Json, so SQLite and Postgres behave
+   * identically): {strokes, commands, sourceBytes, sourceFormat, ms,
+   * quality, prompt?, policyId?}. Additive + nullable; pre-P0 rows carry
+   * null. The original raster is intentionally not persisted (trace-only
+   * flow) — this receipt IS the provenance record.
+   */
   traced         String?
   createdAt      DateTime @default(now())
 
@@ -692,25 +695,25 @@ model SceneArtifact {
 // completed (targetVersion = the revision the repair produced) | failed |
 // rejected (the human said no — the estimate stays as a record).
 model SceneRepair {
-  id             String   @id @default(cuid())
-  organizationId String
-  videoId        String
-  sceneId        String? // stable Scene.id when the video carries ids
-  sceneIndex     Int
-  sourceVersion  Int // the head revision the repair targets
-  targetVersion  Int? // the revision the completed repair produced
-  instruction    String // the repair instruction (critic/VCE proposal or freeform)
-  origin         String // "critic" | "vce" | "manual"
-  estimateMicroUsd Int @default(0) // requirement D: the estimate BEFORE approval
-  affectedAssets String // JSON: what regenerates (the Stage 2 plan's list)
-  status         String   @default("proposed")
-  approvedBy     String?
-  approvedAt     DateTime?
-  jobId          String? // the enqueued scene job (the idempotent retry link)
+  id               String    @id @default(cuid())
+  organizationId   String
+  videoId          String
+  sceneId          String? // stable Scene.id when the video carries ids
+  sceneIndex       Int
+  sourceVersion    Int // the head revision the repair targets
+  targetVersion    Int? // the revision the completed repair produced
+  instruction      String // the repair instruction (critic/VCE proposal or freeform)
+  origin           String // "critic" | "vce" | "manual"
+  estimateMicroUsd Int       @default(0) // requirement D: the estimate BEFORE approval
+  affectedAssets   String // JSON: what regenerates (the Stage 2 plan's list)
+  status           String    @default("proposed")
+  approvedBy       String?
+  approvedAt       DateTime?
+  jobId            String? // the enqueued scene job (the idempotent retry link)
   idempotencyKey String? // the job's key — approving twice cannot double-bill
-  note           String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  note             String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   video        Video        @relation(fields: [videoId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -798,30 +801,30 @@ model VideoStat {
 // auditionWav caches the clone-time preview audio (base64) so the UI can
 // replay "how the clone sounds" without a fresh TTS call.
 model VoiceProfile {
-  id              String       @id @default(cuid())
-  organizationId  String
-  name            String
-  provider        String       @default("zhipu") // platform that holds the cloned voice
-  providerVoiceId String // voice_clone_20240315_143052_001
-  sourceLabel     String? // original sample file name / URL label
-  durationSec     Float? // length of the source sample
-  auditionWav     String? // base64 WAV returned by the clone call (short preview)
-  sampleWav       String? // base64 normalized sample — self-hosted clones re-send it per synthesis
+  id                String       @id @default(cuid())
+  organizationId    String
+  name              String
+  provider          String       @default("zhipu") // platform that holds the cloned voice
+  providerVoiceId   String // voice_clone_20240315_143052_001
+  sourceLabel       String? // original sample file name / URL label
+  durationSec       Float? // length of the source sample
+  auditionWav       String? // base64 WAV returned by the clone call (short preview)
+  sampleWav         String? // base64 normalized sample — self-hosted clones re-send it per synthesis
   // S121 — external voice services (VoiceStudio) + the consent ledger.
   // remoteVoiceId: the provider-native voice id (e.g. a VoiceStudio 8-hex
   // profile id) — the value spoken on the wire when the local alias rides.
-  remoteVoiceId   String?
+  remoteVoiceId     String?
   // The consent ledger: WHOSE voice this is and on what basis the uploader
   // claims the right to clone it (the VoiceStudio-verified vocabulary —
   // "own_voice" | "speaker_permission"). Fail-open: legacy rows keep null;
   // the ledger grows as users fill it in, it never blocks a clone.
-  consentText      String?   // the uploader's consent statement (who owns the voice)
+  consentText       String? // the uploader's consent statement (who owns the voice)
   consentRecordedAt DateTime?
-  consentBasis     String?   // "own_voice" | "speaker_permission" — the VoiceStudio-verified vocabulary
-  isActive        Boolean      @default(true)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  consentBasis      String? // "own_voice" | "speaker_permission" — the VoiceStudio-verified vocabulary
+  isActive          Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([isActive])
@@ -859,16 +862,15 @@ model MusicTrack {
   // A platform_owned | B org_owned_verified | C verified_free_license |
   // D platform_licensed_commercial | E unverified (never commercial, never
   // recommended, never auto-picked — the no-silent-substitution family).
-  licenseCategory  String   @default("unverified")
-  licenseVersion   String?  // the license's pinned version, e.g. "4.0" for CC BY 4.0
-  licenseUrl       String?  // the canonical license text URL (the badge's href)
-  territory        String   @default("*") // "*" worldwide, else a comma list of ISO codes
+  licenseCategory  String    @default("unverified")
+  licenseVersion   String? // the license's pinned version, e.g. "4.0" for CC BY 4.0
+  licenseUrl       String? // the canonical license text URL (the badge's href)
+  territory        String    @default("*") // "*" worldwide, else a comma list of ISO codes
   licenseExpiry    DateTime? // null = perpetual (the free-license norm)
-  fingerprint      String?  // sha256 of the ingested media bytes (provenance + tamper evidence)
-  sourceProvider   String?  // the acquisition channel: synthesis | upload | commons | openverse | ...
-  provenanceJson   String?  // the acquisition provenance: source URL, API asset id, retrievedAt, verifier
+  fingerprint      String? // sha256 of the ingested media bytes (provenance + tamper evidence)
+  sourceProvider   String? // the acquisition channel: synthesis | upload | commons | openverse | ...
+  provenanceJson   String? // the acquisition provenance: source URL, API asset id, retrievedAt, verifier
   rightsVerifiedAt DateTime? // when the evidence record was last verified
-  @@index([licenseCategory])
 
   isActive     Boolean      @default(true)
   createdAt    DateTime     @default(now())
@@ -876,9 +878,10 @@ model MusicTrack {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   videos       Video[]
 
+  @@unique([id, organizationId])
+  @@index([licenseCategory])
   @@index([organizationId])
   @@index([isActive])
-  @@unique([id, organizationId])
 }
 
 // Music Director V2 — the recommendation + approval record. THE LAW:
@@ -887,24 +890,25 @@ model MusicTrack {
 // (pins the approved track onto the video row). The Director never writes
 // a render-side pick by itself — the no-silent-substitution family.
 model MusicDirectorPick {
-  id             String   @id @default(cuid())
-  organizationId String
-  videoId        String
+  id                 String       @id @default(cuid())
+  organizationId     String
+  videoId            String
   // recommended | approved | dismissed | applied
-  status             String   @default("recommended")
-  mood               String?  // the context mood the ranking ran against
+  status             String       @default("recommended")
+  mood               String? // the context mood the ranking ran against
   niche              String?
-  monetized          Boolean  @default(false) // monetized intent => strict commercial eligibility
-  durationSec        Float?   // the audio length the loop-fit scored against
-  recommendedTrackId String?  // the top candidate at recommendation time
-  approvedTrackId    String?  // what the human approved (may differ from the top pick)
-  candidatesJson     String   // the ranked snapshot: score, tier bonus, reasons, badge evidence
-  approvedBy         String?  // the approving user's id
+  monetized          Boolean      @default(false) // monetized intent => strict commercial eligibility
+  durationSec        Float? // the audio length the loop-fit scored against
+  recommendedTrackId String? // the top candidate at recommendation time
+  approvedTrackId    String? // what the human approved (may differ from the top pick)
+  candidatesJson     String // the ranked snapshot: score, tier bonus, reasons, badge evidence
+  approvedBy         String? // the approving user's id
   approvedAt         DateTime?
   appliedAt          DateTime? // when the approval was wired into the video row
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([videoId])
   @@index([organizationId, status])
 }
@@ -1075,9 +1079,9 @@ model UsageRecord {
   // survive video deletion (a deleted project's spend history stays
   // answerable). artifactId points at a SceneArtifact row (which does
   // cascade — the linkage goes silent, the evidence stays).
-  videoId    String?
-  sceneIndex Int?
-  artifactId String?
+  videoId        String?
+  sceneIndex     Int?
+  artifactId     String?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1101,17 +1105,17 @@ model UsageRecord {
 // re-open a spent budget). UsageRecord rows remain for the user-facing
 // usage dashboard (attribution); the GATE reads SpendReservation only.
 model SpendReservation {
-  id                String    @id // the holdId ("spend-N"), assigned by spend.ts
-  organizationId    String
-  userId            String
-  provider          String // must be in PAID_PROVIDERS (gate scope)
-  model             String
-  estimatedMicroUsd Int // reserved worst-case estimate
+  id                 String    @id // the holdId ("spend-N"), assigned by spend.ts
+  organizationId     String
+  userId             String
+  provider           String // must be in PAID_PROVIDERS (gate scope)
+  model              String
+  estimatedMicroUsd  Int // reserved worst-case estimate
   actualCostMicroUsd Int? // null while pending, set on settle
-  status            String    @default("pending") // pending | settled
-  usageRecordId     String? // link to UsageRecord when aiCall wrote one (attribution)
-  admittedAt        DateTime  @default(now())
-  settledAt         DateTime?
+  status             String    @default("pending") // pending | settled
+  usageRecordId      String? // link to UsageRecord when aiCall wrote one (attribution)
+  admittedAt         DateTime  @default(now())
+  settledAt          DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1128,17 +1132,17 @@ model SpendReservation {
 // Three plans per MASTER_PLAN §5: starter (free), creator (paid), studio (paid).
 // The Plan rows are seeded once at deploy time and never written by the app.
 model Plan {
-  id                String  @id @default(cuid())
+  id                String         @id @default(cuid())
   name              String // "Starter" | "Creator" | "Studio"
   tier              String // starter | creator | studio
-  monthlyCredits    Int     @default(0) // credits granted per period
-  maxResolution     String  @default("1080p") // 1080p | 1440p | 2160p
-  priorityRendering Boolean @default(false)
-  teamMembers       Int     @default(1)
-  isActive          Boolean @default(true)
+  monthlyCredits    Int            @default(0) // credits granted per period
+  maxResolution     String         @default("1080p") // 1080p | 1440p | 2160p
+  priorityRendering Boolean        @default(false)
+  teamMembers       Int            @default(1)
+  isActive          Boolean        @default(true)
   subscriptions     Subscription[]
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   @@unique([tier])
 }
@@ -1149,19 +1153,19 @@ model Plan {
 // Subscription row gets the default Starter plan (resolved in code, never
 // written) — fresh installs don't need to seed rows for existing users.
 model Subscription {
-  id                     String  @id @default(cuid())
-  userId                 String  @unique
-  planId                 String
-  plan                   Plan    @relation(fields: [planId], references: [id], onDelete: Restrict)
-  stripeCustomerId       String?
-  stripeSubscriptionId   String?
-  status                 String  @default("active") // active | past_due | canceled | trialing
-  currentPeriodEnd       DateTime?
-  user                   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  grants                 CreditGrant[]
-  ledger                 CreditLedger[]
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  id                   String         @id @default(cuid())
+  userId               String         @unique
+  planId               String
+  plan                 Plan           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  status               String         @default("active") // active | past_due | canceled | trialing
+  currentPeriodEnd     DateTime?
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grants               CreditGrant[]
+  ledger               CreditLedger[]
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
   @@index([stripeCustomerId])
   @@index([stripeSubscriptionId])
@@ -1179,16 +1183,16 @@ model Subscription {
 // invoice.paid grant physically impossible (billing.ts invoice.paid
 // upserts on it).
 model CreditGrant {
-  id                String   @id @default(cuid())
-  userId            String
-  subscriptionId    String
+  id                  String       @id @default(cuid())
+  userId              String
+  subscriptionId      String
   grantedMicroCredits Int // microCredits granted this period (1 credit = 1,000 micro)
-  stripeInvoiceId   String?  @unique // Stripe invoice id (in_…) — idempotency key for grants
-  periodStart       DateTime
-  periodEnd         DateTime
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription    Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  createdAt       DateTime     @default(now())
+  stripeInvoiceId     String?      @unique // Stripe invoice id (in_…) — idempotency key for grants
+  periodStart         DateTime
+  periodEnd           DateTime
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription        Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  createdAt           DateTime     @default(now())
 
   @@index([userId, periodEnd])
 }
@@ -1197,17 +1201,17 @@ model CreditGrant {
 // a UsageRecord when the spend was an AI call (the reconciliation test joins
 // the two and verifies the sum matches). Negative `microCredits` = refund.
 model CreditLedger {
-  id              String   @id @default(cuid())
-  userId          String
-  subscriptionId  String?
-  kind            String // ai_call | render_minute | publish | storage | topup | refund | hold | adjustment | hold_release
-  microCredits    Int // signed; positive = spent, negative = refunded
-  usageRecordId   String? // link to UsageRecord for reconciliation
-  reconcilesId    String? @unique // Stage 7.2: the reservation (hold) row this row settles — DB-enforced single settlement per hold
-  note            String?
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  createdAt       DateTime     @default(now())
+  id             String        @id @default(cuid())
+  userId         String
+  subscriptionId String?
+  kind           String // ai_call | render_minute | publish | storage | topup | refund | hold | adjustment | hold_release
+  microCredits   Int // signed; positive = spent, negative = refunded
+  usageRecordId  String? // link to UsageRecord for reconciliation
+  reconcilesId   String?       @unique // Stage 7.2: the reservation (hold) row this row settles — DB-enforced single settlement per hold
+  note           String?
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
 
   @@index([userId, createdAt])
 }
@@ -1241,15 +1245,15 @@ model ProcessedWebhookEvent {
 // appear here beyond what Stripe itself delivered; `error` carries the
 // handler's message only.
 model WebhookDeadLetter {
-  id             String    @id @default(cuid())
-  organizationId String?   // nullable — the event may predate tenant resolution
-  provider       String    @default("stripe")
-  eventId        String    @unique
-  payload        String    // the raw event JSON, exactly as received
-  error          String    // the handler failure message at the last attempt
-  attempts       Int       @default(1)
-  status         String    @default("dead") // dead | redeemed
-  createdAt      DateTime  @default(now())
+  id             String        @id @default(cuid())
+  organizationId String? // nullable — the event may predate tenant resolution
+  provider       String        @default("stripe")
+  eventId        String        @unique
+  payload        String // the raw event JSON, exactly as received
+  error          String // the handler failure message at the last attempt
+  attempts       Int           @default(1)
+  status         String        @default("dead") // dead | redeemed
+  createdAt      DateTime      @default(now())
   redeemedAt     DateTime?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -1270,7 +1274,7 @@ model WebhookDeadLetter {
 // sweepTierRenderCounters (tier-limits.ts) in the queue tick's lazy sweep slot.
 model TierRenderCounter {
   organizationId String
-  day            String   // UTC calendar day "YYYY-MM-DD" — the quota's reset boundary
+  day            String // UTC calendar day "YYYY-MM-DD" — the quota's reset boundary
   count          Int      @default(0)
   updatedAt      DateTime @updatedAt
 
@@ -1297,7 +1301,6 @@ model AuthAttempt {
   @@index([key, at])
 }
 
-
 // S102 / P0.4 — the SHARED per-IP rate limiter's fixed-window counters.
 // The middleware's in-memory buckets stay (edge runtime is architecture-
 // banned from the DB — they are coarse per-instance shedding); THIS table is
@@ -1306,8 +1309,8 @@ model AuthAttempt {
 // RETURNING count. Survives deploys, shared by every instance, immune to the
 // X-Forwarded-For first-value spoof (trusted-proxy law in shared-rate-limit.ts).
 model RateLimitCounter {
-  key         String   // "<tier>:<client ip>" — tier is r (read) or w (write)
-  windowStart BigInt   // epoch SECONDS of the fixed 60s window (BigInt: int32 epoch dies in 2038)
+  key         String // "<tier>:<client ip>" — tier is r (read) or w (write)
+  windowStart BigInt // epoch SECONDS of the fixed 60s window (BigInt: int32 epoch dies in 2038)
   count       Int      @default(0)
   updatedAt   DateTime @updatedAt
 
@@ -1319,22 +1322,22 @@ model RateLimitCounter {
 // JSON documents ride as canonical JSON TEXT columns; every row is tenant-scoped
 // by organizationId ("local" for single-user local runs).
 model StudioProject {
-  id                    String   @id @default(cuid())
-  organizationId        String   @default("local")
+  id                    String               @id @default(cuid())
+  organizationId        String               @default("local")
   title                 String
   lane                  String // canonical VideoType — validated by the registry before write
   format                String // lane.format (legacy-compatible)
   renderMode            String // lane.renderMode (legacy-compatible)
-  status                String   @default("draft") // ProjectStatus vocabulary
-  briefJson             String   @default("{}") // canonical StudioBrief JSON
-  briefHash             String   @default("") // sha256 of canonical brief
-  aspect                String   @default("16:9")
-  fps                   Int      @default(30)
-  voice                 String   @default("tongtong")
-  tone                  String   @default("informative")
+  status                String               @default("draft") // ProjectStatus vocabulary
+  briefJson             String               @default("{}") // canonical StudioBrief JSON
+  briefHash             String               @default("") // sha256 of canonical brief
+  aspect                String               @default("16:9")
+  fps                   Int                  @default(30)
+  voice                 String               @default("tongtong")
+  tone                  String               @default("informative")
   currentPlanRevisionId String?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
   planRevisions         PlanRevision[]
   assets                AssetRecord[]
   audioReceipts         AudioReceiptRecord[]
@@ -1405,73 +1408,230 @@ model AudioReceiptRecord {
 }
 
 model RenderJob {
-  id              String    @id @default(cuid())
-  projectId       String
-  organizationId  String
-  kind            String // lane.queueJobKind
-  state           String    @default("queued")
-  stage           String?
-  progress        Float     @default(0)
-  label           String?
-  failureClass    String?
-  failureDetail   String?
-  planFingerprint String?
-  stagesJson      String    @default("[]") // StageRunDTO[] JSON
-  eventsJson      String    @default("[]") // RenderEvent[] JSON
-  cancelRequested Boolean   @default(false)
-  retryCount      Int       @default(0)
-  idempotencyKey  String?   @unique
-  createdAt       DateTime  @default(now())
-  startedAt       DateTime?
-  endedAt         DateTime?
-  updatedAt       DateTime  @updatedAt
+  id               String        @id @default(cuid())
+  projectId        String
+  organizationId   String
+  kind             String // lane.queueJobKind
+  state            String        @default("queued")
+  stage            String?
+  progress         Float         @default(0)
+  label            String?
+  failureClass     String?
+  failureDetail    String?
+  planFingerprint  String?
+  stagesJson       String        @default("[]") // StageRunDTO[] JSON
+  eventsJson       String        @default("[]") // RenderEvent[] JSON
+  cancelRequested  Boolean       @default(false)
+  retryCount       Int           @default(0)
+  idempotencyKey   String?       @unique
+  createdAt        DateTime      @default(now())
+  startedAt        DateTime?
+  endedAt          DateTime?
+  updatedAt        DateTime      @updatedAt
   // ---------- ADR 0002 artifact contract ----------
   // "ready" means: a real MP4 was composed, ffprobe-validated, checksummed,
   // durably stored (private, quota-admitted), and this metadata persisted in
   // the SAME transaction as the validating -> ready transition. Nullable
   // columns keep every pre-artifact row forward-compatible.
-  outputKey         String? // storage object key, e.g. studio/<projectId>/<jobId>/final.mp4
-  outputBytes       Int?
-  outputSha256      String?
-  outputContainer   String? // "mp4"
-  outputVideoCodec  String? // "h264"
-  outputAudioCodec  String? // "aac" | "none" (declared silent mix)
-  outputWidth       Int?
-  outputHeight      Int?
-  outputFps         Int?
-  outputDurationMs  Int?
-  validatedAt       DateTime?
-  validationJson    String? // per-check validation receipt (container/codec/dimensions/duration/size)
-  rendererVersion   String? // e.g. "ibismuh-studio-renderer-v1" (ADR 0002 provenance)
-  project         StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  outputKey        String? // storage object key, e.g. studio/<projectId>/<jobId>/final.mp4
+  outputBytes      Int?
+  outputSha256     String?
+  outputContainer  String? // "mp4"
+  outputVideoCodec String? // "h264"
+  outputAudioCodec String? // "aac" | "none" (declared silent mix)
+  outputWidth      Int?
+  outputHeight     Int?
+  outputFps        Int?
+  outputDurationMs Int?
+  validatedAt      DateTime?
+  validationJson   String? // per-check validation receipt (container/codec/dimensions/duration/size)
+  rendererVersion  String? // e.g. "ibismuh-studio-renderer-v1" (ADR 0002 provenance)
+  project          StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, state])
 }
 
 model QcReportRecord {
-  id              String   @id @default(cuid())
+  id              String        @id @default(cuid())
   projectId       String
   organizationId  String
   overall         String // pass | warn | fail
   qcProfile       String
   planFingerprint String?
   checksJson      String // QcCheck[] JSON
-  ranAt           DateTime @default(now())
+  ranAt           DateTime      @default(now())
   project         StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, ranAt])
 }
 
 model StudioEvent {
-  id             String   @id @default(cuid())
+  id             String        @id @default(cuid())
   projectId      String
   organizationId String
   stage          String
   sceneRef       String?
-  level          String   @default("info")
+  level          String        @default("info")
   message        String
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
   project        StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// W-review (Phase C, the external review 2026-12-01 §2.4) — the blind
+// review SERVICE. The score is HUMAN-OWNED: the service automates kit
+// creation, blinding, distribution, collection, statistics and audit
+// trails — never the score itself. Reviewers reach their sheet through a
+// per-assignment TOKEN (independent reviewers need no org account); the
+// artifact→truth key lives server-side and is never selected by any
+// reviewer-facing query.
+// ---------------------------------------------------------------------------
+
+model ReviewSession {
+  id            String               @id @default(cuid())
+  /**
+   * sha256 of the canonical manifest JSON — the immutable binding (the
+   * commit, artifact hashes, rubric version, runtime receipt this kit
+   * was minted from).
+   */
+  manifestHash  String
+  manifestJson  String
+  /**
+   * The PRIVATE key: opaqueCode → { label, storageKey } — server-side
+   * only; reviewer-facing routes never select this column. Unmasked at
+   * the unmask step (operator-gated), with its own hash on the receipt.
+   */
+  keyJson       String
+  status        String               @default("open") // open | unmasked
+  label         String
+  rubricVersion String               @default("w1-nine-dimensions-1")
+  createdAt     DateTime             @default(now())
+  deadlineAt    DateTime?
+  unmaskedAt    DateTime?
+  artifacts     ReviewArtifact[]
+  assignments   ReviewerAssignment[]
+  receipts      ReviewReceipt[]
+}
+
+model ReviewArtifact {
+  id              String        @id @default(cuid())
+  sessionId       String
+  /**
+   * The OPAQUE code the reviewer sees (no aspect, no commit, no branch,
+   * no order hints — minted from the manifest hash, collision-checked).
+   */
+  opaqueCode      String
+  /**
+   * The storage key the clip lives under (reviews/<sessionId>/…) — the
+   * media route resolves code → key server-side; reviewers never see it.
+   */
+  storageKey      String
+  sha256          String
+  durationSec     Float
+  /**
+   * The stills sheet (revealed only after the reviewer's second full
+   * watch — the rubric's motion-first order, enforced by the view route).
+   */
+  sheetStorageKey String?
+  session         ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, opaqueCode])
+}
+
+model ReviewerAssignment {
+  id                String        @id @default(cuid())
+  sessionId         String
+  /**
+   * The reviewer's public tag (what the operator mints — an email or a
+   * codename; shown in aggregates post-unmask, never to other reviewers
+   * before it).
+   */
+  reviewerTag       String
+  /**
+   * sha256 of the reviewer's access token — the plaintext token is
+   * returned ONCE at creation; the row stores only the hash (the session
+   * token law: a leaked DB never leaks review links).
+   */
+  tokenHash         String
+  /**
+   * The deterministic per-reviewer presentation seed (each reviewer sees
+   * a DIFFERENT order; the same order on every reload — the reliability
+   * precondition).
+   */
+  permutationSeed   String
+  submittedAt       DateTime?
+  /**
+   * 0 = not submitted; every amendment increments (the original rows are
+   * NEVER overwritten — versioned amendments only, the review's law).
+   */
+  submissionVersion Int           @default(0)
+  session           ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scores            ReviewScore[]
+  events            ReviewEvent[]
+
+  @@unique([tokenHash])
+}
+
+model ReviewScore {
+  id           String             @id @default(cuid())
+  assignmentId String
+  artifactId   String
+  /**
+   * One of the nine frozen rubric dimensions.
+   */
+  dimension    String
+  /**
+   * 1..5 (the rubric's scale).
+   */
+  score        Int
+  note         String?
+  /**
+   * The submission version this row belongs to (amendments append).
+   */
+  version      Int                @default(1)
+  submittedAt  DateTime           @default(now())
+  assignment   ReviewerAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, version])
+}
+
+model ReviewEvent {
+  id           String             @id @default(cuid())
+  assignmentId String
+  artifactId   String?
+  /**
+   * session-open | playback-start | playback-complete | pause | seek |
+   * sheet-open | submit | amend — the audit trail (evidence, never an
+   * attention proof).
+   */
+  type         String
+  metadataJson String?
+  at           DateTime           @default(now())
+  assignment   ReviewerAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, at])
+}
+
+model ReviewReceipt {
+  id            String        @id @default(cuid())
+  sessionId     String
+  /**
+   * The aggregate (per-dimension means/medians/minima, per-reviewer
+   * composites, below-floor counts, ordinal alpha, the verdict law).
+   */
+  aggregateJson String
+  /**
+   * sha256 of the canonical raw-scores JSON — the receipt binds to the
+   * exact votes counted (tamper-evident, never silently editable).
+   */
+  rawScoresHash String
+  /**
+   * sha256 of the key JSON — binds the receipt to the exact unmask.
+   */
+  keyHash       String
+  passed        Boolean
+  signedAt      DateTime      @default(now())
+  session       ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }

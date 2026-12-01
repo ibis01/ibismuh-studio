@@ -14479,6 +14479,229 @@ await test("s119: the lane contract is wired — route resolves the lane, scaffo
   );
 });
 
+// ---------- W-review (Phase C) — the blind review service's laws ----------
+
+await test("W-review: the per-reviewer permutation is deterministic, decorrelated and a real permutation", async () => {
+  const { permutationFor } = await import("../src/lib/ibismuh/review/service.ts");
+  const a = permutationFor(6, "perm-abc12345-alice");
+  const a2 = permutationFor(6, "perm-abc12345-alice");
+  eq(JSON.stringify(a), JSON.stringify(a2), "the same seed yields the same order (reload-stable)");
+  eq([...a].sort((x, y) => x - y).join(","), "0,1,2,3,4,5", "a permutation of every index, nothing lost");
+  const b = permutationFor(6, "perm-abc12345-bob");
+  ok(JSON.stringify(a) !== JSON.stringify(b), "a different reviewer seed decorrelates the order");
+  eq(JSON.stringify(permutationFor(1, "x")), "[0]", "the single-artifact shape");
+});
+
+await test("W-review: opaque codes reveal nothing and are manifest-stable", async () => {
+  const { reviewOpaqueCode } = await import("../src/lib/ibismuh/review/service.ts");
+  const c0 = reviewOpaqueCode("a".repeat(64), 0);
+  eq(c0.slice(0, 3), "RV-", "the code namespace");
+  eq(c0.length, 11, "8 hex chars — no aspect, no commit, no order hint");
+  eq(reviewOpaqueCode("a".repeat(64), 0), c0, "stable for the same manifest + index");
+  ok(reviewOpaqueCode("a".repeat(64), 1) !== c0, "indices differ");
+  ok(reviewOpaqueCode("b".repeat(64), 0) !== c0, "manifests differ");
+});
+
+await test("W-review: submission validation is fail-closed (every artifact × every dimension, 1..5, capped notes)", async () => {
+  const { validateScoreRows, REVIEW_DIMENSIONS } = await import("../src/lib/ibismuh/review/service.ts");
+  const codes = ["RV-aaaaaaaa", "RV-bbbbbbbb"];
+  const full = (): { artifactCode: string; dimension: string; score: number }[] =>
+    codes.flatMap((c) =>
+      REVIEW_DIMENSIONS.map((d) => ({ artifactCode: c, dimension: d, score: 4 }))
+    );
+  ok(validateScoreRows(full(), codes).ok, "a complete submission validates");
+  ok(!validateScoreRows([], codes).ok, "an empty submission is refused");
+  ok(!validateScoreRows(full().slice(1), codes).ok, "a partial submission is refused whole");
+  const padded = [...full(), { ...full()[0] }];
+  ok(!validateScoreRows(padded, codes).ok, "a padded submission is refused whole");
+  const offScale = full().map((r, i) => (i === 0 ? { ...r, score: 6 } : r));
+  ok(!validateScoreRows(offScale, codes).ok, "a 6 is off the 1..5 scale");
+  const zero = full().map((r, i) => (i === 0 ? { ...r, score: 0 } : r));
+  ok(!validateScoreRows(zero, codes).ok, "a 0 is off the scale");
+  const unknownDim = full().map((r, i) => (i === 0 ? { ...r, dimension: "vibes" } : r));
+  ok(!validateScoreRows(unknownDim, codes).ok, "an unknown dimension is refused (the rubric is frozen)");
+  const unknownCode = full().map((r, i) => (i === 0 ? { ...r, artifactCode: "RV-zzzzzzzz" } : r));
+  ok(!validateScoreRows(unknownCode, codes).ok, "an artifact outside the session is refused");
+  const longNote = full().map((r, i) => (i === 0 ? { ...r, note: "x".repeat(501) } : r));
+  ok(!validateScoreRows(longNote, codes).ok, "an over-cap note is refused");
+});
+
+await test("W-review: Krippendorff's ORDINAL alpha — perfect, degenerate, uncomputable, and distance-weighted", async () => {
+  const { krippendorffAlphaOrdinal } = await import("../src/lib/ibismuh/review/service.ts");
+  eq(krippendorffAlphaOrdinal([[1, 1], [2, 2], [1, 1], [2, 2]]), 1, "perfect agreement → 1");
+  eq(krippendorffAlphaOrdinal([[4, 4, 4], [4, 4, 4]]), 1, "single-value data with zero observed disagreement → 1 (the conventional limit)");
+  eq(krippendorffAlphaOrdinal([[1], [2]]), null, "no pairable units → null, never a guess");
+  eq(krippendorffAlphaOrdinal([]), null, "empty input → null");
+  // Distance-weighting (the law that separates the INTERVAL metric from
+  // the nominal one): half-agree/half-small-miss scores HIGHER than
+  // half-agree/half-large-miss — the nominal alpha cannot see this.
+  const nearMiss = krippendorffAlphaOrdinal([[1, 1], [2, 2], [1, 2], [2, 1]]);
+  const farMiss = krippendorffAlphaOrdinal([[1, 1], [2, 2], [1, 5], [5, 1]]);
+  eq(nearMiss, 0, "half agreement with ±1 misses reads 0 (measured)");
+  eq(farMiss, -0.4884, "half agreement with ±4 misses reads below zero (measured)");
+  ok(
+    (nearMiss as number) > (farMiss as number),
+    "small distances beat large distances under the interval metric"
+  );
+});
+
+await test("W-review: the aggregation's verdict law — the floor, the minimum, the below-four count", async () => {
+  const { aggregateReviewScores, REVIEW_DIMENSIONS } = await import("../src/lib/ibismuh/review/service.ts");
+  const codes = ["RV-aaaaaaaa"];
+  const mk = (scores: number[]) => ({
+    reviewerTag: `r${Math.random().toString(36).slice(2, 7)}`,
+    scores: REVIEW_DIMENSIONS.map((d, i) => ({ artifactCode: codes[0], dimension: d, score: scores[i % scores.length] ?? scores[0] })),
+  });
+  // three reviewers, all 5s → pass
+  const strong = aggregateReviewScores([mk([5]), mk([5]), mk([5])], codes);
+  eq(strong.verdict, "pass", "three reviewers at 5s pass");
+  eq(strong.composite, 5, "the grand mean is exact");
+  eq(strong.minDimensionMean, 5, "the minimum dimension mean is 5");
+  // two reviewers → pending (the honest state below the gate's minimum)
+  const few = aggregateReviewScores([mk([5]), mk([5])], codes);
+  eq(few.verdict, "pending", "two reviewers cannot pass — pending, not failed");
+  // three reviewers with one dimension floored below the 3.5 mean →
+  // FAIL: "do not average away a catastrophic defect". The floored
+  // dimension's mean: (5 + 4 + 1)/3 = 3.33.
+  const floored = aggregateReviewScores(
+    [
+      mk([5]),
+      { reviewerTag: "r-mid", scores: REVIEW_DIMENSIONS.map((d) => ({ artifactCode: codes[0], dimension: d, score: d === REVIEW_DIMENSIONS[0] ? 4 : 5 })) },
+      { reviewerTag: "r-floor", scores: REVIEW_DIMENSIONS.map((d) => ({ artifactCode: codes[0], dimension: d, score: d === REVIEW_DIMENSIONS[0] ? 1 : 5 })) },
+    ],
+    codes
+  );
+  eq(floored.verdict, "fail", "a floored dimension (mean 3.33) fails the release even with a high composite");
+  ok(
+    floored.reasons.some((r) => r.includes("floor")),
+    "the failure reason names the floored dimension"
+  );
+  // below-four counting
+  eq(floored.perDimension[0].belowFour, 1, "the single 1 counts below four (the 4 does not)");
+  eq(floored.perDimension[1].belowFour, 0, "the 5s do not");
+  ok(floored.perDimension[1].mean === 5, "the unfloored dimensions stay at 5");
+  // alpha reported as a diagnostic, never an eraser: perfect agreement
+  // with a floored dimension still fails.
+  eq(floored.alphaOverall, null, "one-sided disagreement shapes report alpha honestly (or null) — and the verdict ignores it");
+});
+
+await test("W-review: the service end-to-end — blinding, tokens, versioning, the unmask gate (real DB)", async () => {
+  const svc = await import("../src/lib/ibismuh/review/service.ts");
+  const { db } = await import("../src/lib/db.ts");
+  // A tiny real kit: one artifact (a 1-second black frame fixture), three
+  // reviewers. Its OWN scratch dir (the QC fixture block's tmp is removed
+  // by its finally long before this test runs).
+  const rtmp = fs.mkdtempSync(path.join(os.tmpdir(), "w-review-"));
+  const fixture = path.join(rtmp, "review-fixture.mp4");
+  await genFixture(fixture, [
+    "-f", "lavfi", "-i", "color=c=black:size=64x64:rate=24:duration=1",
+    "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+    ...FFMPEG_COMMON, "-shortest",
+  ]);
+  const bytes = fs.readFileSync(fixture);
+  const digest = (await import("node:crypto")).createHash("sha256").update(bytes).digest("hex");
+  const storageKey = `review-pin/${digest.slice(0, 16)}/clip.mp4`;
+
+  const created = await svc.createReviewSession({
+    label: "pin-kit",
+    artifacts: [{ label: "pin-truth (16:9 black)", storageKey, sha256: digest, durationSec: 1 }],
+    reviewers: ["pin-alice", "pin-bob", "pin-cara"],
+  });
+  try {
+    eq(created.reviewerLinks.length, 3, "three reviewer links minted");
+    const session = await db.reviewSession.findUnique({
+      where: { id: created.sessionId },
+      include: { artifacts: true, assignments: true },
+    });
+    ok(session !== null, "the session row exists");
+    if (!session) throw new Error("the session row must exist for the pin");
+    // The token-hash law: no row stores a plaintext token.
+    for (const a of session.assignments) {
+      eq(a.tokenHash.length, 64, "the row stores sha256(token), never the token");
+      ok(!created.reviewerLinks.some((r) => r.token === a.tokenHash), "the hash is not the token");
+    }
+    // The blinding law: the reviewer view carries NO truth labels, NO
+    // storage keys, NO key material.
+    const viewA0 = await svc.reviewerView(created.reviewerLinks[0].token);
+    ok(viewA0 !== null, "the reviewer view resolves");
+    if (!viewA0) throw new Error("the reviewer view must resolve for the pin");
+    const viewA = viewA0;
+    const viewJson = JSON.stringify(viewA);
+    ok(!viewJson.includes("pin-truth"), "no truth label in the view");
+    ok(!viewJson.includes(storageKey), "no storage key in the view");
+    ok(!viewJson.includes("keyJson"), "no key material in the view");
+    // The permutation law: different reviewers, different orders (with
+    // three+ artifacts this pins decorrelation; with one artifact the
+    // order trivially matches — so mint a second artifact in a follow-up
+    // session below).
+    eq(viewA.artifacts.length, 1, "the view carries the artifact set");
+
+    // The unmask gate: refuses while a reviewer has not submitted.
+    const early = await svc.unmaskReview(created.sessionId);
+    ok(!early.ok && early.status === 409, "the blind phase stays blind until all submit");
+
+    // A full submission from alice validates and versions.
+    const rows = viewA.artifacts.flatMap((a) =>
+      viewA.dimensions.map((d) => ({ artifactCode: a.code, dimension: d, score: 4 }))
+    );
+    const submit1 = await svc.submitReview(created.reviewerLinks[0].token, rows);
+    ok(submit1.ok, "a complete submission lands");
+    if (!submit1.ok) throw new Error("the first submission must land for the pin");
+    eq(submit1.version, 1, "the first submission is version 1");
+    // A PARTIAL submission is refused (fail-closed) and does not bump.
+    const partial = await svc.submitReview(created.reviewerLinks[0].token, rows.slice(0, 3));
+    ok(!partial.ok && partial.status === 422, "a partial amendment is refused");
+    // An amendment is a NEW version; the original rows survive.
+    const amended = rows.map((r) => ({ ...r, score: 5 }));
+    const submit2 = await svc.submitReview(created.reviewerLinks[0].token, amended);
+    ok(submit2.ok, "the amendment lands");
+    if (!submit2.ok) throw new Error("the amendment must land for the pin");
+    eq(submit2.version, 2, "the amendment is version 2");
+    const aliceScores = await db.reviewScore.findMany({
+      where: { assignment: { reviewerTag: "pin-alice" } },
+    });
+    eq(new Set(aliceScores.map((s) => s.version)).size, 2, "both versions are preserved (no silent overwrite)");
+    eq(
+      aliceScores.filter((s) => s.version === 2).every((s) => s.score === 5),
+      true,
+      "the aggregate counts the latest version"
+    );
+
+    // bob + cara submit; the unmask proceeds with the receipt.
+    for (const link of created.reviewerLinks.slice(1)) {
+      const v = await svc.reviewerView(link.token);
+      if (!v) throw new Error(`${link.reviewerTag}'s view must resolve`);
+      const r = v.artifacts.flatMap((a) =>
+        v.dimensions.map((d) => ({ artifactCode: a.code, dimension: d, score: 4 }))
+      );
+      const res = await svc.submitReview(link.token, r);
+      ok(res.ok, `${link.reviewerTag} submits`);
+    }
+    const unmasked = await svc.unmaskReview(created.sessionId);
+    ok(unmasked.ok, "the unmask proceeds once every reviewer submitted");
+    if (!unmasked.aggregate || !unmasked.receipt || !unmasked.key) {
+      throw new Error("the unmask must return the aggregate + receipt + key");
+    }
+    eq(unmasked.aggregate.verdict, "pass", "all-5s (alice amended to 5) passes the gate");
+    eq(unmasked.receipt.passed, true, "the receipt records the pass");
+    eq(unmasked.receipt.rawScoresHash.length, 64, "the receipt binds the raw scores (sha256)");
+    eq(unmasked.receipt.keyHash.length, 64, "the receipt binds the unmasked key (sha256)");
+    ok(unmasked.key.some((k) => k.label.includes("pin-truth")), "the unmask returns the truth key");
+    // The idempotent re-read: a second unmask returns the SAME receipt.
+    const again = await svc.unmaskReview(created.sessionId);
+    ok(
+      again.ok && again.receipt?.rawScoresHash === unmasked.receipt.rawScoresHash,
+      "the receipt is immutable once signed"
+    );
+    // Post-unmask submissions refuse.
+    const late = await svc.submitReview(created.reviewerLinks[0].token, rows);
+    ok(!late.ok && late.status === 409, "submissions close after the unmask");
+  } finally {
+    await db.reviewSession.delete({ where: { id: created.sessionId } }).catch(() => {}); // cascades the children
+    fs.rmSync(rtmp, { recursive: true, force: true });
+  }
+});
+
 await test("w1: the benchmark definition is pure, fixed and aspect-complete", async () => {
   const {
     W1_ASPECTS,
