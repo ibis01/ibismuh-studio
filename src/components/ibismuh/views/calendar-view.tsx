@@ -586,7 +586,7 @@ export function CalendarView() {
                   <p className="text-lg font-bold tf-num leading-none">
                     {m.value}
                   </p>
-                  <p className="text-[11px] text-muted-foreground mt-1 truncate">
+                  <p className="text-xs text-muted-foreground mt-1 truncate">
                     {m.label}
                   </p>
                 </div>

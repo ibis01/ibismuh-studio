@@ -2201,8 +2201,8 @@ export function CreateView() {
                       <span
                         className={
                           s.when === "Starts now"
-                            ? "ml-1 rounded-full bg-emerald-500/15 text-emerald-400 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide"
-                            : "ml-1 rounded-full bg-white/5 text-muted-foreground px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide"
+                            ? "ml-1 rounded-full bg-emerald-500/15 text-emerald-400 px-1.5 py-px text-xs font-semibold uppercase tracking-wide"
+                            : "ml-1 rounded-full bg-white/5 text-muted-foreground px-1.5 py-px text-xs font-semibold uppercase tracking-wide"
                         }
                       >
                         {s.when}
