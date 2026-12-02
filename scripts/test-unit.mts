@@ -28801,6 +28801,116 @@ await test("2026-12 P2/P3: scrollIntoViewRespectMotion honors prefers-reduced-mo
   );
 });
 
+suiteStart("stock range delivery — the RFC 9110 window law (2026-12 review ticket 9)");
+
+/** Collect a Web ReadableStream into one Buffer (the delivery-path shape). */
+async function collectStream(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)));
+}
+
+await test("parseByteRange: the satisfiable single-range forms resolve to inclusive windows", async () => {
+  const { parseByteRange } = await import("../src/lib/ibismuh/stock.ts");
+  const S = 4096;
+  eq(parseByteRange("bytes=0-", S), { start: 0, end: 4095 }, "open-ended → the whole object (206)");
+  eq(parseByteRange("bytes=100-199", S), { start: 100, end: 199 }, "explicit window");
+  eq(parseByteRange("bytes=100-", S), { start: 100, end: 4095 }, "open tail");
+  eq(parseByteRange("bytes=-100", S), { start: 3996, end: 4095 }, "suffix → the LAST N bytes");
+  eq(parseByteRange("bytes=-99999", S), { start: 0, end: 4095 }, "suffix ≥ size → the whole object");
+  eq(parseByteRange("bytes=0-999999", S), { start: 0, end: 4095 }, "end clamped to size-1");
+  eq(parseByteRange(" bytes=0-1 ", S), { start: 0, end: 1 }, "OWS whitespace tolerated");
+});
+
+await test("parseByteRange: unsatisfiable → 416 territory; malformed → ignored (200 full)", async () => {
+  const { parseByteRange } = await import("../src/lib/ibismuh/stock.ts");
+  const S = 4096;
+  eq(parseByteRange("bytes=4096-", S), "not-satisfiable", "start == size");
+  eq(parseByteRange("bytes=99999-100000", S), "not-satisfiable", "beyond the object");
+  eq(parseByteRange("bytes=-0", S), "not-satisfiable", "zero-length suffix (RFC 9110 §14.2)");
+  eq(parseByteRange("bytes=500-100", S), "invalid", "start > end — malformed, ignored");
+  eq(parseByteRange("bytes=5-9, 20-30", S), "invalid", "multi-range ignored (no multipart for a preview)");
+  eq(parseByteRange("items=0-5", S), "invalid", "unknown range unit ignored (RFC 9110 §14.1)");
+  eq(parseByteRange("bytes=a-b", S), "invalid", "non-digits ignored");
+  eq(parseByteRange("bytes=-", S), "invalid", "empty both sides ignored");
+  eq(parseByteRange(null, S), "invalid", "no header → full 200");
+  eq(parseByteRange("bytes=0-", 0), "invalid", "empty object → never a window");
+});
+
+await test("sceneStockKey: the index guard holds and an absent clip is null", async () => {
+  const stock = await import("../src/lib/ibismuh/stock.ts");
+  const storage = await import("../src/lib/ibismuh/storage.ts");
+  // A unique prefix instead of UPLOAD_ROOT games: storage.ts binds UPLOAD_ROOT
+  // at first module import (an earlier battery owns that), so the hermetic
+  // boundary here is the KEY namespace, cleaned through the driver itself.
+  const prefix = "__unit-stock-range/vA";
+  await storage.removePrefix(prefix).catch(() => 0);
+  try {
+    eq(await stock.sceneStockKey("v1", 0), null, "index 0 is outside the lane");
+    eq(await stock.sceneStockKey("v1", 100), null, "index 100 is outside the lane");
+    eq(await stock.sceneStockKey("v1", 1.5), null, "non-integer rejected");
+    eq(await stock.sceneStockKey("v1", Number.NaN), null, "NaN rejected");
+    eq(await stock.sceneStockKey(prefix, 3), null, "a scene with no clip resolves to null");
+    // A real clip resolves to the driver key.
+    await storage.put(`${prefix}/stock-03.mp4`, Buffer.alloc(16, 7));
+    eq(
+      await stock.sceneStockKey(prefix, 3),
+      `${prefix}/stock-03.mp4`,
+      "the clip's storage key"
+    );
+  } finally {
+    await storage.removePrefix(prefix);
+  }
+});
+
+await test("the delivery path rides the driver's range-aware read (local driver, byte-exact windows)", async () => {
+  const storage = await import("../src/lib/ibismuh/storage.ts");
+  const prefix = "__unit-stock-range/vB";
+  await storage.removePrefix(prefix).catch(() => 0);
+  try {
+    const payload = Buffer.alloc(4096);
+    for (let i = 0; i < payload.length; i++) payload[i] = i & 0xff;
+    const key = `${prefix}/stock-01.mp4`;
+    await storage.put(key, payload);
+    const meta = await storage.stat(key);
+    ok(meta && meta.size === 4096, "stat sizes the object (the Content-Length source)");
+
+    const full = await collectStream(await storage.readStream(key));
+    ok(full.equals(payload), "the full stream is byte-exact (the no-Range 200 path)");
+
+    const w1 = await collectStream(await storage.readStream(key, { start: 100, end: 199 }));
+    eq(w1.length, 100, "the window length is end-start+1");
+    eq(w1[0], 100 & 0xff, "first byte is offset 100");
+    eq(w1[99], 199 & 0xff, "last byte is offset 199 (inclusive end)");
+
+    const w2 = await collectStream(await storage.readStream(key, { start: 4090, end: 4095 }));
+    eq(w2.length, 6, "the final-window path");
+    eq(w2[0], 4090 & 0xff, "offset 4090");
+
+    const w3 = await collectStream(await storage.readStream(key, { start: 0, end: 4095 }));
+    ok(w3.equals(payload), "a full-span window equals the whole object");
+  } finally {
+    await storage.removePrefix(prefix);
+  }
+});
+
+await test("SOURCE PIN — the route streams through the driver, the buffer path is gone", async () => {
+  const routeSrc = fs.readFileSync("src/app/api/videos/[id]/stock/[n]/route.ts", "utf8");
+  ok(routeSrc.includes("parseByteRange("), "the GET rides the RFC 9110 window parser");
+  ok(routeSrc.includes("storageReadStream") || routeSrc.includes("readStream("), "delivery streams via the storage driver");
+  ok(routeSrc.includes("Accept-Ranges"), "every response advertises Accept-Ranges (seekable previews)");
+  ok(routeSrc.includes("416"), "unsatisfiable windows answer 416");
+  ok(!routeSrc.includes("new Uint8Array(buf)"), "the whole-clip buffer delivery is GONE");
+  const stockSrc = fs.readFileSync("src/lib/ibismuh/stock.ts", "utf8");
+  ok(
+    !stockSrc.includes("export async function readSceneStock"),
+    "readSceneStock (the full-buffer reader) is removed — its only consumer now streams"
+  );
+  ok(stockSrc.includes("parseByteRange") && stockSrc.includes("sceneStockKey"), "the helpers live beside the lane");
+});
+
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
 
 for (const f of failures) console.log(`  ✗ ${f}`);

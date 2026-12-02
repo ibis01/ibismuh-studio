@@ -9258,3 +9258,19 @@ Work Log:
 Stage Summary:
 - The review's step 2 (freeze an RC SHA + obtain its hosted CI receipt) is closed: rc-2026-12-01 with an all-green hosted run.
 - Still open, unchanged: the >=3-human blind visual verdict on RC-bound artifacts, operator-gated staging drills, and the Stripe test-mode lifecycle.
+
+---
+Task ID: 16 (2026-12-02, seventh wave — Sprint B item 5 of the 2026-12-02 review)
+Agent: main (Z.ai)
+Task: Range delivery for the per-scene stock preview — GET /api/videos/[id]/stock/[n] stops whole-clip buffering and rides the storage driver's range-aware read (the review's ticket 9, scoped to the stock route).
+
+Work Log:
+- THE BUFFER DEFECT (confirmed in the review, fixed here): the GET materialized every requested clip with readSceneStock → storage.get (a full Buffer in request memory) and answered with a hard Content-Length — a 40 MB clip cost 40 MB per hover-preview request, per concurrent viewer. The storage driver ALREADY exposed the primitive the review asked for (readStream(key, range?) — local: fs.createReadStream start/end; s3: a presigned GET carrying the Range header); the route simply never used it.
+- THE DELIVERY LAW: sceneStockKey() resolves the clip's driver key (the 1–99 index guard, null when absent) — the route then stat()s the object (the Content-Length source) and streams: parseByteRange() parses ONE RFC 9110 §14.2 "bytes" range → 206 + Content-Range (`bytes s-e/size`) on a satisfiable window; 416 + `Content-Range: bytes * / size` when unsatisfiable (first-byte-pos ≥ size, zero-length suffix); absent/malformed/multi-range headers are IGNORED per RFC (full 200 stream); EVERY response advertises Accept-Ranges so browser media seeking works. The cache stays bounded (private, max-age=60 — a re-search replaces bytes under the same key). Driver-level stream failures answer an honest 502, never a truncated 200. The old full-buffer reader (readSceneStock) is REMOVED — it had exactly one consumer, this route.
+- PURE PINS (unit suite, "stock range delivery" battery): the parseByteRange matrix (7 satisfiable forms incl. suffix≥size → whole object + end clamping + OWS whitespace; 10 refusal forms incl. zero-length suffix → not-satisfiable, start>end, multi-range, unknown units → ignored); the local-driver delivery law on a deterministic 4096-byte object (full stream byte-exact; windows byte-exact at offsets 100/199/4090; window length = end-start+1); sceneStockKey's guard. A SOURCE PIN asserts the route streams through the driver, advertises Accept-Ranges, answers 416, and that the whole-clip buffer delivery is gone.
+- DRIVER PARITY NOTE (honest scope): the S3 branch's range semantics ride the presigned GET + Range header (206-capable) and were verified here against the LOCAL driver only — an s3-driver live range smoke remains operator-gated (the review's own provider-test law).
+- RECEIPTS (repo-local SQLite per the documented law): unit 1127/1127 (1122 baseline + 5 new) · typecheck 0 · lint 0/0 · lint budget PASS.
+
+Stage Summary:
+- The filmstrip hover preview now seeks: the route streams byte windows through the storage driver (both drivers' readStream), never materializes a clip, and speaks RFC 9110 single-range correctly.
+- Known adjacent follow-up (not claimed): the stock-IMAGE route (readSceneStockImage) still buffers — photos are smaller and browsers don't seek statics, but the same law can land there when the image lane is touched next.
