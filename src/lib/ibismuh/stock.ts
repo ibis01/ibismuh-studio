@@ -312,11 +312,54 @@ export function stockFile(index: number): string {
   return `stock-${String(index).padStart(2, "0")}.mp4`;
 }
 
-export async function readSceneStock(videoId: string, index: number): Promise<Buffer | null> {
+/**
+ * The storage key for one scene's stock clip (null when the scene has none
+ * or the index is out of the lane's 1–99 range). The streaming delivery path
+ * (GET /api/videos/[id]/stock/[n]) resolves THIS instead of buffering the
+ * clip — the 2026-12 review's ticket 9: whole-clip buffering is removed from
+ * the preview path; delivery rides the storage driver's range-aware read API
+ * (local: fs.createReadStream with start/end; s3: a presigned Range GET).
+ */
+export async function sceneStockKey(videoId: string, index: number): Promise<string | null> {
   if (!Number.isInteger(index) || index < 1 || index > 99) return null;
   const key = `${videoId}/${stockFile(index)}`;
-  if (!(await storage.exists(key))) return null;
-  return storage.get(key);
+  return (await storage.exists(key)) ? key : null;
+}
+
+/**
+ * Pure: parse ONE HTTP Range header (RFC 9110 §14.2, the "bytes" unit)
+ * against a known object size. Returns the inclusive [start, end] window to
+ * serve, or:
+ *   "not-satisfiable" — syntactically valid but outside the object
+ *                      (first-byte-pos ≥ size, or a zero-length suffix)
+ *                      → the caller answers 416 with `bytes * / size`;
+ *   "invalid"         — absent, malformed, multi-range, start > end, or a
+ *                      non-bytes unit → the header is IGNORED per RFC 9110
+ *                      §14.2 and the full body streams as 200.
+ * Only the single-range form is served; multipart/byteranges is out of scope
+ * for a hover preview (browsers issue one range when seeking A/V media).
+ */
+export function parseByteRange(
+  header: string | null,
+  size: number
+): { start: number; end: number } | "invalid" | "not-satisfiable" {
+  if (!header || size <= 0) return "invalid";
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m) return "invalid"; // multi-range, other units, garbage — all ignored
+  const [, rawStart, rawEnd] = m;
+  if (rawStart === "" && rawEnd === "") return "invalid"; // "bytes=-"
+  if (rawStart === "") {
+    // bytes=-N → the LAST N bytes (the suffix form). Zero-length suffixes
+    // are unsatisfiable (RFC 9110 §14.2); N ≥ size yields the whole object.
+    const n = Number(rawEnd);
+    if (n === 0) return "not-satisfiable";
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = Number(rawStart);
+  if (start >= size) return "not-satisfiable";
+  const end = rawEnd === "" ? size - 1 : Math.min(Number(rawEnd), size - 1);
+  if (end < start) return "invalid"; // start > end — malformed, ignored
+  return { start, end };
 }
 
 // ---------- Video-level orchestration ----------
