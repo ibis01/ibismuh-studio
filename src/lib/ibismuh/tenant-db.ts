@@ -78,6 +78,11 @@ export const ORG_SCOPED_MODELS = new Set(
     "renderjob",
     "qcreportrecord",
     "studioevent",
+    // The 2026-12 review's ticket 7 — the media/rights ledger rows are org
+    // content exactly like the assets they describe (registered WITH the
+    // models, not after a scan caught them — the defense-in-depth law).
+    "mediaasset",
+    "scenemediadecision",
     // Phase 9 — the webhook dead-letter store (nullable organizationId: an
     // event may predate tenant resolution; the null-org rows are operator
     // surfaces — redrive — and are invisible to tenant-scoped reads, which is

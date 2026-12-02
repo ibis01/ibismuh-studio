@@ -2763,6 +2763,10 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows — the scoped registry covers any request-scoped access.
     "musicdirectorpick",
+    // The 2026-12 review's ticket 7 — the media/rights ledger rows are org
+    // content exactly like the assets they describe (registered WITH the
+    // models, never after a scan caught them).
+    "mediaasset", "scenemediadecision",
   ];
   for (const m of expected) {
     ok(ORG_SCOPED_MODELS.has(m), `"${m}" is org-scoped`);
