@@ -9260,6 +9260,23 @@ Stage Summary:
 - Still open, unchanged: the >=3-human blind visual verdict on RC-bound artifacts, operator-gated staging drills, and the Stripe test-mode lifecycle.
 
 ---
+Task ID: 15 (2026-12-02, seventh wave — Sprint A of the 2026-12-02 full-pipeline review)
+Agent: main (Z.ai)
+Task: The 2026-12-02 review's ticket 6 (Pexels/Pixabay adapter contract) — the Pexels video endpoint migration to the documented /v1/videos/search base with fixture-pinned request contracts, the transport-law pins, and the P0.1 follow-up (the Prisma-client typecheck preflight). Code-only, no migrations, no schema change.
+
+Work Log:
+- ENDPOINT MIGRATION: the video lane's Pexels adapter moved from the undocumented legacy `https://api.pexels.com/videos/search` path to the documented versioned base `https://api.pexels.com/v1/videos/search` — evidence pinned in the source: live-API calibration (2026-12-02) showed a bogus path under both trees 404s while both real paths 401 unauthenticated (route resolution precedes auth), so BOTH routes exist today; the fix is a deprecation-clock repair, not a live-outage repair, and the undocumented legacy path rides on borrowed time — the exact provider drift the S89 adapter contract exists to prevent. The image lane (stock-image-index.ts) has always ridden /v1/search; the video lane now matches it. Params unchanged (query/orientation=landscape/size=medium/per_page=15).
+- THE PINNED REQUEST CONTRACT: pexelsSearchUrl() and pixabaySearchUrl() are extracted as exported PURE functions; both adapters compose them — the request shape is now byte-pinned by the unit suite ("stock provider contract" suite): exact URL strings (path, params, order, encoding), the Authorization header ride for Pexels, the encoded key ride for Pixabay, and each adapter end-to-end through the hermetic transport seam (withFetchStub) against REAL-SHAPED provider fixtures (page envelope, next_page, image posters, fps, picture lists, webm variant filtering, pixabay size classes + picture_id) — a provider-shape drift now surfaces in the suite instead of as an empty index in production.
+- THE TRANSPORT LAW PINNED: fetchJson's operator-facing error mapping is now contract — 401/403 → "invalid API key (check it in Settings → Stock footage)", 429 → "rate limited — try again in a minute", transport timeouts → "provider timed out", other statuses → "HTTP <code>: <body truncated to 160 chars>" (the truncation bound is asserted).
+- THE SILENT-URL-EDIT LAW: a SOURCE PIN asserts the shipped stock-index.ts rides the versioned base and the legacy request shape is gone — a revert fails the unit suite, per the review's "not as a silent URL edit".
+- TYPECHECK PREFLIGHT (P0.1 follow-up): scripts/preflight-prisma.mjs fails in ONE line ("Prisma client not generated — run npm install") when node_modules/.prisma/client is absent, instead of tsc's 60+ opaque "has no exported member" cascade and the DB-suite deaths underneath it (the reviewer's own npm ci --ignore-scripts scenario). Wired first into `npm run typecheck` and `npm run test` (and the check chain starts with typecheck), so every local + CI entry point hits the clear message. Verified both ways: present → silent exit 0; client removed → exit 1 + the clear message.
+- NOTE (honest scope): the s89-stock-smoke.mts live lane exercises the motion-verification path, not the search endpoint; a live provider smoke with real keys remains operator-gated per the review's provider-test law ("live tests are a separate qualification lane").
+- RECEIPTS (repo-local SQLite per the documented law): unit 1131/1131 (1122 baseline + 9 new) · typecheck 0 · lint 0/0 · lint budget PASS · preflight verified both ways.
+
+Stage Summary:
+- The Pexels video lane rides the documented /v1/videos/search base; both stock request shapes are byte-pinned contracts with real-shaped fixtures; the transport error law is pinned; a silent endpoint revert now fails the suite instead of shipping.
+- A missing generated Prisma client now fails in one readable line at the first gate instead of an error cascade.
+- Still open from the 2026-12-02 review (not claimed here): the media/rights ledger, range delivery for stock previews, target-aware aspect ranking, live provider qualification, and the operator-gated staging drills.
 Task ID: 16 (2026-12-02, seventh wave — Sprint B item 5 of the 2026-12-02 review)
 Agent: main (Z.ai)
 Task: Range delivery for the per-scene stock preview — GET /api/videos/[id]/stock/[n] stops whole-clip buffering and rides the storage driver's range-aware read (the review's ticket 9, scoped to the stock route).
