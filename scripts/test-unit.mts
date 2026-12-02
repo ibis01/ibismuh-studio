@@ -78,9 +78,13 @@ import { sceneQueries } from "../src/lib/ibismuh/stock-query";
 import {
   clipKey,
   configuredSources,
+  fetchJson,
   mergeIntoIndex,
   pexelsParse,
+  pexelsSearchUrl,
   pixabayParse,
+  pixabaySearchUrl,
+  STOCK_SOURCES,
   type SceneIndexEntry,
   type StockCandidate,
 } from "../src/lib/ibismuh/stock-index";
@@ -28799,6 +28803,269 @@ await test("2026-12 P2/P3: scrollIntoViewRespectMotion honors prefers-reduced-mo
       settingsView.includes("scrollIntoViewRespectMotion(document.getElementById"),
     "settings-view's section jump scrolls via the reduced-motion helper",
   );
+});
+
+suiteStart(
+  "stock provider contract — pinned request URLs + the transport law (2026-12 review ticket 6)"
+);
+
+// Real-shaped provider fixtures — the fields the LIVE Pexels /v1/videos/search
+// and Pixabay /api/videos responses carry (page envelope, next_page, image
+// posters, fps, picture lists, pixabay size classes + picture_id), not just
+// the minimum the parser touches. A provider-shape drift (renamed envelope
+// field, moved file list) now surfaces here instead of as an empty index in
+// production. These ride BOTH the pure parsers and the adapters end-to-end
+// through the hermetic transport seam.
+
+const PEXELS_VIDEO_SEARCH_FIXTURE = {
+  page: 1,
+  per_page: 15,
+  total_results: 4088,
+  next_page:
+    "https://api.pexels.com/v1/videos/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15&page=2",
+  videos: [
+    {
+      id: 2011445,
+      width: 1920,
+      height: 1080,
+      duration: 12,
+      url: "https://www.pexels.com/video/2011445/",
+      image: "https://images.pexels.com/videos/2011445/free-video-2011445.jpg",
+      user: { id: 123, name: "Ada Lovelace", url: "https://www.pexels.com/@ada" },
+      has_landed: true,
+      video_files: [
+        {
+          id: "f-uhd",
+          quality: "uhd",
+          file_type: "video/mp4",
+          width: 3840,
+          height: 2160,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-uhd_3840_2160_24fps.mp4",
+        },
+        {
+          id: "f-hd",
+          quality: "hd",
+          file_type: "video/mp4",
+          width: 1920,
+          height: 1080,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-hd_1920_1080_24fps.mp4",
+        },
+        {
+          id: "f-portrait",
+          quality: "hd",
+          file_type: "video/mp4",
+          width: 720,
+          height: 1280,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-portrait.mp4",
+        },
+        {
+          id: "f-webm",
+          quality: "hd",
+          file_type: "video/webm",
+          width: 3840,
+          height: 2160,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-uhd.webm",
+        },
+      ],
+      video_pictures: [
+        { id: 9, picture: "https://images.pexels.com/videos/2011445/pictures/preview-0.jpg", nr: 0 },
+      ],
+    },
+    {
+      // Portrait-only video — the lane's orientation floor must drop it.
+      id: 2011999,
+      width: 720,
+      height: 1280,
+      duration: 8,
+      user: { id: 124, name: "Bob", url: "https://www.pexels.com/@bob" },
+      video_files: [
+        { id: "g-p", quality: "hd", file_type: "video/mp4", width: 720, height: 1280, fps: 25, link: "https://videos.pexels.com/video-files/2011999/2011999.mp4" },
+      ],
+      video_pictures: [],
+    },
+  ],
+};
+
+const PIXABAY_VIDEO_SEARCH_FIXTURE = {
+  total: 200,
+  totalHits: 24,
+  hits: [
+    {
+      id: 3124879,
+      pageURL: "https://pixabay.com/videos/3124879/",
+      type: "video",
+      tags: "ocean, waves, aerial, coast",
+      duration: 15,
+      picture_id: "3124879-1a2b3c",
+      user: "Bo",
+      user_id: 456,
+      userURL: "https://pixabay.com/users/bo-456/",
+      videos: {
+        large: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_large.mp4", width: 1920, height: 1080, size: 24576000 },
+        medium: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_medium.mp4", width: 1280, height: 720, size: 12288000 },
+        small: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_small.mp4", width: 960, height: 540, size: 6144000 },
+        tiny: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_tiny.mp4", width: 640, height: 360, size: 3072000 },
+      },
+    },
+  ],
+};
+
+const STOCK_JSON = (obj: unknown) =>
+  new Response(JSON.stringify(obj), { headers: { "content-type": "application/json" } });
+
+await test("pexelsSearchUrl: the documented /v1/videos/search base, byte-pinned", () => {
+  eq(
+    pexelsSearchUrl("ocean waves"),
+    "https://api.pexels.com/v1/videos/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15",
+    "the 2026-12 endpoint migration is pinned byte-for-byte (params unchanged)"
+  );
+  eq(
+    pexelsSearchUrl("a & b/c"),
+    "https://api.pexels.com/v1/videos/search?query=a%20%26%20b%2Fc&orientation=landscape&size=medium&per_page=15",
+    "query is encodeURIComponent-ed once"
+  );
+});
+
+await test("pixabaySearchUrl: film type + safesearch + encoded key, byte-pinned", () => {
+  eq(
+    pixabaySearchUrl("market crash", "KEY-123"),
+    "https://pixabay.com/api/videos/?key=KEY-123&q=market%20crash&video_type=film&safesearch=true&per_page=24",
+    "the pinned request shape"
+  );
+  eq(
+    pixabaySearchUrl("a b", "k/1&2"),
+    "https://pixabay.com/api/videos/?key=k%2F1%262&q=a%20b&video_type=film&safesearch=true&per_page=24",
+    "the key is encoded too (it rides the query string)"
+  );
+});
+
+await test("fetchJson: 401/403 map to the pinned invalid-key error", async () => {
+  for (const status of [401, 403]) {
+    let msg = "";
+    try {
+      await withFetchStub(async () => new Response("denied", { status }), async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      });
+    } catch (e) {
+      msg = e instanceof Error ? e.message : "";
+    }
+    eq(
+      msg,
+      "invalid API key (check it in Settings → Stock footage)",
+      `HTTP ${status} → the operator-facing key error`
+    );
+  }
+});
+
+await test("fetchJson: 429 maps to the pinned rate-limit message", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(async () => new Response("slow down", { status: 429 }), async () => {
+      await fetchJson("https://provider.example.test/search", {});
+    });
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  eq(msg, "rate limited — try again in a minute", "429 → the pinned message");
+});
+
+await test("fetchJson: other statuses surface the code + a TRUNCATED body", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(
+      async () => new Response("x".repeat(3000), { status: 503 }),
+      async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      }
+    );
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  ok(msg.startsWith("HTTP 503"), `the status surfaces first — got: ${msg.slice(0, 40)}`);
+  ok(msg.length <= 180, `the body slice is bounded (≤160 chars) — got ${msg.length}`);
+});
+
+await test("fetchJson: a transport timeout maps to the pinned 'provider timed out'", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(
+      async () => {
+        throw new Error("the request timed out after 20000ms");
+      },
+      async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      }
+    );
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  eq(msg, "provider timed out", "timeout → the pinned operator-facing message");
+});
+
+await test("pexels adapter rides the pinned URL + Authorization header (end-to-end through the transport)", async () => {
+  const pexels = STOCK_SOURCES.find((s) => s.id === "pexels");
+  ok(pexels !== undefined, "the pexels adapter is registered");
+  if (!pexels) return;
+  let out: StockCandidate[] = [];
+  await withFetchStub(async (url, init) => {
+    eq(String(url), pexelsSearchUrl("crashing waves"), "the request is EXACTLY the pinned URL");
+    const h = (init.headers ?? {}) as Record<string, string>;
+    eq(h.Authorization ?? "", "PEXELS-KEY", "the key rides the Authorization header");
+    eq(h["content-type"], undefined, "a GET search carries no content-type");
+    return STOCK_JSON(PEXELS_VIDEO_SEARCH_FIXTURE);
+  }, async (calls) => {
+    out = await pexels.search("crashing waves", "PEXELS-KEY");
+    eq(calls.length, 1, "one provider call");
+  });
+  eq(out.length, 1, "the portrait-only video is dropped by the parser");
+  eq(out[0].id, "2011445", "the landscape candidate's id");
+  eq(
+    out[0].url,
+    "https://videos.pexels.com/video-files/2011445/2011445-uhd_3840_2160_24fps.mp4",
+    "largest landscape MP4 picked (the webm file_type is filtered out)"
+  );
+  eq(out[0].license, "Pexels License", "license stamped");
+  eq(out[0].author, "Ada Lovelace", "author carried from user.name");
+});
+
+await test("pixabay adapter rides the pinned URL (end-to-end through the transport)", async () => {
+  const pixabay = STOCK_SOURCES.find((s) => s.id === "pixabay");
+  ok(pixabay !== undefined, "the pixabay adapter is registered");
+  if (!pixabay) return;
+  let out: StockCandidate[] = [];
+  await withFetchStub(async (url) => {
+    eq(
+      String(url),
+      pixabaySearchUrl("crashing waves", "PIX-K/1"),
+      "the request is EXACTLY the pinned URL (key encoded inside it)"
+    );
+    return STOCK_JSON(PIXABAY_VIDEO_SEARCH_FIXTURE);
+  }, async (calls) => {
+    out = await pixabay.search("crashing waves", "PIX-K/1");
+    eq(calls.length, 1, "one provider call");
+  });
+  eq(out.length, 1, "one candidate");
+  eq(out[0].id, "3124879", "id");
+  eq(out[0].url, "https://cdn.pixabay.com/video/2023/11/02/3124879_large.mp4", "largest rendition");
+  eq(out[0].tags?.join("|"), "ocean|waves|aerial|coast", "tags carried from the real shape");
+});
+
+await test("SOURCE PIN — the endpoint migration is enforced against the source itself", async () => {
+  const src = fs.readFileSync("src/lib/ibismuh/stock-index.ts", "utf8");
+  ok(
+    src.includes("api.pexels.com/v1/videos/search"),
+    "the video lane rides the documented /v1/videos/search base"
+  );
+  ok(
+    !src.includes("api.pexels.com/videos/search?query="),
+    "the undocumented legacy request shape is GONE (a revert fails here)"
+  );
+  const imgSrc = fs.readFileSync("src/lib/ibismuh/stock-image-index.ts", "utf8");
+  ok(imgSrc.includes("api.pexels.com/v1/search"), "the image lane stays on the versioned base");
 });
 
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);

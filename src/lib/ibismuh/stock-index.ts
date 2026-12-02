@@ -16,8 +16,9 @@
 // that cannot state the license terms its results carry contributes nothing.
 // Both current adapters attach their platform's known license constant.
 //
-// The pure parts (provider JSON normalization, index merge/dedupe) are
-// exported for the offline unit suite; only fetchJson does I/O.
+// The pure parts (provider JSON normalization, index merge/dedupe, the
+// pinned request-URL builders) are exported for the offline unit suite; only
+// fetchJson does I/O.
 
 import { log } from "./log";
 import { safeFetch } from "./net-guard";
@@ -99,8 +100,50 @@ export async function fetchJson(
   return await res.json();
 }
 
+// ---------- the pinned request URLs (pure — contract, not accident) ----------
+//
+// The request shape each adapter rides is now PINNED byte-for-byte by
+// scripts/test-unit.mts ("stock provider contract" suite): the path, the
+// query params, their order, and the encoding. A silent URL edit now breaks
+// the unit suite instead of shipping unnoticed — the 2026-12-02 review's
+// Phase-3/ticket-6 law ("the Pexels endpoint correction should ship with a
+// fixture test and a live smoke, not as a silent URL edit").
+
+/**
+ * PEXELS VIDEO ENDPOINT (2026-12 migration): the video lane moved from the
+ * legacy `https://api.pexels.com/videos/search` path to the documented
+ * versioned base `https://api.pexels.com/v1/videos/search`.
+ *
+ * Evidence (2026-12-02, gathered before the switch):
+ *   • live-API calibration — a deliberately bogus path under both trees
+ *     returns 404 while both real paths return 401 unauthenticated. Route
+ *     resolution precedes auth, so BOTH routes exist today: this fix is a
+ *     deprecation-clock repair, not a live-outage repair (the old path still
+ *     worked). The undocumented legacy path rides on borrowed time —
+ *     exactly the provider drift the S89 adapter contract exists to prevent.
+ *   • the image lane (stock-image-index.ts) has always ridden the versioned
+ *     base (`/v1/search`); the video lane now matches it.
+ * Params (query/orientation/size/per_page) are unchanged — the documented
+ * videos-search contract accepts the same set on the versioned base.
+ */
+/** Pure: the Pexels video-search request URL (documented /v1/videos/search). */
+export function pexelsSearchUrl(query: string): string {
+  return (
+    `https://api.pexels.com/v1/videos/search?query=${encodeURIComponent(query)}` +
+    `&orientation=landscape&size=medium&per_page=15`
+  );
+}
+
+/** Pure: the Pixabay film-search request URL (live-action footage, not animations). */
+export function pixabaySearchUrl(query: string, apiKey: string): string {
+  return (
+    `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}` +
+    `&q=${encodeURIComponent(query)}&video_type=film&safesearch=true&per_page=24`
+  );
+}
+
 // ---------- Pexels (video search) ----------
-// https://www.pexels.com/api/documentation/#videos
+// https://www.pexels.com/api/documentation/#videos — base: api.pexels.com/v1
 
 interface PexelsVideoFile {
   link?: string;
@@ -156,10 +199,7 @@ const pexelsAdapter: StockSourceAdapter = {
   license: "Pexels License",
   keyUrl: "https://www.pexels.com/api/",
   async search(query, apiKey) {
-    const url =
-      `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}` +
-      `&orientation=landscape&size=medium&per_page=15`;
-    return pexelsParse(await fetchJson(url, { Authorization: apiKey }));
+    return pexelsParse(await fetchJson(pexelsSearchUrl(query), { Authorization: apiKey }));
   },
 };
 
@@ -212,10 +252,7 @@ const pixabayAdapter: StockSourceAdapter = {
   license: "Pixabay Content License",
   keyUrl: "https://pixabay.com/api/docs/#api_key",
   async search(query, apiKey) {
-    const url =
-      `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}` +
-      `&q=${encodeURIComponent(query)}&video_type=film&safesearch=true&per_page=24`;
-    return pixabayParse(await fetchJson(url, {}));
+    return pixabayParse(await fetchJson(pixabaySearchUrl(query, apiKey), {}));
   },
 };
 
