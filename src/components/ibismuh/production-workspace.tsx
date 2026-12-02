@@ -2965,7 +2965,10 @@ export function ProductionWorkspace({
   // verdicts and delivery full-width at the foot. The tuning cards fan out
   // into a responsive grid (1 → 2 → 4 columns) instead of one cramped rail.
   const timelineWorkbench = (
-    <div className="space-y-5 pb-6">
+    // 2026-12 density law — the studio sizes to its content now (no
+    // min-h-full stretch), so the deck follows it tightly: space-y-4 pb-4
+    // keeps the column compact without dead gaps between strip and deck.
+    <div className="space-y-4 pb-4">
       {timelineStrip}
       {renderShipPanel}
     </div>

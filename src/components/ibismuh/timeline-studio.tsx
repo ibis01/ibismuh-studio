@@ -149,6 +149,7 @@ import {
   Loader2,
   Wand2,
   ImagePlus,
+  Info,
   Film,
   Sparkles,
   Smartphone,
@@ -2010,6 +2011,23 @@ export function TimelineStudio({
     densityRef.current = density;
   }, [density, total]);
 
+  // 2026-12 density law — the lanes OPEN as an overview: the first paint of
+  // a loaded timeline fits the whole cut to the strip's width (the Fit
+  // button's arithmetic, one-shot). The fixed 72px/s default opened a
+  // multi-thousand-px horizontal plane the operator scrolled blind; zooming
+  // stays theirs — this runs ONCE (lanesFittedRef), later density picks are
+  // never overridden.
+  const lanesFittedRef = useRef(false);
+  useEffect(() => {
+    if (!timeline || lanesFittedRef.current) return;
+    const el = lanesWrapRef.current;
+    if (!el) return;
+    const w = el.getBoundingClientRect().width;
+    if (w <= 0 || total <= 0) return;
+    lanesFittedRef.current = true;
+    setDensity(Math.min(DENSITY_MAX, Math.max(DENSITY_MIN, (w - 48) / total)));
+  }, [timeline, total]);
+
   // The preview wrapper only exists once a timeline is loaded (the whole
   // surface renders inside that branch) — so the observer must (re)attach
   // when the timeline arrives, not just on first mount. A [] dep would
@@ -2586,63 +2604,123 @@ export function TimelineStudio({
   const selectedScene = timeline?.scenes.find((s) => s.index === selected) ?? null;
   const contentW = Math.max(total * density + 32, 320);
 
+  // 2026-12 density law — the studio card sizes to its CONTENT (the
+  // min-h-full stretch is retired): the old law let the lanes absorb the
+  // work surface's leftover height, which pushed the Render & Ship deck
+  // below the fold and stranded a phantom void under the clips. The page
+  // now flows — studio, then deck — and the header splits into TWO rows:
+  // identity + actions, then ONE bounded tuning strip.
   return (
-    <div className="flex min-h-full flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
-      {/* header */}
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <Scissors className="h-4 w-4 text-primary/80" />
-          <h3 className="text-sm font-semibold">Timeline Studio</h3>
-          {timeline && (
-            <Badge variant="outline" className="text-xs font-mono">
-              {timeline.sceneCount} scenes · {timeline.totalDurationSec.toFixed(1)}s
-            </Badge>
-          )}
-          {renderInFlight ? (
-            <Badge className="text-xs bg-sky-500/15 text-sky-200 border-sky-500/30">
-              rendering…
-            </Badge>
-          ) : saving ? (
-            <Badge className="text-xs bg-sky-500/15 text-sky-200 border-sky-500/30">
-              saving…
-            </Badge>
-          ) : saveFailed ? (
-            // UI/UX plan §6 — the failure state is FIRST-CLASS: it stays until
-            // the next successful save retires it. A toast alone lets a failed
-            // autosave look like routine "unsaved" noise while the doc is
-            // actually stranded. The chip is also the retry affordance.
-            <button
-              type="button"
+    <div className="flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+      {/* header — row 1: identity + the action cluster; row 2: the strip */}
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <Scissors className="h-4 w-4 text-primary/80" />
+            <h3 className="text-sm font-semibold">Timeline Studio</h3>
+            {timeline && (
+              <Badge variant="outline" className="text-xs font-mono">
+                {timeline.sceneCount} scenes · {timeline.totalDurationSec.toFixed(1)}s
+              </Badge>
+            )}
+            {renderInFlight ? (
+              <Badge className="text-xs bg-sky-500/15 text-sky-200 border-sky-500/30">
+                rendering…
+              </Badge>
+            ) : saving ? (
+              <Badge className="text-xs bg-sky-500/15 text-sky-200 border-sky-500/30">
+                saving…
+              </Badge>
+            ) : saveFailed ? (
+              // UI/UX plan §6 — the failure state is FIRST-CLASS: it stays until
+              // the next successful save retires it. A toast alone lets a failed
+              // autosave look like routine "unsaved" noise while the doc is
+              // actually stranded. The chip is also the retry affordance.
+              <button
+                type="button"
+                onClick={() => void save()}
+                title="The last save failed — click to retry (⌘S also works). Your edits are still here."
+                className="tf-focusable text-xs bg-red-500/15 text-red-200 border border-red-500/30 rounded-full px-2 py-0.5 font-medium"
+              >
+                save failed — retry
+              </button>
+            ) : dirty ? (
+              <Badge className="text-xs bg-amber-500/15 text-amber-200 border-amber-500/30">
+                unsaved
+              </Badge>
+            ) : savedAt ? (
+              <span
+                className="text-xs text-muted-foreground"
+                title="Autosaved 2.5 s after your last edit — ⌘S saves instantly"
+              >
+                saved {new Date(savedAt).toLocaleTimeString()}
+              </span>
+            ) : null}
+          </div>
+          {/* The action cluster rides row 1 (ml-auto): undo/redo/reset, the
+              AI pass, re-assemble and Save. They used to trail the ~3,100px
+              tuning wall, so Save landed wherever the wrap dumped it — the
+              one button the operator hunts for was the hardest to reach. */}
+          <div className="ml-auto flex items-center gap-1">
+            <Button size="sm" variant="ghost" onClick={undo} disabled={!canUndo || saving || loading} title="Undo (⌘Z)">
+              <Undo2 className="h-3.5 w-3.5" />
+            </Button>
+            <Button size="sm" variant="ghost" onClick={redo} disabled={!canRedo || saving || loading} title="Redo (⌘⇧Z)">
+              <Redo2 className="h-3.5 w-3.5" />
+            </Button>
+            <Button size="sm" variant="ghost" onClick={reset} disabled={!timeline || saving || loading} title="Reset to loaded state">
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+            <span className="h-5 w-px bg-white/10 mx-1" aria-hidden />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void runAssist()}
+              disabled={!timeline || assistBusy || saving || loading || renderInFlight}
+              title="One AI pass over the saved timeline — transition, grade, title and pacing suggestions you apply one by one"
+            >
+              {assistBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+              <span className="ml-1.5 text-xs">{assistBusy ? "Reviewing…" : "AI assist"}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void assemble()}
+              disabled={loading || saving || renderInFlight}
+              title="Re-assemble from current scenes + plan (replaces edits)"
+            >
+              <RefreshCw className={clsx("h-3.5 w-3.5", loading && "animate-spin")} />
+              <span className="ml-1.5 text-xs">Re-assemble</span>
+            </Button>
+            <Button
+              size="sm"
               onClick={() => void save()}
-              title="The last save failed — click to retry (⌘S also works). Your edits are still here."
-              className="tf-focusable text-xs bg-red-500/15 text-red-200 border border-red-500/30 rounded-full px-2 py-0.5 font-medium"
+              disabled={!dirty || saving || renderInFlight || !timeline}
+              title="Save (⌘S) — trims and order are honored by the render"
             >
-              save failed — retry
-            </button>
-          ) : dirty ? (
-            <Badge className="text-xs bg-amber-500/15 text-amber-200 border-amber-500/30">
-              unsaved
-            </Badge>
-          ) : savedAt ? (
-            <span
-              className="text-xs text-muted-foreground"
-              title="Autosaved 2.5 s after your last edit — ⌘S saves instantly"
-            >
-              saved {new Date(savedAt).toLocaleTimeString()}
-            </span>
-          ) : null}
+              <Save className="h-3.5 w-3.5" />
+              <span className="ml-1.5 text-xs">{saving ? "Saving…" : "Save"}</span>
+            </Button>
+          </div>
         </div>
-        {/* S41 — flex-wrap: this row accumulated one fixed-width select
-            group per stage (S6 captions, S7 music, S8 voice, S9 poster ×2,
-            S10 short, S13 frame, S14 grade, S15 motion + transition) until its
-            nowrap min-content hit ~3,100px. Inside the dialog's 672px frame
-            that blew the whole grid out (see ui/dialog.tsx) — now the groups
-            flow onto as many rows as the width demands. */}
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        {/* S41, REVISED 2026-12 — the tuning strip. The row still carries one
+            fixed-width select group per stage (S6 captions, S7 music, S8 voice,
+            S11 pace, S9 poster ×2, S10 short, S13 frame, S14 delivery, S15
+            motion + transition) — but it no longer WRAPS: the old law flowed
+            the groups onto as many rows as the width demanded, which stacked
+            half-empty rows into a tall wall and pushed the lanes down. ONE
+            bounded horizontal strip now — overflow-x-auto, every group
+            shrink-0, tf-scroll-bar. Wide screens read it all; narrow screens
+            scroll one strip instead of stacking four half-empty rows. */}
+        <div
+          role="toolbar"
+          aria-label="Timeline tuning and delivery"
+          className="flex items-center gap-1.5 overflow-x-auto tf-scroll-bar pb-0.5"
+        >
           {/* S6 — the caption look: doc-level, burned by the render whenever
               captions are on; the preview mirrors it. Junk can only ever
               select a catalog look (sanitizeCaptionStyle at both ends). */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Type className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={timeline?.renderPrefs?.captionStyle ?? "classic"}
@@ -2664,12 +2742,12 @@ export function TimelineStudio({
               </SelectContent>
             </Select>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S7 — the score: doc-level music pick. The render + the mix
               preview resolve through the SAME chain (doc > plan > row);
               "Follow Settings" keeps the pre-S7 behavior, "Mute bed" ships
               true silence, and the audition button plays the resolved bed. */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Music2 className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={
@@ -2744,12 +2822,12 @@ export function TimelineStudio({
               {musicAuditioning ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
             </Button>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S8 — the narrator: unlike S6/S7 this pick is a server ACTION
               (real TTS re-reads every scene), so it stages PENDING, auditions
               on the video's own opening line, and commits through a two-step
               button — never a casual dropdown flip. */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Mic className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={voicePick ?? video.voice}
@@ -2848,13 +2926,13 @@ export function TimelineStudio({
               </span>
             </Button>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S11 — the pacing: the narrator's sibling axis, staged the same
               way (a real TTS re-read of every scene, so a two-step commit —
               the pause is the cost disclosure), with its own ears: the
               audition plays the CURRENT narrator at the staged tempo on
               the video's own opening line. */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Gauge className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={(() => {
@@ -2944,13 +3022,13 @@ export function TimelineStudio({
               </span>
             </Button>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S9 — the poster: doc-level scene pick. The cover art's concept
               derives from the PICKED scene's visual + mood (junk or an
               out-of-range index falls back to the opening scene); the thumb
               shows what the world sees, the two-step Regenerate runs the
               CogView pass (the cost disclosure). */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <ImagePlus className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={(() => {
@@ -3039,13 +3117,13 @@ export function TimelineStudio({
               </span>
             </Button>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S10 — the short: doc-level moment pick. The vertical cut
               centers on the PICKED scene (junk or an out-of-range index
               falls back to the hook heuristic); the arm cuts the 9:16 Short
               from the rendered master — an ffmpeg slice, no generation
               pass, so it is single-step (no cost disclosure needed). */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Smartphone className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={(() => {
@@ -3113,7 +3191,7 @@ export function TimelineStudio({
               </span>
             </Button>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S13 — the frame: the picture's shape + smoothness. The studio's
               preview geometry and timecodes ALWAYS followed the row's aspect
               + fps, but the pick lived only on the dialog's export presets —
@@ -3121,7 +3199,7 @@ export function TimelineStudio({
               (PATCH immediate, the standing render stays; the next render
               draws the picked frame). Slides locks the aspect vertical — the
               deck's PNG IS the frame, the render only ever draws 9:16 there. */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Frame className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={resolvedAspect}
@@ -3181,14 +3259,14 @@ export function TimelineStudio({
               </SelectContent>
             </Select>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S14 — the delivery: the encode grade + where captions ship.
               Both were dialog-only AND unread (a bare render ignored every
               standing pick); the chains are wired now (body > pick >
               default). The grade is a doc pick (autosave persists); the
               burn is a row pick (PATCH immediate, the standing render
               stays — the next render ships captions the picked way). */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={timeline?.renderPrefs?.quality ?? "standard"}
@@ -3230,7 +3308,7 @@ export function TimelineStudio({
               {burnSaving ? "saving…" : resolvedBurn ? "burned in" : "sidecar SRT"}
             </span>
           </div>
-          <span className="h-5 w-px bg-white/10" aria-hidden />
+          <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
           {/* S15 — the motion: the camera + the seam. The preview lanes
               ALWAYS followed the row's motion + transition overrides; the
               picks lived only on the dialog (and the route silently dropped
@@ -3241,7 +3319,7 @@ export function TimelineStudio({
               and a standing off-stair pick (the dialog's sliders write
               any legal integer / in-window step) shows as its own item so
               the trigger never blanks. */}
-          <div className="flex flex-wrap items-center gap-1.5 mr-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Move className="h-3.5 w-3.5 text-muted-foreground" />
             <Select
               value={resolvedMotion.mode}
@@ -3372,45 +3450,6 @@ export function TimelineStudio({
               </SelectContent>
             </Select>
           </div>
-          <Button size="sm" variant="ghost" onClick={undo} disabled={!canUndo || saving || loading} title="Undo (⌘Z)">
-            <Undo2 className="h-3.5 w-3.5" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={redo} disabled={!canRedo || saving || loading} title="Redo (⌘⇧Z)">
-            <Redo2 className="h-3.5 w-3.5" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={reset} disabled={!timeline || saving || loading} title="Reset to loaded state">
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
-          <span className="h-5 w-px bg-white/10 mx-1" aria-hidden />
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => void runAssist()}
-            disabled={!timeline || assistBusy || saving || loading || renderInFlight}
-            title="One AI pass over the saved timeline — transition, grade, title and pacing suggestions you apply one by one"
-          >
-            {assistBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-            <span className="ml-1.5 text-xs">{assistBusy ? "Reviewing…" : "AI assist"}</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => void assemble()}
-            disabled={loading || saving || renderInFlight}
-            title="Re-assemble from current scenes + plan (replaces edits)"
-          >
-            <RefreshCw className={clsx("h-3.5 w-3.5", loading && "animate-spin")} />
-            <span className="ml-1.5 text-xs">Re-assemble</span>
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => void save()}
-            disabled={!dirty || saving || renderInFlight || !timeline}
-            title="Save (⌘S) — trims and order are honored by the render"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span className="ml-1.5 text-xs">{saving ? "Saving…" : "Save"}</span>
-          </Button>
         </div>
       </header>
 
@@ -3504,7 +3543,7 @@ export function TimelineStudio({
         </div>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
             {/* preview + transport */}
             <div className="space-y-3 min-w-0">
               <div
@@ -3645,16 +3684,18 @@ export function TimelineStudio({
                   </Button>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Live preview — approximate camera &amp; blends; narration synced from the real per-scene
-                WAVs. The render (ffmpeg) stays the source of truth.
-                Split re-voices both halves with the video's own voice; duplicate/delete move the row,
-                the merged voiceover and the doc together.
-                {brokenVo.size > 0 && " Some scene voiceovers are missing — those scenes preview silently."}
-              </p>
-              {/* R2 GUI pass — the keyboard layer exists (Space/S/D/⌫/←→/Home/End/⌘Z/⌘S
-                  + ⌘-wheel zoom) but was invisible. One hint row, pro-timeline standard. */}
-              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+              {/* 2026-12 density pass — the two prose rows under the preview
+                  (the live-preview caveat + the keyboard hints) collapse into
+                  ONE meta row: the caveat rides the chip's tooltip, the hints
+                  stay visible (they are the pro-timeline contract), and the
+                  missing-voice warning becomes a chip instead of a sentence. */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                <span
+                  className="inline-flex items-center gap-1"
+                  title="Live preview — approximate camera & blends; narration synced from the real per-scene WAVs. The render (ffmpeg) stays the source of truth. Split re-voices both halves with the video's own voice; duplicate/delete move the row, the merged voiceover and the doc together."
+                >
+                  <Info className="h-3 w-3" aria-hidden /> live preview
+                </span>
                 <span className="inline-flex items-center gap-1"><Kbd>Space</Kbd> play</span>
                 <span className="inline-flex items-center gap-1"><Kbd>S</Kbd> split</span>
                 <span className="inline-flex items-center gap-1"><Kbd>D</Kbd> duplicate</span>
@@ -3663,7 +3704,12 @@ export function TimelineStudio({
                 <span className="inline-flex items-center gap-1"><Kbd>⌘Z</Kbd> undo</span>
                 <span className="inline-flex items-center gap-1"><Kbd>⌘S</Kbd> save</span>
                 <span className="inline-flex items-center gap-1"><Kbd>⌘</Kbd>+wheel zoom</span>
-              </p>
+                {brokenVo.size > 0 && (
+                  <span className="inline-flex items-center gap-1 text-amber-300/90">
+                    {brokenVo.size} scene{brokenVo.size === 1 ? "" : "s"} missing a voiceover — they preview silently
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* inspector */}
@@ -3705,12 +3751,16 @@ export function TimelineStudio({
             )}
           </div>
 
-          {/* lanes — flex-1: the lane surface absorbs the panel's leftover
-              height instead of stranding a void under the clips (the
-              operator's 2026-11 ruling: the empty space must make sense). */}
+          {/* lanes — the strip sizes to its rows (the min-h floor keeps the
+              empty state honest); flex-1 absorption is retired WITH the
+              min-h-full stretch: the studio no longer stretches, so there is
+              no leftover to absorb and no phantom void under the clips (the
+              operator's 2026-12 ruling). Horizontal scroll stays the lane's
+              own law — first paint auto-fits (the effect below), so the
+              opening frame is an overview, not a multi-thousand-px plane. */}
           <div
             ref={lanesWrapRef}
-            className="relative min-h-[220px] flex-1 overflow-x-auto rounded-lg border border-white/10 bg-black/20"
+            className="relative min-h-[200px] overflow-x-auto rounded-lg border border-white/10 bg-black/20"
           >
             <div className="relative" style={{ width: contentW }}>
               {/* ruler */}
