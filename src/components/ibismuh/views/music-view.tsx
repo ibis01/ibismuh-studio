@@ -34,7 +34,8 @@ export function MusicView() {
   const setView = useAppStore((s) => s.setView);
 
   return (
-    <div className="space-y-6">
+    // 2026-12 density law — compact page rhythm.
+    <div className="space-y-5">
       {/* Header — matches the Voice Studio / Cast / World page anatomy */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">

@@ -197,6 +197,9 @@ export function CastView() {
     }
   };
 
+  // 2026-12 density law audit — root flex-1 is load-bearing: EmptyState's
+  // fill mode centers the whole-view empty state in the space the view owns
+  // (shared.tsx contract), and the roster pane is the page's tall element.
   return (
     <div className="space-y-5 flex flex-col flex-1">
       <div className="flex items-center justify-between gap-3 shrink-0">
@@ -216,6 +219,8 @@ export function CastView() {
         </Button>
       </div>
 
+      {/* 2026-12 density law — the roster is ONE bounded pane: a long cast
+          scrolls inside the max-h-96 strip instead of stretching the page. */}
       {loading ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -242,7 +247,7 @@ export function CastView() {
           }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 max-h-96 overflow-y-auto tf-scroll-bar pr-1">
           {characters.map((c) => (
             <CharacterCard key={c.id} character={c} onOpen={() => setStudioId(c.id)} />
           ))}
@@ -764,7 +769,7 @@ function CharacterStudio({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid md:grid-cols-[260px_1fr] gap-5 max-h-[62vh] overflow-y-auto pr-1 tf-scroll-bar">
+        <div className="grid md:grid-cols-[260px_1fr] gap-4 max-h-[62vh] overflow-y-auto pr-1 tf-scroll-bar">
           {/* Portrait studio column */}
           <div className="space-y-3">
             <div className="relative aspect-square rounded-xl overflow-hidden bg-white/5 border border-white/10">

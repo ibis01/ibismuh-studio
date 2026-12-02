@@ -2660,8 +2660,12 @@ export function TimelineStudio({
           {/* The action cluster rides row 1 (ml-auto): undo/redo/reset, the
               AI pass, re-assemble and Save. They used to trail the ~3,100px
               tuning wall, so Save landed wherever the wrap dumped it — the
-              one button the operator hunts for was the hardest to reach. */}
-          <div className="ml-auto flex items-center gap-1">
+              one button the operator hunts for was the hardest to reach.
+              2026-12 density law, mobile hardening — the cluster WRAPS at the
+              narrow frame (justify-end keeps it right-aligned); an unbreakable
+              cluster forced every visible-overflow ancestor wide and scrolled
+              the whole 390px page sideways. */}
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
             <Button size="sm" variant="ghost" onClick={undo} disabled={!canUndo || saving || loading} title="Undo (⌘Z)">
               <Undo2 className="h-3.5 w-3.5" />
             </Button>

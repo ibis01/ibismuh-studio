@@ -293,7 +293,7 @@ export function CalendarView() {
     pickVideo === "placeholder" ? customTitle.trim().length > 0 : Boolean(selectedVideo);
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
+    <div className="flex flex-col lg:flex-row gap-5">
       {/* Calendar */}
       <div className="flex-1 min-w-0">
         {/* Header */}
@@ -336,8 +336,9 @@ export function CalendarView() {
           </div>
         </div>
 
-        {/* Mobile: agenda list */}
-        <div className="lg:hidden space-y-2">
+        {/* Mobile: agenda list — 2026-12 density law: the month's schedule
+            scrolls inside a bounded height instead of growing without end. */}
+        <div className="lg:hidden max-h-96 overflow-y-auto tf-scroll-bar pr-1 space-y-2">
           {loading ? (
             [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
           ) : loadError ? (
@@ -474,12 +475,12 @@ export function CalendarView() {
         </Card>
       </div>
 
-      {/* Sidebar: ready to schedule — stretches to the calendar column's
-          height (the flex row's default) so a short ready-list doesn't strand
-          a blank column below it (the 2026-12 layout review's finding). */}
-      <div className="lg:w-80 shrink-0 flex flex-col">
-        <Card className="glass border-white/8 rounded-2xl p-5 flex flex-col flex-1 min-h-0">
-          <div className="flex items-center justify-between mb-3 shrink-0">
+      {/* Sidebar: ready to schedule — 2026-12 density law retires the stretch:
+          the card sizes to its content and the ready-list scrolls inside its
+          own max-h instead of absorbing the calendar column's leftover height. */}
+      <div className="lg:w-80 shrink-0">
+        <Card className="glass border-white/8 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-3">
             <p className="font-semibold text-sm">Ready to schedule</p>
             <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
               {readyVideos.length}
@@ -508,7 +509,7 @@ export function CalendarView() {
               }
             />
           ) : schedulable.length === 0 ? (
-            <div className="flex-1 min-h-[8rem] flex flex-col items-center justify-center text-center py-6">
+            <div className="min-h-[8rem] flex flex-col items-center justify-center text-center py-6">
               <p className="text-sm text-muted-foreground">
                 No videos are ready yet.
               </p>
@@ -522,7 +523,7 @@ export function CalendarView() {
               </Button>
             </div>
           ) : (
-            <div className="flex-1 min-h-0 overflow-y-auto tf-scroll-bar pr-1 space-y-2">
+            <div className="max-h-96 overflow-y-auto tf-scroll-bar pr-1 space-y-2">
               {schedulable.map((v) => (
                 <div
                   key={v.id}
@@ -560,7 +561,7 @@ export function CalendarView() {
           {/* This month, at a glance — fills the sidebar interior with the
               month's own numbers instead of blank space (the 2026-12 layout
               review's sidebar finding). */}
-          <div className="mt-4 pt-4 border-t border-white/8 shrink-0">
+          <div className="mt-4 pt-4 border-t border-white/8">
             <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2.5">
               This month
             </p>
@@ -595,7 +596,7 @@ export function CalendarView() {
           </div>
 
           {/* Cadence guide — the page's operating manual. */}
-          <div className="mt-4 shrink-0">
+          <div className="mt-4">
             <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2.5">
               Keeping cadence
             </p>

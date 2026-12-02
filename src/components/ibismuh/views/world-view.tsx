@@ -146,7 +146,9 @@ function WorldSection({
           </span>
         </button>
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        // 2026-12 density law — element lists are bounded panes: long
+        // sections scroll inside the max-h-96 strip.
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 max-h-96 overflow-y-auto tf-scroll-bar pr-1">
           {items.map((it) => (
             <Card key={it.id} className="glass rounded-2xl p-5 flex flex-col">
               <div className="flex items-start justify-between gap-3">
@@ -441,8 +443,11 @@ export function WorldView() {
     }
   };
 
+  // 2026-12 density law — the page flows: space-y-5 rhythm, and the root
+  // flex-1 stretch retires (it absorbed leftover height below the sections
+  // as a phantom void).
   return (
-    <div className="space-y-6 flex flex-col flex-1">
+    <div className="space-y-5 flex flex-col">
       {/* Page header */}
       <div className="flex items-start justify-between gap-4 shrink-0">
         <div>
@@ -465,13 +470,10 @@ export function WorldView() {
           ))}
         </div>
       ) : (
-        <div
-          className={`space-y-8 ${
-            locations.length === 0 && props.length === 0
-              ? "flex-1 min-h-0 flex flex-col justify-center"
-              : ""
-          }`}
-        >
+        // 2026-12 density law — space-y-8 → space-y-5; the both-empty vertical
+        // centering retires with the root stretch: empty panels size to their
+        // content and flow like everything else on the page.
+        <div className="space-y-5">
           <WorldSection
             kind="location"
             items={locations}
