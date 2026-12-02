@@ -209,7 +209,7 @@ export function ChannelsView() {
               Give it a name and niche — assign videos to it from the Create studio.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-1">
+          <div className="max-h-[60vh] space-y-4 overflow-y-auto py-1 pr-1 tf-scroll-bar">
             <div className="space-y-1.5">
               <Label htmlFor="channel-name">Channel name</Label>
               <Input

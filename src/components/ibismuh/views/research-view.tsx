@@ -597,7 +597,7 @@ export function ResearchView() {
       }`}
     >
       {/* Scan panel */}
-      <div className="lg:w-80 shrink-0 space-y-6">
+      <div className="lg:w-80 shrink-0 space-y-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto tf-scroll-bar lg:pr-1">
         <Card className="glass border-white/8 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="h-8 w-8 rounded-lg bg-brand-gradient flex items-center justify-center shrink-0 glow-brand-soft">

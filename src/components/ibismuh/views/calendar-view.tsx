@@ -418,7 +418,7 @@ export function CalendarView() {
                 <div
                   key={dayKey}
                   className={clsx(
-                    "group relative min-h-28 border-b border-r border-white/5 p-1.5 transition-colors",
+                    "group relative min-h-24 border-b border-r border-white/5 p-1.5 transition-colors",
                     !inMonth && "opacity-35",
                     "hover:bg-white/3"
                   )}

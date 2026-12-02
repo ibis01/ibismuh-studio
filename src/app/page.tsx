@@ -376,7 +376,7 @@ export default function Home() {
               content is an empty state can vertically CENTER it in the space
               the shell owns (EmptyState fill) instead of leaving a dead void
               down to the sticky footer. */}
-          <main className="flex-1 px-4 sm:px-6 py-6 sm:py-8 w-full max-w-[1400px] mx-auto flex flex-col">
+          <main className="flex-1 px-4 sm:px-6 py-4 sm:py-6 w-full max-w-[1400px] mx-auto flex flex-col">
             {view === "dashboard" && <DashboardView />}
             {/* Every destination renders itself — no hub tab strips (the
                 sidebar is the ONE navigation map; legacy hub ids normalize
@@ -401,7 +401,7 @@ export default function Home() {
           </main>
 
           {/* Sticky footer */}
-          <footer className="mt-auto relative px-4 sm:px-6 py-4">
+          <footer className="mt-auto relative px-4 sm:px-6 py-3">
             <div aria-hidden className="tf-hairline-fade absolute inset-x-0 top-0" />
             <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
               <p>

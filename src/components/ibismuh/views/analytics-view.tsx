@@ -255,7 +255,7 @@ export function AnalyticsView() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className="max-h-[420px] space-y-2 overflow-y-auto tf-scroll-bar pr-1">
             {sortedRows.map((row, i) => (
               <button
                 key={row.videoId}
