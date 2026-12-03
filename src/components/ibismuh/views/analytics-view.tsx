@@ -132,7 +132,7 @@ export function AnalyticsView() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28 rounded-2xl bg-white/5" />
@@ -148,7 +148,7 @@ export function AnalyticsView() {
   // No published (or synced) videos yet — explain the loop instead of an empty page.
   if (!hasData) {
     return (
-      <div className="space-y-6 flex flex-col flex-1">
+      <div className="space-y-5 flex flex-col flex-1">
         <EmptyState
           fill
           icon={TrendingIcon}
@@ -186,7 +186,7 @@ export function AnalyticsView() {
   const maxNicheViews = Math.max(1, ...data.niches.map((n) => n.views));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Sync bar */}
       <Card className="glass border-white/8 rounded-2xl p-4 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -255,7 +255,9 @@ export function AnalyticsView() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          {/* 2026-12 density law — the per-video rows are the page's longest
+              plane: bounded height with their own scroll, not card growth. */}
+          <div className="max-h-96 overflow-y-auto tf-scroll-bar pr-1 space-y-2">
             {sortedRows.map((row, i) => (
               <button
                 key={row.videoId}

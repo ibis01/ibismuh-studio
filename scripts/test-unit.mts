@@ -27488,8 +27488,15 @@ await test("2026-11 timeline workbench — the deck merges UNDER the studio, the
   ok(!ws.includes('aria-label="Render and ship"'), "the side rail is retired — no aside on the timeline page");
   ok(ws.includes("const timelineWorkbench") && ws.includes("{renderShipPanel}"), "the workbench stacks the strip and the deck in ONE main column");
   ok(ws.includes("md:grid-cols-2 2xl:grid-cols-4"), "the tuning cards fan out (music · motion · transitions · 3D) instead of one cramped rail");
-  ok(ts.includes("flex min-h-full flex-col rounded-xl border border-white/10"), "the studio card fills its column (min-h-full)");
-  ok(ts.includes("min-h-[220px] flex-1 overflow-x-auto rounded-lg border border-white/10 bg-black/20"), "the lane surface absorbs the leftover height — no void under the clips");
+  // 2026-12 REVISED law — the operator's density ruling: the studio card
+  // sizes to its content, the lanes size to their rows. The old min-h-full +
+  // flex-1 absorption let the lanes invent height, pushed the deck below the
+  // fold and stranded a phantom void under the clips.
+  ok(ts.includes("flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3"), "the studio card sizes to its content — no min-h-full stretch (2026-12 density law)");
+  ok(!ts.includes("min-h-full flex-col rounded-xl border border-white/10"), "the stretch law is dead (the gate card keeps its own min-h-full — a different shape: centered, dashed)");
+  ok(ts.includes("min-h-[200px] overflow-x-auto rounded-lg border border-white/10 bg-black/20"), "the lane strip sizes to its rows — no flex-1 absorption");
+  ok(ts.includes('aria-label="Timeline tuning and delivery"'), "the tuning groups ride ONE bounded strip (the wrap wall is retired)");
+  ok(ts.includes("lanesFittedRef"), "the lanes open as an overview — first paint fits the cut to the strip");
 });
 
 await test("2026-11 render admission — the storyboard gate falls back to storage truth (source pins)", () => {

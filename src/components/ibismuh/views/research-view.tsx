@@ -590,14 +590,17 @@ export function ResearchView() {
   // 2026-12 layout review's vertical-imbalance finding).
   const neverScanned = loaded && !scanning && sessions.length === 0;
 
+  // 2026-12 density law — the column gap tightens to gap-5. flex-1 stays
+  // deliberately: it carries the never-scanned lg:items-center centering,
+  // it is not a stretch void (both columns flow top-aligned when filled).
   return (
     <div
-      className={`flex flex-col lg:flex-row gap-6 flex-1 min-h-0 ${
+      className={`flex flex-col lg:flex-row gap-5 flex-1 min-h-0 ${
         neverScanned ? "lg:items-center" : ""
       }`}
     >
       {/* Scan panel */}
-      <div className="lg:w-80 shrink-0 space-y-6">
+      <div className="lg:w-80 shrink-0 space-y-5">
         <Card className="glass border-white/8 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="h-8 w-8 rounded-lg bg-brand-gradient flex items-center justify-center shrink-0 glow-brand-soft">
@@ -636,12 +639,14 @@ export function ResearchView() {
             onKeyDown={(e) => e.key === "Enter" && runScan()}
           />
 
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
+          {/* 2026-12 density law — the example queries run as ONE bounded
+              strip (overflow-x scroll, shrink-0 chips), not a wrap wall. */}
+          <div className="flex items-center gap-1.5 overflow-x-auto tf-scroll-bar pb-0.5 mt-2.5">
             {EXAMPLE_QUERIES.map((q) => (
               <button
                 key={q}
                 onClick={() => setQuery(q)}
-                className="text-xs text-muted-foreground hover:text-foreground bg-white/4 hover:bg-white/8 border border-white/10 rounded-full px-2.5 py-1 transition-colors"
+                className="text-xs text-muted-foreground hover:text-foreground bg-white/4 hover:bg-white/8 border border-white/10 rounded-full px-2.5 py-1 transition-colors shrink-0"
               >
                 {q}
               </button>
@@ -651,7 +656,7 @@ export function ResearchView() {
           <Button
             onClick={runScan}
             disabled={scanning}
-            className="mt-5 w-full bg-brand-gradient hover:opacity-90 text-white font-semibold"
+            className="mt-4 w-full bg-brand-gradient hover:opacity-90 text-white font-semibold"
           >
             {scanning ? (
               <>
@@ -724,7 +729,7 @@ export function ResearchView() {
       <div className="flex-1 min-w-0 flex flex-col">
         {scanning ? (
           <div>
-            <div className="glass rounded-2xl p-5 mb-5 flex items-center gap-3">
+            <div className="glass rounded-2xl p-5 mb-4 flex items-center gap-3">
               <Radar className="h-5 w-5 text-primary animate-spin" />
               <div>
                 <p className="text-sm font-medium">
@@ -744,7 +749,7 @@ export function ResearchView() {
           </div>
         ) : active && active.ideas.length > 0 ? (
           <div>
-            <Card className="glass border-white/8 rounded-2xl p-5 mb-5">
+            <Card className="glass border-white/8 rounded-2xl p-5 mb-4">
               <div className="flex items-start gap-3">
                 <Flame className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
@@ -784,11 +789,13 @@ export function ResearchView() {
                   <p className="text-xs text-muted-foreground mt-2">
                     {active.ideas.length} ideas · scanned {timeAgo(active.createdAt)} · pick one and send it straight to production
                   </p>
-                  {/* Idea toolbar (T-4.8) — sort + competition filter */}
-                  <div className="flex flex-wrap items-center gap-2 mt-3.5">
+                  {/* Idea toolbar (T-4.8) — sort + competition filter. The
+                      2026-12 density law: ONE bounded strip (overflow-x
+                      scroll, shrink-0 groups), never a wrap wall. */}
+                  <div className="flex items-center gap-2 overflow-x-auto tf-scroll-bar pb-0.5 mt-3.5">
                     <Select value={ideaSort} onValueChange={(v) => setIdeaSort(v as typeof ideaSort)}>
                       <SelectTrigger
-                        className="h-8 w-[150px] bg-white/4 border-white/12 text-xs"
+                        className="h-8 w-[150px] shrink-0 bg-white/4 border-white/12 text-xs"
                         aria-label="Sort ideas"
                       >
                         <SelectValue />
@@ -799,7 +806,7 @@ export function ResearchView() {
                         <SelectItem value="length">Length</SelectItem>
                       </SelectContent>
                     </Select>
-                    <div className="flex gap-1.5" role="group" aria-label="Filter by competition">
+                    <div className="flex gap-1.5 shrink-0" role="group" aria-label="Filter by competition">
                       {(["all", "low", "medium", "high"] as const).map((c) => {
                         const count = c === "all" ? active.ideas.length : insights?.split[c] ?? 0;
                         return (
@@ -821,7 +828,7 @@ export function ResearchView() {
                         );
                       })}
                     </div>
-                    <span className="ml-auto text-xs text-muted-foreground/80 tabular-nums">
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground/80 tabular-nums">
                       {ideas.length}/{active.ideas.length} shown
                     </span>
                   </div>
@@ -830,12 +837,14 @@ export function ResearchView() {
             </Card>
 
             {ideas.length === 0 ? (
-              <p className="glass rounded-2xl border border-white/8 p-6 text-center text-sm text-muted-foreground">
+              <p className="glass rounded-2xl border border-white/8 p-4 text-center text-sm text-muted-foreground">
                 No ideas at this competition level — switch the filter to All to see every{" "}
                 {active.ideas.length}.
               </p>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 max-h-96 overflow-y-auto tf-scroll-bar pr-1">
+                {/* 2026-12 density law — the result grid bounds its height
+                    (max-h-96 scroll) instead of stacking an unbounded card wall. */}
                 {ideas.map((idea) => (
                   <IdeaCard
                     key={idea.id}
@@ -863,7 +872,7 @@ export function ResearchView() {
             }
           />
         ) : loaded ? (
-          <div className="flex flex-col items-center gap-5">
+          <div className="flex flex-col items-center gap-4">
             <EmptyState
               fill
               icon={Radar}

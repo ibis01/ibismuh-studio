@@ -97,7 +97,7 @@ export function DashboardView() {
 
   if (loading && !stats) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28 rounded-2xl bg-white/5" />
@@ -182,7 +182,7 @@ export function DashboardView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Quick-start hero (T-4.2) — actions + one-tap topic chips */}
       <Card className="glass rounded-2xl overflow-hidden relative">
         <div className="absolute inset-0 bg-grid opacity-60" aria-hidden="true" />
@@ -197,7 +197,7 @@ export function DashboardView() {
           aria-hidden="true"
         />
         <div className="relative p-5 sm:p-7">
-          <div className="flex flex-col md:flex-row md:items-center gap-5">
+          <div className="flex flex-col md:flex-row md:items-center gap-4">
             <div className="flex-1 min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/35 bg-primary/15 px-3 py-1 text-xs font-medium text-cyan-100">
                 <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-primary" />
@@ -239,7 +239,7 @@ export function DashboardView() {
               projects load must not advertise "start in one tap" as if the
               user had no projects. */}
           {stats.total === 0 && !videosFailed && (
-            <div className="mt-5 pt-4 border-t border-white/8">
+            <div className="mt-4 pt-3.5 border-t border-white/8">
               <p className="tf-kicker mb-2.5">Start in one tap</p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_TOPICS.map((t) => (
@@ -417,7 +417,7 @@ export function DashboardView() {
            carries the production rail (the "runs on rails" promise, drawn)
            so the panel reads as a designed surface, not a void waiting for
            content (the 2026-12 layout review's interior dead-space finding). */
-        <Card className="glass rounded-2xl px-6 py-8 sm:py-10 relative overflow-hidden">
+        <Card className="glass rounded-2xl px-6 py-6 sm:py-7 relative overflow-hidden">
           <div
             aria-hidden="true"
             className="tf-aurora tf-aurora-cyan -top-24 right-0 h-56 w-72"
@@ -435,7 +435,7 @@ export function DashboardView() {
               as the first project exists.
             </p>
             {/* The rail itself — the five stages every project rides */}
-            <ol className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-2.5 w-full max-w-2xl">
+            <ol className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2.5 w-full max-w-2xl">
               {[
                 { id: "create", label: "Brief" },
                 { id: "script", label: "Script" },
@@ -460,7 +460,7 @@ export function DashboardView() {
                 );
               })}
             </ol>
-            <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+            <div className="mt-4 flex flex-col sm:flex-row gap-2.5">
               <Button
                 onClick={() => setView("create")}
                 className="bg-brand-gradient hover:opacity-90 font-semibold"
@@ -480,9 +480,11 @@ export function DashboardView() {
           </div>
         </Card>
       ) : (
-      <div className="grid lg:grid-cols-5 gap-4 items-stretch">
+      <div className="grid lg:grid-cols-5 gap-4 items-start">
+        {/* 2026-12 density law — natural heights; the h-full stretch left a
+            phantom void under the bars whenever the pipeline column ran taller. */}
         {/* Production chart */}
-        <Card className="glass rounded-2xl p-5 lg:col-span-3 h-full flex flex-col">
+        <Card className="glass rounded-2xl p-5 lg:col-span-3 flex flex-col">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-semibold">Production Volume</h3>
@@ -492,7 +494,7 @@ export function DashboardView() {
             </div>
           </div>
           {chartTotal === 0 ? (
-            <div className="mt-5 h-36 rounded-xl border border-dashed border-white/12 bg-white/[0.02] flex flex-col items-center justify-center text-center px-6">
+            <div className="mt-4 h-36 rounded-xl border border-dashed border-white/12 bg-white/[0.02] flex flex-col items-center justify-center text-center px-6">
               <p className="text-sm font-medium">No projects yet</p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-xs">
                 Your first production will chart here, day by day.
@@ -500,7 +502,7 @@ export function DashboardView() {
             </div>
           ) : (
           <div
-            className="mt-6 h-44 flex items-end gap-2 sm:gap-3"
+            className="mt-4 h-44 flex items-end gap-2 sm:gap-3"
             role="img"
             aria-label={`Bar chart of videos created per day over the last 7 days: ${stats.perDay
               .map((d) => `${d.day} ${d.count}`)
@@ -538,12 +540,12 @@ export function DashboardView() {
         </Card>
 
         {/* Pipeline breakdown */}
-        <Card className="glass rounded-2xl p-5 lg:col-span-2 h-full flex flex-col">
+        <Card className="glass rounded-2xl p-5 lg:col-span-2 flex flex-col">
           <h3 className="font-semibold">Production pipeline</h3>
           <p className="text-xs text-muted-foreground">
             Where your projects currently sit
           </p>
-          <ul className="mt-5 space-y-3.5">
+          <ul className="mt-4 space-y-3.5">
             {pipelineData.map((p) => (
               <li key={p.label}>
                 <div className="flex items-center justify-between text-xs mb-1.5">
@@ -718,7 +720,7 @@ export function DashboardView() {
           </Button>
         </div>
         {stats.recent.length === 0 ? (
-          <p className="text-sm text-muted-foreground mt-6">
+          <p className="text-sm text-muted-foreground mt-4">
             Nothing yet — start your first project to see the studio in action.
           </p>
         ) : (

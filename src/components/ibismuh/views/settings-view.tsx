@@ -1063,7 +1063,7 @@ export function SettingsView() {
   // load pass (GET + every loader) via loadNonce.
   if (loadFailed) {
     return (
-      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-4 xl:gap-6 items-start">
         <div className="hidden lg:block" />
         <ErrorState
           icon={ShieldCheck}
@@ -1077,7 +1077,7 @@ export function SettingsView() {
 
   if (!loaded) {
     return (
-      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+      <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-4 xl:gap-6 items-start">
         <Skeleton className="hidden lg:block h-[26rem] rounded-2xl bg-white/5" />
         <div className="min-w-0 space-y-4">
           <Skeleton className="h-9 rounded-xl bg-white/5 lg:hidden" />
@@ -1108,16 +1108,17 @@ export function SettingsView() {
     { key: "aiVideoPerMin", label: "Video (i2v)", hint: "CogVideoX clips" },
   ];
 
+  // 2026-12 density law — tightened section-grid gutters (was lg:gap-6 / xl:gap-8).
   return (
-    <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-6 xl:gap-8 items-start">
+    <div className="grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-4 xl:gap-6 items-start">
       <SettingsSideRail />
-      <div className="min-w-0 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0">
+      <div className="min-w-0 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
         <SettingsSectionNav />
         <div id="plan" className="scroll-mt-24 xl:col-span-2">
           <PlanCard />
         </div>
-      <Card id="production" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24">
-        <div className="flex items-center gap-2.5 mb-5">
+      <Card id="production" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24">
+        <div className="flex items-center gap-2.5 mb-4">
           <div className="h-9 w-9 rounded-xl bg-brand-gradient flex items-center justify-center glow-brand-soft shrink-0">
             <Zap className="h-4.5 w-4.5 text-white" />
           </div>
@@ -1129,7 +1130,7 @@ export function SettingsView() {
           </div>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <Mic className="h-4.5 w-4.5 text-primary mt-0.5 shrink-0" />
@@ -1176,7 +1177,9 @@ export function SettingsView() {
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3">
             The one-click pipeline
           </p>
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          {/* 2026-12 density law — the stepper is one bounded strip: arrows
+              never strand at a wrap break on narrow widths. */}
+          <ol className="flex items-center gap-x-2 overflow-x-auto tf-scroll-bar pb-0.5">
             {[
               { icon: Wand2, label: "Brief" },
               { icon: ScanText, label: "Script" },
@@ -1184,7 +1187,7 @@ export function SettingsView() {
               { icon: ImageIcon, label: "Cover", on: form.autoThumbnail },
               { icon: Play, label: "Ship" },
             ].map((s, i, arr) => (
-              <li key={s.label} className="flex items-center gap-2">
+              <li key={s.label} className="flex items-center gap-2 shrink-0">
                 <span
                   title={
                     "on" in s && !s.on
@@ -1209,9 +1212,9 @@ export function SettingsView() {
         </div>
       </Card>
 
-      <Card id="content" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24">
+      <Card id="content" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24">
         <h3 className="font-semibold">Content Defaults</h3>
-        <p className="text-xs text-muted-foreground mb-5">
+        <p className="text-xs text-muted-foreground mb-4">
           Pre-fills the Create studio every time
         </p>
 
@@ -1332,7 +1335,7 @@ export function SettingsView() {
         <AccountDataCard />
       </div>
 
-      <Card id="app-device" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24">
+      <Card id="app-device" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24">
         <div className="flex items-center gap-2.5 mb-4">
           <div className="h-9 w-9 rounded-xl bg-emerald-500/90 flex items-center justify-center shrink-0 shadow-[0_0_18px_rgba(16,185,129,0.25)]">
             <Smartphone className="h-4.5 w-4.5 text-white" />
@@ -1350,7 +1353,7 @@ export function SettingsView() {
         </div>
       </Card>
 
-      <Card id="youtube" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24">
+      <Card id="youtube" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24">
         <div className="flex items-center gap-2.5 mb-1">
           <div className="h-9 w-9 rounded-xl bg-red-600/90 flex items-center justify-center shrink-0 shadow-[0_0_18px_rgba(239,43,70,0.25)]">
             <Play className="h-4.5 w-4.5 text-white" />
@@ -1461,14 +1464,16 @@ export function SettingsView() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            {/* 2026-12 density law — credential actions ride one bounded strip
+                on narrow widths instead of stacking a half-empty wrap row. */}
+            <div className="flex items-center gap-2 overflow-x-auto tf-scroll-bar pb-0.5">
               <Button
                 size="sm"
                 onClick={saveYtCredentials}
                 disabled={
                   ytSaving || (!ytClientId.trim() && !ytClientSecret.trim())
                 }
-                className="border-white/15 bg-white/6 hover:bg-white/10 font-medium h-8"
+                className="border-white/15 bg-white/6 hover:bg-white/10 font-medium h-8 shrink-0"
                 variant="outline"
               >
                 {ytSaving ? (
@@ -1482,7 +1487,7 @@ export function SettingsView() {
                 size="sm"
                 onClick={startConnect}
                 disabled={ytConnecting || !yt?.configured}
-                className="bg-brand-gradient hover:opacity-90 text-white font-medium h-8"
+                className="bg-brand-gradient hover:opacity-90 text-white font-medium h-8 shrink-0"
                 title={
                   yt?.configured
                     ? "Opens the Google consent page in a new tab"
@@ -1507,7 +1512,7 @@ export function SettingsView() {
                   void loadYouTube();
                 }}
               >
-                <SelectTrigger className="h-8 w-[130px] bg-white/5 border-white/10 text-xs">
+                <SelectTrigger className="h-8 w-[130px] bg-white/5 border-white/10 text-xs shrink-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-white/10">
@@ -1522,7 +1527,7 @@ export function SettingsView() {
       </Card>
 
       {/* AI providers — mix and match: one provider per task, shared creds */}
-      <Card id="providers" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24 xl:col-span-2">
+      <Card id="providers" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24 xl:col-span-2">
         <div className="flex items-center gap-2.5 mb-1">
           <div className="h-9 w-9 rounded-xl bg-indigo-500/90 flex items-center justify-center shrink-0 shadow-[0_0_18px_rgba(99,102,241,0.25)]">
             <Bot className="h-4.5 w-4.5 text-white" />
@@ -2315,8 +2320,8 @@ export function SettingsView() {
         <MusicAcquisitionPanel />
       </div>
 
-      <Card id="pipeline" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24 xl:col-span-2">
-        <div className="flex items-center gap-2.5 mb-5">
+      <Card id="pipeline" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24 xl:col-span-2">
+        <div className="flex items-center gap-2.5 mb-4">
           <div className="h-9 w-9 rounded-xl bg-brand-gradient flex items-center justify-center glow-brand-soft shrink-0">
             <ShieldCheck className="h-4.5 w-4.5 text-white" />
           </div>
@@ -2328,7 +2333,7 @@ export function SettingsView() {
           </div>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label>Consistency checks</Label>
@@ -2457,7 +2462,7 @@ export function SettingsView() {
         </div>
       </Card>
 
-      <Card id="jobs" className="glass rounded-2xl p-5 sm:p-6 scroll-mt-24 xl:col-span-2">
+      <Card id="jobs" className="glass rounded-2xl p-4 sm:p-5 scroll-mt-24 xl:col-span-2">
         <div className="flex items-center justify-between gap-3 mb-1">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
@@ -2497,8 +2502,10 @@ export function SettingsView() {
           </div>
         </div>
 
+        {/* 2026-12 density law — the kind filters scroll as one bounded rail
+            instead of stacking a wrap wall when many kinds appear. */}
         <div
-          className="flex flex-wrap gap-1.5 mt-3"
+          className="flex items-center gap-1.5 mt-3 overflow-x-auto tf-scroll-bar pb-0.5"
           role="group"
           aria-label="Filter jobs by kind"
         >
@@ -2515,7 +2522,7 @@ export function SettingsView() {
               type="button"
               onClick={() => setKindFilter(f.id)}
               aria-pressed={kindFilter === f.id}
-              className={`rounded-full border px-2.5 py-1 text-xs transition-all ${
+              className={`shrink-0 rounded-full border px-2.5 py-1 text-xs transition-all ${
                 kindFilter === f.id
                   ? "border-primary/50 bg-primary/15 text-cyan-200"
                   : "border-white/10 bg-white/4 text-muted-foreground hover:border-white/25"
@@ -2800,7 +2807,7 @@ function StockFootageSection() {
   ];
 
   return (
-    <Card className="glass rounded-2xl p-5 sm:p-6">
+    <Card className="glass rounded-2xl p-4 sm:p-5">
       <div className="flex items-center gap-2.5 mb-1">
         <div className="h-9 w-9 rounded-xl bg-emerald-600/90 flex items-center justify-center shrink-0">
           <Film className="h-4.5 w-4.5 text-white" />
