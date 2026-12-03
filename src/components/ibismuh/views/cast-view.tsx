@@ -420,7 +420,7 @@ function CharacterCard({ character: c, onOpen }: { character: CharacterDTO; onOp
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
       aria-label={`Open ${c.name} in character studio`}
     >
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-white/5 mb-3">
+      <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-white/5 mb-3">
         {c.hasPortrait ? (
           <img
             src={mediaUrl(c, `/api/characters/${c.id}/portrait`)}

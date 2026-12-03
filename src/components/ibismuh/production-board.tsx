@@ -292,7 +292,7 @@ export function ProductionBoard({
           Production history · {data.history.length} events
         </button>
         {history.length > 0 && (
-          <div className="mt-1.5 space-y-0.5">
+          <div className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto tf-scroll-bar pr-1">
             {history.map((h) => (
               <div key={h.id} className="flex items-start gap-2 text-xs leading-relaxed">
                 <span

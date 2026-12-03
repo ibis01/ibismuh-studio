@@ -510,7 +510,7 @@ export function WorldView() {
               {KIND_META[dialogKind].hint} The director references it by name.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-1">
+          <div className="max-h-[60vh] space-y-4 overflow-y-auto py-1 pr-1 tf-scroll-bar">
             <div className="space-y-1.5">
               <Label htmlFor="world-name">Name</Label>
               <Input

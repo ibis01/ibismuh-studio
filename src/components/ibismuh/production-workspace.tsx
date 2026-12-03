@@ -4781,7 +4781,7 @@ export function ProductionWorkspace({
                 rail steps aside there); Inspector fills the whole width. */}
             <ResizablePanelGroup
               direction="horizontal"
-              className="mt-3 h-[calc(100vh-15rem)] min-h-[600px]"
+              className="mt-3 h-[calc(100vh-15rem)] min-h-[480px]"
             >
               <ResizablePanel
                 defaultSize={
