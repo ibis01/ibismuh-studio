@@ -1389,14 +1389,17 @@ export function CreateView() {
               disabled={busy}
               className="bg-white/5 resize-none"
             />
-            <div className="flex flex-wrap gap-1.5 pt-1">
+            {/* 2026-12 density law — ONE bounded strip: on the narrow blueprint
+                column the old wrap stacked a chip wall (one chip per row on
+                mobile); the strip scrolls instead. */}
+            <div className="flex gap-1.5 overflow-x-auto tf-scroll-bar pb-0.5 pt-1">
               {EXAMPLE_TOPICS.map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTopic(t)}
                   disabled={busy}
-                  className="text-xs rounded-full border border-white/10 bg-white/4 px-2.5 py-1 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors truncate"
+                  className="text-xs rounded-full border border-white/10 bg-white/4 px-2.5 py-1 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors truncate shrink-0"
                 >
                   {t.length > 38 ? t.slice(0, 36) + "…" : t}
                 </button>
@@ -1454,7 +1457,7 @@ export function CreateView() {
                   rows={8}
                   maxLength={50000}
                   disabled={busy}
-                  className="bg-white/5 resize-y font-mono text-[13px] leading-relaxed min-h-[180px]"
+                  className="bg-white/5 resize-y font-mono text-[13px] leading-relaxed min-h-[140px]"
                 />
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>
@@ -1975,7 +1978,7 @@ export function CreateView() {
         </div>
 
         {/* Step navigation (T-4.3) — Back / Next; step 4 launches above */}
-        <div className="mt-5 pt-4 border-t border-white/8 flex items-center gap-2.5">
+        <div className="mt-4 pt-4 border-t border-white/8 flex items-center gap-2.5">
           {step > 0 ? (
             <Button
               type="button"
@@ -2022,7 +2025,7 @@ export function CreateView() {
       >
         {/* Stepper */}
         <Card className="glass rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-semibold">Production Line</h3>
               <p className="text-xs text-muted-foreground">
@@ -2140,11 +2143,13 @@ export function CreateView() {
 
         {/* Results */}
         {!video && !anyRunning && (
-          <Card className="glass rounded-2xl p-8 min-h-[14rem] flex flex-col items-center justify-center text-center">
-            <div className="h-16 w-16 rounded-2xl bg-white/4 border border-white/10 flex items-center justify-center">
-              <Play className="h-7 w-7 text-muted-foreground" />
+          // 2026-12 density law — the empty slot sizes to its CONTENT: it is a
+          // placeholder, not a panel that absorbs the column's leftover height.
+          <Card className="glass rounded-2xl p-6 min-h-[12rem] flex flex-col items-center justify-center text-center">
+            <div className="h-12 w-12 rounded-2xl bg-white/4 border border-white/10 flex items-center justify-center">
+              <Play className="h-6 w-6 text-muted-foreground" />
             </div>
-            <p className="mt-4 font-medium">No production run yet</p>
+            <p className="mt-3 font-medium">No production run yet</p>
             <p className="text-sm text-muted-foreground mt-1.5 max-w-sm leading-relaxed">
               Configure the blueprint on the left and launch production. Results
               will stream in here stage by stage.
@@ -2416,7 +2421,7 @@ export function CreateView() {
                     maxLength={50000}
                     disabled={scriptSaving}
                     autoFocus
-                    className="bg-white/5 resize-y font-mono text-[13px] leading-relaxed min-h-[280px]"
+                    className="bg-white/5 resize-y font-mono text-[13px] leading-relaxed min-h-[160px]"
                   />
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>

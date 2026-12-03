@@ -39,7 +39,7 @@ export default function ReviewSheetPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-8">
+        <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 sm:p-8">
           <p className="text-neutral-500">Loading your review sheet…</p>
         </main>
       }
@@ -182,7 +182,7 @@ function ReviewSheet() {
 
   if (error || !token) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-8">
+      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-4 p-6 sm:p-8">
         {/* The reviewer is independent of the org — no app shell. The error
             state still carries the brand and the next step so the page reads
             as a designed dead-end, not a blank void (the 2026-12 layout
@@ -207,7 +207,7 @@ function ReviewSheet() {
 
   if (!view) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-8">
+      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 sm:p-8">
         <p className="text-neutral-500">Loading your review sheet…</p>
       </main>
     );
@@ -215,7 +215,7 @@ function ReviewSheet() {
 
   if (view.status !== "open") {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center p-8 text-center">
+      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center p-6 sm:p-8 text-center">
         <h1 className="text-2xl font-bold">This review session has closed</h1>
         <p className="mt-3 text-neutral-600">
           The session was unmasked — submissions are closed. Thank you for participating.
@@ -230,7 +230,7 @@ function ReviewSheet() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-4 py-10">
+    <main className="mx-auto min-h-screen max-w-3xl px-4 py-8">
       <header className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Blind video review</h1>
         <p className="mt-1 text-sm text-neutral-500">
@@ -239,7 +239,7 @@ function ReviewSheet() {
         </p>
       </header>
 
-      <section className="mb-8 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
+      <section className="mb-6 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
         <h2 className="font-semibold">Before you begin</h2>
         <p className="mt-2 text-sm leading-6 text-neutral-700">{view.instructions}</p>
         <ul className="mt-3 grid grid-cols-1 gap-1 text-sm text-neutral-700 sm:grid-cols-2">
@@ -253,7 +253,7 @@ function ReviewSheet() {
       </section>
 
       {view.submittedAt ? (
-        <section className="mb-8 rounded-lg border border-emerald-200 bg-emerald-50 p-5">
+        <section className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-5">
           <h2 className="font-semibold text-emerald-800">
             Your submission is recorded (version {view.submissionVersion})
           </h2>
@@ -265,7 +265,7 @@ function ReviewSheet() {
       ) : null}
 
       {artifact ? (
-        <section aria-label={`clip ${idx + 1} of ${view.artifacts.length}`} className="mb-10">
+        <section aria-label={`clip ${idx + 1} of ${view.artifacts.length}`} className="mb-8">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-lg font-semibold">
               Clip {idx + 1} of {view.artifacts.length}
@@ -304,11 +304,15 @@ function ReviewSheet() {
                 {sheetOpen === artifact.code ? "Hide stills sheet" : "Open stills sheet (unlocked)"}
               </button>
               {sheetOpen === artifact.code ? (
-                <img
-                  src={view.sheets[artifact.code]}
-                  alt={`Stills sheet for clip ${idx + 1}`}
-                  className="mt-2 w-full rounded-lg border border-neutral-300"
-                />
+                // 2026-12 density law — a contact sheet can run several
+                // viewports tall; it scrolls inside a bounded plane.
+                <div className="mt-2 max-h-[60vh] overflow-y-auto tf-scroll-bar rounded-lg border border-neutral-300">
+                  <img
+                    src={view.sheets[artifact.code]}
+                    alt={`Stills sheet for clip ${idx + 1}`}
+                    className="block w-full"
+                  />
+                </div>
               ) : null}
             </div>
           ) : (
@@ -317,7 +321,10 @@ function ReviewSheet() {
             </p>
           )}
 
-          <div className="mt-6 space-y-4">
+          {/* 2026-12 density law — nine scored dimensions stack ~1,000px of
+              cards; the sheet scrolls a bounded max-h plane so the clip nav
+              and the submit footer stay in reach. */}
+          <div className="mt-4 max-h-[60vh] overflow-y-auto tf-scroll-bar space-y-4">
             {view.dimensions.map((d) => (
               <div key={d} className="rounded-lg border border-neutral-200 p-4">
                 <fieldset>

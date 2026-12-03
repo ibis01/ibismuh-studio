@@ -2181,12 +2181,13 @@ export function ProductionWorkspace({
   // is "for scene videos with a voiceover" (its own null law) — without one,
   // the page explains what unlocks the lanes instead of painting silence.
   const timelineStrip = !isStory || !video || scenes.length === 0 ? (
-    <div className="rounded-xl border border-dashed border-white/10 bg-white/3 p-6 text-center text-xs text-muted-foreground">
+    // 2026-12 density law — the placeholder box hugs its two lines (p-4).
+    <div className="rounded-xl border border-dashed border-white/10 bg-white/3 p-4 text-center text-xs text-muted-foreground">
       The timeline assembles here once the storyboard has scenes — every scene
       becomes a clip on the lanes under the preview.
     </div>
   ) : !video.hasVoiceover ? (
-    <div className="rounded-xl border border-dashed border-white/10 bg-white/3 p-6 text-center text-xs text-muted-foreground">
+    <div className="rounded-xl border border-dashed border-white/10 bg-white/3 p-4 text-center text-xs text-muted-foreground">
       The lanes and the live preview unlock here once the project has a voice
       — generate the narration (Inspector → Change the voice) and they assemble
       from the {scenes.length} scene{scenes.length === 1 ? "" : "s"} on the storyboard.
@@ -2952,7 +2953,9 @@ export function ProductionWorkspace({
   // The mobile/narrow Timeline tab composes the strip + the controls — the
   // same two pieces the wide layout holds simultaneously.
   const videoTab = (
-    <div className="space-y-5">
+    // 2026-12 density law — same rhythm as the wide workbench: space-y-4, no
+    // extra gap between the studio strip and the deck on the narrow tab.
+    <div className="space-y-4">
       {timelineStrip}
       {renderShipPanel}
     </div>
@@ -2965,13 +2968,18 @@ export function ProductionWorkspace({
   // verdicts and delivery full-width at the foot. The tuning cards fan out
   // into a responsive grid (1 → 2 → 4 columns) instead of one cramped rail.
   const timelineWorkbench = (
-    <div className="space-y-5 pb-6">
+    // 2026-12 density law — the studio sizes to its content now (no
+    // min-h-full stretch), so the deck follows it tightly: space-y-4 pb-4
+    // keeps the column compact without dead gaps between strip and deck.
+    <div className="space-y-4 pb-4">
       {timelineStrip}
       {renderShipPanel}
     </div>
   );
 
   // ---------- Package tab (existing content) ----------
+  // 2026-12 density law — inventory sections ride mt-4 (was mt-5); compact
+  // rhythm with no dead gaps between the cards.
   const packageTab = (
     <>
       {/* Classic → Scene upgrade (Fix: "it doesn't generate videos") —
@@ -3343,7 +3351,7 @@ export function ProductionWorkspace({
           accuracy report lives with the script it verifies. */}
 
       {/* Engagement kit (Phase 4 — retention comments) */}
-      <div className="mt-5">
+      <div className="mt-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1.5">
             <MessageCircle className="h-3 w-3" /> Engagement kit
@@ -3475,7 +3483,7 @@ export function ProductionWorkspace({
 
       {/* Description */}
       {video.description && (
-        <div className="mt-5">
+        <div className="mt-4">
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2">
             YouTube Description
           </p>
@@ -3502,7 +3510,7 @@ export function ProductionWorkspace({
       )}
 
       {/* Thumbnail A/B lab */}
-      <div className="mt-5">
+      <div className="mt-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1.5">
             <FlaskConical className="h-3 w-3" /> Thumbnail A/B lab
@@ -3571,7 +3579,7 @@ export function ProductionWorkspace({
         )}
       </div>
 
-      <Separator className="my-5 bg-white/8" />
+      <Separator className="my-4 bg-white/8" />
 
       {/* Script editing moved to the Script tab (Stage 4a, T-4.4) — editable
           per-scene narration for story videos, a full editor for classic. */}
@@ -3788,6 +3796,8 @@ export function ProductionWorkspace({
       ) : (
         <>
           {/* Classic: full-script editor with autosave + undo */}
+          {/* 2026-12 density law — min-h 200 (was 280), resize-y kept: the
+              editor sizes to its content, no dead half-pane on short drafts. */}
           <Textarea
             value={scriptDraft}
             onChange={(e) => setScriptDraft(e.target.value)}
@@ -3799,7 +3809,7 @@ export function ProductionWorkspace({
             }}
             disabled={Boolean(busy)}
             placeholder="The script generates here — or paste your own narration."
-            className="min-h-[280px] bg-white/5 text-sm leading-relaxed resize-y"
+            className="min-h-[200px] bg-white/5 text-sm leading-relaxed resize-y"
             maxLength={50000}
             aria-label="Script editor"
           />
@@ -3919,8 +3929,9 @@ export function ProductionWorkspace({
         )}
       </div>
 
-      {/* ASR accuracy check (moved from the Package tab, T-4.4) */}
-      <div className="mt-6">
+      {/* ASR accuracy check (moved from the Package tab, T-4.4) — 2026-12
+          density law: rides mt-4 like every section, no trailing void. */}
+      <div className="mt-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1.5">
             <ScanText className="h-3 w-3" /> Accuracy check
@@ -4024,7 +4035,8 @@ export function ProductionWorkspace({
   );
 
   const footer = (
-    <div className="mt-6 flex flex-row flex-wrap gap-2 sm:justify-between">
+    // 2026-12 density law — the action bar rides mt-4 under the inventory.
+    <div className="mt-4 flex flex-row flex-wrap gap-2 sm:justify-between">
       <div className="flex flex-wrap gap-2">
         {!video.script && (
           <Button
@@ -4494,7 +4506,8 @@ export function ProductionWorkspace({
           </Button>
         </div>
       ) : scenes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/12 bg-white/3 px-4 py-8 text-center">
+        // 2026-12 density law — the empty state hugs its message (py-5).
+        <div className="rounded-xl border border-dashed border-white/12 bg-white/3 px-4 py-5 text-center">
           <p className="text-sm text-muted-foreground">
             No scenes yet — write the scene script in the Director area first.
           </p>

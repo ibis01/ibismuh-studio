@@ -471,8 +471,10 @@ export function VoiceView() {
   // instead of dead columns (the 2026-12 layout review's orphan-card finding).
   const cloneSectionRef = useRef<HTMLDivElement | null>(null);
 
+  // 2026-12 density law — the page rhythm tightens to space-y-5; the
+  // space-y-6 absorption gap retires with the stretch voids.
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
@@ -660,11 +662,13 @@ export function VoiceView() {
         </div>
 
         {pronEntries.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 mt-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto tf-scroll-bar pb-0.5 mt-4">
+            {/* 2026-12 density law — the override ledger runs as ONE bounded
+                strip (overflow-x scroll, shrink-0 chips), not a wrap wall. */}
             {pronEntries.map((e) => (
               <span
                 key={e.from}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 pl-2.5 pr-1.5 py-1 text-xs"
+                className="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-white/10 bg-white/4 pl-2.5 pr-1.5 py-1 text-xs"
               >
                 <span className="text-foreground/90">{e.from}</span>
                 <span className="text-muted-foreground/70">→</span>
@@ -928,7 +932,9 @@ export function VoiceView() {
               {profiles.length} total · audition plays the clone-time preview
             </span>
           </div>
-          <div className="space-y-1.5">
+          {/* 2026-12 density law — the library bounds its height (max-h-96
+              scroll) instead of stretching the card with every new clone. */}
+          <div className="space-y-1.5 max-h-96 overflow-y-auto tf-scroll-bar pr-1">
             {profiles.map((p) => {
               const previewPending = pendingAuditions.includes(p.id);
               return (

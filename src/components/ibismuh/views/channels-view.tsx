@@ -105,7 +105,7 @@ export function ChannelsView() {
 
   return (
     <div className="space-y-5 flex flex-col flex-1">
-      <div className="flex items-center justify-between shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <p className="text-sm text-muted-foreground">
           Run one channel or a whole lineup — each keeps its own niche.
         </p>
@@ -146,7 +146,9 @@ export function ChannelsView() {
           }
         />
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          {/* 2026-12 density law — natural card heights; the row stretch only
+              bought dead space below the footer rule on short descriptions. */}
           {channels.map((c) => (
             <Card key={c.id} className="glass rounded-2xl p-5 flex flex-col">
               <div className="flex items-start justify-between gap-3">

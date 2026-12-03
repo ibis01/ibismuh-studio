@@ -23,6 +23,7 @@
 import { db } from "./tenant-db";
 import * as storage from "./storage";
 import { safeFetch } from "./net-guard";
+import crypto from "node:crypto";
 import { sceneQueries, contentWords } from "./stock-query";
 import {
   buildSceneIndex,
@@ -35,6 +36,7 @@ import {
 import { rankCandidates } from "./stock-ranker";
 import { verifyClip } from "./stock-verify";
 import { fetchImagesForScenes } from "./stock-image";
+import { recordStockAssetAndDecision } from "./media-ledger";
 import type { Scene, StockRef } from "./types";
 import { currentCtx } from "./tenant";
 import { log } from "./log";
@@ -161,13 +163,19 @@ function estimatedSceneDuration(scene: Scene): number {
  * candidates, rank the pool, then walk the top 3 — downloaded clips must
  * survive the multi-frame verification gate. Returns null when nothing fits
  * (the scene simply keeps its Smart Motion art — never an error).
+ *
+ * `ledger` carries the explicit tenancy + request snapshot the 2026-12
+ * review's ticket-7 ledger needs (organizationId resolved from the video
+ * row — the non-request-scope parameter law; null → the ledger write is
+ * skipped, the projection is unaffected).
  */
 async function fetchForScene(
   videoId: string,
   scene: Scene,
   keys: { pexels: string; pixabay: string },
   queries: string[],
-  usedClipKeys: ReadonlySet<string>
+  usedClipKeys: ReadonlySet<string>,
+  ledger: { organizationId: string; sceneId: string | null } | null
 ): Promise<StockRef | null> {
   const minDur = estimatedSceneDuration(scene);
   const sceneTerms = contentWords(`${scene.visual} ${scene.narration}`, 8);
@@ -191,8 +199,8 @@ async function fetchForScene(
   for (const { entry } of ranked.slice(0, 3)) {
     const clip = entry.candidate;
     try {
-      const ok = await downloadClip(videoId, scene.index, clip.url);
-      if (!ok) continue;
+      const dl = await downloadClip(videoId, scene.index, clip.url);
+      if (!dl.ok) continue;
       // Multi-frame verification. The storage seam provides the LOCAL path —
       // s3-safe (the pre-S89 gate read the local dir directly, a latent
       // break under the s3 driver).
@@ -209,7 +217,7 @@ async function fetchForScene(
         });
         continue;
       }
-      return {
+      const ref: StockRef = {
         source: clip.source,
         file: stockFile(scene.index),
         query: entry.matchedQueries[0] ?? queries[0] ?? "",
@@ -230,6 +238,40 @@ async function fetchForScene(
           summary: verdict.reason,
         },
       };
+      // THE LEDGER (ticket 7) — record-first, best-effort: the provenance row
+      // lands WITH the placement (hash + verification evidence attached), the
+      // append-only decision captures what the run accepted and why. A ledger
+      // failure never blocks the projection below.
+      if (ledger && ledger.organizationId) {
+        const candidateJson = JSON.stringify(
+          ranked.slice(0, 3).map(({ entry: e }) => ({
+            source: e.candidate.source,
+            id: e.candidate.id,
+            durationSec: e.candidate.durationSec,
+            width: e.candidate.width,
+            height: e.candidate.height,
+            matchedQueries: e.matchedQueries,
+          }))
+        );
+        await recordStockAssetAndDecision({
+          organizationId: ledger.organizationId,
+          videoId,
+          sceneIndex: scene.index,
+          sceneId: ledger.sceneId,
+          ref,
+          storageKey: `${videoId}/${stockFile(scene.index)}`,
+          contentHash: dl.sha256,
+          bytes: dl.bytes,
+          queries,
+          candidateJson,
+          actor: "stock-run",
+          replacementReason:
+            scene.stock?.providerId && scene.stock.providerId !== clip.id
+              ? "re-search replaced the prior clip"
+              : null,
+        });
+      }
+      return ref;
     } catch (err) {
       stockLog.warn("download failed for scene", { scene: scene.index, err: err instanceof Error ? err.message : err });
     }
@@ -237,8 +279,14 @@ async function fetchForScene(
   return null;
 }
 
-/** Download + sanity-check one clip into the video dir. */
-async function downloadClip(videoId: string, sceneIndex: number, url: string): Promise<boolean> {
+/** Download + sanity-check one clip into the video dir. Returns the sha256
+ *  + byte size when the clip landed — the ledger's content-hash evidence
+ *  (ticket 7), measured on the exact bytes that were stored. */
+async function downloadClip(
+  videoId: string,
+  sceneIndex: number,
+  url: string
+): Promise<{ ok: boolean; sha256?: string; bytes?: number }> {
   // Guarded transport: stock CDN URLs are provider-returned (a compromised
   // or malicious provider response could point anywhere) — validate the
   // destination, cap the bytes, bound the time.
@@ -247,15 +295,16 @@ async function downloadClip(videoId: string, sceneIndex: number, url: string): P
       timeoutMs: 60_000,
       maxBytes: 256 * 1024 * 1024,
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { ok: false };
     const buf = Buffer.from(await res.arrayBuffer());
     // A real HD mp4 clip is megabytes; an error page or thumbnail is not.
-    if (buf.length < 200_000) return false;
+    if (buf.length < 200_000) return { ok: false };
+    const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
     // Storage seam (T-3.7): clip persists through the driver (quota + s3).
     await storage.put(`${videoId}/${stockFile(sceneIndex)}`, buf);
-    return true;
+    return { ok: true, sha256, bytes: buf.length };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 
@@ -263,11 +312,54 @@ export function stockFile(index: number): string {
   return `stock-${String(index).padStart(2, "0")}.mp4`;
 }
 
-export async function readSceneStock(videoId: string, index: number): Promise<Buffer | null> {
+/**
+ * The storage key for one scene's stock clip (null when the scene has none
+ * or the index is out of the lane's 1–99 range). The streaming delivery path
+ * (GET /api/videos/[id]/stock/[n]) resolves THIS instead of buffering the
+ * clip — the 2026-12 review's ticket 9: whole-clip buffering is removed from
+ * the preview path; delivery rides the storage driver's range-aware read API
+ * (local: fs.createReadStream with start/end; s3: a presigned Range GET).
+ */
+export async function sceneStockKey(videoId: string, index: number): Promise<string | null> {
   if (!Number.isInteger(index) || index < 1 || index > 99) return null;
   const key = `${videoId}/${stockFile(index)}`;
-  if (!(await storage.exists(key))) return null;
-  return storage.get(key);
+  return (await storage.exists(key)) ? key : null;
+}
+
+/**
+ * Pure: parse ONE HTTP Range header (RFC 9110 §14.2, the "bytes" unit)
+ * against a known object size. Returns the inclusive [start, end] window to
+ * serve, or:
+ *   "not-satisfiable" — syntactically valid but outside the object
+ *                      (first-byte-pos ≥ size, or a zero-length suffix)
+ *                      → the caller answers 416 with `bytes * / size`;
+ *   "invalid"         — absent, malformed, multi-range, start > end, or a
+ *                      non-bytes unit → the header is IGNORED per RFC 9110
+ *                      §14.2 and the full body streams as 200.
+ * Only the single-range form is served; multipart/byteranges is out of scope
+ * for a hover preview (browsers issue one range when seeking A/V media).
+ */
+export function parseByteRange(
+  header: string | null,
+  size: number
+): { start: number; end: number } | "invalid" | "not-satisfiable" {
+  if (!header || size <= 0) return "invalid";
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m) return "invalid"; // multi-range, other units, garbage — all ignored
+  const [, rawStart, rawEnd] = m;
+  if (rawStart === "" && rawEnd === "") return "invalid"; // "bytes=-"
+  if (rawStart === "") {
+    // bytes=-N → the LAST N bytes (the suffix form). Zero-length suffixes
+    // are unsatisfiable (RFC 9110 §14.2); N ≥ size yields the whole object.
+    const n = Number(rawEnd);
+    if (n === 0) return "not-satisfiable";
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = Number(rawStart);
+  if (start >= size) return "not-satisfiable";
+  const end = rawEnd === "" ? size - 1 : Math.min(Number(rawEnd), size - 1);
+  if (end < start) return "invalid"; // start > end — malformed, ignored
+  return { start, end };
 }
 
 // ---------- Video-level orchestration ----------
@@ -338,12 +430,19 @@ export async function fetchStockForScenes(opts: {
     if (opts.shouldCancel?.()) throw new Error("__CANCELLED__");
     opts.onProgress?.(i, missing.length, `Searching footage for scene ${scene.index} (${i + 1}/${missing.length})`);
 
+    const runQueries = opts.queryOverride ? [opts.queryOverride] : sceneQueries(scene);
     const ref = await fetchForScene(
       opts.videoId,
       scene,
       keys,
-      opts.queryOverride ? [opts.queryOverride] : sceneQueries(scene),
-      usedClipKeys
+      runQueries,
+      usedClipKeys,
+      // The ledger's explicit tenancy (ticket 7): organizationId resolved
+      // from the video row this run already loaded — the non-request-scope
+      // parameter law. Missing video row → the ledger is skipped.
+      video?.organizationId
+        ? { organizationId: video.organizationId, sceneId: scene.id ?? null }
+        : null
     );
     opts.onProgress?.(i + 1, missing.length, ref ? `Scene ${scene.index} matched` : `Scene ${scene.index} — no match found`);
 
