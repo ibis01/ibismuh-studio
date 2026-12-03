@@ -15,6 +15,14 @@
 // takeover primitive, and a config default must never be that. The warning
 // fires loud-once (same posture as getAuthSecret's weak-secret warning).
 //
+// The ONE explicit hatch (the nightly repair, 2026-12-03): the route-probe
+// battery serves the PRODUCTION build on purpose and must still exercise the
+// console-mode link contracts (s16/s18/s21) — it sets
+// IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS=allow on its daemon, an operator-set
+// env act that is never a default, never read from a file, and the loud
+// warning still fires (worded for the hatch) so a real deployment cannot
+// adopt it silently. Any other value (or absence) keeps the refusal.
+//
 // The SMTP client is deliberately zero-dependency: net + tls only. It speaks
 // the small subset of ESMTP the big three (SES, Postmark, Gmail relay, and
 // any plain Postfix) need — EHLO, STARTTLS (opportunistic), AUTH LOGIN,
@@ -59,13 +67,21 @@ let warnedConsoleInProduction = false;
 export function linkInResponse(): boolean {
   if (emailMode() !== "console") return false;
   if (process.env.NODE_ENV === "production") {
+    // The E-1 hatch: an EXPLICIT operator/harness opt-in (the battery's own
+    // documented env — the exact pattern the raised rate tiers already use).
+    // It only ever loosens the CONSOLE mode's response link, and only when a
+    // human or a harness deliberately set the variable — the secure default
+    // is untouched, and the refusal stays the answer for every other value.
+    const hatch = process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS === "allow";
     if (!warnedConsoleInProduction) {
       warnedConsoleInProduction = true;
       mailLog.warn(
-        "E-1: console email mode is active in production — account links will NOT be returned in API responses. Set IBISMUH_STUDIO_EMAIL_MODE=smtp to deliver links for real."
+        hatch
+          ? "E-1 (explicit hatch): console email mode is active in production WITH IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS=allow — account links ARE returned in API responses. Harness-only; never ship this to a real deployment."
+          : "E-1: console email mode is active in production — account links will NOT be returned in API responses. Set IBISMUH_STUDIO_EMAIL_MODE=smtp to deliver links for real."
       );
     }
-    return false;
+    return hatch;
   }
   return true;
 }

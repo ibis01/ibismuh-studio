@@ -27945,6 +27945,43 @@ await test("E-1: linkInResponse refuses in production console mode (the takeover
   ok(src.includes("linkInResponse()"), "the reset route reads the single linkInResponse seam");
 });
 
+await test("E-1 hatch: the battery's explicit allow is the ONLY door back, and absence still refuses", async () => {
+  const { linkInResponse, emailMode } = await import("../src/lib/ibismuh/email.ts");
+  eq(emailMode(), "console", "the default mode is console (no SMTP configured)");
+  const prevNode = process.env.NODE_ENV;
+  const prevHatch = process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS;
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS;
+    eq(linkInResponse(), false, "absent hatch → production console still refuses (the law is the default)");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "ALLOW";
+    eq(linkInResponse(), false, "wrong case/any other value → refuses (the hatch is exact-match, not truthy)");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "1";
+    eq(linkInResponse(), false, "a truthy junk value is NOT the hatch");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "allow";
+    eq(linkInResponse(), true, "the explicit allow is the one door back (the route-probe battery's documented env)");
+    process.env.IBISMUH_STUDIO_EMAIL_MODE = "smtp";
+    eq(linkInResponse(), false, "the hatch never reaches past console mode — smtp keeps the link in the inbox");
+    delete process.env.IBISMUH_STUDIO_EMAIL_MODE;
+    // The harness seam: the battery runner must SET the hatch on its daemon,
+    // else s16/s18/s21's link contracts have no door on the production build.
+    const battery = await fsp.readFile("scripts/run-route-battery.mjs", "utf8");
+    ok(
+      battery.includes('IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS: "allow"'),
+      "the battery runner sets the exact hatch its probes need"
+    );
+    // The hatch is env-set-only: no route, no config file seam reads a
+    // weaker word — grep the whole seam surface for the variable.
+    for (const f of ["src/app/api/auth/reset-password/route.ts", "src/app/api/auth/register/route.ts"]) {
+      const route = await fsp.readFile(f, "utf8");
+      ok(!route.includes("EMAIL_CONSOLE_LINKS"), `${f} never reads the hatch directly (the seam stays single)`);
+    }
+  } finally {
+    if (prevNode === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = prevNode;
+    if (prevHatch === undefined) delete process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS; else process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = prevHatch;
+  }
+});
+
 await test("A-1: a restricted figure has NO recognizable face asset — the admission law refuses by name", async () => {
   const { assertCharacterPolicyAdmission } = await import("../src/lib/ibismuh/characters.ts");
   const restricted = ["Umar ibn Al-Khattab", "Khadijah", "Prophet Muhammad", "Angel Jibril"];
