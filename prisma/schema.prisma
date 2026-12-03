@@ -89,6 +89,9 @@ model Organization {
   appearances         CharacterAppearance[]
   locations           Location[]
   props               Prop[]
+  // The 2026-12 review's ticket 7 — the canonical media/rights ledger.
+  mediaAssets         MediaAsset[]
+  sceneMediaDecisions SceneMediaDecision[]
   // S112 — scene revision history (Stage 1 of Scene-Level Editing & Repair).
   sceneRevisions      SceneRevision[]
   // S113 — per-scene artifact provenance (Stage 2).
@@ -905,6 +908,109 @@ model MusicDirectorPick {
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([videoId])
+  @@index([organizationId, status])
+}
+
+// ---------------------------------------------------------------------------
+// The 2026-12 review's ticket 7 — the canonical media/rights ledger.
+// One immutable provenance record per acquired asset (stock first; the
+// generated/uploaded/builtin lanes land here as they are wired), plus the
+// per-scene ACCEPTED DECISION that points at it. Scene JSON (Video.scenes'
+// StockRef / StockImageRef) remains the COMPATIBILITY PROJECTION the render
+// lanes read — the ledger is the legal provenance source the rights gates
+// and the export manifest consult. Record-first writes: the ledger row lands
+// with (or before) the projection, never invented from the JSON afterward.
+// The rights vocabulary mirrors MusicTrack's five-category law; the state
+// names follow the review's observability law (§7): never a generic green
+// badge — "unreviewed" is the honest default and blocks commercial export
+// until a reviewer (or provider-license evidence) moves it.
+// ---------------------------------------------------------------------------
+model MediaAsset {
+  id             String  @id @default(cuid())
+  organizationId String
+  // null = an org-level asset (an asset-library lane later); today's writer
+  // (the stock run) always sets it.
+  videoId    String?
+  sceneId    String? // S112 stable scene id when the placement is scene-bound
+  sceneIndex Int?
+
+  kind            String // video | image | audio
+  sourceKind      String // stock | generated | uploaded | builtin | reused
+  provider        String? // pexels | pixabay | ... — null for uploads/builtins
+  providerAssetId String? // the source-scoped id (the dedupe key half)
+  sourcePageUrl   String?
+
+  storageKey  String? // the driver key the bytes live under
+  contentHash String? // sha256 of the bytes (tamper evidence + dedupe)
+  bytes       Int     @default(0)
+  width       Int?
+  height      Int?
+  durationMs  Int?
+
+  // --- The rights record (the MusicTrack law applied to visuals) ---
+  licenseLabel         String // never empty — THE LICENSE LAW (no label, no row)
+  licenseUrl           String?
+  licenseVersion       String?
+  providerTermsVersion String? // the provider terms the retrieval answered to
+  termsSnapshotJson    String? // the terms snapshot/evidence at retrieval time
+  attributionRequired  Boolean @default(false)
+  attributionText      String?
+  retrievedAt          DateTime @default(now())
+
+  // --- The rights state machine (the review's §7 vocabulary) ---
+  // unreviewed | provider-licensed | attribution-required | restricted | rejected | approved
+  rightsStatus     String    @default("unreviewed")
+  rightsReviewedBy String?
+  rightsReviewedAt DateTime?
+
+  // --- Verification evidence (the never-silent law) ---
+  verificationStatus String? // pass | unverified | fail — absence reads as unverified
+  verificationJson   String? // the full verdict (frames sampled, motion delta, summary)
+
+  requestJson  String? // the normalized request snapshot (queries, params)
+  responseJson String? // the normalized provider-response snapshot (capped)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  decisions    SceneMediaDecision[]
+
+  // The s127 composite law — children reference (id, organizationId) so the
+  // DATABASE rejects a cross-tenant child, not just the code paths.
+  @@unique([id, organizationId])
+  // One asset row per acquired source clip per video — a re-search UPSERTS
+  // its retrieval evidence instead of duplicating rows. Nullable components
+  // (uploads, builtins) are naturally exempt: NULLs never collide.
+  @@unique([organizationId, videoId, provider, providerAssetId])
+  @@index([organizationId, kind])
+  @@index([organizationId, rightsStatus])
+  @@index([videoId])
+  @@index([provider, providerAssetId])
+}
+
+// One row per ACCEPTED PLACEMENT — append-only, so a replacement history
+// survives (the review §3.4: candidate, selected asset, replacement reason,
+// actor, lock state). "Current" is the newest row for (videoId, sceneIndex).
+model SceneMediaDecision {
+  id             String  @id @default(cuid())
+  organizationId String
+  videoId        String
+  sceneId        String? // S112 stable scene id when known
+  sceneIndex     Int
+
+  status            String @default("selected") // proposed | selected | replaced | rejected
+  assetId           String
+  candidateJson     String? // the ranked snapshot the decision was made from (top-N + scores)
+  replacementReason String?
+  actor             String? // "stock-run" (the automated lane) | a userId for human picks
+  lockState         String @default("unlocked") // locked decisions survive force re-runs
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  asset MediaAsset @relation(fields: [assetId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@index([videoId, sceneIndex])
   @@index([organizationId, status])
 }
 

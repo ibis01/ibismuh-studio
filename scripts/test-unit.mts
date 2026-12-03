@@ -78,9 +78,13 @@ import { sceneQueries } from "../src/lib/ibismuh/stock-query";
 import {
   clipKey,
   configuredSources,
+  fetchJson,
   mergeIntoIndex,
   pexelsParse,
+  pexelsSearchUrl,
   pixabayParse,
+  pixabaySearchUrl,
+  STOCK_SOURCES,
   type SceneIndexEntry,
   type StockCandidate,
 } from "../src/lib/ibismuh/stock-index";
@@ -2759,6 +2763,10 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows — the scoped registry covers any request-scoped access.
     "musicdirectorpick",
+    // The 2026-12 review's ticket 7 — the media/rights ledger rows are org
+    // content exactly like the assets they describe (registered WITH the
+    // models, never after a scan caught them).
+    "mediaasset", "scenemediadecision",
   ];
   for (const m of expected) {
     ok(ORG_SCOPED_MODELS.has(m), `"${m}" is org-scoped`);
@@ -27944,6 +27952,43 @@ await test("E-1: linkInResponse refuses in production console mode (the takeover
   ok(src.includes("linkInResponse()"), "the reset route reads the single linkInResponse seam");
 });
 
+await test("E-1 hatch: the battery's explicit allow is the ONLY door back, and absence still refuses", async () => {
+  const { linkInResponse, emailMode } = await import("../src/lib/ibismuh/email.ts");
+  eq(emailMode(), "console", "the default mode is console (no SMTP configured)");
+  const prevNode = process.env.NODE_ENV;
+  const prevHatch = process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS;
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS;
+    eq(linkInResponse(), false, "absent hatch → production console still refuses (the law is the default)");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "ALLOW";
+    eq(linkInResponse(), false, "wrong case/any other value → refuses (the hatch is exact-match, not truthy)");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "1";
+    eq(linkInResponse(), false, "a truthy junk value is NOT the hatch");
+    process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = "allow";
+    eq(linkInResponse(), true, "the explicit allow is the one door back (the route-probe battery's documented env)");
+    process.env.IBISMUH_STUDIO_EMAIL_MODE = "smtp";
+    eq(linkInResponse(), false, "the hatch never reaches past console mode — smtp keeps the link in the inbox");
+    delete process.env.IBISMUH_STUDIO_EMAIL_MODE;
+    // The harness seam: the battery runner must SET the hatch on its daemon,
+    // else s16/s18/s21's link contracts have no door on the production build.
+    const battery = await fsp.readFile("scripts/run-route-battery.mjs", "utf8");
+    ok(
+      battery.includes('IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS: "allow"'),
+      "the battery runner sets the exact hatch its probes need"
+    );
+    // The hatch is env-set-only: no route, no config file seam reads a
+    // weaker word — grep the whole seam surface for the variable.
+    for (const f of ["src/app/api/auth/reset-password/route.ts", "src/app/api/auth/register/route.ts"]) {
+      const route = await fsp.readFile(f, "utf8");
+      ok(!route.includes("EMAIL_CONSOLE_LINKS"), `${f} never reads the hatch directly (the seam stays single)`);
+    }
+  } finally {
+    if (prevNode === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = prevNode;
+    if (prevHatch === undefined) delete process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS; else process.env.IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS = prevHatch;
+  }
+});
+
 await test("A-1: a restricted figure has NO recognizable face asset — the admission law refuses by name", async () => {
   const { assertCharacterPolicyAdmission } = await import("../src/lib/ibismuh/characters.ts");
   const restricted = ["Umar ibn Al-Khattab", "Khadijah", "Prophet Muhammad", "Angel Jibril"];
@@ -28806,6 +28851,379 @@ await test("2026-12 P2/P3: scrollIntoViewRespectMotion honors prefers-reduced-mo
       settingsView.includes("scrollIntoViewRespectMotion(document.getElementById"),
     "settings-view's section jump scrolls via the reduced-motion helper",
   );
+});
+
+suiteStart(
+  "stock provider contract — pinned request URLs + the transport law (2026-12 review ticket 6)"
+);
+
+// Real-shaped provider fixtures — the fields the LIVE Pexels /v1/videos/search
+// and Pixabay /api/videos responses carry (page envelope, next_page, image
+// posters, fps, picture lists, pixabay size classes + picture_id), not just
+// the minimum the parser touches. A provider-shape drift (renamed envelope
+// field, moved file list) now surfaces here instead of as an empty index in
+// production. These ride BOTH the pure parsers and the adapters end-to-end
+// through the hermetic transport seam.
+
+const PEXELS_VIDEO_SEARCH_FIXTURE = {
+  page: 1,
+  per_page: 15,
+  total_results: 4088,
+  next_page:
+    "https://api.pexels.com/v1/videos/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15&page=2",
+  videos: [
+    {
+      id: 2011445,
+      width: 1920,
+      height: 1080,
+      duration: 12,
+      url: "https://www.pexels.com/video/2011445/",
+      image: "https://images.pexels.com/videos/2011445/free-video-2011445.jpg",
+      user: { id: 123, name: "Ada Lovelace", url: "https://www.pexels.com/@ada" },
+      has_landed: true,
+      video_files: [
+        {
+          id: "f-uhd",
+          quality: "uhd",
+          file_type: "video/mp4",
+          width: 3840,
+          height: 2160,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-uhd_3840_2160_24fps.mp4",
+        },
+        {
+          id: "f-hd",
+          quality: "hd",
+          file_type: "video/mp4",
+          width: 1920,
+          height: 1080,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-hd_1920_1080_24fps.mp4",
+        },
+        {
+          id: "f-portrait",
+          quality: "hd",
+          file_type: "video/mp4",
+          width: 720,
+          height: 1280,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-portrait.mp4",
+        },
+        {
+          id: "f-webm",
+          quality: "hd",
+          file_type: "video/webm",
+          width: 3840,
+          height: 2160,
+          fps: 23.976,
+          link: "https://videos.pexels.com/video-files/2011445/2011445-uhd.webm",
+        },
+      ],
+      video_pictures: [
+        { id: 9, picture: "https://images.pexels.com/videos/2011445/pictures/preview-0.jpg", nr: 0 },
+      ],
+    },
+    {
+      // Portrait-only video — the lane's orientation floor must drop it.
+      id: 2011999,
+      width: 720,
+      height: 1280,
+      duration: 8,
+      user: { id: 124, name: "Bob", url: "https://www.pexels.com/@bob" },
+      video_files: [
+        { id: "g-p", quality: "hd", file_type: "video/mp4", width: 720, height: 1280, fps: 25, link: "https://videos.pexels.com/video-files/2011999/2011999.mp4" },
+      ],
+      video_pictures: [],
+    },
+  ],
+};
+
+const PIXABAY_VIDEO_SEARCH_FIXTURE = {
+  total: 200,
+  totalHits: 24,
+  hits: [
+    {
+      id: 3124879,
+      pageURL: "https://pixabay.com/videos/3124879/",
+      type: "video",
+      tags: "ocean, waves, aerial, coast",
+      duration: 15,
+      picture_id: "3124879-1a2b3c",
+      user: "Bo",
+      user_id: 456,
+      userURL: "https://pixabay.com/users/bo-456/",
+      videos: {
+        large: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_large.mp4", width: 1920, height: 1080, size: 24576000 },
+        medium: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_medium.mp4", width: 1280, height: 720, size: 12288000 },
+        small: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_small.mp4", width: 960, height: 540, size: 6144000 },
+        tiny: { url: "https://cdn.pixabay.com/video/2023/11/02/3124879_tiny.mp4", width: 640, height: 360, size: 3072000 },
+      },
+    },
+  ],
+};
+
+const STOCK_JSON = (obj: unknown) =>
+  new Response(JSON.stringify(obj), { headers: { "content-type": "application/json" } });
+
+await test("pexelsSearchUrl: the documented /v1/videos/search base, byte-pinned", () => {
+  eq(
+    pexelsSearchUrl("ocean waves"),
+    "https://api.pexels.com/v1/videos/search?query=ocean%20waves&orientation=landscape&size=medium&per_page=15",
+    "the 2026-12 endpoint migration is pinned byte-for-byte (params unchanged)"
+  );
+  eq(
+    pexelsSearchUrl("a & b/c"),
+    "https://api.pexels.com/v1/videos/search?query=a%20%26%20b%2Fc&orientation=landscape&size=medium&per_page=15",
+    "query is encodeURIComponent-ed once"
+  );
+});
+
+await test("pixabaySearchUrl: film type + safesearch + encoded key, byte-pinned", () => {
+  eq(
+    pixabaySearchUrl("market crash", "KEY-123"),
+    "https://pixabay.com/api/videos/?key=KEY-123&q=market%20crash&video_type=film&safesearch=true&per_page=24",
+    "the pinned request shape"
+  );
+  eq(
+    pixabaySearchUrl("a b", "k/1&2"),
+    "https://pixabay.com/api/videos/?key=k%2F1%262&q=a%20b&video_type=film&safesearch=true&per_page=24",
+    "the key is encoded too (it rides the query string)"
+  );
+});
+
+await test("fetchJson: 401/403 map to the pinned invalid-key error", async () => {
+  for (const status of [401, 403]) {
+    let msg = "";
+    try {
+      await withFetchStub(async () => new Response("denied", { status }), async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      });
+    } catch (e) {
+      msg = e instanceof Error ? e.message : "";
+    }
+    eq(
+      msg,
+      "invalid API key (check it in Settings → Stock footage)",
+      `HTTP ${status} → the operator-facing key error`
+    );
+  }
+});
+
+await test("fetchJson: 429 maps to the pinned rate-limit message", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(async () => new Response("slow down", { status: 429 }), async () => {
+      await fetchJson("https://provider.example.test/search", {});
+    });
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  eq(msg, "rate limited — try again in a minute", "429 → the pinned message");
+});
+
+await test("fetchJson: other statuses surface the code + a TRUNCATED body", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(
+      async () => new Response("x".repeat(3000), { status: 503 }),
+      async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      }
+    );
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  ok(msg.startsWith("HTTP 503"), `the status surfaces first — got: ${msg.slice(0, 40)}`);
+  ok(msg.length <= 180, `the body slice is bounded (≤160 chars) — got ${msg.length}`);
+});
+
+await test("fetchJson: a transport timeout maps to the pinned 'provider timed out'", async () => {
+  let msg = "";
+  try {
+    await withFetchStub(
+      async () => {
+        throw new Error("the request timed out after 20000ms");
+      },
+      async () => {
+        await fetchJson("https://provider.example.test/search", {});
+      }
+    );
+  } catch (e) {
+    msg = e instanceof Error ? e.message : "";
+  }
+  eq(msg, "provider timed out", "timeout → the pinned operator-facing message");
+});
+
+await test("pexels adapter rides the pinned URL + Authorization header (end-to-end through the transport)", async () => {
+  const pexels = STOCK_SOURCES.find((s) => s.id === "pexels");
+  ok(pexels !== undefined, "the pexels adapter is registered");
+  if (!pexels) return;
+  let out: StockCandidate[] = [];
+  await withFetchStub(async (url, init) => {
+    eq(String(url), pexelsSearchUrl("crashing waves"), "the request is EXACTLY the pinned URL");
+    const h = (init.headers ?? {}) as Record<string, string>;
+    eq(h.Authorization ?? "", "PEXELS-KEY", "the key rides the Authorization header");
+    eq(h["content-type"], undefined, "a GET search carries no content-type");
+    return STOCK_JSON(PEXELS_VIDEO_SEARCH_FIXTURE);
+  }, async (calls) => {
+    out = await pexels.search("crashing waves", "PEXELS-KEY");
+    eq(calls.length, 1, "one provider call");
+  });
+  eq(out.length, 1, "the portrait-only video is dropped by the parser");
+  eq(out[0].id, "2011445", "the landscape candidate's id");
+  eq(
+    out[0].url,
+    "https://videos.pexels.com/video-files/2011445/2011445-uhd_3840_2160_24fps.mp4",
+    "largest landscape MP4 picked (the webm file_type is filtered out)"
+  );
+  eq(out[0].license, "Pexels License", "license stamped");
+  eq(out[0].author, "Ada Lovelace", "author carried from user.name");
+});
+
+await test("pixabay adapter rides the pinned URL (end-to-end through the transport)", async () => {
+  const pixabay = STOCK_SOURCES.find((s) => s.id === "pixabay");
+  ok(pixabay !== undefined, "the pixabay adapter is registered");
+  if (!pixabay) return;
+  let out: StockCandidate[] = [];
+  await withFetchStub(async (url) => {
+    eq(
+      String(url),
+      pixabaySearchUrl("crashing waves", "PIX-K/1"),
+      "the request is EXACTLY the pinned URL (key encoded inside it)"
+    );
+    return STOCK_JSON(PIXABAY_VIDEO_SEARCH_FIXTURE);
+  }, async (calls) => {
+    out = await pixabay.search("crashing waves", "PIX-K/1");
+    eq(calls.length, 1, "one provider call");
+  });
+  eq(out.length, 1, "one candidate");
+  eq(out[0].id, "3124879", "id");
+  eq(out[0].url, "https://cdn.pixabay.com/video/2023/11/02/3124879_large.mp4", "largest rendition");
+  eq(out[0].tags?.join("|"), "ocean|waves|aerial|coast", "tags carried from the real shape");
+});
+
+await test("SOURCE PIN — the endpoint migration is enforced against the source itself", async () => {
+  const src = fs.readFileSync("src/lib/ibismuh/stock-index.ts", "utf8");
+  ok(
+    src.includes("api.pexels.com/v1/videos/search"),
+    "the video lane rides the documented /v1/videos/search base"
+  );
+  ok(
+    !src.includes("api.pexels.com/videos/search?query="),
+    "the undocumented legacy request shape is GONE (a revert fails here)"
+  );
+  const imgSrc = fs.readFileSync("src/lib/ibismuh/stock-image-index.ts", "utf8");
+  ok(imgSrc.includes("api.pexels.com/v1/search"), "the image lane stays on the versioned base");
+});
+
+suiteStart("stock range delivery — the RFC 9110 window law (2026-12 review ticket 9)");
+
+/** Collect a Web ReadableStream into one Buffer (the delivery-path shape). */
+async function collectStream(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)));
+}
+
+await test("parseByteRange: the satisfiable single-range forms resolve to inclusive windows", async () => {
+  const { parseByteRange } = await import("../src/lib/ibismuh/stock.ts");
+  const S = 4096;
+  eq(parseByteRange("bytes=0-", S), { start: 0, end: 4095 }, "open-ended → the whole object (206)");
+  eq(parseByteRange("bytes=100-199", S), { start: 100, end: 199 }, "explicit window");
+  eq(parseByteRange("bytes=100-", S), { start: 100, end: 4095 }, "open tail");
+  eq(parseByteRange("bytes=-100", S), { start: 3996, end: 4095 }, "suffix → the LAST N bytes");
+  eq(parseByteRange("bytes=-99999", S), { start: 0, end: 4095 }, "suffix ≥ size → the whole object");
+  eq(parseByteRange("bytes=0-999999", S), { start: 0, end: 4095 }, "end clamped to size-1");
+  eq(parseByteRange(" bytes=0-1 ", S), { start: 0, end: 1 }, "OWS whitespace tolerated");
+});
+
+await test("parseByteRange: unsatisfiable → 416 territory; malformed → ignored (200 full)", async () => {
+  const { parseByteRange } = await import("../src/lib/ibismuh/stock.ts");
+  const S = 4096;
+  eq(parseByteRange("bytes=4096-", S), "not-satisfiable", "start == size");
+  eq(parseByteRange("bytes=99999-100000", S), "not-satisfiable", "beyond the object");
+  eq(parseByteRange("bytes=-0", S), "not-satisfiable", "zero-length suffix (RFC 9110 §14.2)");
+  eq(parseByteRange("bytes=500-100", S), "invalid", "start > end — malformed, ignored");
+  eq(parseByteRange("bytes=5-9, 20-30", S), "invalid", "multi-range ignored (no multipart for a preview)");
+  eq(parseByteRange("items=0-5", S), "invalid", "unknown range unit ignored (RFC 9110 §14.1)");
+  eq(parseByteRange("bytes=a-b", S), "invalid", "non-digits ignored");
+  eq(parseByteRange("bytes=-", S), "invalid", "empty both sides ignored");
+  eq(parseByteRange(null, S), "invalid", "no header → full 200");
+  eq(parseByteRange("bytes=0-", 0), "invalid", "empty object → never a window");
+});
+
+await test("sceneStockKey: the index guard holds and an absent clip is null", async () => {
+  const stock = await import("../src/lib/ibismuh/stock.ts");
+  const storage = await import("../src/lib/ibismuh/storage.ts");
+  // A unique prefix instead of UPLOAD_ROOT games: storage.ts binds UPLOAD_ROOT
+  // at first module import (an earlier battery owns that), so the hermetic
+  // boundary here is the KEY namespace, cleaned through the driver itself.
+  const prefix = "__unit-stock-range/vA";
+  await storage.removePrefix(prefix).catch(() => 0);
+  try {
+    eq(await stock.sceneStockKey("v1", 0), null, "index 0 is outside the lane");
+    eq(await stock.sceneStockKey("v1", 100), null, "index 100 is outside the lane");
+    eq(await stock.sceneStockKey("v1", 1.5), null, "non-integer rejected");
+    eq(await stock.sceneStockKey("v1", Number.NaN), null, "NaN rejected");
+    eq(await stock.sceneStockKey(prefix, 3), null, "a scene with no clip resolves to null");
+    // A real clip resolves to the driver key.
+    await storage.put(`${prefix}/stock-03.mp4`, Buffer.alloc(16, 7));
+    eq(
+      await stock.sceneStockKey(prefix, 3),
+      `${prefix}/stock-03.mp4`,
+      "the clip's storage key"
+    );
+  } finally {
+    await storage.removePrefix(prefix);
+  }
+});
+
+await test("the delivery path rides the driver's range-aware read (local driver, byte-exact windows)", async () => {
+  const storage = await import("../src/lib/ibismuh/storage.ts");
+  const prefix = "__unit-stock-range/vB";
+  await storage.removePrefix(prefix).catch(() => 0);
+  try {
+    const payload = Buffer.alloc(4096);
+    for (let i = 0; i < payload.length; i++) payload[i] = i & 0xff;
+    const key = `${prefix}/stock-01.mp4`;
+    await storage.put(key, payload);
+    const meta = await storage.stat(key);
+    ok(meta && meta.size === 4096, "stat sizes the object (the Content-Length source)");
+
+    const full = await collectStream(await storage.readStream(key));
+    ok(full.equals(payload), "the full stream is byte-exact (the no-Range 200 path)");
+
+    const w1 = await collectStream(await storage.readStream(key, { start: 100, end: 199 }));
+    eq(w1.length, 100, "the window length is end-start+1");
+    eq(w1[0], 100 & 0xff, "first byte is offset 100");
+    eq(w1[99], 199 & 0xff, "last byte is offset 199 (inclusive end)");
+
+    const w2 = await collectStream(await storage.readStream(key, { start: 4090, end: 4095 }));
+    eq(w2.length, 6, "the final-window path");
+    eq(w2[0], 4090 & 0xff, "offset 4090");
+
+    const w3 = await collectStream(await storage.readStream(key, { start: 0, end: 4095 }));
+    ok(w3.equals(payload), "a full-span window equals the whole object");
+  } finally {
+    await storage.removePrefix(prefix);
+  }
+});
+
+await test("SOURCE PIN — the route streams through the driver, the buffer path is gone", async () => {
+  const routeSrc = fs.readFileSync("src/app/api/videos/[id]/stock/[n]/route.ts", "utf8");
+  ok(routeSrc.includes("parseByteRange("), "the GET rides the RFC 9110 window parser");
+  ok(routeSrc.includes("storageReadStream") || routeSrc.includes("readStream("), "delivery streams via the storage driver");
+  ok(routeSrc.includes("Accept-Ranges"), "every response advertises Accept-Ranges (seekable previews)");
+  ok(routeSrc.includes("416"), "unsatisfiable windows answer 416");
+  ok(!routeSrc.includes("new Uint8Array(buf)"), "the whole-clip buffer delivery is GONE");
+  const stockSrc = fs.readFileSync("src/lib/ibismuh/stock.ts", "utf8");
+  ok(
+    !stockSrc.includes("export async function readSceneStock"),
+    "readSceneStock (the full-buffer reader) is removed — its only consumer now streams"
+  );
+  ok(stockSrc.includes("parseByteRange") && stockSrc.includes("sceneStockKey"), "the helpers live beside the lane");
 });
 
 console.log(`${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
