@@ -131,10 +131,15 @@ if (membership?.organizationId) {
   // Two audible tracks in B's library — the ONLY active tracks in this org,
   // so every resolution below is deterministic. Real files on disk: the
   // audition transcodes the resolved track exactly like the render would.
+  // THE RIGHTS FOUNDATION's recommendability law (music director phase 2):
+  // auto-match's pool is the RECOMMENDABLE set only — a licenseCategory
+  // defaulting to "unverified" is never auto-picked, so the fixture's beds
+  // carry the org's own verified category (exactly what they simulate).
   trackA = await db.musicTrack.create({
     data: {
       organizationId: membership.organizationId,
       name: `S7 Uplift ${stamp}`, moods: "motivation,uplifting",
+      licenseCategory: "org_owned_verified",
       durationSec: 5, filePath: `_music/s7-e2e-a-${stamp}.wav`,
     },
   });
@@ -142,6 +147,7 @@ if (membership?.organizationId) {
     data: {
       organizationId: membership.organizationId,
       name: `S7 Dark ${stamp}`, moods: "mysteries,dark",
+      licenseCategory: "org_owned_verified",
       durationSec: 5, filePath: `_music/s7-e2e-b-${stamp}.wav`,
     },
   });

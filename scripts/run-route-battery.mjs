@@ -101,6 +101,12 @@ function bootDaemon(extraEnv) {
       ...process.env,
       IBISMUH_STUDIO_RATE_WRITE: "3000",
       IBISMUH_STUDIO_RATE_READ: "9000",
+      // E-1's explicit hatch (see src/lib/ibismuh/email.ts): this battery
+      // serves the PRODUCTION build on purpose and probes s16/s18/s21
+      // exercise the console-mode link contracts (request → link → landing
+      // → confirm → session revocation). The secure default is untouched;
+      // the daemon still fires the hatch-worded loud warning at boot.
+      IBISMUH_STUDIO_EMAIL_CONSOLE_LINKS: "allow",
       ...extraEnv,
     },
     stdio: ["ignore", daemonLog, daemonLog],
