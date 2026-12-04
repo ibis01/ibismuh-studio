@@ -116,6 +116,14 @@ export interface RenderManifest {
    *  it into the QC battery so the narrated contract survives a QC re-run
    *  on the standing final. Absent on every pre-W1N manifest. */
   narrationAlignment?: NarrationAlignmentShape;
+  /** Slice 3 (Phase One §4.3) — the delivered caption windows the engine's
+   *  SRT was built from (the composition plan's scene start/duration, the
+   *  S143 delivered clock). ADDITIVE observability: the staleness
+   *  comparison ignores it; the captions retry endpoint rebuilds the SRT
+   *  from it WITHOUT a re-render. Absent on every pre-slice manifest
+   *  (tolerant parse; the endpoint answers 409 when it cannot honestly
+   *  rebuild). */
+  captionWindows?: { startSec: number; durationSec: number }[];
 }
 
 export type RenderStaleness =

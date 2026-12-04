@@ -530,6 +530,11 @@ export interface VideoDTO {
   shortUrl: string | null;
   shortDuration: number | null;
   shortScene: number | null;
+  // Slice 3 (Phase One §4.3) — the captions lane's independent completion
+  // state: "ok" = subtitles.srt landed in storage; "failed" = the publish
+  // errored (retry via POST /api/videos/[id]/captions); null = not
+  // attempted / pre-slice row.
+  captionsState: string | null;
   // Background music (per-video overrides; null = Settings defaults)
   musicEnabled: boolean | null;
   musicTrackId: string | null;
