@@ -256,6 +256,11 @@ export interface AssetBeatMeta {
    *  weight; the beat compiler's fill-law arithmetic multiplies the length
    *  weight by it (absent ⇒ ×1 ⇒ byte-identical compile). */
   durWeight?: number;
+  /** WB-P2-E — the asset carries the pack's SECONDARY palette: under a
+   *  scene accent (WB-P2-A) its strokes render in THE accent, so the
+   *  punchline law sinks it LAST on an emphasis beat (absent ⇒ never
+   *  sunk ⇒ byte-identical compile). */
+  accent?: boolean;
 }
 
 /** Concept cue table — WHAT the narrator is mentioning, keyed by the
@@ -626,7 +631,11 @@ export function compileBeats(
   // D4 (genuine-stroke directive) — the authored per-asset speed weights
   // (assetId → durWeight). Absent map ⇒ ×1 ⇒ byte-identical compile (the
   // additive-absent law).
-  durWeights?: ReadonlyMap<string, number>
+  durWeights?: ReadonlyMap<string, number>,
+  // WB-P2-E — the accent-carrier set (assets whose strokes ride the pack's
+  // SECONDARY palette). Absent set ⇒ no sinking ⇒ byte-identical compile
+  // (the additive-absent law).
+  accentAssets?: ReadonlySet<string>
 ): AnimationEvent[] {
   const events: AnimationEvent[] = [...scene.animations];
   const claimed = claimedKeys(scene);
@@ -676,11 +685,23 @@ export function compileBeats(
     // mark punctuates it (the W4 law — emphasis fires after the spoken
     // claim). Stable sort: only mark-asset items move; absent markAssetId
     // leaves the order byte-identical to the pre-S147 compile.
-    if (beat.markAssetId) {
-      items.sort(
-        (a, b) =>
-          (a.assetId === beat.markAssetId ? 1 : 0) - (b.assetId === beat.markAssetId ? 1 : 0)
-      );
+    //
+    // WB-P2-E — the punchline law: on an EMPHASIS beat, the scene's accent
+    // element (an accent-carrier asset under the scene's accent, WB-P2-A)
+    // draws after the regular ink but BEFORE the fx mark — the beat's order
+    // reads: the claim, the accent that colors it, the mark that punctuates
+    // it. Absent accent set, absent scene accent, or no accent-carrier in
+    // the beat ⇒ the sink is a no-op (byte-identical compile).
+    const sinkRank = (assetId: string): number =>
+      assetId === beat.markAssetId
+        ? 2
+        : beat.emphasis === "high" &&
+            scene.accent !== undefined &&
+            accentAssets?.has(assetId) === true
+          ? 1
+          : 0;
+    if (beat.markAssetId || (beat.emphasis === "high" && scene.accent !== undefined && accentAssets !== undefined)) {
+      items.sort((a, b) => sinkRank(a.assetId) - sinkRank(b.assetId));
     }
 
     // The fill law's arithmetic, scoped to the beat window.
@@ -796,18 +817,22 @@ export function beatSceneEvents(
   // D4 — the authored speed weights flow to BOTH compile paths from the
   // ONE assetMeta map the renderer and the editor build (absent → no map).
   let durWeights: Map<string, number> | undefined;
+  // WB-P2-E — the accent-carrier set from the SAME map (the punchline
+  // law's supply side; absent → no set → byte-identical compile).
+  let accentAssets: Set<string> | undefined;
   if (assetMeta) {
     for (const [id, m] of assetMeta) {
       if (typeof m?.durWeight === "number" && Number.isFinite(m.durWeight) && m.durWeight !== 1) {
         (durWeights ??= new Map()).set(id, m.durWeight);
       }
+      if (m?.accent === true) (accentAssets ??= new Set()).add(id);
     }
   }
   const fallback = () => scheduleScene(scene, durationMs, geometry, anchors, { ...traced, durWeights });
   if (!(durationMs > 0)) return fallback();
   const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta });
   if (beats.length === 0) return fallback();
-  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights);
+  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights, accentAssets);
   // A usable plan always adds the unclaimed work; an empty list here is
   // the degenerate corner (nothing drawable at all) — the fill law's
   // output would be identical, so either path agrees. Take the fallback

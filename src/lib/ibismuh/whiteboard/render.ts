@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
-import { handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
+import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter } from "../audiomix";
 import { ensureSfx } from "../sfx";
 // W1 receipt honesty — the engine BOOKS its own cut expectation: the
@@ -732,8 +732,13 @@ export async function renderWhiteboard(
   // effects' phrase scoring rides the same build the tags ride).
   // D4 — durWeight joins the SAME map: the beat compiler and the fill-law
   // fallback read the authored speed weights from it (absent → ×1).
-  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number }>(
-    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, durWeight: a.durWeight }])
+  // WB-P2-E — accent joins too: whether the asset's strokes carry the pack's
+  // SECONDARY palette (the punchline law's supply side, ONE registry).
+  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number; accent?: boolean }>(
+    [...lib.assets.values()].map((a) => [
+      a.id,
+      { alts: a.alts, role: a.role, durWeight: a.durWeight, accent: ACCENT_CARRIER_IDS.has(a.id) },
+    ])
   );
   // D6 — the library's glyph-mode assets (their draw_path events are
   // handwriting contours, counted as genuine strokes AND handwriting).
