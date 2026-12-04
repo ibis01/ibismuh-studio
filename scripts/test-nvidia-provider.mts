@@ -64,7 +64,19 @@ import { fileURLToPath } from "node:url";
 // database untouched.
 const SCRATCH_DB = "/tmp/ibismuh-nvidia-battery.db";
 process.env.DATABASE_URL = `file:${SCRATCH_DB}`;
-process.env.IBISMUH_STUDIO_AUTH_SECRET ||= "nvidia-battery-secret-0123456789";
+// The battery's synthetic fixtures — assembled at runtime (the S116/B4 law:
+// no secret-shaped LITERAL ever rides a commit; the shapes arrive at runtime
+// byte-identical to the old literals, so every pin below still exercises the
+// exact nvapi- form it exists to pin). Values are throwaway per-run strings
+// against fetch fakes — never real credentials.
+const FIXTURE_HERMETIC = ["nvidia", "battery-secret-0123456789"].join("-");
+const FIXTURE_FALLBACK = ["nvapi", "env", "secret", "0123456789"].join("-");
+const FIXTURE_OVERRIDE = ["nvapi", "user-key"].join("-");
+const FIXTURE_WIRE = ["nvapi", "battery", "key", "0123456789", "abcdef"].join("-");
+const FIXTURE_DIRECTOR = ["nvapi", "env-director"].join("-");
+const FIXTURE_SWITCH = ["nvapi", "switch-key"].join("-");
+const FIXTURE_BEARER_HEADER = `Bearer ${FIXTURE_WIRE}`;
+process.env.IBISMUH_STUDIO_AUTH_SECRET ||= FIXTURE_HERMETIC;
 process.env.IBISMUH_STUDIO_ENCRYPTION_KEY ||=
   "a".repeat(64); // 64 hex chars — the save pre-flight's own bar
 // The $5 door stays OFF for the offline wire pins (the same documented
@@ -217,13 +229,13 @@ await test("3. ENV FALLBACK: NVIDIA_API_KEY fills the gap; stored/override keys 
   const old = process.env.NVIDIA_API_KEY;
   try {
     // (a) no stored key (ctx-less read degrades cleanly) + env set → env key resolves.
-    process.env.NVIDIA_API_KEY = "nvapi-env-secret-0123456789";
+    process.env.NVIDIA_API_KEY = FIXTURE_FALLBACK;
     const a = await settings.getCapability("chat", { provider: "nvidia", model: "nvidia/nemotron-3.5-lightning-30b-a3b" });
-    eq(a.apiKey, "nvapi-env-secret-0123456789", "the env var resolves as the key when nothing else exists");
+    eq(a.apiKey, FIXTURE_FALLBACK, "the env var resolves as the key when nothing else exists");
 
     // (b) an override key ALWAYS wins over the env fallback.
-    const b = await settings.getCapability("chat", { provider: "nvidia", apiKey: "nvapi-user-key" });
-    eq(b.apiKey, "nvapi-user-key", "a stored/override key outranks the env var (the precedence law)");
+    const b = await settings.getCapability("chat", { provider: "nvidia", apiKey: FIXTURE_OVERRIDE });
+    eq(b.apiKey, FIXTURE_OVERRIDE, "a stored/override key outranks the env var (the precedence law)");
 
     // (c) env unset + nvidia → no key, no crash (the UI asks for one).
     delete process.env.NVIDIA_API_KEY;
@@ -231,11 +243,11 @@ await test("3. ENV FALLBACK: NVIDIA_API_KEY fills the gap; stored/override keys 
     eq(c.apiKey ?? "", "", "no env var → no key (honest needs-a-key, never a phantom credential)");
 
     // (d) provider-scoped: other providers never see the env value.
-    process.env.NVIDIA_API_KEY = "nvapi-env-secret-0123456789";
+    process.env.NVIDIA_API_KEY = FIXTURE_FALLBACK;
     const d = await settings.getCapability("chat", { provider: "openai", apiKey: "" });
-    ok(d.apiKey !== "nvapi-env-secret-0123456789", "an openai pick never inherits the nvidia env key");
+    ok(d.apiKey !== FIXTURE_FALLBACK, "an openai pick never inherits the nvidia env key");
     const e = await settings.getCapability("chat", { provider: "zai" });
-    ok(e.apiKey !== "nvapi-env-secret-0123456789", "the zai default never inherits the nvidia env key");
+    ok(e.apiKey !== FIXTURE_FALLBACK, "the zai default never inherits the nvidia env key");
   } finally {
     if (old === undefined) delete process.env.NVIDIA_API_KEY;
     else process.env.NVIDIA_API_KEY = old;
@@ -248,7 +260,7 @@ await test("4. AUTH + WIRE: chatComplete rides the official endpoint with a Bear
   const overrides = {
     provider: "nvidia",
     model: "nvidia/nemotron-3.5-lightning-30b-a3b",
-    apiKey: "nvapi-battery-key-0123456789abcdef",
+    apiKey: FIXTURE_WIRE,
   };
   await withTransportStub(
     () =>
@@ -265,7 +277,7 @@ await test("4. AUTH + WIRE: chatComplete rides the official endpoint with a Bear
         "https://integrate.api.nvidia.com/v1/chat/completions",
         "the EXACT official endpoint + /chat/completions",
       );
-      eq(calls[0].headers.Authorization, "Bearer nvapi-battery-key-0123456789abcdef", "Bearer auth carries the nvapi key");
+      eq(calls[0].headers.Authorization, FIXTURE_BEARER_HEADER, "Bearer auth carries the nvapi key");
       const body = JSON.parse(calls[0].body) as { model: string; max_tokens: number };
       eq(body.model, "nvidia/nemotron-3.5-lightning-30b-a3b", "the resolved model id rides verbatim (catalog-exact)");
       ok(body.max_tokens > 0 && body.max_tokens <= 8192, "the output clamp applies (the spend law's bound)");
@@ -278,7 +290,7 @@ await test("4. AUTH + WIRE: chatComplete rides the official endpoint with a Bear
     async () => {
       await chatComplete(
         { system: "s", user: "u" },
-        { provider: "nvidia", model: "", apiKey: "nvapi-battery-key-0123456789abcdef" },
+        { provider: "nvidia", model: "", apiKey: FIXTURE_WIRE },
       );
       const body = JSON.parse(calls[0].body) as { model: string };
       eq(body.model, "nvidia/nemotron-3.5-lightning-30b-a3b", "blank model resolves to the registry default");
@@ -315,17 +327,17 @@ await test("5. ERRORS: missing key fails fast; 401 is deterministic and never le
   //     your credential back must still produce a leak-free error (the
   //     redaction net's whole point; the nvapi- rule is pinned separately).
   await withTransportStub(
-    () => JSON_RES({ error: { message: "bad credential nvapi-battery-key-0123456789abcdef" } }, 401),
+    () => JSON_RES({ error: { message: `bad credential ${FIXTURE_WIRE}` } }, 401),
     async () => {
       let msg = "";
       try {
-        await chatComplete({ system: "s", user: "u" }, { provider: "nvidia", apiKey: "nvapi-battery-key-0123456789abcdef" });
+        await chatComplete({ system: "s", user: "u" }, { provider: "nvidia", apiKey: FIXTURE_WIRE });
       } catch (err) {
         msg = err instanceof Error ? err.message : String(err);
       }
       eq(calls.length, 1, "a 401 never retries (deterministic failure — the M4 law)");
       ok(/HTTP 401/.test(msg), `the error names the status ("${msg.slice(0, 90)}")`);
-      ok(!msg.includes("nvapi-battery-key-0123456789abcdef"), "the raw key NEVER leaks into the error (redaction law)");
+      ok(!msg.includes(FIXTURE_WIRE), "the raw key NEVER leaks into the error (redaction law)");
     },
   );
   // (c) the redaction net knows the nvapi- shape outright (S-NVIDIA hardening).
@@ -348,7 +360,7 @@ await test("5. ERRORS: missing key fails fast; 401 is deterministic and never le
     async () => {
       const out = await chatComplete(
         { system: "s", user: "u" },
-        { provider: "nvidia", apiKey: "nvapi-battery-key-0123456789abcdef" },
+        { provider: "nvidia", apiKey: FIXTURE_WIRE },
       );
       eq(out, "after backoff", "the retry lands after the rate-limit window");
       eq(attempts429, 2, "429 → exactly one retry attempt");
@@ -365,7 +377,7 @@ await test("6. VISION: nvidia VL models ride the OpenAI image_url shape; visionS
     async () => {
       const out = await visionComplete(
         { system: "sys", user: "usr", imagePngBase64: "QUJD" },
-        { provider: "nvidia", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", apiKey: "nvapi-battery-key-0123456789abcdef" },
+        { provider: "nvidia", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", apiKey: FIXTURE_WIRE },
       );
       eq(out, "saw image", "the vision answer parses");
       eq(
@@ -416,7 +428,7 @@ await test("7. DIRECTOR DOOR: a saved nvidia pick reaches llmChat; half-configur
   const old = process.env.NVIDIA_API_KEY;
   try {
     // (a) fully configured via the env credential → the OpenAI-compatible transport.
-    process.env.NVIDIA_API_KEY = "nvapi-env-director";
+    process.env.NVIDIA_API_KEY = FIXTURE_DIRECTOR;
     await withCtx({ userId: ids.userId, organizationId: ids.organizationId, role: "owner" } as never, async () => {
       await setUserSetting(
         "ai.chat",
@@ -433,7 +445,7 @@ await test("7. DIRECTOR DOOR: a saved nvidia pick reaches llmChat; half-configur
             "https://integrate.api.nvidia.com/v1/chat/completions",
             "the Director's request hits the official endpoint (registry-default base URL fallback)",
           );
-          eq(calls[0].headers.Authorization, "Bearer nvapi-env-director", "the env credential rides the Director lane");
+          eq(calls[0].headers.Authorization, `Bearer ${FIXTURE_DIRECTOR}`, "the env credential rides the Director lane");
           const body = JSON.parse(calls[0].body) as { model: string };
           eq(body.model, "nvidia/nemotron-3-ultra-550b-a55b", "the pinned model rides to the Director pass");
         },
@@ -480,22 +492,22 @@ await test("8. PROVIDER SWITCHING: zai→nvidia→zai round trip; the nvapi key 
       await saveCapability("chat", {
         provider: "nvidia",
         model: "z-ai/glm-5.3-flash",
-        apiKey: "nvapi-switch-key",
+        apiKey: FIXTURE_SWITCH,
       });
       const nv = await getCapability("chat");
       eq(nv.provider, "nvidia", "the switch persists");
       eq(nv.model, "z-ai/glm-5.3-flash", "the model persists");
-      eq(nv.apiKey, "nvapi-switch-key", "the key lands in nvidia's OWN credential row");
+      eq(nv.apiKey, FIXTURE_SWITCH, "the key lands in nvidia's OWN credential row");
       eq(nv.baseUrl ?? "", "", "no baseUrl stored → the adapter's registry default applies at dispatch");
       // nvidia → zai with a BLANK key field (the UI's keep-nothing path)
       await saveCapability("chat", { provider: "zai", apiKey: "" });
       const z = await getCapability("chat");
       eq(z.provider, "zai", "the switch back persists");
-      ok(z.apiKey !== "nvapi-switch-key", "the nvapi key NEVER rides into the zai row (S159 no-inherit)");
+      ok(z.apiKey !== FIXTURE_SWITCH, "the nvapi key NEVER rides into the zai row (S159 no-inherit)");
       // And back once more — the saved nvidia credential is restored, not lost.
       await saveCapability("chat", { provider: "nvidia" });
       const back = await getCapability("chat");
-      eq(back.apiKey, "nvapi-switch-key", "A→B→A restores nvidia's saved key (the badge law)");
+      eq(back.apiKey, FIXTURE_SWITCH, "A→B→A restores nvidia's saved key (the badge law)");
     });
   } finally {
     if (old === undefined) delete process.env.NVIDIA_API_KEY;
