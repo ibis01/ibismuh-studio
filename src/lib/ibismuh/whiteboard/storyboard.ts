@@ -139,6 +139,15 @@ export interface CameraEvent {
   scale: number;
 }
 
+/** WB-P2-B — the closed paper-register vocabulary (the corpus's L8 lanes:
+ *  paper is a DESIGNED surface — white, cream, grey grain, crumpled).
+ *  plain/cream are the flat papers the engine always had; grey-grain adds
+ *  a deterministic speck grain; crumpled adds a seeded low-contrast facet
+ *  field. The register names the whole paper — base color + dot tint +
+ *  texture lane — and wins over `background` at compose time. */
+export type WhiteboardSurface = "plain" | "cream" | "grey-grain" | "crumpled";
+export const WB_SURFACES: WhiteboardSurface[] = ["plain", "cream", "grey-grain", "crumpled"];
+
 export interface WhiteboardScene {
   id: string;
   narration: string;
@@ -158,6 +167,16 @@ export interface WhiteboardScene {
    *  law): the pack's own palette renders exactly as it always did. The
    *  validator admits strict 6-digit hex only. */
   accent?: string;
+  /** WB-P2-B — the scene's paper register (the corpus's surface law, L8:
+   *  paper is a designed surface — white, cream, grey grain, crumpled —
+   *  always UNDER the ink, deterministic, export-safe). When present, the
+   *  register names the whole paper: its base color + dot tint + texture
+   *  lane, and it WINS over `background` at compose time (one paper, one
+   *  writer). The texture layers are static/seeded SVG patterns inside the
+   *  camera group — preview and export ride the SAME compose (preview ≡
+   *  final). ABSENT = byte-identical to the pre-P2-B compose (the additive
+   *  law). The validator admits the closed vocabulary only. */
+  surface?: WhiteboardSurface;
   placements: WhiteboardAssetPlacement[];
   animations: AnimationEvent[];
   camera: CameraEvent[];
@@ -495,6 +514,17 @@ export function validateWhiteboardProject(
         continue;
       }
       accent = s.accent;
+    }
+    // WB-P2-B — the paper register: the closed vocabulary only; absent =
+    // undefined (the additive law). A junk surface is a validation error,
+    // never a silent default (authored-surface honesty).
+    let surface: WhiteboardSurface | undefined;
+    if (s.surface !== undefined) {
+      if (typeof s.surface !== "string" || !WB_SURFACES.includes(s.surface as WhiteboardSurface)) {
+        errors.push(`scene ${i + 1}: surface "${String(s.surface).slice(0, 40)}" must be one of ${WB_SURFACES.join(" | ")}`);
+        continue;
+      }
+      surface = s.surface as WhiteboardSurface;
     }
     // W6 — the board policy, parsed BEFORE the placements so the carry
     // integrity checks (below) can gate them. Tolerant-read law: a doc with
@@ -934,6 +964,7 @@ export function validateWhiteboardProject(
       durationMs: typeof s.durationMs === "number" && s.durationMs > 0 ? s.durationMs : undefined,
       background,
       ...(accent !== undefined ? { accent } : {}),
+      ...(surface !== undefined ? { surface } : {}),
       placements,
       animations,
       camera,

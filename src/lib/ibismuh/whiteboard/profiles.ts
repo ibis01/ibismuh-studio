@@ -26,7 +26,14 @@
 // receipts. The profile stamps what it changed onto the project (`profile`)
 // so the UI can say what a recipe did.
 
-import type { BoardExit, BoardMode, HandSide, HandStyle, WhiteboardProject } from "./storyboard";
+import type {
+  BoardExit,
+  BoardMode,
+  HandSide,
+  HandStyle,
+  WhiteboardProject,
+  WhiteboardSurface,
+} from "./storyboard";
 
 // ---------------------------------------------------------------------------
 // The five ids — the operator's roster, frozen (saved docs cite these).
@@ -62,6 +69,12 @@ export interface WhiteboardProfileRecipe {
    *  carries NO authored accent (the profile law: an authored accent is
    *  never overwritten). Strict 6-digit hex; absent = no stamping. */
   accent?: string;
+  /** WB-P2-B — the recipe's paper register: stamped onto every scene that
+   *  carries NO authored surface AND no deliberate (non-default) background
+   *  color — an authored paper choice is never overwritten. When a recipe
+   *  names a surface, the register is the paper at compose time (it wins
+   *  over sceneBackground). Absent = no stamping. */
+  surface?: WhiteboardSurface;
 }
 
 export interface WhiteboardProfileMeta {
@@ -97,6 +110,11 @@ export const WHITEBOARD_PROFILES: Record<WhiteboardProfileId, WhiteboardProfileM
       hand: { style: "pencil", scale: 1.05 },
       sfxOn: true,
       sceneBackground: "#f8f5ee",
+      // WB-P2-B — the cream paper named AS its register (same base color
+      // and dot tint the recipe always produced — zero visual change; the
+      // field exercises the surface lane end-to-end and stamps the register
+      // onto un-authored scenes).
+      surface: "cream",
       board: { mode: "continuous", exit: "keep" },
     },
   },
@@ -161,6 +179,10 @@ export interface WhiteboardProfileApplyReport {
   /** WB-P2-A — scene ids the recipe's accent stamped (accent-less scenes
    *  only; an authored accent is never overwritten). */
   accentsStamped: string[];
+  /** WB-P2-B — scene ids the recipe's paper register stamped (surface-less
+   *  scenes with no deliberate background only; an authored paper is never
+   *  overwritten). */
+  surfacesStamped: string[];
 }
 
 /** Apply one profile's recipe ONTO a project copy — PURE. Absent or
@@ -181,6 +203,7 @@ export function applyWhiteboardProfile(
     handChanged: false,
     sfxChanged: false,
     accentsStamped: [],
+    surfacesStamped: [],
   };
   if (!meta) return { project, report };
 
@@ -210,14 +233,24 @@ export function applyWhiteboardProfile(
         accentAuthored || meta.recipe.accent === undefined
           ? scene.accent
           : meta.recipe.accent;
+      // WB-P2-B — the recipe's paper register stamps only surface-less
+      // scenes with NO deliberate background (an authored paper — either
+      // kind — is never overwritten).
+      const surfaceAuthored = scene.surface !== undefined;
+      const surface =
+        !surfaceAuthored && !bgAuthored && meta.recipe.surface !== undefined
+          ? meta.recipe.surface
+          : scene.surface;
       if (background !== scene.background) report.backgroundsChanged.push(scene.id);
       if (board !== scene.board) report.boardPoliciesChanged.push(scene.id);
       if (accent !== scene.accent) report.accentsStamped.push(scene.id);
+      if (surface !== scene.surface) report.surfacesStamped.push(scene.id);
       return {
         ...scene,
         ...(background !== scene.background ? { background } : {}),
         ...(board !== scene.board ? { board } : {}),
         ...(accent !== scene.accent ? { accent } : {}),
+        ...(surface !== scene.surface ? { surface } : {}),
       };
     }),
   };
