@@ -15,6 +15,7 @@ import { HAND_TIP, type WhiteboardAsset } from "./assets";
 import type { CarriedInkPlan, FrameState } from "./timing";
 import { placementKey, type WhiteboardProject, type WhiteboardScene } from "./storyboard";
 import type { Placement } from "./svg";
+import { WB_SECONDARY_COLORS } from "./library-pack";
 
 export interface ComposedScene {
   html: string;
@@ -27,6 +28,27 @@ export interface ComposedScene {
    *  lookups the renderer's setup pass and the editor's dash pass ride; the
    *  key itself no longer implies the asset when placements repeat). */
   pathAssetIds: Map<string, string>;
+}
+
+/** WB-P2-A — the scene-accent remap: when the scene carries an accent, the
+ *  library's SECONDARY palette colors collapse into it (stroke AND fill
+ *  attributes, exact-hex matches only) while the single ink stays the ink.
+ *  Pure string surgery on the asset's own SVG — deterministic, seedless,
+ *  and a no-op when accent is null (the additive law: no accent in the
+ *  scene ⇒ byte-identical compose). A continuous board's carried ink rides
+ *  the SAME remap — a carried board is ONE look (the corpus's continuous
+ *  scenes are single-topic, single-accent). */
+function remapAccent(svg: string, accent: string | null): string {
+  if (!accent) return svg;
+  let out = svg;
+  for (const hex of WB_SECONDARY_COLORS) {
+    const lower = hex.toLowerCase();
+    for (const attr of ["stroke", "fill"] as const) {
+      out = out.split(`${attr}="${hex}"`).join(`${attr}="${accent}"`);
+      out = out.split(`${attr}="${lower}"`).join(`${attr}="${accent}"`);
+    }
+  }
+  return out;
 }
 
 /** Render one placed asset into the page body + register its element ids
@@ -44,11 +66,14 @@ function renderPlacement(
   body: string[],
   pathEls: Map<string, string>,
   textEls: Map<string, string>,
-  pathAssetIds: Map<string, string>
+  pathAssetIds: Map<string, string>,
+  accent: string | null = null
 ): void {
   const gid = `g-${key}`;
-  // Namespace inner ids so page-level lookups stay unambiguous.
-  const namespaced = asset.svg
+  // Namespace inner ids so page-level lookups stay unambiguous. The accent
+  // remap rides the same surgery (WB-P2-A) — one pass, byte-stable order:
+  // colors first, then the id namespacing (ids never contain hex attrs).
+  const namespaced = remapAccent(asset.svg, accent)
     .replace(/id="([^"]+)"/g, (_m, id: string) => `id="${key}--${id}"`)
     .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${key}--${id})`);
   body.push(`<g id="${gid}" transform="translate(${placement.x} ${placement.y}) rotate(${placement.rotateDeg}) scale(${placement.scale})">${namespaced}</g>`);
@@ -82,13 +107,13 @@ export function composeScene(
       const assetId = carried.assetIds.get(key) ?? key;
       const asset = assets.get(assetId);
       if (!asset) continue;
-      renderPlacement(assetId, key, pl, asset, bodyParts, pathEls, textEls, pathAssetIds);
+      renderPlacement(assetId, key, pl, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null);
     }
   }
   for (const pl of scene.placements) {
     const asset = assets.get(pl.assetId);
     if (!asset) continue;
-    renderPlacement(pl.assetId, placementKey(pl), pl.placement, asset, bodyParts, pathEls, textEls, pathAssetIds);
+    renderPlacement(pl.assetId, placementKey(pl), pl.placement, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null);
   }
   const body = bodyParts.join("\n") + "\n";
   const bg = scene.background === "#f8f5ee" ? "#f8f5ee" : "#ffffff";

@@ -45,6 +45,13 @@ export const TEAL = "#2a9d8f";
 export const GOLD = "#e9c46a";
 export const GREEN = "#84a98c";
 
+/** WB-P2-A — the pack's SECONDARY palette: the colors the scene-accent remap
+ *  collapses into the scene's ONE accent (the corpus's ink law). INK is NOT
+ *  a member — the single ink stays the ink; only the secondary hues ride
+ *  the accent. One list, one law — the compose remap and the pins both read
+ *  THIS array, never a parallel copy. */
+export const WB_SECONDARY_COLORS: readonly string[] = [BLUE, RED, TEAL, GOLD, GREEN];
+
 export const st = (color: string, width = 4): string =>
   `fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"`;
 

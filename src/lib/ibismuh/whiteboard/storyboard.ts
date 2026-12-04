@@ -149,6 +149,15 @@ export interface WhiteboardScene {
    *  (2.6 wps, clamped) unless this is set. */
   durationMs?: number;
   background: "#ffffff" | "#f8f5ee";
+  /** WB-P2-A — the scene's ONE accent color (the corpus's ink law: a single
+   *  ink plus ONE accent; color = attention, never decoration). When set,
+   *  the library's SECONDARY palette colors (BLUE/RED/TEAL/GOLD/GREEN) ride
+   *  the compose remapped to THIS color — the whole scene's secondary
+   *  strokes collapse into one emphasis hue while the single ink stays the
+   *  ink. ABSENT = byte-identical to the pre-P2-A compose (the additive
+   *  law): the pack's own palette renders exactly as it always did. The
+   *  validator admits strict 6-digit hex only. */
+  accent?: string;
   placements: WhiteboardAssetPlacement[];
   animations: AnimationEvent[];
   camera: CameraEvent[];
@@ -476,6 +485,17 @@ export function validateWhiteboardProject(
       explicitDurationTotalMs += s.durationMs;
     }
     const background = s.background === "#f8f5ee" ? "#f8f5ee" : "#ffffff";
+    // WB-P2-A — the scene accent: strict 6-digit hex only; absent = no
+    // accent (the additive law). A junk accent is a validation error,
+    // never a silent default (authored-color honesty).
+    let accent: string | undefined;
+    if (s.accent !== undefined) {
+      if (typeof s.accent !== "string" || !/^#[0-9a-fA-F]{6}$/.test(s.accent)) {
+        errors.push(`scene ${i + 1}: accent "${String(s.accent).slice(0, 40)}" must be a strict 6-digit hex color ("#rrggbb")`);
+        continue;
+      }
+      accent = s.accent;
+    }
     // W6 — the board policy, parsed BEFORE the placements so the carry
     // integrity checks (below) can gate them. Tolerant-read law: a doc with
     // no `board` field parses as a clean scene — everything else about the
@@ -913,6 +933,7 @@ export function validateWhiteboardProject(
       voFile: typeof s.voFile === "string" ? s.voFile : undefined,
       durationMs: typeof s.durationMs === "number" && s.durationMs > 0 ? s.durationMs : undefined,
       background,
+      ...(accent !== undefined ? { accent } : {}),
       placements,
       animations,
       camera,

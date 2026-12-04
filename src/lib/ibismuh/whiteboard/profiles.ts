@@ -58,6 +58,10 @@ export interface WhiteboardProfileRecipe {
   sceneBackground?: "#ffffff" | "#f8f5ee";
   /** Default board policy for scenes that carry NO explicit one. */
   board?: { mode: BoardMode; exit?: BoardExit };
+  /** WB-P2-A — the recipe's ONE accent: stamped onto every scene that
+   *  carries NO authored accent (the profile law: an authored accent is
+   *  never overwritten). Strict 6-digit hex; absent = no stamping. */
+  accent?: string;
 }
 
 export interface WhiteboardProfileMeta {
@@ -154,6 +158,9 @@ export interface WhiteboardProfileApplyReport {
   boardPoliciesChanged: string[];
   handChanged: boolean;
   sfxChanged: boolean;
+  /** WB-P2-A — scene ids the recipe's accent stamped (accent-less scenes
+   *  only; an authored accent is never overwritten). */
+  accentsStamped: string[];
 }
 
 /** Apply one profile's recipe ONTO a project copy — PURE. Absent or
@@ -173,6 +180,7 @@ export function applyWhiteboardProfile(
     boardPoliciesChanged: [],
     handChanged: false,
     sfxChanged: false,
+    accentsStamped: [],
   };
   if (!meta) return { project, report };
 
@@ -195,12 +203,21 @@ export function applyWhiteboardProfile(
           : meta.recipe.sceneBackground;
       const board =
         boardAuthored || meta.recipe.board === undefined ? scene.board : { ...meta.recipe.board };
+      // WB-P2-A — the recipe's accent stamps only accent-less scenes (the
+      // profile law: authored choices are never overwritten).
+      const accentAuthored = scene.accent !== undefined;
+      const accent =
+        accentAuthored || meta.recipe.accent === undefined
+          ? scene.accent
+          : meta.recipe.accent;
       if (background !== scene.background) report.backgroundsChanged.push(scene.id);
       if (board !== scene.board) report.boardPoliciesChanged.push(scene.id);
+      if (accent !== scene.accent) report.accentsStamped.push(scene.id);
       return {
         ...scene,
         ...(background !== scene.background ? { background } : {}),
         ...(board !== scene.board ? { board } : {}),
+        ...(accent !== scene.accent ? { accent } : {}),
       };
     }),
   };
