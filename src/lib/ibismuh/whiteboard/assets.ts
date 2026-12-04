@@ -19,6 +19,7 @@ import { validateAsset } from "./asset-validate";
 import { LIBRARY_PACK } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
+import { LIBRARY_PACK_4 } from "./library-pack-4";
 
 /** W3 (reconciliation §5.3): the role an asset plays in the stroke
  *  grammar — advisory metadata the validator (and later the W4/W5/W7
@@ -537,6 +538,11 @@ export const ASSETS: WhiteboardAsset[] = [
   // figures — the corpus's faceless-minimal register, one design language,
   // SAME registration path, SAME bar.
   ...LIBRARY_PACK_3,
+  // S-PAK-4 — the ENVIRONMENT + DIAGRAM pack (WB-P2-D): the room kit and
+  // the diagram grammar (desk/chair/shelf/plant/ground line; elbow
+  // connector, dashed group box, medallion avatar, the diegetic counter),
+  // SAME registration path, SAME bar.
+  ...LIBRARY_PACK_4,
   leftHandVariant(ASSET_HAND_MARKER, "hand-marker-l"),
   leftHandVariant(ASSET_HAND_PENCIL, "hand-pencil-l"),
   leftHandVariant(ASSET_HAND_CHALK, "hand-chalk-l"),
