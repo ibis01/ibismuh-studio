@@ -39,10 +39,10 @@ import {
   editSceneImage,
   storyboardComplete,
   parseScenes,
-  buildSrtFromSegments,
 } from "./story";
 import type { Scene } from "./types";
 import type { Video } from "@prisma/client";
+import { publishSceneCaptions, type CaptionWindow } from "./captions-publish";
 import { ingestCustomAudio } from "./voice";
 import { deriveStatus } from "./status";
 import { runQualityGate } from "./quality";
@@ -2479,6 +2479,16 @@ export async function runWhiteboardJob(
     if (result.narrationAlignment) {
       wbManifest.narrationAlignment = result.narrationAlignment;
     }
+    // Slice 3 — the delivered caption windows ride the manifest additively
+    // (the expectedCuts/W1N pattern): the captions retry endpoint rebuilds
+    // the SRT from THESE windows (the delivered clock, S143) without a
+    // re-render. The 0.5s floor matches the caption block below exactly.
+    wbManifest.captionWindows = result.plan.scenes.map(
+      (ps): CaptionWindow => ({
+        startSec: ps.startSec,
+        durationSec: Math.max(0.5, ps.durationSec),
+      }),
+    );
     await db.video.update({
       where: { id: videoId },
       data: {
@@ -2498,22 +2508,23 @@ export async function runWhiteboardJob(
     // classic render publishes, never a forked format. ASR word-synced
     // cues stay the smart path's upgrade; the scene-level ladder here is
     // the honest floor (the VO anchors are already engine-measured).
+    //
+    // Slice 3 — the publish rides the ONE publisher (captions.ts, the same
+    // builder the retry endpoint rides) and the row now carries the lane's
+    // completion STATE: "ok" when the SRT landed; "failed" when the
+    // publish errored (the render itself still stands — the workspace
+    // surfaces the retry; never silent, never a re-render requirement).
     try {
       const capScenes = parseScenes(video.scenes);
-      if (capScenes.length > 0) {
-        const segments = result.plan.scenes.map((ps) => ({
-          start: ps.startSec,
-          duration: Math.max(0.5, ps.durationSec),
-        }));
-        const srt = buildSrtFromSegments(capScenes, segments);
-        if (srt.trim()) {
-          const srtPath = path.join(videoDir(videoId), "subtitles.srt");
-          fs.writeFileSync(srtPath, srt);
-          await putFromPath(`${videoId}/subtitles.srt`, srtPath);
-        }
-      }
+      await publishSceneCaptions(videoId, capScenes, wbManifest.captionWindows ?? []);
+      await db.video.update({ where: { id: videoId }, data: { captionsState: "ok" } });
     } catch (capErr) {
-      // Record-keeping only — a caption failure must never fail the render.
+      // A caption failure must never fail the render — but it is never
+      // SILENT either: the row carries "failed" and the workspace's
+      // captions chip offers the one-click retry.
+      await db.video
+        .update({ where: { id: videoId }, data: { captionsState: "failed" } })
+        .catch(() => {});
       log.child({ mod: "video-jobs" }).warn("whiteboard caption track publish failed (non-fatal)", {
         videoId,
         err: capErr instanceof Error ? capErr.message : capErr,

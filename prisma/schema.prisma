@@ -473,6 +473,14 @@ model Video {
   // law (SQLite + Postgres behave identically).
   renderManifest String?
 
+  // Slice 3 (Phase One §4.3) — the captions lane's independent completion
+  // state, so a non-fatal caption publish is never SILENT: "ok" = the
+  // subtitles.srt artifact landed in storage; "failed" = the publish
+  // errored (the render itself still stands — retry via POST
+  // /api/videos/[id]/captions, no re-render needed); null = not attempted
+  // / pre-slice row / lane with no captions path.
+  captionsState String?
+
   // S123 (G1) — the Motion Graphics Engine's doc (the eleventh JSON doc
   // column; the whiteboardProject/scene3d house pattern): the VALIDATED
   // GraphicsDoc v1 JSON (graphics/types.ts — closed grammar, the strict

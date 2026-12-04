@@ -264,6 +264,15 @@ jobs:
       - name: Whiteboard proc battery (slice 2 seams + tolerant shutdown)
         run: npm run test:whiteboard-proc
 
+      # Slice 3 — the captions state battery: the lane's independent
+      # completion state (captionsState), the manifest-borne rebuild
+      # evidence (additive captionWindows), the ONE publisher both the
+      # render path and the retry endpoint ride, and the honesty pins
+      # (no evidence → 409, never fabricated timings; the export-bundle
+      # chip reads the STATE, not the render flag).
+      - name: Captions state battery (slice 3 independent completion + retry)
+        run: npm run test:captions-state
+
       # AI-provider friendliness battery: catalog integrity (unique ids,
       # https keyUrls), the friendly layer (tier+pricing+setup on EVERY
       # row), the $0 lanes per capability, groq ASR, the leveled Z.ai

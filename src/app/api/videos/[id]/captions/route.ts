@@ -21,6 +21,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { materialize } from "@/lib/ibismuh/storage";
 import { srtToVtt, looksLikeSrt } from "@/lib/ibismuh/subtitle-export";
+import { captionRebuildEvidence, publishSceneCaptions } from "@/lib/ibismuh/captions-publish";
 import { readFile } from "fs/promises";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -75,5 +76,55 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+// POST /api/videos/[id]/captions — slice 3 (Phase One §4.3): the captions
+// lane's independent retry. A caption publish is non-fatal by law (the
+// render must never fail because the SRT did), but pre-slice it was also
+// SILENT: no state, no remedy short of a full re-render. The row now
+// carries `captionsState` ("ok" | "failed"), and this handler rebuilds the
+// SRT from the DELIVERED evidence — the render manifest's additive
+// captionWindows (the composition plan's scene windows, the S143 delivered
+// clock) + the row's scene captions — through the ONE publisher
+// (captions.ts) the render-time path rides. The honesty law: NO evidence
+// (a pre-slice manifest, a corrupt one, or a lane that never carried
+// windows) answers 409 — we never fabricate timings.
+export async function POST(req: NextRequest, ctx: Ctx) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  auth.enter();
+
+  const { id } = await ctx.params;
+  const video = await db.video.findUnique({ where: { id } });
+  if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+
+  const evidence = captionRebuildEvidence(video.renderManifest, video.scenes);
+  if (!evidence) {
+    return NextResponse.json(
+      {
+        error:
+          "No rebuild evidence — this render's manifest predates the delivered caption windows, so the SRT cannot be rebuilt honestly. Re-render the video.",
+      },
+      { status: 409 },
+    );
+  }
+
+  try {
+    const receipt = await publishSceneCaptions(id, evidence.scenes, evidence.windows);
+    await db.video.update({ where: { id }, data: { captionsState: "ok" } });
+    return NextResponse.json({ ok: true, cues: receipt.cueCount });
+  } catch (err) {
+    await db.video
+      .update({ where: { id }, data: { captionsState: "failed" } })
+      .catch(() => {});
+    return NextResponse.json(
+      {
+        error: `Caption rebuild failed: ${
+          err instanceof Error ? err.message.slice(0, 200) : String(err)
+        }`,
+      },
+      { status: 500 },
+    );
+  }
 }
 

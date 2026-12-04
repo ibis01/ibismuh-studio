@@ -444,6 +444,38 @@ export function ProductionWorkspace({
     }
   }, [video, titleDraft, refreshVideo, toast]);
 
+  // Slice 3 (Phase One §4.3) — the captions lane's independent retry: the
+  // publish is non-fatal by law, so a failed SRT must never demand a
+  // re-render. One click POSTs the retry endpoint, which rebuilds the SRT
+  // from the DELIVERED manifest windows (no re-render) and refreshes the
+  // row so the chip flips to ok/failed honestly.
+  const [captionsRetrying, setCaptionsRetrying] = useState(false);
+  const retryCaptions = useCallback(async () => {
+    if (!video) return;
+    setCaptionsRetrying(true);
+    try {
+      const res = await fetch(`/api/videos/${video.id}/captions`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; cues?: number };
+      if (!res.ok) {
+        throw new Error(data.error ?? `HTTP ${res.status}`);
+      }
+      await refreshVideo(video.id);
+      toast({
+        title: "Captions rebuilt",
+        description: `${data.cues ?? 0} cue(s) — subtitles.srt is back in the export ZIP`,
+      });
+    } catch (err) {
+      toast({
+        title: "Caption retry failed",
+        description: err instanceof Error ? err.message : String(err),
+        variant: "destructive",
+      });
+    } finally {
+      setCaptionsRetrying(false);
+    }
+  }, [video, refreshVideo, toast]);
+
+
   // Reset + re-seed the dialog's transient state whenever the open video
   // changes — React's documented render-time adjust (guarded seed compare)
   // replaces the old effect's synchronous block: same trigger (the video
@@ -2918,11 +2950,20 @@ export function ProductionWorkspace({
               { ok: video.hasVoiceover, label: "Voiceover WAV" },
               { ok: video.hasThumbnail, label: "Thumbnail" },
               { ok: video.hasStoryboard, label: "Storyboard art" },
-              { ok: video.hasVideo, label: "Subtitles SRT" },
+              // Slice 3 — the captions chip reads the lane's STATE, not the
+              // render flag: "ok" means subtitles.srt actually landed;
+              // "failed" renders red with a one-click retry (no re-render);
+              // null (pre-upgrade render) stays neutral — we don't pretend
+              // to know what we never recorded.
+              {
+                ok: video.captionsState === "ok",
+                label: "Subtitles SRT",
+                state: video.captionsState,
+              } as { ok: boolean; label: string; state?: string | null },
               { ok: video.hasVideo, label: "Final MP4" },
               { ok: video.hasShort, label: "Short 9:16" },
               { ok: true, label: "Credits & license sheet" },
-            ] as { ok: boolean; label: string }[]
+            ] as { ok: boolean; label: string; state?: string | null }[]
           ).map((row) => (
             <span
               key={row.label}
@@ -2930,17 +2971,40 @@ export function ProductionWorkspace({
                 "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs",
                 row.ok
                   ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                  : "border-white/10 bg-white/4 text-muted-foreground/70"
+                  : row.state === "failed"
+                    ? "border-red-500/30 bg-red-500/10 text-red-300"
+                    : "border-white/10 bg-white/4 text-muted-foreground/70"
               )}
+              title={
+                row.state === "failed"
+                  ? "The caption publish errored during the render — retry rebuilds the SRT from the delivered render without re-rendering"
+                  : row.state == null && row.label === "Subtitles SRT"
+                    ? "State unknown — this render predates the captions state tracking"
+                    : undefined
+              }
             >
               {row.ok ? (
                 <Check className="h-2.5 w-2.5" />
+              ) : row.state === "failed" ? (
+                <ShieldAlert className="h-2.5 w-2.5" />
               ) : (
                 <span className="h-1.5 w-1.5 rounded-full border border-current opacity-60" />
               )}
               {row.label}
             </span>
           ))}
+          {video.captionsState === "failed" && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={captionsRetrying || Boolean(busy)}
+              onClick={() => void retryCaptions()}
+              className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 h-6 px-2 text-xs"
+              title="Rebuild subtitles.srt from the delivered render — no re-render needed"
+            >
+              {captionsRetrying ? "Rebuilding…" : "Retry captions"}
+            </Button>
+          )}
         </div>
         <p className="text-xs text-muted-foreground/70 mt-2.5 leading-relaxed">
           Absent rows mean that pipeline stage hasn’t run yet — the ZIP always reflects
