@@ -40,8 +40,9 @@ import {
 // schedule: per-scene VO → per-word anchors (voice-anchors.ts), the beat
 // plan's INPUT. Absent anchors (no VO, no speech structure, the flag off)
 // schedule exactly as before — byte-for-byte (the slice-1 hard pin).
-import { sceneVoiceAnchors } from "./voice-anchors";
-import type { WordAnchors } from "./timing";
+// Slice 4 — the ladder itself lives in the ONE service both the render and
+// the editor's preview consume (anchors-service.ts).
+import { computeWhiteboardAnchors } from "./anchors-service";
 import {
   buildGeometry,
   drawingGenuineness,
@@ -680,28 +681,15 @@ export async function renderWhiteboard(
   // spans the beat plan schedules inside. Built BEFORE chromium launches
   // (the pre-flight owns every clock the loop reads); the ladder never
   // throws — a scene that degrades just stays on the estimator.
-  const anchorsBySceneId = new Map<string, WordAnchors>();
-  if (opts.asrAnchors) {
-    for (const [si, scene] of project.scenes.entries()) {
-      const voPath = voResolved.get(scene.id);
-      const voMs = voMsBySceneId.get(scene.id);
-      if (!voPath || !voMs) continue;
-      try {
-        const anchors = await sceneVoiceAnchors({
-          narration: scene.narration,
-          voPath,
-          voDurationSec: voMs / 1000,
-          sceneDurationMs: sceneMs[si],
-          asr: true,
-        });
-        if (anchors) anchorsBySceneId.set(scene.id, anchors);
-      } catch {
-        // The ladder is contracted never to throw; this net is the honest
-        // floor — a failed alignment degrades to the estimator, not a dead
-        // render that already survived the frame-budget pre-flight.
-      }
-    }
-  }
+  // Slice 4 — the ladder rides the ONE service (anchors-service.ts): the
+  // editor's preview consumes the SAME computation through the anchors
+  // endpoint, so the spoken-window schedule the editor shows is the one
+  // the MP4 delivers (preview ≡ final, no forked second ladder).
+  const anchorsBySceneId = await computeWhiteboardAnchors(
+    project,
+    { voResolved, voMsBySceneId, sceneMs },
+    Boolean(opts.asrAnchors),
+  );
 
   // S87 slice 3 — COMPOSE THROUGH THE CONTRACT. The frame plan maps onto
   // whiteboard-kind clips (the universal grammar), and the plan is read
