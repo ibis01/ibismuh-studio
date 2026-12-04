@@ -26,6 +26,13 @@
 // commit flows back to the studio (which owns the doc and PUTs it).
 // Everything else (add/remove/scale/rotate/z-order, events, camera keys)
 // is the studio's form work — the canvas stays the frame-plan mirror.
+//
+// W9 — THE CLOCK LAW: playback is WALL-CLOCK paced (preview-clock.ts), not
+// one-frame-per-rAF-tick. Scene time maps absolutely to the wall clock and
+// is quantized to the export's frame boundaries, so the preview runs at 1×
+// real time at ANY refresh rate (60/120/144 Hz), survives dropped frames,
+// and does not leap across hidden tabs — while painting exactly the frame
+// states the MP4 will contain. The deterministic export clock is untouched.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { handAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
@@ -34,7 +41,6 @@ import {
   buildGeometry,
   cameraAt,
   frameAt,
-  frameCount,
   resolveCarriedInk,
   sceneDurationMs,
   tracedSplitForScene,
@@ -45,6 +51,10 @@ import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
 // G2 — the camera seam the render runs (preview ≡ final): cameraless
 // scenes adopt the content-directed keys here exactly like render.ts.
 import { carryRectFor, effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
+// W9 — the wall-clock-paced preview clock (the 60/120/144 Hz law): scene
+// time advances with the wall clock, quantized to the SAME frame boundaries
+// the export samples — never one frame per rAF tick.
+import { PreviewClock } from "@/lib/ibismuh/whiteboard/preview-clock";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
 import { placementKey, type WhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
 
@@ -209,6 +219,14 @@ export default function WbCanvas({
   const runtimeRef = useRef<ReturnType<typeof sceneRuntime> | null>(null);
   const tRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  // W9 — the wall-clock-paced preview clock (one per fps; recreated only
+  // when the project's fps changes — declared BEFORE the loop effect so the
+  // loop always finds it). The mirror tRef stays for the overlay math.
+  const clockRef = useRef<PreviewClock | null>(null);
+  useEffect(() => {
+    clockRef.current = new PreviewClock({ fps: project.fps });
+    tRef.current = 0;
+  }, [project.fps]);
   const lastReportRef = useRef(0);
   const setupRef = useRef<(() => void) | null>(null);
   const applyFrameRef = useRef<((tMs: number) => void) | null>(null);
@@ -249,7 +267,13 @@ export default function WbCanvas({
   useEffect(() => {
     const sceneChanged = prevSceneRef.current !== sceneIndex;
     prevSceneRef.current = sceneIndex;
-    if (sceneChanged) tRef.current = 0;
+    if (sceneChanged) {
+      tRef.current = 0;
+      // W9 — the new scene starts the clock from zero, live even when the
+      // loop keeps running across the change (no re-anchor dependency on
+      // the transport state).
+      clockRef.current?.reset();
+    }
     runtimeRef.current = null; // rebuilt lazily below, after setContent
     const iframe = iframeRef.current;
     if (!iframe) return;
@@ -358,25 +382,35 @@ export default function WbCanvas({
     return () => iframe.removeEventListener("load", onLoad);
   }, []);
 
-  // The playback loop: rAF drives the clock; the plan applies per frame.
+  // The playback loop: rAF drives the WALL CLOCK; the plan applies per
+  // frame. W9 — scene time maps absolutely to the wall clock (anchor +
+  // elapsed) and is quantized to the export's frame boundaries: pacing is
+  // 1× real time at ANY refresh rate, gaps beyond the stall threshold
+  // (hidden tab) do not count, and the end-of-playback hold matches the
+  // legacy semantics. Re-play after the end restarts from zero.
   useEffect(() => {
+    const clock = clockRef.current;
     if (!playing) {
+      clock?.pause();
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
       return;
     }
+    if (!clock) return;
+    clock.start();
     const step = (now: number) => {
       const rt = runtimeRef.current;
       if (!rt) return;
-      const frames = frameCount(rt.durationMs, project.fps);
-      const frameDurMs = 1000 / project.fps;
-      tRef.current += frameDurMs;
-      applyFrameRef.current?.(Math.min(tRef.current, rt.durationMs));
+      const res = clock.tick(now, rt.durationMs);
+      tRef.current = res.tMs;
+      if (res.advanced) {
+        applyFrameRef.current?.(res.tMs);
+      }
       if (now - lastReportRef.current > 100) {
         lastReportRef.current = now;
-        cbRef.current.onTime(Math.min(tRef.current, rt.durationMs));
+        cbRef.current.onTime(res.tMs);
       }
-      if (tRef.current >= rt.durationMs + frameDurMs * Math.min(2, frames)) {
+      if (res.ended) {
         cbRef.current.onEnded();
         return;
       }
@@ -386,17 +420,23 @@ export default function WbCanvas({
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+      clock.pause();
     };
   }, [playing, project.fps]);
 
-  // Imperative scrub.
+  // Imperative scrub. W9 — the seek clamps and RE-ANCHORS the clock, so a
+  // seek while playing continues playback from the new position at 1× wall
+  // rate (the studio pauses before scrubbing, but the clock is correct
+  // either way).
   useEffect(() => {
     if (!seek) return;
     const rt = runtimeRef.current;
-    if (!rt) return;
-    tRef.current = Math.max(0, Math.min(rt.durationMs, seek.tMs));
-    applyFrameRef.current?.(tRef.current);
-    cbRef.current.onTime(tRef.current);
+    const clock = clockRef.current;
+    if (!rt || !clock) return;
+    const t = clock.seek(seek.tMs, rt.durationMs);
+    tRef.current = t;
+    applyFrameRef.current?.(t);
+    cbRef.current.onTime(t);
   }, [seek]);
 
   // ---- S68 Phase B — the editing overlay --------------------------------
