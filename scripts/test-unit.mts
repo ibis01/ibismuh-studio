@@ -4114,13 +4114,14 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
       "Video.graphicsProject",
       "Character.rigDoc",
       "WhiteboardAssetUpload.traced",
+      "Video.captionsState",
     ],
     ["Channel.Channel_id_organizationId_key", "StudioProject.StudioProject_id_organizationId_key"]
   );
   const modernPrefix = decideBaselinePrefix(S, modern.hasTable, modern.hasColumn, modern.hasIndex);
   eq(
     modernPrefix[modernPrefix.length - 1],
-    "20261201200000_s127_studio_tenant_composite_fk",
+    "20261204120000_s_captions_state",
     "modern schema → baselines through the chain tail sentinel"
   );
   ok(
