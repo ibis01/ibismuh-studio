@@ -659,7 +659,7 @@ export async function runQcReport(opts: {
             ? freezes.length > 0
               ? opts.graphicsLane
                 ? "sub-noise events below the dead-compositor coverage — the sampled static lens carries the in-scene truth (graphics lane)"
-                : "all inside the doc's designed hold windows (graphics lane)"
+                : "all inside the designed hold windows"
               : ""
             : freezeSplit.unexpected.slice(0, 4).map((s) => `at ${s}s`).join(", ")
         )

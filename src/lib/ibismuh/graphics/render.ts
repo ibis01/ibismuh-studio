@@ -590,7 +590,13 @@ export async function renderGraphics(
   // bug: we JUST derived the tracks from a validated doc).
   const tracks = graphicsTracks(doc, {
     voSceneIds: voResolved.keys(),
-    musicOn: opts.musicPath != null,
+    // The tracks' audio truth must match the bed the mix ACTUALLY resolves
+    // (the same predicate as the bed below: opts.music ?? opts.musicPath —
+    // production passes the full `music` contract, musicPath is tooling
+    // only). The old musicPath-only probe lied on the production shape: the
+    // tracks dropped the a-music clip while the mix carried the bed — the
+    // timeline contract disagreed with the delivered audio.
+    musicOn: (opts.music ?? opts.musicPath) != null,
     voMsBySceneId,
   });
   const contractPlan = planFromTracks({ tracks }, doc.scenes.length);

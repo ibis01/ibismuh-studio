@@ -1436,17 +1436,25 @@ export async function runRenderJob(
           `render lease lost before writing final metadata for ${videoId} — stale attempt discarded`
         );
       }
+      // S117 — the manifest: the exact revision set this final was
+      // assembled from. renderStaleness compares it against the current
+      // assembly sources; the export/publish gates refuse a stale or
+      // unprovable final.
+      // The designed fadeblack windows ride the manifest additively (the
+      // expectedCuts/W1N law): the render-time QC consumed exactly these
+      // windows, so a QC re-run on the standing final replays the SAME
+      // expectation instead of misreading designed blacks as unexplained.
+      const classicManifest = manifestOf(assembly, mode);
+      if (result.blackWindows && result.blackWindows.length > 0) {
+        classicManifest.blackWindows = result.blackWindows;
+      }
       await db.video.update({
         where: { id: videoId },
         data: {
           hasVideo: true,
           videoDuration: Math.round(result.durationSec * 10) / 10,
           qcReport: JSON.stringify(report),
-          // S117 — the manifest: the exact revision set this final was
-          // assembled from. renderStaleness compares it against the current
-          // assembly sources; the export/publish gates refuse a stale or
-          // unprovable final.
-          renderManifest: JSON.stringify(manifestOf(assembly, mode)),
+          renderManifest: JSON.stringify(classicManifest),
           error: null,
         },
       });
@@ -2954,6 +2962,17 @@ export async function runQcJob(videoId: string): Promise<void> {
       const manifest = parseRenderManifest(video.renderManifest);
       return manifest?.narrationAlignment ?? null;
     })();
+    // The designed fadeblack windows replay from the manifest (the same
+    // additive law as expectedCuts/W1N): the classic render booked the
+    // windows its QC battery consumed, so a re-run on the standing final
+    // holds the pixels to the render's OWN black expectation instead of
+    // misreading designed scene-boundary fadeblacks as unexplained. Absent
+    // manifest evidence (pre-fix rows) → [] — the old honest-but-strict
+    // fallback, byte-identical.
+    const designedBlackWindows = (() => {
+      const manifest = parseRenderManifest(video.renderManifest);
+      return manifest?.blackWindows ?? [];
+    })();
     // S49 (L4) — the QC re-run honors the content policy exactly like the
     // post-render battery: restricted policy → the visual scan re-runs on the
     // standing final.mp4 (fail-closed on any scan failure).
@@ -2992,7 +3011,7 @@ export async function runQcJob(videoId: string): Promise<void> {
       videoId,
       video.videoDuration,
       video.audioDuration,
-      [], // no designed black windows stored — any detected black reads as "unexplained"
+      designedBlackWindows, // the manifest-replayed designed fadeblack expectation (pre-fix rows: [] — any detected black reads as "unexplained")
       aspect,
       approvedPlan,
       {

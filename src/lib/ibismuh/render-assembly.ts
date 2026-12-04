@@ -124,6 +124,16 @@ export interface RenderManifest {
    *  (tolerant parse; the endpoint answers 409 when it cannot honestly
    *  rebuild). */
   captionWindows?: { startSec: number; durationSec: number }[];
+  /** The designed fade-to-black windows the render built into the delivered
+   *  stream (the classic lane's scene-boundary fadeblacks — the same arrays
+   *  the render-time QC battery consumed). ADDITIVE observability (the
+   *  expectedCuts/W1N law): the staleness comparison ignores it; runQcJob
+   *  replays it as the QC battery's expectedBlack so a QC re-run on the
+   *  standing final no longer misreads DESIGNED blacks as unexplained (the
+   *  re-run must be able to re-derive the render's own expectation — the
+   *  old `[]` hardcode failed exactly that). Absent on every pre-fix
+   *  manifest (tolerant parse → the honest empty expectation). */
+  blackWindows?: [number, number][];
 }
 
 export type RenderStaleness =
@@ -221,6 +231,21 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
       };
     }
   }
+  // The designed fadeblack windows (the classic lane's additive QC
+  // expectation) — same tolerant law: every member must be a finite 2-tuple
+  // or the field reads undefined (a corrupt expectation can never poison
+  // the black-window lens — the fallback stays the strict empty set).
+  const blackWindows = Array.isArray(obj.blackWindows)
+    ? (obj.blackWindows as unknown[]).map((w) =>
+        Array.isArray(w) && w.length === 2 && w.every((n) => typeof n === "number" && Number.isFinite(n))
+          ? ([w[0], w[1]] as [number, number])
+          : null
+      )
+    : null;
+  const blackWindowsClean =
+    blackWindows && blackWindows.every((w) => w !== null) && blackWindows.length > 0
+      ? (blackWindows as [number, number][])
+      : undefined;
   return {
     schema: 1,
     renderedAt: typeof obj.renderedAt === "string" ? obj.renderedAt : new Date(0).toISOString(),
@@ -228,6 +253,7 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
     entries,
     ...(expectedCuts ? { expectedCuts } : {}),
     ...(narrationAlignment ? { narrationAlignment } : {}),
+    ...(blackWindowsClean ? { blackWindows: blackWindowsClean } : {}),
   };
 }
 
