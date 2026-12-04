@@ -67,6 +67,11 @@ const CHAT_PRIORS: Record<string, ProviderPriors> = {
   mistral: { quality: 0.78, latency: 0.76, fit: 0.72 },
   xai: { quality: 0.84, latency: 0.74, fit: 0.76 },
   openrouter: { quality: 0.84, latency: 0.72, fit: 0.8 }, // aggregator: breadth over consistency
+  // S-NVIDIA — the hosted NIM catalog (OpenAI-compatible /chat/completions).
+  // Starting beliefs per the file header: the nemotron family's director-
+  // grade reasoning and the VL models' image understanding drive them; the
+  // org's own observations blend in from the first calls.
+  nvidia: { quality: 0.84, latency: 0.74, fit: 0.8 },
   ollama: { quality: 0.62, latency: 0.35, fit: 0.55 }, // local: free, private, CPU-speed
   lmstudio: { quality: 0.6, latency: 0.35, fit: 0.55 },
 };

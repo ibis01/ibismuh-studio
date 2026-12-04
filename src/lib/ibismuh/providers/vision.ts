@@ -46,6 +46,7 @@ export async function visionComplete(
     let content: string;
     switch (config.provider) {
       case "openai":
+      case "nvidia":
         content = await openaiVision(req, config);
         break;
       case "anthropic":
@@ -115,9 +116,14 @@ async function zaiVision(req: VisionRequest, config: CapabilityConfig): Promise<
 // ---------- OpenAI-compatible ----------
 
 async function openaiVision(req: VisionRequest, config: CapabilityConfig): Promise<string> {
-  const meta = providerMetaRequired("chat", "openai");
+  // Meta resolution follows the DISPATCHING provider (nvidia rides this lane
+  // too — its VL models speak the OpenAI image_url shape); a provider the
+  // registry doesn't know here falls back to the openai row exactly as
+  // before, so the legacy openai dispatch resolves byte-identically.
+  const meta =
+    providerMeta("chat", config.provider) ?? providerMetaRequired("chat", "openai");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model = config.visionModel?.trim() || config.model?.trim() || "gpt-6.1-terra";
+  const model = config.visionModel?.trim() || config.model?.trim() || meta.models[0]?.id || "gpt-6.1-terra";
   const key = config.apiKey?.trim();
   if (!key) throw new Error("OpenAI-compatible vision needs an API key");
 
@@ -248,8 +254,12 @@ async function geminiVision(req: VisionRequest, config: CapabilityConfig): Promi
     .trim();
 }
 
-/** Whether the current chat provider supports vision (all wired ones do). */
+/** Whether the current chat provider supports vision. NVIDIA joins the
+ *  wired set: its catalog serves vision-language models (e.g.
+ *  nvidia/nemotron-3.5-super-vl-120b-a12b, google/gemma-3-12b-it). A
+ *  text-only NVIDIA pick throws at the provider and the quality gate
+ *  catches it (fail-open pass-through — the existing contract). */
 export async function visionSupported(): Promise<boolean> {
   const config = await getCapability("chat");
-  return ["zai", "openai", "anthropic", "gemini"].includes(config.provider);
+  return ["zai", "openai", "anthropic", "gemini", "nvidia"].includes(config.provider);
 }

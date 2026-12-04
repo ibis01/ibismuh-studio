@@ -205,6 +205,11 @@ export const BASELINE_SENTINELS = [
     migration: "20261201200000_s127_studio_tenant_composite_fk",
     index: ["StudioProject", "StudioProject_id_organizationId_key"],
   },
+  // s_captions_state — the captions lane's independent completion state
+  // (Phase One slice 3). A bare ALTER TABLE ADD COLUMN (non-replayable by
+  // construction); a db-push'd current schema carries Video.captionsState,
+  // so replaying against one would collide on the duplicate column.
+  { migration: "20261204120000_s_captions_state", column: ["Video", "captionsState"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

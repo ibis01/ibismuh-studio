@@ -75,4 +75,13 @@ commits = [
   # NEXT commit, which assembles the fixture with join("_") — the S116/B4
   # law — but the full-history scan still reads e5387bf as the introducer.
   "e5387bfad76e39e48bfb8b63d40a19166daa99e4",
+  # S-NVIDIA (2026-12-04) — scripts/test-nvidia-provider.mts: the battery's
+  # synthetic fixture literals (nvapi-battery-key-…, nvapi-env-secret-…,
+  # nvapi-user-key, nvidia-battery-secret-…) — per-run throwaway strings
+  # against fetch fakes, never real credentials; the nvapi- SHAPE ones are
+  # deliberate (they pin the redaction rule that scrubs nvapi- by shape).
+  # Root-killed in the follow-up commit (assembled via join("-") — the
+  # S116/B4/e5387bf law), but 6593722 remains the INTRODUCING commit the
+  # full-history scan reads.
+  "6593722fef27be02ca6df09b596236a44f51ba7c",
 ]
