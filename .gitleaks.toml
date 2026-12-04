@@ -84,4 +84,11 @@ commits = [
   # S116/B4/e5387bf law), but 6593722 remains the INTRODUCING commit the
   # full-history scan reads.
   "6593722fef27be02ca6df09b596236a44f51ba7c",
+  # c783bff (2026-11-29) — e2e/integrity.spec.ts: the per-run probe account's
+  # fixture password (integrity-probe-123, same class as 89ce85bb: per-run
+  # e2e credentials against the suite's own registered throwaway account).
+  # Root-killed in the follow-up commit (assembled via join("-") — the
+  # S116/B4 law; runtime bytes identical), but c783bff remains the
+  # INTRODUCING commit the full-history scan reads.
+  "c783bff2daa5d4d0510d48d01bdb109992b4847d",
 ]
