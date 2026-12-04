@@ -94,6 +94,9 @@ import {
   probeDurationSec,
   WHITEBOARD_SCENE_CUT_THRESHOLD,
 } from "./whiteboard/render";
+// Slice 4 — the scene→WAV mapping law moved to the ONE anchors service
+// (the editor's preview resolves the SAME files through the same module).
+import { voFilesFor } from "./whiteboard/anchors-service";
 // S167 — the scene-story 3D engine lane: the video's scene3d doc renders
 // through the shared chromium rasterizer (render3d) and joins the assembly
 // the S143 way, as a pre-rendered engine segment.
@@ -117,7 +120,6 @@ import {
   type WhiteboardDoc,
 } from "./whiteboard/whiteboard-planner";
 import { validateWhiteboardProject, validWhiteboardId, type WhiteboardProject } from "./whiteboard/storyboard";
-import { sceneWavFile } from "./story";
 import {
   loadSlideDeck,
   planSlides,
@@ -2249,26 +2251,6 @@ async function loadValidatedProject(
     );
   }
   return { project, uploadedAssets: [...uploadedAssets.values()] };
-}
-
-/** The narration WAVs that actually exist, keyed by engine scene id — the
- *  ONE mapping law both engine lanes ride (the S123 no-private-copies
- *  generalization: the graphics doc's scaffold scenes carry the same
- *  `scene-<n>` ids). The scaffold names scenes `scene-<index>` after the
- *  story scene index — the only mapping the WAV layout (sceneWavFile)
- *  supports; hand-authored scene ids ride the narration estimate
- *  (documented Phase A degradation). */
-function voFilesFor(scenes: readonly { id: string }[], videoId: string): Map<string, string> {
-  const voFiles = new Map<string, string>();
-  for (const scene of scenes) {
-    const m = /^scene-(\d+)$/.exec(scene.id);
-    if (!m) continue;
-    const index = Number(m[1]);
-    if (!Number.isInteger(index) || index < 1 || index > 999) continue;
-    const wav = path.join(videoDir(videoId), sceneWavFile(index));
-    if (fs.existsSync(wav)) voFiles.set(scene.id, wav);
-  }
-  return voFiles;
 }
 
 /** MD-1 — the ONE ResolvedMusic → EngineBed compiler both engine lanes ride:

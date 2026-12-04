@@ -273,6 +273,15 @@ jobs:
       - name: Captions state battery (slice 3 independent completion + retry)
         run: npm run test:captions-state
 
+      # Slice 4 — the anchors parity battery: the preview ≡ final spoken-
+      # window law. The ONE anchors service both surfaces consume (the
+      # voFiles mapping law, the silence-run ladder with a REAL wav, the
+      # parity proof that anchors genuinely move the schedule), plus the
+      # source pins (the canvas consumes the anchors in BOTH schedule
+      # calls; the render rides the service; no private voFilesFor copy).
+      - name: Anchors parity battery (slice 4 preview ≡ final spoken window)
+        run: npm run test:anchors-parity
+
       # AI-provider friendliness battery: catalog integrity (unique ids,
       # https keyUrls), the friendly layer (tier+pricing+setup on EVERY
       # row), the $0 lanes per capability, groq ASR, the leveled Z.ai

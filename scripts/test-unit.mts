@@ -15768,8 +15768,12 @@ await test("W2: the seams and the one-source constants are wired (source pins)",
     "the renderer schedules through beatSceneEvents (the one-source law; W4 adds the spoken-window anchors)"
   );
   ok(
-    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta)"),
-    "the editor preview schedules through beatSceneEvents with the same meta the renderer passes (preview ≡ final, S147)"
+    // Slice 4 — the preview consumes the SAME anchors the renderer passes:
+    // the spoken-window schedule the editor shows is the one the MP4
+    // delivers (no bare-undefined lie). Absent anchors keep the estimator.
+    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta)") &&
+      canvasSrc.includes("tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsForScene)"),
+    "the editor preview schedules through beatSceneEvents with the same meta AND anchors the renderer passes (preview ≡ final, S147 + slice 4)"
   );
   // The beat compiler imports the fill law's constants — never a second
   // implementation of the schedule math.
@@ -16836,8 +16840,10 @@ await test("W4 voice anchors → the beat plan: the strokes move onto the spoken
 await test("W4 voice anchors: the render seam and the caller are wired (compile-only source pins)", async () => {
   const fs = await import("node:fs");
   // The render job builds the anchors pre-flight and feeds the beat plan.
+  // Slice 4 — the ladder lives in the ONE service both the render and the
+  // editor's preview consume (anchors-service.ts); the inline copy is gone.
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
-  ok(renderSrc.includes('import { sceneVoiceAnchors } from "./voice-anchors"'), "render.ts imports the ladder");
+  ok(renderSrc.includes('import { computeWhiteboardAnchors } from "./anchors-service"'), "render.ts rides the ONE anchors service (slice 4: preview ≡ final)");
   ok(renderSrc.includes("anchorsBySceneId"), "render.ts carries the per-scene anchors map");
   ok(/beatSceneEvents\(scene,\s*durationMs,\s*geometry,\s*assetTags,\s*anchorsBySceneId\.get\(scene\.id\),\s*assetMeta\)/.test(renderSrc), "the beat plan receives the scene's anchors (and the S147 meta)");
   // The lane caller opts in on BOTH paths (preview + full render).

@@ -43,7 +43,7 @@ import {
   type WhiteboardProject,
 } from "@/lib/ibismuh/whiteboard/storyboard";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
-import { sceneDurationMs } from "@/lib/ibismuh/whiteboard/timing";
+import { sceneDurationMs, type WordAnchors } from "@/lib/ibismuh/whiteboard/timing";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
 import WbCanvas, { type WbEditing } from "./wb-canvas";
 
@@ -100,6 +100,11 @@ const inputCls =
 export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
   const [data, setData] = useState<WhiteboardGetResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  // Slice 4 — the per-scene word anchors (the SAME ladder the render runs,
+  // served by the anchors endpoint): the canvas schedules inside the SPOKEN
+  // window exactly like the delivered MP4. Absent/fetch-failed ⇒ undefined
+  // ⇒ the estimator — the identical degradation both surfaces apply.
+  const [anchorsBySceneId, setAnchorsBySceneId] = useState<Record<string, WordAnchors> | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ErrorState>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -204,6 +209,17 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
       setError("Failed to load the whiteboard");
     } finally {
       setLoading(false);
+    }
+    // Slice 4 — the anchors ride their own fetch (never blocks the doc):
+    // the endpoint memoizes server-side and degrades to {} honestly, so a
+    // failure here just keeps the estimator schedule (the render's own
+    // degradation shape).
+    try {
+      const aRes = await fetch(`/api/videos/${videoId}/whiteboard/anchors`, { cache: "no-store" });
+      const aBody = (await aRes.json()) as { anchors?: Record<string, WordAnchors> };
+      setAnchorsBySceneId(aRes.ok ? (aBody.anchors ?? {}) : undefined);
+    } catch {
+      setAnchorsBySceneId(undefined);
     }
   }, [videoId]);
 
@@ -956,6 +972,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         onTime={setTMs}
         onEnded={() => setPlaying(false)}
         voMs={data?.voMs}
+        anchorsBySceneId={anchorsBySceneId}
         editing={editingProps}
         uploadedAssets={uploadedAssets}
       />

@@ -44,6 +44,7 @@ import {
   resolveCarriedInk,
   sceneDurationMs,
   tracedSplitForScene,
+  type WordAnchors,
 } from "@/lib/ibismuh/whiteboard/timing";
 // W2 — the semantic beat compiler: the preview schedules through the same
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
@@ -82,6 +83,12 @@ export interface WbCanvasProps {
   /** S68 — measured narration durations (scene id → ms) from the GET route;
    *  present ⇒ the canvas times the scene exactly like the render will. */
   voMs?: Record<string, number>;
+  /** Slice 4 — the per-scene WORD ANCHORS from the anchors endpoint (the
+   *  SAME ladder the render runs, anchors-service.ts): present ⇒ the beat
+   *  plan schedules each scene inside its SPOKEN window exactly like the
+   *  delivered MP4 does. Absent (no VO / fetch failed) ⇒ the estimator —
+   *  the identical degradation the render applies. */
+  anchorsBySceneId?: Record<string, WordAnchors>;
   /** S68 Phase B — editing state (absent ⇒ pure playback, pointer-blind). */
   editing?: WbEditing;
   /** S69 Phase C — the video's UPLOADED assets (the GET route's wire
@@ -96,7 +103,8 @@ function sceneRuntime(
   project: WhiteboardProject,
   sceneIndex: number,
   voMs: Record<string, number> | undefined,
-  uploadedAssets: WhiteboardAsset[] | undefined
+  uploadedAssets: WhiteboardAsset[] | undefined,
+  anchorsBySceneId: Record<string, WordAnchors> | undefined
 ) {
   const lib = loadLibrary(uploadedAssets ?? []);
   const geometry = buildGeometry(
@@ -141,14 +149,21 @@ function sceneRuntime(
   // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
   // derivation the scheduler used (one source, both surfaces) — the setup
   // pre-hides these paths with the marker the applier's fade reads.
-  const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs);
+  // Slice 4 — the anchors ride along: the fade windows are computed on the
+  // SPOKEN split exactly like the render's (the same anchors the ladder
+  // produced, or the same absence).
+  const anchorsForScene = anchorsBySceneId?.[scene.id];
+  const tracedSplit = tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsForScene);
   // G2 — the scene's EFFECTIVE camera, resolved through the SAME seam the
   // render path uses (author keys senior; cameraless multi-beat scenes
   // adopt the content-directed keys) so the preview's framing is the
   // final's framing, frame for frame. G14 — the carry rect rides the same
   // one-source helper the render seam uses: a continuous scene OPENS on
   // its accumulated board in the preview exactly as it does in the MP4.
-  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, undefined, assetMeta);
+  // Slice 4 — the events schedule INSIDE the spoken window when the scene's
+  // anchors exist (the same anchors the render passes — the one-source
+  // law, preview ≡ final); absent anchors keep the estimator schedule.
+  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta);
   const carryRect = carryRectFor(scene, prevScene, geometry);
   const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect });
   return {
@@ -210,6 +225,7 @@ export default function WbCanvas({
   onTime,
   onEnded,
   voMs,
+  anchorsBySceneId,
   editing,
   uploadedAssets,
 }: WbCanvasProps) {
@@ -277,7 +293,7 @@ export default function WbCanvas({
     runtimeRef.current = null; // rebuilt lazily below, after setContent
     const iframe = iframeRef.current;
     if (!iframe) return;
-    const rt = (runtimeRef.current ??= sceneRuntime(project, sceneIndex, voMs, uploadedAssets));
+    const rt = (runtimeRef.current ??= sceneRuntime(project, sceneIndex, voMs, uploadedAssets, anchorsBySceneId));
     const composed = composeScene(rt.scene, project, rt.lib.assets, rt.carry);
     const setup = () => {
       const doc = iframe.contentDocument;
@@ -371,7 +387,7 @@ export default function WbCanvas({
     setupRef.current = setup;
 
     iframe.srcdoc = composed.html;
-  }, [project, sceneIndex, voMs, uploadedAssets]);
+  }, [project, sceneIndex, voMs, uploadedAssets, anchorsBySceneId]);
 
   // The iframe fires onLoad for every srcdoc swap.
   useEffect(() => {
