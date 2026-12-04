@@ -17022,6 +17022,127 @@ await test("WB-P2-A: the recipe accent stamps accent-less scenes only (the profi
   eq(applied.project.scenes[1].accent, undefined, "an accent-less scene stays accent-less under accent-free recipes");
 });
 
+// ---------- suite: WB-P2-B — the paper registers (the corpus's L8 surface law) ----------
+
+suiteStart("WB-P2-B — the paper registers: white, cream, grey grain, crumpled — under the ink, deterministic, export-safe");
+
+await test("WB-P2-B: the compose rides the registers — byte-identical absent, register-wins present, layers under the ink", async () => {
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { composeScene, WB_SURFACE_REGISTERS, PAPER_CRUMPLE_TILE, crumpleFacetTile } = await import(
+    "../src/lib/ibismuh/whiteboard/wb-page"
+  );
+  const lib = loadLibrary();
+  const mkScene = (surface?: string, background = "#ffffff") => ({
+    id: "s", durationMs: 8000, background,
+    ...(surface !== undefined ? { surface } : {}),
+    placements: [{ assetId: "abacus", placement: { x: 500, y: 300, scale: 1.5, rotateDeg: 0 }, order: 0 }],
+    animations: [], camera: [], beats: [],
+  });
+  const project = { title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker" as const, scale: 1 }, scenes: [mkScene()] };
+
+  // (a) ABSENT surface → byte-identity: no texture lanes in the html at all.
+  const legacy = composeScene(mkScene() as never, project as never, lib.assets);
+  ok(!legacy.html.includes("paper-grain") && !legacy.html.includes("paper-crumple"), "the pre-P2-B compose carries NO surface layers (the additive law)");
+  // surface:"plain" composes byte-identically to absent (the explicit lane
+  // is the same paper the legacy white logic produced).
+  eq(composeScene(mkScene("plain") as never, project as never, lib.assets).html, legacy.html, "surface:plain compose === legacy compose (string equality)");
+
+  // (b) REGISTER WINS: surface:"cream" over background:"#ffffff" yields the
+  // cream paper; and a cream surface compose is byte-identical to the
+  // legacy cream compose (the storytelling recipe's zero-visual-change law).
+  const creamSurface = composeScene(mkScene("cream") as never, project as never, lib.assets);
+  const creamLegacy = composeScene(mkScene(undefined, "#f8f5ee") as never, project as never, lib.assets);
+  ok(creamSurface.html.includes("background:#f8f5ee"), "the cream register wins over the scene's background field");
+  eq(creamSurface.html, creamLegacy.html, "surface:cream compose === legacy cream compose (zero visual change)");
+
+  // (c) THE TEXTURE LANES: grey-grain carries the speck pattern, crumpled
+  // the facet field — both UNDER the ink (bg rect < surface rect < dots
+  // rect < body) and INSIDE the camera group.
+  const grain = composeScene(mkScene("grey-grain") as never, project as never, lib.assets);
+  ok(grain.html.includes('fill="url(#paper-grain)"'), "the grey-grain lane renders the speck pattern");
+  ok(grain.html.includes('fill="#efeeec"') || grain.html.includes("background:#efeeec"), "the grey-grain register's paper color rides");
+  const camIdx = grain.html.indexOf('<g id="camera">');
+  const bgRectIdx = grain.html.indexOf('fill="#efeeec"');
+  const grainIdx = grain.html.indexOf('fill="url(#paper-grain)"');
+  const dotsIdx = grain.html.indexOf('fill="url(#paper-dots)"');
+  ok(camIdx >= 0 && bgRectIdx > camIdx && grainIdx > bgRectIdx && dotsIdx > grainIdx, "layer order: bg < grain < dots (the surface rides UNDER the ink, inside the camera)");
+  ok(grainIdx < grain.html.indexOf('<g id="hand"'), "the surface rect sits before the hand group (never over the artwork)");
+  const crumple = composeScene(mkScene("crumpled") as never, project as never, lib.assets);
+  ok(crumple.html.includes('fill="url(#paper-crumple)"'), "the crumpled lane renders the facet field");
+  ok(PAPER_CRUMPLE_TILE.includes("<polygon"), "the crumple tile carries real facets");
+
+  // (d) determinism: the seeded facet field is the SAME string every call
+  // and every module read (one source, one law).
+  eq(crumpleFacetTile(), PAPER_CRUMPLE_TILE, "the crumple tile is a pure function of its fixed seed");
+  eq(crumpleFacetTile(), crumpleFacetTile(), "two crumple tile builds are byte-identical");
+
+  // (e) THE REGISTER TABLE — the four corpus papers (one source).
+  eq(WB_SURFACE_REGISTERS.plain.bg, "#ffffff", "plain = the legacy white paper");
+  eq(WB_SURFACE_REGISTERS.cream.bg, "#f8f5ee", "cream = the legacy cream paper");
+  eq(WB_SURFACE_REGISTERS["grey-grain"].bg, "#efeeec", "grey-grain = the corpus's grey paper");
+  eq(WB_SURFACE_REGISTERS.crumpled.bg, "#fafaf7", "crumpled = the corpus's crumpled paper");
+  for (const [name, reg] of Object.entries(WB_SURFACE_REGISTERS)) {
+    ok(reg.dot !== reg.bg, `${name}: the dot tint differs from the paper (the S64 motion-purchase law survives on every register)`);
+  }
+});
+
+await test("WB-P2-B: the validator admits the closed vocabulary and refuses junk surfaces; parse carry-through holds", async () => {
+  const { validateWhiteboardProject, WB_SURFACES } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const lib = loadLibrary();
+  const library = {
+    assetIds: new Set([...lib.assets.keys()]),
+    pathIdsByAsset: lib.pathIdsByAsset,
+    textIdsByAsset: lib.textIdsByAsset,
+  };
+  const base = {
+    title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 },
+    scenes: [{
+      id: "s", narration: "n", background: "#ffffff",
+      placements: [{ assetId: "abacus", placement: { x: 10, y: 10, scale: 1, rotateDeg: 0 }, order: 0 }],
+      animations: [], camera: [],
+    }],
+  };
+  ok(JSON.stringify(WB_SURFACES) === JSON.stringify(["plain", "cream", "grey-grain", "crumpled"]), "the closed vocabulary is the corpus's four papers");
+  for (const surface of WB_SURFACES) {
+    const good = validateWhiteboardProject({ ...base, scenes: [{ ...base.scenes[0], surface }] }, library);
+    ok(good.project !== null && good.errors.length === 0, `surface "${surface}" validates`);
+    eq(good.project?.scenes[0]?.surface, surface, `surface "${surface}" carries through the parse`);
+  }
+  const junk = validateWhiteboardProject({ ...base, scenes: [{ ...base.scenes[0], surface: "canvas" }] }, library);
+  ok(junk.project === null && junk.errors.some((e) => e.includes("surface")), "a junk surface is a validation error, never a silent default");
+});
+
+await test("WB-P2-B: the recipe surface stamps un-authored scenes only (the profile law, exercised by the storytelling recipe)", async () => {
+  const { applyWhiteboardProfile, WHITEBOARD_PROFILES } = await import("../src/lib/ibismuh/whiteboard/profiles");
+  const sceneBare = { id: "bare", narration: "n", background: "#ffffff" as const, placements: [], animations: [], camera: [] };
+  const sceneSurfaceAuthored = { id: "surf", narration: "n", background: "#ffffff" as const, surface: "grey-grain" as const, placements: [], animations: [], camera: [] };
+  const scenePaperAuthored = { id: "paper", narration: "n", background: "#f8f5ee" as const, placements: [], animations: [], camera: [] };
+  const project = {
+    title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker" as const, scale: 1 },
+    sfxOn: false, scenes: [sceneBare, sceneSurfaceAuthored, scenePaperAuthored],
+  };
+  // The storytelling recipe carries the cream register (zero visual change
+  // vs its sceneBackground — the byte-identical paper) and stamps it onto
+  // un-authored scenes.
+  eq(WHITEBOARD_PROFILES.storytelling.recipe.surface, "cream", "the storytelling recipe names the cream register");
+  const applied = applyWhiteboardProfile(project, "storytelling");
+  eq(applied.report.surfacesStamped.join(","), "bare", "only the un-authored scene is stamped");
+  eq(applied.project.scenes[0].surface, "cream", "the stamped scene rides the cream register");
+  eq(applied.project.scenes[0].background, "#f8f5ee", "the recipe's sceneBackground still defaults the paper color");
+  eq(applied.project.scenes[1].surface, "grey-grain", "an authored surface survives any profile apply (never overwritten)");
+  eq(applied.report.surfacesStamped.includes("surf"), false, "the authored-surface scene is NOT reported as stamped");
+  eq(applied.project.scenes[2].surface, undefined, "a deliberate (non-default) background is an authored paper — never overwritten");
+  eq(applied.report.surfacesStamped.includes("paper"), false, "the authored-paper scene is NOT reported as stamped");
+  // The other four recipes stay surface-free (v1: capability, not a
+  // behavior change) — the classic pin.
+  for (const id of ["classic-whiteboard", "mathematical-scientific", "technical-engineering", "modern-motion"]) {
+    eq(WHITEBOARD_PROFILES[id as keyof typeof WHITEBOARD_PROFILES].recipe.surface, undefined, `the ${id} recipe stays surface-free`);
+  }
+  // The stamping is PURE: the input project is untouched.
+  eq(project.scenes[0].surface, undefined, "applyWhiteboardProfile never mutates its input");
+});
+
 // ---------- suite: W4 slice 3 — the captions lane's alignment becomes the spoken schedule ----------
 
 suiteStart("W4 slice 3 — voice anchors: the captions lane's clock, the beat plan's strokes");

@@ -13,7 +13,7 @@
 // contentWindow.eval). One compose, one applier, two callers.
 import { HAND_TIP, type WhiteboardAsset } from "./assets";
 import type { CarriedInkPlan, FrameState } from "./timing";
-import { placementKey, type WhiteboardProject, type WhiteboardScene } from "./storyboard";
+import { placementKey, type WhiteboardProject, type WhiteboardScene, type WhiteboardSurface } from "./storyboard";
 import type { Placement } from "./svg";
 import { WB_SECONDARY_COLORS } from "./library-pack";
 
@@ -87,6 +87,78 @@ function renderPlacement(
   }
 }
 
+// ---------------------------------------------------------------------------
+// WB-P2-B — the paper registers (the corpus's L8 surface law).
+// ---------------------------------------------------------------------------
+
+/** The paper registers: base color + dot tint per surface lane. ONE source —
+ *  the compose, the unit pins and the evidence probe read this table, never
+ *  a parallel copy. plain/cream reproduce the legacy two papers exactly
+ *  (byte-identical values); grey-grain and crumpled add the designed
+ *  texture lanes under the same dot-grid motion-purchase law. */
+export const WB_SURFACE_REGISTERS: Record<WhiteboardSurface, { bg: string; dot: string }> = {
+  plain: { bg: "#ffffff", dot: "#dedede" },
+  cream: { bg: "#f8f5ee", dot: "#e6dfcd" },
+  "grey-grain": { bg: "#efeeec", dot: "#d8d7d3" },
+  crumpled: { bg: "#fafaf7", dot: "#e2e1dc" },
+};
+
+/** The grey-grain lane: a FIXED speck field (no RNG, no filters) — six
+ *  specks per 18px tile in tints just under the register's paper, reading
+ *  as grain, never as noise. Deterministic by construction. */
+const PAPER_GRAIN_PATTERN =
+  '<pattern id="paper-grain" width="18" height="18" patternUnits="userSpaceOnUse">' +
+  '<circle cx="3.2" cy="4.6" r="0.9" fill="#dcdbd7"/>' +
+  '<circle cx="11.4" cy="2.1" r="0.7" fill="#e4e3df"/>' +
+  '<circle cx="15.8" cy="9.3" r="0.8" fill="#d8d7d3"/>' +
+  '<circle cx="6.9" cy="13.7" r="0.9" fill="#e1e0dc"/>' +
+  '<circle cx="13.2" cy="15.9" r="0.6" fill="#dcdbd7"/>' +
+  '<circle cx="1.8" cy="11.2" r="0.5" fill="#e4e3df"/>' +
+  "</pattern>";
+
+/** The crumpled lane's facet field: a jittered 4×4 lattice over a 320px
+ *  tile, two triangles per cell, four low-contrast tints. The lattice and
+ *  the tint picks ride a seeded LCG (Numerical Recipes constants, the
+ *  house seeded-geometry law) — PURE arithmetic, the same string every
+ *  load, every process. Exported for the unit pins (one source). */
+export function crumpleFacetTile(size = 320, cells = 4, jitter = 24): string {
+  let s = 0x9e3779b9 >>> 0;
+  const rnd = (): number => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const pts: { x: number; y: number }[][] = [];
+  const step = size / cells;
+  for (let gy = 0; gy <= cells; gy++) {
+    const row: { x: number; y: number }[] = [];
+    for (let gx = 0; gx <= cells; gx++) {
+      const jx = gx === 0 || gx === cells ? 0 : Math.round((rnd() * 2 - 1) * jitter);
+      const jy = gy === 0 || gy === cells ? 0 : Math.round((rnd() * 2 - 1) * jitter);
+      row.push({ x: gx * step + jx, y: gy * step + jy });
+    }
+    pts.push(row);
+  }
+  const tints = ["#f2f1ed", "#fdfdfb", "#eeede9", "#fbfbf8"];
+  const polys: string[] = [];
+  for (let gy = 0; gy < cells; gy++) {
+    for (let gx = 0; gx < cells; gx++) {
+      const a = pts[gy][gx];
+      const b = pts[gy][gx + 1];
+      const c = pts[gy + 1][gx + 1];
+      const d = pts[gy + 1][gx];
+      const t1 = tints[Math.floor(rnd() * tints.length)];
+      const t2 = tints[Math.floor(rnd() * tints.length)];
+      polys.push(`<polygon points="${a.x},${a.y} ${b.x},${b.y} ${d.x},${d.y}" fill="${t1}"/>`);
+      polys.push(`<polygon points="${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}" fill="${t2}"/>`);
+    }
+  }
+  return polys.join("");
+}
+
+/** The module-level crumple tile — computed once per process from the
+ *  fixed seed, a constant thereafter (the determinism law). */
+export const PAPER_CRUMPLE_TILE = crumpleFacetTile();
+
 export function composeScene(
   scene: WhiteboardScene,
   project: WhiteboardProject,
@@ -116,21 +188,45 @@ export function composeScene(
     renderPlacement(pl.assetId, placementKey(pl), pl.placement, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null);
   }
   const body = bodyParts.join("\n") + "\n";
-  const bg = scene.background === "#f8f5ee" ? "#f8f5ee" : "#ffffff";
+  // WB-P2-B — the paper register (the corpus's L8 surface law). When the
+  // scene names a surface, the register IS the paper (base color + dot
+  // tint) and wins over `background` — one paper, one writer. Absent →
+  // exactly the legacy two-color logic (byte-identity for every pre-P2-B
+  // doc).
+  const legacyBg = scene.background === "#f8f5ee" ? "#f8f5ee" : "#ffffff";
+  const register = scene.surface !== undefined ? WB_SURFACE_REGISTERS[scene.surface] : null;
+  const bg = register ? register.bg : legacyBg;
   // The whiteboard surface: a subtle dot grid. Craft AND engineering —
   // a 99%-blank canvas cannot produce full-frame motion (the S64 freeze
   // receipts: scene-start frames measured mean |Δluma| 0.3–0.6 against
   // the ~1.0 freezedetect noise floor), so the camera drift alone leaves
   // thin-ink stretches reading as frozen. The texture gives the drift
-  // purchase on every pixel of the frame.
-  const dotColor = scene.background === "#f8f5ee" ? "#e6dfcd" : "#dedede";
+  // purchase on every pixel of the frame. The tint follows the register's
+  // paper (the legacy two-color logic when no surface is named).
+  const dotColor = register ? register.dot : legacyBg === "#f8f5ee" ? "#e6dfcd" : "#dedede";
+  // The texture lanes — deterministic SVG patterns UNDER the ink, INSIDE
+  // the camera group (the drift rides the texture, and preview ≡ final
+  // holds because this is the ONE compose). No filters: feTurbulence is
+  // neither deterministic across Chromium builds nor cheap at the 3×
+  // export canvas, so the grain is a fixed speck field and the crumple a
+  // seeded low-contrast facet field — both pure arithmetic, export-safe.
+  const surfaceDefs =
+    scene.surface === "grey-grain"
+      ? PAPER_GRAIN_PATTERN
+      : scene.surface === "crumpled"
+        ? `<pattern id="paper-crumple" width="320" height="320" patternUnits="userSpaceOnUse">${PAPER_CRUMPLE_TILE}</pattern>`
+        : "";
+  const surfaceRect =
+    scene.surface === "grey-grain" || scene.surface === "crumpled"
+      ? `<rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="url(#${scene.surface === "grey-grain" ? "paper-grain" : "paper-crumple"})"/>`
+      : "";
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     html,body{margin:0;padding:0;background:${bg};overflow:hidden}
     svg{display:block}
   </style></head><body>
   <svg id="board" width="${project.width}" height="${project.height}" viewBox="0 0 ${project.width} ${project.height}" xmlns="http://www.w3.org/2000/svg">
-    <defs><pattern id="paper-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.7" fill="${dotColor}"/></pattern></defs>
-    <g id="camera"><rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="${bg}"/>
+    <defs><pattern id="paper-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.7" fill="${dotColor}"/></pattern>${surfaceDefs}</defs>
+    <g id="camera"><rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="${bg}"/>${surfaceRect}
     <rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="url(#paper-dots)"/>
 ${body}
     <g id="hand" style="display:none"><g id="hand-inner" transform="translate(${-HAND_TIP.x} ${-HAND_TIP.y})"><g data-pose="write" id="hp-write"></g><g data-pose="draw" id="hp-draw"></g><g data-pose="point" id="hp-point"></g><g data-pose="circle" id="hp-circle"></g><g data-pose="rest" id="hp-rest"></g><g data-pose="erase" id="hp-erase"></g></g></g>
