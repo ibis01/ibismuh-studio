@@ -41,14 +41,14 @@
 
 import { sanitizeSvg } from "./svg";
 import type { WhiteboardAsset } from "./assets";
-import { circlePath, INK, st } from "./library-pack";
+import { circlePath, BLUE, GREEN, INK, st } from "./library-pack";
 
 const P = (
   id: string,
   viewBox: { w: number; h: number },
   tags: string[],
   svg: string,
-  meta: Partial<Pick<WhiteboardAsset, "role" | "alts" | "a11y">> = {}
+  meta: Partial<Pick<WhiteboardAsset, "role" | "alts" | "a11y" | "headAnchor">> = {}
 ): WhiteboardAsset => ({ id, viewBox, tags, svg: sanitizeSvg(svg), ...meta });
 
 const W_CORE = 4.5;
@@ -191,5 +191,41 @@ export const LIBRARY_PACK_4: WhiteboardAsset[] = [
     {
       a11y: "The diegetic counter: a black display box with hand-drawn white digits reading 24",
     }
+  ),
+  // ---------------------------------------------------------------------------
+  // WB-P2-F — the emotion marks (L12): the corpus's feeling vocabulary.
+  // The ATTACH law hangs them AT a character's head (the placement-level
+  // `attach` field resolves against the target's headAnchor) — marks never
+  // float. The drop and the tick ride the pack's SECONDARY palette (the
+  // corpus's blue sweat, green tick — accent-ready under WB-P2-A).
+  // ---------------------------------------------------------------------------
+  P(
+    "fx-sweat-drop",
+    { w: 100, h: 100 },
+    ["effects", "fx", "sweat", "drop", "emotion", "mark", "nervous"],
+    [
+      `<path id="sd-body" d="M 50 14 C 62 34, 72 50, 72 64 A 22 22 0 1 1 28 64 C 28 50, 38 34, 50 14 Z" ${st(BLUE, 4)}/>`,
+      `<path id="sd-shine" d="M 42 62 C 42 56, 44 50, 47 45" ${st(BLUE, 3)}/>`,
+    ].join("\n"),
+    { a11y: "A hand-drawn sweat drop — the nervous beat's mark", role: "emphasis" }
+  ),
+  P(
+    "fx-tick",
+    { w: 100, h: 100 },
+    ["effects", "fx", "tick", "check", "emotion", "mark", "correct", "done"],
+    [
+      `<path id="tk-stroke" d="M 22 56 L 44 80 L 84 24" ${st(GREEN, 5)}/>`,
+    ].join("\n"),
+    { a11y: "A hand-drawn check tick — the got-it-right beat's mark", role: "emphasis" }
+  ),
+  P(
+    "fx-speech-bubble",
+    { w: 110, h: 90 },
+    ["effects", "fx", "speech", "bubble", "talk", "emotion", "mark", "say"],
+    [
+      `<path id="sb-body" d="M 14 34 C 14 20, 32 12, 56 12 C 82 12, 100 20, 100 36 C 100 50, 84 58, 62 58 L 40 58 C 26 58, 14 50, 14 34 Z" ${st(BLUE, 4)}/>`,
+      `<path id="sb-tail" d="M 36 58 L 26 78 L 50 60" ${st(BLUE, 4)}/>`,
+    ].join("\n"),
+    { a11y: "A hand-drawn speech bubble with a tail pointing to the speaker", role: "emphasis" }
   ),
 ];

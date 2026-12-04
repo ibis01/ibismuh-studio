@@ -49,7 +49,7 @@ const P = (
   viewBox: { w: number; h: number },
   tags: string[],
   svg: string,
-  meta: Partial<Pick<WhiteboardAsset, "role" | "alts" | "a11y">> = {}
+  meta: Partial<Pick<WhiteboardAsset, "role" | "alts" | "a11y" | "headAnchor">> = {}
 ): WhiteboardAsset => ({ id, viewBox, tags, svg: sanitizeSvg(svg), ...meta });
 
 const W_CORE = 4.5; // head + torso (the figure's mass)
@@ -74,7 +74,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
     { w: 140, h: 170 },
     ["character", "person", "people", "stand", "figure", "human"],
     [ADULT_HEAD, ADULT_TORSO, ARM_L_DOWN, ARM_R_DOWN, ...STAND_LEGS].join("\n"),
-    { a11y: "A faceless line-art person standing neutrally, arms at their sides" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person standing neutrally, arms at their sides" }
   ),
   P(
     "char-wave",
@@ -87,7 +87,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 86 44, 96 30, 99 16" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person waving one raised arm" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person waving one raised arm" }
   ),
   P(
     "char-point-right",
@@ -100,7 +100,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 90 50, 106 49, 120 50" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person pointing to the right" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person pointing to the right" }
   ),
   P(
     "char-point-left",
@@ -114,7 +114,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-leg-l" d="M 70 104 C 76 124, 78 144, 77 163" ${st(INK, W_LIMB)}/>`,
       `<path id="ch-leg-r" d="M 70 104 C 64 124, 62 144, 63 163" ${st(INK, W_LIMB)}/>`,
     ].join("\n"),
-    { a11y: "A faceless line-art person pointing to the left" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person pointing to the left" }
   ),
   P(
     "char-walk",
@@ -128,7 +128,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-leg-l" d="M 70 104 C 62 120, 54 140, 52 160" ${st(INK, W_LIMB)}/>`,
       `<path id="ch-leg-r" d="M 70 104 C 80 122, 86 142, 88 161" ${st(INK, W_LIMB)}/>`,
     ].join("\n"),
-    { a11y: "A faceless line-art person mid-stride, walking" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person mid-stride, walking" }
   ),
   P(
     "char-sit",
@@ -142,7 +142,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-leg-l" d="M 70 104 C 84 106, 94 112, 100 118 C 104 124, 104 136, 102 148" ${st(INK, W_LIMB)}/>`,
       `<path id="ch-leg-r" d="M 70 104 C 82 100, 90 104, 96 110 C 100 116, 100 130, 98 142" ${st(INK, W_LIMB)}/>`,
     ].join("\n"),
-    { a11y: "A faceless line-art person seated, legs bent forward" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person seated, legs bent forward" }
   ),
   P(
     "char-present",
@@ -155,7 +155,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 88 46, 102 40, 116 34" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person presenting, one arm toward a board" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person presenting, one arm toward a board" }
   ),
   P(
     "char-explain",
@@ -168,7 +168,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 86 46, 96 38, 102 28" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person with both arms open, explaining" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person with both arms open, explaining" }
   ),
   P(
     "char-think",
@@ -181,7 +181,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 84 46, 88 38, 86 32" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person thinking, one hand at the chin" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person thinking, one hand at the chin" }
   ),
   P(
     "char-listen",
@@ -194,7 +194,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-arm-r" d="M 74 52 C 86 62, 84 80, 72 84" ${st(INK, W_LIMB)}/>`,
       ...STAND_LEGS,
     ].join("\n"),
-    { a11y: "A faceless line-art person listening, one hand at the hip" }
+    { headAnchor: { x: 70, y: 28 }, a11y: "A faceless line-art person listening, one hand at the hip" }
   ),
   P(
     "char-child",
@@ -208,7 +208,7 @@ export const LIBRARY_PACK_3: WhiteboardAsset[] = [
       `<path id="ch-leg-l" d="M 70 122 C 65 136, 64 150, 65 164" ${st(INK, W_LIMB)}/>`,
       `<path id="ch-leg-r" d="M 70 122 C 75 136, 76 150, 75 164" ${st(INK, W_LIMB)}/>`,
     ].join("\n"),
-    { a11y: "A faceless line-art child standing, smaller proportions with a larger head ratio" }
+    { headAnchor: { x: 70, y: 74 }, a11y: "A faceless line-art child standing, smaller proportions with a larger head ratio" }
   ),
   P(
     "char-family-hands",
