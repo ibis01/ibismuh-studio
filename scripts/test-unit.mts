@@ -14462,6 +14462,43 @@ await test("render-assembly: parseRenderManifest — tolerant, schema 1 only", a
   ok(round !== null && round.entries.length === 2, "a schema-1 manifest round-trips");
   eq(round?.entries[1].source, "approved", "the source label survives");
   eq(round?.entries[1].revisionVersion, 3, "the version survives");
+
+  // The designed fadeblack windows ride the manifest additively (the
+  // expectedCuts/W1N law). runQcJob replays them as the QC battery's
+  // expectedBlack so a re-run on the standing final holds the pixels to
+  // the render's OWN expectation instead of misreading designed
+  // scene-boundary fadeblacks as unexplained.
+  const withBlacks = parseRenderManifest(
+    JSON.stringify({
+      schema: 1,
+      renderedAt: "2026-12-04T00:00:00Z",
+      mode: "kenburns",
+      entries: [{ sceneIndex: 1, sceneId: null, source: "row", revisionVersion: null }],
+      blackWindows: [[2.4, 2.9], [5.1, 5.6]],
+    })
+  );
+  eq(withBlacks?.blackWindows?.length, 2, "well-formed designed black windows survive the parse");
+  eq(withBlacks?.blackWindows?.[0], [2.4, 2.9], "the window pair rides verbatim");
+  eq(
+    parseRenderManifest(
+      JSON.stringify({
+        schema: 1,
+        renderedAt: "",
+        mode: "kenburns",
+        entries: [],
+        blackWindows: [[1, "corrupt"]],
+      })
+    )?.blackWindows,
+    undefined,
+    "a corrupt black window is dropped (tolerant — never a wrong measurement)"
+  );
+  eq(
+    parseRenderManifest(
+      JSON.stringify({ schema: 1, renderedAt: "", mode: "kenburns", entries: [] })
+    )?.blackWindows,
+    undefined,
+    "a pre-fix manifest carries no black windows (the strict fallback applies)"
+  );
 });
 
 await test("render-assembly: compareManifest — the staleness law (pure)", async () => {
@@ -14536,8 +14573,9 @@ await test("render-assembly: the assembly + manifest + gates are wired (source p
     "the full render consumes the assembly; previews keep the row (drafts are what previews are for)"
   );
   ok(
-    jobs.includes("renderManifest: JSON.stringify(manifestOf(assembly, mode))"),
-    "the landed final records its manifest on the row"
+    jobs.includes("const classicManifest = manifestOf(assembly, mode);") &&
+      jobs.includes("renderManifest: JSON.stringify(classicManifest)"),
+    "the landed final records its manifest on the row (the manifest object is built once so the designed fadeblack windows book additively before the write)"
   );
   ok(
     jobs.includes("isPreviewRender ? (video.timeline ?? null) : (assembly.timeline ?? null)"),
