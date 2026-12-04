@@ -15452,14 +15452,17 @@ await test("wb-p2-0: the honesty law — the gap annotations are pinned data AND
     ok(P2_CORPUS_DEMAND[id].length > 40, `${id}: the corpus demand annotation is substantive`);
     ok(P2_HONEST_GAP[id].length > 40, `${id}: the honest gap annotation is substantive`);
     ok(
-      /L\d+|no |zero |absent|does not/i.test(P2_HONEST_GAP[id]),
+      /\bL\d+\b|no |zero |absent|do(es)? not|nobody|never/i.test(P2_HONEST_GAP[id]),
       `${id}: the gap annotation names the missing law/supply explicitly`
     );
   }
 
-  // THE ABSENCE PINS — the gap table's supply claims as structural facts
-  // about the loaded library (word-boundary matching; the carrot "vegetable"
-  // substring must NOT trip the furniture scan).
+  // THE SUPPLY PINS — the gap table's claims as structural facts about the
+  // loaded library (word-boundary matching; the carrot "vegetable"
+  // substring must NOT trip the furniture scan). HISTORY: the P2-0 baseline
+  // pinned ZERO human characters (L2) — WB-P2-C landed the character pack
+  // and the person-scan pin flipped to the POSITIVE law by design (the
+  // receipt's supersession is on record).
   const lib = loadLibrary();
   const hay = (id: string) => [id, ...(lib.assets.get(id)?.tags ?? [])].join(" ");
   const wordScan = (re: RegExp): string[] => {
@@ -15469,31 +15472,74 @@ await test("wb-p2-0: the honesty law — the gap annotations are pinned data AND
     }
     return hits;
   };
+  const charPack = wordScan(/\b(character|person|people|figures?|child|human)\b/i).filter((id) =>
+    id.startsWith("char-")
+  );
   ok(
-    wordScan(/\b(person|people|character|figures?|woman|man|child|children|audience)\b/i).length === 0,
-    "the library carries ZERO human-character assets (L2) — word-boundary scan, not vibes"
+    charPack.length >= 12,
+    `the library carries the WB-P2-C character pack (${charPack.length} figures — L2's zero-human verdict superseded by design)`
+  );
+  ok(
+    wordScan(/\b(person|people|character|figures?|woman|man|child|children|audience)\b/i).every((id) =>
+      id.startsWith("char-") || id === "handshake-arms"
+    ),
+    "every person-word hit IS a character-pack asset (no accidental supplies)"
   );
   ok(
     wordScan(/\b(desk|chair|sofa|couch|table|furniture|shelf|bookcase)\b/i).length === 0,
-    "the library carries ZERO furniture/room-kit assets (L3)"
+    "the library still carries ZERO furniture/room-kit assets (L3 — P2-D's scope)"
   );
   ok(
     wordScan(/\b(elbow[ -]?connector|group[ -]?box|medallion)\b/i).length === 0,
-    "the library carries ZERO diagram-grammar primitives (L10)"
+    "the library still carries ZERO diagram-grammar primitives (L10 — P2-D's scope)"
   );
   ok(
     wordScan(/\b(counter|digits?|odometer)\b/i).length === 0,
-    "the library carries ZERO diegetic counter primitives (L10)"
+    "the library still carries ZERO diegetic counter primitives (L10)"
   );
-  // The marks DO exist (L12's supply half — the face is the gap).
+  // The marks DO exist (L12's supply half — P2-F owns the attachment law).
   for (const id of ["fx-burst", "fx-exclaim", "fx-mini-sparks", "fx-underline"]) {
-    ok(lib.assets.has(id), `the emotion-mark asset "${id}" exists (L12 marks present, character absent)`);
+    ok(lib.assets.has(id), `the emotion-mark asset "${id}" exists (L12 marks present)`);
   }
   // Every scene's class label names a real corpus register (no invented classes).
   const corpusClasses = ["boardroom", "machine-metaphor", "network-diagram", "character-conversation", "sketch-family", "character-emotion"];
   for (const id of P2_SCENE_IDS) {
     ok(corpusClasses.includes(P2_SCENE_CLASS[id]), `${id}: class "${P2_SCENE_CLASS[id]}" is a reference-corpus register`);
   }
+});
+
+await test("wb-p2-c: the character pack rides ONE design language (validator-passed at load, weight hierarchy baked)", async () => {
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { INK } = await import("../src/lib/ibismuh/whiteboard/library-pack");
+  const lib = loadLibrary();
+  const CHAR_IDS = [
+    "char-stand", "char-wave", "char-point-right", "char-point-left", "char-walk",
+    "char-sit", "char-present", "char-explain", "char-think", "char-listen",
+    "char-child", "char-family-hands",
+  ];
+  for (const id of CHAR_IDS) {
+    const a = lib.assets.get(id);
+    ok(a !== undefined, `the character asset "${id}" is registered (the W3 validator passed it at load — a failing built-in throws)`);
+    if (!a) continue;
+    // Stroke-only art: no pure fills (the fill-after-outline law is
+    // trivially satisfied and every stroke rides the hand scheduler).
+    ok(!/<path\b[^>]*\bfill="(?!none)[^"]*"[^>]*\bstroke="none"/.test(a.svg), `${id}: stroke-only art (no pure fills)`);
+    // The house ink only, round caps.
+    ok(a.svg.includes(`stroke="${INK}"`), `${id}: the figure rides the house ink`);
+    ok(!a.svg.includes('stroke-linecap="butt"') && !a.svg.includes('stroke-linecap="square"'), `${id}: round caps only`);
+    // Per-path weight hierarchy: the CORE weights (head/torso 4.5) and the
+    // LIMB weight (4) — L5's hierarchy is IN the strokes.
+    ok(a.svg.includes('stroke-width="4.5"'), `${id}: the core weight (4.5) is baked`);
+    ok(a.svg.includes('stroke-width="4"'), `${id}: the limb weight (4) is baked`);
+    // Every path carries an id (the scheduler addresses elements by id).
+    const paths = a.svg.match(/<path\b/g) ?? [];
+    const ids = a.svg.match(/<path\b[^>]*\bid="/g) ?? [];
+    ok(paths.length > 0 && paths.length === ids.length, `${id}: every path carries an id (${paths.length} paths)`);
+  }
+  // The family asset composes TWO figures into ONE asset (the child's
+  // head-ratio honest — the family register's smaller proportions).
+  const fam = lib.assets.get("char-family-hands");
+  ok(fam !== undefined && fam.viewBox.w === 200 && fam.viewBox.h === 170, "char-family-hands rides a 200x170 two-figure frame");
 });
 
 await test("wb-p2-0: the harness script is committed (source pin)", async () => {

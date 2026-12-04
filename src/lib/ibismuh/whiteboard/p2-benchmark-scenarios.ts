@@ -102,17 +102,17 @@ export const P2_CORPUS_DEMAND: Record<P2SceneId, string> = {
  *  line per scene — the before-receipt's FAIL column, pinned as data). */
 export const P2_HONEST_GAP: Record<P2SceneId, string> = {
   "p2-boardroom":
-    "Composed from objects only (board, chart, handshake, target, cup) — zero presenter/audience figures, zero table/chair furniture.",
+    "Figures exist (WB-P2-C: char-present et al.); the table/chair furniture and the audience ENSEMBLE do not — the presenter still has nobody to present to.",
   "p2-machine":
     "Gears and screens exist; the DIEGETIC counter compound (handwritten label + black display box + drawn digits) does not — numbers stay overlaid, not drawn.",
   "p2-network":
     "Node objects exist; elbow connectors, dashed group boxes and medallion avatars do not (L10) — connections ride generic arrows.",
   "p2-conversation":
-    "The speech is drawn (bubbles, brace, envelope); the two figures are absent — the library carries zero human characters.",
+    "Two figures exist (WB-P2-C: char-explain + char-listen) and the speech is drawn; poses beyond the pack's 12 registers and seated-pair furniture do not.",
   "p2-family":
-    "House, sun, sprout and heart exist; the family itself does not — the scene draws the world around people who are not there.",
+    "The family exists (WB-P2-C: char-family-hands — two figures holding hands); a THREE-figure family with per-member heights composed on a ground line does not.",
   "p2-emotion":
-    "The marks exist (burst, exclaim, sparks, underline); the face they belong to does not — marks float unattached.",
+    "The marks AND the figures exist (WB-P2-B/C); the ATTACHMENT law does not — sweat drops and ticks ride manual placement, never an attach-to-character rule (P2-F's scope).",
 };
 
 // ---------------------------------------------------------------------------
