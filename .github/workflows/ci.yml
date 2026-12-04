@@ -257,6 +257,13 @@ jobs:
       - name: Preview clock battery (W9 injected timing)
         run: npm run test:preview-clock
 
+      # Slice 2 — the whiteboard proc battery: the zombie-aware seam pins
+      # (runProcess for every ffmpeg/ffprobe call in the lane that launches
+      # Chromium in-process) + the fault-tolerant browser shutdown pins
+      # (graceful/rejecting/hung close, deadline kill, named breadcrumb).
+      - name: Whiteboard proc battery (slice 2 seams + tolerant shutdown)
+        run: npm run test:whiteboard-proc
+
       # AI-provider friendliness battery: catalog integrity (unique ids,
       # https keyUrls), the friendly layer (tier+pricing+setup on EVERY
       # row), the $0 lanes per capability, groq ASR, the leveled Z.ai

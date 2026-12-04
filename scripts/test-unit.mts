@@ -24528,6 +24528,12 @@ await test("S154 the engine ffmpeg seams all ride the zombie-aware runner", asyn
   ok(gfx.includes('runProcess("ffmpeg"') && !gfx.includes("execFileP(\"ffmpeg\""), "the graphics encoder uses runProcess");
   const kin = await fsp.readFile("src/lib/ibismuh/slides-kinetic.ts", "utf8");
   ok(kin.includes('runProcess("ffmpeg"') && !kin.includes("execFile)(\"ffmpeg\""), "the kinetic clip encoder uses runProcess");
+  // Slice 2 — the whiteboard lane joins the doctrine (it was the last
+  // execFile seam, and it is the lane that launches Chromium in-process).
+  const wb = await fsp.readFile("src/lib/ibismuh/whiteboard/render.ts", "utf8");
+  ok(wb.includes('runProcess("ffmpeg"') && /runProcess\(\s*"ffprobe"/.test(wb), "the whiteboard encoder + probe use runProcess");
+  ok(!wb.includes("execFileP("), "no execFile call survives in the whiteboard lane");
+  ok(wb.includes("closeBrowserTolerantly(browser") && wb.includes("closeBrowserTolerantly(holder.browser"), "both whiteboard browser shutdowns ride the tolerant close");
 });
 
 // ---------- suite: S155 — the classic lane: the length contract, independent stages ----------

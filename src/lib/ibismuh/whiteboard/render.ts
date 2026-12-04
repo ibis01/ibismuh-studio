@@ -11,10 +11,8 @@
 // Security posture: chromium launches with ALL network routes aborted —
 // the page can only ever render the markup we wrote into it; the SVG
 // sanitizer is the first line, this is the second.
-import { execFile } from "child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "util";
 
 import type { WhiteboardAsset } from "./assets";
 import { handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
@@ -75,10 +73,17 @@ import type { AnimationEvent, BoardMode, WhiteboardProject } from "./storyboard"
 // carries a gate name + budget (page-load / compose / apply / screenshot /
 // encode / probe), so a wedged render names WHICH gate is stuck.
 import { withRenderGate } from "../render-gates";
+// Slice 2 — the zombie-aware process runner (the graphics-lane doctrine
+// ported home): THIS process launches Playwright's Chromium, which is the
+// exact post-mortem setup where the runtime intermittently stops reaping
+// exec'd children — a finished encode becomes a zombie, the close/exit
+// events never fire, and a bare execFile promise hangs forever. Every
+// ffmpeg/ffprobe seam below rides runProcess, which decides completion
+// itself and SIGKILLs on the deadline.
+import { runProcess } from "../proc";
+import { log } from "../log";
 import { measureNarrationAlignment, measureSpeechOnset } from "../avsync";
 import type { NarrationAlignmentEvidence } from "../avsync";
-
-const execFileP = promisify(execFile);
 
 /** W7 — the per-kind mix gains for the whiteboard SFX layer. The recipes
  *  already decay fast and dark; these keep the accents UNDER the voice
@@ -131,7 +136,7 @@ export async function normalizeVoSlot(
   await withRenderGate(
     { engine: "whiteboard", gate: "encode", detail: `vo normalize ("${sceneId}")` },
     () =>
-      execFileP(
+      runProcess(
         "ffmpeg",
         [
           "-y", "-v", "error",
@@ -140,7 +145,7 @@ export async function normalizeVoSlot(
           "-c:a", "pcm_s16le",
           outPath,
         ],
-        { maxBuffer: 32 * 1024 * 1024 },
+        { timeoutMs: 5 * 60 * 1000, label: "whiteboard-vo-norm" },
       ),
   );
   return outPath;
@@ -345,25 +350,89 @@ export interface WhiteboardRenderResult {
 // ---------------------------------------------------------------------------
 
 async function runFfmpeg(args: string[], gateDetail?: string): Promise<void> {
-  // S165 — every whiteboard ffmpeg invocation rides the encode gate: the
-  // bare execFileP here carried NO timeout at all before this slice (a
-  // wedged encode could hang the render forever, silently). A timeout or
-  // failure now names its stage — scene encode, sfx build, vo normalize,
-  // final assembly — and keeps the runner's stderr inside the gate label.
-  await withRenderGate({ engine: "whiteboard", gate: "encode", detail: gateDetail }, async () => {
-    await execFileP("ffmpeg", args, { maxBuffer: 32 * 1024 * 1024 }).catch((e) => {
-      throw new Error(`ffmpeg failed: ${String(e.stderr ?? e.message).slice(-1200)}`);
-    });
-  });
+  // Slice 2 — the zombie-aware runner (proc.ts), the graphics-lane doctrine
+  // ported home. The bare execFileP here carried NO timeout and NO zombie
+  // detection: a wedged encode could hang the render forever, silently.
+  // runProcess decides completion itself (exit event, /proc liveness, or the
+  // cross-platform probes), SIGKILLs on the 10-minute deadline, and — via
+  // the encode gate — a timeout or failure still names its stage: scene
+  // encode, sfx build, vo normalize, final assembly.
+  await withRenderGate(
+    { engine: "whiteboard", gate: "encode", detail: gateDetail },
+    () => runProcess("ffmpeg", args, { timeoutMs: 10 * 60 * 1000, label: "whiteboard-encode" }),
+  );
 }
 
-/** ffprobe a media file's duration (seconds). */
+export interface TolerantCloseBrowser {
+  close(): Promise<void>;
+  /** Playwright's `Browser` type does not declare `process()` (it exists at
+   *  runtime on chromium-launched browsers) — optional on purpose, so the
+   *  real Browser passes structurally; a null result just skips the kill. */
+  process?(): import("child_process").ChildProcess | null;
+}
+
+const BROWSER_CLOSE_TIMEOUT_MS = 15_000;
+
+/** Slice 2 — the fault-tolerant browser shutdown. `finally { await
+ *  browser.close() }` had two failure modes that could take a finished
+ *  render down with it: a close() that REJECTS (a crashed/already-dead
+ *  browser) threw out of the finally and buried the result that was
+ *  already on disk, and a close() that HANGS (wedged stdio pipe) hung the
+ *  worker forever. This races the graceful close against a deadline; any
+ *  non-graceful outcome hard-kills the chromium child — SIGKILL on an
+ *  already-exited child is a no-op, so the kill is always safe. The helper
+ *  itself never throws and never hangs past the deadline. Exported for the
+ *  unit pin. */
+export async function closeBrowserTolerantly(
+  browser: TolerantCloseBrowser | null | undefined,
+  opts: { timeoutMs?: number; label?: string } = {},
+): Promise<void> {
+  if (!browser) return;
+  const timeoutMs = opts.timeoutMs ?? BROWSER_CLOSE_TIMEOUT_MS;
+  let graceful = false;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      browser.close().then(
+        () => { graceful = true; },
+        () => { graceful = false; },
+      ),
+      new Promise<never>((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("close deadline")), timeoutMs);
+      }),
+    ]);
+  } catch {
+    // The deadline won the race — the graceful close is wedged; fall
+    // through to the hard kill. (close()'s own rejection never lands here:
+    // it is converted to a graceful=false resolution above.)
+  } finally {
+    if (deadline !== undefined) clearTimeout(deadline);
+  }
+  if (graceful) return;
+  try {
+    // The child may already be gone — kill() on an exited child is a no-op.
+    browser.process?.()?.kill("SIGKILL");
+  } catch { /* nothing to kill */ }
+  if (opts.label) {
+    // Named, never silent: the breadcrumb that says the shutdown degraded
+    // (the structured log line carries the lane label).
+    log.child({ mod: "whiteboard-render", lane: opts.label }).warn(
+      "browser close did not complete gracefully; the child was hard-killed",
+    );
+  }
+}
+
+/** ffprobe a media file's duration (seconds). Rides the zombie-aware
+ *  runner (slice 2) — a wedged ffprobe dies at the 60s deadline instead of
+ *  hanging the render, and the fail-closed null contract is unchanged. */
 export async function probeDurationSec(file: string): Promise<number | null> {
   try {
-    const { stdout } = await execFileP("ffprobe", [
-      "-v", "error", "-show_entries", "format=duration", "-of", "json", file,
-    ]);
-    return Number(JSON.parse(stdout).format?.duration ?? NaN) || null;
+    const res = await runProcess(
+      "ffprobe",
+      ["-v", "error", "-show_entries", "format=duration", "-of", "json", file],
+      { timeoutMs: 60_000, label: "whiteboard-probe" },
+    );
+    return Number(JSON.parse(res.stdout).format?.duration ?? NaN) || null;
   } catch {
     return null;
   }
@@ -437,8 +506,10 @@ export async function probeAssetRasterization(
       error: `the raster probe failed: ${err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160)}`,
     };
   } finally {
-    // The race's loser must not leak a browser process: close either way.
-    await holder.browser?.close().catch(() => {});
+    // The race's loser must not leak a browser process: close either way —
+    // tolerantly (slice 2): a hung close cannot wedge the probe (or the
+    // request thread it rode in on) past the deadline.
+    await closeBrowserTolerantly(holder.browser, { timeoutMs: 5_000, label: "raster-probe" });
   }
 }
 
@@ -997,6 +1068,10 @@ export async function renderWhiteboard(
       narrationAlignment,
     };
   } finally {
-    await browser.close();
+    // Slice 2 — the tolerant shutdown: by the time this finally runs the
+    // render result is already computed and on disk; a hung or rejecting
+    // close must never bury it (the pre-slice failure mode) or wedge the
+    // worker forever.
+    await closeBrowserTolerantly(browser, { label: "whiteboard-render" });
   }
 }
