@@ -25,6 +25,7 @@ import { zaiClientFor } from "./zai-client";
 import { safeFetch } from "./net-guard";
 import { allowPrivateProviderHosts, privateProviderAllowlist } from "./providers/http";
 import { getCapability } from "./providers/settings";
+import { providerMeta } from "./providers/registry";
 import { currentCtx } from "./tenant";
 import { getProviderCredential, getUserSettings } from "./settings";
 import { log } from "./log";
@@ -45,10 +46,18 @@ export type { LLMUsage };
 export type LLMProvider = "zai" | "openai";
 
 export interface LLMSettings {
+  /** The TRANSPORT vocabulary — binary by design: "zai" rides the gateway
+   *  SDK, "openai" rides any OpenAI-compatible /chat/completions endpoint. */
   provider: LLMProvider;
   baseUrl: string;
   apiKey: string;
   model: string;
+  /** S-NVIDIA — the REAL provider identity for the spend meter (UsageRecord
+   *  attribution), when the transport lane is a proxy for a specific
+   *  provider (nvidia rides the "openai" transport but must meter as
+   *  "nvidia" — PAID gating and per-provider spend rows stay honest).
+   *  Undefined = meter as the transport provider (existing behavior). */
+  meterProvider?: string;
 }
 
 const g = globalThis as typeof globalThis & {
@@ -86,6 +95,26 @@ async function readLLMSettings(): Promise<LLMSettings> {
           const cap = await getCapability("chat");
           cfg.provider = "openai";
           cfg.baseUrl = (cap.baseUrl ?? "").trim().replace(/\/+$/, "");
+          cfg.model = (blob.model ?? "").trim();
+          cfg.apiKey = (cap.apiKey ?? "").trim();
+        } else if (blob.provider === "nvidia") {
+          // S-NVIDIA — the hosted NIM catalog speaks /chat/completions, so a
+          // saved nvidia pick joins the "openai" TRANSPORT lane (Director,
+          // planners, QC — the same door openai picks take) while metering
+          // stays attributed to "nvidia" via meterProvider. The base URL
+          // falls back to the registry default (the official
+          // integrate.api.nvidia.com endpoint) when the saved row left it
+          // blank — the legacy "openai" branch keeps its exact behavior
+          // (no registry fallback) untouched. getCapability injects the
+          // stored credential OR the NVIDIA_API_KEY env fallback.
+          const cap = await getCapability("chat");
+          const meta = providerMeta("chat", "nvidia");
+          cfg.provider = "openai";
+          cfg.meterProvider = "nvidia";
+          cfg.baseUrl =
+            (cap.baseUrl ?? "").trim().replace(/\/+$/, "") ||
+            meta?.defaultBaseUrl ||
+            "https://integrate.api.nvidia.com/v1";
           cfg.model = (blob.model ?? "").trim();
           cfg.apiKey = (cap.apiKey ?? "").trim();
         } else {
@@ -234,7 +263,7 @@ async function gated<T>(
   dispatch: () => Promise<T>
 ): Promise<T> {
   const hold = await admitDispatch({
-    provider: s.provider,
+    provider: s.meterProvider ?? s.provider,
     model: s.model,
     estimatedMicro: estimateDispatchMicroUsd(s.model || "gpt-6.1-terra", texts),
   });

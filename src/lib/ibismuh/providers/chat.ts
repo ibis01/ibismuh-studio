@@ -41,6 +41,7 @@ const OPENAI_COMPATIBLE = new Set([
   "perplexity",
   "cohere",
   "azure-openai",
+  "nvidia",
   "ollama",
   "lmstudio",
   "vllm",

@@ -17,6 +17,9 @@ const REDACTIONS: Array<
   [/\bAIza[0-9A-Za-z_-]{20,}\b/g, "<google-key>"],
   // OpenAI-style keys (sk-…), including provider-prefixed variants.
   [/\bsk-[A-Za-z0-9_-]{12,}\b/g, "<api-key>"],
+  // NVIDIA NIM keys (nvapi-…) — S-NVIDIA: the hosted catalog's key shape
+  // echoed inside error bodies/URLs never survives redaction by luck.
+  [/\bnvapi-[A-Za-z0-9_-]{12,}\b/g, "<nvidia-key>"],
   // JWTs (three base64url segments) — Google id_tokens especially.
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{8,}\b/g, "<jwt>"],
   // Authorization headers.

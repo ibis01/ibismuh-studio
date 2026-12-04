@@ -99,6 +99,36 @@ export const CHAT_PROVIDERS: ProviderMeta[] = [
     ],
   },
   {
+    id: "nvidia",
+    kind: "openai",
+    label: "NVIDIA NIM",
+    defaultBaseUrl: "https://integrate.api.nvidia.com/v1",
+    keyUrl: "https://build.nvidia.com",
+    models: [
+      {
+        id: "nvidia/nemotron-3.5-lightning-30b-a3b",
+        hint: "recommended — fast general text, NVIDIA's current gen",
+      },
+      {
+        id: "nvidia/nemotron-3-ultra-550b-a55b",
+        hint: "flagship deep reasoning — director-grade plans",
+      },
+      {
+        id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        hint: "vision-language — artwork/image understanding",
+      },
+      { id: "z-ai/glm-5.3-flash", hint: "fast, cheap script drafting" },
+      { id: "moonshotai/kimi-k3.1-pro", hint: "long-context writing" },
+      { id: "mistralai/mistral-large-4-1t-a52b", hint: "premium general" },
+      {
+        id: "google/gemma-3-12b-it",
+        hint: "open multimodal (text + vision), cheap",
+      },
+      { id: "minimaxai/minimax-m3.1-flash", hint: "fast general" },
+    ],
+    note: "Hosted NVIDIA NIM API Catalog (build.nvidia.com) — OpenAI-compatible /chat/completions. Text generation, reasoning and vision-language models are served here; translation rides the text models. Speech (TTS/ASR) is NOT part of this hosted catalog — those lanes keep their dedicated providers. Keys start nvapi-. Operators can also set NVIDIA_API_KEY in the server environment instead of per-user keys.",
+  },
+  {
     id: "groq",
     kind: "openai",
     label: "Groq",
@@ -742,6 +772,24 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
       docsUrl: "https://ai.google.dev/gemini-api/docs",
       pricingUrl: "https://ai.google.dev/pricing",
       keyFormat: "AIza...",
+    },
+  },
+  "chat:nvidia": {
+    tier: "budget",
+    pricing:
+      "build.nvidia.com starts you with free trial credits (no card needed); after that per-token billing varies by model — the spend meter reserves conservatively.",
+    setup: {
+      steps: [
+        "Open build.nvidia.com with an NVIDIA account (free) — the API Catalog is the hosted model menu.",
+        "Pick any chat model → 'Get API Key' (keys start nvapi-). No credit card for the trial credits.",
+        "Paste the key here — or set NVIDIA_API_KEY in the server environment to cover every user at once.",
+        "Pick a model: nemotron-3.5-lightning for speed, nemotron-3-ultra for deep reasoning, nemotron-3.5-super-vl when the job needs image understanding.",
+        "Test — the response confirms the key and the model against integrate.api.nvidia.com.",
+      ],
+      consoleUrl: "https://build.nvidia.com",
+      docsUrl: "https://docs.api.nvidia.com",
+      pricingUrl: "https://www.nvidia.com/en-us/ai-data-science/products/nim-microservices/",
+      keyFormat: "nvapi-...",
     },
   },
   "chat:deepseek": {

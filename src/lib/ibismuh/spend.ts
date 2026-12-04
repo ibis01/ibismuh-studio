@@ -246,6 +246,21 @@ export const PRICING_SOURCES = [
     covers: ["llama-3.3-70b-instruct"],
     note: "S95 (2026-11-12 UTC): OpenRouter lists $0.10/$0.32 per 1M tokens for the openrouter registry row 'meta-llama/llama-3.3-70b-instruct'; distinct from the retired groq 'llama-3.3-70b-versatile' row (different model, different vendor)",
   },
+  {
+    url: "https://build.nvidia.com",
+    retrievedAt: "2026-12-04", // UTC
+    covers: [
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "mistralai/mistral-large-4-1t-a52b",
+      "moonshotai/kimi-k3.1-pro",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "z-ai/glm-5.3-flash",
+      "minimaxai/minimax-m3.1-flash",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "google/gemma-3-12b-it",
+    ],
+    note: "S-NVIDIA (2026-12-04 UTC): the hosted NIM API Catalog is credits-based (free trial credits on build.nvidia.com, no card) with NO stable published per-model per-token price page, so these rows price CONSERVATIVE UPPER BOUNDS by model class (flagship $3/$15, mid $1/$5, small $0.20/$0.60 per 1M) — the over-reserve direction, never under. The exact model ids were verified against the live https://integrate.api.nvidia.com/v1/models probe (31 ids, 200 OK unauthenticated). RECONCILE when NVIDIA publishes per-model token pricing",
+  },
 ] as const;
 
 /** True only when the registry has been reconciled against its sources.
@@ -359,6 +374,24 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
   // above (different model, different vendor, both legitimately priced).
   "llama-3.3-70b-instruct": { in: 100_000, out: 320_000 },
 
+  // --- NVIDIA NIM (build.nvidia.com hosted catalog — wired 2026-12-04).
+  //  The catalog's exact ids were verified live against
+  //  https://integrate.api.nvidia.com/v1/models (S-NVIDIA probe). NVIDIA
+  //  prices the hosted catalog in CREDITS with no stable per-model per-token
+  //  price page, so each row prices a CONSERVATIVE UPPER BOUND by model
+  //  class (flagship $3/$15, mid $1/$5, small $0.20/$0.60 per 1M) — the
+  //  estimate≥actual invariant can only over-reserve, never under.
+  //  RECONCILE against NVIDIA's published per-model pricing when a live
+  //  price page exists (see the PRICING_SOURCES entry). ---
+  "nvidia/nemotron-3-ultra-550b-a55b": { in: 3_000_000, out: 15_000_000 },
+  "mistralai/mistral-large-4-1t-a52b": { in: 3_000_000, out: 15_000_000 },
+  "moonshotai/kimi-k3.1-pro": { in: 3_000_000, out: 15_000_000 },
+  "nvidia/nemotron-3.5-super-vl-120b-a12b": { in: 1_000_000, out: 5_000_000 },
+  "z-ai/glm-5.3-flash": { in: 1_000_000, out: 5_000_000 },
+  "minimaxai/minimax-m3.1-flash": { in: 1_000_000, out: 5_000_000 },
+  "nvidia/nemotron-3.5-lightning-30b-a3b": { in: 200_000, out: 600_000 },
+  "google/gemma-3-12b-it": { in: 200_000, out: 600_000 },
+
   // --- Magic Hour Models (estimate, micro-USD/1M tokens) ---
   "ltx-2.5": { in: 1_000_000, out: 1_000_000 },
   "wan-2.2": { in: 1_000_000, out: 1_000_000 },
@@ -437,6 +470,7 @@ export const PAID_PROVIDERS: ReadonlySet<string> = new Set([
   "azure-openai",
   "anthropic",
   "gemini",
+  "nvidia",
 ]);
 
 /** Self-hosted OpenAI-compatible servers — real tokens, $0 marginal cost. */

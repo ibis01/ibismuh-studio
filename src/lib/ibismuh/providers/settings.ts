@@ -191,6 +191,18 @@ export async function getCapability(
 
   const merged = { ...config, ...overrides };
   merged.model = merged.model?.trim() ?? "";
+
+  // The NVIDIA_API_KEY environment fallback — the operator-side credential
+  // (server-only; the value never leaves this process except as a Bearer
+  // header to integrate.api.nvidia.com). Applied AFTER the merge so both
+  // resolution paths reach it: a saved nvidia capability row AND an
+  // override-driven dispatch (the settings Test button). Precedence law:
+  // a stored (encrypted) user key always wins — the env var only fills the
+  // gap when no usable key resolved above.
+  if (!merged.apiKey?.trim() && merged.provider === "nvidia") {
+    const envKey = (process.env.NVIDIA_API_KEY ?? "").trim();
+    if (envKey) merged.apiKey = envKey;
+  }
   return merged;
 }
 
