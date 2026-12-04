@@ -15481,21 +15481,24 @@ await test("wb-p2-0: the honesty law — the gap annotations are pinned data AND
   );
   ok(
     wordScan(/\b(person|people|character|figures?|woman|man|child|children|audience)\b/i).every((id) =>
-      id.startsWith("char-") || id === "handshake-arms"
+      id.startsWith("char-") || id === "handshake-arms" || id === "medallion-avatar"
     ),
-    "every person-word hit IS a character-pack asset (no accidental supplies)"
+    "every person-word hit IS a character/medallion asset (no accidental supplies)"
   );
   ok(
-    wordScan(/\b(desk|chair|sofa|couch|table|furniture|shelf|bookcase)\b/i).length === 0,
-    "the library still carries ZERO furniture/room-kit assets (L3 — P2-D's scope)"
+    wordScan(/\b(desk|chair|sofa|couch|table|furniture|shelf|bookcase)\b/i).length >= 4,
+    "the furniture word-scan finds the room kit (the L3 zero-furniture verdict superseded by design)"
+  );
+  for (const kitId of ["desk-side", "chair-side", "shelf-books", "plant-pot", "ground-line"]) {
+    ok(lib.assets.has(kitId), `the room-kit asset "${kitId}" is registered`);
+  }
+  ok(
+    wordScan(/\b(elbow[ -]?connector|group[ -]?box|medallion)\b/i).length >= 3,
+    "the library carries the WB-P2-D diagram grammar (elbow connector, dashed box, medallion avatar — L10's verdict superseded by design)"
   );
   ok(
-    wordScan(/\b(elbow[ -]?connector|group[ -]?box|medallion)\b/i).length === 0,
-    "the library still carries ZERO diagram-grammar primitives (L10 — P2-D's scope)"
-  );
-  ok(
-    wordScan(/\b(counter|digits?|odometer)\b/i).length === 0,
-    "the library still carries ZERO diegetic counter primitives (L10)"
+    wordScan(/\b(counter|digits?|odometer)\b/i).includes("counter-display"),
+    "the library carries the WB-P2-D diegetic counter (the black display box with drawn digits)"
   );
   // The marks DO exist (L12's supply half — P2-F owns the attachment law).
   for (const id of ["fx-burst", "fx-exclaim", "fx-mini-sparks", "fx-underline"]) {

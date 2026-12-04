@@ -102,11 +102,11 @@ export const P2_CORPUS_DEMAND: Record<P2SceneId, string> = {
  *  line per scene — the before-receipt's FAIL column, pinned as data). */
 export const P2_HONEST_GAP: Record<P2SceneId, string> = {
   "p2-boardroom":
-    "Figures exist (WB-P2-C: char-present et al.); the table/chair furniture and the audience ENSEMBLE do not — the presenter still has nobody to present to.",
+    "The room kit exists (WB-P2-D: desk, chair, shelf, plant, ground line); the audience ENSEMBLE (a composed meeting) does not — one presenter, no crowd.",
   "p2-machine":
-    "Gears and screens exist; the DIEGETIC counter compound (handwritten label + black display box + drawn digits) does not — numbers stay overlaid, not drawn.",
+    "The diegetic counter exists (WB-P2-D: counter-display); wiring it to the machine's OWN data does not — the counter counts only what its author writes, never the drawn process itself.",
   "p2-network":
-    "Node objects exist; elbow connectors, dashed group boxes and medallion avatars do not (L10) — connections ride generic arrows.",
+    "The diagram grammar exists (WB-P2-D: elbow connectors, dashed group boxes, medallion avatars); the highlighted-path emphasis law does not — connections draw, but none is emphasized over the others by the engine.",
   "p2-conversation":
     "Two figures exist (WB-P2-C: char-explain + char-listen) and the speech is drawn; poses beyond the pack's 12 registers and seated-pair furniture do not.",
   "p2-family":
