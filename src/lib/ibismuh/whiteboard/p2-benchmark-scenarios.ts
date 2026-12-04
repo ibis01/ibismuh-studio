@@ -112,7 +112,7 @@ export const P2_HONEST_GAP: Record<P2SceneId, string> = {
   "p2-family":
     "The family exists (WB-P2-C: char-family-hands — two figures holding hands); a THREE-figure family with per-member heights composed on a ground line does not.",
   "p2-emotion":
-    "The marks AND the figures exist (WB-P2-B/C); the ATTACHMENT law does not — sweat drops and ticks ride manual placement, never an attach-to-character rule (P2-F's scope).",
+    "The marks, the figures AND the attachment law exist (WB-P2-B/C/F: the attach field hangs marks at the head); what does not is the DIRECTOR's choice of mark BY FEELING — the emotional beat selection stays authored, never inferred.",
 };
 
 // ---------------------------------------------------------------------------

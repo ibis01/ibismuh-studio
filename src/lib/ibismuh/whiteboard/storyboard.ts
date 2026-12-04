@@ -41,6 +41,17 @@ export interface WhiteboardAssetPlacement {
    *  ABSENT = a plain placement (byte-identical legacy shape). */
   groupId?: string;
   placement: Placement;
+  /** WB-P2-F — the ATTACH law: hang this mark AT a character. `to` names a
+   *  placement in the SAME scene (placementKey); the placement's position
+   *  RESOLVES to the target's head anchor (the character pack carries
+   *  headAnchor; the fallback is the target's top-center) plus the authored
+   *  dx/dy offsets. The parser resolves attach into concrete placement
+   *  coordinates (one writer — the scheduler, the camera and the compose
+   *  all see ordinary placements); the resolved placement keeps the attach
+   *  field for the editor's round-trip. Refusals: unknown target, a target
+   *  that itself carries attach (no chains), junk offsets.
+   *  ABSENT = an ordinary placement (byte-identical legacy shape). */
+  attach?: { to: string; dx?: number; dy?: number };
   /** Draw order across placements (lower first). Defaults to array order. */
   order?: number;
 }
@@ -454,6 +465,13 @@ export function validateWhiteboardProject(
     /** The compound registry (compounds.ts WB_COMPOUNDS through loadLibrary).
      *  REQUIRED once any placement carries a groupId — fail-closed. */
     compoundIndex?: ReadonlyMap<string, { id: string; parts: readonly { assetId: string }[] }>;
+    /** WB-P2-F — the attach law's geometry (loadLibrary supplies both):
+     *  every asset's viewBox (the top-center fallback) and the characters'
+     *  head anchors. Optional — attach resolution degrades to a validation
+     *  refusal when absent (an attach cannot resolve against an unknown
+     *  geometry). */
+    viewBoxByAsset?: ReadonlyMap<string, { w: number; h: number }>;
+    headAnchorByAsset?: ReadonlyMap<string, { x: number; y: number }>;
   }
 ): ValidationResult {
   const errors: string[] = [];
@@ -672,13 +690,66 @@ export function validateWhiteboardProject(
         errors.push(`scene ${i + 1}: asset "${e.assetId}" has an invalid placement`);
         continue;
       }
+      // WB-P2-F — the attach field: validated here, RESOLVED after the
+      // placement loop (a mark may attach to a placement listed after it).
+      let attach: { to: string; dx?: number; dy?: number } | undefined;
+      if (e.attach !== undefined) {
+        const a = e.attach as Record<string, unknown>;
+        if (typeof a.to !== "string" || !validWhiteboardId(a.to)) {
+          errors.push(`scene ${i + 1}: attach.to "${String(a.to).slice(0, 40)}" must name a placement in this scene (id charset)`);
+          continue;
+        }
+        if (a.dx !== undefined && (typeof a.dx !== "number" || !Number.isFinite(a.dx))) {
+          errors.push(`scene ${i + 1}: attach.dx must be a finite number`);
+          continue;
+        }
+        if (a.dy !== undefined && (typeof a.dy !== "number" || !Number.isFinite(a.dy))) {
+          errors.push(`scene ${i + 1}: attach.dy must be a finite number`);
+          continue;
+        }
+        attach = {
+          to: a.to,
+          ...(typeof a.dx === "number" ? { dx: a.dx } : {}),
+          ...(typeof a.dy === "number" ? { dy: a.dy } : {}),
+        };
+      }
       placements.push({
         assetId: e.assetId,
         placement: e.placement,
         ...(typeof e.placementId === "string" && e.placementId ? { placementId: e.placementId } : {}),
         ...(typeof e.groupId === "string" && e.groupId ? { groupId: e.groupId } : {}),
+        ...(attach !== undefined ? { attach } : {}),
         order: typeof e.order === "number" ? e.order : undefined,
       });
+    }
+    // WB-P2-F — the attach RESOLUTION pass (after the placement loop: a
+    // mark may attach to a placement listed after it). The mark's position
+    // becomes the target's head anchor (asset-space, scaled by the
+    // target's own scale) plus the authored offsets — one writer, so the
+    // scheduler, the camera and the compose all see ordinary placements.
+    // Refusals: unknown target, a target that itself carries attach (no
+    // chains), a self-attach.
+    for (const pl of placements) {
+      const attach = pl.attach;
+      if (attach === undefined) continue;
+      const target = placements.find((t2) => placementKey(t2) === attach.to);
+      if (!target || target === pl) {
+        errors.push(`scene ${i + 1}: attach.to "${attach.to}" does not name a DIFFERENT placement in this scene`);
+        continue;
+      }
+      if (target.attach !== undefined) {
+        errors.push(`scene ${i + 1}: attach.to "${attach.to}" names a placement that itself carries attach — chains are refused (v1)`);
+        continue;
+      }
+      const vb = library.viewBoxByAsset?.get(target.assetId);
+      const head = library.headAnchorByAsset?.get(target.assetId);
+      const ax = target.placement.x + (head?.x ?? (vb?.w ?? 0) / 2) * target.placement.scale;
+      const ay = target.placement.y + (head?.y ?? 0) * target.placement.scale;
+      pl.placement = {
+        ...pl.placement,
+        x: Math.round((ax + (attach.dx ?? 0)) * 10) / 10,
+        y: Math.round((ay + (attach.dy ?? 0)) * 10) / 10,
+      };
     }
     // W6/Phase B — a carried KEY may not be re-placed in the scene that
     // carries it (duplicate ink on the board, and the page's namespaced

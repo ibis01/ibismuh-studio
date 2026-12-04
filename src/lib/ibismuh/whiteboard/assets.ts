@@ -46,6 +46,12 @@ export interface WhiteboardAsset {
   framing?: { pad?: number };
   /** Alternative match names the W2 mention matcher may consult. */
   alts?: string[];
+  /** WB-P2-F — the asset's HEAD anchor in asset space: where the attach
+   *  law hangs marks (sweat drops, speech bubbles) when a placement attaches
+   *  TO this asset. Present on the character pack (the corpus's marks live
+   *  at the head, never floating); absent = the attach law falls back to
+   *  the placement's top-center (viewBox width / 2, top edge). */
+  headAnchor?: { x: number; y: number };
   /** Accessibility description (screen readers, alt text). */
   a11y?: string;
   /** W4 slice 2: "glyph" replaces this asset's <text> elements with the
@@ -694,6 +700,10 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
      *  judges compound groups against it (fail-closed once any placement
      *  carries a groupId). */
     compoundIndex: ReadonlyMap<string, { id: string; parts: readonly { assetId: string }[] }>;
+    /** WB-P2-F — the attach law's geometry: every asset's viewBox (the
+     *  top-center fallback anchor) and the characters' head anchors. */
+    viewBoxByAsset: ReadonlyMap<string, { w: number; h: number }>;
+    headAnchorByAsset: ReadonlyMap<string, { x: number; y: number }>;
   };
   /** W3: uploads the stroke-authored validator EXCLUDED (warn-and-
    *  exclude — the manifest row stays, the asset never registers, and no
@@ -814,6 +824,12 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
       pathIdsByAsset,
       textIdsByAsset,
       compoundIndex: WB_COMPOUND_INDEX,
+      viewBoxByAsset: new Map([...assets.values()].map((a) => [a.id, a.viewBox])),
+      headAnchorByAsset: new Map(
+        [...assets.values()]
+          .filter((a) => a.headAnchor !== undefined)
+          .map((a) => [a.id, a.headAnchor as { x: number; y: number }])
+      ),
     },
     warnings,
   };

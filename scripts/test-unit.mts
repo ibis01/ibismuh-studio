@@ -8565,8 +8565,12 @@ await test("S142 the effects pack (audit P4) — the emphasis vocabulary registe
   const fxIds = [...lib.assets.values()].filter((a) => a.id.startsWith("fx-")).map((a) => a.id).sort();
   eq(
     fxIds,
-    ["fx-brace", "fx-burst", "fx-circle-mark", "fx-exclaim", "fx-mini-sparks", "fx-speed-lines", "fx-star-pop", "fx-underline"],
-    "the eight effects register beside the benchmark set"
+    [
+      "fx-brace", "fx-burst", "fx-circle-mark", "fx-exclaim", "fx-mini-sparks",
+      // WB-P2-F — the emotion marks join the effects vocabulary (L12)
+      "fx-speech-bubble", "fx-speed-lines", "fx-star-pop", "fx-sweat-drop", "fx-tick", "fx-underline",
+    ],
+    "the eleven effects register beside the benchmark set (the original eight + the P2-F emotion marks)"
   );
   for (const id of fxIds) {
     const a = lib.assets.get(id);
@@ -17287,6 +17291,80 @@ await test("WB-P2-E byte-identity — no scene accent ⇒ the sink is a no-op (b
     JSON.stringify(compileBeats(inkBeats, inkScene, 8000, geo)),
     "an emphasis beat without accent-carriers compiles byte-identically (the no-op corner)"
   );
+});
+
+// ---------- suite: WB-P2-F — the emotion marks + the attach-to-character law ----------
+
+suiteStart("WB-P2-F — the emotion marks: sweat, tick, speech bubble — hung AT the head, never floating");
+
+await test("WB-P2-F: the attach law resolves a mark onto the character's head anchor — one writer, ordinary placements downstream", async () => {
+  const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const lib = loadLibrary();
+  // The registry geometry the resolution reads.
+  ok(lib.libraryIndex.headAnchorByAsset.get("char-wave") !== undefined, "char-wave carries a head anchor");
+  ok(lib.libraryIndex.viewBoxByAsset.get("char-wave") !== undefined, "the viewBox registry covers the characters");
+  for (const id of ["fx-sweat-drop", "fx-tick", "fx-speech-bubble"]) {
+    const a = lib.assets.get(id);
+    ok(a !== undefined && a.role === "emphasis", `the emotion mark "${id}" registers with the emphasis role`);
+  }
+  const library = {
+    assetIds: new Set([...lib.assets.keys()]),
+    pathIdsByAsset: lib.pathIdsByAsset,
+    textIdsByAsset: lib.textIdsByAsset,
+    viewBoxByAsset: lib.libraryIndex.viewBoxByAsset,
+    headAnchorByAsset: lib.libraryIndex.headAnchorByAsset,
+  };
+  const base = {
+    title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 },
+    scenes: [{
+      id: "s", narration: "n", background: "#ffffff",
+      placements: [
+        { assetId: "char-wave", placement: { x: 900, y: 300, scale: 2.2, rotateDeg: 0 }, order: 0 },
+        {
+          assetId: "fx-sweat-drop", placementId: "drop",
+          placement: { x: 0, y: 0, scale: 1.2, rotateDeg: 0 }, order: 1,
+          attach: { to: "char-wave", dx: -40, dy: -20 },
+        },
+      ],
+      animations: [], camera: [],
+    }],
+  };
+  const good = validateWhiteboardProject(base, library);
+  ok(good.project !== null && good.errors.length === 0, `the attached mark validates (${good.errors.join("; ")})`);
+  // THE RESOLUTION MATH: the head anchor (70, 28) at scale 2.2 from (900, 300)
+  // + the authored offsets → x = 900 + 70*2.2 - 40 = 1014, y = 300 + 28*2.2 - 20 = 341.6.
+  const drop = good.project?.scenes[0]?.placements[1];
+  eq(drop?.placement.x, 1014, "the resolved x rides the head anchor + dx");
+  eq(drop?.placement.y, 341.6, "the resolved y rides the head anchor + dy");
+  eq(drop?.attach?.to, "char-wave", "the attach field survives the parse (the editor's round-trip)");
+
+  // Refusals: unknown target; self-attach; chains.
+  const unknown = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], placements: [base.scenes[0].placements[0], { ...base.scenes[0].placements[1], attach: { to: "ghost" } }] }] },
+    library
+  );
+  ok(unknown.project === null && unknown.errors.some((e) => e.includes("ghost")), "an unknown attach target is refused");
+  const self = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], placements: [{ ...base.scenes[0].placements[0], attach: { to: "char-wave" } }] }] },
+    library
+  );
+  ok(self.project === null && self.errors.some((e) => e.includes("DIFFERENT")), "a self-attach is refused");
+  const chain = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], placements: [base.scenes[0].placements[0], { ...base.scenes[0].placements[1], placementId: "drop" }, { assetId: "fx-tick", placementId: "tick", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 }, order: 2, attach: { to: "drop" } }] }] },
+    library
+  );
+  ok(chain.project === null && chain.errors.some((e) => e.includes("chains")), "attach-to-attach chains are refused (v1)");
+
+  // The fallback anchor: a target WITHOUT a head anchor resolves to its top-center.
+  const fallback = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], placements: [{ assetId: "clock", placement: { x: 500, y: 400, scale: 1.5, rotateDeg: 0 }, order: 0 }, { assetId: "fx-sweat-drop", placementId: "drop", placement: { x: 0, y: 0, scale: 1, rotateDeg: 0 }, order: 1, attach: { to: "clock", dx: 10, dy: 5 } }] }] },
+    library
+  );
+  ok(fallback.project !== null, "a non-character target resolves via the top-center fallback");
+  const fb = fallback.project?.scenes[0]?.placements[1];
+  eq(fb?.placement.x, 660, "the fallback x = target.x + vbW/2*scale + dx (clock 200/2*1.5=150 → 500+150+10=660)");
+  eq(fb?.placement.y, 405, "the fallback y = target.y + dy");
 });
 
 // ---------- suite: W4 slice 3 — the captions lane's alignment becomes the spoken schedule ----------
