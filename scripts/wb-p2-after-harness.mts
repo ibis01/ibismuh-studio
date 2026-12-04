@@ -26,7 +26,7 @@
 
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -71,7 +71,11 @@ console.log("\n[after] 2/2 rendering the AFTER harness (the six classes with the
 
 function afterScenes(): WhiteboardScene[] {
   const base = buildP2BenchmarkProject("16:9");
-  const byId = (id: string) => base.scenes.find((s) => s.id === id)!;
+  const byId = (id: string): WhiteboardScene => {
+    const s = base.scenes.find((x) => x.id === id);
+    if (!s) throw new Error(`the frozen harness lost its ${id} scene`);
+    return s;
+  };
   return [
     // boardroom: the presenter AT a furnished board, the diegetic counter on it
     {
