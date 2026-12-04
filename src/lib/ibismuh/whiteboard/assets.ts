@@ -16,7 +16,7 @@ import { withSketchPasses } from "./sketch";
 import { validWhiteboardId } from "./storyboard";
 import { WB_COMPOUND_INDEX } from "./compounds";
 import { validateAsset } from "./asset-validate";
-import { LIBRARY_PACK } from "./library-pack";
+import { LIBRARY_PACK, WB_SECONDARY_COLORS } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
 import { LIBRARY_PACK_4 } from "./library-pack-4";
@@ -550,6 +550,22 @@ export const ASSETS: WhiteboardAsset[] = [
   HAND_POSE_REST,
   HAND_POSE_ERASER,
 ];
+
+// ---------------------------------------------------------------------------
+// WB-P2-E — the accent-carrier registry (the punchline-ordering law's
+// supply side)
+// ---------------------------------------------------------------------------
+
+/** The assets whose strokes carry the pack's SECONDARY palette — exactly
+ *  the assets the WB-P2-A compose remap collapses into the scene's ONE
+ *  accent when the scene names one. PURE: a fixed substring scan of the
+ *  registered SVGs, the same list every load (the determinism law). The
+ *  beat compiler reads this set to sink the accent element LAST on an
+ *  emphasis beat (the corpus's punchline law) — the accent lands as the
+ *  beat's final word, never mid-sentence. */
+export const ACCENT_CARRIER_IDS: ReadonlySet<string> = new Set(
+  ASSETS.filter((a) => WB_SECONDARY_COLORS.some((hex) => a.svg.includes(hex))).map((a) => a.id)
+);
 
 // ---------------------------------------------------------------------------
 // Extraction + registration

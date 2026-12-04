@@ -35,7 +35,7 @@
 // states the MP4 will contain. The deterministic export clock is untouched.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { handAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
+import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "@/lib/ibismuh/whiteboard/wb-page";
 import {
   buildGeometry,
@@ -125,8 +125,13 @@ function sceneRuntime(
   // makes): alts + role, so the preview's beat plan matches the final's.
   // D4 — durWeight joins the SAME map (the preview's schedules ride the
   // authored speed weights exactly like the final render — one source).
-  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number }>(
-    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, durWeight: a.durWeight }])
+  // WB-P2-E — accent joins too (the punchline law rides the preview exactly
+  // like the final — one law, two surfaces).
+  const assetMeta = new Map<string, { alts?: string[]; role?: string; durWeight?: number; accent?: boolean }>(
+    [...lib.assets.values()].map((a) => [
+      a.id,
+      { alts: a.alts, role: a.role, durWeight: a.durWeight, accent: ACCENT_CARRIER_IDS.has(a.id) },
+    ])
   );
   // W7 — the pose selector's vocabulary (the same build the renderer makes).
   const roles = new Map<string, AssetRole>();

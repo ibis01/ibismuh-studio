@@ -17192,6 +17192,103 @@ await test("WB-P2-B: the recipe surface stamps un-authored scenes only (the prof
   eq(project.scenes[0].surface, undefined, "applyWhiteboardProfile never mutates its input");
 });
 
+// ---------- suite: WB-P2-E — the punchline ordering (the accent-last compile law) ----------
+
+suiteStart("WB-P2-E — the punchline ordering: the claim, the accent that colors it, the mark that punctuates it");
+
+await test("WB-P2-E: the accent element draws after the regular ink on an emphasis beat; the fx mark still lands last", async () => {
+  const { planBeats, compileBeats } = await import("../src/lib/ibismuh/whiteboard/beat-plan");
+  const { buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { loadLibrary, ACCENT_CARRIER_IDS } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const lib = loadLibrary();
+  const geo = buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+
+  // The accent-carrier registry: populated, contains the known secondary-
+  // palette assets, and stays honest about the ink-only packs.
+  ok(ACCENT_CARRIER_IDS.size >= 20, `the accent-carrier registry is populated (${ACCENT_CARRIER_IDS.size} assets ride the pack's secondary palette)`);
+  ok(ACCENT_CARRIER_IDS.has("abacus") && ACCENT_CARRIER_IDS.has("bar-chart"), "the known secondary-palette assets ride the registry");
+  ok(!ACCENT_CARRIER_IDS.has("char-stand") && !ACCENT_CARRIER_IDS.has("desk-side"), "the ink-only packs stay OUT of the registry (they never render in the accent)");
+
+  const meta = new Map(
+    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, accent: ACCENT_CARRIER_IDS.has(a.id) }])
+  );
+  const scene = {
+    id: "scene-1",
+    narration: "First, watch. Stand still and the counting frame is the whole point!",
+    accent: "#ff8800", // WB-P2-A: the scene names ONE accent — the abacus collapses into it
+    background: "#ffffff" as const,
+    placements: [
+      { assetId: "abacus", placement: { x: 700, y: 500, scale: 1.4, rotateDeg: 0 }, order: 0 }, // accent carrier, FIRST in document order
+      { assetId: "char-stand", placement: { x: 1100, y: 400, scale: 1.4, rotateDeg: 0 }, order: 1 }, // ink-only
+      { assetId: "fx-underline", placement: { x: 700, y: 700, scale: 1.2, rotateDeg: 0 }, order: 2 }, // the mark
+    ],
+    animations: [],
+    camera: [{ cx: 960, cy: 540, scale: 1, startMs: 0, durationMs: 0 }],
+  };
+  const beats = planBeats(scene, { durationMs: 8000, geometry: geo, assetMeta: meta });
+  const emph = beats.find((b) => b.purpose === "emphasis");
+  ok(emph !== undefined, "the exclamation sentence is the emphasis beat");
+  eq(emph?.markAssetId, "fx-underline", "the fx asset on the HIGH beat is still the mark");
+  ok(emph?.assetIds.includes("abacus") && emph?.assetIds.includes("char-stand"), "the emphasis beat carries both the accent element and the regular ink");
+
+  // THE OLD LAW (no accent set passed): document order — the accent asset
+  // (order 0) draws BEFORE the ink (order 1).
+  const oldEvents = compileBeats(beats, scene, 8000, geo);
+  const oldAccentFirst = Math.min(...oldEvents.filter((e) => e.type === "draw_path" && e.assetId === "abacus").map((e) => e.startMs));
+  const oldInkFirst = Math.min(...oldEvents.filter((e) => e.type === "draw_path" && e.assetId === "char-stand").map((e) => e.startMs));
+  ok(oldAccentFirst < oldInkFirst, `the old order draws the accent first (${oldAccentFirst}ms < ink ${oldInkFirst}ms)`);
+
+  // THE PUNCHLINE LAW (the accent set rides): the claim (ink), THEN the
+  // accent that colors it, THEN the mark that punctuates it.
+  const events = compileBeats(beats, scene, 8000, geo, undefined, undefined, ACCENT_CARRIER_IDS);
+  const inkLast = Math.max(...events.filter((e) => e.type === "draw_path" && e.assetId === "char-stand").map((e) => e.startMs));
+  const accentFirst = Math.min(...events.filter((e) => e.type === "draw_path" && e.assetId === "abacus").map((e) => e.startMs));
+  const markFirst = Math.min(...events.filter((e) => e.type === "draw_path" && e.assetId === "fx-underline").map((e) => e.startMs));
+  ok(accentFirst > inkLast, `the accent lands after the claim's ink (accent ${accentFirst}ms > ink's last ${inkLast}ms)`);
+  ok(markFirst >= accentFirst, `the fx mark still punctuates last (mark ${markFirst}ms ≥ accent ${accentFirst}ms)`);
+});
+
+await test("WB-P2-E byte-identity — no scene accent ⇒ the sink is a no-op (byte-identical compile, with or without the set)", async () => {
+  const { planBeats, compileBeats } = await import("../src/lib/ibismuh/whiteboard/beat-plan");
+  const { buildGeometry } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { loadLibrary, ACCENT_CARRIER_IDS } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const lib = loadLibrary();
+  const geo = buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+  const meta = new Map(
+    [...lib.assets.values()].map((a) => [a.id, { alts: a.alts, role: a.role, accent: ACCENT_CARRIER_IDS.has(a.id) }])
+  );
+  const scene = {
+    id: "scene-1",
+    narration: "First, watch. Stand still and the counting frame is the whole point!",
+    background: "#ffffff" as const, // NO accent field — the pre-P2-A shape
+    placements: [
+      { assetId: "abacus", placement: { x: 700, y: 500, scale: 1.4, rotateDeg: 0 }, order: 0 },
+      { assetId: "char-stand", placement: { x: 1100, y: 400, scale: 1.4, rotateDeg: 0 }, order: 1 },
+      { assetId: "fx-underline", placement: { x: 700, y: 700, scale: 1.2, rotateDeg: 0 }, order: 2 },
+    ],
+    animations: [],
+    camera: [{ cx: 960, cy: 540, scale: 1, startMs: 0, durationMs: 0 }],
+  };
+  const beats = planBeats(scene, { durationMs: 8000, geometry: geo, assetMeta: meta });
+  eq(
+    JSON.stringify(compileBeats(beats, scene, 8000, geo, undefined, undefined, ACCENT_CARRIER_IDS)),
+    JSON.stringify(compileBeats(beats, scene, 8000, geo)),
+    "without a scene accent the compiled events are byte-identical (the additive-absent law)"
+  );
+  // An accent-carrying scene whose emphasis beat carries NO accent-carrier
+  // compiles identically with and without the set (the no-op corner).
+  const inkScene = { ...scene, accent: "#ff8800" as const, placements: [
+    { assetId: "char-stand", placement: { x: 700, y: 400, scale: 1.4, rotateDeg: 0 }, order: 0 },
+    { assetId: "fx-underline", placement: { x: 700, y: 700, scale: 1.2, rotateDeg: 0 }, order: 1 },
+  ] };
+  const inkBeats = planBeats(inkScene, { durationMs: 8000, geometry: geo, assetMeta: meta });
+  eq(
+    JSON.stringify(compileBeats(inkBeats, inkScene, 8000, geo, undefined, undefined, ACCENT_CARRIER_IDS)),
+    JSON.stringify(compileBeats(inkBeats, inkScene, 8000, geo)),
+    "an emphasis beat without accent-carriers compiles byte-identically (the no-op corner)"
+  );
+});
+
 // ---------- suite: W4 slice 3 — the captions lane's alignment becomes the spoken schedule ----------
 
 suiteStart("W4 slice 3 — voice anchors: the captions lane's clock, the beat plan's strokes");
