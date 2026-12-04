@@ -250,6 +250,13 @@ jobs:
       - name: Whiteboard profiles + subject benchmark battery (P5)
         run: npm run test:whiteboard-profiles
 
+      # W9 — the preview clock battery: the injected-timing pins for the
+      # wall-clock pacing law (60/120/144 Hz identical rates, dropped-frame
+      # consistency, hidden-tab no-leap, pause/resume/seek semantics, end
+      # hold, restart-after-end, zero cumulative drift). Pure + deterministic.
+      - name: Preview clock battery (W9 injected timing)
+        run: npm run test:preview-clock
+
       # AI-provider friendliness battery: catalog integrity (unique ids,
       # https keyUrls), the friendly layer (tier+pricing+setup on EVERY
       # row), the $0 lanes per capability, groq ASR, the leveled Z.ai
