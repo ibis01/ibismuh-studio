@@ -15349,6 +15349,161 @@ await test("w1: the baseline receipt, the rubric doc and the text-reveal fix are
   );
 });
 
+// ---------- suite: WB-P2-0 — the corpus-matched benchmark (p2-benchmark-scenarios.ts) ----------
+
+suiteStart("WB-P2-0 — the corpus-matched benchmark (p2-benchmark-scenarios.ts)");
+
+await test("wb-p2-0: the corpus-matched benchmark definition is pure, fixed and library-true", async () => {
+  const {
+    P2_ASPECTS,
+    P2_ASPECT_IDS,
+    P2_FPS,
+    P2_SCENE_IDS,
+    P2_SCENE_CLASS,
+    P2_ASSET_VIEWBOX,
+    P2_DURATION_MS,
+    buildP2BenchmarkProject,
+    p2MappedPlacements,
+    p2TotalDurationMs,
+  } = await import("../src/lib/ibismuh/whiteboard/p2-benchmark-scenarios");
+  const { validateWhiteboardProject } = await import(
+    "../src/lib/ibismuh/whiteboard/storyboard"
+  );
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+
+  // The frozen shape: six corpus classes, in render order, one-to-one labels.
+  ok(P2_SCENE_IDS.length === 6, "exactly six corpus-class scenes");
+  ok(
+    JSON.stringify([...P2_SCENE_IDS]) ===
+      JSON.stringify(["p2-boardroom", "p2-machine", "p2-network", "p2-conversation", "p2-family", "p2-emotion"]),
+    "the scene ids are the corpus class list, in render order"
+  );
+  ok(
+    JSON.stringify(Object.values(P2_SCENE_CLASS)) ===
+      JSON.stringify([
+        "boardroom", "machine-metaphor", "network-diagram",
+        "character-conversation", "sketch-family", "character-emotion",
+      ]),
+    "the class labels map one-to-one onto the six reference classes (the gate judges the corpus's own register)"
+  );
+  ok(JSON.stringify(P2_ASPECT_IDS) === JSON.stringify(["16:9", "9:16", "1:1"]), "three house aspects");
+  ok(
+    P2_ASPECTS["16:9"].width === 1920 && P2_ASPECTS["16:9"].height === 1080,
+    "16:9 is the corpus register"
+  );
+  ok(P2_FPS === 24, "the benchmark rides the engine's 24 fps");
+
+  // Determinism: two builds of the same aspect are byte-identical.
+  for (const a of P2_ASPECT_IDS) {
+    ok(
+      JSON.stringify(buildP2BenchmarkProject(a)) === JSON.stringify(buildP2BenchmarkProject(a)),
+      `two builds of ${a} are byte-identical (the pure-layout law)`
+    );
+  }
+
+  // The definition validates against the REAL library, every aspect.
+  const lib = loadLibrary();
+  for (const a of P2_ASPECT_IDS) {
+    const { project, errors } = validateWhiteboardProject(buildP2BenchmarkProject(a), lib.libraryIndex);
+    ok(project !== null && errors.length === 0, `the ${a} corpus-baseline project passes the engine gate (${errors.length} errors)`);
+  }
+
+  // The viewBox mirror matches the loaded library (a library drift must
+  // fail loudly, not silently skew the bounds pins).
+  for (const [id, vb] of Object.entries(P2_ASSET_VIEWBOX)) {
+    const real = lib.assets.get(id);
+    ok(
+      real !== undefined && real.viewBox.w === vb.w && real.viewBox.h === vb.h,
+      `viewBox mirror for "${id}" matches the library (${vb.w}x${vb.h})`
+    );
+  }
+
+  // Every mapped placement rect sits inside its canvas (the no-clip law).
+  for (const a of P2_ASPECT_IDS) {
+    const { width, height } = P2_ASPECTS[a];
+    for (const sceneId of P2_SCENE_IDS) {
+      for (const pl of p2MappedPlacements(sceneId, a)) {
+        ok(
+          pl.x >= 0 && pl.y >= 0 && pl.x + pl.w <= width && pl.y + pl.h <= height,
+          `${a}/${sceneId}: "${pl.assetId}" rect ${pl.w}x${pl.h} @(${pl.x},${pl.y}) fits ${width}x${height}`
+        );
+      }
+    }
+  }
+
+  // The clock: every scene inside the W1 scene budget band, total consistent.
+  for (const id of P2_SCENE_IDS) {
+    ok(P2_DURATION_MS[id] >= 7000 && P2_DURATION_MS[id] <= 8500, `${id}: duration inside the [7s,8.5s] band`);
+  }
+  ok(p2TotalDurationMs() === 47_000, "the corpus baseline totals 47s of video (comparable with the W1 budget band)");
+});
+
+await test("wb-p2-0: the honesty law — the gap annotations are pinned data AND the absences are structural", async () => {
+  const {
+    P2_SCENE_IDS,
+    P2_CORPUS_DEMAND,
+    P2_HONEST_GAP,
+    P2_SCENE_CLASS,
+  } = await import("../src/lib/ibismuh/whiteboard/p2-benchmark-scenarios");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+
+  // Every scene carries BOTH annotations (the receipt is data, not vibes).
+  for (const id of P2_SCENE_IDS) {
+    ok(P2_CORPUS_DEMAND[id].length > 40, `${id}: the corpus demand annotation is substantive`);
+    ok(P2_HONEST_GAP[id].length > 40, `${id}: the honest gap annotation is substantive`);
+    ok(
+      /L\d+|no |zero |absent|does not/i.test(P2_HONEST_GAP[id]),
+      `${id}: the gap annotation names the missing law/supply explicitly`
+    );
+  }
+
+  // THE ABSENCE PINS — the gap table's supply claims as structural facts
+  // about the loaded library (word-boundary matching; the carrot "vegetable"
+  // substring must NOT trip the furniture scan).
+  const lib = loadLibrary();
+  const hay = (id: string) => [id, ...(lib.assets.get(id)?.tags ?? [])].join(" ");
+  const wordScan = (re: RegExp): string[] => {
+    const hits: string[] = [];
+    for (const id of lib.assets.keys()) {
+      if (re.test(hay(id))) hits.push(id);
+    }
+    return hits;
+  };
+  ok(
+    wordScan(/\b(person|people|character|figures?|woman|man|child|children|audience)\b/i).length === 0,
+    "the library carries ZERO human-character assets (L2) — word-boundary scan, not vibes"
+  );
+  ok(
+    wordScan(/\b(desk|chair|sofa|couch|table|furniture|shelf|bookcase)\b/i).length === 0,
+    "the library carries ZERO furniture/room-kit assets (L3)"
+  );
+  ok(
+    wordScan(/\b(elbow[ -]?connector|group[ -]?box|medallion)\b/i).length === 0,
+    "the library carries ZERO diagram-grammar primitives (L10)"
+  );
+  ok(
+    wordScan(/\b(counter|digits?|odometer)\b/i).length === 0,
+    "the library carries ZERO diegetic counter primitives (L10)"
+  );
+  // The marks DO exist (L12's supply half — the face is the gap).
+  for (const id of ["fx-burst", "fx-exclaim", "fx-mini-sparks", "fx-underline"]) {
+    ok(lib.assets.has(id), `the emotion-mark asset "${id}" exists (L12 marks present, character absent)`);
+  }
+  // Every scene's class label names a real corpus register (no invented classes).
+  const corpusClasses = ["boardroom", "machine-metaphor", "network-diagram", "character-conversation", "sketch-family", "character-emotion"];
+  for (const id of P2_SCENE_IDS) {
+    ok(corpusClasses.includes(P2_SCENE_CLASS[id]), `${id}: class "${P2_SCENE_CLASS[id]}" is a reference-corpus register`);
+  }
+});
+
+await test("wb-p2-0: the harness script is committed (source pin)", async () => {
+  ok(fs.existsSync("scripts/wb-p2-0-baseline.mts"), "the P2-0 render harness script is committed");
+  ok(
+    fs.existsSync("src/lib/ibismuh/whiteboard/p2-benchmark-scenarios.ts"),
+    "the pure corpus-benchmark definition module is committed"
+  );
+});
+
 // ---------- suite: W2 — the semantic beat compiler (beat-plan.ts) ----------
 
 suiteStart("W2 whiteboard — the semantic beat compiler (beat-plan.ts)");

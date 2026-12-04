@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "slice": "WB-P2-0",
+  "aspect": "16:9",
+  "project": {
+    "title": "WB-P2 corpus-matched baseline — six reference classes",
+    "scenes": [
+      "p2-boardroom",
+      "p2-machine",
+      "p2-network",
+      "p2-conversation",
+      "p2-family",
+      "p2-emotion"
+    ]
+  },
+  "render": {
+    "file": "/home/z/ibismuh-studio/validation/wb-p2/16x9/final.mp4",
+    "sha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+    "bytes": 8972930,
+    "frames": 1128,
+    "fps": "24/1",
+    "durationSec": 47,
+    "wallMs": 83686,
+    "scenes": [
+      {
+        "sceneId": "p2-boardroom",
+        "durationMs": 8000,
+        "frames": 192
+      },
+      {
+        "sceneId": "p2-machine",
+        "durationMs": 8500,
+        "frames": 204
+      },
+      {
+        "sceneId": "p2-network",
+        "durationMs": 8000,
+        "frames": 192
+      },
+      {
+        "sceneId": "p2-conversation",
+        "durationMs": 7500,
+        "frames": 180
+      },
+      {
+        "sceneId": "p2-family",
+        "durationMs": 7500,
+        "frames": 180
+      },
+      {
+        "sceneId": "p2-emotion",
+        "durationMs": 7500,
+        "frames": 180
+      }
+    ],
+    "audio": {
+      "mixed": false,
+      "integratedLUFS": null,
+      "truePeakDBTP": null
+    }
+  },
+  "genuineness": [
+    {
+      "sceneId": "p2-boardroom",
+      "durationMs": 8000,
+      "progressiveShare": 1,
+      "progressiveStrokes": 38,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    },
+    {
+      "sceneId": "p2-machine",
+      "durationMs": 8500,
+      "progressiveShare": 1,
+      "progressiveStrokes": 55,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    },
+    {
+      "sceneId": "p2-network",
+      "durationMs": 8000,
+      "progressiveShare": 1,
+      "progressiveStrokes": 40,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    },
+    {
+      "sceneId": "p2-conversation",
+      "durationMs": 7500,
+      "progressiveShare": 1,
+      "progressiveStrokes": 17,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    },
+    {
+      "sceneId": "p2-family",
+      "durationMs": 7500,
+      "progressiveShare": 1,
+      "progressiveStrokes": 41,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    },
+    {
+      "sceneId": "p2-emotion",
+      "durationMs": 7500,
+      "progressiveShare": 1,
+      "progressiveStrokes": 37,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0
+    }
+  ],
+  "blind": {
+    "package": "/home/z/ibismuh-studio/validation/wb-p2/blind-review/package.json",
+    "privateMap": "/home/z/ibismuh-studio/validation/wb-p2/blind-review/private.json",
+    "clips": 6,
+    "votes": "PENDING — the gate exists; human judges have not voted (the honesty law)"
+  },
+  "corpusClasses": [
+    {
+      "sceneId": "p2-boardroom",
+      "corpusClass": "boardroom"
+    },
+    {
+      "sceneId": "p2-machine",
+      "corpusClass": "machine-metaphor"
+    },
+    {
+      "sceneId": "p2-network",
+      "corpusClass": "network-diagram"
+    },
+    {
+      "sceneId": "p2-conversation",
+      "corpusClass": "character-conversation"
+    },
+    {
+      "sceneId": "p2-family",
+      "corpusClass": "sketch-family"
+    },
+    {
+      "sceneId": "p2-emotion",
+      "corpusClass": "character-emotion"
+    }
+  ]
+}
