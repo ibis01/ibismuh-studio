@@ -16761,6 +16761,112 @@ await test("W4 glyph mode: the PAGE seam rides the transformed svg — the conto
   ok((markerComposed.textEls.get("title-hero::text:th-line1") ?? "") !== "", "the marker card's text element survives in the page index");
 });
 
+// ---------- suite: WB-P2-A — the scene accent (the corpus's ONE-accent law) ----------
+
+suiteStart("WB-P2-A — the scene accent: one ink, ONE accent, color = attention");
+
+await test("WB-P2-A: the accent rides the compose — byte-identical absent, secondary-collapsed present, ink stays ink", async () => {
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { composeScene } = await import("../src/lib/ibismuh/whiteboard/wb-page");
+  const { INK, BLUE, WB_SECONDARY_COLORS } = await import("../src/lib/ibismuh/whiteboard/library-pack");
+  const lib = loadLibrary();
+  const scene = {
+    id: "s", durationMs: 8000, background: "#ffffff" as const,
+    placements: [{ assetId: "abacus", placement: { x: 500, y: 300, scale: 1.5, rotateDeg: 0 }, order: 0 }],
+    animations: [], camera: [], beats: [],
+  };
+  const project = { title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker" as const, scale: 1 }, scenes: [scene] };
+
+  // (a) ABSENT accent → the additive law: the pack's own palette renders
+  // exactly as it always did (the pin guards the byte-identity contract).
+  const plain = composeScene(scene as never, project as never, lib.assets);
+  ok(plain.html.includes(`stroke="${BLUE}"`), "the pre-law compose carries the pack's own secondary palette");
+  ok(plain.html.includes(`stroke="${INK}"`), "the ink rides the plain compose");
+
+  // (b) PRESENT accent → the SECONDARY palette collapses into ONE hue; the
+  // single ink stays the ink (the corpus law: color = attention, never
+  // decoration). The accent is deliberately OFF-palette (the corpus's
+  // Yum-Yum orange) so the collapse is observable — an accent equal to a
+  // palette hex is legal but indistinguishable in the compose.
+  const ACCENT = "#ff8800";
+  const accented = composeScene({ ...scene, accent: ACCENT } as never, project as never, lib.assets);
+  ok(accented.html.includes(`stroke="${ACCENT}"`), "the accent hue rides the composed strokes");
+  for (const hex of WB_SECONDARY_COLORS) {
+    ok(
+      !accented.html.includes(`stroke="${hex}"`) && !accented.html.includes(`fill="${hex}"`),
+      `the secondary ${hex} is fully collapsed into the accent`
+    );
+  }
+  ok(accented.html.includes(`stroke="${INK}"`), "the single ink STAYS the ink (never accent-collapsed)");
+
+  // (c) determinism: same inputs → byte-identical html (the compose law).
+  const again = composeScene({ ...scene, accent: ACCENT } as never, project as never, lib.assets);
+  eq(again.html, accented.html, "the accent compose is deterministic (same bytes twice)");
+});
+
+await test("WB-P2-A: the validator admits strict hex and refuses junk accents; the parsed scene carries the accent", async () => {
+  const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const lib = loadLibrary();
+  const library = {
+    assetIds: new Set([...lib.assets.keys()]),
+    pathIdsByAsset: lib.pathIdsByAsset,
+    textIdsByAsset: lib.textIdsByAsset,
+  };
+  const base = {
+    title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 },
+    scenes: [{
+      id: "s", narration: "n", background: "#ffffff",
+      placements: [{ assetId: "abacus", placement: { x: 10, y: 10, scale: 1, rotateDeg: 0 }, order: 0 }],
+      animations: [], camera: [],
+    }],
+  };
+  const good = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], accent: "#2a9d8f" }] }, library
+  );
+  ok(good.project !== null && good.errors.length === 0, "a strict 6-digit hex accent validates");
+  eq(good.project?.scenes[0]?.accent, "#2a9d8f", "the parsed scene carries the accent through");
+  const junk = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], accent: "red" }] }, library
+  );
+  ok(junk.project === null && junk.errors.some((e) => e.includes("accent")), "a junk accent is a validation error, never a silent default");
+  const short = validateWhiteboardProject(
+    { ...base, scenes: [{ ...base.scenes[0], accent: "#12345" }] }, library
+  );
+  ok(short.project === null, "a 5-digit hex is refused");
+});
+
+await test("WB-P2-A: the recipe accent stamps accent-less scenes only (the profile law)", async () => {
+  const { applyWhiteboardProfile } = await import("../src/lib/ibismuh/whiteboard/profiles");
+  const sceneAuthored = {
+    id: "authored", narration: "n", background: "#ffffff" as const, accent: "#123abc",
+    placements: [], animations: [], camera: [],
+  };
+  const sceneBare = {
+    id: "bare", narration: "n", background: "#ffffff" as const,
+    placements: [], animations: [], camera: [],
+  };
+  const project = {
+    title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker" as const, scale: 1 },
+    sfxOn: false, scenes: [sceneAuthored, sceneBare],
+  };
+  const stamped = applyWhiteboardProfile(project, null); // no profile → unchanged
+  eq(stamped.report.applied, null, "no profile → nothing applied");
+  // v1 ships NO accent in the five recipes (they are frozen receipts) — the
+  // field is capability, not a behavior change. Pin the never-overwrite law
+  // through the real applier: accent-free recipes are a no-op on accents.
+  const { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS } = await import("../src/lib/ibismuh/whiteboard/profiles");
+  for (const id of WHITEBOARD_PROFILE_IDS) {
+    eq(WHITEBOARD_PROFILES[id].recipe.accent, undefined, `the ${id} recipe stays accent-free (frozen receipt — no behavior change)`);
+  }
+  // The never-overwrite law: an authored accent survives any profile apply;
+  // accent-free recipes stamp nothing (byte-identical v1).
+  const applied = applyWhiteboardProfile(project, "storytelling");
+  eq(applied.report.accentsStamped.length, 0, "the accent-free recipes stamp NO accents (byte-identical v1)");
+  eq(applied.project.scenes[0].accent, "#123abc", "an authored accent survives any profile apply");
+  eq(applied.project.scenes[1].accent, undefined, "an accent-less scene stays accent-less under accent-free recipes");
+});
+
 // ---------- suite: W4 slice 3 — the captions lane's alignment becomes the spoken schedule ----------
 
 suiteStart("W4 slice 3 — voice anchors: the captions lane's clock, the beat plan's strokes");
