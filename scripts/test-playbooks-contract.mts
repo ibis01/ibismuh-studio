@@ -66,6 +66,7 @@ import {
   WHITEBOARD_PROFILE_IDS,
   applyWhiteboardProfile,
 } from "../src/lib/ibismuh/whiteboard/profiles";
+import { GRAPHICS_RECIPE_IDS } from "../src/lib/ibismuh/graphics/recipe-ids";
 import { scaffoldWhiteboardProject } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
 import { parseWhiteboardDoc, serializeWhiteboardDoc } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
@@ -121,17 +122,28 @@ assertPlaybookRegistry();
 ok(true, "assertPlaybookRegistry passes (every record validates, current versions exist)");
 
 const catalog = playbookCatalogRows();
-eq(catalog.length, 3, "the catalogue carries exactly the three supported directions (no invented ones)");
+eq(catalog.length, 4, "the catalogue carries exactly the four supported directions (no invented ones)");
 eq(
   catalog.map((c) => c.id).sort(),
-  ["classic-ink", "technical-clarity", "warm-storyboard"],
+  ["clarity-motion", "classic-ink", "technical-clarity", "warm-storyboard"],
   "the catalogue ids are the truth-mapped set"
 );
 for (const row of catalog) {
-  eq(row.lanes, ["whiteboard"], `${row.id} declares only the whiteboard lane`);
+  // The lane declaration is per-record truth (Phase 5a added the graphics2d
+  // seat): whiteboard directions declare whiteboard, the graphics direction
+  // declares graphics2d — and every profile reference rides the lane's OWN
+  // authority (the whiteboard roster, or the closed recipe vocabulary).
+  const expectedLanes = row.id === "clarity-motion" ? ["graphics2d"] : ["whiteboard"];
+  eq(row.lanes, expectedLanes, `${row.id} declares exactly its supported lane`);
   ok(
-    row.profiles.every((p) => (WHITEBOARD_PROFILE_IDS as readonly string[]).includes(p)),
+    row.id === "clarity-motion" ||
+      row.profiles.every((p) => (WHITEBOARD_PROFILE_IDS as readonly string[]).includes(p)),
     `${row.id} references only EXISTING profile ids (${row.profiles.join(", ")})`
+  );
+  ok(
+    row.id !== "clarity-motion" ||
+      row.profiles.every((p) => (GRAPHICS_RECIPE_IDS as readonly string[]).includes(p)),
+    `${row.id} references only EXISTING graphics recipe ids (${row.profiles.join(", ")})`
   );
   eq(row.sample.kind, "unavailable", `${row.id} honestly reports no canonical sample (Phase Four pending)`);
   ok(row.unsupported.length > 0, `${row.id} declares its unsupported settings`);

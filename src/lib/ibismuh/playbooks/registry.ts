@@ -26,6 +26,7 @@ import type {
 } from "./contract";
 import { WHITEBOARD_PROFILE_IDS } from "../whiteboard/profiles";
 import { WB_ID_RE } from "../whiteboard/storyboard";
+import { GRAPHICS_RECIPE_IDS } from "../graphics/recipe-ids";
 import { ADAPTER_VERSION } from "./adapter-whiteboard";
 
 // ---------------------------------------------------------------------------
@@ -307,10 +308,99 @@ const TECHNICAL_CLARITY_1_0_0: PlaybookRecord = {
   },
 };
 
+// WB-PLAYBOOKS Phase Five (5a) — the FIRST graphics2d record. The lanes
+// vocabulary already reserved the seat (contract.ts); this record fills it
+// with exactly what the S123 graphics engine genuinely supports today: the
+// doc-wide motion grammar (recipe) bound to the CLOSED recipe vocabulary
+// (graphics/recipe-ids.ts) — nothing else (the honesty law: "Editorial
+// Sketch" taught the registry to exclude what the lane cannot deliver).
+// The apply path (resolver → graphics save route) is Phase 5b and is NOT
+// wired yet; the record's unsupported list and the catalogue say so.
+const CLARITY_MOTION_1_0_0: PlaybookRecord = {
+  id: "clarity-motion",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first graphics2d direction: binds the doc-wide motion grammar to the chart-grow recipe.",
+  ],
+  direction: {
+    name: "Clarity Motion",
+    promise: "Explain numbers, lists and steps with quiet deterministic motion that never steals the scene.",
+    signature: "Native graphics choreography — one motion grammar per project: charts grow, lists cascade, cards land softly.",
+    audience: "Data explainers, product metrics walkthroughs and process overviews rendered on the 2D-graphics lane.",
+    bestFor: [
+      "KPI and metrics explainers",
+      "Ranked lists and comparisons",
+      "Step-by-step process walkthroughs",
+    ],
+    avoidWhen: [
+      "Warm human stories that want hand-drawn ink",
+      "Cinematic footage-led narratives",
+    ],
+    paletteRoles: ["data ink (near-black)", "ONE accent (the measured value)", "house surface"],
+    illustration:
+      "Icons and bars ride the graphics library's native shapes; the ONE-accent law colors the measured value, never the chrome.",
+    composition: "One claim per scene: a title, one data object, no competing clusters.",
+    negativeSpace:
+      "Charts keep their axes' breathing room; the recipe's layouts assume the element walls (32/scene) are respected.",
+    motionPacing:
+      "The recipe owns entrance timing (deterministic, frame-planned); narration stays the clock. No pacing overrides in 5a.",
+    camera: "The graphics lane rides the compositor's default projection; no camera keys recommended in 5a.",
+    audioCaptions: "No SFX by default; narration via the standard VO ladder; captions via the standard pipeline.",
+    accessibility: "House-contrast surfaces; reduced-motion rides the engine defaults; captions always available.",
+  },
+  lanes: ["graphics2d"],
+  profiles: ["chart-grow"],
+  settings: {
+    appliedDefaults: {
+      recipe: "chart-grow",
+    },
+    advisory: [
+      {
+        path: "scene.recipe",
+        note: "Scenes that make a different claim may name their own recipe (cascade-list for ranked lists, timeline-steps for sequences); stamp only where the claim changes.",
+      },
+    ],
+    unsupported: [
+      { path: "typography.family", reason: "Graphics text rides the engine's font metrics; font families are not a schema-owned knob." },
+      { path: "palette.multiAccent", reason: "The ONE-accent law collapses secondaries into the measured value; multi-accent palettes cannot render truthfully." },
+      { path: "fps", reason: "The output clock (24|30) is timing truth — rewriting it re-times every scene against measured narration." },
+      { path: "surface.size", reason: "The doc surface is one of the three house aspects; a direction does not rescale projects." },
+      { path: "motion.pacing", reason: "Pacing comes from measured narration and the recipe's frame plan; a playbook cannot promise tempo." },
+      { path: "camera.path", reason: "The graphics lane rides the compositor's projection; per-scene camera keys are not a 5a knob." },
+    ],
+    hardConstraints: [
+      {
+        path: "recipe",
+        expect: "chart-grow",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Clarity Motion is bound to the chart-grow recipe. Clear the doc's recipe stamp (revert to the house baseline) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      recipe: "hard",
+      "scene.recipe": "advisory",
+    },
+  },
+  authoring:
+    "One claim per scene; let the recipe name the choreography; stamp a per-scene recipe only where the claim changes shape.",
+  qualityChecks: [
+    { id: "recipe-fit", label: "Recipe fit per scene", description: "Each scene's chosen recipe matches its claim (charts for measures, lists for ranks, steps for sequences).", stage: "preflight" },
+    { id: "readability", label: "Label readability at output size", description: "Essential labels stay legible at the final resolution.", stage: "phase-three" },
+    { id: "accent-law", label: "ONE-accent discipline", description: "Secondary colors collapse into the measured value; data ink stays ink.", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Four). The catalogue shows this honestly.",
+  },
+};
+
 export const PLAYBOOK_REGISTRY: Readonly<Record<string, Readonly<Record<string, PlaybookRecord>>>> = {
   "classic-ink": { "1.0.0": CLASSIC_INK_1_0_0 },
   "warm-storyboard": { "1.0.0": WARM_STORYBOARD_1_0_0 },
   "technical-clarity": { "1.0.0": TECHNICAL_CLARITY_1_0_0 },
+  "clarity-motion": { "1.0.0": CLARITY_MOTION_1_0_0 },
 };
 
 /** The version a NEW project pins when it selects a playbook id without
@@ -319,6 +409,7 @@ export const PLAYBOOK_CURRENT_VERSION: Readonly<Record<string, string>> = {
   "classic-ink": "1.0.0",
   "warm-storyboard": "1.0.0",
   "technical-clarity": "1.0.0",
+  "clarity-motion": "1.0.0",
 };
 
 // ---------------------------------------------------------------------------
@@ -372,6 +463,13 @@ export function validatePlaybookRecord(record: PlaybookRecord): PlaybookRecordVa
     push(
       `profiles references an id the whiteboard roster does not carry (roster: ${WHITEBOARD_PROFILE_IDS.join(", ")}) — no duplicated profile authority`
     );
+  } else if (
+    record.lanes.includes("graphics2d") &&
+    record.profiles.some((p) => !(GRAPHICS_RECIPE_IDS as readonly string[]).includes(p))
+  ) {
+    push(
+      `profiles references an id the graphics recipe vocabulary does not carry (vocabulary: ${GRAPHICS_RECIPE_IDS.join(", ")}) — no duplicated recipe authority`
+    );
   }
   if (!record.settings || typeof record.settings.appliedDefaults !== "object") {
     push("settings.appliedDefaults is required");
@@ -391,6 +489,23 @@ export function validatePlaybookRecord(record: PlaybookRecord): PlaybookRecordVa
       }
       if (!record.profiles.includes(bindingProfile)) {
         push(`settings.appliedDefaults.profile "${bindingProfile}" disagrees with the declared profiles (${record.profiles.join(", ")})`);
+      }
+    }
+  }
+  // The graphics2d twin (Phase 5a): the recipe binding must exist, ride the
+  // CLOSED recipe vocabulary, and agree with the declared profiles.
+  const bindingRecipe = record.settings?.appliedDefaults?.recipe;
+  if (record.lanes.includes("graphics2d")) {
+    if (typeof bindingRecipe !== "string" || !bindingRecipe) {
+      push("settings.appliedDefaults.recipe is required for a graphics2d playbook (the adapter's binding)");
+    } else {
+      if (!(GRAPHICS_RECIPE_IDS as readonly string[]).includes(bindingRecipe)) {
+        push(
+          `settings.appliedDefaults.recipe "${bindingRecipe}" is not one of the graphics recipes (${GRAPHICS_RECIPE_IDS.join(", ")})`
+        );
+      }
+      if (!record.profiles.includes(bindingRecipe)) {
+        push(`settings.appliedDefaults.recipe "${bindingRecipe}" disagrees with the declared profiles (${record.profiles.join(", ")})`);
       }
     }
   }
