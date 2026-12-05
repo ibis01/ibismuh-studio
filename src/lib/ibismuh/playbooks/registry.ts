@@ -28,6 +28,15 @@ import { WHITEBOARD_PROFILE_IDS } from "../whiteboard/profiles";
 import { WB_ID_RE } from "../whiteboard/storyboard";
 import { GRAPHICS_RECIPE_IDS } from "../graphics/recipe-ids";
 import { ADAPTER_VERSION } from "./adapter-whiteboard";
+import {
+  COMPOSITOR_PATH_TO_COLUMN,
+  SLIDES_PATH_TO_COLUMN,
+} from "./adapter-compositor";
+
+/** The row-lane vocabularies the registry validation twin checks against
+ *  (derived from the adapter's own path maps — no duplicated authority). */
+const COMPOSITOR_PATHS = Object.keys(COMPOSITOR_PATH_TO_COLUMN) as readonly string[];
+const SLIDES_PATHS = Object.keys(SLIDES_PATH_TO_COLUMN) as readonly string[];
 
 // ---------------------------------------------------------------------------
 // The registry — id → version → record. Adding a version means adding a
@@ -396,11 +405,487 @@ const CLARITY_MOTION_1_0_0: PlaybookRecord = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Phase Six — the row-lane directions (classic, story, character, slides).
+// The settings surface is the ROW vocabulary (motion / transition / music,
+// plus the slides brand accent) — every value below is validated against
+// the EXISTING catalogs by the adapters (adapter-compositor.ts); the
+// registry validation twin (below) refuses an out-of-vocabulary path at
+// build time, exactly like the recipe binding twin does for graphics2d.
+// ---------------------------------------------------------------------------
+
+const CINEMATIC_DOC_1_0_0: PlaybookRecord = {
+  id: "cinematic-doc",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first row-lane direction: documentary pacing for the story and classic compositor lanes.",
+  ],
+  direction: {
+    name: "Cinematic Documentary",
+    promise: "Evidence-led storytelling with unhurried camera moves and the dip-to-black grammar of long-form film.",
+    signature: "Slow lateral pans, long cross-dissolves into black, a cinematic music bed ducked under the narration.",
+    audience: "Documentaries, history retellings and research explainers that breathe.",
+    bestFor: [
+      "Documentary retellings",
+      "History and investigation formats",
+      "Reflective long-form explainers",
+    ],
+    avoidWhen: [
+      "Fast product pitches that need hard cuts",
+      "Kinetic deck formats that own their own grammar",
+    ],
+    paletteRoles: ["scene art carries the palette", "ONE accent at a time"],
+    illustration:
+      "Storyboard art carries the evidence; keep compositions wide and let the pan reveal the frame.",
+    composition: "Wide establishing scenes; one subject cluster per scene; breathing room at the edges.",
+    negativeSpace: "The pan law needs off-frame content — compose wider than the safe area.",
+    motionPacing:
+      "The scheduler owns timing; the direction asks the camera to pan slowly and vary per scene, never to zoom.",
+    camera: "Pan-only Smart Motion at low intensity; smooth easing; per-scene variation stays on.",
+    audioCaptions: "Cinematic mood bed, standard ducking; narration via the standard VO ladder; captions via the standard pipeline.",
+    accessibility: "Reduced-motion viewers: the pan law rides the engine's motion settings; captions always available.",
+  },
+  lanes: ["story", "classic"],
+  profiles: ["row-defaults"],
+  settings: {
+    appliedDefaults: {
+      "motion.mode": "pan",
+      "motion.intensity": 8,
+      "motion.curve": "smooth",
+      "motion.vary": true,
+      "transition.style": "fadeblack",
+      "transition.durationSec": 1.0,
+      "music.mood": "cinematic",
+      "music.ducking": true,
+      "music.duckingIntensity": "standard",
+    },
+    advisory: [
+      {
+        path: "scene.art",
+        note: "Ask the storyboard for archival-feeling frames (muted palettes, era-true details); the direction never authors scenes itself.",
+      },
+      {
+        path: "aspect.ratio",
+        note: "Documentaries read best in 16:9; the render request carries the aspect — the direction cannot pin it.",
+      },
+    ],
+    unsupported: [
+      { path: "scene.art", reason: "Scene art is authored per scene in the editing studio; a direction cannot paint scenes." },
+      { path: "scene.timing", reason: "Scene timing comes from measured narration; a direction cannot promise tempo." },
+      { path: "music.track", reason: "Track picks are the Music Director's licensing authority; a direction names a MOOD, never a file." },
+      { path: "content.policy", reason: "The S49 content policy is a SAFETY column set at create time; a visual direction may never weaken it." },
+      { path: "rig.assignment", reason: "The character rig channel is authored per scene (character-identity); a direction cannot rig a cast." },
+    ],
+    hardConstraints: [
+      {
+        path: "transition.style",
+        expect: "fadeblack",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Cinematic Documentary is bound to the dip-to-black grammar. Clear the transition pick (the null value restores the built-in crossfade) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      "transition.style": "hard",
+      "motion.mode": "advisory",
+      "motion.intensity": "advisory",
+      "motion.curve": "advisory",
+      "motion.vary": "advisory",
+      "transition.durationSec": "advisory",
+      "music.mood": "advisory",
+      "music.ducking": "advisory",
+      "music.duckingIntensity": "advisory",
+    },
+  },
+  authoring:
+    "Write evidence-led scenes; keep one subject per frame; let the pan law and the dip-to-black grammar carry the pacing.",
+  qualityChecks: [
+    { id: "pan-law", label: "Pan-only camera discipline", description: "The rendered camera moves are pans/tilts at the direction's intensity — no zoom pushes.", stage: "postrender" },
+    { id: "transition-grammar", label: "Dip-to-black grammar", description: "Scene boundaries ride the declared fadeblack blend at the declared length.", stage: "postrender" },
+    { id: "music-duck", label: "Bed under narration", description: "The music bed ducks under narration at the declared intensity (audiomix receipt).", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Six evidence pending). The catalogue shows this honestly.",
+  },
+};
+
+const BOLD_SOCIAL_1_0_0: PlaybookRecord = {
+  id: "bold-social",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first social-motion direction: the fast-cut zoom grammar for story, classic and character lanes.",
+  ],
+  direction: {
+    name: "Bold Social Motion",
+    promise: "Feed-stopping pacing — punchy zooms, hard cuts and an uplifting bed built for vertical feeds.",
+    signature: "Zoom-punch camera moves at high intensity, hard cuts between scenes, an uplifting ducked bed.",
+    audience: "Shorts, Reels and TikTok creators who need retention-first pacing.",
+    bestFor: [
+      "Short-form vertical videos",
+      "Listicles and rapid-fire facts",
+      "High-energy motivational cuts",
+    ],
+    avoidWhen: [
+      "Long documentaries that need breathing room",
+      "Serious topics where hard cuts feel abrupt",
+    ],
+    paletteRoles: ["scene art carries the palette", "captions carry emphasis"],
+    illustration:
+      "Tight compositions with a clear focal point — the zoom-punch needs a subject to land on.",
+    composition: "Center-weighted, mobile-first framing; keep titles inside the feed safe area.",
+    negativeSpace: "Less is more: one focal subject per scene, no competing clusters.",
+    motionPacing: "The scheduler owns timing; the direction asks for zoom moves that vary per scene.",
+    camera: "Zoom-only Smart Motion at high intensity; smooth easing; per-scene variation stays on.",
+    audioCaptions: "Uplifting mood bed, standard ducking; captions ON — feeds are watched muted.",
+    accessibility: "Captions carry the narration for muted autoplay; reduced-motion viewers should skip this direction.",
+  },
+  lanes: ["story", "classic", "character"],
+  profiles: ["row-defaults"],
+  settings: {
+    appliedDefaults: {
+      "motion.mode": "zoom",
+      "motion.intensity": 24,
+      "motion.curve": "smooth",
+      "motion.vary": true,
+      "transition.style": "cut",
+      "music.mood": "uplifting",
+      "music.ducking": true,
+      "music.duckingIntensity": "standard",
+    },
+    advisory: [
+      {
+        path: "aspect.ratio",
+        note: "Render 9:16 for feeds — the aspect rides the render request, the direction cannot pin it.",
+      },
+      {
+        path: "captions.burn",
+        note: "Burn the captions into the frame for muted autoplay; the render option carries it.",
+      },
+    ],
+    unsupported: [
+      { path: "scene.art", reason: "Scene art is authored per scene in the editing studio; a direction cannot paint scenes." },
+      { path: "scene.timing", reason: "Scene timing comes from measured narration; a direction cannot promise tempo." },
+      { path: "music.track", reason: "Track picks are the Music Director's licensing authority; a direction names a MOOD, never a file." },
+      { path: "content.policy", reason: "The S49 content policy is a SAFETY column set at create time; a visual direction may never weaken it." },
+      { path: "rig.assignment", reason: "The character rig channel is authored per scene (character-identity); a direction cannot rig a cast." },
+    ],
+    hardConstraints: [
+      {
+        path: "transition.style",
+        expect: "cut",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Bold Social Motion is bound to the hard-cut grammar. Clear the transition pick (the null value restores the built-in crossfade) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      "transition.style": "hard",
+      "motion.mode": "advisory",
+      "motion.intensity": "advisory",
+      "motion.curve": "advisory",
+      "motion.vary": "advisory",
+      "music.mood": "advisory",
+      "music.ducking": "advisory",
+      "music.duckingIntensity": "advisory",
+    },
+  },
+  authoring:
+    "Front-load the hook; keep scenes short and concrete; let the hard cuts and zoom punches carry the energy.",
+  qualityChecks: [
+    { id: "cut-grammar", label: "Hard-cut grammar", description: "Scene boundaries are hard cuts — no blends soften the pacing.", stage: "postrender" },
+    { id: "zoom-law", label: "Zoom-punch discipline", description: "Camera moves are zooms at the direction's intensity, varied per scene.", stage: "postrender" },
+    { id: "captions-present", label: "Captions ride along", description: "The caption track exists and rides the rendered clock.", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Six evidence pending). The catalogue shows this honestly.",
+  },
+};
+
+const SPOTLIGHT_AD_1_0_0: PlaybookRecord = {
+  id: "spotlight-ad",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first advertisement direction: the push-through product-spotlight grammar.",
+  ],
+  direction: {
+    name: "Spotlight Ad",
+    promise: "Product-forward persuasion — push-through reveals, strong value framing, a call to action that lands.",
+    signature: "Aggressive zoom-push camera, zoom-through transitions, a strong-ducked uplifting bed.",
+    audience: "Product launches, service promos and offer announcements.",
+    bestFor: [
+      "Product spotlight videos",
+      "Offer and launch announcements",
+      "Feature-highlight promos",
+    ],
+    avoidWhen: [
+      "Sensitive topics that need a softer touch",
+      "Evidence-led long-form storytelling",
+    ],
+    paletteRoles: ["product art carries the palette", "ONE accent on the offer"],
+    illustration:
+      "Keep the product or service visually dominant in every scene; secondary elements stay quiet.",
+    composition: "Product-centered frames; the value proposition reads before the narration says it.",
+    negativeSpace: "Guard the product's breathing room; never crowd the offer.",
+    motionPacing: "The scheduler owns timing; the direction asks for one consistent push per scene.",
+    camera: "Zoom-only Smart Motion at near-max intensity; smooth easing; one consistent move (variation off).",
+    audioCaptions: "Uplifting mood bed, strong ducking so the offer voice cuts through; captions via the standard pipeline.",
+    accessibility: "High-contrast offer text recommended; captions always available.",
+  },
+  lanes: ["story", "classic"],
+  profiles: ["row-defaults"],
+  settings: {
+    appliedDefaults: {
+      "motion.mode": "zoom",
+      "motion.intensity": 28,
+      "motion.curve": "smooth",
+      "motion.vary": false,
+      "transition.style": "zoomthrough",
+      "transition.durationSec": 0.4,
+      "music.mood": "uplifting",
+      "music.ducking": true,
+      "music.duckingIntensity": "strong",
+    },
+    advisory: [
+      {
+        path: "scene.art",
+        note: "Brief the storyboard on product-dominant frames; the direction never authors scenes itself.",
+      },
+    ],
+    unsupported: [
+      { path: "scene.art", reason: "Scene art is authored per scene in the editing studio; a direction cannot paint scenes." },
+      { path: "claims.truth", reason: "Advertising claims stay with the creator and the script; a direction cannot promise truthfulness — it can only carry it." },
+      { path: "music.track", reason: "Track picks are the Music Director's licensing authority; a direction names a MOOD, never a file." },
+      { path: "content.policy", reason: "The S49 content policy is a SAFETY column set at create time; a visual direction may never weaken it." },
+    ],
+    hardConstraints: [
+      {
+        path: "transition.style",
+        expect: "zoomthrough",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Spotlight Ad is bound to the push-through grammar. Clear the transition pick (the null value restores the built-in crossfade) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      "transition.style": "hard",
+      "motion.mode": "advisory",
+      "motion.intensity": "advisory",
+      "motion.curve": "advisory",
+      "motion.vary": "advisory",
+      "transition.durationSec": "advisory",
+      "music.mood": "advisory",
+      "music.ducking": "advisory",
+      "music.duckingIntensity": "advisory",
+    },
+  },
+  authoring:
+    "One product claim per scene; state the value proposition in the first three scenes; land the call to action in the final scene.",
+  qualityChecks: [
+    { id: "push-law", label: "Consistent push discipline", description: "Every scene rides the same zoom push (variation off) at the declared intensity.", stage: "postrender" },
+    { id: "cta-present", label: "Call to action lands", description: "The final scene carries the call to action.", stage: "preflight" },
+    { id: "bed-cut", label: "Offer cuts through", description: "Strong ducking keeps the narration ahead of the bed.", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Six evidence pending). The catalogue shows this honestly.",
+  },
+};
+
+const CALM_NARRATION_1_0_0: PlaybookRecord = {
+  id: "calm-narration",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first audio-led direction: the calm podcast grammar for the classic lane.",
+  ],
+  direction: {
+    name: "Calm Narration",
+    promise: "Audio-first storytelling — a calm bed, gentle pans and slow fades that never fight the voice.",
+    signature: "Low-intensity pans, long crossfades, a calm bed ducked subtly under the narration.",
+    audience: "Podcast-style narrations, audio-led storytelling and relaxing explainers.",
+    bestFor: [
+      "Podcast-style narration videos",
+      "Sleep/relaxation content",
+      "Reflective audio-led stories",
+    ],
+    avoidWhen: [
+      "High-energy promos",
+      "Data-heavy explainers that need kinetic emphasis",
+    ],
+    paletteRoles: ["scene art carries the palette", "waveform/visualizer stays authored"],
+    illustration:
+      "Choose art that survives long holds — the camera barely moves, so the frame must carry interest.",
+    composition: "Simple, stable frames; avoid detail that only reads in motion.",
+    negativeSpace: "Generous margins; the slow fade needs clean boundary frames.",
+    motionPacing: "The scheduler owns timing; the direction asks for barely-there pans with no variation.",
+    camera: "Pan-only Smart Motion at minimal intensity; smooth easing; one steady move (variation off).",
+    audioCaptions: "Calm mood bed, subtle ducking — the voice is the show; captions via the standard pipeline.",
+    accessibility: "Gentle motion suits reduced-motion preferences; captions always available.",
+  },
+  lanes: ["classic"],
+  profiles: ["row-defaults"],
+  settings: {
+    appliedDefaults: {
+      "motion.mode": "pan",
+      "motion.intensity": 6,
+      "motion.curve": "smooth",
+      "motion.vary": false,
+      "transition.style": "fade",
+      "transition.durationSec": 1.2,
+      "music.mood": "calm",
+      "music.ducking": true,
+      "music.duckingIntensity": "subtle",
+    },
+    advisory: [
+      {
+        path: "voice.pace",
+        note: "Pair a warm voice at standard speed; the voice ladder stays the authority.",
+      },
+    ],
+    unsupported: [
+      { path: "waveform.style", reason: "Audio-reactive visuals are an authored scene decision; a direction cannot build visualizers." },
+      { path: "scene.art", reason: "Scene art is authored per scene in the editing studio; a direction cannot paint scenes." },
+      { path: "music.track", reason: "Track picks are the Music Director's licensing authority; a direction names a MOOD, never a file." },
+      { path: "content.policy", reason: "The S49 content policy is a SAFETY column set at create time; a visual direction may never weaken it." },
+    ],
+    hardConstraints: [
+      {
+        path: "music.mood",
+        expect: "calm",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Calm Narration is bound to the calm mood bed. Clear the mood pick (the null value restores auto-matching) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      "music.mood": "hard",
+      "motion.mode": "advisory",
+      "motion.intensity": "advisory",
+      "motion.curve": "advisory",
+      "motion.vary": "advisory",
+      "transition.style": "advisory",
+      "transition.durationSec": "advisory",
+      "music.ducking": "advisory",
+      "music.duckingIntensity": "advisory",
+    },
+  },
+  authoring:
+    "Write for the ear: full sentences, natural pauses, no visual dependencies; the bed stays behind the voice.",
+  qualityChecks: [
+    { id: "voice-forward", label: "Voice-forward mix", description: "Subtle ducking keeps the narration clearly ahead of the bed.", stage: "postrender" },
+    { id: "fade-grammar", label: "Long-fade grammar", description: "Scene boundaries ride the declared crossfade at the declared length.", stage: "postrender" },
+    { id: "steady-camera", label: "Steady camera discipline", description: "Camera moves stay at the declared minimal intensity, unvaried.", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Six evidence pending). The catalogue shows this honestly.",
+  },
+};
+
+const KEYNOTE_MONO_1_0_0: PlaybookRecord = {
+  id: "keynote-mono",
+  version: "1.0.0",
+  status: "published",
+  changelog: [
+    "1.0.0 — the first slides-lane direction: the restrained ink-keynote grammar with a brand accent.",
+  ],
+  direction: {
+    name: "Keynote Mono",
+    promise: "A designed deck that stays out of its own way — ink highlights, steady slides, hard cuts.",
+    signature: "One restrained ink-dark brand accent across every slide, subtle zooms, hard-cut slide changes.",
+    audience: "Keynotes, presentations and lecture-style explainers on the slides lane.",
+    bestFor: [
+      "Keynote-style explainers",
+      "Lecture and training decks",
+      "Minimal-typography presentations",
+    ],
+    avoidWhen: [
+      "Playful social cuts that want color energy",
+      "Footage-led narratives",
+    ],
+    paletteRoles: ["ink (near-black)", "ONE brand accent", "studio backdrop"],
+    illustration:
+      "The slides engine owns the layouts; the direction recolors the highlight system, never redraws slides.",
+    composition: "One idea per slide (the deck's own law); the accent marks the one emphasized phrase.",
+    negativeSpace: "The deck layouts already guard whitespace; keep headlines short.",
+    motionPacing: "The narration is the clock; slides change on the measured beats.",
+    camera: "Subtle zoom at low intensity; smooth easing; hard cuts between slides (the deck grammar).",
+    audioCaptions: "Calm mood bed, subtle ducking; captions via the standard pipeline.",
+    accessibility: "Ink-on-studio contrast is the deck's baseline; the dark accent keeps highlight fills readable.",
+  },
+  lanes: ["slides"],
+  profiles: ["row-defaults"],
+  settings: {
+    appliedDefaults: {
+      "brand.accent": "#0d0d0f",
+      "motion.mode": "zoom",
+      "motion.intensity": 8,
+      "motion.curve": "smooth",
+      "transition.style": "cut",
+      "music.mood": "calm",
+      "music.ducking": true,
+      "music.duckingIntensity": "subtle",
+    },
+    advisory: [
+      {
+        path: "brand.logo",
+        note: "Upload the brand logo through the brand kit for the corner badge; the direction cannot author files.",
+      },
+    ],
+    unsupported: [
+      { path: "typography.family", reason: "Slides typography rides the engine's designed layouts; font families are not a row knob." },
+      { path: "slide.layout", reason: "Slide layouts are authored by the deck designer (slides.json); a direction cannot redesign slides." },
+      { path: "aspect.ratio", reason: "The slides lane pins 9:16 by registry law (T-6.8); no direction can change the geometry." },
+      { path: "music.track", reason: "Track picks are the Music Director's licensing authority; a direction names a MOOD, never a file." },
+    ],
+    hardConstraints: [
+      {
+        path: "transition.style",
+        expect: "cut",
+        enforcement: "block-with-corrective-action",
+        corrective:
+          "Keynote Mono is bound to the hard-cut deck grammar. Clear the transition pick (the null value restores the slides default cut) to apply this direction, or skip the playbook.",
+      },
+    ],
+    policyClasses: {
+      "transition.style": "hard",
+      "brand.accent": "advisory",
+      "motion.mode": "advisory",
+      "motion.intensity": "advisory",
+      "motion.curve": "advisory",
+      "music.mood": "advisory",
+      "music.ducking": "advisory",
+      "music.duckingIntensity": "advisory",
+    },
+  },
+  authoring:
+    "One idea per slide; let the accent mark the emphasized phrase; keep headlines under six words.",
+  qualityChecks: [
+    { id: "accent-law", label: "ONE-accent discipline", description: "Every slide recolors to the single brand accent; no second accent appears.", stage: "postrender" },
+    { id: "cut-grammar", label: "Deck cut grammar", description: "Slide changes are hard cuts — no blends soften the deck rhythm.", stage: "postrender" },
+    { id: "readability", label: "Headline readability", description: "Headlines stay legible at output size on the studio backdrop.", stage: "postrender" },
+  ],
+  sample: {
+    kind: "unavailable",
+    note: "No canonical sample has been rendered for this playbook version yet (Phase Six evidence pending). The catalogue shows this honestly.",
+  },
+};
+
 export const PLAYBOOK_REGISTRY: Readonly<Record<string, Readonly<Record<string, PlaybookRecord>>>> = {
   "classic-ink": { "1.0.0": CLASSIC_INK_1_0_0 },
   "warm-storyboard": { "1.0.0": WARM_STORYBOARD_1_0_0 },
   "technical-clarity": { "1.0.0": TECHNICAL_CLARITY_1_0_0 },
   "clarity-motion": { "1.0.0": CLARITY_MOTION_1_0_0 },
+  "cinematic-doc": { "1.0.0": CINEMATIC_DOC_1_0_0 },
+  "bold-social": { "1.0.0": BOLD_SOCIAL_1_0_0 },
+  "spotlight-ad": { "1.0.0": SPOTLIGHT_AD_1_0_0 },
+  "calm-narration": { "1.0.0": CALM_NARRATION_1_0_0 },
+  "keynote-mono": { "1.0.0": KEYNOTE_MONO_1_0_0 },
 };
 
 /** The version a NEW project pins when it selects a playbook id without
@@ -410,6 +895,11 @@ export const PLAYBOOK_CURRENT_VERSION: Readonly<Record<string, string>> = {
   "warm-storyboard": "1.0.0",
   "technical-clarity": "1.0.0",
   "clarity-motion": "1.0.0",
+  "cinematic-doc": "1.0.0",
+  "bold-social": "1.0.0",
+  "spotlight-ad": "1.0.0",
+  "calm-narration": "1.0.0",
+  "keynote-mono": "1.0.0",
 };
 
 // ---------------------------------------------------------------------------
@@ -506,6 +996,54 @@ export function validatePlaybookRecord(record: PlaybookRecord): PlaybookRecordVa
       }
       if (!record.profiles.includes(bindingRecipe)) {
         push(`settings.appliedDefaults.recipe "${bindingRecipe}" disagrees with the declared profiles (${record.profiles.join(", ")})`);
+      }
+    }
+  }
+  // The row-lane twin (Phase Six): classic/story/character/slides playbooks
+  // reference the ROW default authority ("row-defaults" — the null-row
+  // semantics motion.ts/transitions.ts/music.ts already own), every applied
+  // default must sit INSIDE the lane adapter's vocabulary (the adapter is
+  // fail-closed at resolution; the registry refuses the drift earlier), and
+  // every hard constraint must name a bound setting path.
+  const ROW_LANES: readonly string[] = ["classic", "story", "character", "slides"];
+  if (record.lanes.some((l) => ROW_LANES.includes(l))) {
+    if (
+      record.profiles.length !== 1 ||
+      record.profiles[0] !== "row-defaults"
+    ) {
+      push(
+        `profiles must reference the row-defaults authority exactly once for a row-lane playbook (got: ${record.profiles.join(", ")})`
+      );
+    }
+    const vocabulary: Record<string, readonly string[]> = {
+      classic: COMPOSITOR_PATHS,
+      story: COMPOSITOR_PATHS,
+      character: COMPOSITOR_PATHS,
+      slides: SLIDES_PATHS,
+    };
+    for (const lane of record.lanes.filter((l) => ROW_LANES.includes(l))) {
+      const allowed = vocabulary[lane];
+      for (const path of Object.keys(record.settings?.appliedDefaults ?? {})) {
+        if (!allowed.includes(path)) {
+          push(
+            `settings.appliedDefaults."${path}" is outside the ${lane} adapter's vocabulary (${allowed.join(", ")}) — declare it unsupported instead`
+          );
+        }
+      }
+      for (const hc of record.settings?.hardConstraints ?? []) {
+        if (!allowed.includes(hc.path)) {
+          push(
+            `hard constraint "${hc.path}" is outside the ${lane} adapter's vocabulary (${allowed.join(", ")})`
+          );
+        } else if (!(hc.path in (record.settings?.appliedDefaults ?? {}))) {
+          push(
+            `hard constraint "${hc.path}" must guard a setting the record itself binds (no phantom constraints)`
+          );
+        } else if (String(record.settings.appliedDefaults[hc.path]) !== String(hc.expect)) {
+          push(
+            `hard constraint "${hc.path}" expect "${hc.expect}" disagrees with the bound default ${JSON.stringify(record.settings.appliedDefaults[hc.path])}`
+          );
+        }
       }
     }
   }

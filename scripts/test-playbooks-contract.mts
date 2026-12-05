@@ -122,22 +122,53 @@ assertPlaybookRegistry();
 ok(true, "assertPlaybookRegistry passes (every record validates, current versions exist)");
 
 const catalog = playbookCatalogRows();
-eq(catalog.length, 4, "the catalogue carries exactly the four supported directions (no invented ones)");
+// Phase Six update: the registry grew from four to nine directions — the
+// five row-lane records (cinematic-doc, bold-social, spotlight-ad,
+// calm-narration, keynote-mono) joined the four doc-lane records. The pin
+// stays EXACT (no invented directions); every addition rode a real adapter.
+eq(catalog.length, 9, "the catalogue carries exactly the nine supported directions (no invented ones)");
 eq(
   catalog.map((c) => c.id).sort(),
-  ["clarity-motion", "classic-ink", "technical-clarity", "warm-storyboard"],
+  [
+    "bold-social",
+    "calm-narration",
+    "cinematic-doc",
+    "clarity-motion",
+    "classic-ink",
+    "keynote-mono",
+    "spotlight-ad",
+    "technical-clarity",
+    "warm-storyboard",
+  ],
   "the catalogue ids are the truth-mapped set"
 );
+const EXPECTED_LANES: Record<string, string[]> = {
+  "classic-ink": ["whiteboard"],
+  "warm-storyboard": ["whiteboard"],
+  "technical-clarity": ["whiteboard"],
+  "clarity-motion": ["graphics2d"],
+  "cinematic-doc": ["story", "classic"],
+  "bold-social": ["story", "classic", "character"],
+  "spotlight-ad": ["story", "classic"],
+  "calm-narration": ["classic"],
+  "keynote-mono": ["slides"],
+};
 for (const row of catalog) {
   // The lane declaration is per-record truth (Phase 5a added the graphics2d
-  // seat): whiteboard directions declare whiteboard, the graphics direction
-  // declares graphics2d — and every profile reference rides the lane's OWN
-  // authority (the whiteboard roster, or the closed recipe vocabulary).
-  const expectedLanes = row.id === "clarity-motion" ? ["graphics2d"] : ["whiteboard"];
-  eq(row.lanes, expectedLanes, `${row.id} declares exactly its supported lane`);
+  // seat; Phase Six added the row-lane seats). Every profile reference rides
+  // the lane's OWN authority: the whiteboard roster, the closed recipe
+  // vocabulary, or the row-defaults authority (the null-row semantics the
+  // catalogs own).
+  eq(row.lanes, EXPECTED_LANES[row.id], `${row.id} declares exactly its supported lanes`);
+  ok(
+    row.lanes.includes("whiteboard") ||
+      row.lanes.includes("graphics2d") ||
+      row.profiles.every((p) => p === "row-defaults"),
+    `${row.id} references only EXISTING profile ids (${row.profiles.join(", ")})`
+  );
   ok(
     row.id === "clarity-motion" ||
-      row.profiles.every((p) => (WHITEBOARD_PROFILE_IDS as readonly string[]).includes(p)),
+      row.profiles.every((p) => p === "row-defaults" || (WHITEBOARD_PROFILE_IDS as readonly string[]).includes(p)),
     `${row.id} references only EXISTING profile ids (${row.profiles.join(", ")})`
   );
   ok(
@@ -145,7 +176,7 @@ for (const row of catalog) {
       row.profiles.every((p) => (GRAPHICS_RECIPE_IDS as readonly string[]).includes(p)),
     `${row.id} references only EXISTING graphics recipe ids (${row.profiles.join(", ")})`
   );
-  eq(row.sample.kind, "unavailable", `${row.id} honestly reports no canonical sample (Phase Four pending)`);
+  eq(row.sample.kind, "unavailable", `${row.id} honestly reports no canonical sample (evidence pending)`);
   ok(row.unsupported.length > 0, `${row.id} declares its unsupported settings`);
   ok(row.hardConstraints.length > 0, `${row.id} declares its hard constraints with corrective actions`);
 }
