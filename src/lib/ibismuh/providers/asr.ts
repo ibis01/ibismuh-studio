@@ -12,6 +12,11 @@
 //                 headline win: response_format=verbose_json +
 //                 timestamp_granularities[]=word → words:[{word,start,end}]
 //                 (whisperx wav2vec2 forced alignment, ±10-30 ms).
+//   nvidia      → POST {baseUrl}/chat/completions with an input_audio part —
+//                 NVIDIA's HOSTED catalog has no dedicated ASR endpoint (the
+//                 Parakeet/Canary NIMs are containers), but the omni chat
+//                 model accepts raw audio and transcribes it (verified live
+//                 2026-12-05 with a real nvapi- key). No word timestamps.
 //
 // Used by the optional "verify narration" feature, the smart-captions ladder
 // and the whiteboard anchors. Input is always a WAV buffer (the caller
@@ -35,6 +40,7 @@ export const ASR_WORD_TIMESTAMP_SUPPORT: Readonly<Record<string, boolean>> =
     openai: true, // whisper-1 verbose_json word granularity
     groq: true, // the OpenAI-compatible shape — whisper-large-v3(-turbo) verbose_json words
     zai: false, // the bundled SDK answers text only
+    nvidia: false, // chat-shaped transcription — text only, no word spans
   });
 
 export function asrSupportsWordTimestamps(provider: string): boolean {
@@ -293,6 +299,68 @@ async function zaiAsr(wavBuffer: Buffer): Promise<{ text: string; words: AsrWord
   return { text, words: null };
 }
 
+/**
+ * NVIDIA NIM transcription — rides the HOSTED catalog's omni chat model with
+ * an OpenAI-shaped input_audio content part (live-verified 2026-12-05: HTTP
+ * 200, real transcription in choices[0].message.content). NVIDIA's dedicated
+ * ASR NIMs (Parakeet/Canary) are containers, not catalog endpoints, so the
+ * chat lane is the ONLY hosted transcription NVIDIA offers an nvapi- key.
+ * The chat model answers TEXT ONLY — no word timestamps (the table above
+ * keeps the ladder honest about that).
+ */
+async function nvidiaAsr(
+  wavBuffer: Buffer,
+  config: CapabilityConfig,
+): Promise<{ text: string; words: AsrWord[] | null }> {
+  const meta = providerMetaRequired("asr", "nvidia");
+  const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
+  const model =
+    config.model?.trim() || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+  const key = config.apiKey?.trim();
+  if (!key) throw new Error("NVIDIA NIM needs an API key (nvapi-…)");
+
+  const data = await providerFetchJson<{
+    choices?: { message?: { content?: string | null } }[];
+  }>(
+    "NVIDIA ASR",
+    joinUrl(baseUrl, "chat/completions"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Transcribe the speech in this audio exactly, word for word. Output ONLY the words that are spoken — no description, no commentary.",
+              },
+              {
+                type: "input_audio",
+                input_audio: {
+                  data: wavBuffer.toString("base64"),
+                  format: "wav",
+                },
+              },
+            ],
+          },
+        ],
+        max_tokens: 1024,
+      }),
+    },
+    { capability: "asr" },
+  );
+  const text = (data.choices?.[0]?.message?.content ?? "").trim();
+  if (!text) throw new Error("ASR returned an empty transcript");
+  return { text, words: null };
+}
+
 // ---------------------------------------------------------------------------
 // The public seam.
 // ---------------------------------------------------------------------------
@@ -324,6 +392,9 @@ async function asrPass(
   // (its registry defaultBaseUrl points at api.groq.com/openai/v1).
   if (provider === "openai" || provider === "groq") {
     return openaiAsr(wavBuffer, config, detailed, provider);
+  }
+  if (provider === "nvidia") {
+    return nvidiaAsr(wavBuffer, config);
   }
   return zaiAsr(wavBuffer);
 }

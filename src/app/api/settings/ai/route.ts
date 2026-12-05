@@ -35,6 +35,7 @@ import {
 } from "@/lib/ibismuh/types";
 import { chatComplete } from "@/lib/ibismuh/providers/chat";
 import { visionComplete } from "@/lib/ibismuh/providers/vision";
+import { asrSupportsWordTimestamps } from "@/lib/ibismuh/providers/asr";
 import {
   probeSelfhostHealth,
   ttsSynthesize,
@@ -445,9 +446,13 @@ export async function POST(req: NextRequest) {
             latencyMs: Date.now() - started,
           });
         }
-        const meta = cfg.provider === "voicestudio"
-          ? PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === "voicestudio")
-          : PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === "openai");
+        // The probe target derives from the PROVIDER'S OWN registry row —
+        // hard-coding the openai row made every non-openai provider (nvidia's
+        // integrate.api.nvidia.com, future additions) probe the wrong host.
+        const meta =
+          PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === cfg.provider) ??
+          PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === "openai");
+        const providerLabel = meta?.label ?? cfg.provider;
         const baseUrl =
           cfg.baseUrl?.trim() ||
           meta?.defaultBaseUrl ||
@@ -463,7 +468,7 @@ export async function POST(req: NextRequest) {
           // base URL — it gets the full SSRF policy (and never sends the key
           // to a rejected destination).
           await providerFetch(
-            cfg.provider === "voicestudio" ? "VoiceStudio probe" : "ASR probe",
+            `${providerLabel} probe`,
             probeUrl,
             { headers },
             { capability: "asr", timeoutMs: 10_000 },
@@ -471,7 +476,11 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             ok: true,
             capability: "asr",
-            reply: `Transcription credential accepted by ${cfg.provider === "voicestudio" ? "your VoiceStudio server" : "the OpenAI-compatible endpoint"} — word timestamps ride the detailed pass`,
+            reply: `Transcription credential accepted by ${providerLabel}${
+              asrSupportsWordTimestamps(cfg.provider)
+                ? " — word timestamps ride the detailed pass"
+                : " — no word timestamps; the silence ladder covers timing"
+            }`,
             latencyMs: Date.now() - started,
           });
         } catch (err) {
@@ -603,9 +612,57 @@ export async function POST(req: NextRequest) {
           }
         }
 
+        // NVIDIA's i2v lane is self-hosted-container-only (the hosted catalog
+        // has no route a free account can call — verified live 2026-12-05), so
+        // the Test button probes the container's NIM health endpoint instead
+        // of burning a render on a guaranteed failure.
+        if (provider === "nvidia") {
+          const cfg = await getCapability("video", overrides);
+          const meta = PROVIDERS_BY_CAPABILITY.video.find(
+            (p) => p.id === "nvidia",
+          );
+          const baseUrl = (
+            cfg.baseUrl?.trim() ||
+            meta?.defaultBaseUrl ||
+            "http://localhost:8000"
+          ).replace(/\/+$/, "");
+          const key = apiKeyOverride || cfg.apiKey || "";
+          const headers: Record<string, string> = {};
+          if (key) headers.Authorization = `Bearer ${key}`;
+          try {
+            const res = await providerFetch(
+              "NVIDIA NIM health",
+              `${baseUrl}/v1/health/ready`,
+              { headers },
+              { capability: "youtube-api", timeoutMs: 10_000 },
+            );
+            return NextResponse.json({
+              ok: true,
+              capability: "video",
+              reply: `NVIDIA NIM container is ready at ${baseUrl} (HTTP ${res.status}) — render a scene to produce a clip`,
+              latencyMs: Date.now() - started,
+            });
+          } catch (err) {
+            const is404 =
+              err instanceof ProviderHttpError && err.status === 404;
+            return NextResponse.json(
+              {
+                ok: false,
+                capability: "video",
+                error: is404
+                  ? `${baseUrl}/v1/health/ready answered 404 — that base URL is the hosted catalog, which has NO image-to-video route for free accounts. Deploy the Visual GenAI NIM container (docker run nvcr.io/nim/…) on an NVIDIA-GPU machine and point Base URL at it.`
+                  : err instanceof ProviderHttpError
+                    ? `NVIDIA NIM health probe failed (HTTP ${err.status}): ${err.message.slice(0, 200)}`
+                    : `No NVIDIA NIM container answered at ${baseUrl} — deploy the Visual GenAI NIM container (docker run nvcr.io/nim/…) on an NVIDIA-GPU machine, point Base URL at it, and allow the private host (IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS=1 + allowlist).`,
+              },
+              { status: 200 },
+            );
+          }
+        }
+
         // Other video providers generate a real clip. The free tier
-        // providers (zai, huggingface, agnes, nvidia) skip the confirm.
-        const freeVideoProviders = ["zai", "huggingface", "agnes", "nvidia"];
+        // providers (zai, huggingface, agnes) skip the confirm.
+        const freeVideoProviders = ["zai", "huggingface", "agnes"];
         const isFree = freeVideoProviders.includes(provider);
         if (!isFree && !body.confirmCost) {
           return NextResponse.json({

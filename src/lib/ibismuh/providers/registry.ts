@@ -126,7 +126,7 @@ export const CHAT_PROVIDERS: ProviderMeta[] = [
       },
       { id: "minimaxai/minimax-m3.1-flash", hint: "fast general" },
     ],
-    note: "Hosted NVIDIA NIM API Catalog (build.nvidia.com) — OpenAI-compatible /chat/completions. Text generation, reasoning and vision-language models are served here; translation rides the text models. Speech (TTS/ASR) is NOT part of this hosted catalog — those lanes keep their dedicated providers. Keys start nvapi-. Operators can also set NVIDIA_API_KEY in the server environment instead of per-user keys.",
+    note: "Hosted NVIDIA NIM API Catalog (build.nvidia.com) — OpenAI-compatible /chat/completions. Text generation, reasoning and vision-language models are served here; translation rides the text models. Speech: the hosted catalog has NO text-to-speech, but transcription IS wired — NVIDIA's omni chat model accepts audio (Transcription row). Keys start nvapi-. Operators can also set NVIDIA_API_KEY in the server environment instead of per-user keys.",
   },
   {
     id: "groq",
@@ -412,6 +412,20 @@ export const ASR_PROVIDERS: ProviderMeta[] = [
     models: [],
     note: "The bundled SDK transcription — no word timestamps (the silence ladder covers timing).",
   },
+  {
+    id: "nvidia",
+    kind: "native",
+    label: "NVIDIA NIM (Omni)",
+    defaultBaseUrl: "https://integrate.api.nvidia.com/v1",
+    keyUrl: "https://build.nvidia.com",
+    models: [
+      {
+        id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        hint: "recommended — hosted omni chat model, audio in → transcript out",
+      },
+    ],
+    note: "Transcription over NVIDIA's HOSTED catalog (live-verified 2026-12-05 with a real nvapi- key): the omni chat model accepts raw audio via chat/completions and answers with the transcript — free trial credits, no card. NVIDIA's dedicated ASR NIMs (Parakeet/Canary) are GPU containers, not catalog endpoints, so this chat lane is the only hosted NVIDIA transcription. TEXT ONLY — no word timestamps; the silence ladder covers timing. Same nvapi- key as every other NVIDIA row.",
+  },
 ];
 
 // ───────────────────────────── IMAGE ─────────────────────────────
@@ -474,10 +488,11 @@ export const IMAGE_PROVIDERS: ProviderMeta[] = [
     defaultBaseUrl: "https://ai.api.nvidia.com",
     keyUrl: "https://build.nvidia.com/explore/visual",
     models: [
-      { id: "black-forest-labs/flux.1-dev", hint: "high quality" },
-      { id: "black-forest-labs/flux.2-klein-4b", hint: "newer, faster" },
+      { id: "black-forest-labs/flux.1-dev", hint: "high quality — guided schema, no seed" },
+      { id: "black-forest-labs/flux.1-schnell", hint: "fast — 4-step, no seed" },
+      { id: "black-forest-labs/flux.2-klein-4b", hint: "newer — honors the seed pin, fixed 1024×1024" },
     ],
-    note: "Free tier: 1,000 inference credits/month. No credit card required. Key starts with nvapi-.",
+    note: "Free tier: 1,000 inference credits/month. No credit card required. Key starts with nvapi-. FLUX.1 sizes snap to the model's legal set (768-1344) and its schema REJECTS body.seed — pin seeds per character on flux.2-klein-4b, the only NVIDIA image model that accepts one.",
   },
   {
     id: "together",
@@ -582,13 +597,21 @@ export const VIDEO_PROVIDERS: ProviderMeta[] = [
   {
     id: "nvidia",
     kind: "native",
-    label: "NVIDIA NIM Wan2.2",
-    defaultBaseUrl: "https://ai.api.nvidia.com",
-    keyUrl: "https://build.nvidia.com/explore/visual",
+    label: "NVIDIA NIM (self-hosted)",
+    defaultBaseUrl: "http://localhost:8000",
+    keyUrl: "https://build.nvidia.com/wan-ai/wan2.2-animate-2-14b",
     models: [
-      { id: "wan-ai/wan2.2-animate-2-14b", hint: "OpenAI-compatible endpoint" },
+      {
+        id: "stabilityai/stable-video-diffusion",
+        hint: "image → video — the only shape this lane can drive",
+      },
+      {
+        id: "wan-ai/wan2.2-animate-2-14b",
+        hint: "container-only + needs a driving video — refused by the pipeline",
+      },
     ],
-    note: "Free tier: 1,000 credits/month. No credit card required.",
+    tier: "local",
+    note: "NVIDIA's HOSTED catalog has no image-to-video lane a free account can call (verified live 2026-12-05: /v1/videos/generations is a plain 404, wan2.2-animate ships only as a container, the legacy SVD route answers 'function not found for account'). This row talks to a SELF-HOSTED Visual GenAI NIM container instead — docker run nvcr.io/nim/... (needs an NVIDIA GPU), point Base URL at it (default :8000). Loopback needs IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS=1 + the private-provider allowlist. An nvapi- key is optional and only rides along when the hosted catalog ever provisions i2v for your account.",
   },
   {
     id: "kling",
@@ -1163,6 +1186,22 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
       keyFormat: "shared key — or leave blank for the built-in gateway",
     },
   },
+  "asr:nvidia": {
+    tier: "free",
+    pricing: "Free trial credits on build.nvidia.com — no card; transcription rides the omni chat model.",
+    setup: {
+      steps: [
+        "Create an NVIDIA build account (build.nvidia.com).",
+        "Grab the nvapi- API key (the SAME key every NVIDIA row uses).",
+        "Paste the key here — or set NVIDIA_API_KEY in the server environment to cover every user at once.",
+        "Keep nvidia/nemotron-3-nano-omni-30b-a3b-reasoning — the hosted model that accepts audio.",
+        "Test — the response confirms the key against integrate.api.nvidia.com.",
+      ],
+      consoleUrl: "https://build.nvidia.com",
+      docsUrl: "https://docs.api.nvidia.com",
+      keyFormat: "nvapi-...",
+    },
+  },
 
   // ── IMAGE (artwork) ──
   "image:zai": {
@@ -1233,7 +1272,7 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
         "Create an NVIDIA build account (build.nvidia.com).",
         "Grab an API key from the model page (starts nvapi-).",
         "Paste the key here.",
-        "Pick black-forest-labs/flux.1-dev or flux.2-klein-4b.",
+        "Pick a model: flux.1-dev (quality), flux.1-schnell (fast) — both snap your size to the model's legal set and DROP the seed (their schema refuses it); flux.2-klein-4b keeps 1024×1024 but HONORS the per-character seed pin.",
         "Test — the response confirms the key and the model.",
       ],
       consoleUrl: "https://build.nvidia.com/explore/visual",
@@ -1383,17 +1422,19 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
     },
   },
   "video:nvidia": {
-    tier: "free",
-    pricing: "1,000 credits/month free — Wan2.2 clips on the house.",
+    tier: "local",
+    pricing: "$0 on your own GPU container — NVIDIA's hosted catalog has NO image-to-video lane for free accounts.",
     setup: {
       steps: [
-        "Same NVIDIA account as the Artwork row (build.nvidia.com).",
-        "Grab the nvapi- key.",
-        "Pick wan-ai/wan2.2-animate-2-14b.",
-        "Test — free tier credits cover a handful of animated scenes per month.",
+        "Deploy the Visual GenAI NIM container on an NVIDIA GPU machine: docker run nvcr.io/nim/... (see build.nvidia.com → the model's Run tab).",
+        "Point Base URL at the container (default http://localhost:8000).",
+        "Loopback needs IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS=1 plus IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST naming the host — the SSRF law is fail-closed.",
+        "Keep stabilityai/stable-video-diffusion — wan2.2-animate needs a DRIVING VIDEO the scene lane doesn't send and gets refused.",
+        "Test — the probe checks the container's health endpoint, not a real render.",
       ],
-      consoleUrl: "https://build.nvidia.com/explore/visual",
-      keyFormat: "nvapi-...",
+      consoleUrl: "https://build.nvidia.com/wan-ai/wan2.2-animate-2-14b",
+      docsUrl: "https://docs.nvidia.com/nim/visual-genai/latest/",
+      keyFormat: "nvapi-... (optional — containers run keyless)",
     },
   },
   "video:kling": {
