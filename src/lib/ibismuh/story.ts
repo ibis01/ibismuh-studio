@@ -689,7 +689,7 @@ export async function generateSceneScriptPackage(opts: {
   contentPolicy?: string | null;
 }): Promise<SceneScriptPackage> {
   const sceneCount = SCENE_COUNTS[opts.length] ?? 6;
-  const words = { short: 250, medium: 450, long: 700 }[opts.length] ?? 450;
+  const words = { short: 250, medium: 450, long: 700, sixty: 150 }[opts.length] ?? 450;
   const wordsPerScene = Math.round(words / sceneCount);
   const toneMap: Record<string, string> = {
     informative: "clear, authoritative, fact-packed",

@@ -210,6 +210,11 @@ export const BASELINE_SENTINELS = [
   // construction); a db-push'd current schema carries Video.captionsState,
   // so replaying against one would collide on the duplicate column.
   { migration: "20261204120000_s_captions_state", column: ["Video", "captionsState"] },
+  // phase6_playbook_receipt — the row-lane direction receipt (WB-PLAYBOOKS
+  // Phase Six). A bare ALTER TABLE ADD COLUMN (non-replayable by
+  // construction); a db-push'd current schema carries Video.playbookReceipt,
+  // so replaying against one would collide on the duplicate column.
+  { migration: "20261205120000_phase6_playbook_receipt", column: ["Video", "playbookReceipt"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

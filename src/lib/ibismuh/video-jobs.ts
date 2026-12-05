@@ -24,6 +24,7 @@ import path from "path";
 import { db } from "./tenant-db";
 import { assertCtx } from "./tenant";
 import { resolvePlaybookRecord } from "./playbooks/registry";
+import { parsePlaybookReceipt } from "./playbooks/receipt";
 import { errorText } from "@/lib/ibismuh/redact";
 import { runDirectorPass, runContinuityCheck } from "./director";
 import {
@@ -1448,6 +1449,24 @@ export async function runRenderJob(
       const classicManifest = manifestOf(assembly, mode);
       if (result.blackWindows && result.blackWindows.length > 0) {
         classicManifest.blackWindows = result.blackWindows;
+      }
+      // WB-PLAYBOOKS Phase Six — the row-lane direction receipt (the doc
+      // lanes' Phase Three stamp, mirrored onto the compositor/slides
+      // rows): the playbook identity the ROW carried at render time. A
+      // pinned version the live registry no longer resolves records
+      // available:false honestly — the row keeps its settings; the
+      // playbook is provenance, never a runtime dependency.
+      const rowReceipt = parsePlaybookReceipt(video.playbookReceipt);
+      if (rowReceipt?.playbook) {
+        const lookup = resolvePlaybookRecord(rowReceipt.playbook.id, rowReceipt.playbook.version);
+        classicManifest.playbook = {
+          id: rowReceipt.playbook.id,
+          version: rowReceipt.playbook.version,
+          adapterVersion: rowReceipt.playbook.adapterVersion,
+          resolutionHash: rowReceipt.playbook.resolutionHash,
+          available: lookup.code === "found",
+          scope: rowReceipt.playbook.scope,
+        };
       }
       await db.video.update({
         where: { id: videoId },

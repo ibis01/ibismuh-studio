@@ -24,6 +24,23 @@ import {
 import { isDuckIntensity } from "@/lib/ibismuh/audiomix";
 import { isMusicMoodId } from "@/lib/ibismuh/music";
 import { CONTENT_POLICY_IDS } from "@/lib/ibismuh/restricted-subjects";
+import { sanitizeBrandAccent } from "@/lib/ibismuh/slides-brand";
+import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
+import {
+  resolveRowPlaybook,
+  seatableRowLanes,
+  type RowSettingsSlice,
+} from "@/lib/ibismuh/playbooks/resolver-row";
+import {
+  COMPOSITOR_PATH_TO_COLUMN,
+  SLIDES_PATH_TO_COLUMN,
+} from "@/lib/ibismuh/playbooks/adapter-compositor";
+import {
+  parsePlaybookReceipt,
+  serializePlaybookReceipt,
+} from "@/lib/ibismuh/playbooks/receipt";
+import type { WhiteboardProvenanceMap } from "@/lib/ibismuh/playbooks/provenance";
+import type { PlaybookApplyScope, PlaybookOverrides } from "@/lib/ibismuh/playbooks/contract";
 import * as storage from "@/lib/ibismuh/storage";
 
 /** Every artifact keyed off the voice/narration — used when the SCRIPT or
@@ -31,6 +48,13 @@ import * as storage from "@/lib/ibismuh/storage";
  *  single-scene narration edit invalidates surgically in /scenes.) */
 const VOICE_STALE =
   /\/(voiceover\.wav|voice-source\.\w+|final\.mp4|preview\.mp4|subtitles\.srt|short\.mp4|short-thumb\.png|scene-\d{2}\.(wav|mp4))$/;
+
+/** The row-lane column → dotted provenance path map (derived from the
+ *  compositor adapter's own maps — no duplicated authority). */
+const ROW_COLUMN_PATHS: { path: string; column: string }[] = [
+  ...Object.entries(COMPOSITOR_PATH_TO_COLUMN).map(([path, column]) => ({ path, column })),
+  ...Object.entries(SLIDES_PATH_TO_COLUMN).map(([path, column]) => ({ path, column })),
+];
 
 /** Drop every voice-keyed artifact + reset the stage flags. Returns whether
  *  anything was removed (the client surfaces `invalidated` for a refresh). */
@@ -100,6 +124,150 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
   const data: Record<string, unknown> = {};
+
+  // --- WB-PLAYBOOKS Phase Six: the revision-bound ROW-LANE playbook apply ---
+  // The compositor/slides lanes carry no doc envelope — their direction
+  // settings are ROW columns — so the apply rides THIS route (the one row
+  // write authority). The client NEVER submits patch bytes: it submits the
+  // reviewed RESOLUTION REQUEST + the hash it approved, and the server
+  // re-resolves against the CURRENT row (the directive's §11 transaction
+  // law, identical to the doc lanes'):
+  //   1. drift verified — a fresh resolution of the CURRENT row whose hash
+  //      differs from the approved one is a 409 (the row changed under the
+  //      review; recompute + re-approve).
+  //   2. conflicts block — a resolution carrying conflicts is a 422 with
+  //      the corrective actions (never a silent partial apply).
+  //   3. the patch lands through the EXISTING catalog gates below (the
+  //      resolved values are fed through the same validation a manual
+  //      pick rides — no gate is bypassed, no second write authority).
+  //   4. the receipt (playbook identity + field provenance, appliedAt
+  //      stamped at apply time) persists in the SAME write, and the
+  //      rendered artifacts die with the direction change (the doc-apply
+  //      invalidation law).
+  let playbookApplied: string | null = null; // the direction name for the activity row
+  // The columns the RESOLUTION itself proposed (its provenance entries are
+  // already correct); any OTHER row-lane column that lands in `data` below
+  // is an independent authored pick and must update the receipt too.
+  const applyProposedColumns = new Set<string>();
+  if ((body as Record<string, unknown> | null)?.playbookApply !== undefined) {
+    const apply = (body as Record<string, unknown>).playbookApply as Record<string, unknown>;
+    const playbookId = apply?.playbookId;
+    const playbookVersion = apply?.playbookVersion;
+    const applyScope = apply?.applyScope;
+    const approvedHash = apply?.resolutionHash;
+    if (
+      typeof playbookId !== "string" ||
+      typeof playbookVersion !== "string" ||
+      typeof approvedHash !== "string" ||
+      (applyScope !== "unmodified-only" && applyScope !== "all-scenes")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "playbookApply requires playbookId, playbookVersion, applyScope (unmodified-only | all-scenes) and resolutionHash strings",
+        },
+        { status: 400 }
+      );
+    }
+    const seatable = seatableRowLanes(video.format, video.renderMode);
+    if (seatable.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This lane resolves its direction through its own doc path (whiteboard → PUT /whiteboard with playbookApply, graphics → PUT /graphics with playbookApply)",
+        },
+        { status: 400 }
+      );
+    }
+    const claimedLane = typeof apply.lane === "string" ? apply.lane : seatable[0];
+    if (!seatable.includes(claimedLane)) {
+      return NextResponse.json(
+        {
+          error: `Lane "${claimedLane}" is not seatable by this video (${video.format} + ${video.renderMode}) — seatable lanes: ${seatable.join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
+    const overrides =
+      apply.overrides !== undefined &&
+      typeof apply.overrides === "object" &&
+      apply.overrides !== null
+        ? (apply.overrides as PlaybookOverrides)
+        : undefined;
+    const row: RowSettingsSlice = {
+      motionMode: video.motionMode,
+      motionIntensity: video.motionIntensity,
+      motionCurve: video.motionCurve,
+      motionVary: video.motionVary,
+      transitionStyle: video.transitionStyle,
+      transitionDuration: video.transitionDuration,
+      musicMood: video.musicMood,
+      musicDucking: video.musicDucking,
+      musicDuckingIntensity: video.musicDuckingIntensity,
+      ...(claimedLane === "slides" ? { brandAccent: video.brandAccent } : {}),
+    };
+    const receipt = parsePlaybookReceipt(video.playbookReceipt);
+
+    // The apply transaction re-resolves (same computation as review).
+    const resolution = resolveRowPlaybook({
+      row,
+      playbookId,
+      playbookVersion,
+      lane: claimedLane,
+      applyScope: applyScope as PlaybookApplyScope,
+      ...(overrides ? { overrides } : {}),
+      ...(receipt?.provenance ? { provenance: receipt.provenance } : {}),
+    });
+    if (!resolution.ok) {
+      return NextResponse.json(
+        {
+          error: `The playbook apply could not complete — ${resolution.message ?? resolution.code}`,
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+    if ((resolution.conflicts ?? []).length > 0) {
+      return NextResponse.json(
+        {
+          error: "The resolution carries unresolved conflicts — resolve them and approve again.",
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+    // THE HASH LAW: the approved resolution IS the applied one.
+    if (resolution.resolutionHash !== approvedHash) {
+      return NextResponse.json(
+        {
+          error:
+            "This video changed under you — the approved resolution hash no longer matches a fresh resolution of the current row. The playbook review must be recomputed.",
+          fresh: { resolutionHash: resolution.resolutionHash },
+        },
+        { status: 409 }
+      );
+    }
+    // The receipt (appliedAt stamped NOW — the resolution stays pure).
+    const meta = resolution.meta
+      ? {
+          ...resolution.meta,
+          playbook: resolution.meta.playbook
+            ? { ...resolution.meta.playbook, appliedAt: new Date().toISOString() }
+            : undefined,
+        }
+      : undefined;
+    if (meta) {
+      data.playbookReceipt = serializePlaybookReceipt(meta);
+    }
+    // The resolved values flow through the EXISTING catalog gates below —
+    // the apply never bypasses a gate, it only computes honest values.
+    for (const [column, value] of Object.entries(resolution.proposed ?? {})) {
+      (body as Record<string, unknown>)[column] = value;
+      applyProposedColumns.add(column);
+    }
+    playbookApplied = resolution.playbook?.name ?? playbookId;
+  }
+
   if (typeof body.title === "string") data.title = body.title.slice(0, 120);
   if (typeof body.script === "string") {
     const newScript = body.script;
@@ -353,6 +521,28 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }
   }
 
+  // WB-PLAYBOOKS Phase Six — the brandAccent gate (the S12/S13/S14
+  // catalog-gate law, applied to the slides brand-kit column): the
+  // slides lane's ONE-accent knob. A PRESENT but illegal value dies with
+  // a readable 400 before any write — the sanitizeBrandAccent law
+  // (slides-brand.ts) is the same one the brand route enforces, so the
+  // gate and the playbook adapter can never disagree. null clears to the
+  // built-in per-slide catalog accents; an absent key stays untouched.
+  if (body.brandAccent !== undefined) {
+    if (body.brandAccent === null) {
+      data.brandAccent = null;
+    } else {
+      const hex = sanitizeBrandAccent(body.brandAccent);
+      if (!hex) {
+        return NextResponse.json(
+          { error: "Invalid brandAccent — a #rrggbb (or #rgb) hex color, or null for the built-in accent catalog" },
+          { status: 400 }
+        );
+      }
+      data.brandAccent = hex;
+    }
+  }
+
   // Stage 6 render defaults — per-project aspect ratio, frame rate, caption
   // burn-in (T-6.7/T-6.8). These ride alongside the existing overrides; the
   // render job reads them from the video row when no per-render override
@@ -521,6 +711,30 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     });
   }
 
+  // WB-PLAYBOOKS Phase Six — the receipt's provenance stays HONEST about
+  // every write: any row-lane column that landed in `data` OUTSIDE the
+  // resolution's own proposal (a hand pick through the studio pickers, a
+  // null clear, an explicit pick alongside an apply) is an AUTHORED write
+  // and rewrites that path's origin — a later resolution then PRESERVES
+  // the pick instead of silently restyling it (the §5.2 ownership law).
+  // The apply's own columns are skipped (the resolution already stamped
+  // their origins — playbook_default for defaults, authored for overrides).
+  if (ROW_COLUMN_PATHS.some((c) => c.column in data)) {
+    const baseMeta =
+      (typeof data.playbookReceipt === "string" ? parsePlaybookReceipt(data.playbookReceipt) : null) ??
+      parsePlaybookReceipt(video.playbookReceipt) ?? { provenance: {} };
+    const provenance: WhiteboardProvenanceMap = { ...(baseMeta.provenance ?? {}) };
+    for (const { column, path } of ROW_COLUMN_PATHS) {
+      if (column in data && !applyProposedColumns.has(column)) {
+        provenance[path] = "authored";
+      }
+    }
+    data.playbookReceipt = serializePlaybookReceipt({
+      ...(baseMeta.playbook ? { playbook: baseMeta.playbook } : {}),
+      provenance,
+    });
+  }
+
   const updated = await db.video.update({
     where: { id },
     data,
@@ -529,8 +743,28 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       character: { select: { name: true, hasPortrait: true } },
     },
   });
+
+  // WB-PLAYBOOKS Phase Six — the apply's invalidation + activity law (the
+  // doc-apply behavior, mirrored): a direction change re-dresses the
+  // RENDER (camera, transitions, music, accent) — the standing final and
+  // the previews die with it, exactly the way a whiteboard doc save does,
+  // and the activity row records the direction that was applied.
+  if (playbookApplied) {
+    await invalidateRenderedArtifacts(id).catch(() => {});
+    await db.activity.create({
+      data: {
+        organizationId: auth.ctx.organizationId,
+        userId: auth.ctx.userId,
+        videoId: id,
+        stage: "script",
+        message: `Production direction applied — "${playbookApplied}" (the row's motion/transition/music settings were restyled; rendered artifacts invalidated — re-render to see the direction)`,
+      },
+    });
+  }
+
   return NextResponse.json({
     video: await serializeVideo(updated, updated.channel?.name, { includeScenes: true }),
+    ...(playbookApplied ? { playbookApplied } : {}),
   });
 }
 

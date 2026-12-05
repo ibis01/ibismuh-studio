@@ -501,6 +501,17 @@ model Video {
   // law (SQLite + Postgres behave identically).
   graphicsDoc String?
 
+  // WB-PLAYBOOKS Phase Six — the ROW-LANE direction receipt (the
+  // compositor/slides lanes carry no doc column, so the receipt rides its
+  // own additive nullable JSON column — the verifyReport/commentsKit house
+  // pattern). Shape: the provenance.ts WhiteboardDocMeta block verbatim
+  // ({playbook: {id, version, scope, resolutionHash, adapterVersion,
+  // appliedAt?}, provenance: {dotted path → origin}}), tolerant-parse on
+  // read. Null = a legacy row / no direction applied — every existing
+  // column value then rides the conservative unknown_legacy law; behavior
+  // is unchanged. The PATCH playbookApply path is the ONLY writer.
+  playbookReceipt String?
+
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
   organization           Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)

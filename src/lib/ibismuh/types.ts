@@ -33,6 +33,12 @@ export const LENGTHS = [
   { id: "short", label: "Short (~250 words)", words: 250 },
   { id: "medium", label: "Medium (~450 words)", words: 450 },
   { id: "long", label: "Long (~700 words)", words: 700 },
+  // WB-PLAYBOOKS Phase Six — the one-minute preset: the pipeline's shortest
+  // prior preset (~250 words ≈ 100 s voiced) cannot reach the 55–65 s
+  // acceptance window, so the benchmark's duration law needed an honest
+  // catalog row rather than a benchmark-side hack. ~150 words at the
+  // measured read rate ≈ 60 s; six scenes keep the hook/body/close shape.
+  { id: "sixty", label: "One minute (~150 words)", words: 150 },
 ] as const;
 
 export const THUMB_STYLES = [
@@ -237,6 +243,7 @@ export const SCENE_COUNT_RANGES: Record<string, { min: number; max: number }> = 
   short: { min: 6, max: 8 },
   medium: { min: 12, max: 14 },
   long: { min: 16, max: 20 },
+  sixty: { min: 5, max: 7 },
 };
 
 /**
@@ -250,6 +257,9 @@ export const SCENE_COUNTS: Record<string, number> = {
   short: 8,
   medium: 14,
   long: 20,
+  // WB-PLAYBOOKS Phase Six — the one-minute preset (six scenes keeps the
+  // hook/body/close shape at ~150 words; see the LENGTHS note).
+  sixty: 6,
 };
 
 /**

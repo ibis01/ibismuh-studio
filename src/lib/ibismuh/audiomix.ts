@@ -50,27 +50,20 @@ export const LUFS_PASS_WINDOW: readonly [number, number] = [-19.5, -13.0];
 export const LRA_WARN = 18;
 
 // ---------- ducking ----------
+// The ducking VOCABULARY (type + catalog + guards) lives in the leaf
+// audiomix-duck.ts (Phase Six extraction): client-safe modules (the
+// playbook adapters) import the vocabulary without pulling this engine's
+// process surface in. ONE authority — this module re-exports it verbatim.
 
-export type DuckIntensity = "off" | "subtle" | "standard" | "strong";
+export {
+  type DuckIntensity,
+  DUCK_INTENSITIES,
+  sanitizeDuckIntensity,
+  isDuckIntensity,
+} from "./audiomix-duck";
 
-export const DUCK_INTENSITIES: readonly { id: DuckIntensity; label: string; desc: string }[] = [
-  { id: "off", label: "Off", desc: "Constant bed level — no ducking under narration" },
-  { id: "subtle", label: "Subtle", desc: "Gentle 4-6 dB dip while the narrator speaks" },
-  { id: "standard", label: "Standard", desc: "Broadcast-style duck — clear room for the voice" },
-  { id: "strong", label: "Strong", desc: "Deep duck — the bed almost disappears under speech" },
-];
-
-const DUCK_IDS = new Set<string>(DUCK_INTENSITIES.map((d) => d.id));
-
-/** Coerce anything (API body, DB row, settings) into a valid intensity. */
-export function sanitizeDuckIntensity(v: unknown): DuckIntensity {
-  return typeof v === "string" && DUCK_IDS.has(v) ? (v as DuckIntensity) : "standard";
-}
-
-/** Is this string a valid intensity id? (PATCH validation) */
-export function isDuckIntensity(v: unknown): v is DuckIntensity {
-  return typeof v === "string" && DUCK_IDS.has(v);
-}
+import { sanitizeDuckIntensity } from "./audiomix-duck";
+import type { DuckIntensity } from "./audiomix-duck";
 
 /**
  * sidechaincompress parameters per intensity. The sidechain is the VOICE:
