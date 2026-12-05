@@ -45,6 +45,8 @@ import {
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
 import { sceneDurationMs, type WordAnchors } from "@/lib/ibismuh/whiteboard/timing";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
+import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
+import DirectionPanel from "./direction-panel";
 import WbCanvas, { type WbEditing } from "./wb-canvas";
 
 interface LibraryEntry {
@@ -69,6 +71,9 @@ interface LibraryEntry {
 interface WhiteboardGetResponse {
   project: WhiteboardProject | null;
   rev: number;
+  /** WB-PLAYBOOKS Phase Two — the doc's playbook/provenance block
+   *  (absent on legacy docs; the Direction panel reads it). */
+  meta?: WhiteboardDocMeta;
   library: LibraryEntry[];
   /** Phase B slice 4 — the catalog browser's rows: the full catalog
    *  metadata (the manifest's own rows for built-ins + compounds, the
@@ -123,6 +128,13 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   // (selAsset) rides along with the instance's asset.
   const [selKey, setSelKey] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ rev: number; project: WhiteboardProject } | null>(null);
+
+  // WB-PLAYBOOKS Phase Two — the canvas-preview override: while a direction
+  // review stands, the canvas plays the PROPOSED project (component state
+  // ONLY — the buffer, the dirty flag and the saved doc are untouched; any
+  // real edit or save clears it). The additive preview law: nothing here
+  // mutates project data.
+  const [previewProject, setPreviewProject] = useState<WhiteboardProject | null>(null);
 
   // Phase B slice 4 — the catalog browser state: the free-text query and the
   // category filter feed the deterministic engine (same query → same order,
@@ -204,6 +216,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         setSceneIndex(0);
         setTMs(0);
         setPlaying(false);
+        setPreviewProject(null); // a reload ends any direction preview
       }
     } catch {
       setError("Failed to load the whiteboard");
@@ -263,6 +276,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         return { ...p, scenes };
       });
       setDirty(true);
+      setPreviewProject(null); // an edit ends the direction preview
     },
     [sceneIndex]
   );
@@ -272,6 +286,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   const mutateProject = useCallback((fn: (p: WhiteboardProject) => WhiteboardProject) => {
     setBuffer((p) => (p ? fn(p) : p));
     setDirty(true);
+    setPreviewProject(null); // an edit ends the direction preview
   }, []);
 
   const addPlacement = (assetId: string) => {
@@ -724,6 +739,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
       setData((d) => (d ? { ...d, rev: body.rev ?? d.rev + 1, project: body.project ?? project } : d));
       setBuffer(body.project ?? project);
       setDirty(false);
+      setPreviewProject(null); // a save ends the direction preview
       setNotice("Whiteboard saved — rendered artifacts invalidated");
     } catch {
       setError("Save failed");
@@ -964,8 +980,20 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             editing ? "lg:sticky lg:top-20 lg:self-start" : ""
           }`}
         >
+      {/* WB-PLAYBOOKS Phase Two — the preview banner: while a direction
+          review stands, the canvas plays the PROPOSED state (component
+          state only; nothing is applied). Honest labeling per §10.3. */}
+      {previewProject && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-100">
+          <span className="font-semibold">PROPOSED — not applied</span>
+          <span className="text-amber-100/70">
+            The canvas is previewing the reviewed direction. Nothing is saved until you press
+            &ldquo;Apply direction&rdquo; in the Direction panel.
+          </span>
+        </div>
+      )}
       <WbCanvas
-        project={project}
+        project={previewProject ?? project}
         sceneIndex={sceneIndex}
         playing={playing}
         seek={seek}
@@ -1744,6 +1772,25 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               </label>
             </div>
           </div>
+
+          {/* WB-PLAYBOOKS Phase Two — the Direction workspace: catalogue,
+              revision-bound review, preview, apply, provenance. It rides
+              the EXISTING rail (no second column) and never mutates
+              project data on its own. */}
+          <DirectionPanel
+            videoId={videoId}
+            rev={data?.rev ?? 0}
+            meta={data?.meta ?? null}
+            dirty={dirty}
+            onPreview={setPreviewProject}
+            onApplied={(rev, project, meta) => {
+              setData((d) => (d ? { ...d, rev, project, meta } : d));
+              setBuffer(project);
+              setDirty(false);
+              setConflict(null);
+              setNotice(`Direction applied — rev ${rev}, rendered artifacts invalidated`);
+            }}
+          />
 
           {/* save bar */}
           <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2.5">
