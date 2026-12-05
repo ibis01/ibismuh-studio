@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseScenes } from "@/lib/ibismuh/story";
 import { validateWhiteboardProject, WB_BUDGETS } from "@/lib/ibismuh/whiteboard/storyboard";
 import { scaffoldWhiteboardProject } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
-import { parseWhiteboardDoc, serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import { parseWhiteboardDoc, serializeWhiteboardDoc, type WhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import {
   buildPlannerCatalog,
   scaffoldWhiteboardProjectLlm,
@@ -14,6 +14,7 @@ import { WB_COMPOUNDS } from "@/lib/ibismuh/whiteboard/compounds";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary, replaceVideoUpload } from "@/lib/ibismuh/whiteboard/asset-store";
 import { buildGeneratedCards, buildKeywordChips } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -145,10 +146,53 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     );
   project = validated.project;
 
+  // WB-PLAYBOOKS Phase Two — the optional creation-time direction: the
+  // creator picked a production playbook in the create flow. The scaffold
+  // result resolves through the ONE resolver (fresh scaffold ⇒ every
+  // origin is system_default, so the defaults land cleanly and
+  // deterministically) and persists WITH its provenance meta. A failed
+  // resolution (unknown id/version, retired) refuses the request with a
+  // typed 422 — never a silent default direction.
+  let playbookMeta: WhiteboardDoc["meta"] | undefined;
+  let playbookName: string | undefined = undefined;
+  if (typeof b.playbookId === "string") {
+    const playbookVersion = typeof b.playbookVersion === "string" ? b.playbookVersion : undefined;
+    if (!playbookVersion)
+      return NextResponse.json(
+        { error: "playbookVersion is required when a playbookId is named (versions are immutable — pin one)" },
+        { status: 400 }
+      );
+    const resolution = resolvePlaybook({
+      project,
+      playbookId: b.playbookId,
+      playbookVersion,
+      lane: "whiteboard",
+      applyScope: "unmodified-only",
+    });
+    if (!resolution.ok || !resolution.proposed) {
+      return NextResponse.json(
+        { error: `The requested production direction could not resolve — ${resolution.message ?? resolution.code}` },
+        { status: 422 }
+      );
+    }
+    project = resolution.proposed;
+    playbookMeta = {
+      ...(resolution.meta ?? {}),
+      playbook: resolution.meta?.playbook
+        ? { ...resolution.meta.playbook, appliedAt: new Date().toISOString() }
+        : undefined,
+    };
+    playbookName = resolution.playbook?.name;
+  }
+
   await db.video.update({
     where: { id },
     data: {
-      whiteboardProject: serializeWhiteboardDoc({ rev: 1, project }),
+      whiteboardProject: serializeWhiteboardDoc({
+        rev: 1,
+        project,
+        ...(playbookMeta?.playbook ? { meta: playbookMeta } : {}),
+      }),
       // S119 — scaffolding IS whiteboard intent: pin the lane so the main
       // render button (and every bare caller — replays, auto-pilot) routes
       // to the engine. The row, the doc and the Studio the scaffold came
@@ -168,6 +212,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     rev: 1,
     project,
     planner: plannerReport ? plannerReport.planner : "native",
+    ...(playbookName ? { playbook: playbookName } : {}),
+    ...(playbookMeta ? { meta: playbookMeta } : {}),
     ...(plannerReport ? { plannerReport } : {}),
   });
 }

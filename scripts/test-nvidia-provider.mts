@@ -545,12 +545,14 @@ await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (hone
     body: JSON.stringify({
       model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       messages: [{ role: "user", content: "Reply with exactly: ok" }],
-      // The current nemotron generation REASONS by default — a tiny token
-      // budget lands entirely in reasoning_content with content null (which
-      // once read like a wire-shape failure). Disable thinking so the pin
-      // exercises the CONTENT path it exists to pin.
+      // Belt and braces against the reasoning starvation flake: the current
+      // nemotron generation REASONS by default, so the pin DISABLES thinking
+      // (chat_template_kwargs) to exercise the CONTENT path it exists to
+      // pin, AND the 16→512 cap keeps the answer landing even if the model
+      // default ever flips (reasoning_content consumed the budget and
+      // content returned null — live-verified 2026-12-05).
       chat_template_kwargs: { thinking: false },
-      max_tokens: 16,
+      max_tokens: 512,
     }),
   });
   ok(res.ok, `the live endpoint accepted the dispatch (HTTP ${res.status})`);

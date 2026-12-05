@@ -18,6 +18,7 @@ import type { WhiteboardAssetPlacement, WhiteboardProject, WhiteboardScene } fro
 import { WB_BUDGETS, derivePlacementId, placementKey } from "./storyboard";
 import type { Placement } from "./svg";
 import { measureGlyphWidth, wrapGlyphLines } from "./text-draw";
+import { parseWhiteboardDocMeta, type WhiteboardDocMeta } from "../playbooks/provenance";
 
 /** The minimal story-scene shape the planner consumes (parseScenes' Scene). */
 export interface ScaffoldSceneInput {
@@ -1158,6 +1159,12 @@ export function scaffoldWhiteboardProject(input: {
 export interface WhiteboardDoc {
   rev: number;
   project: WhiteboardProject;
+  /** WB-PLAYBOOKS Phase One — the OPTIONAL playbook/provenance block
+   *  (playbooks/provenance.ts). Absent = a legacy project; every doc
+   *  without meta parses and serializes byte-identically to its
+   *  pre-playbook shape (the additive law). Bookkeeping only — the
+   *  engine, scheduler and renderer never read it. */
+  meta?: WhiteboardDocMeta;
 }
 
 // ---------------------------------------------------------------------------
@@ -1282,10 +1289,24 @@ export function parseWhiteboardDoc(raw: string | null | undefined): WhiteboardDo
   // A doc without a project body is corrupt (a truncated write), not an
   // empty one — null reads as "no project", which is the honest state.
   if (typeof rec.project !== "object" || rec.project === null) return null;
-  return { rev, project: rec.project as WhiteboardProject };
+  // WB-PLAYBOOKS Phase One — the OPTIONAL meta block (tolerant: a junk
+  // meta is dropped at parse; bookkeeping must never make a readable
+  // project unreadable).
+  const meta = rec.meta !== undefined ? parseWhiteboardDocMeta(rec.meta) : undefined;
+  return {
+    rev,
+    project: rec.project as WhiteboardProject,
+    ...(meta ? { meta } : {}),
+  };
 }
 
-/** Serialize doc + rev for storage (stable key order the house writes). */
+/** Serialize doc + rev for storage (stable key order the house writes).
+ *  Meta rides only when present — docs without it stay byte-identical
+ *  to the pre-playbook envelope. */
 export function serializeWhiteboardDoc(doc: WhiteboardDoc): string {
-  return JSON.stringify({ rev: doc.rev, project: doc.project });
+  return JSON.stringify({
+    rev: doc.rev,
+    project: doc.project,
+    ...(doc.meta ? { meta: doc.meta } : {}),
+  });
 }

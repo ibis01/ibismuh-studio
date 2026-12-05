@@ -12,6 +12,7 @@ import { WB_RENDER_FRAME_BUDGET } from "@/lib/ibismuh/whiteboard/timing";
 import {
   parseWhiteboardDoc,
   serializeWhiteboardDoc,
+  type WhiteboardDoc,
 } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
@@ -22,6 +23,8 @@ import {
 } from "@/lib/ibismuh/catalog/manifest";
 import type { CatalogAssetMeta } from "@/lib/ibismuh/catalog/contracts";
 import { WB_COMPOUNDS } from "@/lib/ibismuh/whiteboard/compounds";
+import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
+import type { PlaybookApplyScope, PlaybookOverrides } from "@/lib/ibismuh/playbooks/contract";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -139,6 +142,10 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   return NextResponse.json({
     project,
     rev: doc?.rev ?? 0,
+    // WB-PLAYBOOKS Phase Two — the doc's playbook/provenance block (the
+    // editor's Direction panel + provenance badges read this; absent on
+    // legacy docs).
+    ...(doc?.meta ? { meta: doc.meta } : {}),
     library,
     catalogRows,
     voMs,
@@ -164,6 +171,138 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
 
   const body = await req.json().catch(() => null);
   const rawProject = (body as Record<string, unknown> | null)?.project;
+  const rawApply = (body as Record<string, unknown> | null)?.playbookApply;
+  if (!rawProject && !rawApply)
+    return NextResponse.json({ error: "A whiteboard project is required" }, { status: 400 });
+
+  // --- WB-PLAYBOOKS Phase Two: the revision-bound playbook apply path ---
+  // The client NEVER submits project bytes for a playbook apply — it
+  // submits the reviewed RESOLUTION REQUEST + the hash it approved. The
+  // server re-resolves against the CURRENT doc and persists the exact
+  // reviewed resolution (the directive's §11 transaction law):
+  //   1. rev verified (409 with current on drift) — the reviewed
+  //      resolution was computed against this same rev.
+  //   2. hash verified — the approved resolution IS the applied one
+  //      (any drift between review and apply is a 409, never an apply).
+  //   3. the result persists through the EXISTING validator + rev bump +
+  //      invalidation machinery (one write authority, unchanged).
+  if (rawApply && typeof rawApply === "object") {
+    const apply = rawApply as Record<string, unknown>;
+    const playbookId = apply.playbookId;
+    const playbookVersion = apply.playbookVersion;
+    const applyScope = apply.applyScope;
+    const approvedHash = apply.resolutionHash;
+    if (
+      typeof playbookId !== "string" ||
+      typeof playbookVersion !== "string" ||
+      typeof approvedHash !== "string" ||
+      (applyScope !== "unmodified-only" &&
+        applyScope !== "selected-scenes" &&
+        applyScope !== "all-scenes")
+    ) {
+      return NextResponse.json(
+        { error: "playbookApply requires playbookId, playbookVersion, applyScope and resolutionHash strings" },
+        { status: 400 }
+      );
+    }
+    const sceneIds =
+      Array.isArray(apply.sceneIds) && apply.sceneIds.every((s) => typeof s === "string")
+        ? (apply.sceneIds as string[])
+        : undefined;
+    const overrides =
+      apply.overrides !== undefined &&
+      typeof apply.overrides === "object" &&
+      apply.overrides !== null
+        ? (apply.overrides as PlaybookOverrides)
+        : undefined;
+
+    // Advisory concurrency FIRST (the reviewed resolution bound this rev).
+    const current = parseWhiteboardDoc(video.whiteboardProject);
+    if (!current?.project)
+      return NextResponse.json({ error: "This video has no whiteboard project" }, { status: 400 });
+    const bodyRev = (body as Record<string, unknown> | null)?.rev;
+    if (
+      typeof bodyRev === "number" &&
+      Number.isInteger(bodyRev) &&
+      bodyRev !== current.rev
+    ) {
+      return NextResponse.json(
+        {
+          error: `This whiteboard changed under you — server rev ${current.rev}, you approved against ${bodyRev}. The playbook review must be recomputed.`,
+          current: { rev: current.rev, project: current.project },
+        },
+        { status: 409 }
+      );
+    }
+
+    // The apply transaction re-resolves (same computation as review).
+    const resolution = resolvePlaybook({
+      project: current.project,
+      playbookId,
+      playbookVersion,
+      lane: "whiteboard",
+      applyScope: applyScope as PlaybookApplyScope,
+      ...(sceneIds ? { sceneIds } : {}),
+      ...(overrides ? { overrides } : {}),
+      ...(current.meta?.provenance ? { provenance: current.meta.provenance } : {}),
+    });
+    if (!resolution.ok || !resolution.proposed) {
+      return NextResponse.json(
+        {
+          error: `The playbook apply could not complete — ${resolution.message ?? resolution.code}`,
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+    // THE HASH LAW: the approved resolution IS the applied one.
+    if (resolution.resolutionHash !== approvedHash) {
+      return NextResponse.json(
+        {
+          error:
+            "The approved resolution does not match a fresh resolution of the current project — the review is stale. Recompute the direction review and approve again.",
+          current: { rev: current.rev, project: current.project },
+          freshHash: resolution.resolutionHash,
+        },
+        { status: 409 }
+      );
+    }
+    // Conflicts block the apply (actionable, never silent).
+    if ((resolution.conflicts ?? []).length > 0) {
+      return NextResponse.json(
+        {
+          error: "The resolution carries unresolved conflicts — resolve them and approve again.",
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+
+    const rev = current.rev + 1;
+    const meta: WhiteboardDoc["meta"] = {
+      ...(resolution.meta ?? {}),
+      playbook: resolution.meta?.playbook
+        ? { ...resolution.meta.playbook, appliedAt: new Date().toISOString() }
+        : undefined,
+    };
+    await db.video.update({
+      where: { id },
+      data: {
+        whiteboardProject: serializeWhiteboardDoc({
+          rev,
+          project: resolution.proposed,
+          ...(meta.playbook ? { meta: meta as WhiteboardDoc["meta"] } : {}),
+        }),
+      },
+    });
+    await invalidateRenderedArtifacts(id);
+    await db.video.update({
+      where: { id },
+      data: { hasVideo: false, videoDuration: null },
+    });
+    return NextResponse.json({ rev, project: resolution.proposed, meta });
+  }
+
   if (!rawProject)
     return NextResponse.json({ error: "A whiteboard project is required" }, { status: 400 });
 
