@@ -28154,6 +28154,12 @@ await test("2026-11 timeline workbench — the deck merges UNDER the studio, the
   ok(ts.includes("min-h-[200px] overflow-x-auto rounded-lg border border-white/10 bg-black/20"), "the lane strip sizes to its rows — no flex-1 absorption");
   ok(ts.includes('aria-label="Timeline tuning and delivery"'), "the tuning groups ride ONE bounded strip (the wrap wall is retired)");
   ok(ts.includes("lanesFittedRef"), "the lanes open as an overview — first paint fits the cut to the strip");
+  // WB-P2 — the pro NLE lanes: eight track strips over ONE ruler + playhead,
+  // projected from the SAME assembled timeline (the single data source); the
+  // rail's eye toggles are a client view preference, never a doc mutation.
+  ok(ts.includes('aria-label="Timeline tracks"'), "the rail lists the eight professional lanes (WB-P2)");
+  ok(ts.includes("projectLanes8"), "the strips read ONE pure projection of the timeline doc");
+  ok(!ts.includes("setHiddenLanes(await"), "the lane toggles are client state — no server round-trip");
 });
 
 await test("2026-11 render admission — the storyboard gate falls back to storage truth (source pins)", () => {
