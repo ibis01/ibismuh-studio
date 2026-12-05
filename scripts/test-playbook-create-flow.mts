@@ -238,19 +238,20 @@ check("pin 2d — the cards render from the catalogue rows, keyed per row", () =
   assert.match(src, /rows=\{directionCatalog\.rows\}/, "the usage feeds directionCatalog.rows verbatim");
 });
 
-check("pin 2e — the registry carries EXACTLY the three truth-mapped directions", () => {
+check("pin 2e — the registry carries EXACTLY the four truth-mapped directions (Phase 5a added the graphics2d seat)", () => {
   const rows = playbookCatalogRows();
-  assert.equal(rows.length, 3, "exactly three catalogue rows");
+  assert.equal(rows.length, 4, "exactly four catalogue rows");
   assert.deepEqual(
     rows.map((r) => r.id).sort(),
-    ["classic-ink", "technical-clarity", "warm-storyboard"],
+    ["clarity-motion", "classic-ink", "technical-clarity", "warm-storyboard"],
     "the catalogue ids are the truth-mapped set",
   );
 });
 
-check("pin 2f — every registry direction is whiteboard-lane only and honestly sample-unavailable", () => {
+check("pin 2f — every registry direction is honestly sample-unavailable and lane-declared", () => {
   for (const row of playbookCatalogRows()) {
-    assert.deepEqual(row.lanes, ["whiteboard"], `${row.id} declares only the whiteboard lane`);
+    const expectedLanes = row.id === "clarity-motion" ? ["graphics2d"] : ["whiteboard"];
+    assert.deepEqual(row.lanes, expectedLanes, `${row.id} declares exactly its supported lane`);
     assert.equal(row.sample.kind, "unavailable", `${row.id} honestly reports no canonical sample`);
     assert.ok(row.sample.note.length > 0, `${row.id} carries a readable sample note`);
   }

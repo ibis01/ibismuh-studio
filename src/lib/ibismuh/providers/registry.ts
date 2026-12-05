@@ -492,7 +492,7 @@ export const IMAGE_PROVIDERS: ProviderMeta[] = [
       { id: "black-forest-labs/flux.1-schnell", hint: "fast — 4-step, no seed" },
       { id: "black-forest-labs/flux.2-klein-4b", hint: "newer — honors the seed pin, fixed 1024×1024" },
     ],
-    note: "Free tier: 1,000 inference credits/month. No credit card required. Key starts with nvapi-. FLUX.1 sizes snap to the model's legal set (768-1344) and its schema REJECTS body.seed — pin seeds per character on flux.2-klein-4b, the only NVIDIA image model that accepts one.",
+    note: "Free tier: 1,000 inference credits/month. No credit card required. Key starts with nvapi-. FLUX.1 sizes snap to the model's legal set (768-1344) and its schema REJECTS body.seed — pin seeds per character on flux.2-klein-4b, the only NVIDIA image model that accepts one. A first call may cold-start the function (~60s); an instant 404 code 10404 'No route for that URI' is a TRANSIENT routing window (retried automatically ×3), not a dead route — flux.1-schnell (4 steps) is the fastest Test lane.",
   },
   {
     id: "together",

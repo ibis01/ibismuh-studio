@@ -51,11 +51,19 @@ export function useHotkeys(hotkeys: Hotkey[]) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const mods = e.metaKey || e.ctrlKey;
+      // Some dispatched events carry no `key` (synthetic re-dispatches, IME
+      // composition leftovers, non-keyboard events routed at this listener)
+      // — reading .toLowerCase() off undefined crashed the whole app
+      // (Runtime TypeError on /settings, 2026-12-05). Treat a missing or
+      // non-string e.key as "no match" and move on; same guard for a
+      // malformed registry row so one bad entry can never take the shell down.
+      const eventKey = typeof e.key === "string" ? e.key : "";
       for (const hk of ref.current) {
+        if (typeof hk.key !== "string" || hk.key.length === 0) continue;
         const keyMatch =
           hk.key.length === 1
-            ? e.key.toLowerCase() === hk.key
-            : e.key === hk.key;
+            ? eventKey.toLowerCase() === hk.key
+            : eventKey === hk.key;
         if (!keyMatch) continue;
         if (Boolean(hk.mod) !== mods) continue;
         if (hk.shift !== undefined && Boolean(hk.shift) !== e.shiftKey) continue;

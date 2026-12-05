@@ -928,19 +928,51 @@ async function nvidiaImage(
   const height =
     req.size === "1024x1792" ? 1792 : req.size === "1024x1024" ? 1024 : 768;
 
-  const response = await providerFetch(
-    "NVIDIA NIM",
-    joinUrl(baseUrl, `v1/genai/${model}`),
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify(buildNvidiaImageBody(model, req, width, height)),
-    },
-  );
+  // NVCF TRANSIENT 10404 (live-observed 2026-12-05 on the Artwork Test):
+  // the routing mesh instantly answers 404
+  // {"code":"10404","message":"No route for that URI!"} while a function
+  // version is redeployed or cold-routed. The shared transport treats every
+  // 404 as deterministic — correct for the REST of the catalog, wrong for
+  // this exact shape — so this lane carries its own narrow retry (the
+  // http.ts philosophy: the lane KNOWS the failure shape). Every other
+  // failure keeps the transport's verdict untouched.
+  const nvcfRoutingWindow = (err: unknown): err is ProviderHttpError =>
+    err instanceof ProviderHttpError &&
+    err.status === 404 &&
+    /10404|no route for that uri/i.test(err.message);
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  let response: Awaited<ReturnType<typeof providerFetch>> | null = null;
+  let routingWindowErr: ProviderHttpError | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      response = await providerFetch(
+        "NVIDIA NIM",
+        joinUrl(baseUrl, `v1/genai/${model}`),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${key}`,
+          },
+          body: JSON.stringify(buildNvidiaImageBody(model, req, width, height)),
+        },
+      );
+      break;
+    } catch (err) {
+      if (!nvcfRoutingWindow(err)) throw err; // non-window failures keep the transport's verdict
+      routingWindowErr = err;
+      if (attempt === 3) break; // window exhausted — the readable verdict below
+      await sleep(1200 * attempt); // 1.2s → 2.4s — the routing window is short
+    }
+  }
+  if (!response) {
+    throw new Error(
+      "NVIDIA's routing mesh answered 10404 'No route for that URI' three times in a row — a transient routing window (function redeploy/cold-start), not a dead route. Wait ~30 seconds and retry; flux.1-schnell (4 steps) is the fastest lane to confirm the key.",
+      { cause: routingWindowErr ?? undefined },
+    );
+  }
 
   const data = (await response.json()) as {
     image?: string;
