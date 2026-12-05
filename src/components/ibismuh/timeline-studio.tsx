@@ -121,6 +121,8 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Eye,
+  EyeOff,
   GripVertical,
   Music2,
   Pause,
@@ -224,12 +226,14 @@ import {
 import {
   formatTimecode,
   previewSettingsFrom,
+  projectLanes8,
   resolveFrame,
   snapToBoundaries,
   seamBoundaries,
   speakableSpan,
   type PreviewSettings,
   type SpeakableSpan,
+  type StudioLanes8,
 } from "@/lib/ibismuh/preview-lanes";
 
 const HISTORY_CAP = 50;
@@ -238,7 +242,24 @@ const DENSITY_MAX = 320; // px per second (zoomed way in)
 const DENSITY_DEFAULT = 72;
 const LANE_H_VIDEO = 64;
 const LANE_H_AUDIO = 30;
+// WB-P2 — the projection lanes ride one chip height (the sfx/camera/grade/
+// title strips are read-only projections; the music strip spans the doc).
+const LANE_H_CHIP = 26;
 const SNAP_PX = 8; // playhead snap radius in pixels
+
+/** WB-P2 — the eight professional lanes, in NLE order. The rail renders
+ *  these; the visibility toggles are a CLIENT view preference (the doc's
+ *  single data source never moves). */
+const TIMELINE_LANES: { id: keyof StudioLanes8 | "video" | "voice" | "music" | "sfx" | "captions" | "camera" | "grade" | "title"; label: string }[] = [
+  { id: "video", label: "Video" },
+  { id: "voice", label: "Voice" },
+  { id: "music", label: "Music" },
+  { id: "sfx", label: "SFX" },
+  { id: "captions", label: "Captions" },
+  { id: "camera", label: "Camera" },
+  { id: "grade", label: "Grade" },
+  { id: "title", label: "Title" },
+];
 
 /** S11 — the pacing ladder the studio picker offers (create-slider
  *  granularity, curated to the tempos a narrator actually reads at). */
@@ -914,6 +935,25 @@ export function TimelineStudio({
   // ---------- playhead / transport ----------
 
   const total = timeline?.totalDurationSec ?? 0;
+
+  // WB-P2 — the eight professional lanes: ONE pure projection of the same
+  // assembled timeline (the single data source — the strips never carry
+  // copied state; every clip reads the doc's own windows and fields).
+  const lanes8: StudioLanes8 | null = useMemo(
+    () => (timeline ? projectLanes8(timeline) : null),
+    [timeline]
+  );
+  // The rail's visibility toggles — a CLIENT view preference only. Hidden
+  // strips stay projected (the data never moves); they just don't render.
+  const [hiddenLanes, setHiddenLanes] = useState<ReadonlySet<string>>(new Set());
+  const toggleLane = useCallback((id: string) => {
+    setHiddenLanes((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   const stepFrame = useCallback(
     (dir: 1 | -1, big = false) => {
@@ -3755,61 +3795,214 @@ export function TimelineStudio({
             )}
           </div>
 
-          {/* lanes — the strip sizes to its rows (the min-h floor keeps the
-              empty state honest); flex-1 absorption is retired WITH the
-              min-h-full stretch: the studio no longer stretches, so there is
-              no leftover to absorb and no phantom void under the clips (the
-              operator's 2026-12 ruling). Horizontal scroll stays the lane's
-              own law — first paint auto-fits (the effect below), so the
-              opening frame is an overview, not a multi-thousand-px plane. */}
-          <div
-            ref={lanesWrapRef}
-            className="relative min-h-[200px] overflow-x-auto rounded-lg border border-white/10 bg-black/20"
-          >
-            <div className="relative" style={{ width: contentW }}>
-              {/* ruler */}
-              <Ruler total={total} density={density} value={playhead} onSeek={seek} />
-              {/* lanes */}
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext
-                  items={timeline.scenes.map((s) => String(s.index))}
-                  strategy={horizontalListSortingStrategy}
+          {/* lanes — WB-P2 the pro NLE strip: a RAIL of eight track labels
+              beside the eight strip rows over ONE shared ruler + playhead.
+              Every strip is a PROJECTION of the same assembled timeline
+              (the single data source): the video lane keeps the
+              drag-reorder + trim; the voice lane keeps the waveform + fades;
+              the five projection lanes route the click to the scene the
+              inspector already edits. The rail's eye toggles are a client
+              view preference — the doc never moves. The strip sizes to its
+              rows (the min-h floor keeps the empty state honest);
+              first paint auto-fits (the effect above). */}
+          <div className="flex gap-2">
+            <TrackRail
+              hiddenLanes={hiddenLanes}
+              onToggle={toggleLane}
+            />
+            <div
+              ref={lanesWrapRef}
+              className="relative flex-1 min-h-[200px] overflow-x-auto rounded-lg border border-white/10 bg-black/20"
+            >
+              <div className="relative" style={{ width: contentW }}>
+                {/* ruler */}
+                <Ruler total={total} density={density} value={playhead} onSeek={seek} />
+                <div className="space-y-1.5 pb-2 pr-4">
+                  {/* video — the editable strip (drag to reorder, trim at the
+                      right edge); the DnD machinery stays here and only here.
+                      The context stays mounted even when the lane is hidden
+                      (the sortable ids stay registered; the strip just
+                      doesn't paint). */}
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                    <SortableContext
+                      items={timeline.scenes.map((s) => String(s.index))}
+                      strategy={horizontalListSortingStrategy}
+                    >
+                      {!hiddenLanes.has("video") && (
+                        <TrackStrip label="Video lane" height={LANE_H_VIDEO}>
+                          {timeline.scenes.map((scene) => (
+                            <VideoClipCell
+                              key={scene.index}
+                              scene={scene}
+                              density={density}
+                              selected={selected === scene.index}
+                              disabled={saving || loading || renderInFlight}
+                              onTrim={(dur, mode) => trimScene(scene.index, dur, mode)}
+                              onSelect={() => {
+                                setSelected(scene.index);
+                                setPlaying(false);
+                                seek(scene.startSec + 0.001);
+                              }}
+                            />
+                          ))}
+                        </TrackStrip>
+                      )}
+                    </SortableContext>
+                  </DndContext>
+                  {!hiddenLanes.has("voice") && (
+                    <TrackStrip label="Voice lane" height={LANE_H_AUDIO}>
+                      {timeline.scenes.map((scene) => (
+                        <VoiceClipCell
+                          key={scene.index}
+                          scene={scene}
+                          density={density}
+                          disabled={saving || loading || renderInFlight}
+                          selected={selected === scene.index}
+                          narration={speakableSpan(
+                            scene.startSec,
+                            scene.durationSec,
+                            wavDurations[scene.index]
+                          )}
+                          videoId={videoId}
+                          wavVersion={wavVersion}
+                          onSelect={() => {
+                            setSelected(scene.index);
+                            setPlaying(false);
+                            seek(scene.startSec + 0.001);
+                          }}
+                          onFade={(index, which, sec, mode) => setVoiceFade(index, which, sec, mode)}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("music") && (
+                    <TrackStrip label="Music lane" height={LANE_H_CHIP}>
+                      {lanes8?.music.map((m) => (
+                        <ProjectionClip
+                          key="a-music"
+                          density={density}
+                          startSec={m.startSec}
+                          durationSec={Math.max(0.4, m.endSec - m.startSec)}
+                          height={LANE_H_CHIP - 4}
+                          label={`music bed — ${m.pick}`}
+                          tone="music"
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("sfx") && (
+                    <TrackStrip label="SFX lane" height={LANE_H_CHIP}>
+                      {lanes8?.sfx.map((c) => (
+                        <ProjectionChip
+                          key={`sfx-${c.sceneIndex}`}
+                          density={density}
+                          startSec={c.startSec}
+                          durationSec={c.durationSec}
+                          height={LANE_H_CHIP - 4}
+                          label={`SFX ${c.kind}${c.ambience ? ` · ${c.ambience}` : ""}`}
+                          tone="sfx"
+                          selected={selected === c.sceneIndex}
+                          onSelect={() => {
+                            setSelected(c.sceneIndex);
+                            setPlaying(false);
+                            seek(c.startSec + 0.001);
+                          }}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("captions") && (
+                    <TrackStrip label="Captions lane" height={LANE_H_AUDIO}>
+                      {lanes8?.captions.map((c) => (
+                        <ProjectionChip
+                          key={`cap-${c.sceneIndex}`}
+                          density={density}
+                          startSec={c.startSec}
+                          durationSec={c.durationSec}
+                          height={LANE_H_AUDIO - 4}
+                          label={`“${c.text}”`}
+                          tone="caption"
+                          selected={selected === c.sceneIndex}
+                          onSelect={() => {
+                            setSelected(c.sceneIndex);
+                            setPlaying(false);
+                            seek(c.startSec + 0.001);
+                          }}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("camera") && (
+                    <TrackStrip label="Camera lane" height={LANE_H_CHIP}>
+                      {lanes8?.camera.map((c) => (
+                        <ProjectionChip
+                          key={`cam-${c.sceneIndex}`}
+                          density={density}
+                          startSec={c.startSec}
+                          durationSec={c.durationSec}
+                          height={LANE_H_CHIP - 4}
+                          label={c.mode === "authored" ? `camera keys · ${c.ease ?? "smooth"}` : "camera — auto"}
+                          tone={c.mode === "authored" ? "authored" : "muted"}
+                          selected={selected === c.sceneIndex}
+                          onSelect={() => {
+                            setSelected(c.sceneIndex);
+                            setPlaying(false);
+                            seek(c.startSec + 0.001);
+                          }}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("grade") && (
+                    <TrackStrip label="Grade lane" height={LANE_H_CHIP}>
+                      {lanes8?.grade.map((c) => (
+                        <ProjectionChip
+                          key={`grade-${c.sceneIndex}`}
+                          density={density}
+                          startSec={c.startSec}
+                          durationSec={c.durationSec}
+                          height={LANE_H_CHIP - 4}
+                          label={c.look === "graded" ? c.summary : "grade — classic"}
+                          tone={c.look === "graded" ? "authored" : "muted"}
+                          selected={selected === c.sceneIndex}
+                          onSelect={() => {
+                            setSelected(c.sceneIndex);
+                            setPlaying(false);
+                            seek(c.startSec + 0.001);
+                          }}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                  {!hiddenLanes.has("title") && (
+                    <TrackStrip label="Title lane" height={LANE_H_CHIP}>
+                      {lanes8?.title.map((c) => (
+                        <ProjectionChip
+                          key={`title-${c.sceneIndex}`}
+                          density={density}
+                          startSec={c.startSec}
+                          durationSec={c.durationSec}
+                          height={LANE_H_CHIP - 4}
+                          label={`“${c.text}” · ${c.style}`}
+                          tone="authored"
+                          selected={selected === c.sceneIndex}
+                          onSelect={() => {
+                            setSelected(c.sceneIndex);
+                            setPlaying(false);
+                            seek(c.startSec + 0.001);
+                          }}
+                        />
+                      ))}
+                    </TrackStrip>
+                  )}
+                </div>
+                {/* playhead */}
+                <div
+                  className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/90"
+                  style={{ left: playhead * density }}
                 >
-                  <div className="space-y-1.5 pb-2 pr-4">
-                    <LaneLabelRow />
-                    {timeline.scenes.map((scene) => (
-                      <SceneClipRow
-                        key={scene.index}
-                        scene={scene}
-                        meta={scenesByIdx.get(scene.index) ?? null}
-                        density={density}
-                        selected={selected === scene.index}
-                        disabled={saving || loading || renderInFlight}
-                        narration={speakableSpan(
-                          scene.startSec,
-                          scene.durationSec,
-                          wavDurations[scene.index]
-                        )}
-                        videoId={videoId}
-                        wavVersion={wavVersion}
-                        onSelect={() => {
-                          setSelected(scene.index);
-                          setPlaying(false);
-                          seek(scene.startSec + 0.001);
-                        }}
-                        onTrim={(dur, mode) => trimScene(scene.index, dur, mode)}
-                        onFade={(index, which, sec, mode) => setVoiceFade(index, which, sec, mode)}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-              {/* playhead */}
-              <div
-                className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/90"
-                style={{ left: playhead * density }}
-              >
-                <span className="absolute -left-[5px] top-0 h-2.5 w-2.5 rotate-45 bg-primary/90 rounded-[2px]" />
+                  <span className="absolute -left-[5px] top-0 h-2.5 w-2.5 rotate-45 bg-primary/90 rounded-[2px]" />
+                </div>
               </div>
             </div>
           </div>
@@ -3912,51 +4105,99 @@ function Ruler({
 
 // ---------- lanes ----------
 
-function LaneLabelRow() {
+// ---------- WB-P2: the pro NLE lane components ----------
+
+function TrackRail({
+  hiddenLanes,
+  onToggle,
+}: {
+  hiddenLanes: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+}) {
   return (
-    <div className="flex items-center gap-3 pt-1 pb-0.5 text-xs uppercase tracking-[0.14em] text-muted-foreground/80">
-      <span className="flex items-center gap-1">
-        <Scissors className="h-2.5 w-2.5" /> video
-      </span>
-      <span className="flex items-center gap-1">
-        <AudioLines className="h-2.5 w-2.5" /> voice
-      </span>
-      <span className="flex items-center gap-1">
-        <Subtitles className="h-2.5 w-2.5" /> captions
-      </span>
-      <span className="flex items-center gap-1 text-muted-foreground/80">
-        <Music2 className="h-2.5 w-2.5" /> music — the studio picks the bed (S7)
-      </span>
+    <div role="group" aria-label="Timeline tracks" className="w-28 shrink-0 select-none">
+      {/* the ruler's height — the labels align with the strips below it */}
+      <div className="h-7" aria-hidden />
+      <div className="space-y-1.5 pb-2 pr-4">
+        {TIMELINE_LANES.map((lane) => {
+          const h =
+            lane.id === "video"
+              ? LANE_H_VIDEO
+              : lane.id === "voice" || lane.id === "captions"
+                ? LANE_H_AUDIO
+                : LANE_H_CHIP;
+          const hidden = hiddenLanes.has(lane.id);
+          return (
+            <div
+              key={lane.id}
+              className={clsx(
+                "flex items-center justify-between rounded-md border px-2",
+                hidden ? "border-white/5 bg-white/[0.01]" : "border-white/10 bg-white/[0.03]"
+              )}
+              style={{ height: h }}
+            >
+              <span
+                className={clsx(
+                  "truncate text-xs",
+                  hidden ? "text-muted-foreground/50 line-through" : "text-muted-foreground"
+                )}
+              >
+                {lane.label}
+              </span>
+              <button
+                type="button"
+                aria-pressed={!hidden}
+                aria-label={`${hidden ? "Show" : "Hide"} the ${lane.label} lane`}
+                title={hidden ? "Show this lane" : "Hide this lane (a view preference — the doc never moves)"}
+                onClick={() => onToggle(lane.id)}
+                className="shrink-0 text-muted-foreground/50 transition-colors hover:text-foreground"
+              >
+                {hidden ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+              </button>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-interface SceneClipRowProps {
+/** One strip row: a bounded relative plane the clips position inside. The
+ *  rail's label heights match these, so the rail reads as one table. */
+function TrackStrip({
+  label,
+  height,
+  children,
+}: {
+  label: string;
+  height: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div role="group" aria-label={label} className="relative rounded-md bg-white/[0.02]" style={{ height }}>
+      {children}
+    </div>
+  );
+}
+
+interface VideoClipCellProps {
   scene: TimelineSceneDTO;
-  meta: SceneDTO | null;
   density: number;
   selected: boolean;
   disabled: boolean;
-  /** Where the spoken read lives inside this window — the razor's legal
-   *  cut range, shown as the bright band on the voice clip. */
-  narration: SpeakableSpan | null;
-  videoId: string;
-  /** Bumped on every row-mutating clip op — the waveform cache refetches. */
-  wavVersion: number;
-  onSelect: () => void;
   onTrim: (durationSec: number, mode: "push" | "replace") => void;
-  /** S2 wave 2 — narration fade handles on the voice clip's edges. */
-  onFade: (index: number, which: "in" | "out", sec: number, mode: "push" | "replace") => void;
+  onSelect: () => void;
 }
 
-function SceneClipRow({ scene, meta, density, selected, disabled, narration, videoId, wavVersion, onSelect, onTrim, onFade }: SceneClipRowProps) {
+/** The video lane's clip — the sortable cell (drag to reorder, trim at the
+ *  right edge). The voice + caption elements moved to their OWN lanes (the
+ *  pro-timeline law); this cell is the video track only. */
+function VideoClipCell({ scene, density, selected, disabled, onTrim, onSelect }: VideoClipCellProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: String(scene.index),
   });
   const [trimming, setTrimming] = useState(false);
   const trimGesture = useRef(false); // first move pushes history; the rest replace
-  const [fadeWhich, setFadeWhich] = useState<"in" | "out" | null>(null);
-  const fadeGesture = useRef(false);
 
   const startTrim = (e: React.PointerEvent) => {
     if (disabled) return;
@@ -3984,44 +4225,18 @@ function SceneClipRow({ scene, meta, density, selected, disabled, narration, vid
     trimGesture.current = false;
   };
 
-  // S2 wave 2 — narration fade handles: drag the clip's edge triangles to
-  // shape the read's head/tail (the render afades the WAV at these seconds).
-  const startFade = (which: "in" | "out") => (e: React.PointerEvent) => {
-    if (disabled) return;
-    e.stopPropagation();
-    e.preventDefault();
-    setFadeWhich(which);
-    fadeGesture.current = false;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const moveFade = (which: "in" | "out") => (e: React.PointerEvent) => {
-    if (fadeWhich !== which || disabled) return;
-    const cur = (which === "in" ? scene.audio.voice.fadeInSec : scene.audio.voice.fadeOutSec) ?? 0;
-    const next = Math.min(3, Math.max(0, Math.round((cur + e.movementX / density) * 10) / 10));
-    if (next !== cur) {
-      const mode: "push" | "replace" = fadeGesture.current ? "replace" : "push";
-      fadeGesture.current = true;
-      onFade(scene.index, which, next, mode);
-    }
-  };
-  const endFade = () => {
-    setFadeWhich(null);
-    fadeGesture.current = false;
-  };
-
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
   const w = Math.max(10, scene.durationSec * density);
-  const art = meta?.imageUrl ?? null;
 
   return (
     <div
       ref={setNodeRef}
       style={{ ...style, paddingLeft: scene.startSec * density }}
-      className="relative"
+      className="absolute inset-y-0 left-0"
     >
       {/* video clip */}
       <div
@@ -4033,9 +4248,6 @@ function SceneClipRow({ scene, meta, density, selected, disabled, narration, vid
         )}
         style={{ width: w, height: LANE_H_VIDEO }}
       >
-        {art && (
-          <img src={art} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" draggable={false} />
-        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
         <div className="relative flex h-full items-start gap-1.5 p-1.5 pr-10">
           <button
@@ -4085,119 +4297,238 @@ function SceneClipRow({ scene, meta, density, selected, disabled, narration, vid
           onPointerCancel={endTrim}
         />
       </div>
-      {/* voice clip */}
-      <div
-        className={clsx(
-          "absolute rounded border px-1.5 flex items-center gap-1 text-xs font-mono",
-          scene.audio.voice.enabled && scene.audio.voice.level > 0
-            ? "border-sky-400/30 bg-sky-400/10 text-sky-200"
-            : "border-white/10 bg-white/[0.02] text-muted-foreground/60 line-through"
-        )}
-        style={{ left: 0, top: LANE_H_VIDEO + 6, width: w, height: LANE_H_AUDIO - 4 }}
-        onClick={onSelect}
-        title={
-          narration
-            ? `Narration runs ${narration.startSec.toFixed(1)}–${narration.endSec.toFixed(
-                1
-              )}s — the razor (S) cuts inside this band`
-            : "No speakable narration in this scene — the razor refuses"
-        }
-      >
-        {scene.audio.voice.enabled && scene.audio.voice.level > 0 ? (
-          <Volume2 className="h-2.5 w-2.5 shrink-0" />
-        ) : (
-          <VolumeX className="h-2.5 w-2.5 shrink-0" />
-        )}
-        <span className="truncate">
-          {scene.audio.voice.enabled ? `vo ${Math.round(scene.audio.voice.level * 100)}%` : "muted"}
-          {(scene.audio.voice.fadeInSec ?? 0) >= 0.1 || (scene.audio.voice.fadeOutSec ?? 0) >= 0.1
-            ? ` · fade ${((scene.audio.voice.fadeInSec ?? 0) || 0).toFixed(1)}/${((scene.audio.voice.fadeOutSec ?? 0) || 0).toFixed(1)}`
-            : ""}
-          {scene.speed ? ` · ${scene.speed.toFixed(2)}×` : ""}
-        </span>
-        {/* S2 wave 2 — the narration's real shape, drawn from the WAV. */}
-        <VoiceWaveform
-          videoId={videoId}
-          sceneIndex={scene.index}
-          version={wavVersion}
-          width={Math.max(10, w - 8)}
-          height={LANE_H_AUDIO - 8}
-          dim={!(scene.audio.voice.enabled && scene.audio.voice.level > 0)}
-        />
-        {/* fade ramps — the shaded wedges the handles control. */}
-        {(scene.audio.voice.fadeInSec ?? 0) >= 0.1 && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-0 top-0 h-full"
-            style={{
-              width: (scene.audio.voice.fadeInSec ?? 0) * density,
-              background: "linear-gradient(90deg, rgba(2,6,23,0.85), rgba(2,6,23,0))",
-            }}
-          />
-        )}
-        {(scene.audio.voice.fadeOutSec ?? 0) >= 0.1 && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute right-0 top-0 h-full"
-            style={{
-              width: (scene.audio.voice.fadeOutSec ?? 0) * density,
-              background: "linear-gradient(270deg, rgba(2,6,23,0.85), rgba(2,6,23,0))",
-            }}
-          />
-        )}
-        {/* the spoken read — the razor's legal cut range. Lead silence and
-            tail breathing room stay dim; the band is where words are. */}
-        {narration && (
-          <span
-            aria-hidden
-            className="absolute bottom-0 left-0 h-[3px] rounded-b-sm bg-sky-300/80"
-            style={{
-              marginLeft: (narration.startSec - scene.startSec) * density,
-              width: Math.max(2, (narration.endSec - narration.startSec) * density),
-            }}
-          />
-        )}
-        {/* fade handles — drag the clip's edges to shape the read's head/tail. */}
-        <button
-          type="button"
-          aria-label="Narration fade in — drag right to add"
-          title="Drag → fade the read in (0–3s)"
-          disabled={disabled}
-          onPointerDown={startFade("in")}
-          onPointerMove={moveFade("in")}
-          onPointerUp={endFade}
-          onPointerCancel={endFade}
-          className={clsx(
-            "absolute left-0 top-0 z-10 h-full w-2 cursor-ew-resize touch-none",
-            fadeWhich === "in" ? "bg-sky-300/40" : "opacity-0 hover:opacity-100 bg-sky-300/20"
-          )}
-        />
-        <button
-          type="button"
-          aria-label="Narration fade out — drag left to add"
-          title="Drag ← fade the read out (0–3s)"
-          disabled={disabled}
-          onPointerDown={startFade("out")}
-          onPointerMove={moveFade("out")}
-          onPointerUp={endFade}
-          onPointerCancel={endFade}
-          className={clsx(
-            "absolute right-0 top-0 z-10 h-full w-2 cursor-ew-resize touch-none",
-            fadeWhich === "out" ? "bg-sky-300/40" : "opacity-0 hover:opacity-100 bg-sky-300/20"
-          )}
-        />
-      </div>
-      {/* caption clip */}
-      {scene.caption?.text && (
-        <div
-          className="absolute rounded border border-amber-400/25 bg-amber-400/10 px-1.5 flex items-center text-xs italic text-amber-100/90"
-          style={{ left: 0, top: LANE_H_VIDEO + 6 + LANE_H_AUDIO + 2, width: w, height: LANE_H_AUDIO - 4 }}
-          onClick={onSelect}
-        >
-          <span className="truncate">“{scene.caption.text}”</span>
-        </div>
-      )}
     </div>
+  );
+}
+
+interface VoiceClipCellProps {
+  scene: TimelineSceneDTO;
+  density: number;
+  disabled: boolean;
+  selected: boolean;
+  narration: SpeakableSpan | null;
+  videoId: string;
+  wavVersion: number;
+  onSelect: () => void;
+  onFade: (index: number, which: "in" | "out", sec: number, mode: "push" | "replace") => void;
+}
+
+/** The voice lane's clip — level, waveform, fades and the speakable band
+ *  (the razor's legal cut range lives HERE now, on the voice track). */
+function VoiceClipCell({ scene, density, disabled, selected, narration, videoId, wavVersion, onSelect, onFade }: VoiceClipCellProps) {
+  const [fadeWhich, setFadeWhich] = useState<"in" | "out" | null>(null);
+  const fadeGesture = useRef(false);
+
+  const startFade = (which: "in" | "out") => (e: React.PointerEvent) => {
+    if (disabled) return;
+    e.stopPropagation();
+    e.preventDefault();
+    setFadeWhich(which);
+    fadeGesture.current = false;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const moveFade = (which: "in" | "out") => (e: React.PointerEvent) => {
+    if (fadeWhich !== which || disabled) return;
+    const cur = (which === "in" ? scene.audio.voice.fadeInSec : scene.audio.voice.fadeOutSec) ?? 0;
+    const next = Math.min(3, Math.max(0, Math.round((cur + e.movementX / density) * 10) / 10));
+    if (next !== cur) {
+      const mode: "push" | "replace" = fadeGesture.current ? "replace" : "push";
+      fadeGesture.current = true;
+      onFade(scene.index, which, next, mode);
+    }
+  };
+  const endFade = () => {
+    setFadeWhich(null);
+    fadeGesture.current = false;
+  };
+
+  const w = Math.max(10, scene.durationSec * density);
+
+  return (
+    <div
+      className={clsx(
+        "absolute inset-y-0 left-0 rounded border px-1.5 flex items-center gap-1 text-xs font-mono",
+        scene.audio.voice.enabled && scene.audio.voice.level > 0
+          ? "border-sky-400/30 bg-sky-400/10 text-sky-200"
+          : "border-white/10 bg-white/[0.02] text-muted-foreground/60 line-through",
+        selected && "ring-1 ring-primary/40"
+      )}
+      style={{ marginLeft: scene.startSec * density, width: w }}
+      onClick={onSelect}
+      title={
+        narration
+          ? `Narration runs ${narration.startSec.toFixed(1)}–${narration.endSec.toFixed(
+              1
+            )}s — the razor (S) cuts inside this band`
+          : "No speakable narration in this scene — the razor refuses"
+      }
+    >
+      {scene.audio.voice.enabled && scene.audio.voice.level > 0 ? (
+        <Volume2 className="h-2.5 w-2.5 shrink-0" />
+      ) : (
+        <VolumeX className="h-2.5 w-2.5 shrink-0" />
+      )}
+      <span className="truncate">
+        {scene.audio.voice.enabled ? `vo ${Math.round(scene.audio.voice.level * 100)}%` : "muted"}
+        {(scene.audio.voice.fadeInSec ?? 0) >= 0.1 || (scene.audio.voice.fadeOutSec ?? 0) >= 0.1
+          ? ` · fade ${((scene.audio.voice.fadeInSec ?? 0) || 0).toFixed(1)}/${((scene.audio.voice.fadeOutSec ?? 0) || 0).toFixed(1)}`
+          : ""}
+        {scene.speed ? ` · ${scene.speed.toFixed(2)}×` : ""}
+      </span>
+      {/* S2 wave 2 — the narration's real shape, drawn from the WAV. */}
+      <VoiceWaveform
+        videoId={videoId}
+        sceneIndex={scene.index}
+        version={wavVersion}
+        width={Math.max(10, w - 8)}
+        height={LANE_H_AUDIO - 8}
+        dim={!(scene.audio.voice.enabled && scene.audio.voice.level > 0)}
+      />
+      {/* fade ramps — the shaded wedges the handles control. */}
+      {(scene.audio.voice.fadeInSec ?? 0) >= 0.1 && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-0 top-0 h-full"
+          style={{
+            width: (scene.audio.voice.fadeInSec ?? 0) * density,
+            background: "linear-gradient(90deg, rgba(2,6,23,0.85), rgba(2,6,23,0))",
+          }}
+        />
+      )}
+      {(scene.audio.voice.fadeOutSec ?? 0) >= 0.1 && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-0 h-full"
+          style={{
+            width: (scene.audio.voice.fadeOutSec ?? 0) * density,
+            background: "linear-gradient(270deg, rgba(2,6,23,0.85), rgba(2,6,23,0))",
+          }}
+        />
+      )}
+      {/* the spoken read — the razor's legal cut range. Lead silence and
+          tail breathing room stay dim; the band is where words are. */}
+      {narration && (
+        <span
+          aria-hidden
+          className="absolute bottom-0 left-0 h-[3px] rounded-b-sm bg-sky-300/80"
+          style={{
+            marginLeft: (narration.startSec - scene.startSec) * density,
+            width: Math.max(2, (narration.endSec - narration.startSec) * density),
+          }}
+        />
+      )}
+      {/* fade handles — drag the clip's edges to shape the read's head/tail. */}
+      <button
+        type="button"
+        aria-label="Narration fade in — drag right to add"
+        title="Drag → fade the read in (0–3s)"
+        disabled={disabled}
+        onPointerDown={startFade("in")}
+        onPointerMove={moveFade("in")}
+        onPointerUp={endFade}
+        onPointerCancel={endFade}
+        className={clsx(
+          "absolute left-0 top-0 z-10 h-full w-2 cursor-ew-resize touch-none",
+          fadeWhich === "in" ? "bg-sky-300/40" : "opacity-0 hover:opacity-100 bg-sky-300/20"
+        )}
+      />
+      <button
+        type="button"
+        aria-label="Narration fade out — drag left to add"
+        title="Drag ← fade the read out (0–3s)"
+        disabled={disabled}
+        onPointerDown={startFade("out")}
+        onPointerMove={moveFade("out")}
+        onPointerUp={endFade}
+        onPointerCancel={endFade}
+        className={clsx(
+          "absolute right-0 top-0 z-10 h-full w-2 cursor-ew-resize touch-none",
+          fadeWhich === "out" ? "bg-sky-300/40" : "opacity-0 hover:opacity-100 bg-sky-300/20"
+        )}
+      />
+    </div>
+  );
+}
+
+type ProjectionTone = "music" | "sfx" | "caption" | "authored" | "muted";
+
+const PROJECTION_TONE: Record<ProjectionTone, string> = {
+  music: "border-violet-400/30 bg-violet-400/10 text-violet-200",
+  sfx: "border-teal-400/30 bg-teal-400/10 text-teal-200",
+  caption: "border-amber-400/25 bg-amber-400/10 text-amber-100/90 italic",
+  authored: "border-emerald-400/30 bg-emerald-400/10 text-emerald-100/90",
+  muted: "border-white/10 bg-white/[0.02] text-muted-foreground/60",
+};
+
+/** The music bed's doc-spanning projection — a NON-interactive strip (the
+ *  pick is doc-level: the tuning strip's S7 select owns the edit; a dead
+ *  click would be a lie). */
+function ProjectionClip({
+  density,
+  startSec,
+  durationSec,
+  height,
+  label,
+  tone,
+}: {
+  density: number;
+  startSec: number;
+  durationSec: number;
+  height: number;
+  label: string;
+  tone: ProjectionTone;
+}) {
+  return (
+    <div
+      className={clsx(
+        "absolute top-[2px] rounded border px-1.5 flex items-center text-xs truncate",
+        PROJECTION_TONE[tone]
+      )}
+      style={{ marginLeft: startSec * density, width: Math.max(10, durationSec * density), height }}
+      aria-label={label}
+      title={`${label} — a doc-level pick; tune it in the toolbar above`}
+    >
+      <span className="truncate">{label}</span>
+    </div>
+  );
+}
+
+/** A projection lane's per-scene chip — clicking routes to the scene the
+ *  inspector already edits (the lanes never mutate; one writer per field). */
+function ProjectionChip({
+  density,
+  startSec,
+  durationSec,
+  height,
+  label,
+  tone,
+  selected,
+  onSelect,
+}: {
+  density: number;
+  startSec: number;
+  durationSec: number;
+  height: number;
+  label: string;
+  tone: ProjectionTone;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={clsx(
+        "absolute top-[2px] rounded border px-1.5 flex items-center text-xs truncate text-left",
+        PROJECTION_TONE[tone],
+        selected && "ring-1 ring-primary/40"
+      )}
+      style={{ marginLeft: startSec * density, width: Math.max(10, durationSec * density), height }}
+      onClick={onSelect}
+      aria-label={`${label} — select this scene`}
+      title={label}
+    >
+      <span className="truncate">{label}</span>
+    </button>
   );
 }
 

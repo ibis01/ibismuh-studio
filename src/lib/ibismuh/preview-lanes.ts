@@ -30,9 +30,11 @@
 // the per-video motionIntensity / motionCurve / motionVary overrides.
 
 import type { AssembledTimeline } from "./timeline";
+import type { AssembledTimelineDTO } from "./types";
 import { cameraAtKeys, type SceneCameraKeys } from "./studio-doc";
 import { sanitizeMotion } from "./motion";
 import { sanitizeTransitionDuration } from "./transitions";
+import { docMusicPick } from "./studio-doc";
 
 // ---------- settings ----------
 
@@ -169,8 +171,10 @@ export interface StudioLanes {
   totalSec: number;
 }
 
-/** Project the flat scene document into the three studio lanes. */
-export function projectLanes(t: AssembledTimeline): StudioLanes {
+/** Project the flat scene document into the three studio lanes. (WB-P2:
+ *  the same structural read projectLanes8 rides — both the internal
+ *  assembled timeline and the client DTO mirror satisfy it.) */
+export function projectLanes(t: LanesProjectionDoc): StudioLanes {
   const video: VideoLaneClip[] = [];
   const voice: VoiceLaneClip[] = [];
   const captions: CaptionLaneClip[] = [];
@@ -202,6 +206,158 @@ export function projectLanes(t: AssembledTimeline): StudioLanes {
     }
   }
   return { video, voice, captions, totalSec: t.totalDurationSec };
+}
+
+
+// ---------- WB-P2: the eight professional lanes ----------
+//
+// The pro-timeline law (the program's Phase 2): the studio's lanes read as
+// TRACKS, not as scene rows — one strip per channel the doc actually
+// carries, every clip a PROJECTION of the one assembled timeline (the
+// single data source — no second model, no copied state). The original
+// three lanes (video/voice/captions) keep their exact shapes; the five new
+// strips project what S2–S7 already persisted per scene or per doc:
+//
+//   music   — the doc-level bed pick (S7): ONE doc-spanning clip when a
+//             bed resolves, absent when the doc ships true silence.
+//   sfx     — per-scene sound picks (S5): a chip only where a kind exists.
+//   camera  — per-scene camera keys (S2 wave 2): authored keys read
+//             "keys:2"; the auto camera reads muted "auto".
+//   grade   — per-scene finishing grade (S2 wave 2): the look's signature
+//             or muted "classic".
+//   title   — per-scene title overlays (S2 wave 2): the overlay text or
+//             nothing.
+//
+// Everything is deterministic and DOM-free; the lanes never mutate — they
+// route the click to the scene the inspector already edits.
+
+export interface MusicLaneClip {
+  /** The doc-spanning bed's window (0 → the doc total). */
+  startSec: number;
+  endSec: number;
+  /** The pick's mode plus its target id when one is named (the S7
+   *  vocabulary: auto / mood:<id> / track:<id>). */
+  pick: string;
+  enabled: boolean;
+}
+
+export interface SfxLaneClip {
+  sceneIndex: number;
+  startSec: number;
+  durationSec: number;
+  kind: string;
+  ambience: string | null;
+}
+
+export interface CameraLaneClip {
+  sceneIndex: number;
+  startSec: number;
+  durationSec: number;
+  /** "auto" (the director's default, muted) or the authored key count. */
+  mode: "auto" | "authored";
+  ease: string | null;
+}
+
+export interface GradeLaneClip {
+  sceneIndex: number;
+  startSec: number;
+  durationSec: number;
+  /** "classic" (muted) or the look's signature (the five numbers' shape). */
+  look: "classic" | "graded";
+  summary: string;
+}
+
+export interface TitleLaneClip {
+  sceneIndex: number;
+  startSec: number;
+  durationSec: number;
+  text: string;
+  style: string;
+}
+
+export interface StudioLanes8 {
+  video: VideoLaneClip[];
+  voice: VoiceLaneClip[];
+  music: MusicLaneClip[];
+  sfx: SfxLaneClip[];
+  captions: CaptionLaneClip[];
+  camera: CameraLaneClip[];
+  grade: GradeLaneClip[];
+  title: TitleLaneClip[];
+  totalSec: number;
+}
+
+/** The grade's five-number signature, compact and deterministic. */
+function gradeSummary(g: NonNullable<AssembledTimeline["scenes"][number]["grade"]>): string {
+  const f = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
+  return `b${f(g.brightness)} c${f(g.contrast)} s${f(g.saturation)} t${f(g.temperature)}${g.vignette ? ` v${f(g.vignette)}` : ""}`;
+}
+
+/** The structural doc projectLanes8 reads — BOTH the internal assembled
+ *  timeline and the client's DTO mirror satisfy it (the projection layer
+ *  stays dependency-free of which envelope carried the scenes; the fields
+ *  it reads are the same shared windows and per-scene creative fields). */
+export type LanesProjectionDoc = Pick<
+  AssembledTimelineDTO,
+  "scenes" | "totalDurationSec" | "renderPrefs"
+>;
+
+/** Project the flat scene document into the EIGHT studio lanes. Pure;
+ *  rides the same windows projectLanes reads (a trim in the video lane is
+ *  the same trim everywhere — the shared scene windows are the law). */
+export function projectLanes8(t: LanesProjectionDoc): StudioLanes8 {
+  const base = projectLanes(t);
+  const music: MusicLaneClip[] = [];
+  const pick = docMusicPick(t.renderPrefs);
+  if (pick && pick.mode !== "off" && t.totalDurationSec > 0) {
+    const label =
+      pick.mode === "mood" && pick.moodId
+        ? `mood:${pick.moodId}`
+        : pick.mode === "track" && pick.trackId
+          ? `track:${pick.trackId}`
+          : pick.mode;
+    music.push({ startSec: 0, endSec: t.totalDurationSec, pick: label, enabled: true });
+  }
+  const sfx: SfxLaneClip[] = [];
+  const camera: CameraLaneClip[] = [];
+  const grade: GradeLaneClip[] = [];
+  const title: TitleLaneClip[] = [];
+  for (const s of t.scenes) {
+    const dur = Math.max(0.5, s.durationSec);
+    if (s.audio.sfx.enabled && s.audio.sfx.kind) {
+      sfx.push({
+        sceneIndex: s.index,
+        startSec: s.startSec,
+        durationSec: dur,
+        kind: s.audio.sfx.kind,
+        ambience: s.audio.ambient.enabled && s.audio.ambient.kind ? s.audio.ambient.kind : null,
+      });
+    }
+    camera.push({
+      sceneIndex: s.index,
+      startSec: s.startSec,
+      durationSec: dur,
+      mode: s.cameraKeys ? "authored" : "auto",
+      ease: s.cameraKeys?.ease ?? null,
+    });
+    grade.push({
+      sceneIndex: s.index,
+      startSec: s.startSec,
+      durationSec: dur,
+      look: s.grade ? "graded" : "classic",
+      summary: s.grade ? gradeSummary(s.grade) : "classic",
+    });
+    if (s.titleOverlay?.text) {
+      title.push({
+        sceneIndex: s.index,
+        startSec: s.startSec,
+        durationSec: dur,
+        text: s.titleOverlay.text,
+        style: s.titleOverlay.style,
+      });
+    }
+  }
+  return { ...base, music, sfx, camera, grade, title };
 }
 
 // ---------- camera ----------
