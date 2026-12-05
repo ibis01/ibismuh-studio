@@ -134,6 +134,25 @@ export interface RenderManifest {
    *  old `[]` hardcode failed exactly that). Absent on every pre-fix
    *  manifest (tolerant parse → the honest empty expectation). */
   blackWindows?: [number, number][];
+  /** WB-PLAYBOOKS Phase Three — the production-direction receipt: the
+   *  playbook identity the RENDERED DOC carried at render time (the doc IS
+   *  the immutable snapshot — this records what the pixels were actually
+   *  rendered under, not merely what a playbook requests). ADDITIVE
+   *  observability (the expectedCuts law): the staleness comparison
+   *  ignores it; a registry that no longer carries the pinned version
+   *  records `available: false` honestly (the board keeps its settings —
+   *  the playbook is provenance, never a runtime dependency). Absent on
+   *  every pre-playbook manifest (tolerant parse). */
+  playbook?: {
+    id: string;
+    version: string;
+    adapterVersion: string;
+    resolutionHash: string;
+    /** False when the pinned id@version no longer resolves in the live
+     *  registry (deprecated still resolves; retired/unknown do not). */
+    available: boolean;
+    scope?: string;
+  };
 }
 
 export type RenderStaleness =
@@ -246,6 +265,29 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
     blackWindows && blackWindows.every((w) => w !== null) && blackWindows.length > 0
       ? (blackWindows as [number, number][])
       : undefined;
+  // WB-PLAYBOOKS Phase Three — the direction receipt (tolerant law: a
+  // corrupt block is dropped, never a wrong receipt; a malformed entry
+  // reads absent exactly like the pre-playbook manifests).
+  let playbook: RenderManifest["playbook"] | undefined;
+  if (obj.playbook && typeof obj.playbook === "object") {
+    const pb = obj.playbook as Record<string, unknown>;
+    if (
+      typeof pb.id === "string" &&
+      typeof pb.version === "string" &&
+      typeof pb.adapterVersion === "string" &&
+      typeof pb.resolutionHash === "string" &&
+      typeof pb.available === "boolean"
+    ) {
+      playbook = {
+        id: pb.id,
+        version: pb.version,
+        adapterVersion: pb.adapterVersion,
+        resolutionHash: pb.resolutionHash,
+        available: pb.available,
+        ...(typeof pb.scope === "string" ? { scope: pb.scope } : {}),
+      };
+    }
+  }
   return {
     schema: 1,
     renderedAt: typeof obj.renderedAt === "string" ? obj.renderedAt : new Date(0).toISOString(),
@@ -254,6 +296,7 @@ export function parseRenderManifest(json: string | null | undefined): RenderMani
     ...(expectedCuts ? { expectedCuts } : {}),
     ...(narrationAlignment ? { narrationAlignment } : {}),
     ...(blackWindowsClean ? { blackWindows: blackWindowsClean } : {}),
+    ...(playbook ? { playbook } : {}),
   };
 }
 

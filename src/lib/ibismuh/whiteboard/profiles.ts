@@ -146,12 +146,12 @@ export const WHITEBOARD_PROFILES: Record<WhiteboardProfileId, WhiteboardProfileM
     id: "modern-motion",
     label: "Modern Motion",
     description:
-      "A bolder pen and scenes that exit with a pan — the snappier, social-cut feel. Audio stays off; motion comes from the board exits.",
+      "A bolder pen on strict clean boards — the snappier, social-cut feel. Audio stays off. (The pan-away board exit belongs to continuous boards only — the engine consumes exits exclusively on carried ink — so a clean-board recipe carries no exit field; the validator law W6 makes that explicit.)",
     recipe: {
       hand: { style: "marker", scale: 1.2 },
       sfxOn: false,
       sceneBackground: "#ffffff",
-      board: { mode: "clean", exit: "pan-away" },
+      board: { mode: "clean" },
     },
   },
 };
@@ -216,7 +216,7 @@ export function applyWhiteboardProfile(
       ...(meta.recipe.hand.side !== undefined ? { side: meta.recipe.hand.side } : {}),
     },
     ...(meta.recipe.sfxOn !== undefined ? { sfxOn: meta.recipe.sfxOn } : {}),
-    scenes: project.scenes.map((scene) => {
+    scenes: project.scenes.map((scene, sceneIndex) => {
       const bgAuthored =
         scene.background !== undefined && scene.background !== WB_DEFAULT_SCENE_BACKGROUND;
       const boardAuthored = scene.board !== undefined;
@@ -224,8 +224,25 @@ export function applyWhiteboardProfile(
         bgAuthored || meta.recipe.sceneBackground === undefined
           ? scene.background
           : meta.recipe.sceneBackground;
-      const board =
-        boardAuthored || meta.recipe.board === undefined ? scene.board : { ...meta.recipe.board };
+      // W6 parity — the stamp must produce a project the ENGINE VALIDATOR
+      // accepts: (a) a clean board takes NO exit fields (the engine consumes
+      // exits exclusively on carried ink — resolveCarriedInk refuses
+      // non-continuous boards); (b) the FIRST scene has no board to carry,
+      // so a continuous stamp lands from scene 2 onward only (the validator
+      // refuses continuous on scene 1). Live-verified 2026-12-05: the
+      // pre-fix applier produced validator-refused docs for storytelling
+      // (scene 1) and modern-motion (clean+exit) — both defects are fixed
+      // here, at the ONE stamping authority.
+      let board: typeof scene.board;
+      if (boardAuthored || meta.recipe.board === undefined) {
+        board = scene.board;
+      } else if (meta.recipe.board.mode === "clean") {
+        board = { mode: meta.recipe.board.mode };
+      } else if (sceneIndex === 0) {
+        board = scene.board; // scene 1 carries no previous board
+      } else {
+        board = { ...meta.recipe.board };
+      }
       // WB-P2-A — the recipe's accent stamps only accent-less scenes (the
       // profile law: authored choices are never overwritten).
       const accentAuthored = scene.accent !== undefined;

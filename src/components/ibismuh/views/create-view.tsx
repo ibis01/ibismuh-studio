@@ -219,6 +219,147 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// WB-PLAYBOOKS Phase Two — the creation-time production direction (design
+// freeze docs/design/wb-playbooks-phase-zero.md §10.1/§10.2).
+//
+// The catalogue (GET /api/playbooks/catalog) is the ONLY direction authority:
+// the cards render its rows verbatim, no direction is invented here, and no
+// stock imagery substitutes for the canonical samples that do not exist yet
+// (every row honestly reports sample.kind "unavailable" until Phase Four).
+// Skipping is the DEFAULT — a null selection leaves the scaffold body
+// byte-identical to the pre-playbook shape (the additive law).
+// ---------------------------------------------------------------------------
+
+/** One catalogue row, as the create flow reads it (structural typing keeps
+ *  the fields this surface never renders). */
+type DirectionCatalogRow = {
+  id: string;
+  version: string;
+  name: string;
+  promise: string;
+  bestFor: string[];
+  avoidWhen: string[];
+  lanes: string[];
+  sample: { kind: "unavailable" | "canonical" | "illustrative"; note: string };
+};
+
+type DirectionCatalog = {
+  rows: DirectionCatalogRow[];
+  currentVersions: Record<string, string>;
+};
+
+/** A chosen direction as it rides the scaffold route — id + the version
+ *  PINNED from the catalogue's currentVersions (the pair travels together;
+ *  the route refuses a playbookId without its immutable version). */
+type DirectionChoice = { id: string; version: string };
+
+/**
+ * The whiteboard scaffold request body — PURE. A chosen direction adds
+ * EXACTLY `playbookId` + `playbookVersion` (conditionally spread); no
+ * direction (or a versionless id — never sent) ⇒ `{}` — byte-identical
+ * to the pre-playbook body.
+ */
+export function buildWhiteboardScaffoldBody(
+  playbook?: DirectionChoice | null,
+): string {
+  return JSON.stringify({
+    ...(playbook?.id && playbook?.version
+      ? { playbookId: playbook.id, playbookVersion: playbook.version }
+      : {}),
+  });
+}
+
+/**
+ * The optional "Choose a production direction" section — rendered ONLY when
+ * the chosen render mode is the whiteboard lane. The cards are the catalogue
+ * rows verbatim; the skip choice is part of the same group and starts
+ * selected (selection state is null until a card is tapped).
+ */
+function ProductionDirectionSection({
+  rows,
+  selected,
+  onSelect,
+  disabled,
+}: {
+  rows: DirectionCatalogRow[];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="space-y-1.5 rounded-xl border border-white/10 bg-white/3 p-3">
+      <div role="radiogroup" aria-label="Production direction" className="space-y-2">
+        <Label>Production direction (optional)</Label>
+        <p className="text-xs text-muted-foreground leading-snug">
+          Optional: pick the look the whiteboard pen uses before the doc is
+          scaffolded. Skip and the studio keeps its house default — you can
+          change direction later in the editor.
+        </p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {rows.map((row) => {
+            const isSelected = selected === row.id;
+            return (
+              <button
+                key={row.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={isSelected}
+                onClick={() => onSelect(isSelected ? null : row.id)}
+                className={clsx(
+                  "flex min-h-[44px] flex-col gap-1 rounded-lg border p-2.5 text-left transition-all",
+                  "outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                  isSelected
+                    ? "border-primary/50 bg-primary/8"
+                    : "border-white/10 bg-white/3 hover:border-white/25",
+                )}
+              >
+                <span className="flex items-center gap-1.5 text-[13px] font-medium">
+                  {isSelected && (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  )}
+                  {row.name}
+                </span>
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {row.lanes.includes("whiteboard")
+                    ? "Whiteboard lane · supported"
+                    : row.lanes.join(" · ") + " lane"}
+                </span>
+                <span className="text-xs text-muted-foreground leading-snug">{row.promise}</span>
+                <span className="text-xs leading-snug text-foreground/80">
+                  Best for: {row.bestFor.slice(0, 3).join(" · ")}
+                </span>
+                <span className="text-xs leading-snug text-muted-foreground">
+                  Avoid when: {row.avoidWhen.slice(0, 2).join(" · ")}
+                </span>
+                {row.sample.kind === "unavailable" && (
+                  <span className="text-xs leading-snug text-amber-300/80">{row.sample.note}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={selected === null}
+          onClick={() => onSelect(null)}
+          className={clsx(
+            "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs transition-all",
+            "outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+            selected === null
+              ? "border-primary/50 bg-primary/8 text-foreground"
+              : "border-white/10 bg-white/3 text-muted-foreground hover:border-white/25",
+          )}
+        >
+          <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Skip — use the house default look
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function CreateView() {
   const { toast } = useToast();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
@@ -279,6 +420,15 @@ export function CreateView() {
   const [autoThumb, setAutoThumb] = useState(true);
   const [format, setFormat] = useState<string>("story");
   const [renderMode, setRenderMode] = useState<string>("kenburns");
+
+  // WB-PLAYBOOKS Phase Two — the optional creation-time production direction
+  // (design freeze §10.1/§10.2). The selection starts NULL: skipping is the
+  // default and the scaffold body stays byte-identical until a card is
+  // chosen. The catalogue loads for the whiteboard lane only; a failure
+  // degrades to hiding the section (it never blocks creation).
+  const [directionCatalog, setDirectionCatalog] = useState<DirectionCatalog | null>(null);
+  const [directionCatalogUnavailable, setDirectionCatalogUnavailable] = useState(false);
+  const [selectedDirection, setSelectedDirection] = useState<string | null>(null);
 
   const [video, setVideo] = useState<VideoDTO | null>(null);
   const [stageState, setStageState] = useState<Record<Stage, StageState>>({
@@ -460,6 +610,47 @@ export function CreateView() {
       )
       .catch(() => undefined);
   }, []);
+
+  // WB-PLAYBOOKS Phase Two — the direction catalogue loads when the whiteboard
+  // lane is picked (the auth-guarded catalogue route). A failure — logged-out
+  // 401, network, empty rows — degrades honestly: the section hides behind a
+  // small "(direction catalogue unavailable)" note and creation proceeds with
+  // the house default look. All setState rides the promise callbacks — never
+  // the effect body (the S59 set-state-in-effect law).
+  useEffect(() => {
+    if (renderMode !== "whiteboard") return;
+    let cancelled = false;
+    api<DirectionCatalog>("/api/playbooks/catalog", { cache: "no-store" })
+      .then((catalog) => {
+        if (cancelled) return;
+        if (
+          !catalog ||
+          !Array.isArray(catalog.rows) ||
+          catalog.rows.length === 0 ||
+          !catalog.currentVersions
+        ) {
+          throw new Error("direction catalogue empty");
+        }
+        setDirectionCatalog(catalog);
+        setDirectionCatalogUnavailable(false);
+        // A selection that no longer exists in the catalogue must not ride —
+        // reset it (defensive; the registry is code-const).
+        setSelectedDirection((prev) =>
+          prev && !catalog.rows.some((r) => r.id === prev) ? null : prev,
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Degrade: hide the section entirely AND clear any choice — a hidden
+        // section must never silently ride a direction the creator cannot see.
+        setDirectionCatalog(null);
+        setDirectionCatalogUnavailable(true);
+        setSelectedDirection(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [renderMode]);
 
   // Prefill topic from other views. Stage 5 (module A): the radar idea's web
   // sources ride the topic prefill — captured here into a ref for the create
@@ -861,7 +1052,11 @@ export function CreateView() {
   // pass billed image generations the render never consumes. The chain is
   // now mode-aware: art lanes paint, engine lanes scaffold.
   const startEngineDoc = useCallback(
-    (id: string, mode: "whiteboard" | "graphics") => {
+    (
+      id: string,
+      mode: "whiteboard" | "graphics",
+      direction?: DirectionChoice | null,
+    ) => {
       setRenderLabel(mode === "whiteboard" ? "Scaffolding the whiteboard doc…" : "Scaffolding the motion-graphics doc…");
       const route =
         mode === "whiteboard"
@@ -869,7 +1064,11 @@ export function CreateView() {
           : `/api/videos/${id}/graphics/scaffold`;
       return api<{ doc: unknown }>(route, {
         method: "POST",
-        body: JSON.stringify({}),
+        // WB-PLAYBOOKS Phase Two — the chosen production direction rides the
+        // whiteboard scaffold body additively (playbookId + the pinned
+        // playbookVersion). No direction (or the graphics lane) ⇒ "{}" —
+        // byte-identical to the pre-playbook body.
+        body: buildWhiteboardScaffoldBody(mode === "whiteboard" ? direction : null),
       }).then(async () => (await api<{ video: VideoDTO }>(`/api/videos/${id}`)).video);
     },
     [],
@@ -997,7 +1196,20 @@ export function CreateView() {
               "storyboard",
               () =>
                 isEngineLane
-                  ? startEngineDoc(v.id, renderMode as "whiteboard" | "graphics")
+                  ? startEngineDoc(
+                      v.id,
+                      renderMode as "whiteboard" | "graphics",
+                      // WB-PLAYBOOKS Phase Two — the chosen direction rides
+                      // the WHITEBOARD scaffold only, the version pinned from
+                      // the catalogue's currentVersions (the pair travels
+                      // together; no selection ⇒ null ⇒ byte-identical body).
+                      renderMode === "whiteboard" && selectedDirection && directionCatalog
+                        ? {
+                            id: selectedDirection,
+                            version: directionCatalog.currentVersions[selectedDirection],
+                          }
+                        : null,
+                    )
                   : startStoryboard(v.id),
             );
             if (!boarded) return;
@@ -1069,6 +1281,8 @@ export function CreateView() {
       busy,
       isStory,
       renderMode,
+      directionCatalog,
+      selectedDirection,
       runStage,
       createVideo,
       startStoryboard,
@@ -1609,6 +1823,19 @@ export function CreateView() {
                 </p>
               )}
             </div>
+          )}
+          {renderMode === "whiteboard" && directionCatalog && (
+            <ProductionDirectionSection
+              rows={directionCatalog.rows}
+              selected={selectedDirection}
+              onSelect={setSelectedDirection}
+              disabled={busy}
+            />
+          )}
+          {renderMode === "whiteboard" && directionCatalogUnavailable && (
+            <p className="text-xs text-muted-foreground px-1">
+              (direction catalogue unavailable)
+            </p>
           )}
           </>
           )}
