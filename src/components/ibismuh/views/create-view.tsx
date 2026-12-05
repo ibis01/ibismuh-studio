@@ -320,7 +320,7 @@ function ProductionDirectionSection({
                   )}
                   {row.name}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">
                   {row.lanes.includes("whiteboard")
                     ? "Whiteboard lane · supported"
                     : row.lanes.join(" · ") + " lane"}
@@ -333,7 +333,7 @@ function ProductionDirectionSection({
                   Avoid when: {row.avoidWhen.slice(0, 2).join(" · ")}
                 </span>
                 {row.sample.kind === "unavailable" && (
-                  <span className="text-[11px] leading-snug text-amber-300/80">{row.sample.note}</span>
+                  <span className="text-xs leading-snug text-amber-300/80">{row.sample.note}</span>
                 )}
               </button>
             );

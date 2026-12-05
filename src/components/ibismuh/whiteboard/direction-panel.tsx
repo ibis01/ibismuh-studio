@@ -273,20 +273,20 @@ export default function DirectionPanel({
         <div className="mb-2 rounded-lg border border-white/10 bg-white/5 p-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-white/85">{activeName}</span>
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/60">
+            <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white/60">
               v{activeMeta.version}
             </span>
           </div>
-          <p className="mt-1 text-[11px] leading-snug text-white/50">
+          <p className="mt-1 text-xs leading-snug text-white/50">
             Applied {activeMeta.appliedAt ? new Date(activeMeta.appliedAt).toLocaleString() : "at scaffold"} · scope{" "}
             {activeMeta.scope}
           </p>
-          <p className="mt-1 font-mono text-[10px] text-white/30">
+          <p className="mt-1 font-mono text-xs text-white/30">
             hash {activeMeta.resolutionHash.slice(0, 18)}…
           </p>
         </div>
       ) : (
-        <p className="mb-2 text-[11px] leading-snug text-white/50">
+        <p className="mb-2 text-xs leading-snug text-white/50">
           No direction applied yet — the board rides the house defaults. Choosing one below never
           overwrites your authored choices.
         </p>
@@ -294,9 +294,9 @@ export default function DirectionPanel({
 
       {/* the catalogue — honest degradation when unavailable */}
       {catalogUnavailable ? (
-        <p className="text-[11px] text-white/40">(direction catalogue unavailable)</p>
+        <p className="text-xs text-white/40">(direction catalogue unavailable)</p>
       ) : !catalog ? (
-        <p className="text-[11px] text-white/40">Loading directions…</p>
+        <p className="text-xs text-white/40">Loading directions…</p>
       ) : (
         <div role="radiogroup" aria-label="Production direction" className="flex flex-col gap-1.5">
           {catalog.rows.map((row) => {
@@ -322,21 +322,21 @@ export default function DirectionPanel({
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white/85">{row.name}</span>
-                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/60">
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white/60">
                     whiteboard · supported
                   </span>
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-white/60">
+                <span className="mt-0.5 block text-xs leading-snug text-white/60">
                   {row.promise}
                 </span>
-                <span className="mt-1 block text-[10px] leading-snug text-white/40">
+                <span className="mt-1 block text-xs leading-snug text-white/40">
                   Best for: {row.bestFor.slice(0, 3).join(" · ")}
                 </span>
-                <span className="block text-[10px] leading-snug text-white/40">
+                <span className="block text-xs leading-snug text-white/40">
                   Avoid when: {row.avoidWhen.slice(0, 2).join(" · ")}
                 </span>
                 {row.sample.kind === "unavailable" && (
-                  <span className="mt-1 block text-[10px] italic leading-snug text-white/35">
+                  <span className="mt-1 block text-xs italic leading-snug text-white/35">
                     {row.sample.note}
                   </span>
                 )}
@@ -359,7 +359,7 @@ export default function DirectionPanel({
             }`}
           >
             Skip — use the house default look
-            <span className="mt-0.5 block text-[10px] text-white/40">
+            <span className="mt-0.5 block text-xs text-white/40">
               Nothing is applied; the board keeps exactly its current settings.
             </span>
           </button>
@@ -369,10 +369,10 @@ export default function DirectionPanel({
       {/* scope selection (only meaningful once a direction is picked) */}
       {catalog && selectedId && (
         <fieldset className="mt-2 rounded-lg border border-white/10 p-2">
-          <legend className="px-1 text-[10px] uppercase tracking-wide text-white/40">
+          <legend className="px-1 text-xs uppercase tracking-wide text-white/40">
             Apply scope
           </legend>
-          <div className="flex flex-col gap-1 text-[11px]">
+          <div className="flex flex-col gap-1 text-xs">
             <label className="flex min-h-[28px] items-center gap-2 text-white/70">
               <input
                 type="radio"
@@ -407,7 +407,7 @@ export default function DirectionPanel({
           {scope === "selected-scenes" && (
             <div className="mt-1.5 max-h-32 overflow-y-auto tf-scroll-bar rounded border border-white/10 p-1.5">
               {scenes.length === 0 && resolution === null && (
-                <p className="text-[10px] text-white/40">
+                <p className="text-xs text-white/40">
                   Review first to list this board&apos;s scenes.
                 </p>
               )}
@@ -417,7 +417,7 @@ export default function DirectionPanel({
                   ? []
                   : [...selectedScenes]
               ).map((id) => (
-                <label key={id} className="flex min-h-[28px] items-center gap-2 text-[11px] text-white/70">
+                <label key={id} className="flex min-h-[28px] items-center gap-2 text-xs text-white/70">
                   <input
                     type="checkbox"
                     checked={selectedScenes.has(id)}
@@ -435,7 +435,7 @@ export default function DirectionPanel({
               {resolution !== null && [...selectedScenes].length === 0 && (
                 <div className="flex flex-col gap-1">
                   {scenes.map((s) => (
-                    <label key={s.id} className="flex min-h-[28px] items-center gap-2 text-[11px] text-white/70">
+                    <label key={s.id} className="flex min-h-[28px] items-center gap-2 text-xs text-white/70">
                       <input
                         type="checkbox"
                         checked={selectedScenes.has(s.id)}
@@ -455,7 +455,7 @@ export default function DirectionPanel({
             </div>
           )}
           {scope === "all-scenes" && (
-            <label className="mt-1.5 flex min-h-[28px] items-start gap-2 text-[11px] text-amber-200/80">
+            <label className="mt-1.5 flex min-h-[28px] items-start gap-2 text-xs text-amber-200/80">
               <input
                 type="checkbox"
                 checked={allConfirmed}
@@ -505,7 +505,7 @@ export default function DirectionPanel({
 
       {/* the preview honesty banner (mirrors the studio canvas banner) */}
       {resolution?.ok && resolution.proposed && !stale && (
-        <p className="mt-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] leading-snug text-white/60">
+        <p className="mt-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs leading-snug text-white/60">
           Previewing the PROPOSED board on the canvas — nothing is applied until you press
           &ldquo;Apply direction&rdquo;. The canvas preview rides the same compose seam as the
           export.
@@ -513,17 +513,17 @@ export default function DirectionPanel({
       )}
 
       {resolveError && (
-        <p role="alert" className="mt-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] leading-snug text-red-200">
+        <p role="alert" className="mt-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs leading-snug text-red-200">
           {resolveError}
         </p>
       )}
       {applyError && (
-        <p role="alert" className="mt-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] leading-snug text-red-200">
+        <p role="alert" className="mt-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs leading-snug text-red-200">
           {applyError}
         </p>
       )}
       {dirty && (
-        <p className="mt-1.5 text-[11px] leading-snug text-amber-300/80">
+        <p className="mt-1.5 text-xs leading-snug text-amber-300/80">
           You have unsaved board edits — save or discard them before applying a direction (they
           would otherwise be mixed into the reviewed resolution).
         </p>
@@ -536,7 +536,7 @@ export default function DirectionPanel({
             type="button"
             onClick={() => setShowDetails((s) => !s)}
             aria-expanded={showDetails}
-            className="flex min-h-[36px] w-full items-center justify-between px-2 py-1.5 text-left text-[11px] font-medium text-white/70 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
+            className="flex min-h-[36px] w-full items-center justify-between px-2 py-1.5 text-left text-xs font-medium text-white/70 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
           >
             <span>
               Review — {changes.length} change{changes.length === 1 ? "" : "s"},{" "}
@@ -546,14 +546,14 @@ export default function DirectionPanel({
             <span aria-hidden>{showDetails ? "▾" : "▸"}</span>
           </button>
           {showDetails && (
-            <div className="space-y-2 border-t border-white/10 px-2 py-2 text-[11px]">
+            <div className="space-y-2 border-t border-white/10 px-2 py-2 text-xs">
               {conflicts.length > 0 && (
                 <div className="rounded-md border border-red-500/30 bg-red-500/10 p-2">
                   <p className="font-semibold text-red-200">Conflicts (apply blocked)</p>
                   <ul className="mt-1 space-y-1">
                     {conflicts.map((c) => (
                       <li key={c.path} className="leading-snug text-red-100/90">
-                        <span className="font-mono text-[10px]">{c.path}</span> — {c.reason}
+                        <span className="font-mono text-xs">{c.path}</span> — {c.reason}
                         <span className="block text-red-200/70">Fix: {c.corrective}</span>
                       </li>
                     ))}
@@ -567,11 +567,11 @@ export default function DirectionPanel({
                   <ul className="mt-1 space-y-1">
                     {projectChanges.map((c) => (
                       <li key={c.path} className="flex flex-wrap items-center gap-1.5 leading-snug">
-                        <span className="font-mono text-[10px] text-white/60">{c.path}</span>
+                        <span className="font-mono text-xs text-white/60">{c.path}</span>
                         <span className="text-white/50">
                           {String(c.from ?? "—")} → <span className="text-white/85">{String(c.to)}</span>
                         </span>
-                        <span className={`rounded px-1 py-0.5 text-[9px] ${ORIGIN_STYLES[c.origin] ?? "bg-white/10"}`}>
+                        <span className={`rounded px-1 py-0.5 text-xs ${ORIGIN_STYLES[c.origin] ?? "bg-white/10"}`}>
                           {ORIGIN_LABELS[c.origin] ?? c.origin}
                         </span>
                       </li>
@@ -586,11 +586,11 @@ export default function DirectionPanel({
                   <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto tf-scroll-bar">
                     {sceneChanges.map((c) => (
                       <li key={c.path} className="flex flex-wrap items-center gap-1.5 leading-snug">
-                        <span className="font-mono text-[10px] text-white/60">{c.path}</span>
+                        <span className="font-mono text-xs text-white/60">{c.path}</span>
                         <span className="text-white/50">
                           {String(c.from ?? "—")} → <span className="text-white/85">{String(c.to)}</span>
                         </span>
-                        <span className={`rounded px-1 py-0.5 text-[9px] ${ORIGIN_STYLES[c.origin] ?? "bg-white/10"}`}>
+                        <span className={`rounded px-1 py-0.5 text-xs ${ORIGIN_STYLES[c.origin] ?? "bg-white/10"}`}>
                           {ORIGIN_LABELS[c.origin] ?? c.origin}
                         </span>
                       </li>
@@ -624,7 +624,7 @@ export default function DirectionPanel({
                   <ul className="mt-1 space-y-0.5">
                     {(resolution.advisory ?? []).map((a) => (
                       <li key={a.path} className="leading-snug text-white/50">
-                        <span className="font-mono text-[10px]">{a.path}</span> — {a.note}
+                        <span className="font-mono text-xs">{a.path}</span> — {a.note}
                       </li>
                     ))}
                   </ul>
@@ -639,7 +639,7 @@ export default function DirectionPanel({
                   <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto tf-scroll-bar">
                     {(resolution.unsupported ?? []).map((u) => (
                       <li key={u.path} className="leading-snug text-white/50">
-                        <span className="font-mono text-[10px]">{u.path}</span> — {u.reason}
+                        <span className="font-mono text-xs">{u.path}</span> — {u.reason}
                       </li>
                     ))}
                   </ul>
@@ -658,7 +658,7 @@ export default function DirectionPanel({
                 </div>
               )}
 
-              <p className="font-mono text-[10px] text-white/30">
+              <p className="font-mono text-xs text-white/30">
                 resolution {resolution.resolutionHash?.slice(0, 24)}… · bound to rev{" "}
                 {resolutionRev}
                 {stale ? " (STALE — recompute)" : ""}
