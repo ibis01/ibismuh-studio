@@ -7,7 +7,7 @@
 //   luma        → POST {baseUrl}/generations
 //   magichour   → POST {baseUrl}/image-to-video (two-step: upload → generate)
 //   agnes       → POST {baseUrl}/videos (async polling via /agnesapi)
-//   nvidia      → POST {baseUrl}/v1/videos/generations
+//   nvidia      → POST {baseUrl}/v1/infer
 //   kling       → POST {baseUrl}/image-to-video (async polling)
 //   hailuo      → POST {baseUrl}/v1/video_generation (async polling)
 //   ltxstudio   → POST {baseUrl}/v2/image-to-video (async polling)
@@ -546,48 +546,46 @@ async function nvidiaVideo(
   const key = config.apiKey?.trim();
   if (!key) throw new Error("NVIDIA NIM needs an API key (nvapi-…)");
 
-  const response = await providerFetch(
-    "NVIDIA Video",
-    joinUrl(baseUrl, "v1/videos/generations"),
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model,
-        prompt: req.prompt,
-        image: `data:image/png;base64,${req.imagePngBase64}`,
-      }),
+  // The hosted API endpoint for video models is /v1/infer.
+  const url = joinUrl(baseUrl, "v1/infer");
+
+  const response = await providerFetch("NVIDIA Video", url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Bearer ${key}`,
     },
-  );
+    body: JSON.stringify({
+      model: model, // The model identifier
+      model_mode: "image2video", // Required for I2V tasks
+      prompt: req.prompt,
+      image: `data:image/png;base64,${req.imagePngBase64}`,
+      // If you have a driving video, append it here as a data URI.
+      // For still-image-to-video, omit it.
+      ...(req.duration ? { duration: req.duration } : {}),
+    }),
+  });
 
   const data = await response.json();
-  if (data.data && data.data[0]?.url) {
-    const vidRes = await providerFetch("NVIDIA Download", data.data[0].url, {});
+
+  // The response shape for NVIDIA genAI artifacts is typically:
+  // { "artifacts": [ { "base64": "data:video/mp4;base64,..." } ] }
+  const b64 = data?.artifacts?.[0]?.base64;
+  if (b64) {
+    const base64Payload = b64.replace(/^data:video\/\w+;base64,/, "");
+    return Buffer.from(base64Payload, "base64");
+  }
+
+  const remoteUrl = data?.data?.[0]?.url;
+  if (remoteUrl) {
+    const vidRes = await providerFetch("NVIDIA Download", remoteUrl, {});
     return Buffer.from(new Uint8Array(await vidRes.arrayBuffer()));
   }
-  if (data.id) {
-    for (let i = 0; i < 60; i++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      const poll = await providerFetch(
-        "NVIDIA Poll",
-        joinUrl(baseUrl, `v1/videos/generations/${data.id}`),
-        { headers: { Authorization: `Bearer ${key}` } },
-      );
-      const task = await poll.json();
-      if (task.status === "succeeded" || task.status === "completed") {
-        const url = task.data?.[0]?.url || task.url;
-        if (!url) throw new Error("NVIDIA returned no video URL");
-        const vidRes = await providerFetch("NVIDIA Download", url, {});
-        return Buffer.from(new Uint8Array(await vidRes.arrayBuffer()));
-      }
-      if (task.status === "failed") throw new Error("NVIDIA generation failed");
-    }
-  }
-  throw new Error("NVIDIA returned an unexpected response format");
+
+  throw new Error(
+    `NVIDIA returned an unexpected response format: ${JSON.stringify(data).slice(0, 300)}`,
+  );
 }
 
 // ---------- Kling AI ----------
