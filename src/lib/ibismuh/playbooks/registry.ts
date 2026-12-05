@@ -535,3 +535,70 @@ export function playbookCatalogRows(): {
 
 // The adapter version this registry ships against (single source).
 export { ADAPTER_VERSION };
+
+// ---------------------------------------------------------------------------
+// Preflight findings (the directive's §17.1 — honest statuses only).
+// A check that did not execute must never be represented as passed, so the
+// helper speaks the three-state vocabulary and reports ABSENT as "unmeasured"
+// (never a pass). The playbook is provenance, never a runtime dependency:
+// findings never BLOCK a render — the doc's settings are self-contained.
+// ---------------------------------------------------------------------------
+
+export interface PlaybookPreflightFinding {
+  check: "playbook-existence" | "playbook-version" | "adapter-support";
+  status: "pass" | "warning" | "unmeasured";
+  /** The actionable detail (the corrective step when a warning stands). */
+  detail: string;
+}
+
+/** The preflight findings for a doc's persisted playbook block (absent meta
+ *  = a legacy project → the direction checks report "unmeasured", honestly). */
+export function playbookPreflightFindings(meta: {
+  id?: string;
+  version?: string;
+  adapterVersion?: string;
+} | null | undefined): PlaybookPreflightFinding[] {
+  if (!meta?.id || !meta.version) {
+    return [
+      {
+        check: "playbook-existence",
+        status: "unmeasured",
+        detail: "No production direction is pinned on this board — nothing to verify.",
+      },
+    ];
+  }
+  const lookup = resolvePlaybookRecord(meta.id, meta.version);
+  if (lookup.code === "unknown_playbook" || lookup.code === "unknown_version") {
+    return [
+      {
+        check: "playbook-existence",
+        status: "warning",
+        detail: `The pinned direction "${meta.id}" version ${meta.version} is no longer in the registry. The board keeps its settings; re-apply a direction to refresh the provenance.`,
+      },
+    ];
+  }
+  if (lookup.code === "retired") {
+    return [
+      {
+        check: "playbook-existence",
+        status: "warning",
+        detail: `The pinned direction "${meta.id}" version ${meta.version} is retired. The board keeps its settings; pick a current direction when you next restyle.`,
+      },
+    ];
+  }
+  const adapterCurrent = lookup.record.status === "published" || lookup.record.status === "deprecated";
+  return [
+    {
+      check: "playbook-existence",
+      status: "pass",
+      detail: `"${meta.id}" version ${meta.version} resolves (${lookup.record.status}).`,
+    },
+    {
+      check: "adapter-support",
+      status: adapterCurrent ? "pass" : "warning",
+      detail: adapterCurrent
+        ? `The doc was resolved by ${meta.adapterVersion}; the live adapter is ${ADAPTER_VERSION}.`
+        : `The pinned record is ${lookup.record.status} — readable, but not publishable for new applies.`,
+    },
+  ];
+}
