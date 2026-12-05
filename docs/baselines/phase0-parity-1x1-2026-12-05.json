@@ -1,0 +1,506 @@
+{
+  "harness": "wb-preview-parity",
+  "date": "2026-12-05",
+  "aspect": "1:1",
+  "dimensions": {
+    "width": 1080,
+    "height": 1080,
+    "fps": 24
+  },
+  "project": "benchmark-scenarios.ts buildBenchmarkProject (frozen W1 authoring)",
+  "samplesPerScene": 6,
+  "pixelTolerance": 8,
+  "scenes": 5,
+  "samples": [
+    {
+      "sceneId": "w1-title",
+      "frame": 18,
+      "tLocalMs": 750,
+      "meanAbsDelta": 0.1785,
+      "fracOverTolerance": 0.00616,
+      "tileOverFracMax": 0.1239,
+      "worstTile": {
+        "col": 2,
+        "row": 2
+      },
+      "worstChannelDelta": 107,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-title",
+      "frame": 54,
+      "tLocalMs": 2250,
+      "meanAbsDelta": 0.3327,
+      "fracOverTolerance": 0.017819,
+      "tileOverFracMax": 0.1959,
+      "worstTile": {
+        "col": 6,
+        "row": 3
+      },
+      "worstChannelDelta": 89,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-title",
+      "frame": 90,
+      "tLocalMs": 3750,
+      "meanAbsDelta": 0.4556,
+      "fracOverTolerance": 0.026136,
+      "tileOverFracMax": 0.2522,
+      "worstTile": {
+        "col": 6,
+        "row": 4
+      },
+      "worstChannelDelta": 105,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-title",
+      "frame": 125,
+      "tLocalMs": 5208,
+      "meanAbsDelta": 0.5171,
+      "fracOverTolerance": 0.030241,
+      "tileOverFracMax": 0.3293,
+      "worstTile": {
+        "col": 6,
+        "row": 4
+      },
+      "worstChannelDelta": 105,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-title",
+      "frame": 162,
+      "tLocalMs": 6750,
+      "meanAbsDelta": 0.4976,
+      "fracOverTolerance": 0.029486,
+      "tileOverFracMax": 0.3409,
+      "worstTile": {
+        "col": 6,
+        "row": 4
+      },
+      "worstChannelDelta": 103,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-title",
+      "frame": 179,
+      "tLocalMs": 7458,
+      "meanAbsDelta": 0.5452,
+      "fracOverTolerance": 0.033218,
+      "tileOverFracMax": 0.416,
+      "worstTile": {
+        "col": 6,
+        "row": 4
+      },
+      "worstChannelDelta": 90,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 20,
+      "tLocalMs": 833,
+      "meanAbsDelta": 0.1749,
+      "fracOverTolerance": 0.006058,
+      "tileOverFracMax": 0.1495,
+      "worstTile": {
+        "col": 0,
+        "row": 3
+      },
+      "worstChannelDelta": 91,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 61,
+      "tLocalMs": 2542,
+      "meanAbsDelta": 0.2639,
+      "fracOverTolerance": 0.012805,
+      "tileOverFracMax": 0.2736,
+      "worstTile": {
+        "col": 1,
+        "row": 4
+      },
+      "worstChannelDelta": 109,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 102,
+      "tLocalMs": 4250,
+      "meanAbsDelta": 0.3539,
+      "fracOverTolerance": 0.020353,
+      "tileOverFracMax": 0.2843,
+      "worstTile": {
+        "col": 6,
+        "row": 4
+      },
+      "worstChannelDelta": 106,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 142,
+      "tLocalMs": 5917,
+      "meanAbsDelta": 0.3572,
+      "fracOverTolerance": 0.020609,
+      "tileOverFracMax": 0.3314,
+      "worstTile": {
+        "col": 1,
+        "row": 4
+      },
+      "worstChannelDelta": 80,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 183,
+      "tLocalMs": 7625,
+      "meanAbsDelta": 0.3738,
+      "fracOverTolerance": 0.020368,
+      "tileOverFracMax": 0.3667,
+      "worstTile": {
+        "col": 0,
+        "row": 4
+      },
+      "worstChannelDelta": 91,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-process",
+      "frame": 203,
+      "tLocalMs": 8458,
+      "meanAbsDelta": 0.4284,
+      "fracOverTolerance": 0.025789,
+      "tileOverFracMax": 0.3774,
+      "worstTile": {
+        "col": 0,
+        "row": 4
+      },
+      "worstChannelDelta": 101,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 19,
+      "tLocalMs": 792,
+      "meanAbsDelta": 0.1247,
+      "fracOverTolerance": 0.003039,
+      "tileOverFracMax": 0.148,
+      "worstTile": {
+        "col": 0,
+        "row": 2
+      },
+      "worstChannelDelta": 102,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 57,
+      "tLocalMs": 2375,
+      "meanAbsDelta": 0.1585,
+      "fracOverTolerance": 0.005838,
+      "tileOverFracMax": 0.1767,
+      "worstTile": {
+        "col": 2,
+        "row": 4
+      },
+      "worstChannelDelta": 96,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 96,
+      "tLocalMs": 4000,
+      "meanAbsDelta": 0.241,
+      "fracOverTolerance": 0.012227,
+      "tileOverFracMax": 0.1275,
+      "worstTile": {
+        "col": 1,
+        "row": 4
+      },
+      "worstChannelDelta": 96,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 134,
+      "tLocalMs": 5583,
+      "meanAbsDelta": 0.36,
+      "fracOverTolerance": 0.018537,
+      "tileOverFracMax": 0.3071,
+      "worstTile": {
+        "col": 6,
+        "row": 3
+      },
+      "worstChannelDelta": 99,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 172,
+      "tLocalMs": 7167,
+      "meanAbsDelta": 0.3835,
+      "fracOverTolerance": 0.021085,
+      "tileOverFracMax": 0.2618,
+      "worstTile": {
+        "col": 5,
+        "row": 4
+      },
+      "worstChannelDelta": 96,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-comparison",
+      "frame": 191,
+      "tLocalMs": 7958,
+      "meanAbsDelta": 0.3701,
+      "fracOverTolerance": 0.021844,
+      "tileOverFracMax": 0.3798,
+      "worstTile": {
+        "col": 5,
+        "row": 4
+      },
+      "worstChannelDelta": 90,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 16,
+      "tLocalMs": 667,
+      "meanAbsDelta": 0.1382,
+      "fracOverTolerance": 0.004109,
+      "tileOverFracMax": 0.1818,
+      "worstTile": {
+        "col": 0,
+        "row": 3
+      },
+      "worstChannelDelta": 124,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 50,
+      "tLocalMs": 2083,
+      "meanAbsDelta": 0.2377,
+      "fracOverTolerance": 0.009853,
+      "tileOverFracMax": 0.2015,
+      "worstTile": {
+        "col": 3,
+        "row": 4
+      },
+      "worstChannelDelta": 103,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 84,
+      "tLocalMs": 3500,
+      "meanAbsDelta": 0.2681,
+      "fracOverTolerance": 0.01174,
+      "tileOverFracMax": 0.1565,
+      "worstTile": {
+        "col": 1,
+        "row": 3
+      },
+      "worstChannelDelta": 106,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 117,
+      "tLocalMs": 4875,
+      "meanAbsDelta": 0.3321,
+      "fracOverTolerance": 0.0158,
+      "tileOverFracMax": 0.2219,
+      "worstTile": {
+        "col": 1,
+        "row": 3
+      },
+      "worstChannelDelta": 102,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 151,
+      "tLocalMs": 6292,
+      "meanAbsDelta": 0.3678,
+      "fracOverTolerance": 0.020046,
+      "tileOverFracMax": 0.1889,
+      "worstTile": {
+        "col": 3,
+        "row": 4
+      },
+      "worstChannelDelta": 77,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-phrase",
+      "frame": 167,
+      "tLocalMs": 6958,
+      "meanAbsDelta": 0.4044,
+      "fracOverTolerance": 0.021946,
+      "tileOverFracMax": 0.1739,
+      "worstTile": {
+        "col": 1,
+        "row": 4
+      },
+      "worstChannelDelta": 90,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 16,
+      "tLocalMs": 667,
+      "meanAbsDelta": 0.1646,
+      "fracOverTolerance": 0.006565,
+      "tileOverFracMax": 0.2355,
+      "worstTile": {
+        "col": 1,
+        "row": 2
+      },
+      "worstChannelDelta": 109,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 50,
+      "tLocalMs": 2083,
+      "meanAbsDelta": 0.2007,
+      "fracOverTolerance": 0.00924,
+      "tileOverFracMax": 0.1738,
+      "worstTile": {
+        "col": 5,
+        "row": 3
+      },
+      "worstChannelDelta": 108,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 84,
+      "tLocalMs": 3500,
+      "meanAbsDelta": 0.2077,
+      "fracOverTolerance": 0.009997,
+      "tileOverFracMax": 0.216,
+      "worstTile": {
+        "col": 5,
+        "row": 4
+      },
+      "worstChannelDelta": 114,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 117,
+      "tLocalMs": 4875,
+      "meanAbsDelta": 0.2257,
+      "fracOverTolerance": 0.010979,
+      "tileOverFracMax": 0.1306,
+      "worstTile": {
+        "col": 2,
+        "row": 3
+      },
+      "worstChannelDelta": 81,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 151,
+      "tLocalMs": 6292,
+      "meanAbsDelta": 0.1877,
+      "fracOverTolerance": 0.008067,
+      "tileOverFracMax": 0.1392,
+      "worstTile": {
+        "col": 2,
+        "row": 3
+      },
+      "worstChannelDelta": 86,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "sceneId": "w1-conclusion",
+      "frame": 167,
+      "tLocalMs": 6958,
+      "meanAbsDelta": 0.2293,
+      "fracOverTolerance": 0.011071,
+      "tileOverFracMax": 0.1267,
+      "worstTile": {
+        "col": 5,
+        "row": 4
+      },
+      "worstChannelDelta": 77,
+      "byteIdentical": false,
+      "pass": true,
+      "reasons": []
+    }
+  ],
+  "totals": {
+    "samples": 30,
+    "passed": 30,
+    "failed": 0,
+    "worstMeanAbsDelta": 0.5452,
+    "worstFracOverTolerance": 0.033218,
+    "worstTileOverFrac": 0.416
+  },
+  "gate": "GATE GREEN",
+  "wallMs": 59456
+}
