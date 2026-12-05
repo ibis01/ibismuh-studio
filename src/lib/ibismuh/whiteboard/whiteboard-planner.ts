@@ -19,6 +19,13 @@ import { WB_BUDGETS, derivePlacementId, placementKey } from "./storyboard";
 import type { Placement } from "./svg";
 import { measureGlyphWidth, wrapGlyphLines } from "./text-draw";
 import { parseWhiteboardDocMeta, type WhiteboardDocMeta } from "../playbooks/provenance";
+// WB-P1 — the visual narrative director: the semantic mark choice (§5.2),
+// the audience ensemble (§5.1) and the honest data counter's evidence
+// extraction (§5.3). Pure functions; the planner is their ONE writer.
+import { chooseSceneCounter, chooseSceneEnsemble, chooseSceneMark, sentenceContaining } from "./mark-director";
+// WB-P1 — the clock-fit seam: the estimator rides the scheduler's OWN cost
+// model (one implementation), so an authored clock always fits the ink.
+import { estimateNarrationMs, estimateSceneInkWindowMs, type AssetGeometry } from "./timing";
 
 /** The minimal story-scene shape the planner consumes (parseScenes' Scene). */
 export interface ScaffoldSceneInput {
@@ -529,6 +536,54 @@ const RICH_TWIN: Placement = { x: 1180, y: 360, scale: 2.9, rotateDeg: 0 };
 // reading across four audit rounds).
 const RICH_CLOSER_PRIMARY: Placement = { x: 560, y: 540, scale: 2.6, rotateDeg: 0 };
 
+// ---------------------------------------------------------------------------
+// WB-P1 §5.1/§5.3 — the ensemble seats and the digit seats.
+//
+// The ENSEMBLE seats: the cast spreads INWARD from the scene's support side
+// (scene parity picks the side, exactly like the support slots) — a row of
+// ADJACENT, near-equal figures (the G11 pair lesson generalized: a group
+// reads as a GROUP, never as scattered icons). The slight y stagger is the
+// corpus's organic row rhythm; the inward reach keeps the cast inside the
+// board's center mass so the camera director's union framing stays tight.
+// All 16:9 scene-space, remapped by remapPlacement like every other slot.
+//
+// The DIGIT seats: derived FROM the counter's own slot at emit time (the
+// digits attach to the counter's headAnchor — the display's interior
+// center — so the seats ride whatever slot the counter drew at). The
+// constants below are the ASSET-UNIT geometry the offsets derive from:
+// digit box 40×64, the stride = one digit width + the gap between digits.
+// ---------------------------------------------------------------------------
+const RICH_ENSEMBLE_LEFT: Placement[] = [
+  { x: 430, y: 600, scale: 2.2, rotateDeg: 0 },
+  { x: 745, y: 645, scale: 2.2, rotateDeg: 0 },
+  { x: 1060, y: 590, scale: 2.0, rotateDeg: 0 },
+];
+const RICH_ENSEMBLE_RIGHT: Placement[] = [
+  { x: 1330, y: 560, scale: 2.2, rotateDeg: 0 },
+  { x: 1050, y: 645, scale: 2.2, rotateDeg: 0 },
+  { x: 780, y: 585, scale: 2.0, rotateDeg: 0 },
+];
+/** The hand-digit alphabet's asset geometry (library-pack-4 rides the same
+ *  numbers): one digit box is 40×64; the stride between digit top-centers
+ *  is width + gap (50 asset units). The attach offsets scale these by the
+ *  DIGIT's placed scale, which itself rides the counter's slot scale. */
+const WB_DIGIT_ASSET_H = 64;
+const WB_DIGIT_STRIDE = 50;
+/** The digit's scale relative to its counter's slot scale (0.62 keeps four
+ *  digits inside the display's interior at the RICH_PRIMARY slot — the
+ *  battery pins the arithmetic). */
+const WB_DIGIT_SCALE_RATIO = 0.62;
+/** The mark lane's attach offsets, per mark, tuned at the ensemble cast's
+ *  scale 2.2 (the P2-F evidence's own numbers — the corpus's proven seats:
+ *  the sweat beside the head, the tick over the shoulder, the bubble above
+ *  the mouth). */
+const WB_MARK_ATTACH: Record<string, { dx: number; dy: number }> = {
+  "fx-sweat-drop": { dx: -120, dy: -10 },
+  "fx-tick": { dx: 210, dy: -150 },
+  "fx-speech-bubble": { dx: 40, dy: -120 },
+};
+const WB_MARK_SCALE = 1.3;
+
 /** The concept library grid: a 320px board sits left-of-center; the
  *  title/close cards span the top when their scene kind calls for them.
  *  S68: the constants are 16:9 scene-space and are PROPORTIONALLY remapped
@@ -776,6 +831,24 @@ export function multiPickCue(narration: string, rule: RegExp): boolean {
   return false;
 }
 
+/** WB-P1 §5.1 — the ensemble cast count. The narration's own count cue
+ *  (sentence-scoped to the ENSEMBLE evidence — the same sentence-scoping
+ *  arithmetic the count lane pins) sizes the cast: the "two" words cast
+ *  two, "three" casts three, no cue rides the rule's natural cast. The
+ *  pack's casts cap at three poses — a bigger crowd rides the full cast
+ *  (a representative group is the faceless-minimal register's honest
+ *  ceiling; boarding nine figures to match "hundreds of users" would be
+ *  dishonest in the other direction). One-figure casts (the composed
+ *  family asset) ride their own count regardless. */
+export function WB_ENSEMBLE_CAST_COUNT(narration: string, evidenceIndex: number, natural: number): number {
+  if (natural <= 1) return natural;
+  const sentence = sentenceContaining(narration, evidenceIndex);
+  if (!sentence) return natural;
+  if (/\bthree\b/i.test(sentence)) return Math.min(3, natural);
+  if (MULTI_PICK_CUE_RE.test(sentence)) return Math.min(2, natural);
+  return natural;
+}
+
 /** The supporting pick: the NEXT distinct rule-table hit on the narration
  *  (a scene that talks about money AND growth gets the coin AND the growth
  *  arrow), else the fallback cycle at an offset from the primary so no-cue
@@ -846,6 +919,18 @@ export function scaffoldWhiteboardProject(input: {
    *  house shape, byte-identical to the pre-P5 scaffold (the fallback
    *  law). Unknown ids apply nothing (the applier reports it). */
   profileId?: string;
+  /** WB-P1 — the CLOCK-FIT law (opt-in, the additive law keeps legacy
+   *  callers byte-identical): when the library geometry is provided, each
+   *  scene's clock is authored to fit its OWN ink at natural draw speed
+   *  (the fill law's f lands at 1, the schedule completes, the cut never
+   *  truncates a mid-draw stroke). The narrative lanes board ~20 extra
+   *  strokes a narration-sized clock cannot carry — the delivered frames
+   *  proved the cast half-drawn at the cut. The estimator is the
+   *  scheduler's OWN cost model (one implementation). */
+  fitSceneClockToInk?: boolean;
+  /** WB-P1 — the library geometry for the clock-fit estimator (the
+   *  scaffold route passes buildGeometry(loadLibrary(...).extracted)). */
+  geometry?: Map<string, AssetGeometry>;
 }): WhiteboardProject {
   if (input.scenes.length === 0) {
     throw new Error("whiteboard scaffold needs at least one story scene");
@@ -872,6 +957,20 @@ export function scaffoldWhiteboardProject(input: {
       ? Math.round(input.fps)
       : 24;
   const remap = (pl: Placement) => remapPlacement(pl, width, height);
+
+  // WB-P1 — the clock-fit seam (opt-in): the scene clock is authored to
+  // fit its OWN ink at natural draw speed — the estimator rides the
+  // scheduler's EXACT cost model, so the fill law's factor lands at 1 and
+  // the schedule completes at the window's right edge (the cut never
+  // truncates a mid-draw stroke). Without the opt-in the narration
+  // estimate rides at render time — byte-identical for legacy callers.
+  const fitClock = input.fitSceneClockToInk === true && input.geometry !== undefined;
+  const fittedGeometry = fitClock ? input.geometry : undefined;
+  const fittedClockMs = (placements: WhiteboardAssetPlacement[], narration: string): number | undefined => {
+    if (!fittedGeometry) return undefined;
+    const draft = { placements, animations: [] } as unknown as WhiteboardScene;
+    return Math.max(estimateNarrationMs(narration), estimateSceneInkWindowMs(draft, fittedGeometry));
+  };
 
   // G9 — the topic anchor: the FIRST rule hit on the topic string. A video
   // titled "How Your Heart Works" must DRAW a heart on its opening and
@@ -941,6 +1040,10 @@ export function scaffoldWhiteboardProject(input: {
       const activeRule = anchored !== null ? topicRule?.re ?? null : resolved.rule;
       const activeNoTwin = anchored !== null ? topicRule?.noTwin === true : resolved.noTwin === true;
       const support = supportForScene(richText, i, new Set([primary, ...(carry ?? [])]));
+      // WB-P1 — the director's decisions for this scene (pure, ordered
+      // before the branch chain so every lane can defer to them).
+      const ensembleDec = chooseSceneEnsemble(richText);
+      const counterDec = chooseSceneCounter(richText);
       let rodeCompound: WhiteboardCompoundSpec | null = null;
       if (isFirst) {
         placements.push({ assetId: genTitleId, placement: remap(GEN_TITLE_PLACEMENT), order: 0 });
@@ -973,7 +1076,92 @@ export function scaffoldWhiteboardProject(input: {
           });
         }
         placements.push(...expandCompound(compoundSpec, remap(RICH_COMPOUND), chip !== null ? 1 : 0, compoundSpec.id));
-      } else if (activeRule !== null && activeNoTwin !== true && multiPickCue(richText, activeRule)) {
+      } else if (ensembleDec !== null || counterDec !== null) {
+        // ------------------------------------------------------------------
+        // WB-P1 — the two NARRATIVE lanes (§5.1 ensemble, §5.3 counter).
+        //
+        // Both lanes share the count lane's shape: the lane's content IS
+        // the scene's second mass, so the support pick steps aside; the
+        // chip leads when present (the G17 law); the primary (or the
+        // counter itself) rides the RICH_PRIMARY slot. The count lane
+        // (below) defers to both — a people-count sizes the CAST, a data
+        // numeral rides the COUNTER; neither may twin the primary.
+        // ------------------------------------------------------------------
+        const chipBase = chip !== null ? 1 : 0;
+        if (chip !== null) {
+          const chipScale = RICH_KEYWORD_SCALE;
+          const chipX = Math.round(
+            RICH_PRIMARY.x + (120 * RICH_PRIMARY.scale) / 2 - (chip.viewBox.w * chipScale) / 2
+          );
+          placements.push({
+            assetId: chip.id,
+            placement: remap({ x: chipX, y: RICH_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
+            order: 0,
+          });
+        }
+        if (counterDec !== null) {
+          // §5.3 — the HONEST data counter: the blank display (never the
+          // digit-baked "24" asset — the battery pins that law), with the
+          // narration's OWN numeral drawn as hand-digit placements
+          // attached to the display's interior center. No numeral in the
+          // evidence sentence → the empty readout (honest absence, never
+          // a made-up reading).
+          placements.push({
+            assetId: "counter-display-blank",
+            placement: remap(RICH_PRIMARY),
+            order: chipBase,
+          });
+          if (counterDec.digits !== null) {
+            const digitScale =
+              Math.round(RICH_PRIMARY.scale * WB_DIGIT_SCALE_RATIO * 1000) / 1000;
+            const dy = -Math.round((WB_DIGIT_ASSET_H / 2) * digitScale);
+            const chars = counterDec.digits.split("");
+            chars.forEach((ch, di) => {
+              const digitId = `wb-digit-${ch}`;
+              const dx = Math.round(
+                (di - (chars.length - 1) / 2) * WB_DIGIT_STRIDE * digitScale
+              );
+              const digitPl: WhiteboardAssetPlacement = {
+                assetId: digitId,
+                placement: { x: 0, y: 0, scale: digitScale, rotateDeg: 0 },
+                order: chipBase + 1 + di,
+                attach: { to: "counter-display-blank", dx, dy },
+              };
+              // A repeated numeral ("77") needs the derived instance id —
+              // the placement-identity law (distinct keys per instance).
+              const pid = derivePlacementId({ placements }, digitId);
+              if (pid !== undefined) digitPl.placementId = pid;
+              placements.push(digitPl);
+            });
+          }
+        } else if (ensembleDec !== null) {
+          // §5.1 — the audience ENSEMBLE: distinct poses from the
+          // character pack, seated as an ADJACENT row spreading inward
+          // from the scene's support side. The narration's own count cue
+          // (sentence-scoped to the ensemble evidence, the count lane's
+          // arithmetic) sizes the cast; no cue rides the rule's natural
+          // cast. A cast of the same pose stamped three times is not a
+          // group — the rules already cast distinct poses.
+          const seats = i % 2 === 1 ? RICH_ENSEMBLE_LEFT : RICH_ENSEMBLE_RIGHT;
+          const castCount = WB_ENSEMBLE_CAST_COUNT(
+            richText,
+            ensembleDec.evidenceIndex,
+            ensembleDec.figures.length
+          );
+          placements.push({ assetId: primary, placement: remap(RICH_PRIMARY), order: chipBase });
+          ensembleDec.figures.slice(0, castCount).forEach((figureId, fi) => {
+            placements.push({
+              assetId: figureId,
+              placement: remap(seats[fi]),
+              order: chipBase + 1 + fi,
+            });
+          });
+        }
+      } else if (
+        ensembleDec === null &&
+        counterDec === null &&
+        activeRule !== null && activeNoTwin !== true && multiPickCue(richText, activeRule)
+      ) {
         // ---- Phase B slice 2, the count lane: the narration NUMBERS this
         // concept — board it twice under explicit placement ids (both named;
         // derivePlacementId mints the pair's second key off the first), the
@@ -1028,6 +1216,34 @@ export function scaffoldWhiteboardProject(input: {
       }
       prevPrimary = rodeCompound ? rodeCompound.id : primary;
       prevCompound = rodeCompound;
+      // WB-P1 §5.2 — the mark lane: the feeling mark hangs AT the cast (the
+      // WB-P2-F ATTACH law — marks never float). It fires ONLY when this
+      // scene boarded a figure: a mark with nobody to feel it is
+      // decoration, not direction. The mark draws RIGHT AFTER the figure
+      // it hangs on (the feeling lands with its speaker; the hand then
+      // moves on to the rest of the cast — the settle frame never parks
+      // the hand ON the mark). The semantic choice and its evidence ride
+      // the director's decision records (the scaffold route attaches
+      // them — one writer here, re-derivable anywhere).
+      const figIdx = placements.findIndex((pl) => pl.assetId.startsWith("char-"));
+      if (figIdx !== -1) {
+        const mark = chooseSceneMark(richText);
+        if (mark !== null) {
+          const firstFigure = placements[figIdx];
+          const offsets = WB_MARK_ATTACH[mark.assetId] ?? { dx: 0, dy: -140 };
+          const figOrder = firstFigure.order ?? figIdx;
+          for (let k = figIdx + 1; k < placements.length; k++) {
+            const pl = placements[k];
+            if ((pl.order ?? 0) > figOrder) pl.order = (pl.order ?? 0) + 1;
+          }
+          placements.push({
+            assetId: mark.assetId,
+            placement: { x: 0, y: 0, scale: WB_MARK_SCALE, rotateDeg: 0 },
+            order: figOrder + 1,
+            attach: { to: placementKey(firstFigure), dx: offsets.dx, dy: offsets.dy },
+          });
+        }
+      }
       // G12/G15b — the continuous carry, NARROWED: the scene inherits the previous
       // board's ink EXCEPT what it re-places (the validator refuses a
       // placement that is both carried and re-placed — the same ink drawn
@@ -1062,6 +1278,7 @@ export function scaffoldWhiteboardProject(input: {
         placements.push(...reflowed);
       }
       prevRichPlacements = placements;
+      const fittedClock = fittedClockMs(placements, s.narration);
       return {
         id: `scene-${s.index}`,
         narration: s.narration,
@@ -1072,6 +1289,7 @@ export function scaffoldWhiteboardProject(input: {
         background: "#ffffff",
         placements,
         animations: [], // scheduleScene's fill law owns the draw schedule
+        ...(fittedClock !== undefined ? { durationMs: Math.round(fittedClock) } : {}),
         ...(boardPolicy ? { board: boardPolicy } : {}),
         // G6 — cameraless BY DESIGN: the pre-G6 static center key was a
         // pre-director artifact that SUPPRESSED the render-time camera
@@ -1114,6 +1332,7 @@ export function scaffoldWhiteboardProject(input: {
       placements.length = 0;
       placements.push(...legacyReflowed);
     }
+    const legacyFittedClock = fittedClockMs(placements, s.narration);
 
     return {
       id: `scene-${s.index}`,
@@ -1121,6 +1340,7 @@ export function scaffoldWhiteboardProject(input: {
       background: "#ffffff",
       placements,
       animations: [], // scheduleScene's fill law owns the draw schedule
+      ...(legacyFittedClock !== undefined ? { durationMs: Math.round(legacyFittedClock) } : {}),
       // G6 — cameraless here too (the legacy path's placeholder key had the
       // same director-suppressing effect; see the rich branch's note).
       camera: [],

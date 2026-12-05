@@ -1,0 +1,487 @@
+#!/usr/bin/env node
+// whiteboard visual narrative suite — WB-P1 (the P2 receipt's three named gaps).
+//
+// The P2 closing receipt (docs/audits/wb-p2-after-receipt.md) named the NEXT
+// honest gaps and this suite pins their closures:
+//
+//   §5.1  THE AUDIENCE ENSEMBLE — the planner now reads people-language and
+//         boards DISTINCT figures from S-PAK-3 (pose diversity is the law: a
+//         group of the same pose is one figure stamped). The narration's own
+//         count cue sizes the cast. People-free boards are byte-identical.
+//   §5.2  THE DIRECTOR'S SEMANTIC MARK CHOICE — the emotion marks are chosen
+//         by narration evidence (worry → sweat, success → tick, speech →
+//         bubble), hung AT the cast (the WB-P2-F attach law), with the
+//         decision's evidence recorded in the doc's meta (re-derivable,
+//         engine-ignored).
+//   §5.3  THE HONEST DATA COUNTER — the digit-baked "24" counter is never
+//         planner-picked; the counter lane boards the BLANK display and
+//         draws the narration's OWN numeral as hand-digit placements
+//         attached to the display's interior. No numeral in the evidence
+//         sentence → the honest empty readout.
+//
+// Run: npm run test:whiteboard-narrative   (pure — no DB, no DOM; CI step)
+
+import {
+  WB_ENSEMBLE_CAST_COUNT,
+  buildGeneratedCards,
+  parseWhiteboardDoc,
+  scaffoldWhiteboardProject,
+  serializeWhiteboardDoc,
+} from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
+import {
+  WB_COUNTER_CUE_RE,
+  WB_ENSEMBLE_RULES,
+  WB_MARK_RULES,
+  chooseSceneCounter,
+  chooseSceneEnsemble,
+  chooseSceneMark,
+  directorRecordsForProject,
+} from "../src/lib/ibismuh/whiteboard/mark-director";
+import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
+import { parseWhiteboardDocMeta } from "../src/lib/ibismuh/playbooks/provenance";
+import { buildGeometry, scheduleScene } from "../src/lib/ibismuh/whiteboard/timing";
+import type { AssetGeometry } from "../src/lib/ibismuh/whiteboard/timing";
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+let suite = "";
+
+function suiteStart(name: string) {
+  suite = name;
+  console.log(`\n◆ ${name}`);
+}
+
+function ok(cond: unknown, msg?: string) {
+  if (cond) return;
+  throw new Error(msg ?? `assertion failed in "${suite}"`);
+}
+
+function eq(actual: unknown, expected: unknown, msg?: string) {
+  const a = JSON.stringify(actual);
+  const b = JSON.stringify(expected);
+  if (a === b) return;
+  throw new Error(msg ?? `expected ${b}, got ${a} (in "${suite}")`);
+}
+
+async function test(name: string, fn: () => void | Promise<void>) {
+  try {
+    await fn();
+    passed++;
+    console.log(`  ✓ ${name}`);
+  } catch (err) {
+    failed++;
+    failures.push(`${suite} — ${name}: ${err instanceof Error ? err.message : String(err)}`);
+    console.log(`  ✗ ${name}`);
+  }
+}
+
+// --- fixtures -----------------------------------------------------------------
+
+const VIDEO = "cmwi2xgbm0007qaga69fp6zzh"; // a cuid-shaped id (the charset law's real shape)
+const cards = buildGeneratedCards({ videoId: VIDEO, topic: "Growth", lastNarration: "Start with one check." });
+const LIB = loadLibrary(cards);
+
+const rich = (narrations: string[]) =>
+  scaffoldWhiteboardProject({
+    scenes: narrations.map((n, i) => ({ index: i + 1, title: `Beat ${i + 1}`, narration: n })),
+    topic: "Growth",
+    generatedAssets: cards,
+  });
+
+/** Synthetic geometry for the wire pins: one stroke per asset id. */
+function unitGeo(ids: string[]): Map<string, AssetGeometry> {
+  return buildGeometry(ids.map((id) => ({ id, paths: [{ id: "p1", d: "M 0 0 L 100 0" }] })));
+}
+
+const v = (p: unknown) => validateWhiteboardProject(p, LIB.libraryIndex);
+
+// --- 1. LIBRARY ---------------------------------------------------------------
+
+suiteStart("library — the honest counter's parts");
+
+await test("loadLibrary passes with the new pack (the W3 gate runs at load)", () => {
+  // loadLibrary already ran above; a failing built-in would have thrown.
+  ok(LIB.assets.get("counter-display-blank"), "the blank display is registered");
+  for (let d = 0; d <= 9; d++) ok(LIB.assets.get(`wb-digit-${d}`), `wb-digit-${d} is registered`);
+  ok(LIB.assets.get("counter-display"), "the original counter stays in the library (hand-authored docs render it)");
+  eq(LIB.warnings.filter((w) => w.assetId.startsWith("wb-digit-") || w.assetId === "counter-display-blank").length, 0, "no validator warnings on the new assets");
+});
+
+await test("the blank display carries the interior headAnchor (digits never float)", () => {
+  const blank = LIB.assets.get("counter-display-blank");
+  if (!blank) throw new Error("the blank display exists");
+  eq(blank.headAnchor, { x: 80, y: 50 }, "the attach law resolves digits INTO the display box");
+});
+
+await test("every digit asset is stroke-only, charset-legal, and single-M per path", () => {
+  for (let d = 0; d <= 9; d++) {
+    const extracted = LIB.extracted.get(`wb-digit-${d}`);
+    if (!extracted) throw new Error(`wb-digit-${d} extracted`);
+    ok(extracted.rejected.length === 0, `wb-digit-${d}: no rejected paths (${JSON.stringify(extracted.rejected)})`);
+    for (const path of extracted.paths) {
+      ok((path.strokeWidth ?? 0) >= 3 && (path.strokeWidth ?? 0) <= 7, `wb-digit-${d}/${path.id}: width in range`);
+      ok(/^d\d[a-z0-9-]*$/.test(path.id), `wb-digit-${d}/${path.id}: id carries the digit and is charset-legal`);
+      const mCount = (path.d.match(/M /g) ?? []).length;
+      eq(mCount, 1, `wb-digit-${d}/${path.id}: ONE stroke (single M)`);
+      ok(path.fill === undefined || path.fill === "none", `wb-digit-${d}/${path.id}: stroke-only (no pure fill on a digit)`);
+    }
+  }
+});
+
+// --- 2. §5.2 THE MARK DIRECTOR ------------------------------------------------
+
+suiteStart("§5.2 — the semantic mark choice");
+
+await test("worry evidence picks the sweat drop; success the tick; speech the bubble", () => {
+  eq(chooseSceneMark("The launch is at risk and everyone is nervous.")?.assetId, "fx-sweat-drop");
+  eq(chooseSceneMark("The migration finally succeeded.")?.assetId, "fx-tick");
+  eq(chooseSceneMark("She explains how the loop closes.")?.assetId, "fx-speech-bubble");
+});
+
+await test("first-hit-wins: the rule table's order decides (the pick convention)", () => {
+  // "risk" (sweat) rides before "succeeds" (tick) in the ordered table.
+  eq(chooseSceneMark("The risky rollout finally succeeded.")?.assetId, "fx-sweat-drop");
+});
+
+await test("no evidence → null (the honest absence — no mark is a decision too)", () => {
+  eq(chooseSceneMark("Growth follows the trend."), null);
+});
+
+await test("determinism: the same narration decides the same mark", () => {
+  const a = chooseSceneMark("The pressure mounts before the launch.");
+  const b = chooseSceneMark("The pressure mounts before the launch.");
+  eq(a, b);
+});
+
+await test("every mark rule names a registered library asset", () => {
+  for (const rule of WB_MARK_RULES) ok(LIB.assets.get(rule.assetId), `${rule.assetId} is registered`);
+});
+
+// --- 3. §5.1 THE ENSEMBLE -----------------------------------------------------
+
+suiteStart("§5.1 — the audience ensemble");
+
+await test("people-language earns a pose-DIVERSE cast (never one figure stamped)", () => {
+  const team = chooseSceneEnsemble("The team ships the product every week.");
+  if (!team) throw new Error("team narration earns a cast");
+  eq(new Set(team.figures).size, team.figures.length, "the cast poses are DISTINCT");
+  eq(team?.figures.length, 3, "the working-group cast rides three figures");
+  const family = chooseSceneEnsemble("A family saves together.");
+  eq(family?.figures, ["char-family-hands"], "the family register draws as its composed asset");
+});
+
+await test("the cast count rides the narration's own cue, sentence-scoped", () => {
+  eq(WB_ENSEMBLE_CAST_COUNT("Two customers renew every quarter.", 0, 3), 2, "the 'two' words cast two");
+  eq(WB_ENSEMBLE_CAST_COUNT("Three team members ship it.", 0, 3), 3, "'three' casts three");
+  eq(WB_ENSEMBLE_CAST_COUNT("Customers renew every quarter.", 0, 3), 3, "no cue rides the natural cast");
+  // Sentence-scoped: the count in a LATER sentence never shrinks this cast.
+  eq(WB_ENSEMBLE_CAST_COUNT("Customers renew every quarter. Two of them churn.", 0, 3), 3);
+  eq(WB_ENSEMBLE_CAST_COUNT("A family saves together.", 0, 1), 1, "the composed family rides its own count");
+});
+
+await test("no people-language → no cast (the honest absence)", () => {
+  eq(chooseSceneEnsemble("Growth follows the trend."), null);
+  eq(chooseSceneEnsemble("Revenue doubled in the chart's shadow."), null);
+});
+
+await test("every ensemble figure is a registered character", () => {
+  for (const rule of WB_ENSEMBLE_RULES)
+    for (const figure of rule.figures) ok(LIB.assets.get(figure), `${figure} is registered`);
+});
+
+// --- 4. §5.3 THE HONEST COUNTER ----------------------------------------------
+
+suiteStart("§5.3 — the data counter's evidence");
+
+await test("the cue vocabulary is the CONCRETE-readout register (bare 'data' refused)", () => {
+  ok(WB_COUNTER_CUE_RE.test("The dashboard reads 1,200 signups."), "dashboard is a cue");
+  ok(WB_COUNTER_CUE_RE.test("our metrics improved"), "metrics is a cue");
+  ok(!WB_COUNTER_CUE_RE.test("the data backs the decision"), "bare 'data' is NOT a cue (conceptual sentences are not readout beats)");
+  ok(!WB_COUNTER_CUE_RE.test("a number of reasons"), "bare 'number' is NOT a cue");
+});
+
+await test("the numeral must ride the CUE'S sentence (a stray figure never writes a digit)", () => {
+  eq(chooseSceneCounter("The dashboard reads 1,200 signups.")?.digits, "1200", "the separator strips");
+  eq(
+    chooseSceneCounter("The dashboard tells the story. 42 percent arrived last quarter.")?.digits,
+    null,
+    "the numeral in the NEXT sentence is refused"
+  );
+  eq(chooseSceneCounter("The dashboard tells the story.")?.digits, null, "no numeral → the honest empty readout");
+  eq(chooseSceneCounter("Growth follows the trend."), null, "no cue → the lane never fires");
+});
+
+await test("the drawn value is honest: separators stripped, determinism, and the TITLE GLUE trap closed", () => {
+  const a = chooseSceneCounter("The score hits 9990.");
+  const b = chooseSceneCounter("The score hits 9990.");
+  eq(a, b);
+  eq(a?.digits, "9990");
+  eq(a?.numeral, "9990", "the record carries the numeral as written");
+  // The count lane's documented trap: a fixture title's numeral numbers
+  // nothing. The richText glues "Beat 2" into the evidence sentence — the
+  // numeral may only FOLLOW the cue (the readout the evidence introduces).
+  eq(chooseSceneCounter("Beat 2 The dashboard reads 1,200 signups.")?.digits, "1200", "the title's own numeral is refused, the narration's readout lands");
+  eq(chooseSceneCounter("Beat 2 The dashboard tells the story.")?.digits, null, "a title-glued numeral alone never writes a digit");
+});
+
+// --- 5. THE WIRE --------------------------------------------------------------
+
+suiteStart("the wire — the scaffold emits the lanes");
+
+await test("a people narration boards the primary PLUS the cast (the support steps aside)", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The team ships the product every week.",
+    "The close stands.",
+  ]);
+  const mid = p.scenes[1];
+  const ids = mid.placements.map((pl) => pl.assetId);
+  eq(ids.filter((id) => id.startsWith("char-")).length, 3, "the three-figure cast boarded");
+  eq(new Set(ids.filter((id) => id.startsWith("char-"))).size, 3, "distinct poses");
+  ok(!ids.includes("counter-display"), "the digit-baked counter is never planner-picked (the honesty law)");
+  const r = v(p);
+  ok(r.project !== null, `the ensemble scaffold validates clean: ${r.errors.join(" · ")}`);
+});
+
+await test("a counted cast sizes to the narration's cue", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "Two customers renew every quarter.",
+    "The close stands.",
+  ]);
+  const cast = p.scenes[1].placements.map((pl) => pl.assetId).filter((id) => id.startsWith("char-"));
+  eq(cast.length, 2, "the 'two' words cast two figures");
+});
+
+await test("the mark hangs AT the cast with the attach law (never floating)", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The launch is at risk and the team feels the pressure.",
+    "The close stands.",
+  ]);
+  const mid = p.scenes[1];
+  const mark = mid.placements.find((pl) => pl.assetId === "fx-sweat-drop");
+  if (!mark) throw new Error("the worry mark boarded");
+  const figure = mid.placements.find((pl) => pl.assetId.startsWith("char-"));
+  if (!figure) throw new Error("the cast boarded");
+  eq(mark.attach?.to, figure.placementId ?? figure.assetId, "the mark attaches to the FIRST figure");
+  ok(
+    (mark.order ?? 0) > (figure.order ?? 0) &&
+      (mark.order ?? 0) <= (figure.order ?? 0) + 1,
+    "the mark draws RIGHT AFTER its figure (the hand never parks on the mark at settle)"
+  );
+  const r = v(p);
+  ok(r.project !== null, `the mark scaffold validates clean: ${r.errors.join(" · ")}`);
+});
+
+await test("a cast with no feeling evidence carries NO mark (the honest absence)", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The team ships the product every week.",
+    "The close stands.",
+  ]);
+  const fx = p.scenes[1].placements.filter((pl) => pl.assetId.startsWith("fx-"));
+  eq(fx.length, 0, "no mark without evidence");
+});
+
+await test("the counter lane boards the BLANK display plus the narration's own digits", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The dashboard reads 1,200 signups.",
+    "The close stands.",
+  ]);
+  const mid = p.scenes[1];
+  const ids = mid.placements.map((pl) => pl.assetId);
+  ok(ids.includes("counter-display-blank"), "the blank display boarded");
+  eq(ids.filter((id) => id === "wb-digit-1").length, 1, "digit 1 boarded");
+  eq(ids.filter((id) => id === "wb-digit-2").length, 1, "digit 2 boarded");
+  eq(ids.filter((id) => id === "wb-digit-0").length, 2, "BOTH zeros boarded");
+  const keys = mid.placements.map((pl) => pl.placementId ?? pl.assetId);
+  eq(new Set(keys).size, keys.length, "the repeated zero carries the derived instance id (unique keys)");
+  const digits = mid.placements.filter((pl) => pl.assetId.startsWith("wb-digit-"));
+  for (const d of digits) eq(d.attach?.to, "counter-display-blank", "every digit attaches to the display");
+  const r = v(p);
+  ok(r.project !== null, `the counter scaffold validates clean: ${r.errors.join(" · ")}`);
+  // The engine schedules the digits (they are ordinary placements).
+  const events = scheduleScene(p.scenes[1], 8000, unitGeo(["counter-display-blank", ...Array.from({ length: 10 }, (_, d) => `wb-digit-${d}`)]));
+  ok(events.length > 0, "the fill law schedules the counter scene");
+});
+
+await test("a counter cue without a numeral boards the honest EMPTY readout", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The dashboard tells the story.",
+    "The close stands.",
+  ]);
+  const ids = p.scenes[1].placements.map((pl) => pl.assetId);
+  ok(ids.includes("counter-display-blank"), "the blank display boarded");
+  eq(ids.filter((id) => id.startsWith("wb-digit-")).length, 0, "no digits — never a made-up reading");
+});
+
+await test("the opener and closer never board the narrative lanes", () => {
+  const p = rich([
+    "The team gathers at the dashboard.",
+    "Growth follows the trend.",
+    "The team gathers at the dashboard again.",
+  ]);
+  const openerIds = p.scenes[0].placements.map((pl) => pl.assetId);
+  const closerIds = p.scenes[2].placements.map((pl) => pl.assetId);
+  ok(!openerIds.some((id) => id.startsWith("char-") || id.startsWith("wb-digit-")), "the opener stays card-shaped");
+  ok(!closerIds.some((id) => id.startsWith("char-") || id.startsWith("wb-digit-")), "the closer stays card-shaped");
+});
+
+await test("the honesty corpus: the planner NEVER picks the digit-baked counter", () => {
+  const narrations = [
+    "The dashboard reads 42.",
+    "Our metrics doubled overnight.",
+    "The scoreboard says 87 to 24.",
+    "The counter on the machine spins.",
+    "Growth follows the trend, with data.",
+    "The statistics favor the bold.",
+  ];
+  for (const narration of narrations) {
+    const p = rich(["Growth follows the trend.", narration, "The close stands."]);
+    for (const s of p.scenes)
+      for (const pl of s.placements)
+        ok(pl.assetId !== "counter-display", `the 24-counter never boards (${narration})`);
+  }
+});
+
+// --- 6. BYTE-IDENTITY ---------------------------------------------------------
+
+suiteStart("byte-identity — cue-free boards keep the pinned shape");
+
+await test("a people-free, counter-free story emits NO narrative-lane fields", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "Growth follows the trend again, with charts.",
+    "Revenue compounds and the trend holds steady.",
+    "The close stands.",
+  ]);
+  for (const s of p.scenes) {
+    for (const pl of s.placements) {
+      eq(pl.placementId, undefined, `scene ${s.id}: no placementId on a cue-free board`);
+      eq(pl.attach, undefined, `scene ${s.id}/${pl.assetId}: no attach on a cue-free board`);
+      ok(!pl.assetId.startsWith("char-"), `scene ${s.id}: no cast on a cue-free board`);
+      ok(!pl.assetId.startsWith("wb-digit-"), `scene ${s.id}: no digits on a cue-free board`);
+      ok(pl.assetId !== "counter-display-blank", `scene ${s.id}: no counter on a cue-free board`);
+    }
+  }
+  eq(p.scenes[1].placements.length, 3, "the cue-free middle keeps primary + support + the G4 accent");
+  // Determinism: the same story scaffolds byte-identically.
+  const again = rich([
+    "Growth follows the trend.",
+    "Growth follows the trend again, with charts.",
+    "Revenue compounds and the trend holds steady.",
+    "The close stands.",
+  ]);
+  eq(JSON.stringify(p), JSON.stringify(again), "same story → byte-identical scaffold");
+});
+
+await test("the doc round-trips through parse/serialize with the lanes aboard", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The dashboard reads 1,200 signups and the team celebrates.",
+    "The close stands.",
+  ]);
+  const doc = { rev: 1, project: p };
+  const parsed = parseWhiteboardDoc(serializeWhiteboardDoc(doc));
+  if (!parsed) throw new Error("the doc parses back");
+  eq(JSON.stringify(parsed.project), JSON.stringify(p), "the wire is stable through the round-trip");
+});
+
+// --- 7. THE RECORDS -----------------------------------------------------------
+
+suiteStart("the records — the director's audit trail");
+
+await test("the decision records re-derive from the doc (marks, ensembles, counters)", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The launch is at risk and the team feels the pressure.",
+    "The dashboard reads 1,200 signups.",
+    "The close stands.",
+  ]);
+  const records = directorRecordsForProject(p.scenes);
+  const mark = records.marks.find((m) => m.sceneId === "scene-2");
+  if (!mark) throw new Error("scene-2 carries a mark record");
+  eq(mark.mark, "fx-sweat-drop", "the record names the landed mark");
+  ok(mark.evidence.length > 0, "the record carries the evidence word");
+  const ensemble = records.ensembles.find((e) => e.sceneId === "scene-2");
+  if (!ensemble) throw new Error("scene-2 carries an ensemble record");
+  eq(ensemble.castCount, 3, "the record carries the delivered cast");
+  const counter = records.counters.find((c) => c.sceneId === "scene-3");
+  if (!counter) throw new Error("scene-3 carries a counter record");
+  eq(counter.digits, "1200", "the record carries the honest digits");
+  // Determinism: the records re-derive identically.
+  eq(JSON.stringify(directorRecordsForProject(p.scenes)), JSON.stringify(records), "records re-derive identically");
+});
+
+await test("the records round-trip through the tolerant meta parser", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "The team ships it and the dashboard reads 1200.",
+    "The close stands.",
+  ]);
+  const records = directorRecordsForProject(p.scenes);
+  const meta = parseWhiteboardDocMeta({
+    director: {
+      marks: records.marks,
+      ensembles: records.ensembles,
+      counters: records.counters,
+    },
+  });
+  if (!meta) throw new Error("the meta parses");
+  eq(meta.director?.marks, records.marks, "the marks round-trip");
+  eq(meta.director?.ensembles, records.ensembles, "the ensembles round-trip");
+  eq(meta.director?.counters, records.counters, "the counters round-trip");
+  // Junk entries drop individually; junk blocks drop whole.
+  const junk = parseWhiteboardDocMeta({ director: { marks: [{ sceneId: "scene-1" }] } });
+  eq(junk, null, "a junk-only director block drops whole (no playable meta survives)");
+});
+
+await test("the clock-fit law (opt-in): the narrative scenes' clocks fit their ink", () => {
+  const NARRATIONS = [
+    "Growth follows the trend.",
+    "The team ships it and the dashboard reads 1200.",
+    "The close stands.",
+  ];
+  // Without the opt-in: no authored clock (byte-identity for legacy callers).
+  const plain = rich(NARRATIONS);
+  for (const s of plain.scenes) eq(s.durationMs, undefined, "no authored clock without the opt-in");
+  // With the opt-in: the narrative middle's clock exceeds the narration
+  // estimate (the estimator is the scheduler's OWN cost model — the fill
+  // factor lands at 1 and the schedule completes before the cut).
+  const geo = buildGeometry([...LIB.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+  const fitted = scaffoldWhiteboardProject({
+    scenes: NARRATIONS.map((n, i) => ({ index: i + 1, title: `Beat ${i + 1}`, narration: n })),
+    topic: "Growth",
+    generatedAssets: cards,
+    fitSceneClockToInk: true,
+    geometry: geo,
+  });
+  const mid = fitted.scenes[1];
+  ok(typeof mid.durationMs === "number" && mid.durationMs > 0, "the narrative scene's clock is authored");
+  const narrationMs = (1000 / 2.6) * NARRATIONS[1].trim().split(/\s+/).filter(Boolean).length;
+  if (!(typeof mid.durationMs === "number" && mid.durationMs > narrationMs))
+    throw new Error(`the clock fits the ink (${mid.durationMs}ms vs narration ~${Math.round(narrationMs)}ms)`);
+  // Determinism: the fitted scaffold is byte-identical on repeat.
+  const again = scaffoldWhiteboardProject({
+    scenes: NARRATIONS.map((n, i) => ({ index: i + 1, title: `Beat ${i + 1}`, narration: n })),
+    topic: "Growth",
+    generatedAssets: cards,
+    fitSceneClockToInk: true,
+    geometry: geo,
+  });
+  eq(JSON.stringify(fitted), JSON.stringify(again), "the fitted scaffold is deterministic");
+});
+
+// --- report -------------------------------------------------------------------
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) {
+  console.log("\nFailures:");
+  for (const f of failures) console.log(`  ✗ ${f}`);
+  process.exit(1);
+}

@@ -292,45 +292,37 @@ export function boundTextLeadIn(
   return out;
 }
 
-export function scheduleScene(
+/** One schedulable work item (WB-P1: extracted verbatim from scheduleScene
+ *  so the ink-window estimator rides the EXACT same cost model — the
+ *  one-implementation law; scheduleScene's behavior is unchanged). */
+interface ScheduleWork {
+  kind: "path" | "text";
+  /** The library asset (geometry, text registries, roles). */
+  assetId: string;
+  /** Phase B — the placement instance the work belongs to. */
+  key: string;
+  id: string;
+  weight: number; // relative cost
+}
+
+/** Collect the scene's drawable work in (placement order × asset draw
+ *  order), with the S139 cost laws (retrace 0.45, hatch 0.55, text per
+ *  character). Used by scheduleScene AND estimateSceneInkWindowMs. */
+function collectSceneWork(
   scene: WhiteboardScene,
-  durationMs: number,
   geometry: Map<string, AssetGeometry>,
-  anchors?: WordAnchors,
   opts?: SceneScheduleOpts
-): AnimationEvent[] {
-  const events: AnimationEvent[] = [];
-  // Phase B — claimed keys are PLACEMENT-scoped: "key::pathId" where key is
-  // the placement identity (placementKey). For every legacy doc the key IS
-  // the assetId — byte-identical keys; with repeated placements each
-  // instance claims its own paths.
+): ScheduleWork[] {
   const claimed = new Set<string>(); // "key::pathId" / "key::text:textId" / "key::color[:pathId]"
   for (const e of scene.animations) {
     const k = eventPlacementKey(e);
     if (e.type === "draw_path") claimed.add(`${k}::${e.pathId}`);
     else if (e.type === "write_text") claimed.add(`${k}::text:${e.textId}`);
     else if (e.type === "reveal_color") claimed.add(`${k}::color${e.pathId ? ":" + e.pathId : ""}`);
-    events.push(e);
   }
-
-  // Collect work items in (placement order × asset draw order).
-  interface Work {
-    kind: "path" | "text";
-    /** The library asset (geometry, text registries, roles). */
-    assetId: string;
-    /** Phase B — the placement instance the work belongs to. */
-    key: string;
-    id: string;
-    weight: number; // relative cost
-  }
-  // S139 — the sketch pass's derived strokes ride the same window with
-  // their own cost laws: a retrace (-od) moves faster than its main
-  // stroke (the pen re-traces with confidence, not care), and a hatch
-  // (-h) scribbles quicker still. Weights keep the window arithmetic
-  // one-law: only the cost model changes.
   const derivedFactor = (id: string): number =>
     id.endsWith("-od") ? 0.45 : id.endsWith("-h") ? 0.55 : 1;
-  const work: Work[] = [];
+  const work: ScheduleWork[] = [];
   const ordered = [...scene.placements].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   for (const pl of ordered) {
     const geo = geometry.get(pl.assetId);
@@ -355,6 +347,72 @@ export function scheduleScene(
       work.push({ kind: "text", assetId: pl.assetId, key, id: textId, weight: 40 * chars });
     }
   }
+  return work;
+}
+
+/** WB-P1 — the ink-window estimator: the MINIMAL scene clock the fill law
+ *  completes (every stroke drawn before the window's right edge). It rides
+ *  the scheduler ITSELF — scheduleScene is pure, so the estimator binary-
+ *  searches the clock and asks the schedule whether its last stroke ends
+ *  inside the nominal window (zero second cost-model implementations; the
+ *  f-clamp arithmetic is the scheduler's own). The narrative lanes board
+ *  ~20 extra strokes a narration-sized clock cannot carry — the delivered
+ *  frames proved the cast half-drawn at the cut (the beat-overflow
+ *  honesty). Pure + deterministic. */
+export function estimateSceneInkWindowMs(
+  scene: WhiteboardScene,
+  geometry: Map<string, AssetGeometry>,
+  opts?: SceneScheduleOpts
+): number {
+  const completes = (clockMs: number): boolean => {
+    if (clockMs < LEAD_IN_MS + HOLD_END_MS + 400) return false;
+    const events = scheduleScene(scene, clockMs, geometry, undefined, opts);
+    if (events.length === 0) return true;
+    const end = Math.max(...events.map((e) => e.startMs + e.durationMs));
+    // The schedule's start times accumulate per-event rounding (≤1ms each,
+    // ~events-count total) — the tolerance absorbs the arithmetic, not a
+    // truncation (a truncated schedule overruns by SECONDS, not ms).
+    return end <= clockMs - HOLD_END_MS + 64;
+  };
+  // The schedule compresses (f ≥ 0.5 floor) or stretches (≤ 2.8); beyond
+  // the stretch bound the window only adds hold — converge on the minimal
+  // completing clock.
+  let lo = 400;
+  let hi = 240_000;
+  if (!completes(hi)) return Math.round(hi); // unreachable in practice; fail loud, never lie
+  while (hi - lo > 40) {
+    const mid = Math.round((lo + hi) / 2);
+    if (completes(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+export function scheduleScene(
+  scene: WhiteboardScene,
+  durationMs: number,
+  geometry: Map<string, AssetGeometry>,
+  anchors?: WordAnchors,
+  opts?: SceneScheduleOpts
+): AnimationEvent[] {
+  const events: AnimationEvent[] = [];
+  // Phase B — claimed keys are PLACEMENT-scoped: "key::pathId" where key is
+  // the placement identity (placementKey). For every legacy doc the key IS
+  // the assetId — byte-identical keys; with repeated placements each
+  // instance claims its own paths.
+  const claimed = new Set<string>(); // "key::pathId" / "key::text:textId" / "key::color[:pathId]"
+  for (const e of scene.animations) {
+    const k = eventPlacementKey(e);
+    if (e.type === "draw_path") claimed.add(`${k}::${e.pathId}`);
+    else if (e.type === "write_text") claimed.add(`${k}::text:${e.textId}`);
+    else if (e.type === "reveal_color") claimed.add(`${k}::color${e.pathId ? ":" + e.pathId : ""}`);
+    events.push(e);
+  }
+
+  // Collect work items in (placement order × asset draw order) — the ONE
+  // collection (WB-P1: shared with estimateSceneInkWindowMs; the byte-
+  // identical extraction keeps this schedule's arithmetic unchanged).
+  const work = collectSceneWork(scene, geometry, opts);
   if (work.length === 0) return events;
 
   // Budget: the draw window minus lead-in/hold/gaps. W4: when word

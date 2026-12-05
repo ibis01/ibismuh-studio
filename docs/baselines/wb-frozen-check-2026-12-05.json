@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "check": "frozen-p2-0",
+  "reRenderSha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+  "baselineSha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+  "identical": true,
+  "progressiveShare": [
+    {
+      "sceneId": "p2-boardroom",
+      "progressiveShare": 1
+    },
+    {
+      "sceneId": "p2-machine",
+      "progressiveShare": 1
+    },
+    {
+      "sceneId": "p2-network",
+      "progressiveShare": 1
+    },
+    {
+      "sceneId": "p2-conversation",
+      "progressiveShare": 1
+    },
+    {
+      "sceneId": "p2-family",
+      "progressiveShare": 1
+    },
+    {
+      "sceneId": "p2-emotion",
+      "progressiveShare": 1
+    }
+  ]
+}

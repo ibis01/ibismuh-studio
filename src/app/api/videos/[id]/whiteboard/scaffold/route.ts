@@ -15,6 +15,8 @@ import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary, replaceVideoUpload } from "@/lib/ibismuh/whiteboard/asset-store";
 import { buildGeneratedCards, buildKeywordChips } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
+import { directorRecordsForProject } from "@/lib/ibismuh/whiteboard/mark-director";
+import { buildGeometry } from "@/lib/ibismuh/whiteboard/timing";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -132,6 +134,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       fps: typeof b.fps === "number" ? b.fps : undefined,
       generatedAssets: scaffoldAssets,
       profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+      // WB-P1 — the clock-fit law (the product seam opts in): the scaffold
+      // authors each scene's clock to fit its own ink at natural draw
+      // speed (the estimator rides the scheduler's own cost model). The
+      // narrative lanes board ~20 extra strokes a narration-sized clock
+      // cannot carry — without the fit, the cut truncates the cast
+      // mid-draw (the delivered-frame receipt that caught it).
+      fitSceneClockToInk: true,
+      geometry: buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))),
     });
   }
 
@@ -185,13 +195,32 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     playbookName = resolution.playbook?.name;
   }
 
+  // WB-P1 — the visual narrative director's decision records ride the doc's
+  // bookkeeping meta (additive; absent fields stay absent). The engine
+  // never reads them — they are the audit trail of WHY every mark, cast
+  // and counter landed where it landed. Marks are recorded when they
+  // LANDED (the honest absence needs no row); ensembles and counters ride
+  // their lane decisions with the narration evidence that earned them.
+  const directorRecords = directorRecordsForProject(project.scenes);
+  const directorMeta = {
+    ...(directorRecords.marks.some((m) => m.mark !== null)
+      ? { marks: directorRecords.marks.filter((m) => m.mark !== null) }
+      : {}),
+    ...(directorRecords.ensembles.length > 0 ? { ensembles: directorRecords.ensembles } : {}),
+    ...(directorRecords.counters.length > 0 ? { counters: directorRecords.counters } : {}),
+  };
+  const docMeta: WhiteboardDoc["meta"] | undefined =
+    Object.keys(directorMeta).length > 0 || playbookMeta?.playbook
+      ? { ...(playbookMeta ?? {}), ...(Object.keys(directorMeta).length > 0 ? { director: directorMeta } : {}) }
+      : undefined;
+
   await db.video.update({
     where: { id },
     data: {
       whiteboardProject: serializeWhiteboardDoc({
         rev: 1,
         project,
-        ...(playbookMeta?.playbook ? { meta: playbookMeta } : {}),
+        ...(docMeta ? { meta: docMeta } : {}),
       }),
       // S119 — scaffolding IS whiteboard intent: pin the lane so the main
       // render button (and every bare caller — replays, auto-pilot) routes
@@ -213,7 +242,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     project,
     planner: plannerReport ? plannerReport.planner : "native",
     ...(playbookName ? { playbook: playbookName } : {}),
-    ...(playbookMeta ? { meta: playbookMeta } : {}),
+    ...(docMeta ? { meta: docMeta } : {}),
     ...(plannerReport ? { plannerReport } : {}),
   });
 }
