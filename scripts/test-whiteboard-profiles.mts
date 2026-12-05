@@ -160,7 +160,14 @@ check("storytelling bakes hand, sfx, paper and continuous board + stamp", () => 
   assert.equal(out.hand.scale, 1.05);
   assert.equal(out.sfxOn, true);
   assert.equal(out.scenes.every((s) => s.background === "#f8f5ee"), true);
-  assert.equal(out.scenes.every((s) => s.board?.mode === "continuous" && s.board?.exit === "keep"), true);
+  // W6 parity (2026-12-05 fix): the FIRST scene carries no board (the
+  // validator refuses continuous on scene 1 — no previous board to
+  // inherit); scenes 2+ carry the continuous+keep stamp.
+  assert.equal(out.scenes[0].board, undefined);
+  assert.equal(
+    out.scenes.slice(1).every((s) => s.board?.mode === "continuous" && s.board?.exit === "keep"),
+    true
+  );
   assert.deepEqual(report.backgroundsChanged.sort(), ["s1", "s2"]);
   assert.equal(report.handChanged, true);
   assert.equal(report.sfxChanged, true);
@@ -181,13 +188,15 @@ check("AUTHORED choices survive: non-default paper and explicit board never over
   // modern-motion default.
   assert.deepEqual(report.backgroundsChanged, []);
   assert.deepEqual(report.boardPoliciesChanged, ["s1"]);
-  assert.deepEqual(out.scenes[0].board, { mode: "clean", exit: "pan-away" });
+  // W6 parity (2026-12-05 fix): clean boards take NO exit fields — the
+  // engine consumes exits exclusively on carried ink.
+  assert.deepEqual(out.scenes[0].board, { mode: "clean" });
 });
-check("modern-motion bakes pan-away exits and the bolder pen", () => {
+check("modern-motion bakes clean boards and the bolder pen", () => {
   const { project: out } = applyWhiteboardProfile(baseProject(), "modern-motion");
   assert.equal(out.hand.scale, 1.2);
   assert.equal(out.sfxOn, false, "modern-motion pins audio off (its own recipe)");
-  assert.equal(out.scenes.every((s) => s.board?.exit === "pan-away"), true);
+  assert.equal(out.scenes.every((s) => s.board?.mode === "clean" && s.board?.exit === undefined), true);
 });
 
 console.log("\n== 3. VALIDATOR ==");
@@ -212,7 +221,9 @@ check("profileId bakes through the native scaffold", () => {
   assert.equal(p.profile, "storytelling");
   assert.equal(p.hand.style, "pencil");
   assert.equal(p.sfxOn, true);
-  assert.equal(p.scenes.every((s) => s.board?.mode === "continuous"), true);
+  // W6 parity: scene 1 carries no board; scenes 2+ ride continuous.
+  assert.equal(p.scenes[0].board, undefined);
+  assert.equal(p.scenes.slice(1).every((s) => s.board?.mode === "continuous"), true);
 });
 check("absent profileId = the legacy scaffold (no stamp, house defaults)", () => {
   const p = scaffoldWhiteboardProject({ scenes: SCENE_INPUTS, topic: "Bridges" });

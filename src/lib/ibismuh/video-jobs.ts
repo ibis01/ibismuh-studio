@@ -23,6 +23,7 @@ import fs from "fs";
 import path from "path";
 import { db } from "./tenant-db";
 import { assertCtx } from "./tenant";
+import { resolvePlaybookRecord } from "./playbooks/registry";
 import { errorText } from "@/lib/ibismuh/redact";
 import { runDirectorPass, runContinuityCheck } from "./director";
 import {
@@ -2479,6 +2480,22 @@ export async function runWhiteboardJob(
         durationSec: Math.max(0.5, ps.durationSec),
       }),
     );
+    // WB-PLAYBOOKS Phase Three — the direction receipt: the playbook identity
+    // the RENDERED doc carried (the doc IS the immutable snapshot). A pinned
+    // version the live registry no longer resolves records available:false
+    // honestly — the board keeps its settings; the playbook is provenance,
+    // never a runtime dependency (the render never refuses on it).
+    if (doc.meta?.playbook) {
+      const lookup = resolvePlaybookRecord(doc.meta.playbook.id, doc.meta.playbook.version);
+      wbManifest.playbook = {
+        id: doc.meta.playbook.id,
+        version: doc.meta.playbook.version,
+        adapterVersion: doc.meta.playbook.adapterVersion,
+        resolutionHash: doc.meta.playbook.resolutionHash,
+        available: lookup.code === "found",
+        scope: doc.meta.playbook.scope,
+      };
+    }
     await db.video.update({
       where: { id: videoId },
       data: {
