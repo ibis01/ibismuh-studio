@@ -7,6 +7,9 @@ import { videoDir } from "@/lib/ibismuh/ai";
 import { sceneWavFile } from "@/lib/ibismuh/story";
 import { wavDurationSec } from "@/lib/ibismuh/wav";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
+import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
+import type { PlaybookApplyScope, PlaybookOverrides } from "@/lib/ibismuh/playbooks/contract";
+import { resolveGraphicsPlaybook } from "@/lib/ibismuh/playbooks/resolver-graphics2d";
 import {
   GRAPHICS_BUDGETS,
   GRAPHICS_FRAME_BUDGET,
@@ -105,6 +108,10 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   return NextResponse.json({
     doc,
     rev: env?.rev ?? 0,
+    // WB-PLAYBOOKS Phase Five (5b) — the doc's playbook/provenance block
+    // (the studio's direction surface + provenance badges read this;
+    // absent on legacy docs).
+    ...(env?.meta ? { meta: env.meta } : {}),
     voMs,
     preflight,
     qc,
@@ -129,14 +136,150 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   if (video.format !== "story")
     return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
 
-  const body = (await req.json().catch(() => null)) as { doc?: unknown; rev?: unknown } | null;
-  if (!body || body.doc === undefined || body.doc === null)
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const rawApply = body?.playbookApply;
+  const rawDoc = body?.doc;
+  if (!rawApply && (rawDoc === undefined || rawDoc === null))
+    return NextResponse.json({ error: "A graphics doc is required" }, { status: 400 });
+
+  // --- WB-PLAYBOOKS Phase Five (5b): the revision-bound playbook apply
+  // path (the whiteboard route's transaction law, mirrored onto the
+  // graphics contract). The client NEVER submits doc bytes for a playbook
+  // apply — it submits the reviewed RESOLUTION REQUEST + the hash it
+  // approved. The server re-resolves against the CURRENT doc and persists
+  // the exact reviewed resolution (the directive's §11 transaction law):
+  //   1. rev verified (409 with current on drift) — the reviewed
+  //      resolution was computed against this same rev.
+  //   2. hash verified — the approved resolution IS the applied one
+  //      (any drift between review and apply is a 409, never an apply).
+  //   3. conflicts block (422) — an actionable result, never a silent
+  //      overwrite of a conflicting recipe stamp.
+  //   4. the result persists through the EXISTING validator + rev bump +
+  //      invalidation machinery (one write authority, unchanged).
+  if (rawApply && typeof rawApply === "object") {
+    const apply = rawApply as Record<string, unknown>;
+    const playbookId = apply.playbookId;
+    const playbookVersion = apply.playbookVersion;
+    const applyScope = apply.applyScope;
+    const approvedHash = apply.resolutionHash;
+    if (
+      typeof playbookId !== "string" ||
+      typeof playbookVersion !== "string" ||
+      typeof approvedHash !== "string" ||
+      (applyScope !== "unmodified-only" &&
+        applyScope !== "selected-scenes" &&
+        applyScope !== "all-scenes")
+    ) {
+      return NextResponse.json(
+        { error: "playbookApply requires playbookId, playbookVersion, applyScope and resolutionHash strings" },
+        { status: 400 }
+      );
+    }
+    const sceneIds =
+      Array.isArray(apply.sceneIds) && apply.sceneIds.every((s) => typeof s === "string")
+        ? (apply.sceneIds as string[])
+        : undefined;
+    const overrides =
+      apply.overrides !== undefined &&
+      typeof apply.overrides === "object" &&
+      apply.overrides !== null
+        ? (apply.overrides as PlaybookOverrides)
+        : undefined;
+
+    // Advisory concurrency FIRST (the reviewed resolution bound this rev).
+    const current = parseGraphicsProject(video.graphicsDoc);
+    if (!current?.doc)
+      return NextResponse.json({ error: "This video has no graphics doc" }, { status: 400 });
+    const bodyRev = body?.rev;
+    if (
+      typeof bodyRev === "number" &&
+      Number.isInteger(bodyRev) &&
+      bodyRev !== current.rev
+    ) {
+      return NextResponse.json(
+        {
+          error: `This graphics doc changed under you — server rev ${current.rev}, you approved against ${bodyRev}. The playbook review must be recomputed.`,
+          current: { rev: current.rev, doc: current.doc },
+        },
+        { status: 409 }
+      );
+    }
+
+    // The apply transaction re-resolves (same computation as review).
+    const resolution = resolveGraphicsPlaybook({
+      doc: current.doc,
+      playbookId,
+      playbookVersion,
+      lane: "graphics2d",
+      applyScope: applyScope as PlaybookApplyScope,
+      ...(sceneIds ? { sceneIds } : {}),
+      ...(overrides ? { overrides } : {}),
+      ...(current.meta?.provenance ? { provenance: current.meta.provenance } : {}),
+    });
+    if (!resolution.ok || !resolution.proposed) {
+      return NextResponse.json(
+        {
+          error: `The playbook apply could not complete — ${resolution.message ?? resolution.code}`,
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+    // THE HASH LAW: the approved resolution IS the applied one.
+    if (resolution.resolutionHash !== approvedHash) {
+      return NextResponse.json(
+        {
+          error:
+            "The approved resolution does not match a fresh resolution of the current doc — the review is stale. Recompute the direction review and approve again.",
+          current: { rev: current.rev, doc: current.doc },
+          freshHash: resolution.resolutionHash,
+        },
+        { status: 409 }
+      );
+    }
+    // Conflicts block the apply (actionable, never silent).
+    if ((resolution.conflicts ?? []).length > 0) {
+      return NextResponse.json(
+        {
+          error: "The resolution carries unresolved conflicts — resolve them and approve again.",
+          resolution,
+        },
+        { status: 422 }
+      );
+    }
+
+    const rev = current.rev + 1;
+    const meta: WhiteboardDocMeta = {
+      ...(resolution.meta ?? {}),
+      playbook: resolution.meta?.playbook
+        ? { ...resolution.meta.playbook, appliedAt: new Date().toISOString() }
+        : undefined,
+    };
+    await db.video.update({
+      where: { id },
+      data: {
+        graphicsDoc: serializeGraphicsProject({
+          rev,
+          doc: resolution.proposed,
+          ...(meta.playbook ? { meta: meta as WhiteboardDocMeta } : {}),
+        }),
+      },
+    });
+    await invalidateRenderedArtifacts(id);
+    await db.video.update({
+      where: { id },
+      data: { hasVideo: false, videoDuration: null },
+    });
+    return NextResponse.json({ rev, doc: resolution.proposed, meta });
+  }
+
+  if (rawDoc === undefined || rawDoc === null)
     return NextResponse.json({ error: "A graphics doc is required" }, { status: 400 });
 
   // The engine validator — the tolerant read; its error strings go back
   // verbatim (design §4: no second error vocabulary). Warnings ride the
   // response so the studio can surface what was dropped/clamped.
-  const result = validateGraphicsDoc(body.doc);
+  const result = validateGraphicsDoc(rawDoc);
   if (result.doc === null)
     return NextResponse.json({ errors: result.errors }, { status: 400 });
 
@@ -146,7 +289,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   // final law — rev is UX, not a guarantee (design §2.1). Back-compat: a PUT
   // with no rev (old clients, pre-envelope builds) writes unconditionally.
   const current = parseGraphicsProject(video.graphicsDoc);
-  const bodyRev = body.rev;
+  const bodyRev = body?.rev;
   if (
     current &&
     typeof bodyRev === "number" &&

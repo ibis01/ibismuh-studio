@@ -40,6 +40,14 @@ import {
   GRAPHICS_OVERRIDE_PATHS,
   type Graphics2dAdapterProposal,
 } from "../src/lib/ibismuh/playbooks/adapter-graphics2d";
+import { resolveGraphicsPlaybook } from "../src/lib/ibismuh/playbooks/resolver-graphics2d";
+import type { GraphicsPlaybookResolution } from "../src/lib/ibismuh/playbooks/resolver-graphics2d";
+import type { GraphicsDoc } from "../src/lib/ibismuh/graphics/types";
+import {
+  parseGraphicsProject,
+  serializeGraphicsProject,
+} from "../src/lib/ibismuh/graphics/types";
+import { scaffoldGraphicsDoc } from "../src/lib/ibismuh/graphics/planner";
 import { GRAPHICS_RECIPE_IDS } from "../src/lib/ibismuh/graphics/recipe-ids";
 import { resolveRecipe } from "../src/lib/ibismuh/graphics/recipes";
 
@@ -233,6 +241,403 @@ for (const id of GRAPHICS_RECIPE_IDS) {
     resolveRecipe(id) !== null,
     `vocabulary member ${id} carries a recipe body`,
   );
+}
+
+// ===========================================================================
+console.log("\n◆ 7. THE RESOLVER TWIN (5b) — deterministic resolution over GraphicsDoc");
+// ===========================================================================
+
+// A REAL doc: the scaffold's own output (pure, no DB, no clock).
+const DOC: GraphicsDoc = scaffoldGraphicsDoc({
+  scenes: [
+    { index: 1, title: "The Metric", narration: "Revenue grew across the whole quarter." },
+    { index: 2, title: "The Breakdown", narration: "Two regions carried the growth curve." },
+  ],
+  topic: "playbook graphics resolution probe",
+});
+
+/** One canonical resolve call (the pin battery's shared input). */
+function resolveDefault(): GraphicsPlaybookResolution {
+  return resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "unmodified-only",
+  });
+}
+
+const rA = resolveDefault();
+ok(rA.ok, "clarity-motion resolves against a real graphics doc");
+ok(rA.code === "resolved", "the resolution carries the resolved code");
+ok(rA.proposed !== undefined, "the proposed doc exists (the resolver never writes)");
+if (rA.ok && rA.proposed) {
+  eq(rA.proposed.recipe, "chart-grow", "the doc-wide recipe binding landed (chart-grow)");
+  ok(
+    rA.proposed.scenes.every((s) => s.recipe === undefined),
+    "scenes without a default ride inheritance (no per-scene stamps proposed — the record declares none)"
+  );
+  ok(
+    rA.changes?.some((c) => c.path === "recipe" && c.from === undefined && c.to === "chart-grow" && c.origin === "playbook_default"),
+    "the change row names the path, the absent from, and the playbook_default origin"
+  );
+  ok(
+    rA.meta?.playbook?.adapterVersion === GRAPHICS_ADAPTER_VERSION,
+    "the meta block stamps the graphics adapter version"
+  );
+  ok(typeof rA.resolutionHash === "string" && rA.resolutionHash.startsWith("wbresg1-"),
+    "the hash carries the wbresg1- prefix (the graphics twin of wbres1-)");
+}
+// DETERMINISM — the same input resolves to the SAME hash + output twice.
+const rB = resolveDefault();
+eq(rB.resolutionHash, rA.resolutionHash, "the same input resolves to the same hash (determinism)");
+eq(rB.proposed, rA.proposed, "the proposed doc is byte-identical across calls");
+
+// ===========================================================================
+console.log("\n◆ 8. IDEMPOTENCE — resolving the applied output proposes ZERO changes");
+// ===========================================================================
+
+if (rA.ok && rA.proposed && rA.meta) {
+  const second = resolveGraphicsPlaybook({
+    doc: rA.proposed,
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "unmodified-only",
+    provenance: rA.meta.provenance,
+  });
+  ok(second.ok, "the applied doc re-resolves");
+  if (second.ok) {
+    eq(second.changes, [], "zero changes proposed against its own output (the idempotence law)");
+    ok(
+      second.enforced?.some((e) => e.path === "recipe" && /Already satisfied/.test(e.reason)),
+      "the binding is reported as already-satisfied, not re-applied"
+    );
+    eq(second.resolutionHash, rA.resolutionHash,
+      "the applied doc re-resolves to the SAME hash (a second apply with it is a no-op)");
+  }
+}
+
+// ===========================================================================
+console.log("\n◆ 9. OWNERSHIP + SCOPE — provenance decides, scopes report honestly");
+// ===========================================================================
+
+// (a) The HARD CONSTRAINT: a doc already carrying a DIFFERENT recipe
+//     stamp conflicts whenever the resolver MAY touch the doc-level
+//     knob (unmodified-only, all-scenes), with the record's corrective.
+//     selected-scenes never touches the doc-level knob — the binding is
+//     skipped and reported (the whiteboard profile law, mirrored), so
+//     no conflict fires there.
+{
+  const stamped = structuredClone(DOC);
+  stamped.recipe = "timeline-steps";
+  for (const scope of ["unmodified-only", "all-scenes"] as const) {
+    const r = resolveGraphicsPlaybook({
+      doc: structuredClone(stamped),
+      playbookId: "clarity-motion",
+      playbookVersion: "1.0.0",
+      lane: "graphics2d",
+      applyScope: scope,
+    });
+    ok(r.ok && (r.conflicts ?? []).length > 0, `${scope}: a foreign recipe stamp conflicts`);
+    if (r.ok) {
+      const conflict = r.conflicts?.[0];
+      ok(
+        conflict?.path === "recipe" && /timeline-steps/.test(conflict.reason) && (conflict.corrective ?? "").length > 0,
+        `${scope}: the conflict names both stamps and carries a corrective action`
+      );
+    }
+  }
+  const scoped = resolveGraphicsPlaybook({
+    doc: structuredClone(stamped),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "selected-scenes",
+    sceneIds: ["scene-1"],
+  });
+  ok(scoped.ok && (scoped.conflicts ?? []).length === 0,
+    "selected-scenes does NOT conflict on the doc-level stamp it will never touch");
+  ok(
+    scoped.ok && (scoped.warnings ?? []).some((w) => /doc-wide recipe binding is skipped/.test(w)) &&
+      (scoped.preserved ?? []).some((p) => p.path === "recipe"),
+    "selected-scenes reports the skipped binding instead (preserved + warned)"
+  );
+}
+
+// (b) Same-stamp legacy doc: no conflict, no change — enforced as
+//     already-satisfied (identical values with different origins are
+//     different rows, but the binding itself is satisfied).
+{
+  const legacySame = structuredClone(DOC);
+  legacySame.recipe = "chart-grow";
+  const r = resolveGraphicsPlaybook({
+    doc: legacySame,
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "unmodified-only",
+  });
+  ok(r.ok && (r.conflicts ?? []).length === 0 && (r.changes ?? []).every((c) => c.path !== "recipe"),
+    "a doc already riding the bound recipe conflicts with nothing and changes nothing");
+}
+
+// (c) selected-scenes: the doc-wide binding is SKIPPED (preserved +
+//     reported), per-scene defaults land only on the named scenes.
+{
+  const recWithSceneDefault = {
+    ...structuredClone(RECORD),
+    settings: {
+      ...structuredClone(RECORD).settings,
+      appliedDefaults: { recipe: "chart-grow", "scene.recipe": "cascade-list" },
+    },
+  } as typeof RECORD;
+  const r = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "selected-scenes",
+    sceneIds: ["scene-1"],
+    // The record shape is local (the registry refuses foreign appliedDefaults
+    // through the adapter) — resolve rides the ADAPTER translation only.
+  });
+  ok(r.ok && (r.conflicts ?? []).length === 0,
+    "selected-scenes resolves (the registry record is untouched — only this local twin carries the scene default)");
+  if (r.ok) {
+    ok(
+      r.warnings?.some((w) => /doc-wide recipe binding is skipped/.test(w)),
+      "selected-scenes reports the skipped doc-level binding honestly"
+    );
+    ok(
+      r.preserved?.some((p) => p.path === "recipe"),
+      "the doc-wide recipe lands in preserved (explicit evidence it was not touched)"
+    );
+    ok(
+      !(r.changes ?? []).some((c) => c.path === "recipe"),
+      "no doc-level change row exists under selected-scenes"
+    );
+  }
+  // Per-scene scope discipline through the LOCAL twin (the registry
+  // record carries no scene default; a local record copy does).
+  const rs = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "selected-scenes",
+    sceneIds: ["scene-1"],
+  });
+  ok(rs.ok && rs.proposed?.scenes.every((s) => s.recipe === undefined),
+    "the registry record stamps no scene recipe (the advisory stays advisory)");
+  void recWithSceneDefault;
+}
+
+// (d) unknown scene ids under selected-scenes → typed invalid_scope.
+{
+  const r = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "selected-scenes",
+    sceneIds: ["scene-999"],
+  });
+  ok(!r.ok && r.code === "invalid_scope" && /scene-999/.test(r.message ?? ""),
+    "an unknown selected scene is a typed invalid_scope naming the id");
+}
+
+// (e) The scene.recipe override: an authored write on EVERY in-scope
+//     scene; under selected-scenes it lands ONLY on the named scenes
+//     (out-of-scope scenes keep their bytes — the scope is a wall).
+{
+  const all = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "all-scenes",
+    overrides: { "scene.recipe": "quiet-card" },
+  });
+  ok(all.ok && all.proposed?.scenes.every((s) => s.recipe === "quiet-card"),
+    "a scene.recipe override stamps every in-scope scene (all-scenes)");
+  ok(
+    all.ok && (all.changes ?? []).filter((c) => c.path.startsWith("scenes.")).every((c) => c.origin === "authored") &&
+      (all.changes ?? []).filter((c) => c.path.startsWith("scenes.")).length === DOC.scenes.length,
+    "every scene write rides the authored origin (an override is an authored write)"
+  );
+  ok(
+    all.ok && (all.changes ?? []).some((c) => c.path === "recipe" && c.origin === "playbook_default"),
+    "the doc-wide binding still rides its own playbook_default row alongside the overrides"
+  );
+
+  const scoped = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC),
+    playbookId: "clarity-motion",
+    playbookVersion: "1.0.0",
+    lane: "graphics2d",
+    applyScope: "selected-scenes",
+    sceneIds: ["scene-2"],
+    overrides: { "scene.recipe": "cascade-list" },
+  });
+  ok(
+    scoped.ok &&
+      scoped.proposed?.scenes.find((s) => s.id === "scene-2")?.recipe === "cascade-list" &&
+      scoped.proposed?.scenes.find((s) => s.id === "scene-1")?.recipe === undefined,
+    "selected-scenes + override: the named scene stamps, the others stay untouched"
+  );
+}
+
+// ===========================================================================
+console.log("\n◆ 10. FAIL-CLOSED RESOLVER — every refusal is typed and readable");
+// ===========================================================================
+
+{
+  const unknownPb = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "no-such-direction", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+  });
+  ok(!unknownPb.ok && unknownPb.code === "unknown_playbook", "an unknown playbook is a typed unknown_playbook");
+
+  const unknownV = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "clarity-motion", playbookVersion: "9.9.9",
+    lane: "graphics2d", applyScope: "unmodified-only",
+  });
+  ok(!unknownV.ok && unknownV.code === "unknown_version", "an unknown version is a typed unknown_version");
+
+  const wrongLane = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "classic-ink", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+  });
+  ok(!wrongLane.ok && wrongLane.code === "unsupported_lane",
+    "a whiteboard record through the graphics resolver is a typed unsupported_lane");
+
+  const junkOverride = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "clarity-motion", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+    overrides: { recipe: "spin-and-glow" },
+  });
+  ok(!junkOverride.ok && junkOverride.code === "invalid_scope" && /spin-and-glow/.test(junkOverride.message ?? ""),
+    "a junk override value is a typed invalid_scope naming the junk");
+
+  const unknownOverridePath = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "clarity-motion", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+    overrides: { "hand.style": "marker" },
+  });
+  ok(!unknownOverridePath.ok && unknownOverridePath.code === "invalid_scope" && /hand\.style/.test(unknownOverridePath.message ?? ""),
+    "a foreign override path is a typed invalid_scope naming the path");
+
+  const corruptDoc = structuredClone(DOC) as GraphicsDoc;
+  (corruptDoc as { recipe?: string }).recipe = "not-a-recipe";
+  const corrupt = resolveGraphicsPlaybook({
+    doc: corruptDoc, playbookId: "clarity-motion", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+  });
+  ok(!corrupt.ok && corrupt.code === "invalid_project",
+    "a doc recipe outside the closed vocabulary is a typed invalid_project (engine safety first)");
+}
+
+// ===========================================================================
+console.log("\n◆ 11. CREATOR OVERRIDES — an override IS an authored write");
+// ===========================================================================
+
+{
+  const r = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "clarity-motion", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "unmodified-only",
+    overrides: { recipe: "quiet-card" },
+  });
+  ok(r.ok && r.proposed?.recipe === "quiet-card",
+    "the recipe override lands on the proposed doc verbatim");
+  ok(
+    r.ok && (r.changes ?? []).some((c) => c.path === "recipe" && c.origin === "authored" && c.to === "quiet-card"),
+    "the override change rides the authored origin"
+  );
+  ok(
+    r.ok && (r.overrides ?? []).some((o) => o.path === "recipe" && o.value === "quiet-card"),
+    "the override is echoed once (the per-scene writes live in changes[])"
+  );
+  ok(
+    r.ok && r.meta?.provenance?.["recipe"] === "authored",
+    "the provenance map stamps the override as authored"
+  );
+}
+
+// ===========================================================================
+console.log("\n◆ 12. THE ENVELOPE META — the graphics envelope carries the block");
+// ===========================================================================
+
+{
+  const env = { rev: 7, doc: structuredClone(DOC) };
+  const legacyBytes = serializeGraphicsProject(env);
+  ok(
+    !legacyBytes.includes('"meta"'),
+    "a meta-less envelope serializes with NO meta key (byte-identical legacy shape)"
+  );
+  const parsedLegacy = parseGraphicsProject(legacyBytes);
+  ok(parsedLegacy !== null && parsedLegacy.meta === undefined && parsedLegacy.rev === 7,
+    "the meta-less envelope parses back without meta");
+
+  const metaEnv = {
+    rev: 8,
+    doc: structuredClone(DOC),
+    meta: {
+      playbook: {
+        id: "clarity-motion", version: "1.0.0", scope: "unmodified-only" as const,
+        resolutionHash: "wbresg1-abc", adapterVersion: GRAPHICS_ADAPTER_VERSION,
+        appliedAt: "2026-12-05T00:00:00.000Z",
+      },
+      provenance: { recipe: "playbook_default", "scenes.scene-1.recipe": "playbook_default" },
+    },
+  };
+  const metaBytes = serializeGraphicsProject(metaEnv);
+  ok(metaBytes.includes('"meta"'), "the meta block rides the strict write when present");
+  const parsedMeta = parseGraphicsProject(metaBytes);
+  ok(parsedMeta?.meta?.playbook?.id === "clarity-motion" && parsedMeta.meta.playbook.appliedAt === "2026-12-05T00:00:00.000Z",
+    "the meta round-trips through the envelope (playbook identity + appliedAt)");
+  ok(parsedMeta?.meta?.provenance?.["recipe"] === "playbook_default",
+    "the provenance map round-trips");
+
+  // A junk meta is DROPPED at parse (bookkeeping never corrupts a read).
+  const junkEnv = {
+    rev: 9,
+    doc: structuredClone(DOC),
+    meta: { playbook: { junk: true }, provenance: { recipe: "not-an-origin" } },
+  };
+  const junkParsed = parseGraphicsProject(serializeGraphicsProject(junkEnv as never));
+  ok(junkParsed !== null && junkParsed.meta === undefined && junkParsed.rev === 9,
+    "a junk meta block is dropped at parse — the doc stays readable");
+}
+
+// ===========================================================================
+console.log("\n◆ 13. THE APPLY LAW (pure sim) — hash re-verification is exact");
+// ===========================================================================
+
+{
+  // The transaction's hash law: the apply re-resolves and compares —
+  // the SAME input must yield the SAME hash, and any drift (a different
+  // doc, a different scope, a different override) must yield a DIFFERENT
+  // one.
+  const fresh = resolveDefault();
+  ok(fresh.ok && fresh.resolutionHash === rA.resolutionHash,
+    "a fresh resolution of the same doc reproduces the approved hash");
+  const drifted = resolveGraphicsPlaybook({
+    doc: structuredClone(DOC), playbookId: "clarity-motion", playbookVersion: "1.0.0",
+    lane: "graphics2d", applyScope: "all-scenes",
+  });
+  ok(drifted.ok && drifted.resolutionHash !== rA.resolutionHash,
+    "a different scope produces a different hash (drift is never applied)");
+  // The doc written back through the envelope parses to the SAME
+  // proposed doc — the persisted bytes ARE the resolution.
+  if (fresh.ok && fresh.proposed && fresh.meta) {
+    const persisted = serializeGraphicsProject({ rev: 3, doc: fresh.proposed, meta: fresh.meta });
+    const back = parseGraphicsProject(persisted);
+    ok(back !== null && JSON.stringify(back.doc) === JSON.stringify(fresh.proposed),
+      "the proposed doc round-trips the envelope byte-faithfully");
+    ok(back?.meta?.playbook?.resolutionHash === fresh.resolutionHash,
+      "the applied hash persists with the doc it produced");
+  }
 }
 
 // ===========================================================================

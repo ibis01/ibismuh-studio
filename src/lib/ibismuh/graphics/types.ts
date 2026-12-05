@@ -43,6 +43,14 @@ import { estimateNarrationMs } from "../whiteboard/timing";
 import { sanitizeNativeTransitionSpec } from "./transitions";
 import type { TransitionSpec } from "./transitions";
 import { GRAPHICS_RECIPE_IDS } from "./recipe-ids";
+// WB-PLAYBOOKS Phase Five (5b) — the doc-envelope meta block (playbook
+// identity + field provenance) rides the graphics envelope with the SAME
+// contract the whiteboard envelope carries. The provenance module is a
+// pure data leaf (type-only contract refs) — no runtime cycle.
+import {
+  parseWhiteboardDocMeta,
+  type WhiteboardDocMeta,
+} from "../playbooks/provenance";
 
 // ---------------------------------------------------------------------------
 // Version + id law
@@ -2072,6 +2080,14 @@ export function writeGraphicsDoc(doc: GraphicsDoc): string {
       const out: Rec = { id: s.id, narration: s.narration };
       if (s.durationMs !== undefined) out.durationMs = s.durationMs;
       out.background = s.background;
+      // THE RECIPE FIELD (the re-audit's step 4) — the scene's recipe
+      // citation rides with the design fields (ERROR-class integrity,
+      // before the advisory blocks), declared order, byte-stable. The
+      // 5b battery caught this field missing from the strict write — a
+      // doc/scene recipe stamped through the PUT route was silently
+      // dropped on save (parse(write(x)) ≡ x was violated). Absent on a
+      // legacy scene → byte-identity.
+      if (s.recipe !== undefined) out.recipe = s.recipe;
       // S130 — the camera sits with the scene-level design fields, before
       // the advisory routing block — declared order, byte-stable.
       if (s.camera !== undefined) out.camera = s.camera.map(serializeCameraKey);
@@ -2089,6 +2105,12 @@ export function writeGraphicsDoc(doc: GraphicsDoc): string {
     ...(doc.nativeTransitions !== undefined
       ? { nativeTransitions: doc.nativeTransitions.map(serializeNativeTransitionSpec) }
       : {}),
+    // THE RECIPE FIELD (the re-audit's step 4) — the doc-wide recipe
+    // citation rides the strict write (declared order, byte-stable;
+    // absent on a legacy doc → byte-identity). The 5b battery caught
+    // this field missing — a doc recipe stamped through the PUT route
+    // was silently dropped on save.
+    ...(doc.recipe !== undefined ? { recipe: doc.recipe } : {}),
   });
 }
 
@@ -2107,6 +2129,13 @@ export interface GraphicsProjectEnvelope {
    *  a guarantee (the whiteboard rev law — LWW stays the final truth). */
   rev: number;
   doc: GraphicsDoc;
+  /** WB-PLAYBOOKS Phase Five (5b) — the OPTIONAL playbook/provenance
+   *  block (playbooks/provenance.ts, the SAME contract the whiteboard
+   *  envelope carries). Absent = a legacy doc; every doc without meta
+   *  parses and serializes byte-identically to its pre-playbook shape
+   *  (the additive law). Bookkeeping only — the engine, scheduler and
+   *  renderer never read it. */
+  meta?: WhiteboardDocMeta;
 }
 
 /** Tolerant read — corrupt/foreign JSON, a failed validation or a junk rev
@@ -2121,22 +2150,34 @@ export function parseGraphicsProject(raw: string | null | undefined): GraphicsPr
   }
   if (!isObj(parsed)) return null;
   // The envelope shape first; a bare validated doc falls back to rev 0.
-  const body: unknown = "doc" in parsed ? parsed.doc : parsed;
+  const enveloped = "doc" in parsed;
+  const body: unknown = enveloped ? parsed.doc : parsed;
   const { doc, errors } = validateGraphicsDoc(body);
   if (!doc || errors.length > 0) return null;
   let rev = 0;
-  if ("doc" in parsed) {
+  if (enveloped) {
     const r = num(parsed.rev);
     if (r === null || r < 1 || !Number.isInteger(r)) return null;
     rev = r;
   }
-  return { rev, doc };
+  // WB-PLAYBOOKS Phase Five (5b) — the OPTIONAL meta block, read from the
+  // ENVELOPE shape only (a bare pre-envelope doc has no meta by
+  // construction — that is the legacy posture). Tolerant: a junk meta is
+  // dropped at parse; bookkeeping must never make a readable doc
+  // unreadable.
+  const meta = enveloped && parsed.meta !== undefined ? parseWhiteboardDocMeta(parsed.meta) : undefined;
+  return { rev, doc, ...(meta ? { meta } : {}) };
 }
 
-/** Strict write: the envelope's two keys in declared order, the doc through
- *  the strict write (writeGraphicsDoc — version first, stable key order), so
- *  a save round-trips byte-identically. The doc must already be validated —
- *  every writer does (the scaffold, the PUT route, the planner). */
+/** Strict write: the envelope's keys in declared order (rev, doc, then
+ *  the optional meta), the doc through the strict write (writeGraphicsDoc
+ *  — version first, stable key order), so a save round-trips
+ *  byte-identically. The doc must already be validated — every writer
+ *  does (the scaffold, the PUT route, the planner). Meta rides only when
+ *  present — docs without it stay byte-identical to the pre-playbook
+ *  envelope (the additive law, the whiteboard serialize's own shape). */
 export function serializeGraphicsProject(env: GraphicsProjectEnvelope): string {
-  return `{"rev":${env.rev},"doc":${writeGraphicsDoc(env.doc)}}`;
+  return `{"rev":${env.rev},"doc":${writeGraphicsDoc(env.doc)}${
+    env.meta ? `,"meta":${JSON.stringify(env.meta)}` : ""
+  }}`;
 }
