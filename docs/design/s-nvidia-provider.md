@@ -19,17 +19,34 @@ zero new abstractions:
 | Spend gate | `src/lib/ibismuh/spend.ts` | `nvidia` in `PAID_PROVIDERS`; 8 conservative `MODEL_PRICES` rows + a `PRICING_SOURCES` citation |
 | Routing priors | `src/lib/ibismuh/provider-score.ts` | `CHAT_PRIORS.nvidia` (the `priorsComplete` sync law) |
 | Director door | `src/lib/ibismuh/llm.ts` | a saved `ai.chat` row with provider `nvidia` joins the `"openai"` transport lane (Director, planners, QC all ride `llmChat`/`llmVision`); metered honestly as `nvidia` via the new `meterProvider` field; the base URL falls back to the registry default |
-| Battery | `scripts/test-nvidia-provider.mts` | 10 pins, wired into `npm run check` as `npm run test:nvidia` |
+| Battery | `scripts/test-nvidia-provider.mts` | 12 pins, wired into `npm run check` as `npm run test:nvidia` |
 
 ## Capability honesty (what is and is NOT advertised)
 
 The hosted NIM catalog serves **text generation, reasoning, structured-JSON
 answers (prompt-driven, same as every other provider here) and
-vision-language** models. It does NOT serve OpenAI-compatible speech on the
-hosted REST catalog, so NVIDIA is deliberately **not** registered for `tts`
-or `asr` — the battery pins that absence. Translation rides the text models
-like every other provider (prompt-driven). The pre-existing NVIDIA rows for
-`image` (FLUX NIMs) and `video` (Wan2.2 NIM) are untouched.
+vision-language** models. For speech the split is (re-verified live on
+2026-12-05 with a real nvapi- key):
+
+- **asr — registered.** The hosted catalog has no dedicated ASR endpoint
+  (Parakeet/Canary NIMs are GPU containers), BUT the omni chat model
+  `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` accepts raw audio via an
+  OpenAI-shaped `input_audio` content part on `/chat/completions` and answers
+  with the transcript (HTTP 200 live-verified). The Transcription lane rides
+  that — text only, no word timestamps.
+- **tts — still NOT registered.** The hosted catalog serves NO text-to-speech
+  (Magpie/Chatterbox NIMs are containers too). Advertising a hosted NVIDIA
+  voiceover lane would be a lie the runtime cannot keep — the battery pins
+  that absence.
+
+Translation rides the text models like every other provider (prompt-driven).
+The image row (FLUX NIMs) keeps the hosted catalog; the video row was
+re-homed: NVIDIA's hosted catalog has NO image-to-video route a free account
+can call (`/v1/videos/generations` is a plain 404, `wan2.2-animate-2-14b`
+ships only as a container and additionally requires a driving video, and the
+legacy SVD route answers NVCF "function not found for account"), so the video
+row now targets a SELF-HOSTED Visual GenAI NIM container (default base URL
+`http://localhost:8000`, tier `local`).
 
 ## Model identifiers
 
