@@ -111,6 +111,11 @@ const ASR_PRIORS: Record<string, ProviderPriors> = {
   openai: { quality: 0.82, latency: 0.75, fit: 0.8 }, // whisper-1 word granularity
   groq: { quality: 0.8, latency: 0.92, fit: 0.82 }, // whisper-large-v3-turbo via the OpenAI shape; word timestamps; free tier
   zai: { quality: 0.78, latency: 0.85, fit: 0.6 }, // no word timestamps — the silence ladder covers timing
+  // S-NVIDIA-2 — the hosted omni chat model transcribes audio over
+  // /chat/completions (live-verified 2026-12-05). No word timestamps and a
+  // prompt-driven transcript (not a dedicated ASR decoder), so fit sits
+  // below zai's SDK lane; latency rides the big-model chat round trip.
+  nvidia: { quality: 0.78, latency: 0.7, fit: 0.55 },
 };
 
 
@@ -146,7 +151,7 @@ const VIDEO_PRIORS: Record<string, ProviderPriors> = {
   // providers trend lower latency prior; fit reflects i2v (no t2v) where
   // the registry so notes.
   agnes: { quality: 0.72, latency: 0.6, fit: 0.6 }, // completely free, 720P, async polling (the retry-503 lane)
-  nvidia: { quality: 0.8, latency: 0.66, fit: 0.68 }, // Wan2.2 NIM, OpenAI-compatible; 1,000 credits/month free
+  nvidia: { quality: 0.8, latency: 0.66, fit: 0.68 }, // self-hosted Visual GenAI NIM container (hosted catalog has no i2v lane); $0 on your own GPU
   kling: { quality: 0.84, latency: 0.62, fit: 0.74 }, // kling-v1 image-to-video
   hailuo: { quality: 0.82, latency: 0.64, fit: 0.72 }, // MiniMax-Hailuo 1080P/6s; 200 free credits on signup
   ltxstudio: { quality: 0.78, latency: 0.74, fit: 0.7 }, // LTX-2.5; 8s clips, faster tier available

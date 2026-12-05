@@ -10,9 +10,11 @@
  *      the EXACT official base URL (https://integrate.api.nvidia.com/v1),
  *      https keyUrl, an offered-model list, and the mandatory enrichment
  *      (tier + pricing + setup — the provider-registry battery's law).
- *      Capability honesty: nvidia is NOT registered for tts/asr (the hosted
- *      catalog serves no OpenAI-compatible speech endpoints — advertising
- *      them would be a lie the runtime cannot keep).
+ *      Capability honesty: nvidia IS registered for asr (the hosted omni
+ *      chat model accepts audio over /chat/completions — live-verified
+ *      2026-12-05 with a real nvapi- key) and still NOT for tts (the
+ *      hosted catalog serves NO text-to-speech — advertising it would be
+ *      a lie the runtime cannot keep).
  *   2. THE PRICING SYNC LAW (S95, nvidia leg) — every offered nvidia chat
  *      model prices at a REAL MODEL_PRICES row; unknown nvidia models ride
  *      the conservative FALLBACK (over-reserve, never under). nvidia is a
@@ -181,16 +183,29 @@ await test("1. REGISTRY: nvidia is a first-class chat provider with the official
     enriched.setup?.steps.some((s) => s.includes("NVIDIA_API_KEY")),
     "the setup names the operator env-var path",
   );
-  // Capability honesty — no advertising what the hosted catalog cannot serve.
+  // Capability honesty — advertise exactly what the hosted catalog serves.
   eq(
     reg.PROVIDERS_BY_CAPABILITY.tts.some((p) => p.id === "nvidia"),
     false,
-    "nvidia is NOT registered for tts (hosted catalog has no OpenAI-compatible speech)",
+    "nvidia is NOT registered for tts (hosted catalog has no text-to-speech — verified 2026-12-05)",
+  );
+  const asrNvidia = reg.PROVIDERS_BY_CAPABILITY.asr.find(
+    (p) => p.id === "nvidia",
+  );
+  ok(
+    asrNvidia,
+    "nvidia IS registered for asr (the omni chat model transcribes audio over /chat/completions — live-verified 2026-12-05)",
   );
   eq(
-    reg.PROVIDERS_BY_CAPABILITY.asr.some((p) => p.id === "nvidia"),
-    false,
-    "nvidia is NOT registered for asr (same honesty law)",
+    asrNvidia?.defaultBaseUrl,
+    "https://integrate.api.nvidia.com/v1",
+    "the asr row targets the official endpoint",
+  );
+  ok(
+    (asrNvidia?.models ?? []).some((m) =>
+      m.id.includes("omni"),
+    ),
+    "the asr row offers the omni audio-understanding model",
   );
   // The image/video rows (the earlier NVIDIA integration) stay intact.
   eq(
@@ -530,6 +545,11 @@ await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (hone
     body: JSON.stringify({
       model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       messages: [{ role: "user", content: "Reply with exactly: ok" }],
+      // The current nemotron generation REASONS by default — a tiny token
+      // budget lands entirely in reasoning_content with content null (which
+      // once read like a wire-shape failure). Disable thinking so the pin
+      // exercises the CONTENT path it exists to pin.
+      chat_template_kwargs: { thinking: false },
       max_tokens: 16,
     }),
   });
@@ -567,6 +587,123 @@ await test("10. CATALOG REACHABILITY: integrate.api.nvidia.com serves /v1/models
       `  ⚠ SKIP — the live catalog is unreachable from this environment (${err instanceof Error ? err.message : String(err)}); the exact-identifier law was verified at integration time (2026-12-04 UTC) and re-probes on the next battery run with network access.`,
     );
   }
+});
+
+// ---------- 11. the image body shapes (the 422 pin) ----------
+await test("11. IMAGE BODIES: FLUX.1 never sends seed; klein honors it; sizes snap to the legal set", async () => {
+  const { buildNvidiaImageBody } = await import(
+    "../src/lib/ibismuh/providers/image.ts"
+  );
+  // flux.1-dev — the EXACT 422 the user hit: body.seed was extra_forbidden.
+  const dev = buildNvidiaImageBody(
+    "black-forest-labs/flux.1-dev",
+    { prompt: "p", seed: 42 },
+    1344,
+    768,
+  );
+  ok(!("seed" in dev), "flux.1-dev NEVER sends body.seed (the 422 extra_forbidden fix)");
+  eq(dev.mode, "base", "flux.1-dev keeps the guided mode");
+  eq(dev.cfg_scale, 7, "flux.1-dev keeps cfg_scale");
+  eq(dev.width, 1344, "legal landscape width rides verbatim");
+  eq(dev.height, 768, "legal landscape height rides verbatim");
+  // Portrait 1024x1792 snaps 1792 → 1344 (1792 was illegal — another 422).
+  const portrait = buildNvidiaImageBody(
+    "black-forest-labs/flux.1-dev",
+    { prompt: "p" },
+    1024,
+    1792,
+  );
+  eq(portrait.height, 1344, "illegal height snaps into the FLUX size set");
+  // schnell — minimal body, 4 steps, no cfg_scale (schema demands ≤0).
+  const schnell = buildNvidiaImageBody(
+    "black-forest-labs/flux.1-schnell",
+    { prompt: "p", seed: 7 },
+    512,
+    512,
+  );
+  ok(!("seed" in schnell), "schnell drops seed");
+  ok(!("cfg_scale" in schnell), "schnell omits cfg_scale (schema demands ≤0)");
+  eq(schnell.steps, 4, "schnell rides the 4-step distilled schedule");
+  eq(schnell.width, 768, "512 snaps up to the nearest legal size");
+  // klein — the only seed-honoring NVIDIA image model.
+  const klein = buildNvidiaImageBody(
+    "black-forest-labs/flux.2-klein-4b",
+    { prompt: "p", seed: 42 },
+    1344,
+    768,
+  );
+  eq(klein.seed, 42, "klein HONORS the per-character seed pin");
+  eq(klein.mode, "Image Generation", "klein rides its required mode");
+});
+
+// ---------- 12. the ASR wire shape (audio over chat) ----------
+await test("12. ASR WIRE: nvidia transcription rides chat/completions with an input_audio part", async () => {
+  const { asrTranscribe } = await import(
+    "../src/lib/ibismuh/providers/asr.ts"
+  );
+  const { withCtx } = await import("../src/lib/ibismuh/tenant.ts");
+  const { saveCapability } = await import(
+    "../src/lib/ibismuh/providers/settings.ts"
+  );
+  // S121 — asr FOLLOWS tts until an ai.asr row is saved. Save the row (the
+  // documented one-way-out) exactly like the operator's settings write does,
+  // so the capability resolves to nvidia for every call below.
+  const ids = await seedIdentity("asr");
+  const wav = Buffer.alloc(2048, 1); // a small fake WAV — the stub never decodes
+  await withCtx(
+    { userId: ids.userId, organizationId: ids.organizationId, role: "owner" } as never,
+    async () => {
+      await saveCapability("asr", { provider: "nvidia" });
+      await withTransportStub(
+        () => JSON_RES({ choices: [{ message: { content: "hello world" } }] }),
+        async () => {
+          const out = await asrTranscribe(wav, { apiKey: FIXTURE_WIRE });
+          eq(out, "hello world", "the transcript parses from the chat answer");
+          eq(
+            calls[0].url,
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            "the transcription hits the official chat endpoint",
+          );
+          const body = JSON.parse(calls[0].body) as {
+            model: string;
+            messages: { content: { type: string }[] }[];
+          };
+          eq(
+            body.model,
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "the omni model id rides verbatim",
+          );
+          const parts = body.messages[0].content;
+          ok(
+            parts.some((p) => p.type === "input_audio"),
+            "the input_audio content part is present",
+          );
+        },
+      );
+      // Missing key → fail fast BEFORE the wire call (the same law as chat).
+      // The env fallback (pin 3's law) must be out of the picture for this
+      // pin — clear it, and restore whatever the environment carried.
+      const envKey = process.env.NVIDIA_API_KEY;
+      delete process.env.NVIDIA_API_KEY;
+      try {
+        await withTransportStub(
+          () => JSON_RES({ choices: [] }),
+          async () => {
+            let msg = "";
+            try {
+              await asrTranscribe(wav, { apiKey: "" });
+            } catch (err) {
+              msg = err instanceof Error ? err.message : String(err);
+            }
+            ok(/NVIDIA/i.test(msg) && /key/i.test(msg), "readable needs-a-key error");
+            eq(calls.length, 0, "no wire call without a key");
+          },
+        );
+      } finally {
+        if (envKey !== undefined) process.env.NVIDIA_API_KEY = envKey;
+      }
+    },
+  );
 });
 
 console.log(failed ? "\n✗ S-NVIDIA battery FAILED" : "\n✓ S-NVIDIA battery green");

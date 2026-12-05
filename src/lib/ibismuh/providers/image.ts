@@ -838,10 +838,81 @@ async function huggingFaceImage(
 //            where baseUrl = https://ai.api.nvidia.com
 //                  model   = e.g. "black-forest-labs/flux.1-dev"
 // Auth:      Authorization: Bearer {nvapi-…}
-// Body:      { prompt, mode: "base", cfg_scale, width, height, seed, steps }
+// Body:      PER-MODEL — the hosted NIMs enforce strict pydantic schemas and
+//            REJECT unknown fields with 422 extra_forbidden (verified against
+//            the live endpoints 2026-12-05 with a real nvapi- key):
+//              flux.1-dev      { prompt, mode:"base", cfg_scale, width, height, steps }
+//                              — width/height must be in the FLUX size set; seed REJECTED
+//              flux.1-schnell  { prompt, width, height, steps:4 }
+//                              — cfg_scale must be ≤0 (omitted entirely); seed REJECTED
+//              flux.2-klein    { prompt, mode:"Image Generation", steps:4, seed }
+//                              — size fixed at 1024×1024 by the schema; seed HONORED
 // Response:  { image: "base64" } OR { artifacts: [{ base64: "…" }] }
 //
 // Free tier: 1,000 requests/month, no credit card required.
+
+/** The only dimensions the FLUX.1 NIM schema accepts (anything else 422s). */
+const NVIDIA_FLUX_SIZES = [
+  768, 832, 896, 960, 1024, 1088, 1152, 1216, 1280, 1344,
+] as const;
+
+/** Snap a requested dimension to the nearest legal FLUX.1 size. */
+function snapNvidiaSize(value: number): number {
+  let best: number = NVIDIA_FLUX_SIZES[0];
+  let bestDist = Math.abs(value - best);
+  for (const s of NVIDIA_FLUX_SIZES) {
+    const d = Math.abs(value - s);
+    if (d < bestDist) {
+      best = s;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+/** Pure per-model body builder — exported so the fixture tests can pin the
+ *  exact wire shapes (the 422 that started this: FLUX.1 refuses body.seed). */
+export function buildNvidiaImageBody(
+  model: string,
+  req: Pick<ImageRequest, "prompt" | "seed">,
+  width: number,
+  height: number,
+): Record<string, unknown> {
+  const m = model.toLowerCase();
+  if (m.includes("klein")) {
+    // flux.2-klein-4b — the schema fixes 1024×1024 and ACCEPTS a seed, so
+    // the pipeline's per-character seed pinning actually works here.
+    const body: Record<string, unknown> = {
+      prompt: req.prompt,
+      mode: "Image Generation",
+      steps: 4,
+    };
+    if (typeof req.seed === "number" && Number.isFinite(req.seed)) {
+      body.seed = Math.max(0, Math.min(2_147_483_647, Math.floor(req.seed)));
+    }
+    return body;
+  }
+  if (m.includes("schnell")) {
+    // flux.1-schnell — 4-step distilled; cfg_scale must be ≤0 (omit it) and
+    // seed is an extra_forbidden field.
+    return {
+      prompt: req.prompt,
+      width: snapNvidiaSize(width),
+      height: snapNvidiaSize(height),
+      steps: 4,
+    };
+  }
+  // flux.1-dev and any other FLUX.1-family default — the full guided schema;
+  // seed is extra_forbidden, never sent.
+  return {
+    prompt: req.prompt,
+    mode: "base",
+    cfg_scale: 7,
+    width: snapNvidiaSize(width),
+    height: snapNvidiaSize(height),
+    steps: 30,
+  };
+}
 
 async function nvidiaImage(
   req: ImageRequest,
@@ -867,18 +938,7 @@ async function nvidiaImage(
         Accept: "application/json",
         Authorization: `Bearer ${key}`,
       },
-      body: JSON.stringify({
-        prompt: req.prompt,
-        mode: "base",
-        cfg_scale: 7,
-        width,
-        height,
-        seed:
-          typeof req.seed === "number" && Number.isFinite(req.seed)
-            ? Math.max(0, Math.min(2_147_483_647, Math.floor(req.seed)))
-            : 0,
-        steps: 30,
-      }),
+      body: JSON.stringify(buildNvidiaImageBody(model, req, width, height)),
     },
   );
 

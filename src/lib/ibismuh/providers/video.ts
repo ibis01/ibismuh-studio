@@ -7,7 +7,8 @@
 //   luma        → POST {baseUrl}/generations
 //   magichour   → POST {baseUrl}/image-to-video (two-step: upload → generate)
 //   agnes       → POST {baseUrl}/videos (async polling via /agnesapi)
-//   nvidia      → POST {baseUrl}/v1/videos/generations
+//   nvidia      → POST {baseUrl}/v1/genai/{model} (hosted catalog) with a
+//                 /v1/infer fallback for self-hosted Visual GenAI containers
 //   kling       → POST {baseUrl}/image-to-video (async polling)
 //   hailuo      → POST {baseUrl}/v1/video_generation (async polling)
 //   ltxstudio   → POST {baseUrl}/v2/image-to-video (async polling)
@@ -15,8 +16,25 @@
 import { zaiClientFor } from "../zai-client";
 import { getCapability, type CapabilityConfig } from "./settings";
 import { providerMetaRequired } from "./registry";
-import { joinUrl, providerFetch, providerFetchJson } from "./http";
+import {
+  joinUrl,
+  providerFetch,
+  providerFetchJson,
+  ProviderHttpError,
+} from "./http";
 import { zaiVideoViaClient } from "./zai-video-core";
+
+/** Decode a base64 video payload — same floor as the image decoder but
+ *  sized for real clips (a 1 KB floor would reject nothing useful). */
+function decodeB64Video(provider: string, b64: unknown): Buffer {
+  if (typeof b64 !== "string" || !b64) {
+    throw new Error(`${provider} returned no video data`);
+  }
+  const buffer = Buffer.from(b64, "base64");
+  if (buffer.length < 1000)
+    throw new Error(`${provider} video is empty or truncated`);
+  return buffer;
+}
 
 export interface ImageToVideoRequest {
   imagePngBase64: string;
@@ -534,7 +552,43 @@ async function agnesVideo(
   throw new Error("Agnes timed out");
 }
 
-// ---------- NVIDIA NIM (Wan2.2-Animate) ----------
+// ---------- NVIDIA NIM (Visual GenAI) ----------
+//
+// TRUTH TABLE (verified against the live service 2026-12-05 with a real
+// nvapi- key): the hosted build.nvidia.com catalog has NO image-to-video
+// route a free account can call — /v1/videos/generations is a plain 404
+// "page not found" at the edge router, wan2.2-animate-2-14b exists ONLY as
+// a downloadable container (its build page documents localhost:8000), and
+// the legacy /v1/genai/stabilityai/stable-video-diffusion route answers
+// NVCF "function not found for account". So this adapter targets BOTH
+// deploy shapes with ONE contract and never pretends hosted is free:
+//   hosted catalog    POST {base}/v1/genai/{model}  { image, prompt }
+//   self-hosted NIM   POST {base}/v1/infer          { prompt, image, seed }
+// Both answer { video: b64 } or { artifacts: [{ base64 }] }.
+// wan2.2-animate additionally REQUIRES a driving video (it animates a
+// character from a reference image along a motion clip) — a request shape
+// the scene-animation lane doesn't have, so it gets a typed refusal instead
+// of a guaranteed-failure wire call.
+
+function decodeNvidiaVideo(
+  data: Record<string, unknown>,
+  where: string,
+): Buffer {
+  const artifacts = data.artifacts as { base64?: string }[] | undefined;
+  const b64 =
+    (typeof data.video === "string" ? data.video : undefined) ??
+    (typeof data.video_b64 === "string" ? data.video_b64 : undefined) ??
+    artifacts?.[0]?.base64 ??
+    (data.data as { url?: string; b64_json?: string }[] | undefined)?.[0]
+      ?.b64_json;
+  if (!b64) return Buffer.alloc(0);
+  const cleaned = b64.replace(/^data:video\/[a-z0-9.+_-]+;base64,/, "");
+  try {
+    return decodeB64Video(where, cleaned);
+  } catch {
+    return Buffer.alloc(0);
+  }
+}
 
 async function nvidiaVideo(
   req: ImageToVideoRequest,
@@ -542,52 +596,68 @@ async function nvidiaVideo(
 ): Promise<Buffer> {
   const meta = providerMetaRequired("video", "nvidia");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model = config.model?.trim() || "wan-ai/wan2.2-animate-2-14b";
+  const model = config.model?.trim() || "stabilityai/stable-video-diffusion";
   const key = config.apiKey?.trim();
-  if (!key) throw new Error("NVIDIA NIM needs an API key (nvapi-…)");
+  // Self-hosted containers run KEYLESS; a saved nvapi- key rides Bearer for
+  // the hosted catalog (when an account ever gets the function provisioned).
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...(key ? { Authorization: `Bearer ${key}` } : {}),
+  };
 
+  if (/animate/i.test(model)) {
+    throw new Error(
+      "wan2.2-animate is a CHARACTER-ANIMATION model: it needs a self-hosted NVIDIA NIM container AND a driving video of the motion to copy — the scene-animation lane sends a single frame. Pick stabilityai/stable-video-diffusion (or another i2v provider) instead.",
+    );
+  }
+
+  const image = `data:image/png;base64,${req.imagePngBase64}`;
+
+  // 1) hosted-catalog shape — POST /v1/genai/{model}
+  try {
+    const response = await providerFetch(
+      "NVIDIA Video",
+      joinUrl(baseUrl, `v1/genai/${model}`),
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model, prompt: req.prompt, image }),
+      },
+      { capability: "download" },
+    );
+    const data = (await response.json()) as Record<string, unknown>;
+    const video = decodeNvidiaVideo(data, "NVIDIA Video");
+    if (video.length > 0) return video;
+    throw new Error(
+      `NVIDIA returned an unexpected response shape: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+  } catch (err) {
+    // Route missing → fall through to the container shape below; anything
+    // else (auth, quota, timeout, bad response) surfaces immediately.
+    const status = err instanceof ProviderHttpError ? err.status : 0;
+    if (status !== 404) throw err;
+  }
+
+  // 2) self-hosted container shape — POST /v1/infer
   const response = await providerFetch(
     "NVIDIA Video",
-    joinUrl(baseUrl, "v1/videos/generations"),
+    joinUrl(baseUrl, "v1/infer"),
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${key}`,
-      },
+      headers,
       body: JSON.stringify({
-        model,
         prompt: req.prompt,
-        image: `data:image/png;base64,${req.imagePngBase64}`,
+        image,
+        seed: 0,
       }),
     },
+    { capability: "download" },
   );
-
-  const data = await response.json();
-  if (data.data && data.data[0]?.url) {
-    const vidRes = await providerFetch("NVIDIA Download", data.data[0].url, {});
-    return Buffer.from(new Uint8Array(await vidRes.arrayBuffer()));
-  }
-  if (data.id) {
-    for (let i = 0; i < 60; i++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      const poll = await providerFetch(
-        "NVIDIA Poll",
-        joinUrl(baseUrl, `v1/videos/generations/${data.id}`),
-        { headers: { Authorization: `Bearer ${key}` } },
-      );
-      const task = await poll.json();
-      if (task.status === "succeeded" || task.status === "completed") {
-        const url = task.data?.[0]?.url || task.url;
-        if (!url) throw new Error("NVIDIA returned no video URL");
-        const vidRes = await providerFetch("NVIDIA Download", url, {});
-        return Buffer.from(new Uint8Array(await vidRes.arrayBuffer()));
-      }
-      if (task.status === "failed") throw new Error("NVIDIA generation failed");
-    }
-  }
-  throw new Error("NVIDIA returned an unexpected response format");
+  const data = (await response.json()) as Record<string, unknown>;
+  const video = decodeNvidiaVideo(data, "NVIDIA Video");
+  if (video.length > 0) return video;
+  throw new Error("NVIDIA NIM returned no video");
 }
 
 // ---------- Kling AI ----------
