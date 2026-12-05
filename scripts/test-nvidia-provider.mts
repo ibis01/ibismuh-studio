@@ -708,5 +708,95 @@ await test("12. ASR WIRE: nvidia transcription rides chat/completions with an in
   );
 });
 
+// ---------- 13. the NVCF transient-10404 retry (the Artwork 404 law) ----------
+// Live-observed 2026-12-05: the routing mesh INSTANTLY answers 404
+// {"code":"10404","message":"No route for that URI!"} while a function
+// version is redeployed/cold-routed — a routing window, not a dead route.
+// The shared transport treats every 404 as deterministic; the image lane
+// carries its own narrow retry for THIS shape only, then a readable
+// verdict. A NON-10404 404 keeps the deterministic law (exactly one call).
+await test("13. NVCF 10404: the transient routing window retries ×3; a real 404 stays one-shot", async () => {
+  const { imageGenerate } = await import(
+    "../src/lib/ibismuh/providers/image.ts"
+  );
+  const { withCtx } = await import("../src/lib/ibismuh/tenant.ts");
+  const { saveCapability } = await import(
+    "../src/lib/ibismuh/providers/settings.ts"
+  );
+  const ids = await seedIdentity("image");
+  // >1KB decoded so the decoder's floor accepts the stub payload.
+  const png = Buffer.alloc(2048, 7).toString("base64");
+  const NVCF_404 = () =>
+    JSON_RES(
+      {
+        success: false,
+        errors: [{ code: "10404", message: "No route for that URI!" }],
+        messages: [],
+        result: null,
+      },
+      404,
+    );
+  const overrides = { apiKey: FIXTURE_WIRE };
+  await withCtx(
+    { userId: ids.userId, organizationId: ids.organizationId, role: "owner" } as never,
+    async () => {
+      await saveCapability("image", { provider: "nvidia" });
+
+      // (a) two routing-window 404s, then success → resolved, 3 attempts.
+      let window404s = 0;
+      const buf = await withTransportStub(
+        () => {
+          window404s += 1;
+          return window404s <= 2 ? NVCF_404() : JSON_RES({ image: png });
+        },
+        async () => {
+          const out = await imageGenerate(
+            { prompt: "p", size: "1024x1024" },
+            overrides,
+          );
+          eq(out.length, 2048, "the image resolves through the routing window");
+          eq(calls.length, 3, "two transient 10404s then one success = 3 attempts");
+          eq(
+            calls[0].url,
+            "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev",
+            "the official genai route rides verbatim",
+          );
+        },
+      );
+      ok(buf !== null, "the lane survives the window");
+
+      // (b) three routing-window 404s → readable final verdict, 3 attempts.
+      await withTransportStub(NVCF_404, async () => {
+        let msg = "";
+        try {
+          await imageGenerate({ prompt: "p", size: "1024x1024" }, overrides);
+        } catch (err) {
+          msg = err instanceof Error ? err.message : String(err);
+        }
+        ok(
+          /10404/i.test(msg) && /transient routing window/i.test(msg),
+          "exhausted retries speak the readable routing-window verdict",
+        );
+        eq(calls.length, 3, "exactly three attempts before the verdict");
+      });
+
+      // (c) a NON-10404 404 keeps the deterministic law — one call, raw error.
+      await withTransportStub(
+        () => JSON_RES({ error: "gone for good" }, 404),
+        async () => {
+          let msg = "";
+          try {
+            await imageGenerate({ prompt: "p", size: "1024x1024" }, overrides);
+          } catch (err) {
+            msg = err instanceof Error ? err.message : String(err);
+          }
+          ok(/gone for good/.test(msg), "a real 404 surfaces raw, no retry");
+          eq(calls.length, 1, "deterministic 404s never burn a second attempt");
+        },
+      );
+    },
+  );
+});
+
 console.log(failed ? "\n✗ S-NVIDIA battery FAILED" : "\n✓ S-NVIDIA battery green");
 process.exit(failed ? 1 : 0);
