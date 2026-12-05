@@ -530,7 +530,10 @@ await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (hone
     body: JSON.stringify({
       model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       messages: [{ role: "user", content: "Reply with exactly: ok" }],
-      max_tokens: 16,
+      // Reasoning models spend completion budget on reasoning_content BEFORE the
+      // answer starts; a 16-token cap starves the answer and returns content:null
+      // (live-verified 2026-12-05). 512 lets the reasoner finish and answer "ok".
+      max_tokens: 512,
     }),
   });
   ok(res.ok, `the live endpoint accepted the dispatch (HTTP ${res.status})`);
