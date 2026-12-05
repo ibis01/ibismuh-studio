@@ -228,4 +228,103 @@ export const LIBRARY_PACK_4: WhiteboardAsset[] = [
     ].join("\n"),
     { a11y: "A hand-drawn speech bubble with a tail pointing to the speaker", role: "emphasis" }
   ),
+  // ---------------------------------------------------------------------------
+  // WB-P1 §5.3 — the HONEST data counter. The original counter-display
+  // bakes the digits "24" into its strokes — a made-up reading on every
+  // board that picks it (the P2 receipt's "the counter's data wiring"
+  // gap). The planner now boards the counter HONESTLY: the BLANK display
+  // (box + fill, no digits), plus digit assets drawn from the narration's
+  // OWN numeral. No numeral in the evidence sentence → the empty readout
+  // (an honest "the data lands here" board), never a made-up number.
+  // The original counter-display stays in the library untouched —
+  // hand-authored docs keep rendering it; the PLANNER never picks it (the
+  // battery pins that law).
+  //
+  // The digits: one consistent hand-digit alphabet in the counter's own
+  // style (white strokes on the ink box, W_DETAIL 3.5, round caps), 40×64
+  // boxes. Every path is ONE stroke, no self-crossing; separate paths per
+  // stroke (the 8's two loops are two paths — between-path crossings/touches
+  // are legal); closed loops close with real area (the two-arc trick).
+  // The counter-display-blank carries headAnchor at the display's interior
+  // center — the attach law seats the digits INSIDE the box (marks never
+  // float, digits never float either).
+  // ---------------------------------------------------------------------------
+  P(
+    "counter-display-blank",
+    { w: 160, h: 100 },
+    ["counter", "display", "digits", "number", "machine", "diegetic", "data", "blank", "readout"],
+    [
+      `<path id="cdb-outline" d="M 10 10 L 150 10 L 150 90 L 10 90 Z" ${st(INK, W_CORE)}/>`,
+      `<path id="cdb-fill" d="M 12 12 L 148 12 L 148 88 L 12 88 Z" fill="${INK}" stroke="none"/>`,
+    ].join("\n"),
+    {
+      a11y: "An empty diegetic counter: a black display box awaiting its data",
+      headAnchor: { x: 80, y: 50 },
+    }
+  ),
+  ...WB_DIGIT_ASSETS(),
 ];
+
+/** WB-P1 §5.3 — the hand-digit alphabet, built by ONE arithmetic pass (the
+ *  determinism law: the same list every load, and the W3 validator gates
+ *  each generated path at load like every hand-authored one). Each digit
+ *  rides the counter's own white-stroke style on a 40×64 box; ids carry
+ *  the digit so repairs and events can address a stroke. */
+function WB_DIGIT_ASSETS(): WhiteboardAsset[] {
+  const W = 40;
+  const H = 64;
+  const pathsForDigit = (d: number): string[] => {
+    switch (d) {
+      case 0:
+        // A full ellipse from two half-arcs (closed, real area).
+        return [`<path id="d0-body" d="M 20 12 A 10 20 0 0 1 20 52 A 10 20 0 0 1 20 12" ${st("#ffffff", 3.5)}/>`];
+      case 1:
+        return [`<path id="d1-stroke" d="M 12 20 L 20 12 L 20 52" ${st("#ffffff", 3.5)}/>`];
+      case 2:
+        // The counter-display's own 2, re-seated on the digit box.
+        return [`<path id="d2-body" d="M 13 21 C 13 13, 27 13, 27 21 C 27 29, 13 33, 13 44 C 13 51, 21 55, 28 50" ${st("#ffffff", 3.5)}/>`];
+      case 3:
+        // Top bar, two right bulging semicircle arcs, bottom bar.
+        return [`<path id="d3-body" d="M 12 14 L 26 14 A 8 9 0 0 1 26 32 A 8 10 0 0 1 26 50 L 12 50" ${st("#ffffff", 3.5)}/>`];
+      case 4:
+        // The counter-display's own 4: the L stroke + the crossing stem
+        // (a BETWEEN-path crossing — legal; two paths, two ids).
+        return [
+          `<path id="d4-el" d="M 26 12 L 12 34 L 30 34" ${st("#ffffff", 3.5)}/>`,
+          `<path id="d4-stem" d="M 24 20 L 24 52" ${st("#ffffff", 3.5)}/>`,
+        ];
+      case 5:
+        return [`<path id="d5-body" d="M 26 12 L 12 12 L 12 30 L 22 30 A 8 11 0 0 1 22 52 L 12 52" ${st("#ffffff", 3.5)}/>`];
+      case 6:
+        // The descent curve, then the closed loop from its endpoint.
+        return [`<path id="d6-body" d="M 25 14 C 18 20, 12 28, 12 40 A 9 11 0 0 0 30 40 A 9 11 0 0 0 12 40" ${st("#ffffff", 3.5)}/>`];
+      case 7:
+        return [`<path id="d7-body" d="M 10 14 L 30 14 L 16 52" ${st("#ffffff", 3.5)}/>`];
+      case 8:
+        // Two stacked loops, two paths (touching at one point is between-path).
+        return [
+          `<path id="d8-top" d="M 20 13 A 8 11 0 1 1 20 35 A 8 11 0 1 1 20 13" ${st("#ffffff", 3.5)}/>`,
+          `<path id="d8-bottom" d="M 20 35 A 9 9 0 1 1 20 53 A 9 9 0 1 1 20 35" ${st("#ffffff", 3.5)}/>`,
+        ];
+      case 9:
+        // The 6 flipped: the ascent curve, then the closed loop at its end.
+        return [`<path id="d9-body" d="M 15 50 C 22 44, 28 36, 28 24 A 9 11 0 0 0 10 24 A 9 11 0 0 0 28 24" ${st("#ffffff", 3.5)}/>`];
+      default:
+        throw new Error(`WB_DIGIT_ASSETS: no digit ${d}`);
+    }
+  };
+  const tagFor = (d: number): string[] => [
+    "digit",
+    "number",
+    `${d}`,
+    "counter",
+    "data",
+    "readout",
+    "display",
+  ];
+  return Array.from({ length: 10 }, (_, d) =>
+    P(`wb-digit-${d}`, { w: W, h: H }, tagFor(d), pathsForDigit(d).join("\n"), {
+      a11y: `A hand-drawn numeral ${d} in the counter's white display style`,
+    })
+  );
+}

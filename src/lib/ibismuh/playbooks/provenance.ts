@@ -48,6 +48,37 @@ export type WhiteboardProvenanceMap = Record<string, ProvenanceOrigin>;
 export interface WhiteboardDocMeta {
   playbook?: WhiteboardPlaybookMeta;
   provenance?: WhiteboardProvenanceMap;
+  /** WB-P1 — the visual narrative director's decision records (the marks,
+   *  ensembles and counters the planner placed, WITH the narration
+   *  evidence that earned each one). Bookkeeping only — the engine never
+   *  reads it (the meta law). Absent = a legacy doc (byte-identical). */
+  director?: WhiteboardDirectorMeta;
+}
+
+/** WB-P1 — one mark decision record (the director's audit trail entry). */
+export interface WhiteboardDirectorMarkRecord {
+  sceneId: string;
+  mark: string | null;
+  why: string;
+  evidence: string;
+}
+
+/** WB-P1 — the director meta block's tolerant shape. */
+export interface WhiteboardDirectorMeta {
+  marks?: WhiteboardDirectorMarkRecord[];
+  ensembles?: {
+    sceneId: string;
+    figures: string[];
+    why: string;
+    evidence: string;
+    castCount: number;
+  }[];
+  counters?: {
+    sceneId: string;
+    digits: string | null;
+    evidence: string;
+    numeral: string | null;
+  }[];
 }
 
 const PROVENANCE_ORIGINS: readonly ProvenanceOrigin[] = [
@@ -112,6 +143,49 @@ export function parseWhiteboardDocMeta(raw: unknown): WhiteboardDocMeta | null {
     if (entries.length > 0) {
       out.provenance = Object.fromEntries(entries) as WhiteboardProvenanceMap;
     }
+  }
+
+  // WB-P1 — the director's decision records. Tolerant like every meta
+  // block: a junk block is dropped whole, a junk ENTRY is dropped
+  // individually; a partly readable record beats no record.
+  if (raw.director !== undefined && isPlainRecord(raw.director)) {
+    const director: WhiteboardDirectorMeta = {};
+    if (Array.isArray(raw.director.marks)) {
+      const marks = raw.director.marks.filter(
+        (m): m is WhiteboardDirectorMarkRecord =>
+          isPlainRecord(m) &&
+          typeof m.sceneId === "string" &&
+          (typeof m.mark === "string" || m.mark === null) &&
+          typeof m.why === "string" &&
+          typeof m.evidence === "string"
+      );
+      if (marks.length > 0) director.marks = marks;
+    }
+    if (Array.isArray(raw.director.ensembles)) {
+      const ensembles = raw.director.ensembles.filter(
+        (e): e is NonNullable<WhiteboardDirectorMeta["ensembles"]>[number] =>
+          isPlainRecord(e) &&
+          typeof e.sceneId === "string" &&
+          Array.isArray(e.figures) &&
+          e.figures.every((f) => typeof f === "string") &&
+          typeof e.why === "string" &&
+          typeof e.evidence === "string" &&
+          typeof e.castCount === "number"
+      );
+      if (ensembles.length > 0) director.ensembles = ensembles;
+    }
+    if (Array.isArray(raw.director.counters)) {
+      const counters = raw.director.counters.filter(
+        (c): c is NonNullable<WhiteboardDirectorMeta["counters"]>[number] =>
+          isPlainRecord(c) &&
+          typeof c.sceneId === "string" &&
+          (typeof c.digits === "string" || c.digits === null) &&
+          typeof c.evidence === "string" &&
+          (typeof c.numeral === "string" || c.numeral === null)
+      );
+      if (counters.length > 0) director.counters = counters;
+    }
+    if (Object.keys(director).length > 0) out.director = director;
   }
 
   return Object.keys(out).length > 0 ? out : null;
