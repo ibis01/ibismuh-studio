@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "slice": "PHASE-0-BASELINE-AUDIT",
+  "program": "Whiteboard Engine: genuine-stroke architecture to professional production quality",
+  "audit": {
+    "date": "2026-12-05",
+    "repository": "ibis01/ibismuh-studio",
+    "branch": "main",
+    "auditedHeadSha": "a3a3bda7a8cede4494e6caae6185ce6628923b13",
+    "workingTreeCleanAtAuditStart": true,
+    "auditEnvironment": {
+      "node": "v24.23.0",
+      "npm": "11.6.2",
+      "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1",
+      "playwrightChromium": "chromium-1255 (chrome-linux64, matches repo playwright-core resolution)",
+      "os": "Linux sandbox (debian trixie base)"
+    },
+    "setupNote": "sandbox npm blocks install-scripts by default; repo postinstall (conditional prisma bootstrap) executed manually via `npm run setup` — the repo's own setup entry, no code changes"
+  },
+  "validationBattery": {
+    "commands": {
+      "typecheck": { "script": "npm run typecheck", "result": "PASS", "wallSeconds": 24.0 },
+      "lint": { "script": "npm run lint", "result": "PASS 0 errors / 0 warnings", "exitCode": 0 },
+      "lintBudget": { "script": "npm run lint:budget", "result": "PASS (0/0 vs baseline 0)" },
+      "unit": { "script": "npm run test", "result": "PASS 1150 passed / 0 failed", "matchesCommittedReceipt": true },
+      "whiteboardTrace": { "script": "npm run test:whiteboard-trace", "result": "PASS 25/25" },
+      "whiteboardPlacement": { "script": "npm run test:whiteboard-placement", "result": "PASS 27/27" },
+      "whiteboardCompounds": { "script": "npm run test:whiteboard-compounds", "result": "PASS 55/55" },
+      "whiteboardProfiles": { "script": "npm run test:whiteboard-profiles", "result": "PASS 22/22" },
+      "anchorsParity": { "script": "npm run test:anchors-parity", "result": "PASS ALL CHECKS" }
+    }
+  },
+  "baselineReproduction": {
+    "instrument": "scripts/wb-p2-after-harness.mts (the real product path: renderWhiteboard, chromium + ffmpeg)",
+    "frozenCheck": {
+      "definition": "P2-0 six-class corpus baseline re-rendered exactly as shipped (the regression gate)",
+      "reRenderedSha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+      "committedBaselineSha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+      "verdict": "BYTE-IDENTICAL ACROSS MACHINES — cross-machine determinism for the frozen baseline CONFIRMED on the audit machine (previously documented-not-chased; now evidenced)"
+    },
+    "afterRender": {
+      "sha256": "a5812a9ee8795daf3a5c83ceb420dd6792203866782ffc781eae0450e72e783e",
+      "matchesCommittedReceipt": true,
+      "frames": 1128,
+      "fps": "24/1",
+      "durationSec": 47.0,
+      "bytes": 7879052,
+      "progressiveSharePerScene": "100% on all six scenes (byte-matched to the committed wb-p2-after receipt)"
+    },
+    "postDependencyFixRecheck": {
+      "note": "the frozen baseline was re-rendered AFTER the dependency-audit fix slice (see dependencyAudit) to prove the fix cannot touch the render path",
+      "sha256": "19b3eb8182bf2694312eaceaa10d5243f3e9707f09d56e50634f4ad1bb6cd68b",
+      "verdict": "IDENTICAL — the dependency fix is render-inert"
+    },
+    "sixClassBenchmark": "REPRODUCED",
+    "aspectParityProbes": {
+      "instrument": "scripts/wb-preview-parity.mts (the P1-F preview-vs-final pixel-parity harness; per-frame RGB diff vs the receipted codec band)",
+      "receiptsCommitted": [
+        "docs/baselines/phase0-parity-16x9-2026-12-05.json",
+        "docs/baselines/phase0-parity-9x16-2026-12-05.json",
+        "docs/baselines/phase0-parity-1x1-2026-12-05.json"
+      ],
+      "results": [
+        { "aspect": "16:9", "dimensions": "1920x1080@24", "samples": 30, "passed": 30, "failed": 0, "worstMeanAbsDelta": 0.4988, "worstFracOverTolerance": 0.027541, "worstTileOverFrac": 0.3036, "gate": "GATE GREEN" },
+        { "aspect": "9:16", "dimensions": "1080x1920@24", "samples": 30, "passed": 30, "failed": 0, "worstMeanAbsDelta": 0.4544, "worstFracOverTolerance": 0.025221, "worstTileOverFrac": 0.3557, "gate": "GATE GREEN" },
+        { "aspect": "1:1", "dimensions": "1080x1080@24", "samples": 30, "passed": 30, "failed": 0, "worstMeanAbsDelta": 0.5452, "worstFracOverTolerance": 0.033218, "worstTileOverFrac": 0.416, "gate": "GATE GREEN" }
+      ],
+      "budgets": { "meanAbsDeltaMax": 3, "fracOverToleranceMax": 0.06, "tileOverFracMax": 0.5, "source": "src/lib/ibismuh/whiteboard/parity.ts (receipted 2026-11-24 codec experiment)" },
+      "portraitSquareLandscapeProbes": "RECORDED (all three aspects through the real engine with parity evidence)"
+    }
+  },
+  "dependencyAudit": {
+    "command": "npm audit",
+    "findingsAtHead": {
+      "total": 7,
+      "severity": "high (7/7)",
+      "productionExposure": "NONE — the entire chain is development dependencies (eslint toolchain)",
+      "chain": [
+        "typescript-eslint 8.74.0 (devDependency)",
+        "@typescript-eslint/eslint-plugin 8.74.0",
+        "@typescript-eslint/parser 8.74.0",
+        "@typescript-eslint/type-utils 8.74.0",
+        "@typescript-eslint/utils 8.74.0",
+        "@typescript-eslint/typescript-estree 8.74.0 (requires minimatch ^11.0.1)",
+        "minimatch 11.0.1 (nested under typescript-estree)"
+      ],
+      "advisories": [
+        "GHSA-cf2h-pxjq-68xw — minimatch quadratic compile time for long wildcard patterns (regression in 11.0.0 mergeRows)",
+        "GHSA-c859-jr93-m5j4 — minimatch.escape() output matches more or less than the literal input"
+      ],
+      "vulnerableRange": "minimatch 7.4.0 - 11.0.7",
+      "rootCause": "the repo's OWN package.json overrides pinned @typescript-eslint/typescript-estree's minimatch to the exact version 11.0.1 — inside the advisory window (the root-level `minimatch: ^11.0.1` override dedupes to fixed 11.0.10 everywhere else; the nested exact pin predated the advisory)",
+      "nonVulnerableCopies": "all other minimatch copies in the tree resolve to 11.0.10 (outside 7.4.0-11.0.7)"
+    },
+    "disposition": {
+      "action": "surgical override bump + lockfile entry rewrite — NO unrelated package touched",
+      "changed": [
+        "package.json: overrides.\"@typescript-eslint/typescript-estree\".minimatch \"11.0.1\" -> \"^11.0.10\"",
+        "package-lock.json: nested minimatch entry 11.0.1 -> 11.0.10 (coordinates copied from the root dedupe entry; dev flag preserved)"
+      ],
+      "postFixAudit": "found 0 vulnerabilities",
+      "postFixVerification": {
+        "lint": "PASS 0/0",
+        "lintBudget": "PASS",
+        "unit": "1150/1150 PASS",
+        "frozenBaselineReRender": "sha256 unchanged (19b3eb81...) — render path provably untouched"
+      },
+      "upstreamNote": "typescript-eslint 8.74.0 remains the latest 8.x on the registry (the advisory's top end); the minimatch override clears all 7 findings WITHOUT waiting for an upstream release and without bumping the eslint toolchain",
+      "residualRisk": "none identified for production (dev/lint-time only)"
+    }
+  },
+  "legacyDemo": {
+    "suppliedFile": "ibismuh-whiteboard-genuine-stroke-demo.mp4",
+    "knownMetadata": {
+      "resolution": "1920x1080",
+      "fps": 24,
+      "durationSec": 76.202,
+      "codec": "H.264/AAC",
+      "bytes": 11765188,
+      "sha256": "47e03bd152033791d9bfa9ab042f2253050d240ede5fec2afd912d29ce9dd41"
+    },
+    "label": "UNVERIFIED LEGACY DEMO — SOURCE COMMIT UNKNOWN",
+    "recovery": {
+      "authoredProject": "RECOVERED — scripts/wb-demo-genuine-stroke.mts (+ scripts/wb-demo-assets.mts, 16 original hand-authored SVGs), merged to main via 6f90b6e (feat/genuine-stroke-whiteboard)",
+      "fullReproduction": "BLOCKED in the audit environment — the harness requires the house-TTS narration WAVs (validation/wb-demo/vo/scene-N.wav), which are gitignored validation artifacts from the producing machine; no TTS provider is wired into this sandbox. Per the plan's own fallback the WB-P2 frozen-check (byte-identical cross-machine) serves as the reproducible-benchmark anchor for current main",
+      "partial": "video-track-only re-render is mechanically possible (stage-resumable harness) but would NOT be metadata-comparable to the supplied narration-inclusive MP4 — deliberately NOT rendered to avoid a misleading receipt",
+      "byteComparison": "IMPOSSIBLE — the supplied MP4 is not present in the audit environment (referenced by hash in the program plan only); cross-machine x264 byte-identity for the demo's narration-inclusive pipeline was previously documented-not-chased",
+      "consistencyNote": "the supplied file's metadata (76.202s / 11.8MB / 1920x1080@24 h264+AAC) matches the genuine-stroke implementation report's verified artifact exactly, consistent with (but NOT proof of) that provenance"
+    },
+    "incidentalFinding": "uploads/vid/final.mp4 exists in the working tree and is CORRUPT (moov atom not found) — pre-existing, unrelated to the demo; flagged for owner cleanup"
+  },
+  "phase0ExitCriteria": {
+    "currentMainRenderingReproducible": true,
+    "provenanceManifestComplete": true,
+    "legacyDemoCorrectlyLabeled": true,
+    "sixClassBenchmarkReproduced": true,
+    "aspectProbesRecorded": true,
+    "previewRenderParityChecksExist": true,
+    "dependencyFindingsHaveDispositions": true,
+    "existingRegressionTestsRemainGreen": true
+  }
+}
