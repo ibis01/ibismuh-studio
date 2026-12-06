@@ -40,6 +40,7 @@ import { composeScene, framePayload, APPLY_FRAME_FN } from "@/lib/ibismuh/whiteb
 import {
   buildGeometry,
   cameraAt,
+  estimateSceneInkWindowMs,
   frameAt,
   resolveCarriedInk,
   sceneDurationMs,
@@ -49,6 +50,9 @@ import {
 // W2 — the semantic beat compiler: the preview schedules through the same
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
+// WB-P5 Phase 4 — the runtime report type the studio's draw timeline rides
+// (the ONE effective schedule, reported upward — no shadow schedule).
+import type { ClockReport } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
 // G2 — the camera seam the render runs (preview ≡ final): cameraless
 // scenes adopt the content-directed keys here exactly like render.ts.
 import { carryRectFor, effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
@@ -57,7 +61,7 @@ import { carryRectFor, effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/came
 // the export samples — never one frame per rAF tick.
 import { PreviewClock } from "@/lib/ibismuh/whiteboard/preview-clock";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
-import { placementKey, type WhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
+import { placementKey, type AnimationEvent, type WhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
 
 export interface WbEditing {
   /** The SELECTED placement's identity key (Phase B — the legacy key IS
@@ -80,6 +84,13 @@ export interface WbCanvasProps {
   /** Throttled (~10 Hz) time reporter for the studio's slider. */
   onTime: (tMs: number) => void;
   onEnded: () => void;
+  /** WB-P5 Phase 4 — the runtime REPORT: whenever the schedule for the
+   *  current scene is (re)built, the canvas hands the studio the SAME
+   *  effective events it applies and the SAME clock it runs — the draw
+   *  timeline's bars and the transport's scale ride ONE derivation (no
+   *  shadow schedule, no second clock). Reported during the setup effect
+   *  (never during render); the studio stores it verbatim. */
+  onRuntime?: (info: WbRuntimeInfo) => void;
   /** S68 — measured narration durations (scene id → ms) from the GET route;
    *  present ⇒ the canvas times the scene exactly like the render will. */
   voMs?: Record<string, number>;
@@ -98,6 +109,16 @@ export interface WbCanvasProps {
   uploadedAssets?: WhiteboardAsset[];
 }
 
+/** WB-P5 Phase 4 — what the canvas reports upward after each schedule
+ *  build: the scene the report belongs to, the clock derivation (the A4
+ *  report: effective duration + the fill law's ink floor + the source the
+ *  clock came from), and the EFFECTIVE events (authored verbatim + the
+ *  fill law's derived work) the preview applies frame-for-frame. */
+export interface WbRuntimeInfo extends ClockReport {
+  sceneId: string;
+  events: AnimationEvent[];
+}
+
 /** The per-scene draw schedule + geometry — built once per scene change. */
 function sceneRuntime(
   project: WhiteboardProject,
@@ -114,7 +135,17 @@ function sceneRuntime(
   // S68 — the editor rides the MEASURED VO when one exists (the GET route's
   // voMs), else the narration estimate: the same precedence
   // (explicit > VO-measured > estimate) the render's sceneDurationMs applies.
-  const durationMs = sceneDurationMs(scene, voMs?.[scene.id] ?? null);
+  // WB-P5 Phase 5 (A4) — the INK FLOOR joins the preview's clock derivation
+  // exactly as the render's estimateProjectFrames passes it: a DERIVED clock
+  // rises to the scheduler's own minimal completing window (the beat-overflow
+  // law), an AUTHORED clock stays senior. Before this fix the preview could
+  // run a shorter clock than the MP4 for ink-heavy scenes — preview ≡ final
+  // is the law, on both sides of the seam.
+  const inkFloorMs = estimateSceneInkWindowMs(scene, geometry);
+  const voSceneMs = voMs?.[scene.id] ?? null;
+  const durationMs = sceneDurationMs(scene, voSceneMs, inkFloorMs);
+  const clockSource: ClockReport["source"] =
+    scene.durationMs && scene.durationMs > 0 ? "authored" : voSceneMs && voSceneMs > 0 ? "vo" : "estimate";
   // W2 — the matcher's vocabulary (the same build the renderer makes): the
   // beat plan is a pure function of (scene, duration, geometry, tags), so
   // the preview and the final render agree frame-for-frame.
@@ -176,6 +207,8 @@ function sceneRuntime(
     geometry,
     scene,
     durationMs,
+    inkFloorMs,
+    clockSource,
     events,
     cameraKeys,
     carry,
@@ -229,6 +262,7 @@ export default function WbCanvas({
   seek,
   onTime,
   onEnded,
+  onRuntime,
   voMs,
   anchorsBySceneId,
   editing,
@@ -252,6 +286,9 @@ export default function WbCanvas({
   const setupRef = useRef<(() => void) | null>(null);
   const applyFrameRef = useRef<((tMs: number) => void) | null>(null);
   const cbRef = useRef({ onTime, onEnded });
+  // WB-P5 Phase 4 — the runtime reporter rides the latest-callback ref too
+  // (assigned in an effect; the setup effect reads it at build time).
+  const onRuntimeRef = useRef(onRuntime);
   const lastDragRef = useRef(new Map<string, Placement>());
 
   // The fit scale: state drives the render (transform + overlay viewBox);
@@ -264,7 +301,8 @@ export default function WbCanvas({
     // The latest-callback ref — assigned in an effect, never during render
     // (React's ref rules; the loop reads it at frame time).
     cbRef.current = { onTime, onEnded };
-  }, [onTime, onEnded]);
+    onRuntimeRef.current = onRuntime;
+  }, [onTime, onEnded, onRuntime]);
 
   // The fit-to-dialog scale: container width / project width. The iframe
   // itself stays at the project's real pixel size (the renderer's layout).
@@ -299,6 +337,18 @@ export default function WbCanvas({
     const iframe = iframeRef.current;
     if (!iframe) return;
     const rt = (runtimeRef.current ??= sceneRuntime(project, sceneIndex, voMs, uploadedAssets, anchorsBySceneId));
+    // WB-P5 Phase 4 — the runtime REPORT (after the build, before the page
+    // setup): the studio's draw timeline and transport read the SAME
+    // schedule this preview applies. Fires on every rebuild (scene change,
+    // edit commit, anchors arrival) — the deps of this effect are exactly
+    // the schedule's inputs, so the report can never go stale.
+    onRuntimeRef.current?.({
+      sceneId: rt.scene.id,
+      durationMs: rt.durationMs,
+      inkFloorMs: rt.inkFloorMs,
+      source: rt.clockSource,
+      events: rt.events,
+    });
     const composed = composeScene(rt.scene, project, rt.lib.assets, rt.carry);
     const setup = () => {
       const doc = iframe.contentDocument;

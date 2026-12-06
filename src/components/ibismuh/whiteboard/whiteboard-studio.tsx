@@ -44,6 +44,12 @@ import {
 } from "@/lib/ibismuh/whiteboard/storyboard";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
 import { sceneDurationMs, type WordAnchors } from "@/lib/ibismuh/whiteboard/timing";
+// WB-P5 Phase 4 (A3) — the draw timeline: the model (the pure laws) + the
+// editor surface. Bars derive from the canvas's runtime report; edits ride
+// the doc's ONLY timing store (scene.animations).
+import DrawTimeline from "./draw-timeline";
+import { inkFloorDeficit, inkShareOfBudget } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
+import type { WbRuntimeInfo } from "./wb-canvas";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
@@ -119,7 +125,17 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
 
   // Phase B working state: the buffer is the doc-under-edit; `dirty` marks
   // unsaved changes; the canvas plays the BUFFER so edits preview live.
-  const [buffer, setBuffer] = useState<WhiteboardProject | null>(null);
+  // WB-P5 Phase 4 — the buffer rides a single DOC state (present + the undo
+  // /redo stacks) so every doc mutation is undoable through PURE updaters
+  // (no refs, StrictMode-safe; the react-compiler's refs law holds). The
+  // checkpoint paths (load/save/scaffold/choreography/discard/conflict/
+  // direction) reset the stacks — a saved doc is the new base.
+  const [doc, setDoc] = useState<{ present: WhiteboardProject | null; undo: WhiteboardProject[]; redo: WhiteboardProject[] }>({
+    present: null,
+    undo: [],
+    redo: [],
+  });
+  const buffer = doc.present;
   const [dirty, setDirty] = useState(false);
   const [editing, setEditing] = useState(false);
   const [selAsset, setSelAsset] = useState<string | null>(null);
@@ -195,6 +211,62 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   const [seek, setSeek] = useState<{ tMs: number; nonce: number } | null>(null);
   const seekNonce = useRef(0);
 
+  // WB-P5 Phase 4 — the canvas's runtime REPORT for the current scene: the
+  // effective schedule + clock the preview applies (one source — the bars,
+  // the transport scale and the ink-floor warning all read this; no shadow
+  // schedule lives in the studio). Cleared on scene switches so a stale
+  // scene's bars never render; the canvas re-reports on rebuild.
+  const [runtimeInfo, setRuntimeInfo] = useState<WbRuntimeInfo | null>(null);
+  const onRuntimeReport = useCallback((info: WbRuntimeInfo) => {
+    setRuntimeInfo(info);
+  }, []);
+
+  // WB-P5 Phase 4 — UNDO/REDO for the editing buffer: PURE state updaters
+  // over the doc state (the react-compiler's refs law holds — no ref
+  // reads anywhere in the chain). ⌘Z / ⌘⇧Z; the skip-inputs law: a
+  // keystroke undo inside a text field stays the TEXT undo.
+  const checkpoint = useCallback((p: WhiteboardProject | null) => {
+    setDoc({ present: p, undo: [], redo: [] });
+  }, []);
+  const undo = useCallback(() => {
+    setDoc((d) => {
+      if (!d.present || d.undo.length === 0) return d;
+      const prev = d.undo[d.undo.length - 1];
+      return {
+        present: prev,
+        undo: d.undo.slice(0, -1),
+        redo: [d.present, ...d.redo].slice(0, 50),
+      };
+    });
+    setDirty(true);
+    setPreviewProject(null); // an undo ends the direction preview
+  }, []);
+  const redo = useCallback(() => {
+    setDoc((d) => {
+      if (!d.present || d.redo.length === 0) return d;
+      const next = d.redo[0];
+      return {
+        present: next,
+        undo: [...d.undo.slice(-49), d.present],
+        redo: d.redo.slice(1),
+      };
+    });
+    setDirty(true);
+    setPreviewProject(null);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
   // The live drag mirror — committed into the buffer on pointer-up.
   const dragBufRef = useRef(new Map<string, Placement>());
 
@@ -207,16 +279,17 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
       if (!res.ok) {
         setError(body.error ?? "Failed to load the whiteboard");
         setData(null);
-        setBuffer(null);
+        checkpoint(null);
       } else {
         setData(body);
-        setBuffer(body.project);
+        checkpoint(body.project);
         setDirty(false);
         setSelAsset(null);
         setSceneIndex(0);
         setTMs(0);
         setPlaying(false);
         setPreviewProject(null); // a reload ends any direction preview
+        setRuntimeInfo(null); // the canvas re-reports for the new doc
       }
     } catch {
       setError("Failed to load the whiteboard");
@@ -234,7 +307,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     } catch {
       setAnchorsBySceneId(undefined);
     }
-  }, [videoId]);
+  }, [videoId, checkpoint]);
 
   useEffect(() => {
     // Deferred so lint's set-state-in-effect rule is satisfied (the house
@@ -248,7 +321,15 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
 
   const project = buffer ?? data?.project ?? null;
   const scene = project?.scenes[sceneIndex] ?? null;
-  const sceneMs = scene ? sceneDurationMs(scene, data?.voMs?.[scene.id] ?? null) : 0;
+  // WB-P5 Phase 4 — the transport rides the CANVAS'S clock when its runtime
+  // report for THIS scene stands (one source: the preview's schedule, ink
+  // floors included). The estimator fallback covers the first render before
+  // the report lands (and the A4 preview fix rides the same derivation in
+  // the canvas — the render's own estimateProjectFrames law).
+  const runtimeForScene = runtimeInfo && scene && runtimeInfo.sceneId === scene.id ? runtimeInfo : null;
+  const sceneMs = scene
+    ? (runtimeForScene?.durationMs ?? sceneDurationMs(scene, data?.voMs?.[scene.id] ?? null))
+    : 0;
   const libraryById = useMemo(() => {
     const m = new Map<string, LibraryEntry>();
     for (const e of data?.library ?? []) m.set(e.id, e);
@@ -270,10 +351,16 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
 
   const mutateScene = useCallback(
     (fn: (s: WhiteboardProject["scenes"][number]) => WhiteboardProject["scenes"][number]) => {
-      setBuffer((p) => {
-        if (!p) return p;
-        const scenes = p.scenes.map((s, i) => (i === sceneIndex ? fn(s) : s));
-        return { ...p, scenes };
+      // WB-P5 Phase 4 — the mutation records its own undo step (a pure
+      // updater over the doc state — no refs, StrictMode-safe).
+      setDoc((d) => {
+        if (!d.present) return d;
+        const scenes = d.present.scenes.map((s, i) => (i === sceneIndex ? fn(s) : s));
+        return {
+          present: { ...d.present, scenes },
+          undo: [...d.undo.slice(-49), d.present],
+          redo: [],
+        };
       });
       setDirty(true);
       setPreviewProject(null); // an edit ends the direction preview
@@ -284,7 +371,14 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   // W7 — whole-doc mutations (the hand + SFX controls): same immutable,
   // all-mark-dirty discipline as mutateScene, at the project level.
   const mutateProject = useCallback((fn: (p: WhiteboardProject) => WhiteboardProject) => {
-    setBuffer((p) => (p ? fn(p) : p));
+    setDoc((d) => {
+      if (!d.present) return d;
+      return {
+        present: fn(d.present),
+        undo: [...d.undo.slice(-49), d.present],
+        redo: [],
+      };
+    });
     setDirty(true);
     setPreviewProject(null); // an edit ends the direction preview
   }, []);
@@ -541,7 +635,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         return;
       }
       setData((d) => (d ? { ...d, rev: body.rev ?? d.rev + 1, project: body.project ?? d.project } : d));
-      setBuffer(body.project ?? null);
+      checkpoint(body.project ?? null);
       setDirty(false);
       setNotice(`Choreography "${preset}" compiled — the group's draw events are pinned, the scene carries the receipt`);
     } catch {
@@ -737,7 +831,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         return;
       }
       setData((d) => (d ? { ...d, rev: body.rev ?? d.rev + 1, project: body.project ?? project } : d));
-      setBuffer(body.project ?? project);
+      checkpoint(body.project ?? project);
       setDirty(false);
       setPreviewProject(null); // a save ends the direction preview
       setNotice("Whiteboard saved — rendered artifacts invalidated");
@@ -940,6 +1034,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               setSceneIndex(i);
               setPlaying(false);
               setTMs(0);
+              setRuntimeInfo(null); // the new scene re-reports on rebuild
             }}
             className={`shrink-0 max-w-[13rem] truncate rounded-md px-2.5 py-1 text-xs ${
               i === sceneIndex ? "bg-white/20 font-medium text-white" : "bg-white/5 text-white/60 hover:bg-white/10"
@@ -999,6 +1094,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         seek={seek}
         onTime={setTMs}
         onEnded={() => setPlaying(false)}
+        onRuntime={onRuntimeReport}
         voMs={data?.voMs}
         anchorsBySceneId={anchorsBySceneId}
         editing={editingProps}
@@ -1033,6 +1129,86 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
           {(tMs / 1000).toFixed(1)}s / {(sceneMs / 1000).toFixed(1)}s
         </span>
       </div>
+
+      {/* WB-P5 Phase 5 (A4) — the ink-floor warning: an AUTHORED clock below
+          the fill law's minimal completing window cuts the drawing mid-stroke
+          at the render. The author stays senior (the byte law) — so this is a
+          warning with numbers plus an EXPLICIT one-click remedy, never a
+          silent retiming. Derived clocks already ride the floor. */}
+      {(() => {
+        if (!runtimeForScene || !scene) return null;
+        if (runtimeForScene.inkFloorMs == null) return null;
+        const floorMs = runtimeForScene.inkFloorMs;
+        const deficit = inkFloorDeficit(runtimeForScene);
+        if (!deficit) return null;
+        return (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-100"
+          >
+            <span className="font-semibold">Ink overflow — the authored clock cuts the drawing</span>
+            <span className="text-amber-100/75">
+              The scene&rsquo;s ink needs ≈{(floorMs / 1000).toFixed(1)}s; the authored clock is {(
+                runtimeForScene.durationMs / 1000
+              ).toFixed(1)}s ({(deficit.deficitMs / 1000).toFixed(1)}s short). Strokes will be cut mid-draw.
+            </span>
+            <button
+              onClick={() =>
+                mutateScene((s) => ({
+                  ...s,
+                  durationMs: Math.ceil(floorMs),
+                }))
+              }
+              className="rounded bg-amber-400/20 px-2 py-0.5 font-medium text-amber-100 hover:bg-amber-400/30"
+              title="Set the authored clock to the ink floor (an explicit authored decision — undoable)"
+            >
+              Retime to the ink floor
+            </button>
+          </div>
+        );
+      })()}
+
+      {/* WB-P5 Phase 5 (A4) — the voice-aware share note: when the scene's
+          ink workload exceeds its narration budget, the honest numbers
+          (share ratio) say so — the clock rides the floor (the delivered
+          frames' law), and the creator sees the silent tail for what it is
+          instead of a 100 %-progress claim that hides it. */}
+      {(() => {
+        if (!runtimeForScene || !scene) return null;
+        const share = inkShareOfBudget(runtimeForScene, scene.narration);
+        if (!share || share.ratio <= 1.15) return null;
+        return (
+          <p className="rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/55">
+            Drawing workload: ≈{(share.inkMs / 1000).toFixed(1)}s of ink vs a {(share.budgetMs / 1000).toFixed(1)}s
+            narration budget ({Math.round(share.ratio * 100)}%) — the scene runs past its narration to complete the
+            drawing. Shorten the board, simplify strokes, or keep the tail (it is visible here, not hidden).
+          </p>
+        );
+      })()}
+
+      {/* WB-P5 Phase 4 (A3) — the per-scene DRAWING/EVENT timeline. Bars
+          derive from the canvas's runtime report (the one-source law); edits
+          write the doc's ONLY timing store (scene.animations) through the
+          studio's own mutation paths — drag, nudge, snap, zoom, a shared
+          playhead, authored-vs-auto distinction, undo. */}
+      {scene && runtimeForScene && (
+        <DrawTimeline
+          durationMs={runtimeForScene.durationMs}
+          events={runtimeForScene.events}
+          authored={scene.animations}
+          placements={scene.placements}
+          playheadMs={tMs}
+          onSelect={onSelect}
+          onSeek={(t) => {
+            setPlaying(false);
+            seekNonce.current += 1;
+            setSeek({ tMs: t, nonce: seekNonce.current });
+          }}
+          onEditAuthored={updateEvent}
+          onAuthorDerived={addEvent}
+          onRemoveAuthored={removeEvent}
+        />
+      )}
         </div>
 
         {/* ---- Phase B editor panels (the right rail in edit mode) ---- */}
@@ -1785,7 +1961,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             onPreview={setPreviewProject}
             onApplied={(rev, project, meta) => {
               setData((d) => (d ? { ...d, rev, project, meta } : d));
-              setBuffer(project);
+              checkpoint(project);
               setDirty(false);
               setConflict(null);
               setNotice(`Direction applied — rev ${rev}, rendered artifacts invalidated`);
@@ -1800,7 +1976,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             {dirty && (
               <button
                 onClick={() => {
-                  setBuffer(data?.project ?? null);
+                  checkpoint(data?.project ?? null);
                   setDirty(false);
                   setSelAsset(null);
                 }}
@@ -1809,12 +1985,20 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                 Discard edits
               </button>
             )}
+            {/* WB-P5 Phase 4 — the undo/redo pair (⌘Z / ⌘⇧Z; the buttons
+                mirror the keyboard law and make it discoverable) */}
+            <button onClick={undo} disabled={doc.undo.length === 0} className={btnFaint} title="Undo the last board edit (⌘Z)">
+              Undo
+            </button>
+            <button onClick={redo} disabled={doc.redo.length === 0} className={btnFaint} title="Redo an undone board edit (⌘⇧Z)">
+              Redo
+            </button>
             {dirty && <span className="text-xs text-amber-300/80">unsaved changes</span>}
             {!dirty && <span className="text-xs text-emerald-300/70">rev {data?.rev ?? 0}</span>}
             {conflict && (
               <button
                 onClick={() => {
-                  setBuffer(conflict.project);
+                  checkpoint(conflict.project);
                   setData((d) => (d ? { ...d, rev: conflict.rev, project: conflict.project } : d));
                   setDirty(false);
                   setConflict(null);

@@ -309,6 +309,28 @@ export function boundTextLeadIn(
   return out;
 }
 
+/** WB-P5 Phase 4 — the ONE claimed-key grammar, extracted from the two
+ *  inline copies (scheduleScene's claim set and beat-plan's claimedKeys)
+ *  so the draw-timeline's authored/auto classifier classifies by the SAME
+ *  law the schedulers enforce — no second implementation to drift.
+ *  Returns the exact string the schedulers put in their claimed sets for
+ *  an authored (explicit) event, or null for events the scheduler never
+ *  claims (move_object is authored-only pass-through). Byte-identical to
+ *  the expressions it replaces. */
+export function eventClaimKey(e: {
+  type: AnimationEvent["type"];
+  assetId: string;
+  placementId?: string;
+  pathId?: string;
+  textId?: string;
+}): string | null {
+  const k = eventPlacementKey(e);
+  if (e.type === "draw_path") return `${k}::${e.pathId}`;
+  if (e.type === "write_text") return `${k}::text:${e.textId}`;
+  if (e.type === "reveal_color") return `${k}::color${e.pathId ? ":" + e.pathId : ""}`;
+  return null;
+}
+
 /** One schedulable work item (WB-P1: extracted verbatim from scheduleScene
  *  so the ink-window estimator rides the EXACT same cost model — the
  *  one-implementation law; scheduleScene's behavior is unchanged). */
@@ -330,12 +352,12 @@ function collectSceneWork(
   geometry: Map<string, AssetGeometry>,
   opts?: SceneScheduleOpts
 ): ScheduleWork[] {
-  const claimed = new Set<string>(); // "key::pathId" / "key::text:textId" / "key::color[:pathId]"
+  // WB-P5 Phase 4 — the claim set builds through eventClaimKey (the ONE
+  // grammar; byte-identical strings).
+  const claimed = new Set<string>(); // eventClaimKey outputs
   for (const e of scene.animations) {
-    const k = eventPlacementKey(e);
-    if (e.type === "draw_path") claimed.add(`${k}::${e.pathId}`);
-    else if (e.type === "write_text") claimed.add(`${k}::text:${e.textId}`);
-    else if (e.type === "reveal_color") claimed.add(`${k}::color${e.pathId ? ":" + e.pathId : ""}`);
+    const ck = eventClaimKey(e);
+    if (ck) claimed.add(ck);
   }
   const derivedFactor = (id: string): number =>
     id.endsWith("-od") ? 0.45 : id.endsWith("-h") ? 0.55 : 1;
@@ -416,13 +438,12 @@ export function scheduleScene(
   // Phase B — claimed keys are PLACEMENT-scoped: "key::pathId" where key is
   // the placement identity (placementKey). For every legacy doc the key IS
   // the assetId — byte-identical keys; with repeated placements each
-  // instance claims its own paths.
-  const claimed = new Set<string>(); // "key::pathId" / "key::text:textId" / "key::color[:pathId]"
+  // instance claims its own paths. WB-P5 Phase 4: the set builds through
+  // eventClaimKey (the ONE grammar).
+  const claimed = new Set<string>(); // eventClaimKey outputs
   for (const e of scene.animations) {
-    const k = eventPlacementKey(e);
-    if (e.type === "draw_path") claimed.add(`${k}::${e.pathId}`);
-    else if (e.type === "write_text") claimed.add(`${k}::text:${e.textId}`);
-    else if (e.type === "reveal_color") claimed.add(`${k}::color${e.pathId ? ":" + e.pathId : ""}`);
+    const ck = eventClaimKey(e);
+    if (ck) claimed.add(ck);
     events.push(e);
   }
 
