@@ -304,12 +304,15 @@ const manifest: Record<string, unknown> = {
           placements: [
             { assetId: "kbd-cam-title", placement: { x: 300, y: 160, scale: 1.6, rotateDeg: 0 }, order: 0 },
           ],
-          animations: [
-            { type: "write_text", assetId: "kbd-cam-title", textId: "title-main", startMs: 200, durationMs: 2600 },
-          ],
+          // NO authored events: glyph-mode text is replaced by the committed
+          // handwriting outlines at registration (the W4 law), so the engine's
+          // beat planner schedules the write from the replaced anchors — the
+          // genuine production path for text assets (the authored write_text
+          // form is refused by the validator for glyph assets by design).
+          animations: [],
           camera: [
             { startMs: 0, durationMs: 0, cx: 960, cy: 540, scale: 1 },
-            { startMs: 1200, durationMs: 2600, cx: 780, cy: 420, scale: 1.25 },
+            { startMs: 1200, durationMs: 2600, cx: 880, cy: 540, scale: 1.25 },
           ],
         },
         {
@@ -325,9 +328,11 @@ const manifest: Record<string, unknown> = {
             { type: "draw_path", assetId: "kbd-cam-chart", pathId: "line-a", startMs: 1500, durationMs: 1800 },
             { type: "draw_path", assetId: "kbd-cam-chart", pathId: "dot-1", startMs: 3300, durationMs: 300 },
           ],
+          // Safe-margin camera law: at scale s the viewport center must keep
+          // the board inside the frame (half-width 960/s, half-height 540/s).
           camera: [
-            { startMs: 0, durationMs: 0, cx: 820, cy: 520, scale: 1.1 },
-            { startMs: 1400, durationMs: 2400, cx: 1180, cy: 460, scale: 1.18 },
+            { startMs: 0, durationMs: 0, cx: 960, cy: 540, scale: 1.2 },
+            { startMs: 1400, durationMs: 2400, cx: 1100, cy: 540, scale: 1.2 },
           ],
         },
       ],
