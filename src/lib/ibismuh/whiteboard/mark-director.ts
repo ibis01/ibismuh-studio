@@ -270,6 +270,31 @@ export function chooseSceneCounter(narration: string): WhiteboardCounterDecision
 }
 
 // ---------------------------------------------------------------------------
+// WB-P5 A2 — the director's lane vocabulary. The placements the director
+// deterministically emits (the ensemble cast, the emotion marks, the honest
+// counter and its digits) ride the LLM lane's RESERVED law: the compose
+// keeps them structural, the catalog never offers them, and the model's
+// picks can neither replace nor duplicate them. The vocabulary lives HERE
+// (the director owns it — the one-implementation law); llm-planner's
+// isPlannerReservedAssetId consults it.
+// ---------------------------------------------------------------------------
+
+/** The asset-id prefixes the director emits. `char-` is the S-PAK-3 cast,
+ *  `fx-` the emotion marks, `wb-digit-` the hand-digit alphabet. */
+export const WB_DIRECTOR_LANE_PREFIXES: readonly string[] = ["char-", "fx-", "wb-digit-"];
+
+/** The whole-id director assets (no prefix family). */
+export const WB_DIRECTOR_LANE_IDS: readonly string[] = ["counter-display-blank"];
+
+/** Whether an asset id belongs to a deterministic director lane. PURE. */
+export function isDirectorLaneAssetId(id: string): boolean {
+  return (
+    WB_DIRECTOR_LANE_IDS.includes(id) ||
+    WB_DIRECTOR_LANE_PREFIXES.some((p) => id.startsWith(p))
+  );
+}
+
+// ---------------------------------------------------------------------------
 // The decision records — the director's audit trail.
 //
 // Everything the director decided for a project, re-derived PURELY from the

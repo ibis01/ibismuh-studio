@@ -33,12 +33,16 @@ import {
 // native compiler plans; the segmentation is THE engine's (one source).
 import { splitSentences } from "./beat-plan";
 import { expandCompound, type WhiteboardCompoundSpec } from "./compounds";
-import type {
-  WhiteboardAssetPlacement,
-  WhiteboardProject,
-  WhiteboardScene,
+// WB-P5 A2 — the director-lane vocabulary: the compose keeps the native
+// base's deterministic placements structural (the one seam law).
+import { isDirectorLaneAssetId } from "./mark-director";
+import {
+  derivePlacementId,
+  placementKey,
+  type WhiteboardAssetPlacement,
+  type WhiteboardProject,
+  type WhiteboardScene,
 } from "./storyboard";
-import { derivePlacementId } from "./storyboard";
 
 // ---------------------------------------------------------------------------
 // The catalog — what the model is allowed to pick
@@ -46,18 +50,32 @@ import { derivePlacementId } from "./storyboard";
 
 /** Assets the planner may NEVER pick: the drawing hand is engine-internal,
  * the title/close cards are the scaffold grammar's own (placed
- * deterministically by the native planner, whatever planner ran). */
+ * deterministically by the native planner, whatever planner ran), and the
+ * digit-baked "24" counter is the honesty corpus's own refusal (the
+ * planner NEVER picks it — the LLM lane is a planner too, so the model
+ * cannot reach around the law either; the honest counter boards the BLANK
+ * display and draws the narration's own digits). */
 export const WB_PLANNER_RESERVED_IDS = new Set([
   "hand-marker",
   "title-hero",
   "close-card",
+  // WB-P5 A2 — the honesty corpus's law, extended to the model's picks.
+  "counter-display",
 ]);
 
 /** S137 — the reserved-id law, prefix-aware: the per-video GENERATED cards
  *  (`wb-title-<videoId>` / `wb-close-<videoId>`) are structural grammar
  *  exactly like their built-in siblings — the composer keeps them, the
  *  catalog never offers them, and the model's picks can neither replace
- *  nor duplicate them. */
+ *  nor duplicate them.
+ *
+ *  WB-P5 A2 — the director's lanes ride the SAME law: the native base's
+ *  deterministic placements (the ensemble cast `char-*`, the emotion marks
+ *  `fx-*`, the honest counter `counter-display-blank` + its digits
+ *  `wb-digit-*`) are kept STRUCTURAL by the compose, never offered by the
+ *  catalog, and refused as model picks — both planners pass through ONE
+ *  validated visual-director integration seam (the master plan's A2 law).
+ *  The vocabulary lives in mark-director.ts (the director owns it). */
 export function isPlannerReservedAssetId(id: string): boolean {
   return (
     WB_PLANNER_RESERVED_IDS.has(id) ||
@@ -65,7 +83,9 @@ export function isPlannerReservedAssetId(id: string): boolean {
     id.startsWith(WB_GENERATED_CLOSE_PREFIX) ||
     // G16 — the per-scene keyword chips are captions, not concepts: the
     // LLM catalog never offers them (the native scaffold places them).
-    id.startsWith(WB_KW_PREFIX)
+    id.startsWith(WB_KW_PREFIX) ||
+    // WB-P5 A2 — the deterministic director lanes (see the doc comment).
+    isDirectorLaneAssetId(id)
   );
 }
 
@@ -294,7 +314,8 @@ export function normalizeLlmScenePlans(
         dropped.push({
           scene: sceneNo,
           assetId,
-          reason: "reserved for the scaffold grammar (title/close cards, the drawing hand) — the engine places those",
+          reason:
+            "reserved for the engine (title/close cards, the drawing hand, the digit-baked counter, and the deterministic director lanes: the ensemble cast, the emotion marks, the honest counter + its digits) — the engine places those",
         });
         continue;
       }
@@ -514,6 +535,26 @@ export function composeLlmScaffold(
     }
     return { ...scene, placements: [...structural, ...picks] };
   });
+  // WB-P5 A2 — re-narrow the carries AFTER the swap. The native carry lists
+  // were narrowed against the NATIVE picks (G12/G15b); a served scene that
+  // replaces a carried asset would leave the NEXT scene carrying ink the
+  // previous scene no longer places — the validator's carried-ink law
+  // refuses it, and the refusal is correct. The compose re-narrows each
+  // carry against the COMPOSED placements — the same law, applied after the
+  // model's picks landed. Nothing left to carry → the honest clean-board
+  // spelling (an empty carryPlacements means ALL, never none).
+  for (let i = 1; i < out.length; i++) {
+    const board = out[i].board;
+    if (!board?.carryPlacements?.length) continue;
+    const prevKeys = new Set(out[i - 1].placements.map((p) => placementKey(p)));
+    const narrowed = board.carryPlacements.filter((k) => prevKeys.has(k));
+    if (narrowed.length !== board.carryPlacements.length) {
+      out[i] = {
+        ...out[i],
+        board: narrowed.length === 0 ? undefined : { ...board, carryPlacements: narrowed },
+      };
+    }
+  }
   return { ...native, scenes: out };
 }
 

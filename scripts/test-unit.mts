@@ -10248,11 +10248,19 @@ await test("S73 catalog: reserved ids never reach the model; uploads lead, order
   eq(catalog[0].uploaded, true, "the upload is flagged for the prompt");
   eq(WB_PLANNER_RESERVED_IDS.has("title-hero"), true, "the grammar's cards stay reserved");
   // Against the REAL library: every non-reserved built-in is offered.
+  // WB-P5 A2: the reserved law now also covers the deterministic director
+  // lanes (the ensemble cast, the emotion marks, the honest counter + its
+  // digits) — the expected count DERIVES from the law itself instead of a
+  // hardcoded subtraction, so the pin keeps its intent (catalog = library
+  // minus reserved) as the law grows.
   const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
+  const { isPlannerReservedAssetId } = await import("../src/lib/ibismuh/whiteboard/llm-planner");
   const lib = loadLibrary();
   const real = buildPlannerCatalog(lib.assets.values());
-  eq(real.length, lib.assets.size - 3, "real library: all but the three reserved ids");
-  ok(real.every((c) => !WB_PLANNER_RESERVED_IDS.has(c.id)), "no reserved id leaks into the catalog");
+  const reservedCount = [...lib.assets.keys()].filter((id) => isPlannerReservedAssetId(id)).length;
+  ok(reservedCount > 3, "the reserved law grew with the director lanes (A2)");
+  eq(real.length, lib.assets.size - reservedCount, "real library: every non-reserved asset is offered");
+  ok(real.every((c) => !isPlannerReservedAssetId(c.id)), "no reserved id leaks into the catalog");
 });
 
 await test("S73 normalize: unknown/reserved/dupes dropped with reasons; coordinates clamped onto the board", async () => {

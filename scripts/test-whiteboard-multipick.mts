@@ -398,7 +398,7 @@ await test("a bad pick AFTER a repeat still gets its specific reason (no silent 
   );
   const reasons = out.dropped.map((d) => d.reason).join(" | ");
   ok(/not in the concept catalog/.test(reasons), `the ghost names its own reason: ${reasons}`);
-  ok(/reserved for the scaffold grammar/.test(reasons), "the reserved card names its own reason");
+  ok(/reserved for the engine/.test(reasons), "the reserved card names its own reason");
 });
 
 await test("distinct extras beyond the concept cap name the positional cap (the old law, intact)", () => {
