@@ -107,8 +107,8 @@ async function partA(): Promise<void> {
   const { scaffoldWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
   const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
   const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
-  const { estimateProjectFrames } = await import("../src/lib/ibismuh/whiteboard/timing");
-  const { whiteboardTracks } = await import("../src/lib/ibismuh/whiteboard/tracks");
+  const { buildGeometry, estimateProjectFrames } = await import("../src/lib/ibismuh/whiteboard/timing");
+  const { framePlanClock, whiteboardTracks } = await import("../src/lib/ibismuh/whiteboard/tracks");
   const { planFromTracks } = await import("../src/lib/ibismuh/composition-plan");
 
   const dir = path.join(OUT_DIR, "whiteboard");
@@ -141,15 +141,25 @@ async function partA(): Promise<void> {
   const bed = path.join(dir, "bed.flac");
   await ffmpeg(["-f", "lavfi", "-i", "sine=frequency=220:duration=15", "-ar", "48000", "-ac", "2", bed]);
 
-  // The independent recompute the assertions hold the render to.
+  // The independent recompute the assertions hold the render to. WB-P3:
+  // the renderer floors the derived clocks at the ink window (the geometry
+  // rides), so the battery's recompute rides the SAME derivation (the
+  // two-clock pin's own law — the estimator and the render can never
+  // disagree); the expected windows derive from that recompute instead of
+  // a hardcoded literal (the floors are part of the clock truth now).
   const voMsBySceneId = new Map<string, number>([["scene-2", 4000]]);
-  const { sceneMs } = estimateProjectFrames(valid, voMsBySceneId);
-  // 4000 → 96f = 4.000s; VO 4000+350=4350 → 104f = 4.3333s; estimate 4000 → 96f = 4.000s.
-  const expectedWindows = [
-    { startSec: 0, endSec: 4, durationSec: 4 },
-    { startSec: 4, endSec: 8.33, durationSec: 4.33 },
-    { startSec: 8.33, endSec: 12.33, durationSec: 4 },
-  ];
+  const geometry = buildGeometry(
+    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
+  );
+  const { sceneMs } = estimateProjectFrames(valid, voMsBySceneId, geometry);
+  // The frame-quantized windows, derived from the SAME clock the render
+  // used (explicit > VO-measured-with-floor > estimate-with-floor).
+  const clock = framePlanClock(sceneMs, valid.fps);
+  const expectedWindows = clock.scenes.map((s) => ({
+    startSec: s.startSec,
+    endSec: s.endSec,
+    durationSec: Math.round(s.deliveredSec * 100) / 100,
+  }));
   const expectedTracks = whiteboardTracks(valid, sceneMs, { voSceneIds: ["scene-2"], musicOn: true });
 
   const result = await renderWhiteboard(valid, {
