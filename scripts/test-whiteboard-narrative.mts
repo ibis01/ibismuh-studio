@@ -37,6 +37,12 @@ import {
   chooseSceneMark,
   directorRecordsForProject,
 } from "../src/lib/ibismuh/whiteboard/mark-director";
+import {
+  composeLlmScaffold,
+  isPlannerReservedAssetId,
+  normalizeLlmScenePlans,
+} from "../src/lib/ibismuh/whiteboard/llm-planner";
+import { isDirectorLaneAssetId } from "../src/lib/ibismuh/whiteboard/mark-director";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { parseWhiteboardDocMeta } from "../src/lib/ibismuh/playbooks/provenance";
@@ -472,6 +478,136 @@ await test("the honesty corpus: the planner NEVER picks the digit-baked counter"
 });
 
 // --- 6. BYTE-IDENTITY ---------------------------------------------------------
+
+suiteStart("A2 — the director seam through the LLM lane (WB-P5)");
+
+await test("the reserved-id law covers the director's lanes (compose keeps, catalog never offers, model refused)", () => {
+  for (const id of ["char-explain", "char-family-hands", "fx-sweat-drop", "fx-speech-bubble", "counter-display-blank", "wb-digit-7"])
+    ok(isDirectorLaneAssetId(id), `${id} is a director-lane asset`);
+  ok(!isDirectorLaneAssetId("counter-display"), "the digit-baked counter is NOT a lane (it is never placed by anyone)");
+  ok(!isDirectorLaneAssetId("coin-stack"), "a plain concept is not a lane");
+  for (const id of ["char-explain", "fx-tick", "wb-digit-3", "counter-display-blank", "counter-display", "title-hero", "close-card", "hand-marker", "wb-title-x", "wb-kw-x"])
+    ok(isPlannerReservedAssetId(id), `${id} is reserved to the planner`);
+  ok(!isPlannerReservedAssetId("coin-stack"), "a plain concept stays pickable");
+});
+
+await test("the LLM compose keeps the director's cast, mark and digits STRUCTURAL (the model's picks never replace them)", () => {
+  const scenesIn = [
+    { index: 1, title: "Beat 1", narration: "Growth follows the trend." },
+    { index: 2, title: "Beat 2", narration: "The team is explaining the whole rollout plan." },
+    { index: 3, title: "Beat 3", narration: "The dashboard reads 1,200 signups." },
+    { index: 4, title: "Beat 4", narration: "The close stands." },
+  ];
+  const native = scaffoldWhiteboardProject({ scenes: scenesIn, topic: "Growth", generatedAssets: cards });
+  const castScene = native.scenes[1];
+  const counterScene = native.scenes[2];
+  const castPlacements = castScene.placements.filter((p) => isDirectorLaneAssetId(p.assetId));
+  const counterPlacements = counterScene.placements.filter((p) => isDirectorLaneAssetId(p.assetId));
+  ok(castPlacements.some((p) => p.assetId.startsWith("char-")), "the native base boarded a cast");
+  ok(castPlacements.some((p) => p.assetId === "fx-speech-bubble"), "the progressive 'explaining' earns the bubble");
+  ok(counterPlacements.some((p) => p.assetId === "counter-display-blank"), "the honest counter boarded");
+  ok(counterPlacements.some((p) => p.assetId.startsWith("wb-digit-")), "the narration's digits boarded");
+  // Synthetic SERVED plans (already normalized — the compose receives
+  // normalization's output): the model's concepts must compose ALONGSIDE
+  // the director's lanes, never over them.
+  // Two REAL catalog concepts (the validator runs over the composed
+  // project), distinct per scene — scene 3 carries scene 2's ink, and the
+  // carried-ink law refuses a re-placement of the same asset.
+  const [conceptA, conceptB] = [...LIB.assets.keys()]
+    .filter((id) => !isDirectorLaneAssetId(id) && !isPlannerReservedAssetId(id))
+    .slice(0, 2);
+  const served = new Map([
+    [2, { sceneIndex: 2, picks: [{ assetId: conceptA, x: 0.3, y: 0.4, scale: 1, rotateDeg: 0 }] }],
+    [3, { sceneIndex: 3, picks: [{ assetId: conceptB, x: 0.3, y: 0.4, scale: 1, rotateDeg: 0 }] }],
+  ]);
+  const composed = composeLlmScaffold(native, scenesIn, served);
+  for (const [scene, before] of [
+    [composed.scenes[1], castPlacements],
+    [composed.scenes[2], counterPlacements],
+  ] as const) {
+    for (const d of before) {
+      const kept = scene.placements.find(
+        (p) =>
+          p.assetId === d.assetId &&
+          p.placementId === d.placementId &&
+          JSON.stringify(p.attach) === JSON.stringify(d.attach) &&
+          p.order === d.order
+      );
+      ok(kept, `the director placement ${d.assetId} survived verbatim (attach + order intact)`);
+    }
+    ok(
+      scene.placements.some((p) => p.assetId === conceptA || p.assetId === conceptB),
+      "the model's concept composed alongside"
+    );
+    eq(scene.placements.filter((p) => isDirectorLaneAssetId(p.assetId)).length, before.length, "no lane duplicated");
+  }
+  const r = v(composed);
+  ok(r.project !== null, `the composed scaffold validates clean: ${r.errors.join(" · ")}`);
+});
+
+await test("normalization REFUSES the model's picks of the director's lanes (end-to-end, with reasons)", () => {
+  const scenesIn = [
+    { index: 1, title: "Beat 1", narration: "The team is explaining the dashboard and it reads 1,200 signups." },
+  ];
+  const norm = normalizeLlmScenePlans(
+    [
+      {
+        scene: 1,
+        assets: [
+          { assetId: "char-explain", x: 0.5, y: 0.5, scale: 1 },
+          { assetId: "fx-speech-bubble", x: 0.5, y: 0.3, scale: 1 },
+          { assetId: "counter-display", x: 0.2, y: 0.6, scale: 1 },
+          { assetId: "wb-digit-2", x: 0.4, y: 0.6, scale: 1 },
+          { assetId: "coin-stack", x: 0.7, y: 0.5, scale: 1 },
+        ],
+      },
+    ],
+    {
+      scenes: scenesIn,
+      catalogIds: new Set(["char-explain", "fx-speech-bubble", "counter-display", "wb-digit-2", "coin-stack"]),
+      width: 1920,
+      height: 1080,
+    }
+  );
+  const picked = norm.served.get(1)?.picks.map((p) => p.assetId) ?? [];
+  eq(picked, ["coin-stack"], "only the plain concept survived");
+  for (const id of ["char-explain", "fx-speech-bubble", "counter-display", "wb-digit-2"]) {
+    const d = norm.dropped.find((x) => x.assetId === id);
+    ok(d, `${id} was dropped`);
+    ok(d && /reserved for the engine/.test(d.reason), `${id}: the reason names the reservation law`);
+  }
+});
+
+await test("unsupported-language narration degrades HONESTLY (no director lanes, no invented marks)", () => {
+  const zh = scaffoldWhiteboardProject({
+    scenes: [
+      { index: 1, title: "开场", narration: "每一个团队每周都在成长。" },
+      { index: 2, title: "结论", narration: "成长永不止步。" },
+    ],
+    topic: "Growth",
+    generatedAssets: cards,
+  });
+  for (const s of zh.scenes) {
+    for (const pl of s.placements) {
+      ok(!isDirectorLaneAssetId(pl.assetId), `scene ${s.id}: no director lane on a narration the rule tables cannot read (${pl.assetId})`);
+    }
+  }
+  // The fallback cycle still teaches (the honest native primary), and the
+  // board validates clean — degraded, never invented.
+  ok(zh.scenes[0].placements.length > 0, "the fallback primary still boarded");
+  const r = v(zh);
+  ok(r.project !== null, `the degraded scaffold validates clean: ${r.errors.join(" · ")}`);
+  eq(JSON.stringify(zh), JSON.stringify(scaffoldWhiteboardProject({
+    scenes: [
+      { index: 1, title: "开场", narration: "每一个团队每周都在成长。" },
+      { index: 2, title: "结论", narration: "成长永不止步。" },
+    ],
+    topic: "Growth",
+    generatedAssets: cards,
+  })), "the degradation is deterministic");
+});
+
+// --- 6b. BYTE-IDENTITY ---------------------------------------------------------
 
 suiteStart("byte-identity — cue-free boards keep the pinned shape");
 
