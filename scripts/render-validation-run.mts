@@ -47,6 +47,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import type { WhiteboardAsset } from "../src/lib/ibismuh/whiteboard/assets";
+import type { WhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
+
 const execFileP = promisify(execFile);
 const ROOT = process.cwd();
 const RUN_ID = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -247,8 +250,8 @@ const manifest: Record<string, unknown> = {
   const t0 = Date.now();
   try {
     const { renderWhiteboard } = await import("../src/lib/ibismuh/whiteboard/render");
-    const { validateWhiteboardProject, type WhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
-    const { loadLibrary, type WhiteboardAsset } = await import("../src/lib/ibismuh/whiteboard/assets");
+    const { validateWhiteboardProject } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+    const { loadLibrary } = await import("../src/lib/ibismuh/whiteboard/assets");
     const { estimateNarrationMs } = await import("../src/lib/ibismuh/whiteboard/timing");
     const { pcmToWav } = await import("../src/lib/ibismuh/wav");
     const { measureLoudness } = await import("../src/lib/ibismuh/audiomix");
@@ -539,7 +542,10 @@ const manifest: Record<string, unknown> = {
 manifest.finishedAt = new Date().toISOString();
 const lanes = manifest.lanes as Record<string, LaneReceipt>;
 manifest.allPrimaryMp4sPresent = ["whiteboard-representative", "whiteboard-complex", "character", "classic-narration"]
-  .every((k) => Boolean(lanes[k]?.mp4) && fs.existsSync(path.join(ROOT, lanes[k]!.mp4!)));
+  .every((k) => {
+    const lane = lanes[k];
+    return Boolean(lane?.mp4) && fs.existsSync(path.join(ROOT, lane?.mp4 ?? "missing.mp4"));
+  });
 
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
 console.log(`\nrender-validation-run: ${RUN_ID} complete → ${path.relative(ROOT, OUT)}`);
