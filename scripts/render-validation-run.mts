@@ -256,16 +256,15 @@ const manifest: Record<string, unknown> = {
     const { pcmToWav } = await import("../src/lib/ibismuh/wav");
     const { measureLoudness } = await import("../src/lib/ibismuh/audiomix");
 
-    // The handwriting asset: a title SVG with a real <text> element riding
-    // the glyph-outline mode (the W4 committed glyph table draws it stroke
-    // by stroke — the audited "glyph-path handwriting" mode).
-    const titleSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220">
-      <rect x="8" y="8" width="884" height="204" rx="14" fill="none" stroke="#1d3557" stroke-width="6"/>
-      <text id="title-main" x="60" y="140" font-family="DejaVu Sans, sans-serif" font-size="86" fill="#1d3557" font-weight="bold">Camera in Motion</text>
-    </svg>`;
+    // The handwriting asset: a title FRAGMENT (the WhiteboardAsset contract:
+    // "sanitized SVG markup — a fragment usable inside a <g>") with a real
+    // <text> element riding the glyph-outline mode (the W4 committed glyph
+    // table draws it stroke by stroke — the audited "glyph-path handwriting"
+    // mode).
     const titleAsset: WhiteboardAsset = {
       id: "kbd-cam-title",
-      svg: titleSvg,
+      svg: `<rect x="8" y="8" width="884" height="204" rx="14" fill="none" stroke="#1d3557" stroke-width="6"/>
+      <text id="title-main" x="60" y="140" font-family="DejaVu Sans, sans-serif" font-size="86" fill="#1d3557" font-weight="bold">Camera in Motion</text>`,
       viewBox: { w: 900, h: 220 },
       tags: ["label"],
       role: "label",
@@ -273,15 +272,15 @@ const manifest: Record<string, unknown> = {
       a11y: "Handwritten title: Camera in Motion",
     };
     // A drawable diagram asset (pure strokes — the progressive-draw subject).
-    const chartSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
-      <path id="axis-x" d="M 80 360 L 720 360" stroke="#1d3557" stroke-width="6" fill="none" stroke-linecap="round"/>
+    const chartAsset: WhiteboardAsset = {
+      id: "kbd-cam-chart",
+      svg: `<path id="axis-x" d="M 80 360 L 720 360" stroke="#1d3557" stroke-width="6" fill="none" stroke-linecap="round"/>
       <path id="axis-y" d="M 80 360 L 80 60" stroke="#1d3557" stroke-width="6" fill="none" stroke-linecap="round"/>
       <path id="line-a" d="M 120 320 L 260 260 L 400 280 L 540 180 L 680 120" stroke="#e63946" stroke-width="8" fill="none" stroke-linecap="round"/>
       <path id="dot-1" d="M 540 180 L 540 180" stroke="#457b9d" stroke-width="14" fill="none" stroke-linecap="round"/>
-    </svg>`;
-    const chartAsset: WhiteboardAsset = {
-      id: "kbd-cam-chart",
-      svg: chartSvg,
+      <circle id="hub-1" cx="120" cy="320" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>
+      <circle id="hub-2" cx="400" cy="280" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>
+      <circle id="hub-3" cx="680" cy="120" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>`,
       viewBox: { w: 800, h: 420 },
       tags: ["chart"],
       role: "chart",
@@ -331,11 +330,15 @@ const manifest: Record<string, unknown> = {
     } as unknown as WhiteboardProject;
 
     const lib = await loadLibrary([titleAsset, chartAsset]);
+    if (lib.warnings.length > 0) {
+      throw new Error(`library refused the fixture assets: ${JSON.stringify(lib.warnings).slice(0, 600)}`);
+    }
     const { project: valid, errors } = validateWhiteboardProject(
       JSON.parse(JSON.stringify(project)),
       lib.libraryIndex,
     );
     if (errors.length) throw new Error(`fixture invalid: ${errors.join("; ")}`);
+    if (!valid) throw new Error("fixture validation returned no project");
 
     // Synthetic narration slots (the S76/E10 receipted shape — labeled here).
     const outDir = path.join(ROOT, "validation", "render-evidence", RUN_ID, "scratch-complex-wb");
