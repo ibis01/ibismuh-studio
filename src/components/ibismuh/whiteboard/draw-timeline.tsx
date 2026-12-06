@@ -38,8 +38,8 @@ import {
 
 const ZOOMS = [16, 32, 64, 128, 256]; // px per second
 const SNAP_STEPS = [0, 50, 100, 500]; // ms grids; 0 = off
-const RULER_H = 20;
-const LANE_H = 24;
+const RULER_H = 22;
+const LANE_H = 26;
 
 export interface DrawTimelineProps {
   /** The scene's EFFECTIVE clock (the canvas runtime's — never a second
@@ -344,7 +344,7 @@ export default function DrawTimeline({
                   aria-hidden
                 >
                   {s % labelEvery === 0 && (
-                    <span className="absolute -top-0.5 left-0.5 text-[10px] tabular-nums text-white/35">{s}s</span>
+                    <span className="absolute -top-0.5 left-0.5 text-xs tabular-nums leading-none text-white/35">{s}s</span>
                   )}
                 </div>
               ))}
@@ -362,7 +362,7 @@ export default function DrawTimeline({
                   <div key={lane.key} className="flex items-stretch" style={{ height: LANE_H }}>
                     <button
                       onClick={() => onSelect(lane.key === ORPHAN_LANE_KEY ? null : lane.key)}
-                      className={`w-28 shrink-0 truncate border-r border-white/10 px-1.5 text-left text-[10px] leading-none ${
+                      className={`w-28 shrink-0 truncate border-r border-white/10 px-1.5 text-left text-xs leading-none ${
                         lane.placement ? "text-white/50 hover:text-white/80" : "text-amber-200/60"
                       }`}
                       title={`${label} — ${lane.bars.length} event${lane.bars.length === 1 ? "" : "s"}`}
@@ -390,7 +390,7 @@ export default function DrawTimeline({
                             title={`${barLabel(bar)} · ${bar.authored ? "authored (explicit event)" : "auto (fill law)"} · ${startMs}ms + ${durMs}ms\nDrag to move · edge to resize · ←/→ nudge · Alt+←/→ resize · Enter seeks · Del removes (authored)`}
                             onPointerDown={(e) => beginDrag(bar, lane.key, "move", e)}
                             onKeyDown={(e) => nudgeBar(bar, lane.key, e)}
-                            className={`absolute top-1 h-[16px] cursor-grab select-none rounded-sm text-[9px] leading-[16px] active:cursor-grabbing ${
+                            className={`absolute top-1 h-[18px] cursor-grab select-none rounded-sm text-xs leading-[18px] active:cursor-grabbing ${
                               isReveal
                                 ? "border border-dashed border-white/40 bg-white/10"
                                 : isMove
@@ -402,7 +402,7 @@ export default function DrawTimeline({
                             style={{ left, width }}
                           >
                             <span className="pointer-events-none block truncate px-1">
-                              {width > 44 ? barLabel(bar) : ""}
+                              {width > 64 ? barLabel(bar) : ""}
                             </span>
                             {/* resize edge */}
                             <span
