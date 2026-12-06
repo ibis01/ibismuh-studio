@@ -31,6 +31,10 @@ interface NavRailProps {
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   variant?: "rail" | "sheet";
+  /** THE ERROR-STATE LAW (P2): a failed project-list fetch must never read
+   *  as an empty account — the rail names the outage instead of claiming
+   *  "no projects" when the list itself could not load. */
+  projectsUnavailable?: boolean;
 }
 
 export function NavRail({
@@ -41,6 +45,7 @@ export function NavRail({
   collapsed = false,
   onToggleCollapsed,
   variant = "rail",
+  projectsUnavailable = false,
 }: NavRailProps) {
   const showDetail = variant === "sheet" || !collapsed;
 
@@ -147,7 +152,9 @@ export function NavRail({
           </p>
           {projects.length === 0 ? (
             <p className={`text-xs text-zinc-500 ${showDetail ? "" : "hidden"}`}>
-              No projects yet — pick a lane to start.
+              {projectsUnavailable
+                ? "Projects unavailable — the list couldn't load."
+                : "No projects yet — pick a lane to start."}
             </p>
           ) : (
             <ul className="space-y-1" aria-label="Projects">

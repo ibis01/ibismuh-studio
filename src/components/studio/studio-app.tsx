@@ -461,7 +461,13 @@ function StudioShell() {
     return (
       <div className="studio-shell flex h-screen overflow-hidden">
         <aside className="hidden w-56 shrink-0 md:block studio-line border-r">
-          <NavRail projects={projects} selectedId={effectiveSelectedId} onSelect={setSelectedId} onNewProject={onNewProject} />
+          <NavRail
+            projects={projects}
+            projectsUnavailable={projectsQuery.isError}
+            selectedId={effectiveSelectedId}
+            onSelect={setSelectedId}
+            onNewProject={onNewProject}
+          />
         </aside>
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-stone-800 px-3 py-3 md:hidden">
@@ -479,7 +485,59 @@ function StudioShell() {
             <span className="text-sm font-semibold text-zinc-200">Ibismuh Studio</span>
           </div>
           <div className="flex flex-1 items-center justify-center p-6">
-            {projectsQuery.isLoading ? (
+            {projectsQuery.isError ? (
+              // THE ERROR-STATE LAW (P2 — external current-main audit): a failed
+              // project-list fetch must NEVER read as an empty account. This
+              // branch answers BEFORE the empty-state branch below, names the
+              // failure, and offers a real retry — and it renders NO lane grid,
+              // so a transient API failure cannot prompt duplicate creation.
+              <div role="alert" className="grid max-w-md gap-3 text-center">
+                <h2 className="text-lg font-semibold text-zinc-100">Couldn&apos;t load your projects</h2>
+                <p className="text-sm text-zinc-500">
+                  The studio API didn&apos;t answer
+                  {projectsQuery.error instanceof Error ? `: ${projectsQuery.error.message}` : ""}
+                  . Your projects are safe — retry when you&apos;re ready.
+                </p>
+                <div className="mt-2 flex justify-center">
+                  <Button
+                    variant="outline"
+                    className="min-h-11 border-stone-700 bg-stone-900 text-zinc-200 hover:bg-stone-800"
+                    onClick={() => void projectsQuery.refetch()}
+                    disabled={projectsQuery.isFetching}
+                    aria-label="Retry loading your projects"
+                  >
+                    {projectsQuery.isFetching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    Try again
+                  </Button>
+                </div>
+              </div>
+            ) : projectQuery.isError && Boolean(effectiveSelectedId) ? (
+              // A failed selected-project fetch must never hang as an eternal
+              // "loading…" either. The nav rail (and the persisted selection)
+              // survive the failure — the retry re-fetches the SAME project,
+              // and the sidebar still lets the user switch lanes.
+              <div role="alert" className="grid max-w-md gap-3 text-center">
+                <h2 className="text-lg font-semibold text-zinc-100">Couldn&apos;t load this project</h2>
+                <p className="text-sm text-zinc-500">
+                  {projectQuery.error instanceof Error
+                    ? projectQuery.error.message
+                    : "The project request failed."}
+                  . Your selection is kept — retry, or pick another project in the sidebar.
+                </p>
+                <div className="mt-2 flex justify-center">
+                  <Button
+                    variant="outline"
+                    className="min-h-11 border-stone-700 bg-stone-900 text-zinc-200 hover:bg-stone-800"
+                    onClick={() => void projectQuery.refetch()}
+                    disabled={projectQuery.isFetching}
+                    aria-label="Retry loading this project"
+                  >
+                    {projectQuery.isFetching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    Try again
+                  </Button>
+                </div>
+              </div>
+            ) : projectsQuery.isPending ? (
               <span className="flex items-center gap-2 text-sm text-zinc-400">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 loading the studio…
@@ -520,8 +578,15 @@ function StudioShell() {
             <SheetHeader className="sr-only">
               <SheetTitle>Navigation</SheetTitle>
             </SheetHeader>
-            <NavRail variant="sheet" projects={projects} selectedId={effectiveSelectedId} onSelect={(id) => { setSelectedId(id); setNavOpen(false); }} onNewProject={onNewProject} />
-          </SheetContent>
+          <NavRail
+            variant="sheet"
+            projects={projects}
+            projectsUnavailable={projectsQuery.isError}
+            selectedId={effectiveSelectedId}
+            onSelect={(id) => { setSelectedId(id); setNavOpen(false); }}
+            onNewProject={onNewProject}
+          />
+        </SheetContent>
         </Sheet>
         <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} defaultLane={createLane} onCreated={(s) => { setSelectedId(s.project.id); void invalidate(); }} />
       </div>
@@ -536,6 +601,7 @@ function StudioShell() {
       >
         <NavRail
           projects={projects}
+          projectsUnavailable={projectsQuery.isError}
           selectedId={effectiveSelectedId}
           onSelect={setSelectedId}
           onNewProject={onNewProject}

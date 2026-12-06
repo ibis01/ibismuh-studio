@@ -269,6 +269,58 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
+  // THE KEYBOARD LOOP (P2 — external current-main audit): the canvas is
+  // pointer-first, so the keyboard needs the full editing loop — arrows
+  // nudge the selected instance (Shift = 1 px fine), Escape deselects,
+  // Ctrl/Cmd+S saves (Ctrl/Cmd+Z undo/redo stays the effect above). The
+  // handlers close over per-render state (scene, selKey, save, dirty), so
+  // they ride a ref the render cycle keeps fresh; the listener binds ONCE
+  // and dispatches through it (no re-bind churn, no stale closures).
+  const keyHandlersRef = useRef<{
+    hasSelection: boolean;
+    canSave: boolean;
+    nudge: (dx: number, dy: number) => void;
+    deselect: () => void;
+    save: () => void;
+  }>({ hasSelection: false, canSave: false, nudge: () => {}, deselect: () => {}, save: () => {} });
+  // The keyboard sink (the hint text under the placement selector) — a
+  // non-input focus target so arrows reach the nudge loop after a pick.
+  const keyboardSinkRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Never hijack keys inside text fields or while a menu/dialog/select
+      // owns the focus (Radix portals render outside any input tag).
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (t && t.closest('[role="listbox"], [role="menu"], [role="dialog"]')) return;
+      const h = keyHandlersRef.current;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        if (!h.canSave) return; // nothing to save — let the browser be
+        e.preventDefault();
+        h.save();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return; // other shortcuts keep their own handlers
+      if (e.key === "Escape") {
+        if (!h.hasSelection) return;
+        e.preventDefault();
+        h.deselect();
+        return;
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (!h.hasSelection) return; // no selection — arrows keep the panel scroll
+        e.preventDefault();
+        const step = e.shiftKey ? 1 : 10;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        h.nudge(dx, dy);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // The live drag mirror — committed into the buffer on pointer-up.
   const dragBufRef = useRef(new Map<string, Placement>());
 
@@ -596,6 +648,30 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     mutateScene(() => next);
   };
 
+  // THE KEYBOARD LAW (P2 — external current-main audit): the canvas is
+  // pointer-first, so every placement move needs an equivalent keyboard
+  // path. The arrow keys nudge the SELECTED instance — a compound member
+  // moves its whole group body (the same nudgeCompoundGroup the group
+  // panel's arrows use, with the same LOCK LAW), a single instance patches
+  // its own x/y. Step: arrow = 10 px (the inspector's step), Shift+arrow =
+  // 1 px fine nudge. Escape deselects; Ctrl/Cmd+Z undo and Ctrl/Cmd+S save
+  // complete the keyboard loop (see the keydown effect below).
+  const nudgeSelection = (dx: number, dy: number) => {
+    if (!scene || !selKey) return;
+    const target = scene.placements.find((pl) => placementKey(pl) === selKey);
+    if (!target) return;
+    if (target.groupId !== undefined) {
+      const next = nudgeCompoundGroup(scene, target.groupId, dx, dy);
+      if (!next) {
+        setNotice(isGroupLocked(scene, target.groupId) ? `Group "${target.groupId}" is locked — unlock to move it` : "This group cannot be moved");
+        return;
+      }
+      mutateScene(() => next);
+      return;
+    }
+    patchPlacement(selKey, { x: target.placement.x + dx, y: target.placement.y + dy });
+  };
+
   // Phase 4 — the canonical group transform: scale / rotate about the
   // group's current centroid. The accumulated similarity composes into
   // the scene's transform record, so a later Recompose PRESERVES it (the
@@ -855,6 +931,20 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
       setBusy(null);
     }
   };
+
+  // The ref keeps the keyboard loop's handlers fresh every render (the
+  // keydown listener effect near the undo handler dispatches through it —
+  // no re-bind churn, no stale closures). Declared AFTER nudgeSelection /
+  // onSelect / save so the compiler lint sees the textual order it guards.
+  useEffect(() => {
+    keyHandlersRef.current = {
+      hasSelection: Boolean(selKey),
+      canSave: dirty && busy === null,
+      nudge: nudgeSelection,
+      deselect: () => onSelect(null),
+      save: () => void save(),
+    };
+  });
 
   // ---- Phase A loop (scaffold / render) -----------------------------------
 
@@ -1534,6 +1624,57 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             )}
           </div>
 
+          {/* THE KEYBOARD SELECTION PATH (P2 — external current-main audit):
+              the canvas is pointer-first, so placed instances need an
+              equivalent inspector path. This select lists every placement on
+              the scene — Tab to it, choose with the keyboard, and the SAME
+              selection the canvas paints drives the inspector, the arrow-key
+              nudge and Ctrl/Cmd+S. No pointer required anywhere. */}
+          {placedAssets.length > 0 && (
+            <div className="rounded-lg border border-white/10 bg-black/25 p-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <label htmlFor="wb-placement-select" className="text-white/60">
+                  Select a placement
+                </label>
+                <select
+                  id="wb-placement-select"
+                  value={selKey ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value || null;
+                    onSelect(v);
+                    // Focus-follows-selection: the user picked an instance to
+                    // edit — land focus on the keyboard sink (NOT an input,
+                    // so the arrow keys reach the nudge loop immediately).
+                    if (v) requestAnimationFrame(() => keyboardSinkRef.current?.focus());
+                  }}
+                  aria-label="Select a placement to edit — arrow keys then nudge it"
+                  className="rounded-md border border-white/15 bg-black/40 px-1.5 py-1 text-xs text-white"
+                >
+                  <option value="">— none selected —</option>
+                  {placedAssets.map((pl) => {
+                    const k = placementKey(pl);
+                    return (
+                      <option key={k} value={k}>
+                        {k === pl.assetId ? pl.assetId : `${pl.assetId} → ${k}`}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              {/* The keyboard SINK — a non-input focus target so the arrow
+                  keys reach the nudge loop right after a pick (the
+                  focus-follows-selection law above). It carries the hint. */}
+              <div
+                ref={keyboardSinkRef}
+                tabIndex={-1}
+                aria-label="Placement keyboard focus — arrow keys nudge the selected placement, Escape deselects"
+                className="mt-1.5 rounded text-[11px] leading-snug text-white/35 outline-none focus-visible:text-white/70"
+              >
+                Keyboard loop: choose above · arrow keys nudge (Shift = 1 px) · Esc deselects · Ctrl/Cmd+Z undo · Ctrl/Cmd+S saves
+              </div>
+            </div>
+          )}
+
           {/* placement inspector — Phase B: instance-addressed (selKey) */}
           {selKey && (() => {
             const pl = placedAssets.find((x) => placementKey(x) === selKey);
@@ -1553,6 +1694,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                     value={pl.placement.x}
                     step={10}
                     disabled={partLocked}
+                    aria-label="Placement x"
                     onChange={(e) => patchPlacement(selKey, { x: Number(e.target.value) })}
                     className={inputCls}
                   />
@@ -1564,6 +1706,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                     value={pl.placement.y}
                     step={10}
                     disabled={partLocked}
+                    aria-label="Placement y"
                     onChange={(e) => patchPlacement(selKey, { y: Number(e.target.value) })}
                     className={inputCls}
                   />
