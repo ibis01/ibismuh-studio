@@ -43,12 +43,13 @@ import {
   type WhiteboardProject,
 } from "@/lib/ibismuh/whiteboard/storyboard";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
-import { sceneDurationMs, type WordAnchors } from "@/lib/ibismuh/whiteboard/timing";
+import { estimateNarrationMs, sceneDurationMs, type WordAnchors } from "@/lib/ibismuh/whiteboard/timing";
 // WB-P5 Phase 4 (A3) — the draw timeline: the model (the pure laws) + the
 // editor surface. Bars derive from the canvas's runtime report; edits ride
 // the doc's ONLY timing store (scene.animations).
 import DrawTimeline from "./draw-timeline";
-import { inkFloorDeficit, inkShareOfBudget } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
+import { inkFloorDeficit } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
+import { voiceCompletionReport } from "@/lib/ibismuh/whiteboard/voice-completion";
 import type { WbRuntimeInfo } from "./wb-canvas";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
@@ -1150,7 +1151,25 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             <span className="text-amber-100/75">
               The scene&rsquo;s ink needs ≈{(floorMs / 1000).toFixed(1)}s; the authored clock is {(
                 runtimeForScene.durationMs / 1000
-              ).toFixed(1)}s ({(deficit.deficitMs / 1000).toFixed(1)}s short). Strokes will be cut mid-draw.
+              ).toFixed(1)}s ({(deficit.deficitMs / 1000).toFixed(1)}s short).{" "}
+              {(() => {
+                // WB-M5 — the completion report rides the warning: the CUT
+                // math is countable (strokes land past the clock and die
+                // mid-draw), and the budget-side share says what the voice
+                // covers regardless — the two denominators stay separate.
+                const rep = voiceCompletionReport({
+                  events: runtimeForScene.events,
+                  budgetMs: data?.voMs?.[scene.id] ?? estimateNarrationMs(scene.narration),
+                  clockMs: runtimeForScene.durationMs,
+                });
+                if (!rep) return null;
+                return (
+                  <>
+                    {rep.incompleteStrokes} stroke{rep.incompleteStrokes === 1 ? "" : "s"} will be cut mid-draw; the
+                    narration covers {Math.round(rep.progressiveShare * 100)}% of the ink.
+                  </>
+                );
+              })()}
             </span>
             <button
               onClick={() =>
@@ -1168,21 +1187,54 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         );
       })()}
 
-      {/* WB-P5 Phase 5 (A4) — the voice-aware share note: when the scene's
-          ink workload exceeds its narration budget, the honest numbers
-          (share ratio) say so — the clock rides the floor (the delivered
-          frames' law), and the creator sees the silent tail for what it is
-          instead of a 100 %-progress claim that hides it. */}
+      {/* WB-M5 (master plan Phase 5, A4 deep) — the voice-aware completion
+          report: the five honest numbers (progressive share, completion,
+          incomplete strokes, the scene-cut share, the post-narration tail)
+          tracked INDEPENDENTLY — a 100% share is NOT proof the drawing
+          completed. The TAIL verdict (ink completes on film but past the
+          voice) surfaces here with an explicit, undoable remedy; the CUT
+          verdict is the amber warning above; a quiet scene (fits) stays
+          quiet. The budget rides the measured VO when one exists — the
+          estimator is the honest fallback. */}
       {(() => {
         if (!runtimeForScene || !scene) return null;
-        const share = inkShareOfBudget(runtimeForScene, scene.narration);
-        if (!share || share.ratio <= 1.15) return null;
+        const rep = voiceCompletionReport({
+          events: runtimeForScene.events,
+          budgetMs: data?.voMs?.[scene.id] ?? estimateNarrationMs(scene.narration),
+          clockMs: runtimeForScene.durationMs,
+        });
+        if (!rep || rep.verdict !== "tail") return null;
+        const canTighten =
+          runtimeForScene.source === "authored" &&
+          runtimeForScene.inkFloorMs != null &&
+          runtimeForScene.durationMs > runtimeForScene.inkFloorMs;
         return (
-          <p className="rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/55">
-            Drawing workload: ≈{(share.inkMs / 1000).toFixed(1)}s of ink vs a {(share.budgetMs / 1000).toFixed(1)}s
-            narration budget ({Math.round(share.ratio * 100)}%) — the scene runs past its narration to complete the
-            drawing. Shorten the board, simplify strokes, or keep the tail (it is visible here, not hidden).
-          </p>
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-white/70"
+          >
+            <span className="font-semibold text-white/85">The drawing outruns the narration</span>
+            <span>
+              The ink finishes ≈{(rep.postNarrationTailMs / 1000).toFixed(1)}s after the voice ends ({(
+                rep.inkCount
+              )} strokes; the narration covers {Math.round(rep.progressiveShare * 100)}% of the drawing). Tighten the
+              board (drop or swap an asset) or keep the tail — it is visible here, not hidden.
+            </span>
+            {canTighten && (
+              <button
+                onClick={() =>
+                  mutateScene((s) => ({
+                    ...s,
+                    durationMs: Math.ceil(runtimeForScene.inkFloorMs as number),
+                  }))
+                }
+                className="rounded bg-white/10 px-2 py-0.5 font-medium text-white/85 hover:bg-white/20"
+                title="Set the authored clock to the ink floor — the shortest clock that completes the drawing (an explicit authored decision, undoable)"
+              >
+                Tighten to the ink floor
+              </button>
+            )}
+          </div>
         );
       })()}
 

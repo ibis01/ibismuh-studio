@@ -33,6 +33,11 @@
 //   §9  THE WIRE — the battery is registered (package.json script + check
 //       chain + CI step); the receipt-vs-reality drift (Task 24) cannot
 //       repeat here.
+//   §10 THE VOICE-AWARE COMPLETION REPORT (WB-M5, A4 deep) — progressive
+//       share, completion, incomplete strokes, the scene-cut share and the
+//       post-narration tail are tracked INDEPENDENTLY; the headline law:
+//       a 100 % progressive share is NOT proof every stroke finished (the
+//       denominators differ — budget vs clock).
 //
 // Run: npm run test:draw-timeline   (pure — no DB, no DOM; CI step)
 
@@ -54,6 +59,7 @@ import {
   snapTime,
 } from "../src/lib/ibismuh/whiteboard/draw-timeline-model";
 import { type AnimationEvent, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { voiceCompletionReport } from "../src/lib/ibismuh/whiteboard/voice-completion";
 
 let passed = 0;
 let failed = 0;
@@ -459,6 +465,102 @@ await test("package.json registers test:draw-timeline and the check chain runs i
 await test("CI runs the battery (the Task 24 drift guard)", () => {
   const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   ok(ci.includes("npm run test:draw-timeline"), "the CI workflow has the draw-timeline step");
+});
+
+// --- §10 THE VOICE-AWARE COMPLETION REPORT (WB-M5, A4 deep) ----------------------------
+
+suiteStart("§10 the voice-aware completion report — share, completion, tail, cut: independent");
+
+await test("a light scene with a generous budget reports FITS (everything finishes inside the voice)", () => {
+  const scene = mkScene();
+  const geo = unitGeo(["a1", "a2"]);
+  const events = scheduleScene(scene, 8000, geo);
+  const report = voiceCompletionReport({ events, budgetMs: 30_000, clockMs: 8000 });
+  if (!report) throw new Error("the report builds");
+  eq(report.verdict, "fits");
+  eq(report.progressiveShare, 1, "every stroke lands before the budget's end");
+  eq(report.incompleteStrokes, 0, "no stroke is cut");
+  eq(report.allInkCompletes, true);
+  eq(report.postNarrationTailMs, 0, "no silent tail");
+  eq(report.inkCount, events.filter((e) => e.type === "draw_path" || e.type === "write_text").length);
+});
+
+await test("an ink-heavy derived clock lands AFTER the narration — the TAIL verdict counts it", () => {
+  const scene = mkScene(); // 13 words → 5000ms budget (the 2.6 wps law)
+  const floor = estimateSceneInkWindowMs(scene, inkGeo);
+  ok(floor > 9000, "the fixture's ink needs ≫ the 5s narration budget");
+  const clock = sceneDurationMs(scene, null, floor); // the derived clock rides the floor
+  const events = scheduleScene(scene, clock, inkGeo);
+  const report = voiceCompletionReport({ events, budgetMs: 5000, clockMs: clock });
+  if (!report) throw new Error("the report builds");
+  eq(report.verdict, "tail", "the ink completes on film but past the voice");
+  eq(report.incompleteStrokes, 0, "a floor-riding clock cuts nothing");
+  eq(report.allInkCompletes, true);
+  ok(report.progressiveShare < 1, "the share honestly reports ink the voice does not cover");
+  ok(report.postNarrationTailMs > 0, "the tail is counted, not hidden");
+  eq(report.postNarrationTailMs, Math.max(0, Math.max(...events.filter((e) => e.type === "draw_path" || e.type === "write_text").map((e) => e.startMs + e.durationMs)) - 5000), "the tail is the last ink end past the budget");
+});
+
+await test("THE LAW — a 100% progressive share is NOT proof the drawing completed", () => {
+  // An authored clock below the ink floor overruns the CUT; a LONG budget
+  // still covers the overrunning ink's end — so the share reads 100% while
+  // strokes land past the clock and die mid-draw at the render. The report
+  // must keep the two denominators separate (budget vs clock).
+  const scene = mkScene({ durationMs: 8000 });
+  const floor = estimateSceneInkWindowMs(scene, inkGeo);
+  ok(floor > 10_000, "fixture sanity: the authored 8s clock is genuinely below the floor");
+  const events = scheduleScene(scene, 8000, inkGeo);
+  const lastInkEnd = Math.max(...events.filter((e) => e.type === "draw_path" || e.type === "write_text").map((e) => e.startMs + e.durationMs));
+  ok(lastInkEnd > 8000, "the overrunning schedule lands past the authored clock (the cut)");
+  ok(lastInkEnd <= 30_000, "the long budget still covers the overrunning ink");
+  const report = voiceCompletionReport({ events, budgetMs: 30_000, clockMs: 8000 });
+  if (!report) throw Error("unreachable");
+  eq(report.progressiveShare, 1, "the SHARE reads complete (the budget denominator)");
+  ok(report.incompleteStrokes > 0, "the COMPLETION reads cut (the clock denominator)");
+  eq(report.allInkCompletes, false);
+  eq(report.verdict, "cut");
+  ok(report.cutShare < 1, "the scene-cut share honestly reports the truncation");
+});
+
+await test("the counts are exact: completed + incomplete === inkCount", () => {
+  const scene = mkScene({ durationMs: 8000 });
+  const events = scheduleScene(scene, 8000, inkGeo);
+  const report = voiceCompletionReport({ events, budgetMs: 30_000, clockMs: 8000 });
+  if (!report) throw Error("unreachable");
+  eq(report.inkCount, 60, "2 assets × 30 strokes — the fixture's ink work, nothing else");
+  eq(report.completedStrokes + report.incompleteStrokes, report.inkCount);
+  ok(report.completedStrokes > 0 && report.incompleteStrokes > 0, "both sides are populated on a cut scene");
+  ok(report.cutShare > 0 && report.cutShare < 1, "the cut share sits strictly inside [0,1]");
+});
+
+await test("no ink work → an honest null; fades and moves are NOT pen work", () => {
+  eq(voiceCompletionReport({ events: [], budgetMs: 5000, clockMs: 6000 }), null, "an empty schedule reports nothing");
+  const scene = mkScene({ placements: [] });
+  const empty = scheduleScene(scene, 6000, inkGeo);
+  eq(voiceCompletionReport({ events: empty, budgetMs: 5000, clockMs: 6000 }), null, "a placementless scene has no ink to report");
+  const report = voiceCompletionReport({
+    events: [
+      { type: "draw_path", assetId: "a1", pathId: "p1", startMs: 400, durationMs: 1000 },
+      { type: "reveal_color", assetId: "a1", pathId: "p2", startMs: 1400, durationMs: 500 },
+      { type: "move_object", assetId: "a1", startMs: 1900, durationMs: 500, to: { x: 1, y: 1 } },
+    ] as AnimationEvent[],
+    budgetMs: 5000,
+    clockMs: 6000,
+  });
+  if (!report) throw Error("the report builds for ink-only work");
+  eq(report.inkCount, 1, "only draw_path/write_text count as ink");
+});
+
+await test("the report is deterministic — same inputs, byte-equal report", () => {
+  const scene = mkScene({ durationMs: 8000 });
+  const events = scheduleScene(scene, 8000, inkGeo);
+  eq(JSON.stringify(voiceCompletionReport({ events, budgetMs: 5000, clockMs: 8000 })), JSON.stringify(voiceCompletionReport({ events, budgetMs: 5000, clockMs: 8000 })));
+});
+
+await test("the wire — the studio rides the ONE report and the VO-measured budget", () => {
+  const studio = readFileSync(new URL("../src/components/ibismuh/whiteboard/whiteboard-studio.tsx", import.meta.url), "utf8");
+  ok(studio.includes("voiceCompletionReport"), "the studio renders the ONE completion report");
+  ok(studio.includes("data?.voMs?.[scene.id] ?? estimateNarrationMs(scene.narration)"), "the budget rides the measured VO when it exists (the estimator is the honest fallback)");
 });
 
 // --- the verdict ------------------------------------------------------------------------
