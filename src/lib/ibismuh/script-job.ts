@@ -20,6 +20,7 @@ import { db } from "./tenant-db";
 import { writeRenderFailureState } from "./render-failure-state";
 import { generateScriptPackage, type ResearchBrief } from "./ai";
 import { generateSceneScriptPackage, parseScenes } from "./story";
+import { planOpeningStrategy } from "./opening-intelligence";
 import { JobCancelledError, cancellableSleep, throwIfCancelled } from "./cancel";
 import { errorText } from "@/lib/ibismuh/redact";
 import { log } from "./log";
@@ -92,6 +93,16 @@ export async function runScriptJob(
         return;
       }
 
+      // WB-P5 Phase 2 — the deliberate opening plan, built BEFORE the body
+      // generation (deterministic, free) and injected into either generator.
+      const openingPlan = planOpeningStrategy({
+        topic: video.topic,
+        format: video.format,
+        renderMode: video.renderMode,
+        contentPolicy: video.contentPolicy,
+        tone: video.tone,
+      });
+
       if (video.format === "story") {
         const pkg = await generateSceneScriptPackage({
           topic: video.topic,
@@ -100,6 +111,7 @@ export async function runScriptJob(
           length: video.length,
           brief: opts.brief,
           contentPolicy: video.contentPolicy,
+          openingPlan,
           character: video.character
             ? {
                 name: video.character.name,
@@ -172,6 +184,7 @@ export async function runScriptJob(
           tone: video.tone,
           length: video.length,
           brief: opts.brief,
+          openingPlan,
         });
 
         // Same keyword union for the classic format (greenlight path).
