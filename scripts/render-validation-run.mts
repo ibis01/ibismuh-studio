@@ -386,17 +386,24 @@ const manifest: Record<string, unknown> = {
       voFiles: voMap,
       asrAnchors: true,
       music: bed,
+      // THE MERGE LAW: the render loads its OWN library — the fixture's
+      // uploaded assets must ride opts.uploadedAssets (the same lane the
+      // editor validated against), or the board renders empty.
+      uploadedAssets: [titleAsset, chartAsset],
     });
     const seconds = Number(((Date.now() - t0) / 1000).toFixed(1));
     const loud = await measureLoudness(r.file).catch((e) => ({ error: String(e).slice(0, 160) }));
 
     // The progressive-draw evidence: high-fps sampling across scene 2's
-    // draw window (the line-a stroke 1.5s-3.3s) — coverage must grow.
+    // authored line-a stroke. The window is computed from the render's OWN
+    // scene clock (r.scenes[i].frames), not a hardcoded guess.
+    const scene2StartSec = (r.scenes[0]?.frames ?? 0) / valid.fps;
+    const winStart = scene2StartSec + 1.3; // line-a runs scene-local 1.5s-3.3s
     const drawDir = path.join(OUT, "frames", "whiteboard-complex-draw");
     fs.mkdirSync(drawDir, { recursive: true });
     await execFileP("ffmpeg", [
       "-hide_banner", "-loglevel", "error",
-      "-ss", "1.4", "-t", "2.2", "-i", r.file,
+      "-ss", winStart.toFixed(2), "-t", "2.2", "-i", r.file,
       "-vf", "fps=5",
       "-q:v", "3",
       path.join(drawDir, "d-%02d.jpg"),
@@ -417,7 +424,7 @@ const manifest: Record<string, unknown> = {
       inkCoverage: {
         fps: 5,
         series,
-        note: "mean ink coverage (dark-pixel fraction) per frame sampled at 5 fps across scene 2's draw window (1.4s-3.6s); genuine progressive strokes = growing series with non-zero deltas",
+        note: `mean ink coverage (dark-pixel fraction) per frame sampled at 5 fps from ${winStart.toFixed(2)}s for 2.2s — scene 2's authored line-a stroke window; genuine progressive strokes = growing series with non-zero deltas`,
       },
       renderSeconds: seconds,
       providerModel: "SYNTHETIC narration slots (S76/E10 receipted) + synthesized drone bed",
