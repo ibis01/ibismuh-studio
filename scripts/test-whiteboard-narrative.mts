@@ -40,7 +40,7 @@ import {
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { parseWhiteboardDocMeta } from "../src/lib/ibismuh/playbooks/provenance";
-import { buildGeometry, scheduleScene } from "../src/lib/ibismuh/whiteboard/timing";
+import { buildGeometry, estimateProjectFrames, scheduleScene } from "../src/lib/ibismuh/whiteboard/timing";
 import type { AssetGeometry } from "../src/lib/ibismuh/whiteboard/timing";
 
 let passed = 0;
@@ -475,6 +475,47 @@ await test("the clock-fit law (opt-in): the narrative scenes' clocks fit their i
     geometry: geo,
   });
   eq(JSON.stringify(fitted), JSON.stringify(again), "the fitted scaffold is deterministic");
+});
+
+await test("the beat-overflow law (WB-P3): the render clock never truncates the ink", () => {
+  // An UNFITTED scaffold (a legacy caller's shape: no authored clocks) with
+  // a simulated SHORT VO — the Phase 1 finding's exact truncation shape.
+  const unfit = scaffoldWhiteboardProject({
+    scenes: [
+      { index: 1, title: "Beat 1", narration: "Growth follows the trend." },
+      { index: 2, title: "Beat 2", narration: "The team ships the work under real pressure every week." },
+      { index: 3, title: "Beat 3", narration: "The close stands." },
+    ],
+    topic: "Growth",
+    generatedAssets: cards,
+  });
+  eq(unfit.scenes[1].durationMs, undefined, "no authored clock (the legacy shape)");
+  const geo = buildGeometry([...LIB.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths })));
+  const vo = new Map([["scene-2", 4000], ["scene-1", 3500], ["scene-3", 3000]]);
+  const withFloors = estimateProjectFrames(unfit, vo, geo);
+  const legacy = estimateProjectFrames(unfit, vo);
+  // The law: the ensemble scene's delivered clock exceeds the VO tail (the
+  // scheduler's own minimal completing window wins); the legacy caller
+  // (no geometry) keeps the byte-identical truncating clock.
+  ok(withFloors.sceneMs[1] > 4000 + 350, `the ink floor wins (${withFloors.sceneMs[1]}ms > the VO tail)`);
+  ok(legacy.sceneMs[1] <= 4350, `the legacy clock truncates (${legacy.sceneMs[1]}ms — the shape the frames caught)`);
+  ok(withFloors.sceneMs[1] > legacy.sceneMs[1], "the floor extends the truncating clock");
+  // The floors only EXTEND — no clock shrinks below its legacy delivery.
+  withFloors.sceneMs.forEach((ms, i) => ok(ms >= legacy.sceneMs[i], `scene ${i + 1}: the floor never shrinks a clock`));
+  // An AUTHORED clock always stands — senior to the floor (the frozen
+  // corpus's hand-tuned clocks; the frozen baseline's byte law).
+  const fitted = scaffoldWhiteboardProject({
+    scenes: unfit.scenes.map((s) => ({ ...s, narration: s.narration })),
+    topic: "Growth",
+    generatedAssets: cards,
+    fitSceneClockToInk: true,
+    geometry: geo,
+  });
+  const fittedFrames = estimateProjectFrames(fitted, vo, geo);
+  fitted.scenes.forEach((s, i) => {
+    const authored = s.durationMs ?? 0;
+    if (authored > 0) eq(fittedFrames.sceneMs[i], Math.round(authored), `scene ${i + 1}: the authored clock stands, senior to the floor`);
+  });
 });
 
 // --- report -------------------------------------------------------------------

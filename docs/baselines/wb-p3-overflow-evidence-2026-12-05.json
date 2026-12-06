@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "slice": "WB-P3-OVERFLOW",
+  "aspect": "16:9",
+  "deliveredClocksMs": [
+    8269,
+    14938,
+    13914
+  ],
+  "legacyClocksMs": [
+    2850,
+    2850,
+    2850
+  ],
+  "render": {
+    "sha256A": "90ce21833fcae46be9e6c3bc20a639e20035bb32a785514359f5fcac84cd10c0",
+    "sha256B": "3bd01f7c79b09fc174eec09af8e7ba02417a07a94787670477f4205a877cabde"
+  },
+  "probes": {
+    "castRect": {
+      "x": 251,
+      "y": 403,
+      "w": 1257,
+      "h": 586
+    },
+    "castInk": 82786,
+    "probeAtSec": 14.818,
+    "ensembleDurationMs": 14938
+  },
+  "determinism": [
+    {
+      "sceneId": "scene-1",
+      "byteIdentical": true,
+      "withinParityBudget": true,
+      "meanAbsDelta": 0,
+      "fracOverTolerance": 0
+    },
+    {
+      "sceneId": "scene-2",
+      "byteIdentical": false,
+      "withinParityBudget": true,
+      "meanAbsDelta": 0,
+      "fracOverTolerance": 0
+    },
+    {
+      "sceneId": "scene-3",
+      "byteIdentical": false,
+      "withinParityBudget": true,
+      "meanAbsDelta": 0.179,
+      "fracOverTolerance": 0.0048
+    }
+  ],
+  "checks": {
+    "floorWins": true,
+    "castComplete": true,
+    "progressive": true,
+    "determinism": true
+  },
+  "verdict": "PASS"
+}

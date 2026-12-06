@@ -105,10 +105,27 @@ export function estimateNarrationMs(text: string): number {
 /** Effective scene duration: explicit > VO-provided > estimated. The
  *  caller supplies measured VO durations (renderer-side ffprobe); this
  *  module stays pure. */
-export function sceneDurationMs(scene: WhiteboardScene, voMs: number | null): number {
+export function sceneDurationMs(
+  scene: WhiteboardScene,
+  voMs: number | null,
+  /** WB-P3 — the BEAT-OVERFLOW law's floor (the ink window), governing the
+   *  DERIVED clocks only. Absent/null = the legacy behavior, byte-for-byte
+   *  (the additive-absent law). The delivered frames proved a scene whose
+   *  derived clock is shorter than its ink CUTS mid-draw (the cast
+   *  half-drawn) — so a VO-derived or estimated clock rises to the
+   *  scheduler's own minimal completing window. An AUTHORED clock is the
+   *  author's measured intent and always stands senior (the frozen corpus's
+   *  hand-tuned clocks; the frozen baseline's byte law — the floor may not
+   *  move authored ink, and the scaffold's clock-fit writes honest floors
+   *  as authored clocks at the planner seam). */
+  inkFloorMs?: number | null
+): number {
   if (scene.durationMs && scene.durationMs > 0) return Math.round(scene.durationMs);
-  if (voMs && voMs > 0) return Math.round(voMs + 350); // small tail for the last stroke
-  return estimateNarrationMs(scene.narration);
+  const derived = voMs && voMs > 0 ? Math.round(voMs + 350) : estimateNarrationMs(scene.narration);
+  if (inkFloorMs != null && Number.isFinite(inkFloorMs) && inkFloorMs > derived) {
+    return Math.round(inkFloorMs);
+  }
+  return derived;
 }
 
 // ---------------------------------------------------------------------------
@@ -1349,12 +1366,17 @@ export const WB_RENDER_FRAME_BUDGET = 25_920;
  */
 export function estimateProjectFrames(
   project: WhiteboardProject,
-  voMsBySceneId: Map<string, number>
+  voMsBySceneId: Map<string, number>,
+  /** WB-P3 — the ink floors ride the scheduler's own estimator when the
+   *  caller supplies the library geometry (the renderer does; the battery
+   *  callers that omit it keep the byte-identical legacy clocks). */
+  geometry?: Map<string, AssetGeometry>
 ): { totalFrames: number; sceneMs: number[] } {
   const sceneMs: number[] = [];
   let totalFrames = 0;
   for (const scene of project.scenes) {
-    const ms = sceneDurationMs(scene, voMsBySceneId.get(scene.id) ?? null);
+    const inkFloor = geometry ? estimateSceneInkWindowMs(scene, geometry) : null;
+    const ms = sceneDurationMs(scene, voMsBySceneId.get(scene.id) ?? null, inkFloor);
     sceneMs.push(ms);
     totalFrames += frameCount(ms, project.fps);
   }
