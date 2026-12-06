@@ -1340,3 +1340,83 @@ export async function verifyStripeSignature(
   }
   return diff === 0;
 }
+
+// ---------------------------------------------------------------------------
+// THE WEBHOOK BODY-SIZE GATE (P1 — external current-main audit finding)
+//
+// The webhook endpoint is PUBLIC (the signature is the auth), and the old
+// handler buffered the ENTIRE body (`req.clone().text()`) before any check —
+// an unauthenticated client could make the process buffer arbitrarily large
+// request bodies. The cap below is enforced BEFORE full buffering/parsing:
+//
+//   · 1 MiB — Stripe's own guidance is to refuse oversized payloads without
+//     reading them, and real Stripe event bodies sit far below this. It also
+//     sits well under the platform ingress layer's own request-body limit
+//     (Vercel serverless: 4.5 MB per their documented limits), so the two
+//     layers are independent defence, not substitutes. The operator must
+//     confirm the deployed host's limit in staging (the audit's staging
+//     drill) — this constant is the handler-level wall, not a claim about
+//     the ingress.
+//
+//   · The reader is a STREAMING cap: it bails at the FIRST chunk past the
+//     limit, cancels the stream, and never buffers the remainder — memory
+//     stays bounded even when Content-Length is absent or lying (chunked
+//     uploads).
+//
+//   · Signature verification still sees the EXACT raw bytes of every
+//     in-limit payload (the chunks are concatenated before utf8 decode, so
+//     multi-byte characters split across chunk boundaries decode
+//     correctly), and the fail-closed auth story is unchanged.
+// ---------------------------------------------------------------------------
+
+/** The maximum webhook request body the handler will buffer or parse.
+ *  Documented rationale in the block comment above. */
+export const MAX_WEBHOOK_BODY_BYTES = 1_048_576; // 1 MiB
+
+/**
+ * Read the request body under a hard byte cap. Returns the body as a utf8
+ * string, or `null` when the payload exceeds `maxBytes` — in which case the
+ * stream has been cancelled and the remainder was NEVER buffered.
+ *
+ * Throws only when the stream itself fails (client aborted / connection
+ * reset mid-body) — the caller answers 400 without having buffered anything
+ * beyond what arrived before the fault.
+ */
+export async function readWebhookBodyCapped(
+  req: Request,
+  maxBytes: number = MAX_WEBHOOK_BODY_BYTES,
+): Promise<string | null> {
+  const body = req.body;
+  // A body-less request (GET-shaped or already consumed) is an empty body —
+  // the downstream JSON parse turns it into the 400 Invalid JSON path.
+  if (!body) return "";
+
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch (err) {
+      // Stream fault — release the lock so the connection can be torn down,
+      // then surface the fault to the caller (not a size verdict).
+      await reader.cancel().catch(() => {});
+      throw err;
+    }
+    if (chunk.done) break;
+    const value = chunk.value;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      // THE CAP: stop here. Cancel the stream so the sender's remaining
+      // bytes are discarded unread — nothing past this point is buffered.
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    // Defensive copy: some stream implementations reuse the underlying
+    // buffer between reads; the cap window is small (≤ maxBytes) so the
+    // copy cost is bounded by the same constant.
+    chunks.push(value.slice());
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}

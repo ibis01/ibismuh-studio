@@ -31,16 +31,67 @@
 //
 // The endpoint is PUBLIC — no auth. Stripe can't authenticate against our
 // session cookie. The signature is the auth.
+//
+// BODY-SIZE GATE (P1 — external current-main audit finding): the endpoint is
+// public and the old handler buffered the entire body before any check, so an
+// unauthenticated client could drive unbounded request buffering. The cap
+// (MAX_WEBHOOK_BODY_BYTES in billing.ts — 1 MiB, with the documented
+// rationale) is enforced BEFORE full buffering/parsing: a request that
+// announces an over-limit Content-Length is refused on the header alone, and
+// a lying/absent header (chunked) is caught mid-stream by the capped reader,
+// which bails at the first byte past the cap and never buffers the rest.
+// Oversized payloads answer 413 WITHOUT signature verification — the size
+// wall precedes auth by design (Stripe's guidance: refuse oversized payloads
+// without reading them; signature work on a refused body is wasted CPU).
+// In-limit payloads behave EXACTLY as before: raw bytes → JSON parse (400 on
+// malformed) → the fail-closed signature flow below. No request body is ever
+// logged — error logs carry only the failure, not the payload.
 
 import { NextRequest, NextResponse } from "next/server";
-import { processStripeEvent, recordWebhookDeadLetter, verifyStripeSignature, type StripeEvent } from "@/lib/ibismuh/billing";
+import {
+  MAX_WEBHOOK_BODY_BYTES,
+  processStripeEvent,
+  readWebhookBodyCapped,
+  recordWebhookDeadLetter,
+  verifyStripeSignature,
+  type StripeEvent,
+} from "@/lib/ibismuh/billing";
 import { requestLog } from "@/lib/ibismuh/log";
 
 export async function POST(req: NextRequest) {
   const sig = req.headers.get("stripe-signature");
   const secret = process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET?.trim() ?? "";
   const isProduction = process.env.NODE_ENV === "production";
-  const raw = await req.clone().text();
+
+  // Gate 1 — the cheap header wall: refuse an announced over-limit body
+  // before reading a single byte. A garbage or absent header falls through
+  // to the streaming cap (gate 2), which is the authority.
+  const contentLength = Number(req.headers.get("content-length") ?? "");
+  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BODY_BYTES) {
+    requestLog(req, { mod: "billing:webhook" }).warn("webhook body over the documented cap — refused on Content-Length", {
+      contentLength,
+      cap: MAX_WEBHOOK_BODY_BYTES,
+    });
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
+  // Gate 2 — the streaming cap: read the body under the hard byte limit.
+  // Returns null when the payload breaches the cap mid-stream (chunked or
+  // lying header); throws only on a transport fault (client abort), which
+  // answers 400 without a size verdict.
+  let raw: string;
+  try {
+    const read = await readWebhookBodyCapped(req, MAX_WEBHOOK_BODY_BYTES);
+    if (read === null) {
+      requestLog(req, { mod: "billing:webhook" }).warn("webhook body breached the cap mid-stream — refused before parse", {
+        cap: MAX_WEBHOOK_BODY_BYTES,
+      });
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    raw = read;
+  } catch {
+    return NextResponse.json({ error: "Unreadable body" }, { status: 400 });
+  }
 
   let body: unknown;
   try {

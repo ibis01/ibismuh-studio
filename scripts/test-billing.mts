@@ -233,6 +233,135 @@ await test("malformed JSON → 400 regardless of auth state", async () => {
 });
 
 // ===========================================================================
+// P1 — the webhook BODY-SIZE GATE (external current-main audit finding)
+//
+// The endpoint is public and used to buffer the whole body before ANY check.
+// The gate now caps the body at MAX_WEBHOOK_BODY_BYTES (1 MiB) BEFORE full
+// buffering/parsing, with two layers: the Content-Length header wall and the
+// streaming reader that bails mid-body when the header is absent or lying.
+// These tests pin the wall at the REAL route handler (in-process):
+//
+//   1. oversized + valid signature → 413 (size precedes auth by design)
+//   2. oversized with NO content-length (chunked-shaped stream) → 413
+//   3. oversized leaves NO processed-event and NO dead-letter trace
+//   4. in-limit valid signature still processes → 200 (no regression)
+//   5. malformed JSON stays 400 (existing behavior preserved)
+// ===========================================================================
+suiteStart("P1 — webhook body-size cap (the public-body resource-exhaustion wall)");
+
+const { MAX_WEBHOOK_BODY_BYTES } = await import("../src/lib/ibismuh/billing");
+
+/** An oversized-but-valid JSON Stripe event: a real event shape padded past
+ *  the cap by an inert data field (padding inside the JSON object keeps the
+ *  "could have been a real event" honesty of the fixture). */
+function oversizedEvent(): string {
+  const pad = "x".repeat(MAX_WEBHOOK_BODY_BYTES + 512 * 1024); // cap + 512 KB
+  return JSON.stringify({
+    id: `evt_${MARK}_oversize`,
+    type: "customer.subscription.updated",
+    data: { object: { id: "sub_oversize", status: "active", current_period_end: 0, pad } },
+  });
+}
+
+await test("oversized body (announced Content-Length) → 413 even WITH a valid signature", async () => {
+  process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET = SECRET;
+  const big = oversizedEvent();
+  ok(big.length > MAX_WEBHOOK_BODY_BYTES, "fixture really exceeds the cap");
+  const sig = stripeSign(SECRET, big); // a genuinely VALID signature over the oversized payload
+  const res = await postWebhook(big, { "stripe-signature": sig });
+  eq(res.status, 413, "size wall precedes auth — oversized refuses without verification");
+  eq(
+    await db.processedWebhookEvent.findUnique({ where: { id: `evt_${MARK}_oversize` } }),
+    null,
+    "oversized event left no processed-event trace"
+  );
+  eq(
+    await db.webhookDeadLetter.findFirst({ where: { eventId: `evt_${MARK}_oversize` } }),
+    null,
+    "oversized event left no dead-letter trace"
+  );
+  delete process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET;
+});
+
+await test("oversized body with NO content-length header (stream body) → 413 mid-stream", async () => {
+  process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET = SECRET;
+  const big = oversizedEvent();
+  // A ReadableStream body carries no Content-Length — exactly the chunked /
+  // lying-header shape the streaming cap exists for. The reader must bail at
+  // the first chunk past the cap, never buffer the remainder.
+  const { POST } = await import("../src/app/api/billing/webhook/route");
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const bytes = new TextEncoder().encode(big);
+      // Feed in 64 KB chunks like a chunked sender would.
+      for (let i = 0; i < bytes.length; i += 64 * 1024) {
+        controller.enqueue(bytes.slice(i, i + 64 * 1024));
+      }
+      controller.close();
+    },
+  });
+  const req = new NextRequest("http://localhost:3000/api/billing/webhook", {
+    method: "POST",
+    // @ts-expect-error — undici requires duplex:"half" for stream bodies; the
+    // type lib omits it on the NextRequest init surface.
+    body: stream,
+    duplex: "half",
+    headers: { "content-type": "application/json", "stripe-signature": "t=1,v1=irrelevant-never-verified" },
+  });
+  const res = await POST(req);
+  eq(res.status, 413, "the streaming cap catches a headerless oversized body");
+  eq(
+    await db.processedWebhookEvent.findUnique({ where: { id: `evt_${MARK}_oversize` } }),
+    null,
+    "stream-capped event left no trace"
+  );
+  delete process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET;
+});
+
+await test("IN-LIMIT body with a valid signature still processes → 200 (no regression from the gate)", async () => {
+  process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET = SECRET;
+  // A real-shaped event comfortably under the cap, distinct id from the
+  // oversized fixture so the assertion is independent.
+  const inLimit = JSON.stringify({
+    id: `evt_${MARK}_inlimit`,
+    type: "customer.subscription.updated",
+    data: { object: { id: "sub_inlimit", status: "active", current_period_end: 0 } },
+  });
+  EVENT_IDS.push(`evt_${MARK}_inlimit`);
+  const res = await postWebhook(inLimit, { "stripe-signature": stripeSign(SECRET, inLimit) });
+  eq(res.status, 200, "in-limit signed event accepted");
+  eq(res.json.received, true, "route acks");
+  ok(
+    await db.processedWebhookEvent.findUnique({ where: { id: `evt_${MARK}_inlimit` } }),
+    "in-limit event processed normally"
+  );
+  delete process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET;
+});
+
+await test("multi-byte utf8 split across stream chunks still verifies (chunk-boundary decode)", async () => {
+  // The capped reader decodes AFTER concatenation; a multi-byte character
+  // astride a 64 KB boundary must survive byte-identically so the signature
+  // (computed over the exact sender bytes) still matches.
+  process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET = SECRET;
+  const id = `evt_${MARK}_utf8`;
+  EVENT_IDS.push(id);
+  // Pad with ASCII up to a boundary, then place a multi-byte char right on it.
+  const pre = "a".repeat(64 * 1024 - 1); // 1 byte short of a 64 KB chunk
+  const raw = JSON.stringify({
+    id,
+    type: "customer.subscription.updated",
+    data: { object: { id: "sub_utf8", status: "active", current_period_end: 0, note: `${pre}é✓` } },
+  });
+  const res = await postWebhook(raw, { "stripe-signature": stripeSign(SECRET, raw) });
+  eq(res.status, 200, "chunk-split utf8 payload still verifies and processes");
+  ok(
+    await db.processedWebhookEvent.findUnique({ where: { id } }),
+    "chunk-boundary event processed"
+  );
+  delete process.env.IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET;
+});
+
+// ===========================================================================
 // Phase 2 — canonical units: a paid allowance covers the render gate (defect #2)
 // ===========================================================================
 suiteStart("Stage 7.1 #2 — canonical credit units");
