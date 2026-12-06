@@ -45,6 +45,7 @@ import {
   TEXT_IDS_BY_ASSET,
   anchorEnvelope,
   boundTextLeadIn,
+  eventClaimKey,
   scheduleScene,
   tracedSplitForScene,
   type AssetGeometry,
@@ -52,8 +53,9 @@ import {
 } from "./timing";
 import { WB_TRACED_FADE_MS } from "./trace-budget";
 import { totalLength } from "./svg";
+import { placementKey } from "./storyboard";
 import type { AnimationEvent, WhiteboardAssetPlacement, WhiteboardScene } from "./storyboard";
-import { eventPlacementKey, placementKey } from "./storyboard";
+
 
 // ---------------------------------------------------------------------------
 // The beat — the planning artifact (never persisted; compiles to events)
@@ -388,13 +390,18 @@ export interface PlanBeatsOptions {
 }
 
 /** The exact claimed-key grammar the fill law uses (timing.ts — Phase B:
- *  placement-scoped, the legacy key IS the assetId). */
+ *  placement-scoped, the legacy key IS the assetId). WB-P5 Phase 4: the
+ *  strings build through eventClaimKey (the ONE grammar — no second copy
+ *  to drift). Deliberate SUBSET: the beat layer's unclaimed-work question
+ *  only consults draw_path/write_text claims (reveal_color claims gate the
+ *  fill law's fade dedup in scheduleScene, not the beat compiler's work
+ *  selection — behavior preserved byte-for-byte). */
 function claimedKeys(scene: WhiteboardScene): Set<string> {
   const claimed = new Set<string>();
   for (const e of scene.animations) {
-    const k = eventPlacementKey(e);
-    if (e.type === "draw_path") claimed.add(`${k}::${e.pathId}`);
-    else if (e.type === "write_text") claimed.add(`${k}::text:${e.textId}`);
+    if (e.type !== "draw_path" && e.type !== "write_text") continue;
+    const ck = eventClaimKey(e);
+    if (ck) claimed.add(ck);
   }
   return claimed;
 }

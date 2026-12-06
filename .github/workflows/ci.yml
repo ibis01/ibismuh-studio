@@ -460,6 +460,14 @@ jobs:
       - name: Opening intelligence (the deliberate-opening machinery)
         run: npm run test:opening-intelligence
 
+      # WB-P5 Phase 4 — the draw-timeline battery: the ONE claimed-key
+      # grammar (eventClaimKey), the edit loop (a derived bar becomes the
+      # authored truth the schedulers claim), the honest lanes (orphans
+      # shown, never hidden), the A4 ink-floor report, and the clock
+      # parity law (the canvas's derivation == the renderer's clock).
+      - name: Draw timeline (the per-scene drawing/event editor laws)
+        run: npm run test:draw-timeline
+
       - name: Query benchmark (WS10 fixed semantic suite)
         run: npm run test:query-benchmark
 
