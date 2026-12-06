@@ -64,6 +64,10 @@ function sha256(file: string): string {
   return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
+function sha256Buf(buf: Buffer): string {
+  return createHash("sha256").update(buf).digest("hex");
+}
+
 function git(args: string[]): string {
   const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
   if (r.status !== 0) die(`git ${args.join(" ")} failed: ${r.stderr}`);
@@ -277,7 +281,7 @@ const manifest: Record<string, unknown> = {
       svg: `<path id="axis-x" d="M 80 360 L 720 360" stroke="#1d3557" stroke-width="6" fill="none" stroke-linecap="round"/>
       <path id="axis-y" d="M 80 360 L 80 60" stroke="#1d3557" stroke-width="6" fill="none" stroke-linecap="round"/>
       <path id="line-a" d="M 120 320 L 260 260 L 400 280 L 540 180 L 680 120" stroke="#e63946" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <path id="dot-1" d="M 540 180 L 540 180" stroke="#457b9d" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path id="dot-1" d="M 532 172 L 548 188" stroke="#457b9d" stroke-width="14" fill="none" stroke-linecap="round"/>
       <circle id="hub-1" cx="120" cy="320" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>
       <circle id="hub-2" cx="400" cy="280" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>
       <circle id="hub-3" cx="680" cy="120" r="12" fill="none" stroke="#457b9d" stroke-width="6"/>`,
@@ -400,7 +404,7 @@ const manifest: Record<string, unknown> = {
       renderer: "src/lib/ibismuh/whiteboard/render.ts renderWhiteboard (production)",
       mp4: path.relative(ROOT, r.file),
       mp4Sha256: sha256(r.file),
-      inputHash: sha256(Buffer.from(JSON.stringify(project))),
+      inputHash: sha256Buf(Buffer.from(JSON.stringify(project))),
       ffprobe: await ffprobeJson(r.file),
       frames: (await extractFrames(r.file, path.join(OUT, "frames", "whiteboard-complex"))).map((f) => `frames/whiteboard-complex/${f}`),
       blackRuns: await blackDetect(r.file),
@@ -504,7 +508,7 @@ const manifest: Record<string, unknown> = {
     const dir = path.join(ROOT, "validation", "render-evidence", RUN_ID, "parity-pair");
     fs.mkdirSync(dir, { recursive: true });
     const project = buildSampleProject();
-    const inputHash = sha256(Buffer.from(JSON.stringify(project)));
+    const inputHash = sha256Buf(Buffer.from(JSON.stringify(project)));
     const preview = await renderProject(project, { outPath: path.join(dir, "preview.mp4"), quality: "preview" });
     const final = await renderProject(project, { outPath: path.join(dir, "final.mp4"), quality: "final" });
     const seconds = Number(((Date.now() - t0) / 1000).toFixed(1));
