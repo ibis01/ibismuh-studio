@@ -74,6 +74,11 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META } from "@/lib/ibismuh/video-lanes";
+import {
+  engineDocPresent,
+  engineDocProbePath,
+  engineLaneOf,
+} from "@/lib/ibismuh/engine-retry";
 import { LaneTruthChips } from "@/components/ibismuh/lane-capability-badges";
 
 type Stage = "script" | "storyboard" | "stock" | "voiceover" | "thumbnail" | "render";
@@ -1074,6 +1079,48 @@ export function CreateView() {
     [],
   );
 
+  // The storyboard leg's RETRY dispatch — the same law the autopilot runs,
+  // stated once in engine-retry.ts: engine lanes probe their doc first (a
+  // scaffold that already landed satisfies the stage; re-POSTing scaffold
+  // would 409 — or, with force:true, regenerate OVER the user's edited doc,
+  // which never happens here), and only an absent doc re-scaffolds through
+  // the lane's own $0 planner, preserving the chosen production direction.
+  // Art lanes repaint through /storyboard exactly as before. Before this
+  // law the retry always re-POSTed the storyboard-art route — a failed
+  // engine scaffold retried through the WRONG generation service (a paid
+  // AI-art job on a $0 engine lane; the storyboard route has no engine
+  // guard to refuse it).
+  const retryStoryboardLeg = useCallback(
+    (id: string, laneRenderMode: string) => {
+      const lane = engineLaneOf(laneRenderMode);
+      if (!lane) return startStoryboard(id);
+      // The SAME DirectionChoice derivation the autopilot runs (whiteboard
+      // only, version pinned from the loaded catalogue) — a retry rebuilds
+      // exactly what the first scaffold attempt sent.
+      const direction: DirectionChoice | null =
+        lane === "whiteboard" && selectedDirection && directionCatalog
+          ? {
+              id: selectedDirection,
+              version: directionCatalog.currentVersions[selectedDirection],
+            }
+          : null;
+      return fetch(`/api/videos/${id}/${engineDocProbePath(lane)}`, {
+        cache: "no-store",
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload: unknown) =>
+          engineDocPresent(lane, payload)
+            ? (
+                api<{ video: VideoDTO }>(`/api/videos/${id}`) as Promise<{
+                  video: VideoDTO;
+                }>
+              ).then((d) => d.video)
+            : startEngineDoc(id, lane, direction),
+        );
+    },
+    [startStoryboard, startEngineDoc, selectedDirection, directionCatalog],
+  );
+
   const startStock = useCallback((id: string) => {
     setRenderLabel("Matching stock footage…");
     return api(`/api/videos/${id}/stock`, {
@@ -1311,8 +1358,11 @@ export function CreateView() {
       setAnyRunning(true);
       try {
         if (stage === "storyboard") {
+          // The retry rides the SAME dispatch law the autopilot ran (the
+          // lane's own generation service — engine lanes scaffold, art
+          // lanes paint) via engine-retry.ts.
           const boarded = await runStage("storyboard", () =>
-            startStoryboard(video.id),
+            retryStoryboardLeg(video.id, video.renderMode),
           );
           if (boarded) bumpRefresh();
         } else if (stage === "stock") {
@@ -1339,7 +1389,7 @@ export function CreateView() {
         setAnyRunning(false);
       }
     },
-    [video, busy, renderMode, runStage, startStoryboard, startStock, startVoiceover, startThumbnail, startRender, bumpRefresh]
+    [video, busy, renderMode, runStage, retryStoryboardLeg, startStock, startVoiceover, startThumbnail, startRender, bumpRefresh]
   );
 
   const handleBatch = useCallback(
