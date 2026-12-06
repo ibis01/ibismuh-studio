@@ -159,6 +159,128 @@ await test("every mark rule names a registered library asset", () => {
   for (const rule of WB_MARK_RULES) ok(LIB.assets.get(rule.assetId), `${rule.assetId} is registered`);
 });
 
+// --- 2b. §5.2 THE SPEECH-VERB BATTERY (WB-P5) ---------------------------------
+//
+// The regression this battery pins: the speech rule wrote its inflections as
+// a CHARACTER CLASS — `say[s|ing]?` (the chars s, |, i, n, g) — where the
+// alternation `(s|ing)` was meant. A class consumes ONE character, so every
+// progressive form ("saying", "telling", "speaking", "explaining", ...) could
+// never match: after the stem, `\b` demanded a boundary the remaining "ng"
+// (or "ing") does not provide. The bubble only rode past-tense luck ("said",
+// "told", "spoke"). The fix is the alternation group; this battery pins the
+// full inflection table so the class-shape bug can never return silently.
+
+/** The required coverage table (each entry: the narration and the token it
+ *  must evidence). The carrier sentences stay natural; the pin is the TOKEN
+ *  match landing fx-speech-bubble. */
+const SPEECH_VERB_FIXTURES: [string, string][] = [
+  // the prompt's required table — say/says/said/saying
+  ["say", "What does the ledger say about March?"],
+  ["says", "The meter says the tank is full."],
+  ["said", "She said the shipment lands Friday."],
+  ["saying", "He kept saying the numbers aloud."],
+  // tell/tells/told/telling
+  ["tell", "Let me tell the whole story."],
+  ["tells", "The graph tells the story clearly."],
+  ["told", "He told the crew to rest."],
+  ["telling", "She is telling the story to the room."],
+  // speak/speaks/spoke/speaking
+  ["speak", "May I speak at the podium?"],
+  ["speaks", "She speaks plainly about the deadline."],
+  ["spoke", "He spoke for ten minutes."],
+  ["speaking", "She is speaking at the summit."],
+  // explain/explains/explained/explaining
+  ["explain", "Let me explain how the loop closes."],
+  ["explains", "She explains the diagram step by step."],
+  ["explained", "He explained the delay to the client."],
+  ["explaining", "She is explaining the whole diagram."],
+];
+
+suiteStart("§5.2b — the speech-verb inflection battery (the [s|ing] regression)");
+
+await test("every required speech-verb inflection earns the bubble", () => {
+  for (const [token, narration] of SPEECH_VERB_FIXTURES) {
+    eq(chooseSceneMark(narration)?.assetId, "fx-speech-bubble", token);
+    eq(chooseSceneMark(narration)?.evidence, token.toLowerCase(), `evidence is the token (${token})`);
+  }
+});
+
+await test("the extended speech families carry their progressive forms too", () => {
+  for (const narration of [
+    "She is asking for the numbers.",
+    "He is answering every question.",
+    "The mayor is announcing the plan.",
+    "The judge is declaring the results.",
+    "She is mentioning the constraint again.",
+    "The report is revealing the gap.",
+    "He is confessing the mistake.",
+    "The crowd is shouting the score.",
+  ]) {
+    eq(chooseSceneMark(narration)?.assetId, "fx-speech-bubble", narration);
+  }
+});
+
+await test("punctuation never blocks the evidence (quotes, commas, dashes)", () => {
+  eq(chooseSceneMark(`She said, "Wait — the gate is open."`)?.assetId, "fx-speech-bubble");
+  eq(chooseSceneMark("He said. Then he left the room.")?.assetId, "fx-speech-bubble");
+  eq(chooseSceneMark("She was explaining—the whole thing—without notes.")?.assetId, "fx-speech-bubble");
+});
+
+await test("a negative statement still carries its evidence (the token decides, not the sentiment)", () => {
+  eq(chooseSceneMark("Nobody said a word.")?.assetId, "fx-speech-bubble");
+  eq(chooseSceneMark("He never explained the delay.")?.assetId, "fx-speech-bubble");
+});
+
+await test("noun ambiguity is a DOCUMENTED trade-off: 'saying' as a noun still evidences (the mark law gates at the boarded figure)", () => {
+  // The deterministic engine is token-evidence-based; a POS tagger would be a
+  // second brain. The attach law already gates marks at boarded figures (a
+  // figureless scene never carries the bubble), so the residual risk is a
+  // bubble at a figure in a scene that names a saying — a documented,
+  // deliberate cost of the zero-AI law.
+  eq(chooseSceneMark("The old saying holds: measure twice.")?.assetId, "fx-speech-bubble");
+});
+
+await test("no-evidence narration stays honest (null), including near-miss words", () => {
+  eq(chooseSceneMark("Growth follows the trend."), null);
+  eq(chooseSceneMark("The speech was long and the crowd stayed quiet."), null, "the NOUN 'speech' is not verb evidence");
+  eq(chooseSceneMark("The verdict was final."), null);
+});
+
+await test("an authored fx placement without narration evidence records its own provenance", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "Growth follows the trend again, with charts.",
+    "The close stands.",
+  ]);
+  p.scenes[1] = {
+    ...p.scenes[1],
+    placements: [
+      ...p.scenes[1].placements,
+      { assetId: "fx-tick", placement: { x: 0.5, y: 0.5, scale: 1, rotateDeg: 0 } },
+    ],
+  };
+  const records = directorRecordsForProject(p.scenes);
+  const m = records.marks.find((x) => x.sceneId === "scene-2");
+  if (!m) throw new Error("scene-2 carries a mark record");
+  eq(m.mark, "fx-tick", "the record names the authored mark");
+  eq(m.why, "the mark rode an authored placement", "the record says the mark was authored");
+  eq(m.evidence, "", "no narration evidence is claimed for an authored mark");
+});
+
+await test("the decision record captures a progressive evidence word after the fix", () => {
+  const p = rich([
+    "Growth follows the trend.",
+    "She is explaining the whole diagram.",
+    "The close stands.",
+  ]);
+  const records = directorRecordsForProject(p.scenes);
+  const m = records.marks.find((x) => x.sceneId === "scene-2");
+  if (!m) throw new Error("scene-2 carries a mark record");
+  eq(m.mark, "fx-speech-bubble", "the progressive form earns the bubble");
+  eq(m.evidence, "explaining", "the record carries the matched token");
+  eq(JSON.stringify(records), JSON.stringify(directorRecordsForProject(p.scenes)), "records re-derive identically (determinism)");
+});
+
 // --- 3. §5.1 THE ENSEMBLE -----------------------------------------------------
 
 suiteStart("§5.1 — the audience ensemble");
