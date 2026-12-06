@@ -91,4 +91,15 @@ commits = [
   # S116/B4 law; runtime bytes identical), but c783bff remains the
   # INTRODUCING commit the full-history scan reads.
   "c783bff2daa5d4d0510d48d01bdb109992b4847d",
+  # 2c64f3f (2026-12-06, WB-P4 ledger, PR #76) — docs/runbooks/whiteboard-blind-vote.md
+  # L114: the vote-file JSON schema's example for the itemKey field — the
+  # generic-api-key FALSE POSITIVE class (the S116 shape: prose showing a
+  # key-shaped string). Root-kill is impossible by design: itemKey is the REAL
+  # vote-file field, and its example value is a faithful blind fingerprint —
+  # the literal prefix "item-" plus 8 lowercase hex chars (blindFingerprint,
+  # src/lib/ibismuh/whiteboard/blind-review.ts:97) — the exact opaque clip-key
+  # shape operators must recognize; a placeholder would misdocument the very
+  # format this runbook exists to teach. The value is an opaque per-item clip
+  # key handed to blind judges, never a credential. Doc-only commit.
+  "2c64f3fd1603b31ddaa91a3ea39de240b574cf1c",
 ]
