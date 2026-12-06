@@ -432,6 +432,27 @@ jobs:
         run: npm run test:responsive-layout
       - name: Whiteboard recipes (WS6 choreography registry)
         run: npm run test:whiteboard-recipes
+
+      # WB-P5 corrective fix (2026-12-06): the WB-P2 receipt drift — the
+      # timeline-lanes battery shipped with 55d9278 and its audit doc recorded
+      # "NEW, test:timeline-lanes, in the check chain", but the registration
+      # never actually landed in package.json (receipt vs reality; the -S
+      # archaeology found zero package.json commits carrying the string). It
+      # is registered now (script + check chain + this step). The three
+      # companion batteries JOIN CI in the same fix: the whiteboard-narrative
+      # suite pins the mark director this phase repairs (the [s|ing]
+      # speech-verb regression), and the lane/drift suites pin the projection
+      # seam — all three previously gated only inside a LOCAL `npm run check`,
+      # which CI never runs (CI runs the individual steps).
+      - name: Timeline lanes (the eight-lane projection laws)
+        run: npm run test:timeline-lanes
+      - name: Whiteboard narrative (ensemble + mark director + honest counter)
+        run: npm run test:whiteboard-narrative
+      - name: Video lanes (assembled-timeline contracts)
+        run: npm run test:video-lanes
+      - name: Lane registry drift (projection-seam drift guard)
+        run: npm run test:lane-drift
+
       - name: Query benchmark (WS10 fixed semantic suite)
         run: npm run test:query-benchmark
 
