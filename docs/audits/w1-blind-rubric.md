@@ -120,3 +120,50 @@ committed receipt `docs/baselines/w1-whiteboard-baseline-<date>.json`. The
 gate is HARD: duration/frames ±tolerance, no blank samples, seam law (outgoing
 ink present, incoming stroke-free), zero QC fails, determinism pin identical
 hashes. RED gate = no baseline lands.
+
+---
+
+## 5. WB-P4 — the ten-dimension rubric (v2) and the rater program (2026-12-05)
+
+The program's quality gate extends the nine-dimension instrument to TEN, and
+formalizes the rater program the release conclusion depends on. Additive: the
+nine original dimensions and anchors stand unchanged (the W1 baseline's
+scores remain comparable); the tenth dimension names what the WB-P1/P2
+program added to the board's language.
+
+### 5.1 The tenth dimension
+
+| Dimension | 1 (broken) | 3 (usable) | 5 (professional) |
+| --- | --- | --- | --- |
+| ensemble-composition | People-language scenes draw nobody; data displays invent numbers; boards read as floating icons in a void | A cast or a counter appears where the narration names one; boards cluster | Pose-diverse casts seat as groups; counters display the narration's OWN numbers (never a made-up reading); every board reads as a COMPOSED scene — furniture, figures and readouts relate |
+
+The tenth dimension is scored on the SAME videos as the nine — no extra
+render, no second kit. It exists because the P2 receipt's named gaps
+(the audience ensemble, the by-feeling mark choice, the counter's data
+wiring) are now board language, and a rubric that cannot see them cannot
+judge the program's work.
+
+### 5.2 The rater program (the release gate's human half)
+
+- **Raters:** ≥ 3 independent human judges (the blind machinery's own
+  `minJudges: 3` threshold), each scoring the full kit on all TEN dimensions
+  (1–5, the anchors above) AND the blind pass/fail criteria sheet
+  (`BLIND_CRITERIA` — drawing-authenticity, hand-behavior, text-legibility,
+  …).
+- **Gate:** the release's visual verdict requires **≥ 4/5 average on every
+  one of the ten dimensions** AND the blind receipt's own thresholds
+  (pass-rate ≥ 0.8 per criterion, Krippendorff's α ≥ 0.667 — the machinery
+  computes both; nothing is hand-aggregated).
+- **Kits:** `validation/wb-p2/after/blind-review/` (the six corpus classes on
+  the AFTER clock — cut, opaque keys, the operator-only private map) and the
+  W1 aspect kits. The aggregate machinery refuses to fabricate a verdict:
+  with zero votes the receipt reads `overall: "pending"`, honestly.
+- **Comparison methodology (VideoScribe/Doodly):** the reference analysis
+  (`docs/whiteboard/reference-analysis-doodly-videoscribe-2026-11-30.md`)
+  documents the competitors' OBSERVED mechanics. Any parity/superiority
+  claim requires the SAME clip pairs rendered and the SAME rubric scored by
+  the same judges on both sides — until that run is recorded, NO claim is
+  made in either direction (the program's explicit no-evidence-no-claim law).
+- **Status: votes PENDING.** The gate machinery is cut, committed-as-receipt
+  and honest; the judges have not voted. The release conclusion (Phase 4's
+  receipt) records this as the one open gate.
