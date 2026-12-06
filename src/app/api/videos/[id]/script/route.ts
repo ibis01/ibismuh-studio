@@ -5,6 +5,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { generateScriptPackage } from "@/lib/ibismuh/ai";
 import { generateSceneScriptPackage, parseScenes } from "@/lib/ibismuh/story";
+import { planOpeningStrategy } from "@/lib/ibismuh/opening-intelligence";
 import { deriveStatus } from "@/lib/ibismuh/status";
 import { startJob, isJobRunning } from "@/lib/ibismuh/jobs";
 import { serializeVideo } from "@/lib/ibismuh/serialize";
@@ -103,6 +104,16 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   const accepted = await startJob(id, "script", async () => {
     try {
+      // WB-P5 Phase 2 — the deliberate opening plan rides the re-roll too
+      // (the job-body mirror law: every generation path gets the same plan).
+      const openingPlan = planOpeningStrategy({
+        topic: video.topic,
+        format: video.format,
+        renderMode: video.renderMode,
+        contentPolicy: video.contentPolicy,
+        tone: video.tone,
+      });
+
       if (isStory) {
         // ----- Scene-based story: fresh scenes + reset scene-bound media -----
         const character = video.characterId
@@ -115,6 +126,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
           tone: video.tone,
           length: video.length,
           contentPolicy: video.contentPolicy,
+          openingPlan,
           character: character
             ? {
                 name: character.name,
@@ -209,6 +221,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
           niche: video.niche,
           tone: video.tone,
           length: video.length,
+          openingPlan,
         });
 
         // Re-rolled script → the old cover no longer matches the story.

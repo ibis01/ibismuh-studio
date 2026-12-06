@@ -8,6 +8,8 @@ import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { parseJsonLoose, videoDir, splitForTts, researchBriefBlock, type ResearchBrief } from "./ai";
+import { openingPromptBlock, detectOpeningCliches, type OpeningPlan } from "./opening-intelligence";
+import { reviewOpening } from "./opening-review";
 import { aiCall } from "./budget";
 import { runQualityGate } from "./quality";
 import { closestPriorDistance, imageHash, sceneImageHashes } from "./arthash";
@@ -451,6 +453,17 @@ export interface SceneScriptPackage {
   /** Result of the pre-storyboard plan audit (fail-open: never blocks
    *  script generation — see verifyScenePlan). */
   verification: { fixes: number; notes: string[] };
+  /** WB-P5 Phase 2 — the opening review of scene 1 (the deliberate-plan
+   *  law's receipt): the deterministic checklist verdict + reasons + the
+   *  cliché labels. Additive and optional; absent for legacy callers. The
+   *  classic generator REJECTS banned openers (the validator's retryable
+   *  gate); the story lane REPORTS them here — one honest, observable
+   *  record either way, never a silent rewrite of spoken content. */
+  openingReview?: {
+    verdict: "strong" | "needs-work" | "weak";
+    reasons: string[];
+    clicheLabels: string[];
+  } | null;
 }
 
 /**
@@ -687,6 +700,9 @@ export async function generateSceneScriptPackage(opts: {
   /** S49 — the video's content policy (restricted-subjects.ts vocabulary);
   * absent = "standard", the pre-S49 behavior byte-for-byte. */
   contentPolicy?: string | null;
+  /** WB-P5 Phase 2 — the deliberate opening plan (opening-intelligence.ts);
+  * absent = the legacy prompt shape for legacy callers. */
+  openingPlan?: OpeningPlan;
 }): Promise<SceneScriptPackage> {
   const sceneCount = SCENE_COUNTS[opts.length] ?? 6;
   const words = { short: 250, medium: 450, long: 700, sixty: 150 }[opts.length] ?? 450;
@@ -730,7 +746,7 @@ Niche: ${opts.niche}
 Tone: ${toneDesc}
 Topic: "${opts.topic}"
 Structure: exactly ${sceneCount} scenes, about ${wordsPerScene} words of narration per scene (total ≈ ${words} words).
-${researchBriefBlock(opts.brief)}${castBlock}
+${researchBriefBlock(opts.brief)}${castBlock}${opts.openingPlan ? `\n\n${openingPromptBlock(opts.openingPlan)}` : ""}
 
 NARRATION RULES (spoken aloud by a text-to-speech voice):
 - Narration is SPOKEN language. Never write formulas, equations or notation — say them in words ("ten percent a year", not "10% APR"; "your money doubles roughly every seven years", not "(1+R)^T").
@@ -834,7 +850,31 @@ Return JSON with exactly these keys:
   // Narration joined = the classic script field (drives word count + fallback TTS)
   const script = finalScenes.map((s) => s.narration).join("\n\n");
 
-  return { title, description, tags, scenes: finalScenes, script, verification };
+  // WB-P5 Phase 2 — the opening review rides the package as its receipt:
+  // scene 1's narration through the deterministic checklist. A clichéd
+  // default opener is logged loudly (observable) and reported — the story
+  // lane never silently rewrites spoken content.
+  const firstNarration = finalScenes[0]?.narration ?? "";
+  const sceneCliches = firstNarration ? detectOpeningCliches(firstNarration) : [];
+  const review = firstNarration ? reviewOpening(firstNarration, { title, targetWords: words }) : null;
+  if (sceneCliches.length > 0) {
+    storyLog.warn("scene 1 opens with a banned default opener", {
+      labels: sceneCliches.map((c) => c.label),
+      topic: opts.topic,
+    });
+  }
+
+  return {
+    title,
+    description,
+    tags,
+    scenes: finalScenes,
+    script,
+    verification,
+    openingReview: review
+      ? { verdict: review.verdict, reasons: review.reasons, clicheLabels: sceneCliches.map((c) => c.label) }
+      : null,
+  };
 }
 
 // ---------- Stage 2 — storyboard ----------

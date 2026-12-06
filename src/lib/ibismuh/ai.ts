@@ -18,6 +18,7 @@ import {
 import { isVercelRuntime, scratchDir, storageDriverKind } from "./storage";
 import * as storage from "./storage";
 import { fenceUntrusted, DATA_FENCE_RULE } from "./prompt-fence";
+import { detectOpeningCliches, openingPromptBlock, type OpeningPlan } from "./opening-intelligence";
 
 export function videoDir(videoId: string) {
   // S150 — ONE root again: storage.ts's UPLOAD_ROOT now lands on /tmp on
@@ -400,6 +401,11 @@ export async function generateScriptPackage(opts: {
   tone: string;
   length: string;
   brief?: ResearchBrief | null;
+  /** WB-P5 Phase 2 — the deliberate opening plan, built BEFORE the body is
+   *  written and injected here (opening-intelligence.ts, the pure leaf).
+   *  Absent = the legacy prompt (byte-identical behavior for legacy
+   *  callers). */
+  openingPlan?: OpeningPlan;
 }): Promise<ScriptPackage> {
   const words = LENGTHS.find((l) => l.id === opts.length)?.words ?? 450;
   const toneMap: Record<string, string> = {
@@ -421,8 +427,7 @@ Niche: ${opts.niche}
 Tone: ${toneDesc}
 Topic: "${opts.topic}"
 Target script length: about ${words} words.
-${researchBriefBlock(opts.brief)}
-RETENTION RULES:
+${researchBriefBlock(opts.brief)}${opts.openingPlan ? `\n${openingPromptBlock(opts.openingPlan)}\n` : ""}RETENTION RULES:
 - The FIRST sentence is the hook: open in mid-action, drop a shocking number, or start at the most dramatic moment. Name something concrete within the first 5 words. NEVER open with background, context or a dictionary-style definition. The hook must open a loop the script only closes near the end.
 - Insert a pattern interrupt every ~75 words: a reversal ('But then...'), a direct question, or a counter-intuitive fact.
 - The script is SPOKEN aloud: write numbers and formulas in words ("ten percent a year", never "(1+R)^T"; "20 percent", never "20%"). No markdown, no stage directions.
@@ -457,6 +462,17 @@ Return JSON with exactly these keys:
         if (wordCount < minWords)
           throw new Error(
             `Script came back short: ${wordCount} words for a ${opts.length} video that promises about ${words} — retrying`
+          );
+        // WB-P5 Phase 2 — the anti-cliché law as a RETRYABLE rejection:
+        // a banned default opener is a FAILED generation, not a shipped one
+        // (the review also flags it post-hoc, but here the model gets the
+        // chance to actually fix it — the retry loop re-asks with the same
+        // opening law in the prompt).
+        const firstParagraph = script.split(/\n\s*\n/).filter((p) => p.trim())[0] ?? "";
+        const cliches = detectOpeningCliches(firstParagraph);
+        if (cliches.length > 0)
+          throw new Error(
+            `The script opens with a banned default opener (${cliches.map((c) => c.label).join(", ")}) — the opening law requires a deliberate first impression — retrying`
           );
         return { title, script, description, tags };
       },

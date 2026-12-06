@@ -746,6 +746,91 @@ export function ProductionWorkspace({
     }
   }, [video, toast]);
 
+  // ---------- WB-P5 Phase 2 — the Opening studio (the deliberate opening) ----------
+  // GET = the standing opening + the deterministic plan + the structured
+  // review. POST "candidates" = strategy-distinct alternatives through the
+  // tier-gated panel (proposals, never auto-edits). Applying rides the
+  // EXISTING save paths — the classic draft's autosave or saveSceneText's
+  // PATCH (scene 1) — one writer per field, never a second commit route.
+  const [openingData, setOpeningData] = useState<{
+    opening: string;
+    mode: "story" | "classic";
+    plan: { strategy: string; label: string; why: string; blocks: string[]; pickedBy: string };
+    review: {
+      verdict: "strong" | "needs-work" | "weak";
+      reasons: string[];
+      cliches: { label: string; match: string }[];
+      durationFit: { fit: boolean; note: string } | null;
+      hookScore: { total: number };
+      titlePromise: { delivers: boolean; missing: string[] } | null;
+    } | null;
+  } | null>(null);
+  const [openingBusy, setOpeningBusy] = useState(false);
+  const [openingCandidates, setOpeningCandidates] = useState<{
+    text: string;
+    strategy: string;
+    whyDistinct: string;
+    panelScore: number;
+    review: { verdict: string; reasons: string[]; hookScore?: { total: number } };
+  }[] | null>(null);
+  const [openingEdits, setOpeningEdits] = useState<Record<number, string>>({});
+  const openingLoadedRef = useRef<string | null>(null);
+  const loadOpeningReview = useCallback(async () => {
+    const v = video;
+    if (!v) return;
+    setOpeningBusy(true);
+    try {
+      const res = await fetch(`/api/videos/${v.id}/script/opening`, { cache: "no-store" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "The opening review failed");
+      setOpeningData(body);
+    } catch (e) {
+      toast({
+        title: "Opening review failed",
+        description: e instanceof Error ? e.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setOpeningBusy(false);
+    }
+  }, [video, toast]);
+  const runOpeningCandidates = useCallback(async () => {
+    const v = video;
+    if (!v) return;
+    setOpeningBusy(true);
+    try {
+      const res = await fetch(`/api/videos/${v.id}/script/opening`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "candidates", candidates: 5 }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "The opening candidates failed");
+      setOpeningCandidates(body.candidates);
+      setOpeningEdits({});
+      if (body.droppedCliches > 0)
+        toast({
+          title: `${body.droppedCliches} candidate${body.droppedCliches === 1 ? "" : "s"} dropped`,
+          description: "They opened with banned default phrases — the panel never shows them.",
+        });
+      void loadOpeningReview();
+    } catch (e) {
+      toast({
+        title: "Opening candidates failed",
+        description: e instanceof Error ? e.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setOpeningBusy(false);
+    }
+  }, [video, loadOpeningReview, toast]);
+  useEffect(() => {
+    const v = video;
+    if (!v || openingLoadedRef.current === v.id) return;
+    openingLoadedRef.current = v.id;
+    void loadOpeningReview();
+  }, [video, loadOpeningReview]);
+
   // ---------- S70 CI-2 — the packaging lint (title + thumbnail as ONE pairing) ----------
   const [packLint, setPackLint] = useState<{
     score: number;
@@ -922,6 +1007,36 @@ export function ProductionWorkspace({
       }
     },
     [video, refreshVideo, toast, bumpRefresh],
+  );
+
+  // WB-P5 Phase 2 — apply an edited opening candidate. Story mode: scene 1's
+  // narration through saveSceneText (the scene editor's own PATCH — revision,
+  // invalidation and concurrency laws ride along). Classic mode: replace the
+  // FIRST PARAGRAPH of the draft; the debounced autosave's own diff gate and
+  // invalidation laws take it from there (⌘Z undoes the splice). Declared
+  // AFTER saveSceneText (hook order — no TDZ).
+  const applyOpening = useCallback(
+    async (text: string) => {
+      const v = video;
+      const d = openingData;
+      const t = text.trim();
+      if (!v || !d || !t) return;
+      if (d.mode === "story") {
+        await saveSceneText(1, { narration: t });
+        void loadOpeningReview();
+        return;
+      }
+      const parts = (scriptDraft || "").split(/\n\s*\n/);
+      if (parts.length === 0) return;
+      parts[0] = t;
+      setScriptDraft(parts.join("\n\n"));
+      toast({
+        title: "Opening applied to the draft",
+        description: "The autosave persists it with the usual invalidation laws — ⌘Z undoes the splice.",
+      });
+      void loadOpeningReview();
+    },
+    [video, openingData, saveSceneText, scriptDraft, toast, loadOpeningReview],
   );
 
   // The production board — ONE poll owned here (useProductionBoard). Its data
@@ -3989,6 +4104,128 @@ export function ProductionWorkspace({
                 ? "The opening delivers the title's promise."
                 : `Title promise gap — the opening never says: ${hookPanel.titlePromise.missing.join(", ")}`}
             </p>
+          </div>
+        )}
+      </div>
+
+      {/* WB-P5 Phase 2 — the Opening studio: the deliberate plan, the
+          structured review, and strategy-distinct candidates. The panel
+          PROPOSES; the edited text is applied by the user's own click
+          through the existing save paths. */}
+      <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+            Opening studio <span className="normal-case tracking-normal opacity-70">— the deliberate first impression (heuristic)</span>
+          </p>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={openingBusy || Boolean(busy)}
+              onClick={() => void loadOpeningReview()}
+              className="border-white/15 bg-white/4 h-7 text-xs px-2.5"
+              title="Re-check the current opening: the plan it followed, the cliché scan, the title promise, the spoken naturalness and the duration fit"
+            >
+              {openingBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+              Review
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={openingBusy || Boolean(busy)}
+              onClick={() => void runOpeningCandidates()}
+              className="border-white/15 bg-white/4 h-7 text-xs px-2.5"
+              title="Generate 5 full opening candidates from different editorial strategies — reviewed and cliché-filtered before they reach you"
+            >
+              Candidates
+            </Button>
+          </div>
+        </div>
+        {openingData && (
+          <div className="space-y-1.5">
+            <p className="text-xs text-white/60">
+              Planned strategy: <span className="text-white/85">{openingData.plan.label}</span>{" "}
+              <span className="opacity-60">({openingData.plan.pickedBy})</span> · blocks:{" "}
+              {openingData.plan.blocks.join(" → ")}
+            </p>
+            {openingData.review ? (
+              <>
+                <p
+                  className={`text-xs font-medium ${
+                    openingData.review.verdict === "strong"
+                      ? "text-emerald-300/90"
+                      : openingData.review.verdict === "needs-work"
+                        ? "text-amber-300/90"
+                        : "text-red-300/90"
+                  }`}
+                >
+                  {openingData.review.verdict === "strong"
+                    ? "Strong opening — passes the editorial checklist."
+                    : openingData.review.verdict === "needs-work"
+                      ? "Needs work — the checklist found:"
+                      : "Weak opening — the checklist flags:"}
+                </p>
+                <ul className="text-xs text-white/50 list-disc list-inside space-y-0.5">
+                  {openingData.review.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-xs text-white/40">No opening yet — generate the script first.</p>
+            )}
+          </div>
+        )}
+        {openingCandidates && openingCandidates.length > 0 && (
+          <div className="mt-2.5 space-y-1.5">
+            <p className="text-xs text-white/40">
+              Candidates — each uses a different editorial strategy; edit before applying.
+            </p>
+            {openingCandidates.map((c, i) => (
+              <div key={i} className="rounded-lg border border-white/8 bg-black/20 px-2.5 py-1.5 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold bg-white/8 text-white/70">
+                    {c.panelScore}
+                  </span>
+                  <span className="shrink-0 rounded px-1.5 py-0.5 text-xs bg-emerald-500/10 text-emerald-200/80">
+                    {c.strategy}
+                  </span>
+                  <span className="text-xs text-white/40 min-w-0 truncate" title={c.whyDistinct}>
+                    {c.whyDistinct}
+                  </span>
+                </div>
+                <textarea
+                  value={openingEdits[i] ?? c.text}
+                  onChange={(e) => setOpeningEdits((prev) => ({ ...prev, [i]: e.target.value }))}
+                  rows={3}
+                  className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-xs text-white/85 leading-snug resize-y"
+                  aria-label={`Candidate opening ${i + 1} — editable`}
+                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => void applyOpening(openingEdits[i] ?? c.text)}
+                    className="rounded px-2 py-0.5 text-xs text-emerald-200/90 hover:bg-emerald-500/10"
+                    title={
+                      openingData?.mode === "story"
+                        ? "Replace scene 1's narration with this edited opening (its voiceover invalidates per the usual laws)"
+                        : "Replace the script draft's first paragraph with this edited opening (autosave persists it)"
+                    }
+                  >
+                    Apply
+                  </button>
+                  <button
+                    onClick={() => void navigator.clipboard?.writeText(openingEdits[i] ?? c.text)}
+                    className="rounded px-1.5 py-0.5 text-xs text-white/50 hover:bg-white/10 hover:text-white/80"
+                    title="Copy this opening"
+                  >
+                    Copy
+                  </button>
+                  <span className="text-xs text-white/30">
+                    review: {c.review.verdict} · hook {c.review.hookScore?.total ?? "—"}/100
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
