@@ -1,0 +1,277 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+// The creation-entry battery — the six-type picker's honest-state laws, driven
+// at the REAL surface (no mocks; the one failure probe is client-side route
+// interception so the shared dev server stays healthy):
+//
+//   1. exactly the six verified type cards, each carrying its "Best for" line
+//      (the shared LANE_UI_META_BASE truth);
+//   2. the cards are keyboard-operable and expose aria-pressed selection;
+//   3. NO premature creation — picking every card and walking the steps never
+//      creates a project;
+//   4. the character card speaks its honest state when no cast member rides
+//      the brief (hint + the Cast path), and goes quiet when the pick changes;
+//   5. the classic lane's step 2 states what it really renders (no empty
+//      stop); the story lane shows the render-style grid;
+//   6. a failed workspace detail fetch is a retryable ErrorState whose Retry
+//      actually recovers — never a false "No project open" (G2); a genuine
+//      404 still reads as the honest empty.
+//
+// Cleanup end-state law (premium-ux's pattern): every account deletes itself
+// afterAll through its own front door.
+
+const RUN = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const PASSWORD = "create-types-pass-123";
+const accounts: string[] = [];
+let seq = 0;
+
+const TYPE_TITLES = [
+  "Classic narration",
+  "Scene story",
+  "Whiteboard explainer",
+  "Motion graphics (2D)",
+  "Character animation",
+  "Keynote slides",
+];
+
+async function register(request: APIRequestContext): Promise<string> {
+  seq += 1;
+  const email = `ct-${RUN}-${seq}@ibismuh.test`;
+  accounts.push(email);
+  const res = await request.post("/api/auth/register", {
+    data: { name: "Create Types Probe", email, password: PASSWORD },
+  });
+  expect(res.status()).toBe(201);
+  const d = (await res.json()) as { verification?: { url?: string } };
+  if (d.verification?.url) await request.get(d.verification.url);
+  const setCookie = res.headers()["set-cookie"];
+  const cookie = (Array.isArray(setCookie) ? setCookie[0] : setCookie)?.split(";")[0] ?? "";
+  expect(cookie.startsWith("ibismuh_session=")).toBe(true);
+  return cookie;
+}
+
+async function signIn(page: Page, cookie: string): Promise<void> {
+  await page.context().addCookies([
+    { name: "ibismuh_session", value: cookie.split("=")[1], domain: "localhost", path: "/" },
+  ]);
+}
+
+async function openCreate(page: Page): Promise<void> {
+  await page.goto("/#/create");
+  // The auth gate + view boot barrier is the picker itself — the sidebar is
+  // hidden below the shell's lg breakpoint (the hamburger sheet takes over,
+  // shell-responsive's law), so the nav is NOT a width-safe wait target.
+  await expect(page.getByText("What are you making?", { exact: true }).last()).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
+async function videoCount(request: APIRequestContext, cookie: string): Promise<number> {
+  const res = await request.get("/api/videos", { headers: { cookie } });
+  expect(res.status()).toBe(200);
+  const d = (await res.json()) as { videos: unknown[] };
+  return d.videos.length;
+}
+
+test.afterAll(async ({ request }) => {
+  for (const email of accounts) {
+    const login = await request.post("/api/auth/login", { data: { email, password: PASSWORD } });
+    if (!login.ok()) continue;
+    const cookie = ((login.headers()["set-cookie"] as string | undefined) ?? "").split(";")[0];
+    if (!cookie) continue;
+    await request.post("/api/account/delete", {
+      headers: { cookie, "Content-Type": "application/json" },
+      data: { confirm: "DELETE" },
+    });
+  }
+});
+
+test.describe("creation entry — the six-type picker", () => {
+  test("exactly six verified cards, each with its Best-for line, keyboard-operable", async ({ page }) => {
+    const cookie = await register(page.request as unknown as APIRequestContext);
+    await signIn(page, cookie);
+    await openCreate(page);
+
+    // Six cards, honest titles, each carrying the shared "Best for" line.
+    const cards = page.locator("button[aria-pressed]");
+    await expect(cards).toHaveCount(6);
+    for (const title of TYPE_TITLES) {
+      const card = cards.filter({ hasText: title });
+      await expect(card).toHaveCount(1);
+      await expect(card.getByText("Best for:")).toBeVisible();
+    }
+
+    // Selection is visible state: clicking one card presses it and releases
+    // the others.
+    const classic = cards.filter({ hasText: "Classic narration" });
+    await classic.click();
+    await expect(classic).toHaveAttribute("aria-pressed", "true");
+    const story = cards.filter({ hasText: "Scene story" });
+    await expect(story).toHaveAttribute("aria-pressed", "false");
+
+    // Keyboard-only: Tab reaches the pressed card from the grid's first card,
+    // Enter activates.
+    await cards.first().focus();
+    await page.keyboard.press("Tab");
+    const active = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return el?.tagName === "BUTTON" && el.getAttribute("aria-pressed") !== null
+        ? (el.querySelector("span")?.textContent ?? "")
+        : null;
+    });
+    expect(active, "Tab from a card must land on the next card (focus-visible loop)").not.toBeNull();
+    await page.keyboard.press("Enter");
+    await expect(cards.filter({ hasText: active ?? "" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("picking every card and walking the steps creates NOTHING (no premature creation)", async ({ page }) => {
+    const cookie = await register(page.request as unknown as APIRequestContext);
+    await signIn(page, cookie);
+    await openCreate(page);
+    const before = await videoCount(page.request as unknown as APIRequestContext, cookie);
+    expect(before).toBe(0);
+
+    const cards = page.locator("button[aria-pressed]");
+    for (const title of TYPE_TITLES) {
+      await cards.filter({ hasText: title }).click();
+    }
+    // Walk forward through the wizard's steps and back — still nothing POSTed
+    // (the Concept step needs a topic to advance, so the walk types one: form
+    // state, never a creation).
+    await page.getByRole("button", { name: /^Next:/ }).click();
+    await page.getByLabel("Video topic").fill(`Walk probe ${RUN}`);
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: /^Next:/ }).click();
+    }
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "Back" }).click();
+    }
+    await expect(page.getByText("What are you making?", { exact: true }).last()).toBeVisible();
+
+    const after = await videoCount(page.request as unknown as APIRequestContext, cookie);
+    expect(after, "exploring the picker must never create a project").toBe(0);
+  });
+
+  test("the character card speaks its honest state when no cast member rides the brief", async ({ page }) => {
+    const cookie = await register(page.request as unknown as APIRequestContext);
+    await signIn(page, cookie);
+    await openCreate(page);
+
+    const cards = page.locator("button[aria-pressed]");
+    const character = cards.filter({ hasText: "Character animation" });
+    await character.click();
+
+    // The hint: the truthful fallback named, the Cast path one click away.
+    const hint = page.getByRole("note", { name: "Character animation needs a cast character" });
+    await expect(hint).toBeVisible();
+    await expect(hint.getByText("runs as a Scene story")).toBeVisible();
+    await expect(hint.getByRole("button", { name: "Open Cast" })).toBeVisible();
+    // …and the card itself is NOT pressed — the derived truth (no cast = a
+    // Scene story) is never faked.
+    await expect(character).toHaveAttribute("aria-pressed", "false");
+
+    // Picking another lane goes quiet again.
+    await cards.filter({ hasText: "Whiteboard explainer" }).click();
+    await expect(hint).toBeHidden();
+    await character.click();
+    await expect(hint).toBeVisible();
+  });
+
+  test("classic step 2 states what it renders; story step 2 shows the style grid", async ({ page }) => {
+    const cookie = await register(page.request as unknown as APIRequestContext);
+    await signIn(page, cookie);
+    await openCreate(page);
+
+    const cards = page.locator("button[aria-pressed]");
+    const next = page.getByRole("button", { name: /^Next:/ });
+
+    // Classic: step 2 is an honest fixed card — the lane's real render truth.
+    await cards.filter({ hasText: "Classic narration" }).click();
+    await next.click(); // → Concept
+    await page.getByLabel("Video topic").fill(`Classic step-2 probe ${RUN}`);
+    await next.click(); // → Shape & tone
+    await expect(page.getByText("Smart Motion · cover image")).toBeVisible();
+    // The render-style GRID (story controls) must NOT be on the classic path.
+    const slideStyleButton = page.locator("button").filter({ hasText: "Keynote slides" });
+    await expect(slideStyleButton).toHaveCount(0);
+
+    // Story: the same step offers the render-mode grid.
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Back" }).click();
+    await cards.filter({ hasText: "Scene story" }).click();
+    await next.click();
+    await page.getByLabel("Video topic").fill(`Story step-2 probe ${RUN}`);
+    await next.click();
+    await expect(slideStyleButton).toBeVisible();
+    await expect(page.locator("button").filter({ hasText: "Ken Burns" }).first()).toBeVisible();
+  });
+});
+
+test("the picker stays fully usable at a narrow mobile width", async ({ page }) => {
+  const cookie = await register(page.request as unknown as APIRequestContext);
+  await signIn(page, cookie);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCreate(page);
+
+  const cards = page.locator("button[aria-pressed]");
+  await expect(cards).toHaveCount(6);
+  for (const title of TYPE_TITLES) {
+    await expect(cards.filter({ hasText: title })).toBeVisible();
+  }
+  // Selection works by touch-tap sized targets and the hint still speaks.
+  await cards.filter({ hasText: "Character animation" }).click();
+  await expect(page.getByRole("note", { name: "Character animation needs a cast character" })).toBeVisible();
+  await cards.filter({ hasText: "Classic narration" }).click();
+  await expect(cards.filter({ hasText: "Classic narration" })).toHaveAttribute("aria-pressed", "true");
+  // The Next action remains reachable at 390px.
+  await expect(page.getByRole("button", { name: /^Next:/ })).toBeVisible();
+});
+
+test.describe("creation entry — the workspace opens honestly (G2)", () => {
+  test("a failed detail fetch is a retryable ErrorState whose Retry recovers; a 404 stays an honest empty", async ({ page }) => {
+    const cookie = await register(page.request as unknown as APIRequestContext);
+    await signIn(page, cookie);
+
+    // A real project via the synchronous custom-script path (no AI).
+    const createRes = await page.request.post("/api/videos", {
+      data: {
+        topic: `G2 failure probe ${RUN}`,
+        format: "script",
+        script: "A short probe script for the workspace failure law.",
+        approved: true,
+      },
+    });
+    expect(createRes.status()).toBeLessThan(300);
+    const { video } = (await createRes.json()) as { video: { id: string } };
+    expect(video.id).toBeTruthy();
+
+    await page.goto("/#/library");
+    await page.waitForSelector("nav[aria-label='Main navigation']");
+    const card = page.locator("button", { hasText: `G2 failure probe ${RUN}` }).first();
+
+    // 500 the detail route BEFORE the card opens it.
+    await page.route(`**/api/videos/${video.id}`, (route) => route.fulfill({ status: 500, body: "boom" }));
+    await card.click();
+
+    const alert = page.getByRole("alert");
+    await expect(alert.getByText("Could not open the project")).toBeVisible({
+      timeout: 10_000,
+    });
+    // Failure is not emptiness — the false-empty copy must NOT appear.
+    await expect(page.getByText("No project open")).toHaveCount(0);
+    // Retry actually recovers once the API answers again.
+    await page.unroute(`**/api/videos/${video.id}`);
+    await alert.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByText(`G2 failure probe ${RUN}`).first()).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // A genuine 404 (the project is gone) is the honest empty — with the
+    // same retry affordance NOT pretending otherwise.
+    await page.route(`**/api/videos/${video.id}`, (route) => route.fulfill({ status: 404, body: "gone" }));
+    await page.goto("/#/library");
+    await page.locator("button", { hasText: `G2 failure probe ${RUN}` }).first().click();
+    await expect(page.getByText("No project open")).toBeVisible({ timeout: 10_000 });
+    await page.unroute(`**/api/videos/${video.id}`);
+  });
+});
