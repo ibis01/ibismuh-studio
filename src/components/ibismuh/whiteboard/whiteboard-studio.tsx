@@ -1668,7 +1668,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                 ref={keyboardSinkRef}
                 tabIndex={-1}
                 aria-label="Placement keyboard focus — arrow keys nudge the selected placement, Escape deselects"
-                className="mt-1.5 rounded text-[11px] leading-snug text-white/35 outline-none focus-visible:text-white/70"
+                className="mt-1.5 rounded text-xs leading-snug text-white/35 outline-none focus-visible:text-white/70"
               >
                 Keyboard loop: choose above · arrow keys nudge (Shift = 1 px) · Esc deselects · Ctrl/Cmd+Z undo · Ctrl/Cmd+S saves
               </div>
