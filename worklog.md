@@ -9475,3 +9475,44 @@ Work Log:
 
 Stage Summary:
 - Phase 4 lands complete: the creator can SEE the scene's schedule as bars, retimed by drag or keyboard, with authored vs auto honest, the playhead shared, undo real, and every edit flowing into the doc's ONLY timing store — preview and render ride the same schedule and, from this phase on, the same clock derivation (the A4 preview seam closed).
+
+---
+Task ID: 28 (2026-12-06, WB-M5 master-plan Phase 5 — the voice-aware completion report: the share and the completion stay separate denominators)
+Agent: main (Z.ai)
+Task: Master plan Phase 5 (workstream A4 deep) — voice-aware draw completion: track progressive share, completion, incomplete strokes, scene-cut completion and the post-narration tail INDEPENDENTLY, and pin the law that a 100% progressive share is NOT proof every stroke finished.
+
+Work Log:
+- PHASE 0 RECONCILIATION (fresh session): remote main had MOVED past the runbooks baseline — 14 commits (PRs #77–#80) already carried Tasks 24–27 (Phases 0–4). CI at HEAD 8997907 verified 9/9 via the API; the local gates re-established (unit 1150/1150, narrative 41/41, draw-timeline 24/24, opening 21/21, timeline-lanes 8/8) before any edit.
+- THE ONE REPORT (voice-completion.ts, pure): voiceCompletionReport reads the EFFECTIVE schedule (the same events the preview applies and the render runs) plus the narration budget and the scene clock, and reports the five honest numbers INDEPENDENTLY — progressiveShare (work-weighted ink finished by the budget's end), completedStrokes/incompleteStrokes (the cut math against the CLOCK), cutShare, allInkCompletes, postNarrationTailMs — with the verdict fits|tail|cut. The weights ride the scheduler's OWN emitted durations (no second cost model — the estimateSceneInkWindowMs discipline). No ink → an honest null, never a zeroed report.
+- THE LAW PINNED (battery §10, tests first): a fixture whose authored clock sits below the ink floor overruns the CUT while a long budget still covers the overrunning ink — the report reads progressiveShare === 1 AND incompleteStrokes > 0 AND verdict "cut" in the SAME numbers: the headline pin that the share and the completion are different denominators. Plus fits/tail/count-exact/null-absence/determinism pins (draw-timeline 31/31).
+- THE SURFACES (whiteboard-studio): the TAIL verdict renders with its numbers and an explicit, undoable "Tighten to the ink floor" remedy (authored clocks only — derived clocks already sit ON the floor); the CUT verdict's amber warning now counts the strokes that die mid-draw and reports what the narration covers; a quiet scene (fits) stays quiet. The budget rides the MEASURED VO (data.voMs[scene.id]) with the estimator as the honest fallback.
+- PR #81 merged squash (5fe7ad1), CI 9/9, branch deleted.
+
+Stage Summary:
+- Phase 5 lands complete: the voice-aware numbers are tracked independently, the 100%-share-is-not-completion law is pinned in the battery, and every remedy is an explicit authored decision — nothing is silently retimed.
+
+---
+Task ID: 29 (2026-12-06, WB-M6 master-plan Phase 6 — the director's film-sense notes + the palette's duplicate-key law)
+Agent: main (Z.ai)
+Task: Master plan Phase 6 (workstream C) — the AI Director's production-quality duties, deterministic: the per-scene visual purpose and the repetition guard (advice, never a rewrite), plus Task 27's flagged catalog duplicate-id follow-up.
+
+Work Log:
+- THE ONE NOTES SOURCE (director-notes.ts, pure): scenePurpose derives which lane LEADS each scene (title/cast/mark/counter/library — the ONE vocabulary the planners and mark-director already speak; the hand never leads; an empty board reports an honest null) and what that lane is FOR. repetitionNotes runs the film-sense law: a run of ≥3 consecutive scenes led by the SAME asset earns a note; consecutive scenes boarding the SAME asset multiset earn the same-picture note. Derived LIVE from the doc on every read — nothing stored, nothing mutated, no meta growth (advice is not a mutation).
+- THE SURFACE: the Director notes block rides the EXISTING rail before the Direction panel — the current scene's purpose line plus the guards, quiet when the film reads well.
+- THE PALETTE'S DUPLICATE-KEY LAW (Task 27's flagged pre-existing, fixed): the GET route spread compoundCatalogRows although builtinCatalogManifest's own assets assembly ALREADY carries the compound rows — five ids (heart-circulation, money-growth-cycle, online-classroom, smart-farm-system, water-harvest-cycle) shipped TWICE (193 rows / 188 unique, the Task 27 browser receipt verbatim) and the id-keyed palette raised React duplicate-key warnings on every open. The manifest is the ONE writer of the compound rows; the GET is now 188/188 unique, zero warnings, and the law is told in a comment where the fix lives.
+- THE BATTERY (test:director-notes, 12 pins, registered in package.json + the check chain + CI — the Task 24 drift guard repeats): family classification, lead derivation, per-family purpose lines, honest nulls, the 3-run threshold (2 is a rhythm), broken runs, the same-picture note, determinism, the wire.
+- PR #82 merged squash (a7a75e4), CI 9/9, branch deleted.
+
+Stage Summary:
+- Phase 6 lands complete (its C scope): the director's film sense is deterministic, honest and quiet-when-clean; the palette's five-year duplicate keys are gone. The repetition guard ADVISES — a real auto-vary pass stays director-scope future work.
+
+---
+Task ID: 30 (2026-12-06, WB-M7 master-plan Phase 7 — the final evidence: one representative render, measured, never assumed)
+Agent: main (Z.ai)
+Task: Master plan Phase 7 — render a representative video through the REAL pipeline and verify the receipts the release claims: streams, aspect, fps, frame integrity, the tail law, the MEASURED delivery loudness (−16 LUFS / ≤ −1 dBTP), black frames, A–V drift, the house QC battery.
+
+Work Log:
+- THE PROOF SCRIPT (scripts/wb-m7-final-proof.mts): 5 story beats hitting DIFFERENT director lanes → scaffoldWhiteboardProject (the native planner seam, zero AI, free) → validateWhiteboardProject (the engine gate) → REAL TTS through the house budget seam (aiCall/ttsSynthesize; idempotent vo/ cache) → renderWhiteboard with asrAnchors:true (the production invocation, video-jobs.ts:953) and the synthesized drone bed (no licensing question) → measured receipts → validation/wb-m7/final-proof.json.
+- THE 429 DISCIPLINE (S54): the shared TTS pool refused (429) across three spaced attempts; the script's exit-3 honest-defer path worked exactly as designed — no hammering. The close-out ran on SYNTHETIC narration-slot WAVs (the S76/E10 honesty precedent, `--synthetic-vo`): speech-band modulated tones sized to the house estimate, receipted as synthetic in every line — the whole audio chain (slot normalize → mix → bed ducking → measure-then-normalize) stays REAL; only the voice timbre is a tone. The S76 record already proved REAL TTS through the same seam when the pool was healthy.
+- THE MEASURED RECEIPTS (validation/wb-m7/final-proof.json, voiceMode "synthetic-slot"): 1920×1080 @ 24fps · h264 + aac 48 kHz · 30.68s · 735 frames = Σ scene frames (integrity pass) · loudness −16.0 LUFS inside the LUFS_PASS_WINDOW [−19.5, −13.0] · true peak −7.0 dBTP ≤ −1 · A–V drift 0.052s · blackdetect: none ≥ 0.5s · the engine's tail law: all five scenes Δ ≤ ±1 frame · the house QC battery 14/15 — the one non-pass is cut-alignment "unmeasured" (expectedCuts null by design: the direct-render proof path has no aligned timeline doc — the S76 receipt verbatim), not a failure.
+- FINDINGS HONESTLY NOTED: playwright chromium needed a one-time install in this sandbox (npx playwright install chromium); the 429 pool state is environmental, not a code defect.
