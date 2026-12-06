@@ -54,6 +54,7 @@ import type { WbRuntimeInfo } from "./wb-canvas";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
+import { repetitionNotes, scenePurpose } from "@/lib/ibismuh/whiteboard/director-notes";
 import WbCanvas, { type WbEditing } from "./wb-canvas";
 
 interface LibraryEntry {
@@ -322,6 +323,18 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
 
   const project = buffer ?? data?.project ?? null;
   const scene = project?.scenes[sceneIndex] ?? null;
+  // WB-M6 (master plan Phase 6, C) — the director's film-sense notes,
+  // derived LIVE from the doc on every read (nothing stored, nothing
+  // mutated — the derived-notes law): the current scene's purpose line and
+  // the project's repetition guards.
+  const directorNotes = useMemo(
+    () => (project ? repetitionNotes(project.scenes) : []),
+    [project]
+  );
+  const currentScenePurpose = useMemo(
+    () => (scene ? scenePurpose(scene, sceneIndex) : null),
+    [scene, sceneIndex]
+  );
   // WB-P5 Phase 4 — the transport rides the CANVAS'S clock when its runtime
   // report for THIS scene stands (one source: the preview's schedule, ink
   // floors included). The estimator fallback covers the first render before
@@ -2000,6 +2013,28 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               </label>
             </div>
           </div>
+
+          {/* WB-M6 (master plan Phase 6, C) — the director's film-sense
+              notes: the current scene's purpose line plus the repetition
+              guards, derived live from the doc (advice, never a mutation —
+              the doc is the source of truth). Quiet when the film reads
+              well. */}
+          {(currentScenePurpose || directorNotes.length > 0) && (
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs">
+              <p className="mb-1.5 font-semibold text-white/80">Director notes</p>
+              {currentScenePurpose && (
+                <p className="text-white/60">
+                  <span className="text-white/75">Scene {sceneIndex + 1}:</span> {currentScenePurpose.purpose}
+                </p>
+              )}
+              {directorNotes.map((n, i) => (
+                <p key={`${n.kind}-${n.sceneIndexes.join(".")}-${i}`} className="mt-1.5 text-amber-200/80">
+                  <span className="font-medium">{n.kind === "same-lead-asset" ? "Repetition:" : "Same picture:"}</span>{" "}
+                  {n.message}
+                </p>
+              ))}
+            </div>
+          )}
 
           {/* WB-PLAYBOOKS Phase Two — the Direction workspace: catalogue,
               revision-bound review, preview, apply, provenance. It rides
