@@ -64,7 +64,16 @@ export const WB_MARK_RULES: WhiteboardMarkRule[] = [
     why: "the beat lands a success or completion — the tick marks the got-it-right moment",
   },
   {
-    re: /\b(say[s|ing]?|said|tell[s|ing]?|told|explain[s|ing]?|explained|speak[s|ing]?|spoke|ask[s|ing]?|asked|answer[s|ing]?|answer(ed)?|announce[sd]?|declare[sd]?|state[sd]?|mention[sd]?|reveal[sd]?|confess(es|ed)?|shout[s|ing]?)\b/i,
+    // WB-P5 FIX (2026-12-06): the inflections were written as a CHARACTER
+    // CLASS — `say[s|ing]?` matches "say" plus at most ONE char of {s,|,i,n,g}
+    // — so every progressive form ("saying", "telling", "speaking",
+    // "explaining", ...) never matched: after the stem, \b demanded a
+    // boundary the remaining "ing"/"ng" does not provide. The alternation
+    // GROUP `(s|ing)` is the intended shape; the speech-verb battery in
+    // scripts/test-whiteboard-narrative.mts (§5.2b) pins the full table.
+    // The e-drop verbs (announce → announcing, declare → declaring) get
+    // explicit stem forms — "announcing" does not CONTAIN "announce".
+    re: /\b(say(s|ing)?|said|tell(s|ing)?|told|explain(s|ing)?|explained|speak(s|ing)?|spoke|ask(s|ing)?|asked|answer(s|ing|ed)?|announc(e[sd]?|ing)|declar(e[sd]?|ing)|state(s|d)?|mention(s|ing|ed)?|reveal(s|ing|ed)?|confess(es|ing|ed)?|shout(s|ing)?)\b/i,
     assetId: "fx-speech-bubble",
     why: "the beat is someone speaking — the bubble marks the voice at the figure",
   },
