@@ -467,6 +467,8 @@ jobs:
       # parity law (the canvas's derivation == the renderer's clock).
       - name: Draw timeline (the per-scene drawing/event editor laws)
         run: npm run test:draw-timeline
+      - name: Director notes (WB-M6 film-sense battery)
+        run: npm run test:director-notes
 
       - name: Query benchmark (WS10 fixed semantic suite)
         run: npm run test:query-benchmark

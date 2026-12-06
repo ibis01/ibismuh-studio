@@ -18,11 +18,9 @@ import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
 import {
   builtinCatalogManifest,
-  compoundCatalogRows,
   whiteboardCatalogRows,
 } from "@/lib/ibismuh/catalog/manifest";
 import type { CatalogAssetMeta } from "@/lib/ibismuh/catalog/contracts";
-import { WB_COMPOUNDS } from "@/lib/ibismuh/whiteboard/compounds";
 import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
 import type { PlaybookApplyScope, PlaybookOverrides } from "@/lib/ibismuh/playbooks/contract";
 
@@ -133,10 +131,17 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   // + compounds ride the memoized builtin manifest (the CI laws' own rows);
   // uploads derive rows on the spot (the same mechanical derivation — the
   // search matches on their tags). One list, one vocabulary.
+  // WB-M6 — the palette's duplicate-key law: the builtin manifest ALREADY
+  // carries the compound rows (catalog/manifest.ts's own assets assembly),
+  // so spreading compoundCatalogRows here shipped every compound id TWICE —
+  // five duplicated ids rode the GET's catalogRows and the palette's
+  // id-keyed rows raised React duplicate-key warnings on every open. The
+  // manifest is the ONE writer of the compound rows (the one-source law);
+  // uploads are the only additive lane here (user ids cannot collide with
+  // the registry by construction).
   const catalogRows: CatalogAssetMeta[] = [
     ...builtinCatalogManifest().assets.filter((r) => r.lane === "whiteboard"),
     ...whiteboardCatalogRows([...uploadedAssets.values()]),
-    ...compoundCatalogRows(WB_COMPOUNDS),
   ];
 
   return NextResponse.json({
