@@ -66,7 +66,12 @@ The real-provider path was ATTEMPTED twice through the house budget seam: provid
 
 ## 7. Phase E — quality improvements
 
-**Not implemented this pass — by explicit design.** The prompt forbids speculative engine expansion before the retained renders and review results identify the weakest dimensions. The harness receipts (progressive-draw series, black-frame runs, silent-tail runs, parity pair) are the input for that review. No animation engine was replaced; the scheduler, shared frame applier, lane renderer contracts and persistence formats are untouched.
+**No speculative engine change was made — by explicit design and by the evidence.** The prompt forbids expansion before the retained renders and review results identify what needs improvement; the human blind review (the instrument that ranks the weakest dimensions) is still pending. What this pass produced instead:
+
+- **The evidence set** the review will consume: the four lane renders + parity pair + progressive-draw series + black/silence runs + loudness (RENDER_VALIDATION_REPORT.md), all commit-bound.
+- **Observations verified as NOT defects** (the repo's own laws held): the classic lane's end-tail silence is the mixer's designed fade-out (the benchmark's delivered-total law pins it); the voice-anchor ladder degraded gracefully under the shared budget's 429 cooldown (warn + estimator clock — its "never throw" net held in every run); the preview/final pair's fps/geometry difference is the documented quality ladder.
+- **Candidate list for the post-review Phase E backlog** (each needs the before/after + human-acceptance discipline before any code): a fuller character-lane review render (the committed golden is a deliberate 480×270 fixture); the voice-anchor ladder's shared-pool dependence under load (graceful, but a scoped look at its budget behavior under concurrent renders); camera-composition review for the W5 director against the extracted frames.
+- No animation engine was replaced; the whiteboard scheduler, shared frame applier, lane renderer contracts and persistence formats are untouched.
 
 ## 8. Validation gates executed (all captured, none assumed)
 
@@ -78,7 +83,7 @@ The real-provider path was ATTEMPTED twice through the house budget seam: provid
 - `npm run test:webhook-dead-letter` — 6/6.
 - `npx playwright test e2e/studio-failure-states.spec.ts` — 5/5.
 - `npm run lint` — clean; `tsc --noEmit` — clean at every phase.
-- Hosted CI on the exact release SHA: **not independently verified this pass** — pushing to GitHub and observing the Actions run is listed in REMAINING_RELEASE_BLOCKERS.md as the immediate next step (the local PAT holder can push; CI must then be observed and recorded).
+- Hosted CI on the exact release SHA `00099cad85c34c57dba02b75240c946d8d12f836` — **9/9 jobs success** (run https://github.com/ibis01/ibismuh-studio/actions/runs/47659470853: Typecheck·Lint·Unit, Clean-clone bootstrap, Production build, Secret scan, Release-gate governance, PostgreSQL integration, Money-path coverage, Docker production smoke, E2E Playwright — the E2E battery includes the new `studio-failure-states` spec). The first push (`1829ade`) FAILED its hosted typography-scale battery — the repo's 12px-floor law caught a `text-[11px]` utility my local `npm run check` chain does not cover — fixed in `00099ca` and re-run green. This is the hosted gate doing exactly its job; both runs are part of the evidence trail.
 
 ## 9. Honest overall verdict
 

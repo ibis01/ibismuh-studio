@@ -16,8 +16,8 @@ The whiteboard blind-vote runbook (`docs/runbooks/whiteboard-blind-vote.md`) def
 ## 3. GATE — Competitor comparison before any superiority claim
 No VideoScribe/Doodly comparison has been recorded. Until a controlled comparison exists (same briefs/narration, randomized blinded clips, one rubric, editor-efficiency separated from craft quality), the repo makes NO parity or superiority claim — and neither do these reports.
 
-## 4. GATE — Hosted CI on the exact release SHA
-Every local gate passed (see IMPLEMENTATION_REPORT.md §8), but the audit's standard is the hosted CI run at the exact release SHA. **Owner action:** push the engineering branch/commits and record the Actions run URL + result against the release SHA. (Local environment holds a valid PAT; the push + observation step was not part of this execution pass.)
+## 4. GATE — Hosted CI on the exact release SHA — **CLOSED 2026-12-06**
+Release SHA `00099cad85c34c57dba02b75240c946d8d12f836` — hosted CI **9/9 success** (run https://github.com/ibis01/ibismuh-studio/actions/runs/47659470853, E2E battery included). The first push (`1829ade`) failed the hosted typography-scale battery (a sub-12px utility the local `npm run check` chain does not scan) — fixed in `00099ca`. The hosted gate remains a standing requirement for every future release SHA.
 
 ## 5. BLOCKER — Staging deployment + operational drills
 All of these remain unproven (the audit's P6): artifact storage/delivery, worker recovery/cancellation, queue idempotency under real failure, database migration/rollback, backup restore, alerting. In-memory rate limiter must be replaced/coordinate before horizontal scaling (documented caveat in the repo).
@@ -48,4 +48,4 @@ The clean-clone verifier (`npm run verify:clone`) is part of CI; after the relea
 - The render-evidence harness + receipts — produced and retained.
 
 ## Honest release-status summary
-**PARTIAL / NOT VERIFIED as production-ready** — unchanged from the audit's verdict, with the two named source-level defects now CLOSED and the evidence harness in place. The path to a defensible "ready" claim runs through blockers 1→2 (audio + human review), gate 4 (hosted CI at the SHA) and blocker 5 (staging drills).
+**PARTIAL / NOT VERIFIED as production-ready** — unchanged from the audit's verdict, with the two named source-level defects now CLOSED, hosted CI green at the release SHA, and the render/audio evidence collected. The path to a defensible "ready" claim runs through blockers 1→2 (real voice + human review), gate 3 (competitor comparison) and blocker 5 (staging drills).
