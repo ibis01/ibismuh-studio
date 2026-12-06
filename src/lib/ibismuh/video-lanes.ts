@@ -76,6 +76,8 @@ export const LANE_REGISTRY: Record<VideoType, VideoLaneContract> = LANE_CONTRACT
 export interface LaneUiMeta {
   title: string;
   desc: string;
+  /** The plain-language "pick this when…" line (shared base, G7). */
+  bestFor: string;
   /** lucide icon name (resolved client-side — icons are components). */
   icon: string;
   accent: string;
@@ -83,7 +85,8 @@ export interface LaneUiMeta {
 }
 
 /** Per-lane theme accent classes — the /videos-specific half of the UI
- *  meta (the shared title/desc/icon trio comes from LANE_UI_META_BASE). */
+ *  meta (the shared title/desc/icon/bestFor quartet comes from
+ *  LANE_UI_META_BASE). */
 const ACCENT_CLASSES: Record<VideoType, string> = {
   classic: "text-primary",
   story: "text-amber-300",

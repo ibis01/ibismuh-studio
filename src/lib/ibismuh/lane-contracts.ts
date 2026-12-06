@@ -95,39 +95,49 @@ export interface LaneRegistryIssue {
 
 // ---------- UI metadata base (the surface-shared half) ----------
 
-/** The title/desc/icon trio both surfaces agree on, verbatim, once. The
- *  accent vocabulary is genuinely surface-specific (classes vs canvas hex)
- *  and stays in the adapters. */
-export const LANE_UI_META_BASE: Record<VideoType, { title: string; desc: string; icon: string }> = {
+/** The title/desc/icon trio + the "best for" line both surfaces agree on,
+ *  verbatim, once. The accent vocabulary is genuinely surface-specific
+ *  (classes vs canvas hex) and stays in the adapters.
+ *
+ *  `bestFor` (creation-entry task, G7): the plain-language "pick this when
+ *  …" sentence the type cards render — it states the lane's REAL strongest
+ *  use, never a capability the contract doesn't carry. */
+export const LANE_UI_META_BASE: Record<VideoType, { title: string; desc: string; icon: string; bestFor: string }> = {
   classic: {
     title: "Classic narration",
     desc: "AI writes a flowing narration + metadata — classic render with a thumbnail package.",
     icon: "FileText",
+    bestFor: "Narration-led pieces — essays, explainers and listicles with a cover image.",
   },
   story: {
     title: "Scene story",
     desc: "Scene-by-scene script and storyboard art — Smart Motion pans & zooms per scene.",
     icon: "Clapperboard",
+    bestFor: "Visual stories told scene by scene, with AI-painted art and camera moves.",
   },
   whiteboard: {
     title: "Whiteboard explainer",
     desc: "A hand draws every scene in real time — narrated whiteboard animation.",
     icon: "PenTool",
+    bestFor: "Teaching something step by step — tutorials and explainers that build on screen.",
   },
   graphics2d: {
     title: "Motion graphics (2D)",
     desc: "A native 2D engine animates headlines, counters, bar charts and icons from a declarative doc — renders natively at $0 (no image generation); voice and LLM planning ride your configured providers and may be metered.",
     icon: "BarChart3",
+    bestFor: "Data and punchy headlines — charts, counters and stats, rendered free of image costs.",
   },
   character: {
     title: "Character animation",
     desc: "Your Cast character performs the story — attach a rigged character and the native rig channel draws it pose-by-pose into every scene; without one, storyboard art carries the scene.",
     icon: "PersonStanding",
+    bestFor: "A recurring host or mascot — pick a cast character and it presents your story.",
   },
   slides: {
     title: "Keynote slides",
     desc: "A kinetic-typography slide deck, one designed slide per beat — no image generation.",
     icon: "Presentation",
+    bestFor: "Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.",
   },
 };
 

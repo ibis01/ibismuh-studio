@@ -130,6 +130,7 @@ const VIDEO_TYPES = LANE_ORDER.map((id) => {
     format: contract.format,
     renderMode: contract.renderMode,
     desc: ui.desc,
+    bestFor: ui.bestFor,
     icon: LANE_ICONS[ui.icon] ?? FileText,
     accent: ui.accent,
     preview: ui.preview,
@@ -425,6 +426,12 @@ export function CreateView() {
   const [autoThumb, setAutoThumb] = useState(true);
   const [format, setFormat] = useState<string>("story");
   const [renderMode, setRenderMode] = useState<string>("kenburns");
+  // G5 (creation-entry) — the card the user last picked, kept SEPARATE from
+  // the derived truth: the character card materializes only when a cast
+  // member is actually chosen, so without this the click reads as a silent
+  // Scene story. The hint below the grid explains the honest state and
+  // offers the Cast path. UI-local — never persisted, never a draft field.
+  const [pickedType, setPickedType] = useState<string | null>(null);
 
   // WB-PLAYBOOKS Phase Two — the optional creation-time production direction
   // (design freeze §10.1/§10.2). The selection starts NULL: skipping is the
@@ -1591,12 +1598,14 @@ export function CreateView() {
                   key={t.id}
                   type="button"
                   disabled={busy}
+                  aria-pressed={active}
                   onClick={() => {
                     setFormat(t.format);
                     setRenderMode(t.renderMode);
+                    setPickedType(t.id);
                   }}
                   className={clsx(
-                    "rounded-xl border p-3 text-left transition-all overflow-hidden",
+                    "rounded-xl border p-3 text-left transition-all overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
                     active
                       ? "border-primary/50 bg-primary/8 glow-brand-soft"
                       : "border-white/10 bg-white/3 hover:border-white/25",
@@ -1623,6 +1632,10 @@ export function CreateView() {
                   <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
                     {t.desc}
                   </p>
+                  <p className="text-xs mt-1 leading-snug text-foreground/80">
+                    <span className="text-muted-foreground">Best for: </span>
+                    {t.bestFor}
+                  </p>
                   {/* §6.5 honest capability UX — the registry declares what
                       this lane requires and (for character) how it can
                       truthfully run; the chips render straight from it. */}
@@ -1631,6 +1644,31 @@ export function CreateView() {
               );
             })}
           </div>
+          {/* G5 — the character lane is only REAL once a cast member rides
+              the brief: without one the honest truth is a Scene story (the
+              highlight logic already says so). Saying it out loud beats a
+              silent mismatch — and the Cast path is one click away. */}
+          {pickedType === "character" && characterId === "none" && (
+            <div
+              role="note"
+              aria-label="Character animation needs a cast character"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3 py-2.5 text-xs text-amber-200/90"
+            >
+              <PersonStanding className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 leading-snug">
+                Character animation needs a cast character — pick one on the Launch step. Without one, this brief runs as a Scene story.
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 border-amber-400/30 text-amber-200 hover:bg-amber-400/10"
+                onClick={() => setView("cast")}
+              >
+                Open Cast
+              </Button>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground leading-relaxed pt-1">
             Nothing is generated yet — this only sets what the brief builds.
             You can still fine-tune the render style on the next steps.
@@ -1872,6 +1910,31 @@ export function CreateView() {
                   Smart Motion art. Add your free keys in Settings → Stock footage.
                 </p>
               )}
+            </div>
+          )}
+          {/* G4 (creation-entry) — the classic lane has NO render-style
+              choices of its own (Smart Motion + the thumbnail package are
+              pinned): before this card the step rendered only a heading, an
+              empty stop in the wizard. The fixed card states what the lane
+              really runs — no controls the path can't use. */}
+          {!isStory && (
+            <div className="space-y-1.5 rounded-xl border border-white/10 bg-white/3 p-3">
+              <div className="flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <Label>Rendering style</Label>
+                <Badge
+                  variant="outline"
+                  className="ml-auto border-white/15 bg-white/5 text-muted-foreground text-xs"
+                >
+                  Smart Motion · cover image
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Classic narration renders with Smart Motion art and a
+                click-worthy cover image — no per-scene choices needed. Your
+                narration script, voice and thumbnail style are on the next
+                step.
+              </p>
             </div>
           )}
           {renderMode === "whiteboard" && directionCatalog && (

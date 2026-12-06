@@ -85,15 +85,28 @@ await test("both adapters DERIVE from the single contract source (identity, not 
 await test("each UI-meta view is the shared base plus exactly its surface vocabulary", () => {
   for (const id of V_ORDER) {
     const base = LANE_UI_META_BASE[id];
+    // The shared-truth projection: title/desc/icon AND bestFor (the
+    // creation-entry "pick this when…" line) all live once in the base —
+    // a surface that restates any of them is a defect.
     eq(
-      { title: V_META[id].title, desc: V_META[id].desc, icon: V_META[id].icon },
+      {
+        title: V_META[id].title,
+        desc: V_META[id].desc,
+        icon: V_META[id].icon,
+        bestFor: V_META[id].bestFor,
+      },
       base,
-      `video ${id} UI meta must equal the shared base on title/desc/icon`,
+      `video ${id} UI meta must equal the shared base on title/desc/icon/bestFor`,
     );
     eq(
-      { title: S_META[id].title, desc: S_META[id].desc, icon: S_META[id].icon },
+      {
+        title: S_META[id].title,
+        desc: S_META[id].desc,
+        icon: S_META[id].icon,
+        bestFor: S_META[id].bestFor,
+      },
       base,
-      `studio ${id} UI meta must equal the shared base on title/desc/icon`,
+      `studio ${id} UI meta must equal the shared base on title/desc/icon/bestFor`,
     );
   }
 });

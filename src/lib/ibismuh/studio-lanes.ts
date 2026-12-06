@@ -76,6 +76,8 @@ export const LANE_REGISTRY: Record<VideoType, VideoLaneContract> = LANE_CONTRACT
 export interface LaneUiMeta {
   title: string;
   desc: string;
+  /** The plain-language "pick this when…" line (shared base, G7). */
+  bestFor: string;
   /** lucide icon name (resolved client-side — icons are components). */
   icon: string;
   /** Hex accent for canvas renderers and badges (never a local literal). */
@@ -83,7 +85,8 @@ export interface LaneUiMeta {
 }
 
 /** Per-lane canvas hex accents — the /studio-specific half of the UI meta
- *  (the shared title/desc/icon trio comes from LANE_UI_META_BASE). */
+ *  (the shared title/desc/icon/bestFor quartet comes from
+ *  LANE_UI_META_BASE). */
 const ACCENT_HEXES: Record<VideoType, string> = {
   classic: "#e8b64c",
   story: "#d98f3e",
