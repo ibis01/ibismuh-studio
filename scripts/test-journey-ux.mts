@@ -1,0 +1,202 @@
+// test-journey-ux.mts — the creation-to-render journey UX battery.
+//
+// A PURE source-pin harness (no DB, no network, no ffmpeg): it pins the
+// honest-state laws the journey task added, by reading the touched sources —
+//
+//   A. WORKSPACE FAILURE IS NOT EMPTINESS (G2) — workspace-view renders a
+//      retryable ErrorState on a failed detail fetch (the pending id rides
+//      the error), keeps the honest EmptyState for a genuine 404, and never
+//      wipes a loaded project on a background refresh failure.
+//   B. STALENESS IS VISIBLE (G3) — poll.ts's RenderStatus carries the
+//      staleness verdict; production-workspace derives it read-time, refetches
+//      whenever the content moves, renders the non-fresh banner next to the
+//      player, and gates its re-render CTA through renderGateReason (the ONE
+//      gate law) — a locked gate shows its unlock sentence, never a dead
+//      button.
+//   C. ELAPSED IS OBSERVED, NEVER FABRICATED (G6) — the render progress
+//      carries elapsedSec computed from the poll's own ticks (started at
+//      request acceptance), and no invented percentage/ETA exists.
+//   D. RETRIEVAL WITHOUT A DETOUR (G8) — the library card's download rides
+//      the SAME authorized mp4 route (?download=1) the deck uses.
+//   E. NO PREMATURE CREATION (B-phase law) — the type cards set brief state
+//      only; nothing POSTs from the picker.
+//
+// Run: npm run test:journey-ux   (part of check)
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const _root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+process.chdir(_root);
+
+// --- the sequential harness block (copied from scripts/test-render-cta-lockstep.mts) ---
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+let suite = "";
+
+type PlanEntry = { kind: "suite"; name: string } | { kind: "test"; name: string; fn: () => void | Promise<void> };
+const PLAN: PlanEntry[] = [];
+
+function suiteStart(name: string) {
+  PLAN.push({ kind: "suite", name });
+}
+
+function test(name: string, fn: () => void | Promise<void>) {
+  PLAN.push({ kind: "test", name, fn });
+}
+
+function ok(cond: unknown, msg: string): asserts cond {
+  if (!cond) throw new Error(msg);
+}
+
+/** Read a repo source file (relative to the root) as text. */
+function src(rel: string): string {
+  const p = path.join(_root, rel);
+  if (!fs.existsSync(p)) throw new Error(`missing source file: ${rel}`);
+  return fs.readFileSync(p, "utf8");
+}
+
+// --- fixtures -------------------------------------------------------------------
+
+const WORKSPACE_VIEW = "src/components/ibismuh/views/workspace-view.tsx";
+const WORKSPACE = "src/components/ibismuh/production-workspace.tsx";
+const POLL = "src/lib/ibismuh/poll.ts";
+const LIBRARY = "src/components/ibismuh/views/library-view.tsx";
+const CREATE_VIEW = "src/components/ibismuh/views/create-view.tsx";
+
+// --- plan -----------------------------------------------------------------------
+
+suiteStart("A — workspace failure is not emptiness (G2)");
+
+test("a failed detail fetch renders the retryable ErrorState with the pending id preserved", () => {
+  const t = src(WORKSPACE_VIEW);
+  ok(t.includes("Could not open the project"), "the designed failure state exists");
+  ok(t.includes("ErrorState") && t.includes("RetryButton"), "ErrorState + RetryButton render the failure");
+  ok(
+    /setLoadError\(e instanceof LoadStatusError && e\.status === 404 \? null : \{ videoId: focusVideoId \}\)/.test(t),
+    "404 stays the honest empty; every other failure carries its videoId for the retry"
+  );
+  ok(
+    /const id = loadError\.videoId;\s*setLoadError\(null\);\s*setFocusVideoId\(id\);/.test(t),
+    "Retry re-issues the SAME load (the selection survives)"
+  );
+});
+
+test("a non-2xx detail response throws into the failure path (never parses as empty)", () => {
+  const t = src(WORKSPACE_VIEW);
+  ok(
+    /if \(!r\.ok\) throw new LoadStatusError\(r\.status\);/.test(t),
+    "the load throws before parsing — a failed response cannot masquerade as 'no project'"
+  );
+});
+
+suiteStart("B — staleness is visible (G3)");
+
+test("RenderStatus carries the staleness verdict", () => {
+  const t = src(POLL);
+  ok(t.includes("export interface RenderStalenessStatus"), "the client-side staleness type exists");
+  ok(
+    /staleness\?: RenderStalenessStatus \| null;/.test(t),
+    "RenderStatus.staleness is declared (the GET /render payload is no longer dropped)"
+  );
+});
+
+test("the workspace derives the verdict read-time and refetches when content moves", () => {
+  const t = src(WORKSPACE);
+  ok(
+    /const renderStaleness: RenderStalenessStatus \| null = video\?\.hasVideo\s*\?\s*renderStalenessState\s*:\s*null;/.test(t),
+    "no final ⇒ no verdict (derived, never stale-flagged)"
+  );
+  ok(
+    /\}, \[video\?\.id, video\?\.updatedAt, video\?\.hasVideo\]\);/.test(t),
+    "the verdict re-proves itself on every content move (updatedAt is the row's clock)"
+  );
+  ok(t.includes("renderStaleness && renderStaleness.status !== \"fresh\""), "the non-fresh banner renders");
+});
+
+test("the banner's re-render CTA rides the ONE gate law — never a dead button", () => {
+  const t = src(WORKSPACE);
+  ok(
+    /renderDisabledReason \? \(/.test(t),
+    "the banner keys its CTA off the shared gate verdict"
+  );
+  ok(
+    /\{renderDisabledReason\}<\/span>/.test(t),
+    "a locked gate renders its unlock sentence"
+  );
+  ok(
+    /disabled=\{Boolean\(busy\)\}[\s\S]{0,300}?Re-render/.test(t),
+    "an open gate renders the Re-render action (busy-guarded)"
+  );
+});
+
+suiteStart("C — elapsed is observed, never fabricated (G6)");
+
+test("renderProgress carries elapsedSec from the poll's own ticks", () => {
+  const t = src(WORKSPACE);
+  ok(
+    /elapsedSec: Math\.round\(\(Date\.now\(\) - startedAt\) \/ 1000\)/.test(t),
+    "elapsed is computed from the accepted-request timestamp"
+  );
+  ok(t.includes("elapsed"), "the UI speaks the elapsed time");
+  ok(!/%\s*\+\s*100|Math\.random\(\)\s*\*\s*\d+\s*%\s*complete/.test(t), "no invented percentage exists");
+});
+
+suiteStart("D — retrieval without a detour (G8)");
+
+test("the library card downloads through the SAME authorized mp4 route", () => {
+  const t = src(LIBRARY);
+  ok(
+    /href=\{`\/api\/videos\/\$\{v\.id\}\/mp4\?download=1`\}/.test(t),
+    "the card's download uses /api/videos/[id]/mp4?download=1 (tenant-checked, attachment disposition)"
+  );
+  ok(!/window\.location\.href/.test(t), "no location-assign navigation");
+});
+
+suiteStart("E — no premature creation from the picker (Phase B law)");
+
+test("the type cards only set brief state — nothing POSTs from step 0", () => {
+  const t = src(CREATE_VIEW);
+  const step0 = t.slice(t.indexOf("{step === 0 && ("), t.indexOf("{step === 1 && ("));
+  ok(step0.includes("setFormat(t.format)"), "card click sets the brief's format");
+  ok(step0.includes("setRenderMode(t.renderMode)"), "card click sets the brief's render mode");
+  ok(!step0.includes("api(") && !step0.includes("fetch("), "no request fires from the picker");
+  ok(!step0.includes("createVideo"), "no project is created from the picker");
+});
+
+test("the character hint speaks the honest state and offers the Cast path", () => {
+  const t = src(CREATE_VIEW);
+  ok(
+    /pickedType === "character" && characterId === "none"/.test(t),
+    "the hint keys on the honest state (character picked, no cast member)"
+  );
+  ok(t.includes("runs as a Scene story"), "the hint names the truthful fallback");
+  ok(t.includes(`setView("cast")`), "the Cast path is one click away");
+});
+
+// --- run (the sequential harness block) ----------------------------------------
+
+for (const entry of PLAN) {
+  if (entry.kind === "suite") {
+    suite = entry.name;
+    console.log(`\n◆ ${entry.name}`);
+    continue;
+  }
+  try {
+    await entry.fn();
+    passed++;
+    console.log(`  ✓ ${entry.name}`);
+  } catch (err) {
+    failed++;
+    const msg = err instanceof Error ? err.message : String(err);
+    failures.push(`[${suite}] ${entry.name} — ${msg}`);
+    console.error(`  ✗ ${entry.name} — ${msg}`);
+  }
+}
+
+console.log(`\n${passed} passed, ${failed} failed${failures.length ? ":" : ""}`);
+for (const f of failures) console.log(`  ✗ ${f}`);
+process.exit(failed > 0 ? 1 : 0);

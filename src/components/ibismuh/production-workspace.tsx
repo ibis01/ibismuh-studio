@@ -53,6 +53,7 @@ import {
   pollComments,
   pollShort,
   pollConvert,
+  type RenderStalenessStatus,
   pollScript,
 } from "@/lib/ibismuh/poll";
 import {
@@ -276,11 +277,43 @@ export function ProductionWorkspace({
   const [renderLabel, setRenderLabel] = useState<string | null>(null);
   // R2 GUI pass — numeric render progress so the poll's (current/total) can
   // drive a real progress bar under the area tabs (visible from every tab,
-  // not just the Render panel that hosts the text line).
+  // not just the Render panel that hosts the text line). G6 adds the
+  // OBSERVED elapsed seconds (from the poll's own ticks — an honest lower
+  // bound, never a fabricated ETA).
   const [renderProgress, setRenderProgress] = useState<{
     current: number;
     total: number;
+    elapsedSec: number;
   } | null>(null);
+  // G3 — the standing final's provenance verdict, fetched live from
+  // GET /render whenever a final exists. The deck renders it so an
+  // edited-after-render project never silently shows its old MP4. The
+  // verdict is DERIVED at read time (no-final ⇒ null) — the effect only
+  // ever syncs the fetch, never setState-synchronously.
+  const [renderStalenessState, setRenderStaleness] = useState<RenderStalenessStatus | null>(null);
+  const renderStaleness: RenderStalenessStatus | null = video?.hasVideo
+    ? renderStalenessState
+    : null;
+
+  // The verdict re-proves itself whenever the CONTENT moves (updatedAt is
+  // the row's own clock — every edit, render or approval bumps it) or the
+  // final appears/disappears. Server-side law: computed live, never stored
+  // (render-assembly.ts), so the client just mirrors the latest GET.
+  useEffect(() => {
+    if (!video?.hasVideo) return;
+    let cancelled = false;
+    fetch(`/api/videos/${video.id}/render`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled) setRenderStaleness(d?.staleness ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setRenderStaleness(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [video?.id, video?.updatedAt, video?.hasVideo]);
 
   // Narration check state (Phase 3 — ASR proofreading)
   const [verifyReport, setVerifyReport] = useState<VerifyReportDTO | null>(null);
@@ -1845,6 +1878,9 @@ export function ProductionWorkspace({
     setBusy(sceneLimit ? "preview" : "render");
     setRenderLabel(sceneLimit ? "Rendering preview…" : "Composing the video…");
     setRenderProgress(null);
+    // G6 — the elapsed clock starts when the request is ACCEPTED (the poll
+    // ticks feed it; a refused request starts nothing).
+    const startedAt = Date.now();
     try {
       const res = await fetch(`/api/videos/${video.id}/render`, {
         method: "POST",
@@ -1877,6 +1913,7 @@ export function ProductionWorkspace({
           setRenderProgress({
             current: s.progress.current,
             total: s.progress.total,
+            elapsedSec: Math.round((Date.now() - startedAt) / 1000),
           });
         },
         { timeoutMs: mode === "animated" ? 60 * 60 * 1000 : 15 * 60 * 1000 }
@@ -2899,6 +2936,42 @@ export function ProductionWorkspace({
               {video.renderMode === "animated" ? "AI animated" : "Ken Burns"}
             </Badge>
           </div>
+          {/* G3 — provenance honesty: when the standing final is not provably
+              fresh, SAY so next to the player instead of letting the old cut
+              masquerade as current (export/publish already refuse it with a
+              409 — the deck now explains BEFORE the gate trips). The
+              re-render CTA rides the ONE gate law (renderGateReason): a
+              locked gate renders its unlock sentence, never a dead button. */}
+          {renderStaleness && renderStaleness.status !== "fresh" && (
+            <div
+              role="note"
+              aria-label="This final may not match the current content"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3 py-2.5 text-xs text-amber-200/90"
+            >
+              <span className="min-w-0 flex-1 leading-snug">
+                {renderStaleness.status === "stale"
+                  ? "This project changed after the render — the MP4 below is the older cut. Re-render to update it."
+                  : "This final predates the studio's provenance tracking while the project carries revision history — re-render once to prove what ships."}
+                {renderStaleness.status === "stale" && renderStaleness.reasons?.length
+                  ? ` (${renderStaleness.reasons.length} scene${renderStaleness.reasons.length === 1 ? "" : "s"} moved)`
+                  : ""}
+              </span>
+              {renderDisabledReason ? (
+                <span className="text-amber-200/70">{renderDisabledReason}</span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(busy)}
+                  className="h-7 border-amber-400/30 text-amber-200 hover:bg-amber-400/10"
+                  onClick={() => startRender(video.renderMode)}
+                >
+                  Re-render
+                </Button>
+              )}
+            </div>
+          )}
           <video
             controls
             preload="metadata"
@@ -4907,6 +4980,11 @@ export function ProductionWorkspace({
                     {renderProgress.current}/{renderProgress.total}
                   </span>
                 )}
+                {renderProgress && renderProgress.elapsedSec > 0 && (
+                  <span className="tf-num text-sky-200/70">
+                    · {formatDuration(renderProgress.elapsedSec)} elapsed
+                  </span>
+                )}
               </Badge>
             )}
             <span className="text-xs text-muted-foreground">{timeAgo(video.createdAt)}</span>
@@ -5024,6 +5102,9 @@ export function ProductionWorkspace({
             {renderProgress && (
               <span className="text-xs text-primary/80 tf-num shrink-0">
                 {renderProgress.current}/{renderProgress.total}
+                {renderProgress.elapsedSec > 0
+                  ? ` · ${formatDuration(renderProgress.elapsedSec)} elapsed`
+                  : ""}
               </span>
             )}
           </div>

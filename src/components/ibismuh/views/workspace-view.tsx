@@ -16,10 +16,18 @@ import { useEffect, useState } from "react";
 import { useAppStore, isWorkspaceArea, type ViewId, type WorkspaceAreaId } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ibismuh/shared";
+import { EmptyState, ErrorState, RetryButton } from "@/components/ibismuh/shared";
 import { ProductionWorkspace } from "@/components/ibismuh/production-workspace";
 import { Library as LibraryIcon, Wand2 } from "lucide-react";
 import type { VideoDTO } from "@/lib/ibismuh/types";
+
+/** Marks a failed workspace detail load with its HTTP status — 404 is the
+ *  honest empty (the project is gone); every other status is retryable. */
+class LoadStatusError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
 
 export function WorkspaceView({ area }: { area: ViewId }) {
   const focusVideoId = useAppStore((s) => s.focusVideoId);
@@ -30,6 +38,14 @@ export function WorkspaceView({ area }: { area: ViewId }) {
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
 
   const [video, setVideo] = useState<VideoDTO | null>(null);
+  // G2 (creation-entry task) — failure is not emptiness: a failed detail
+  // fetch used to land here as `video: null` and the view claimed "No
+  // project open" — the library-view R2 law ("a failed load renders the
+  // designed error state with retry, never a false empty") now holds in the
+  // workspace too. The pending id rides the error so Retry can re-issue the
+  // SAME load; a genuine 404 (the project was deleted) still reads as the
+  // honest empty state.
+  const [loadError, setLoadError] = useState<{ videoId: string } | null>(null);
 
   // The store's focus id decides which project the workspace hosts. It is
   // consumed on load — the fetched DTO becomes local state, so refreshes of
@@ -40,12 +56,21 @@ export function WorkspaceView({ area }: { area: ViewId }) {
     if (!focusVideoId) return;
     let cancelled = false;
     fetch(`/api/videos/${focusVideoId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled) setVideo(d?.video ?? null);
+      .then((r) => {
+        if (!r.ok) throw new LoadStatusError(r.status);
+        return r.json();
       })
-      .catch(() => {
-        if (!cancelled) setVideo(null);
+      .then((d) => {
+        if (cancelled) return;
+        setVideo(d?.video ?? null);
+        setLoadError(null);
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        // A 404 is the project being genuinely gone — the empty state is
+        // the honest answer. Every other failure is retryable.
+        setLoadError(e instanceof LoadStatusError && e.status === 404 ? null : { videoId: focusVideoId });
+        setVideo(null);
       })
       .finally(() => {
         if (!cancelled) setFocusVideoId(null);
@@ -104,6 +129,39 @@ export function WorkspaceView({ area }: { area: ViewId }) {
         <Skeleton className="h-10 w-full max-w-md rounded-lg bg-white/5" />
         <Skeleton className="h-64 rounded-2xl bg-white/5" />
       </div>
+    );
+  }
+
+  if (!video && loadError) {
+    // G2 — the retryable failure state: the fetch failed, the project did
+    // not vanish. Re-issues the SAME load; the selection (the pending id)
+    // is preserved inside loadError.
+    return (
+      <ErrorState
+        icon={LibraryIcon}
+        title="Could not open the project"
+        message="The project service did not respond. Nothing was lost — the project is still in your library; the load just failed."
+        retry={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <RetryButton
+              onClick={() => {
+                const id = loadError.videoId;
+                setLoadError(null);
+                setFocusVideoId(id);
+              }}
+            />
+            <Button
+              onClick={() => setView("library")}
+              variant="outline"
+              size="sm"
+              className="border-white/15 bg-white/4"
+            >
+              <LibraryIcon className="h-3.5 w-3.5" />
+              Browse projects
+            </Button>
+          </div>
+        }
+      />
     );
   }
 

@@ -18,6 +18,17 @@ export interface GeneratingFlags {
   script: boolean;
 }
 
+/** The standing final's provenance verdict — the client-side projection of
+ *  render-assembly.ts's RenderStaleness (GET /render computes it live; the
+ *  deck renders it, G3): fresh = the MP4 provably matches the current
+ *  content; stale = the content moved on since the render; unknown = a
+ *  pre-manifest final that only a re-render can prove. */
+export interface RenderStalenessStatus {
+  status: "fresh" | "stale" | "unknown";
+  reasons?: string[];
+  reason?: string;
+}
+
 export interface RenderStatus {
   rendering: boolean;
   mode: string | null;
@@ -25,6 +36,8 @@ export interface RenderStatus {
   hasVideo: boolean;
   videoDuration: number | null;
   error: string | null;
+  /** Present whenever hasVideo — the live staleness verdict (G3). */
+  staleness?: RenderStalenessStatus | null;
 }
 
 interface VideoResponse {

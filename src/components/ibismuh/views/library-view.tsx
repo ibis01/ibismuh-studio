@@ -33,6 +33,7 @@ import {
   AudioLines,
   Trash2,
   Clapperboard,
+  Download,
   Library as LibraryIcon,
 } from "lucide-react";
 
@@ -245,6 +246,27 @@ export function LibraryView() {
                       </p>
                     </button>
                     <div className="flex items-center gap-1 shrink-0">
+                      {/* G8 — retrieval without a detour: a completed video
+                          downloads straight from the card (the SAME
+                          authorized route the deck's Download MP4 uses —
+                          tenant-checked first, ?download=1 for the
+                          attachment disposition). */}
+                      {v.hasVideo && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-white/8"
+                          asChild
+                        >
+                          <a
+                            href={`/api/videos/${v.id}/mp4?download=1`}
+                            download
+                            aria-label="Download the MP4"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </a>
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="icon"
