@@ -667,7 +667,19 @@ export async function renderWhiteboard(
     const voDurSec = await probeDurationSec(voPath);
     if (voDurSec !== null) voMsBySceneId.set(scene.id, voDurSec * 1000);
   }
-  const { totalFrames, sceneMs } = estimateProjectFrames(project, voMsBySceneId);
+  // WB-P3 — the ink floors ride the pre-flight: the geometry builds BEFORE
+  // the estimator (it did, later in the loop's setup — hoisted here; pure
+  // over the library), so the delivered clocks honor the scheduler's own
+  // minimal completing window and the cut never truncates a mid-draw
+  // stroke (the delivered-frame receipt that founded the law).
+  // The merged library loads BEFORE the pre-flight now: the ink floors ride
+  // the estimator, which needs the geometry (WB-P3). The load is pure over
+  // the uploads; the loop below reads the SAME instance.
+  const lib = loadLibrary(opts.uploadedAssets ?? []);
+  const preflightGeometry = buildGeometry(
+    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
+  );
+  const { totalFrames, sceneMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
   if (totalFrames > WB_RENDER_FRAME_BUDGET) {
     throw new Error(
       `whiteboard project exceeds the render frame budget: ${totalFrames} frames ` +
@@ -722,7 +734,6 @@ export async function renderWhiteboard(
   }
 
   const { chromium } = await import("playwright");
-  const lib = loadLibrary(opts.uploadedAssets ?? []);
   // W2 — the matcher's vocabulary: every asset's tags, built once per
   // render (uploads ride their manifest tags; built-ins their palette).
   const assetTags = new Map<string, string[]>(
@@ -745,9 +756,9 @@ export async function renderWhiteboard(
   const glyphAssets = new Set(
     [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
   );
-  const geometry = buildGeometry(
-    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
-  );
+  // WB-P3 — the geometry was built at the pre-flight (the ink floors rode
+  // it); the loop reads the SAME map (one build, one truth).
+  const geometry = preflightGeometry;
   // W7 — the pose selector's vocabulary: the W3 role metadata per asset
   // (the hand's pose rides the ACTIVE stroke's asset role).
   const assetRoles = new Map<string, AssetRole>();
