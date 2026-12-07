@@ -96,7 +96,7 @@ check("a ghost step refuses the registry gate by name", () => {
   assert.throws(() => assertSceneRecipeRegistry(ghost, { assetIds: ASSET_IDS, compoundIds: COMPOUND_IDS }), /dead-end law/);
 });
 check("the recipe ids are charset-legal and the vocabulary is closed", () => {
-  assert.equal(SCENE_RECIPE_IDS.length, 8);
+  assert.equal(SCENE_RECIPE_IDS.length, 9); // S-PAK-5: transport-board joins the closed vocabulary
   for (const id of SCENE_RECIPE_IDS) {
     assert.ok(!id.includes("--") && !id.includes("::"), `${id} rides the charset law`);
     assert.ok(SCENE_RECIPES[id] !== undefined);

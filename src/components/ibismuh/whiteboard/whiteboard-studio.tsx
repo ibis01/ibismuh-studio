@@ -55,6 +55,12 @@ import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } f
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
 import SceneRecipePanel, { type SceneRecipeReceipt } from "./scene-recipe-panel";
+// WB-PRODUCTIZATION C4 — the layout warnings reach the Studio: the audit
+// runs CLIENT-SIDE over the same leaf-pure lens the benchmark receipt
+// records (the canvas already bundles the library, so the viewBox seam
+// rides the same import).
+import { loadLibrary } from "@/lib/ibismuh/whiteboard/assets";
+import { auditSceneLayout } from "@/lib/ibismuh/whiteboard/layout";
 import { repetitionNotes, scenePurpose } from "@/lib/ibismuh/whiteboard/director-notes";
 import WbCanvas, { type WbEditing } from "./wb-canvas";
 
@@ -2212,8 +2218,35 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               // The newly added groups come back selected — the user
               // immediately sees what the recipe created.
               if (receipt.addedKeys.length > 0) onSelect(receipt.addedKeys[0]);
+              // C4 — the layout lens speaks: the applied scene audits
+              // immediately, the notice carries the honest counts (the
+              // detailed warnings ride the same structured kinds the
+              // benchmark receipts record).
+              const sceneAfter = newProject.scenes.find((s) => s.id === receipt.sceneId);
+              let layoutNote = "";
+              if (sceneAfter) {
+                try {
+                  const lib = loadLibrary([]);
+                  const groupMembers = new Map(
+                    Object.entries(sceneAfter.semanticGroups ?? {}).map(([gid, meta]) => [gid, meta.members])
+                  );
+                  const warnings = auditSceneLayout(sceneAfter, {
+                    viewBoxByAsset: lib.libraryIndex.viewBoxByAsset,
+                    canvas: { width: newProject.width, height: newProject.height },
+                    aspect: `${newProject.width}×${newProject.height}`,
+                    groupMembers,
+                  });
+                  const criticals = warnings.filter((w) => w.severity === "critical").length;
+                  layoutNote =
+                    warnings.length === 0
+                      ? " — layout check clean"
+                      : ` — layout check: ${warnings.length} warning${warnings.length === 1 ? "" : "s"}${criticals > 0 ? ` (${criticals} critical)` : ""}`;
+                } catch {
+                  /* the lens never blocks an applied recipe — degrade quietly */
+                }
+              }
               setNotice(
-                `Recipe "${receipt.recipeId}" applied — ${receipt.placementsAfter - receipt.placementsBefore} placements, ${receipt.clusterKeys.length} cluster${receipt.clusterKeys.length === 1 ? "" : "s"} stamped${receipt.instanceIds.length > 0 ? `, ${receipt.instanceIds.length} compound instance${receipt.instanceIds.length === 1 ? "" : "s"} minted` : ""}; rendered artifacts invalidated`
+                `Recipe "${receipt.recipeId}" applied — ${receipt.placementsAfter - receipt.placementsBefore} placements, ${receipt.clusterKeys.length} cluster${receipt.clusterKeys.length === 1 ? "" : "s"} stamped${receipt.instanceIds.length > 0 ? `, ${receipt.instanceIds.length} compound instance${receipt.instanceIds.length === 1 ? "" : "s"} minted` : ""}${layoutNote}; rendered artifacts invalidated`
               );
             }}
             onError={(msg) => setError(msg)}

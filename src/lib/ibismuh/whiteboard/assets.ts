@@ -20,6 +20,7 @@ import { LIBRARY_PACK, WB_SECONDARY_COLORS } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
 import { LIBRARY_PACK_4 } from "./library-pack-4";
+import { LIBRARY_PACK_5 } from "./library-pack-5";
 
 /** W3 (reconciliation §5.3): the role an asset plays in the stroke
  *  grammar — advisory metadata the validator (and later the W4/W5/W7
@@ -549,6 +550,12 @@ export const ASSETS: WhiteboardAsset[] = [
   // connector, dashed group box, medallion avatar, the diegetic counter),
   // SAME registration path, SAME bar.
   ...LIBRARY_PACK_4,
+  // S-PAK-5 — the TRANSPORT + INFRASTRUCTURE pack (the productization
+  // milestone's Workstream C1): the reference infographic's domain kit —
+  // rail/road vehicles, the site machines, the stakeholder cast, the
+  // wayfinding set, the process grammar, the caution/control furniture,
+  // and the built-environment motifs. SAME registration path, SAME bar.
+  ...LIBRARY_PACK_5,
   leftHandVariant(ASSET_HAND_MARKER, "hand-marker-l"),
   leftHandVariant(ASSET_HAND_PENCIL, "hand-pencil-l"),
   leftHandVariant(ASSET_HAND_CHALK, "hand-chalk-l"),

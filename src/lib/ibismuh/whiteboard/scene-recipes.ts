@@ -125,6 +125,7 @@ export const SCENE_RECIPE_IDS = [
   "farm-system-board",
   "instruction-board",
   "cycle-board",
+  "transport-board",
 ] as const;
 export type WhiteboardSceneRecipeId = (typeof SCENE_RECIPE_IDS)[number];
 
@@ -227,6 +228,26 @@ export const SCENE_RECIPES: Readonly<Record<WhiteboardSceneRecipeId, WhiteboardS
       { assetId: "water-can", dx: -300, dy: 160, scale: 0.9, group: { id: "cycle", role: "process" } },
     ],
     footprint: { w: 860, h: 560 },
+  },
+  "transport-board": {
+    // S-PAK-5's product entry (the productization milestone's C2): the
+    // reference-style infographic as ONE recipe — the compound lands the
+    // route/vehicle/stakeholders/site/milestone/outcome clusters, and the
+    // process boxes + the caution mark frame them below and above. The
+    // compound cluster rides the compound-instance law; the primitive
+    // boxes derive distinct keys (pb repeats), the two explicit keys must
+    // be free.
+    id: "transport-board",
+    label: "Transport system board",
+    intent: "The reference infographic in one op: the route, the train, the crew, the site work, the milestone and the outcome chart as one system, framed by the three process stages and the caution mark.",
+    steps: [
+      { compoundId: "transport-infrastructure-system", dx: 0, dy: -40, scale: 1.05, group: { id: "transport", role: "system", importance: "primary", beatId: "system", label: "The transport system" } },
+      { assetId: "process-box", dx: -430, dy: 250, scale: 0.85, group: { id: "stages", role: "process", importance: "secondary", label: "The stages" } },
+      { assetId: "process-box", dx: 0, dy: 265, scale: 0.85, placementId: "process-box-mid", group: { id: "stages", role: "process" } },
+      { assetId: "process-box", dx: 430, dy: 250, scale: 0.85, placementId: "process-box-end", group: { id: "stages", role: "process" } },
+      { assetId: "warning-triangle", dx: -430, dy: -260, scale: 0.6, group: { id: "risks", role: "annotation", importance: "detail", label: "The risks" } },
+    ],
+    footprint: { w: 1020, h: 660 },
   },
 };
 

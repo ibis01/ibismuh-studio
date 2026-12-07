@@ -187,6 +187,31 @@ export const WB_COMPOUNDS: readonly WhiteboardCompoundSpec[] = [
     a11y: "The circulation composition: the heart, the lungs, a blood drop and the flow arrow drawn as one loop.",
     footprint: { w: 860, h: 520 },
   },
+  {
+    // S-PAK-5 (the productization milestone's Workstream C2) — the
+    // reference-style compound: the whole transport infrastructure as ONE
+    // system — the route base, the vehicle, the stakeholders, the site
+    // work, the milestone and the outcome. The semantic layer links the
+    // sub-clusters through groupId + the recipe lane stamps them (the
+    // registry stays MECHANICAL truth: parts + offsets, nothing more).
+    id: "transport-infrastructure-system",
+    parts: [
+      { assetId: "route-path", dx: -40, dy: -120, scale: 1.1 },
+      { assetId: "train-engine", dx: 10, dy: 110, scale: 0.85 },
+      { assetId: "worker-figure", dx: -290, dy: 90, scale: 0.85 },
+      { assetId: "manager-figure", dx: 300, dy: 90, scale: 0.85 },
+      { assetId: "construction-barrier", dx: 190, dy: -110, scale: 0.75 },
+      { assetId: "milestone-flag", dx: -290, dy: -130, scale: 0.7 },
+      { assetId: "chart-line-up", dx: 300, dy: -180, scale: 0.7 },
+    ],
+    tags: ["composition", "transport", "infrastructure", "railway", "logistics", "system", "project"],
+    aliases: ["transport system", "infrastructure project", "railway system", "delivery network"],
+    a11y: "The transport-infrastructure composition: the route, the train, the worker and the manager, the site barrier, the milestone flag and the outcome chart drawn as one system.",
+    // The DECLARED footprint, honestly derived from the parts' spans at
+    // scale 1 (x [-350, 360], y [-222, 171] plus margin) — the palette and
+    // the recipe picker read this number.
+    footprint: { w: 780, h: 470 },
+  },
 ];
 
 /** The compound id → spec index (the consumers' one lookup). */

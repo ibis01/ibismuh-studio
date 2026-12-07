@@ -712,6 +712,9 @@ export const WB_COMPOUND_PICKS: { re: RegExp; compoundId: string }[] = [
   // G9 — the circulation composition's phrases (multi-word, as the compound
   // lane's law demands — the primitive table claims the single words).
   { re: /\b(circulatory system|blood (?:flow|circulates?|travels?)|through (?:your |the |a )heart|to the lungs|heart and lungs|lungs and back)\b/i, compoundId: "heart-circulation" },
+  // S-PAK-5 — the transport-infrastructure system's phrases (the C2
+  // reference composition's narration lane).
+  { re: /\b(transport (?:system|network|project)|infrastructure (?:project|plan)|railway (?:system|line|project)|delivery (?:network|system)|from the depot|across the network)\b/i, compoundId: "transport-infrastructure-system" },
 ];
 
 // G14c/G15c — the composition slot: parts spread around it at the scale the
