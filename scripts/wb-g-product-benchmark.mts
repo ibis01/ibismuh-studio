@@ -231,7 +231,7 @@ async function main(): Promise<void> {
     fs.mkdirSync(voDir, { recursive: true });
     for (const s of valid.scenes) {
       const wavPath = path.join(voDir, `${s.id}.wav`);
-      const buf = syntheticSlotWav(s.narration, wavPath);
+      syntheticSlotWav(s.narration, wavPath);
       voMap.set(s.id, wavPath);
       const probed = await probeDurationSec(wavPath);
       voMs.set(s.id, probed !== null ? Math.round(probed * 1000) : 0);
