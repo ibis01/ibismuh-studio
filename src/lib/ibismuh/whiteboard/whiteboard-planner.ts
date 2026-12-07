@@ -345,6 +345,16 @@ export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] 
   { re: /\b(idea|innovate|innovation|invent|insight|think|creative)\b/i, assetId: "lightbulb" },
   { re: /\b(world|global|internet|country|countries|international|online)\b/i, assetId: "globe" },
   { re: /\b(time|deadline|schedule|minute|hour|fast|slow|wait)\b/i, assetId: "clock" },
+  // S-PAK-5 — the transport vocabulary claims its own words (a narration
+  // that says "van/delivery/truck" draws the vehicle, not a rocket — the
+  // benchmark receipt that caught the miss).
+  { re: /\b(van|delivery|truck|shipment|parcel|freight|cargo)\b/i, assetId: "delivery-truck" },
+  { re: /\b(train|railway|rail)\b/i, assetId: "train-engine", noTwin: true },
+  { re: /\b(station|platform)\b/i, assetId: "rail-station" },
+  { re: /\b(crane|construction site|build site)\b/i, assetId: "crane-wb" },
+  { re: /\b(bridge)\b/i, assetId: "bridge-span" },
+  { re: /\b(tunnel)\b/i, assetId: "tunnel-mouth" },
+  { re: /\b(electricity|power grid|pylon)\b/i, assetId: "power-node" },
   { re: /\b(launch|start|begin|first|pilot|ship|release)\b/i, assetId: "rocket" },
   { re: /\b(check|verify|correct|proven|safe|quality|benefit|advantage|right (?:answer|choice|way|thing|decision|call|move|track))\b/i, assetId: "check-badge" },
   // S-PAK — the production pack's concepts. Appended AFTER the starter

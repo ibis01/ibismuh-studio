@@ -112,6 +112,7 @@
     "test:whiteboard-layout": "node --import tsx scripts/test-whiteboard-layout.mts",
     "test:draw-map-route": "node --import tsx scripts/test-whiteboard-draw-map-route.mts",
     "wb:voice-whiteboard-proof": "node --import tsx scripts/wb-f-voice-whiteboard-proof.mts",
+    "wb:product-benchmark": "node --import tsx scripts/wb-g-product-benchmark.mts",
     "test:query-benchmark": "node --import tsx scripts/test-query-benchmark.mts",
     "bench:lanes": "node --import tsx scripts/phase7-lane-manifest.mts",
     "gate:release": "node --import tsx scripts/release-gate.mts",

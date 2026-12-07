@@ -167,3 +167,37 @@ judge the program's work.
 - **Status: votes PENDING.** The gate machinery is cut, committed-as-receipt
   and honest; the judges have not voted. The release conclusion (Phase 4's
   receipt) records this as the one open gate.
+
+---
+
+## Appendix — the Productization milestone's 12-dimension instrument (2026-12-07)
+
+Workstream H of the Whiteboard Productization milestone extends the
+scoring instrument to TWELVE dimensions (the milestone plan §9). The nine
+pinned dimensions above stand; the sheet below is the productization
+kit's instrument. The 2026-12-07 kit (codenamed finals +
+representative frames) lives in `validation/w1/blind/` (local-only key —
+the mapping never rides the repo); the reviewer gate: **at least three
+independent reviewers, every core dimension ≥ 4/5, any exception an
+explicitly-approved known limitation with a named follow-up.**
+
+| # | Dimension | 1 (broken) | 3 (usable) | 5 (professional) |
+| --- | --- | --- | --- | --- |
+| 1 | drawing authenticity | Static images pop in; nothing draws | Progressive drawing dominates | Genuine stroke drawing carries the board |
+| 2 | hand-path accuracy | The hand floats or detaches | The hand roughly follows the ink | The hand rides every stroke's path exactly |
+| 3 | stroke ordering | Order contradicts the object | Neutral, never wrong | Order follows how a human draws the object |
+| 4 | pen lifts and pauses | Constant robotic cadence | Lifts exist between strokes | Lifts breathe — short strokes quick, long strokes patient |
+| 5 | smoothness | Jitter, pops, dropped frames | Playable without distraction | Camera-perfect at every frame |
+| 6 | camera composition | Cuts off subjects; no framing | Subjects stay visible | The active subject is framed while drawn |
+| 7 | label legibility | Unreadable at delivery size | Readable | Comfortably readable at every aspect |
+| 8 | narration synchronization | Visuals contradict the words | Consistent; uniform timing | Visuals land ON their spoken words |
+| 9 | scene continuity | Every scene wipes hard | Carries where it matters | The board carries like one continuous page |
+| 10 | visual density | Sparse or cluttered | Balanced | Dense but readable — the infographic reads |
+| 11 | export stability | Broken frames/tail | Plays end to end | Frame-exact, tail clean, A–V tight |
+| 12 | professional appearance | amateur | acceptable | The corpus's professional register |
+
+**Reviewer sheet fields:** codename, dimension score, one-line evidence,
+the frame/timestamp that drove the score. **The record:** each sheet,
+mean + variance per dimension, disagreement frames, failed dimensions
+with root causes, and the follow-up actions — the release gate reads the
+RECORD, not the average.
