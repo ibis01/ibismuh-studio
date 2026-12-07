@@ -215,6 +215,12 @@ export const BASELINE_SENTINELS = [
   // construction); a db-push'd current schema carries Video.playbookReceipt,
   // so replaying against one would collide on the duplicate column.
   { migration: "20261205120000_phase6_playbook_receipt", column: ["Video", "playbookReceipt"] },
+  // v_opening_voice_approval — the introduction system's independent voice
+  // approval (Programme V). A bare ALTER TABLE ADD COLUMN (non-replayable
+  // by construction); a db-push'd current schema carries
+  // Video.openingVoiceApprovedAt, so replaying against one would collide
+  // on the duplicate column.
+  { migration: "20261207120000_v_opening_voice_approval", column: ["Video", "openingVoiceApprovedAt"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
