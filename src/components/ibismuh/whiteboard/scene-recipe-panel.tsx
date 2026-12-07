@@ -194,13 +194,13 @@ export default function SceneRecipePanel({
           {loadingCatalog ? "…" : "Reload"}
         </button>
       </div>
-      <p className="mb-2 text-[11px] leading-snug text-white/50">
+      <p className="mb-2 text-xs leading-snug text-white/50">
         One op lands a whole board composition — placements in draw order plus the semantic stamps. The whole board lands or nothing does.
       </p>
 
       {loadingCatalog && <p className="text-xs text-white/50">Loading the recipe catalogue…</p>}
       {catalogFailed && !loadingCatalog && (
-        <div className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1.5 text-[11px] text-amber-100">
+        <div className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1.5 text-xs text-amber-100">
           The recipe catalogue could not be loaded — recipes stay unavailable until it reads.
           <button onClick={() => void loadCatalog()} className="ml-2 underline underline-offset-2">Retry</button>
         </div>
@@ -227,12 +227,12 @@ export default function SceneRecipePanel({
                     <span className="block text-xs font-medium text-white/90">
                       {r.label}
                       {r.hasCompound && (
-                        <span className="ml-1.5 rounded bg-white/10 px-1 py-0.5 text-[10px] font-normal text-white/60">compound</span>
+                        <span className="ml-1.5 rounded bg-white/10 px-1 py-0.5 text-xs font-normal text-white/60">compound</span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-white/50">{r.intent}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-white/50">{r.intent}</span>
                   </span>
-                  <span className="shrink-0 text-[10px] tabular-nums text-white/40">{r.placementsAdded} pl.</span>
+                  <span className="shrink-0 text-xs tabular-nums text-white/40">{r.placementsAdded} pl.</span>
                 </button>
 
                 {isSelected && (
@@ -249,7 +249,7 @@ export default function SceneRecipePanel({
                       >
                         <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300" title="The origin" />
                       </div>
-                      <div className="text-[11px] leading-snug text-white/60">
+                      <div className="text-xs leading-snug text-white/60">
                         <span className="block">declared footprint {r.footprint.w}×{r.footprint.h}</span>
                         <span className="block">
                           fit ceiling — 16:9 ×{r.aspectFit["16:9"]} · 1:1 ×{r.aspectFit["1:1"]} · 9:16 ×{r.aspectFit["9:16"]}
@@ -262,7 +262,7 @@ export default function SceneRecipePanel({
                     </div>
 
                     {r.limitations.length > 0 && (
-                      <ul className="list-inside list-disc space-y-0.5 text-[11px] text-amber-100/80">
+                      <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-100/80">
                         {r.limitations.map((l) => (
                           <li key={l}>{l}</li>
                         ))}
@@ -270,20 +270,20 @@ export default function SceneRecipePanel({
                     )}
 
                     {overBudget && (
-                      <p className="rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1 text-[11px] text-red-100">
+                      <p className="rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1 text-xs text-red-100">
                         This scene carries {placementsUsed} of {placementsBudget} placements — this recipe would land {r.placementsAdded} more and exceed the budget.
                         Remove placements first.
                       </p>
                     )}
                     {!r.available && (
-                      <p className="rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1 text-[11px] text-red-100">
+                      <p className="rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1 text-xs text-red-100">
                         This recipe&apos;s registry gate fails against this video&apos;s library — it cannot apply.
                       </p>
                     )}
 
                     {/* origin + scale — entering coordinates (the canvas-click
                         picker stays a later slice); center is the default */}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/60">
                       <span>origin</span>
                       <input
                         type="number"
