@@ -33,7 +33,6 @@ import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseJson, ApiValidationError } from "@/lib/ibismuh/validation";
 import { z } from "zod";
 import { parseScenes, sceneWavFile } from "@/lib/ibismuh/story";
-import type { Scene } from "@/lib/ibismuh/types";
 import { parseTimeline, serializeTimeline, guardTimelineOverwrite, TIMELINE_OVERWRITE_ERROR } from "@/lib/ibismuh/timeline";
 import { applyRevoiceToDoc, syncVoiceover } from "@/lib/ibismuh/clip-ops";
 import { commitSceneChanges } from "@/lib/ibismuh/scene-revisions";
