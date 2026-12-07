@@ -23,6 +23,8 @@ import {
   WB_UPLOADS_PER_ORG,
   WB_UPLOADS_PER_VIDEO,
 } from "./upload";
+import { applyDrawMap, commandCountsFor } from "./path-authoring/draw-map";
+import { readDrawMap } from "./path-authoring/draw-map-store";
 
 /** The storage key of a video's uploaded asset (§7 gate 7 layout). */
 export function whiteboardAssetKey(videoId: string, assetId: string): string {
@@ -153,19 +155,59 @@ export interface VideoLibrary {
    *  (warn-and-exclude — additive; consumers that never read it are
    *  untouched, the studio may surface the reasons). */
   warnings: { assetId: string; reasons: string[] }[];
+  /** The parity review's Phase 2 — the authored draw maps this load
+   *  applied (assetId → the map). Consumers that never read it are
+   *  untouched; the draw-map editor route reads it for round-trips. */
+  drawMaps: Map<string, import("./path-authoring/draw-map").WhiteboardDrawMap>;
 }
 
 /** Load a video's library: built-ins + its uploads, through the ONE merge
  *  (§7 gate 7). A storage object that has vanished (an operator-side sweep,
  *  a driver hiccup) is skipped honestly — its manifest row stays, the asset
  *  just stops validating until re-uploaded; a load that THREW would take
- *  the whole studio down with it. */
+ *  the whole studio down with it.
+ *
+ * THE DRAW-MAP DERIVATION (the parity review's Phase 2): an upload with an
+ * authored map loads as the DERIVED fragment — applyDrawMap over the
+ * pristine bytes (one pure derivation, the source law). A corrupt or
+ * ghost-referencing map degrades to the pristine fragment + a load warning
+ * (the studio may surface it; the map's JSON stays untouched for repair). */
 export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
   const uploads = await listVideoUploads(videoId);
   const list: WhiteboardAsset[] = [];
+  const drawMaps = new Map<string, import("./path-authoring/draw-map").WhiteboardDrawMap>();
+  // Per-call warnings (a module-level accumulator would leak across
+  // concurrent loads — the house's own load law keeps the seam pure).
+  const drawLoadWarnings: { assetId: string; reasons: string[] }[] = [];
   for (const row of uploads) {
     try {
       const buf = await get(whiteboardAssetKey(videoId, row.assetId));
+      const pristine = buf.toString("utf8");
+      let svg = pristine;
+      let appliedMap: import("./path-authoring/draw-map").WhiteboardDrawMap | undefined;
+      try {
+        const read = await readDrawMap(videoId, row.assetId, pristine, commandCountsFor(pristine));
+        if (read && "map" in read) {
+          const derived = applyDrawMap(pristine, read.map);
+          if (derived !== null) {
+            svg = derived;
+            appliedMap = read.map;
+          } else {
+            // The map no longer covers the stored fragment (the bytes
+            // changed under the map) — degrade to pristine, keep the map
+            // JSON for the editor's repair, warn.
+            drawLoadWarnings.push({
+              assetId: row.assetId,
+              reasons: ["the authored draw map no longer covers the stored fragment — the pristine art loads"],
+            });
+          }
+        } else if (read && "error" in read) {
+          drawLoadWarnings.push({ assetId: row.assetId, reasons: [read.error] });
+        }
+      } catch {
+        /* the map read itself threw (storage hiccup) — pristine loads */
+      }
+      if (appliedMap !== undefined) drawMaps.set(row.assetId, appliedMap);
       list.push({
         id: row.assetId,
         viewBox: { w: row.viewBoxW, h: row.viewBoxH },
@@ -173,7 +215,7 @@ export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
         // law (WB_TRACED_STROKES_PER_PLACEMENT) recognizes them; the
         // tag rides the ROW (provenance), not the stored fragment.
         tags: row.traced ? ["upload", "traced"] : ["upload"],
-        svg: buf.toString("utf8"),
+        svg,
       });
     } catch {
       /* object gone — the row stays, the asset stops validating */
@@ -184,6 +226,7 @@ export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
     lib,
     uploads,
     uploadedAssets: new Map(list.map((a) => [a.id, a])),
-    warnings: lib.warnings,
+    warnings: [...lib.warnings, ...drawLoadWarnings],
+    drawMaps,
   };
 }
