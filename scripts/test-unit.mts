@@ -15493,9 +15493,16 @@ await test("wb-p2-0: the honesty law — the gap annotations are pinned data AND
   );
   ok(
     wordScan(/\b(person|people|character|figures?|woman|man|child|children|audience)\b/i).every((id) =>
-      id.startsWith("char-") || id === "handshake-arms" || id === "medallion-avatar"
+      id.startsWith("char-") ||
+      id === "handshake-arms" ||
+      id === "medallion-avatar" ||
+      // S-PAK-5 (the productization milestone's stakeholder cast) — the
+      // figure ids ARE the person supply (the supersession on record:
+      // worker-figure/manager-figure/contractor-figure/crew-team ride the
+      // same faceless-minimal register with the same head-anchor seam).
+      ["worker-figure", "manager-figure", "contractor-figure", "crew-team"].includes(id)
     ),
-    "every person-word hit IS a character/medallion asset (no accidental supplies)"
+    "every person-word hit IS a figure asset — the char pack, the medallion/handshake marks, or the S-PAK-5 stakeholder cast (no accidental supplies)"
   );
   ok(
     wordScan(/\b(desk|chair|sofa|couch|table|furniture|shelf|bookcase)\b/i).length >= 4,
