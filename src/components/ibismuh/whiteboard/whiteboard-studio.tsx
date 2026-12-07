@@ -54,6 +54,7 @@ import type { WbRuntimeInfo } from "./wb-canvas";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
+import SceneRecipePanel, { type SceneRecipeReceipt } from "./scene-recipe-panel";
 import { repetitionNotes, scenePurpose } from "@/lib/ibismuh/whiteboard/director-notes";
 import WbCanvas, { type WbEditing } from "./wb-canvas";
 
@@ -2178,6 +2179,45 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               ))}
             </div>
           )}
+
+          {/* WB-PRODUCTIZATION Workstream B — the Scene Recipe picker: the
+              engine's one-op board templates as a product surface. Apply
+              rides the route (the server's apply transaction — validate,
+              rev echo, invalidate); the pre-apply doc sits on the undo
+              stack, so Ctrl+Z brings the board back and SAVING that undo
+              persists it through the normal PUT (the existing revision
+              mechanism). The panel never mutates project data on its own. */}
+          <SceneRecipePanel
+            videoId={videoId}
+            sceneId={scene.id}
+            canvasWidth={project.width}
+            canvasHeight={project.height}
+            placementsUsed={scene.placements.length}
+            placementsBudget={data?.budgets.placementsPerScene ?? 64}
+            rev={data?.rev ?? 0}
+            disabled={busy !== null}
+            onApplied={(rev, newProject, receipt: SceneRecipeReceipt) => {
+              setData((d) => (d ? { ...d, rev, project: newProject } : d));
+              // The pre-apply doc rides the undo stack (the same law the
+              // panel header promises) — an undo marks dirty and saves
+              // through the normal PUT.
+              setDoc((d) => ({
+                present: newProject,
+                undo: d.present ? [...d.undo.slice(-49), d.present] : [],
+                redo: [],
+              }));
+              setDirty(false);
+              setPreviewProject(null);
+              setConflict(null);
+              // The newly added groups come back selected — the user
+              // immediately sees what the recipe created.
+              if (receipt.addedKeys.length > 0) onSelect(receipt.addedKeys[0]);
+              setNotice(
+                `Recipe "${receipt.recipeId}" applied — ${receipt.placementsAfter - receipt.placementsBefore} placements, ${receipt.clusterKeys.length} cluster${receipt.clusterKeys.length === 1 ? "" : "s"} stamped${receipt.instanceIds.length > 0 ? `, ${receipt.instanceIds.length} compound instance${receipt.instanceIds.length === 1 ? "" : "s"} minted` : ""}; rendered artifacts invalidated`
+              );
+            }}
+            onError={(msg) => setError(msg)}
+          />
 
           {/* WB-PLAYBOOKS Phase Two — the Direction workspace: catalogue,
               revision-bound review, preview, apply, provenance. It rides

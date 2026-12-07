@@ -40,6 +40,11 @@
 //     bare id, repeats = -2/-3); repeated primitives derive distinct
 //     keys automatically; explicit placementIds win and must be free.
 //   · CHARSET — every cluster id rides validWhiteboardId.
+//   · READABLE — the applier's refusals carry a STRUCTURED reason when the
+//     caller asks (the optional diag collector — the product route's
+//     readable-refusal law, pinned by
+//     scripts/test-whiteboard-scene-recipe-route.mts's agreement battery:
+//     diagnose non-null ⟺ apply null, same inputs, same order).
 import {
   deriveCompoundInstanceId,
   expandCompound,
@@ -283,6 +288,38 @@ export interface SceneRecipeApplyResult {
   instanceIds: string[];
 }
 
+// ---------------------------------------------------------------------------
+// THE READABLE REFUSAL — the applier's null verdicts, structured.
+// ---------------------------------------------------------------------------
+
+/** WHY applySceneRecipe refused. The codes are the product contract (the
+ *  route maps them onto statuses; the picker shows them verbatim): an
+ *  unknown recipe, a junk origin, a registry-shaped recipe that no longer
+ *  passes the shape gate, a budget burst, a placement-key collision, and
+ *  a semantic stamp the shape reader refused. The engine is the ONE
+ *  writer of these verdicts — the route never re-derives them. */
+export type SceneRecipeRefusal =
+  | { code: "unknown-recipe"; recipeId: string; detail: string }
+  | { code: "junk-origin"; recipeId: string; detail: string }
+  | { code: "malformed-recipe"; recipeId: string; detail: string }
+  | {
+      code: "over-budget";
+      recipeId: string;
+      detail: string;
+      current: number;
+      adding: number;
+      budget: number;
+    }
+  | { code: "placement-collision"; recipeId: string; detail: string; key: string }
+  | { code: "semantic-stamp-refused"; recipeId: string; detail: string; errors: string[] };
+
+/** The optional diagnostic collector (the agreement law's seam — callers
+ *  that never pass it see the exact pre-diagnostic behavior, byte-identical
+ *  laws, the additive contract). */
+export interface SceneRecipeDiag {
+  refusals: SceneRecipeRefusal[];
+}
+
 /** The mechanical core (the registry wrapper's own seam — the battery
  *  drives SYNTHETIC specs through it to pin the laws the shipped recipes
  *  don't exercise). Same laws, same fail-closed refusals. The origin is
@@ -293,11 +330,18 @@ export function applyRecipeSpec(
   scene: WhiteboardScene,
   spec: WhiteboardSceneRecipeSpec,
   origin: { x: number; y: number; scale?: number; rotateDeg?: number },
-  opts?: { baseOrder?: number }
+  opts?: { baseOrder?: number },
+  diag?: SceneRecipeDiag
 ): SceneRecipeApplyResult | null {
+  const refuse = (r: SceneRecipeRefusal): null => {
+    if (diag) diag.refusals.push(r);
+    return null;
+  };
   // The shape gate: steps non-empty, every step names exactly one of
   // assetId/compoundId, cluster ids charset-legal.
-  if (spec.steps.length === 0) return null;
+  if (spec.steps.length === 0) {
+    return refuse({ code: "malformed-recipe", recipeId: spec.id, detail: "the recipe carries no steps" });
+  }
   const effOrigin: CompoundOrigin = {
     x: origin.x,
     y: origin.y,
@@ -305,14 +349,28 @@ export function applyRecipeSpec(
     rotateDeg: origin.rotateDeg ?? 0,
   };
   if (!Number.isFinite(effOrigin.x) || !Number.isFinite(effOrigin.y) || !(effOrigin.scale > 0) || !Number.isFinite(effOrigin.scale) || !Number.isFinite(effOrigin.rotateDeg)) {
-    return null;
+    return refuse({
+      code: "junk-origin",
+      recipeId: spec.id,
+      detail: "origin x/y must be finite, scale must be a positive finite number, rotateDeg must be finite",
+    });
   }
   for (const step of spec.steps) {
     const assetId = typeof step.assetId === "string" && step.assetId ? step.assetId : null;
     const compoundId = typeof step.compoundId === "string" && step.compoundId ? step.compoundId : null;
-    if ((assetId !== null) === (compoundId !== null)) return null;
-    if (!validWhiteboardId(step.group.id)) return null;
-    if (step.placementId !== undefined && !validWhiteboardId(step.placementId)) return null;
+    if ((assetId !== null) === (compoundId !== null)) {
+      return refuse({
+        code: "malformed-recipe",
+        recipeId: spec.id,
+        detail: `a step names ${assetId !== null ? "BOTH assetId and compoundId" : "NEITHER assetId nor compoundId"} (exactly one)`,
+      });
+    }
+    if (!validWhiteboardId(step.group.id)) {
+      return refuse({ code: "malformed-recipe", recipeId: spec.id, detail: `cluster id "${step.group.id}" violates the id charset` });
+    }
+    if (step.placementId !== undefined && !validWhiteboardId(step.placementId)) {
+      return refuse({ code: "malformed-recipe", recipeId: spec.id, detail: `explicit placementId "${step.placementId}" violates the id charset` });
+    }
   }
 
   // THE BUDGET LAW: the whole board lands or nothing does (a half-applied
@@ -322,12 +380,25 @@ export function applyRecipeSpec(
     if (typeof step.assetId === "string" && step.assetId) addedCount += 1;
     else {
       const compoundSpec = WB_COMPOUND_INDEX.get(step.compoundId ?? "");
-      if (compoundSpec === undefined) return null; // fail-closed at count time too
+      if (compoundSpec === undefined) {
+        return refuse({
+          code: "malformed-recipe",
+          recipeId: spec.id,
+          detail: `the step names compound "${step.compoundId ?? ""}", which the registry does not carry`,
+        });
+      }
       addedCount += compoundSpec.parts.length;
     }
   }
   if (scene.placements.length + addedCount > WB_BUDGETS.placementsPerScene) {
-    return null;
+    return refuse({
+      code: "over-budget",
+      recipeId: spec.id,
+      detail: `applying "${spec.id}" would land ${addedCount} more placements on a scene already carrying ${scene.placements.length} — the ${WB_BUDGETS.placementsPerScene}-placement scene budget refuses (the whole board lands or nothing does)`,
+      current: scene.placements.length,
+      adding: addedCount,
+      budget: WB_BUDGETS.placementsPerScene,
+    });
   }
 
   const baseOrder = opts?.baseOrder ?? scene.placements.length;
@@ -390,7 +461,15 @@ export function applyRecipeSpec(
       const working = { placements: [...scene.placements, ...placements] };
       const key = step.placementId ?? derivePlacementId(working, step.assetId) ?? step.assetId;
       const workingKeys = new Set([...scene.placements, ...placements].map(placementKey));
-      if (workingKeys.has(key)) return null; // a collision refuses (fail-closed)
+      if (workingKeys.has(key)) {
+        // a collision refuses (fail-closed) — named, for the editor
+        return refuse({
+          code: "placement-collision",
+          recipeId: spec.id,
+          detail: `the recipe's placement key "${key}" is already on this board (explicit placementIds must be free; derived keys must be fresh)`,
+          key,
+        });
+      }
       placements.push({
         assetId: step.assetId,
         placement: {
@@ -416,7 +495,13 @@ export function applyRecipeSpec(
       // order, every part carries the instance mark (the group law judges
       // them against the registry).
       const compoundSpec = WB_COMPOUND_INDEX.get(step.compoundId ?? "");
-      if (compoundSpec === undefined) return null;
+      if (compoundSpec === undefined) {
+        return refuse({
+          code: "malformed-recipe",
+          recipeId: spec.id,
+          detail: `the step names compound "${step.compoundId ?? ""}", which the registry does not carry`,
+        });
+      }
       const working = { placements: [...scene.placements, ...placements] };
       const instanceId = deriveCompoundInstanceId(working, compoundSpec);
       const parts = expandCompound(compoundSpec, stepOrigin, baseOrder + cursor, instanceId);
@@ -456,7 +541,14 @@ export function applyRecipeSpec(
       ...(cluster.beatId !== undefined ? { beatId: cluster.beatId } : {}),
     };
     const verdict = validateSemanticGroupsShape({ [key]: meta }, { placementKeys: allKeys, groupMembers });
-    if (verdict.errors.length > 0) return null;
+    if (verdict.errors.length > 0) {
+      return refuse({
+        code: "semantic-stamp-refused",
+        recipeId: spec.id,
+        detail: `the cluster "${key}"'s semantic stamp failed the shape reader`,
+        errors: verdict.errors,
+      });
+    }
     semanticGroups[key] = meta;
   }
 
@@ -482,9 +574,35 @@ export function applySceneRecipe(
   scene: WhiteboardScene,
   recipeId: string,
   origin: { x: number; y: number; scale?: number; rotateDeg?: number },
-  opts?: { baseOrder?: number }
+  opts?: { baseOrder?: number },
+  diag?: SceneRecipeDiag
 ): SceneRecipeApplyResult | null {
   const spec = (SCENE_RECIPES as Readonly<Record<string, WhiteboardSceneRecipeSpec | undefined>>)[recipeId];
-  if (spec === undefined) return null;
-  return applyRecipeSpec(scene, spec, origin, opts);
+  if (spec === undefined) {
+    if (diag) {
+      diag.refusals.push({
+        code: "unknown-recipe",
+        recipeId,
+        detail: `"${recipeId}" is not in the recipe vocabulary (${SCENE_RECIPE_IDS.join(", ")})`,
+      });
+    }
+    return null;
+  }
+  return applyRecipeSpec(scene, spec, origin, opts, diag);
+}
+
+/** The readable-refusal seam: ONE apply, its verdict structured. null =
+ *  the recipe applies (the same verdict applySceneRecipe gives); non-null
+ *  = the FIRST refusal, in the applier's own check order. The agreement
+ *  battery pins the two together — a verdict can never drift from the
+ *  applier, because it IS the applier. */
+export function diagnoseSceneRecipeApply(
+  scene: WhiteboardScene,
+  recipeId: string,
+  origin: { x: number; y: number; scale?: number; rotateDeg?: number },
+  opts?: { baseOrder?: number }
+): SceneRecipeRefusal | null {
+  const diag: SceneRecipeDiag = { refusals: [] };
+  applySceneRecipe(scene, recipeId, origin, opts, diag);
+  return diag.refusals.length > 0 ? diag.refusals[0] : null;
 }
