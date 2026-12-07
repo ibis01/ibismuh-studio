@@ -1198,6 +1198,103 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
       keyFormat: "userId:apiKey (both, colon-separated)",
     },
   },
+  // ── Programme V rows — the enrichment layer (tier/pricing/setup) ──
+  "tts:piper": {
+    tier: "local",
+    pricing: "$0 forever — MIT voices on a host you control; real-time on modest CPUs.",
+    setup: {
+      steps: [
+        "Run an OpenAI-compatible Piper HTTP server (piper1-gpl: python3 -m piper.http_server with your voice directory).",
+        "Paste the server URL as Base URL (default http://localhost:5000/v1).",
+        "No key needed.",
+        "Voice ids pass verbatim — type the mounted voice's name (e.g. en_US-amy-medium).",
+        "Test — the ultra-light offline fallback where Kokoro is still too heavy.",
+      ],
+      consoleUrl: "https://github.com/rhasspy/piper",
+      docsUrl: "https://github.com/rhasspy/piper/blob/master/README.md",
+      keyFormat: "none — leave the key blank",
+    },
+  },
+  "tts:edge": {
+    tier: "free",
+    pricing: "$0 — the Edge Read-Aloud lane (UNOFFICIAL: no API contract, subject to service changes; never described as unlimited).",
+    setup: {
+      steps: [
+        "No account and no key — the lane speaks the same cloud voices Microsoft Edge reads aloud.",
+        "Pick a voice from the catalog (Nigerian English included: en-NG-*).",
+        "Keep a licensed fallback configured (kokoro/selfhost) — the lane can change without notice.",
+        "Test — a short line proves the endpoint is answering today.",
+      ],
+      docsUrl: "https://www.microsoft.com/edge",
+      keyFormat: "none — leave the key blank",
+    },
+  },
+  "tts:cloudflare": {
+    tier: "free",
+    pricing: "Free tier is Neuron-metered daily (10k Neurons/day ≈ 500 schnell images as the reference); TTS costs a fraction of that — verify the current Neurons table.",
+    setup: {
+      steps: [
+        "Create a Cloudflare account (free).",
+        "Workers & Pages → copy YOUR Account ID.",
+        "Paste https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID as Base URL (replace the placeholder).",
+        "My Profile → API Tokens → create one; paste it as the API key.",
+        "Verify the TTS model id against YOUR catalog (Workers AI → models → Text-to-Speech) and set it as the model.",
+      ],
+      consoleUrl: "https://dash.cloudflare.com/profile/api-tokens",
+      docsUrl: "https://developers.cloudflare.com/workers-ai/",
+      keyFormat: "Cloudflare API token",
+    },
+  },
+  "tts:google-tts": {
+    tier: "budget",
+    pricing: "Paid per 1M characters (1M free chars/month for Neural2; Studio voices bill separately — verify the current pricing page).",
+    setup: {
+      steps: [
+        "Open a Google Cloud project and enable the Cloud Text-to-Speech API.",
+        "Create an API key (Credentials → API key).",
+        "Paste the key — it rides the X-goog-api-key header (never the URL).",
+        "Pick the voice (en-US-Studio-O for long-form narration).",
+        "Test — the synthesized WAV confirms the API is enabled on the project.",
+      ],
+      consoleUrl: "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com",
+      docsUrl: "https://cloud.google.com/text-to-speech/docs",
+      pricingUrl: "https://cloud.google.com/text-to-speech/pricing",
+      keyFormat: "Google Cloud API key",
+    },
+  },
+  "tts:azure": {
+    tier: "budget",
+    pricing: "Paid per 1M characters (a free tier of 0.5M chars/month exists on F0 — verify the current pricing page).",
+    setup: {
+      steps: [
+        "Create a Speech resource in the Azure portal (Cognitive Services → Speech).",
+        "Copy the region (e.g. westus2) and build the Base URL: https://{region}.tts.speech.microsoft.com.",
+        "Copy Key 1 and paste it as the API key.",
+        "Pick a voice — expressive voices carry styles the Voice Director maps (documentary-narration, newscast, cheerful…).",
+        "Test — the SSML lane answers with WAV audio.",
+      ],
+      consoleUrl: "https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices",
+      docsUrl: "https://learn.microsoft.com/azure/ai-services/speech-service/text-to-speech",
+      pricingUrl: "https://azure.microsoft.com/pricing/details/cognitive-services/text-to-speech/",
+      keyFormat: "Speech resource key (Key 1)",
+    },
+  },
+  "tts:qwen3": {
+    tier: "budget",
+    pricing: "DashScope quota-band pricing; a generous free quota for new accounts (provisional — reconcile against the current page).",
+    setup: {
+      steps: [
+        "Create an Alibaba Cloud account and open Model Studio (Bailian).",
+        "Enable the DashScope API and create a key.",
+        "Paste the key — requests ride the international endpoint by default.",
+        "Pick a voice (Cherry, Ethan, Ryan… the expressive stock set).",
+        "Test — the returned audio URL is fetched and served as WAV.",
+      ],
+      consoleUrl: "https://bailian.console.alibabacloud.com/",
+      docsUrl: "https://www.alibabacloud.com/help/en/model-studio/",
+      keyFormat: "DashScope API key",
+    },
+  },
 
   // ── ASR (transcription) ──
   "asr:voicestudio": {

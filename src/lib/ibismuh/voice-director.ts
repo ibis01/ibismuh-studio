@@ -563,17 +563,18 @@ export interface DirectableScene {
 }
 
 /** The tone vocabulary → narration style mapping. Free-string tones map by
- *  keyword; unknown tones land on "educational" (the honest default — a
- *  teaching pace, never an invented style). */
+ *  keyword (word-bounded — "history" must never read as "story"); unknown
+ *  tones land on "educational" (the honest default — a teaching pace,
+ *  never an invented style). */
 export function styleForTone(tone: string | null | undefined): NarrationStyle {
   const t = (tone ?? "").toLowerCase();
-  if (/dramatic|cinematic|trailer|epic/.test(t)) return "cinematic";
-  if (/story|narrative|vlog/.test(t)) return "storytelling";
-  if (/advert|promo|sales|sell|marketing/.test(t)) return "advertising";
+  if (/dramatic|cinematic|trailer|\bepic\b/.test(t)) return "cinematic";
+  if (/\bstor(y|ies)\b|narrative|\bvlog\b/.test(t)) return "storytelling";
+  if (/advert|\bpromo\b|\bsales\b|\bsell\b|marketing/.test(t)) return "advertising";
   if (/explainer|whiteboard|tutorial/.test(t)) return "explainer";
-  if (/islamic|deen|faith|religious/.test(t)) return "islamic-educational";
-  if (/podcast|conversation|casual|chat/.test(t)) return "podcast";
-  if (/document|history|factual|news/.test(t)) return "documentary";
+  if (/islamic|\bdeen\b|\bfaith\b|religious/.test(t)) return "islamic-educational";
+  if (/\bpodcast\b|conversation|\bcasual\b|\bchat\b/.test(t)) return "podcast";
+  if (/document|history|factual|\bnews\b/.test(t)) return "documentary";
   return "educational";
 }
 

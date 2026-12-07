@@ -68,11 +68,17 @@ export async function writeSegmentReceipts(
   segments: readonly VoiceSegmentReceipt[],
 ): Promise<{ ok: boolean; error?: string }> {
   try {
+    // The total counts each SCENE once (a multi-chunk scene's receipts all
+    // carry the same sceneDurationSec — summing raw rows would double-count).
+    const perScene = new Map<number, number>();
+    for (const s of segments) {
+      perScene.set(s.sceneIndex, Math.max(perScene.get(s.sceneIndex) ?? 0, s.sceneDurationSec || 0));
+    }
     const manifest: VoiceSegmentManifest = {
       version: VOICE_SEGMENTS_VERSION,
       videoId,
       writtenAt: new Date().toISOString(),
-      totalDurationSec: Math.round(segments.reduce((n, s) => n + (s.sceneDurationSec || 0), 0) * 100) / 100,
+      totalDurationSec: Math.round([...perScene.values()].reduce((n, v) => n + v, 0) * 100) / 100,
       segments,
     };
     await put(voiceSegmentsKey(videoId), Buffer.from(JSON.stringify(manifest)));

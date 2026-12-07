@@ -801,9 +801,14 @@ export function voiceCatalog(provider: ProviderId, model = "") {
     // choice; voices are shared across the Deepgram Aura family).
     return CLOUDFLARE_VOICES.map((v) => ({ ...v }));
   }
-  // piper rides here too — its SERVER owns the catalog (OpenAI-compatible
-  // Piper HTTP servers load whichever ONNX voice files the operator mounts),
-  // so ids pass verbatim (the sanitizeVoice branch below), like voicestudio.
+  if (provider === "piper") {
+    // Programme V — piper's SERVER owns its catalog (mounted ONNX voices);
+    // the static answer is EMPTY (the zai fallthrough would show studio
+    // voices the piper server has never heard of), and ids pass verbatim
+    // (the sanitizeVoice branch below) — the operator's server list is the
+    // one truth, exactly like voicestudio's server-owned catalog.
+    return [];
+  }
   // zai + zhipu share the same 7 studio voices; zhipu additionally accepts
   // cloned ids (appended to the catalog by the API layer, which can hit the DB).
   return VOICES.map((v) => ({ id: v.id, label: v.label }));
@@ -1943,7 +1948,9 @@ async function edgeSynthesizeOnce(
         path: /Path:\s*(\S+)/.exec(headers)?.[1] ?? "",
         payload: buf.subarray(headerLen + 2),
       };
-      if (frame.path === "audio") {
+      // The wire uses "Path:Audio" (capital) — compare case-insensitively;
+      // a missed frame here means an empty synthesis, never a partial one.
+      if (frame.path.toLowerCase() === "audio") {
         chunks.push(frame.payload);
       }
     });

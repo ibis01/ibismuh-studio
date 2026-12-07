@@ -85,7 +85,9 @@ check("the requiresKey:false rows are exactly the keyless family", () => {
     "chat:lmstudio",
     "chat:ollama",
     "image:pollinations",
+    "tts:edge",   // Programme V — the unofficial free lane
     "tts:kokoro",
+    "tts:piper",  // Programme V — the ultra-light offline fallback
   ]);
 });
 
