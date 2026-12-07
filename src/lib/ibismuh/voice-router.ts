@@ -31,7 +31,7 @@
 
 import { TTS_PROVIDERS } from "./providers/registry";
 
-export const VOICE_ROUTER_VERSION = 2;
+export const VOICE_ROUTER_VERSION = 3;
 
 export type VoiceCostClass = "zero" | "freetier" | "paid";
 
@@ -51,6 +51,13 @@ export interface VoiceRouteStep {
   readonly requiresAcknowledgement: boolean;
   /** Why this step is where it is (the disclosure the user sees). */
   readonly reason: string;
+  // Programme V — the voice-identity verdict for THIS step:
+  //   true  → this provider speaks the requested voice id verbatim (or IS
+  //           the voice's own provider); the identity is preserved.
+  //   false → running this step would CHANGE the narrator's identity (a
+  //           different voice renders the audio); execution therefore
+  //           REQUIRES the caller's explicit approval — never silent.
+  readonly voiceIdentityPreserved: boolean;
 }
 
 export interface VoiceRouteRequest {
@@ -66,6 +73,20 @@ export interface VoiceRouteRequest {
   readonly advisoryRanking?: Readonly<Record<string, number>>;
   /** REQUIRED for any chain that could touch a paid step. */
   readonly paidFallbackAcknowledged?: boolean;
+  // Programme V — the voice-identity laws (Section 5 of the programme):
+  //   "Never silently replace a selected voice with a different voice."
+  //   "If a fallback would change the voice identity ... the system must
+  //    request user approval."
+  /** The voice the user selected (a provider-facing voice id). */
+  readonly voiceId?: string;
+  /** The provider that voice belongs to (when known — the library's
+   *  metadata). A fallback to a DIFFERENT provider can only preserve the
+   *  identity when that provider speaks the SAME voice id. */
+  readonly voiceProviderId?: string;
+  /** Which voice ids each available provider can speak NOW (from the
+   *  unified voice library / credential state). Absent ⇒ identity is
+   *  NOT guaranteed for foreign providers (conservative, honest). */
+  readonly voicesByProvider?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface VoiceRoutePlan {
@@ -102,9 +123,36 @@ const REASONS: Readonly<Record<VoiceCostClass, string>> = Object.freeze({
   paid: "paid cloud — requires the caller's explicit acknowledgement",
 });
 
-function stepFor(providerId: string, reason?: string): VoiceRouteStep {
+function stepFor(
+  providerId: string,
+  reason?: string,
+  identity?: { voiceId?: string; voiceProviderId?: string; voicesByProvider?: Readonly<Record<string, readonly string[]>> },
+): VoiceRouteStep {
   const cls = costClassOf(providerId);
-  return { providerId, costClass: cls, requiresAcknowledgement: cls === "paid", reason: reason ?? REASONS[cls] };
+  return {
+    providerId,
+    costClass: cls,
+    requiresAcknowledgement: cls === "paid",
+    reason: reason ?? REASONS[cls],
+    voiceIdentityPreserved: identity ? preservesVoiceIdentity(providerId, identity) : true,
+  };
+}
+
+/** Programme V — does THIS provider speak the requested voice verbatim?
+ *  - the voice's OWN provider: trivially yes (same provider, same id).
+ *  - any other provider: only when the live catalog map KNOWS the id;
+ *    an ABSENT map is an honest "not guaranteed" (false — the executor
+ *    would then need approval to change identity). No voice requested
+ *    (a provider-level default) is always preserved. */
+export function preservesVoiceIdentity(
+  providerId: string,
+  identity: { voiceId?: string; voiceProviderId?: string; voicesByProvider?: Readonly<Record<string, readonly string[]>> },
+): boolean {
+  if (!identity.voiceId) return true;
+  if (identity.voiceProviderId && identity.voiceProviderId === providerId) return true;
+  const speakable = identity.voicesByProvider?.[providerId];
+  if (!speakable) return false;
+  return speakable.includes(identity.voiceId);
 }
 
 /** Route ONE voice production. Deterministic; availability-aware;
@@ -128,11 +176,11 @@ export function routeVoiceGeneration(req: VoiceRouteRequest): VoiceRouteVerdict 
       reason: freeMode
         ? "the free mode routes to self-hosted zero-cost providers ONLY — no paid fallback exists at this tier; stand up selfhost/kokoro/voicestudio (principle 8: the free tier still produces complete videos, but it never silently spends)"
         : "no reachable provider carries the requested tier",
-      wouldUse: ordered.map((id) => stepFor(id)),
+      wouldUse: ordered.map((id) => stepFor(id, undefined, req)),
     };
   }
 
-  const steps = admissible.map((id) => stepFor(id));
+  const steps = admissible.map((id) => stepFor(id, undefined, req));
   const paidSteps = steps.filter((s) => s.requiresAcknowledgement);
   if (paidSteps.length > 0 && req.paidFallbackAcknowledged !== true) {
     return {
