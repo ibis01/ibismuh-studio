@@ -42,6 +42,7 @@ import {
   resolveCompoundGroupId,
   type CompoundOrigin,
 } from "./compounds";
+import { dropSemanticGroupsForGroup } from "./semantic-groups";
 import {
   eventPlacementKey,
   placementKey,
@@ -184,6 +185,15 @@ export function deleteCompoundGroup(scene: WhiteboardScene, groupId: string): Wh
   // keep their assemblies and their canonical transforms.
   const choreographyGroups = dropMapKey(scene.choreographyGroups, groupId);
   const groupTransforms = dropMapKey(scene.groupTransforms, groupId);
+  // The semantic-group layer rides the SAME atomicity law: entries bound
+  // to this group leave with it; other clusters lose only the members the
+  // delete removed (one cleanup vocabulary — dropSemanticGroupsForGroup).
+  const semanticGroups = dropSemanticGroupsForGroup(
+    { ...scene, placements, semanticGroups: scene.semanticGroups },
+    memberKeys,
+    groupId,
+    "drop"
+  ).semanticGroups;
   // Explicit field handling — a conditional spread of {} can never DELETE
   // a field carried by the scene spread above.
   const next: WhiteboardScene = {
@@ -197,6 +207,8 @@ export function deleteCompoundGroup(scene: WhiteboardScene, groupId: string): Wh
   else next.choreographyGroups = choreographyGroups;
   if (groupTransforms === undefined) delete next.groupTransforms;
   else next.groupTransforms = groupTransforms;
+  if (semanticGroups === undefined) delete next.semanticGroups;
+  else next.semanticGroups = semanticGroups;
   return next;
 }
 
@@ -231,6 +243,12 @@ export function ungroupCompoundGroup(scene: WhiteboardScene, groupId: string): W
   // whole-scene scalar still dies with any group).
   const choreographyGroups = dropMapKey(scene.choreographyGroups, groupId);
   const groupTransforms = dropMapKey(scene.groupTransforms, groupId);
+  // The semantic-group layer rides the SAME atomicity law as delete, in its
+  // ungroup mode: the parts keep their placements, so bound entries UNBIND
+  // (the compoundGroup field strips, the director's metadata survives) and
+  // other clusters lose only this group's members.
+  const semanticGroups = dropSemanticGroupsForGroup(scene, new Set<string>(), groupId, "unbind")
+    .semanticGroups;
   const next: WhiteboardScene = {
     ...scene,
     placements,
@@ -241,6 +259,8 @@ export function ungroupCompoundGroup(scene: WhiteboardScene, groupId: string): W
   else next.choreographyGroups = choreographyGroups;
   if (groupTransforms === undefined) delete next.groupTransforms;
   else next.groupTransforms = groupTransforms;
+  if (semanticGroups === undefined) delete next.semanticGroups;
+  else next.semanticGroups = semanticGroups;
   return next;
 }
 
