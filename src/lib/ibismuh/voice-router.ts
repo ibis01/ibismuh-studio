@@ -4,12 +4,17 @@
 //   "Free cloud tiers must have spending limits and must never silently
 //    become paid fallbacks."
 //
-// The hierarchy (the roadmap's own proposal, as data):
+// The hierarchy (the roadmap's own proposal, as data; Programme V rows added):
 //   tier 1 — self-hosted zero-cost: selfhost (Chatterbox), kokoro
-//            (S173's lightweight candidate), voicestudio;
-//   tier 2 — free cloud tiers (rate-limited, expiry-dated: heygen);
+//            (S173's lightweight candidate), voicestudio, piper
+//            (Programme V's ultra-light offline fallback);
+//   tier 2 — free cloud tiers (rate-limited, expiry-dated or
+//            service-changeable: heygen; Programme V's edge — the
+//            UNOFFICIAL Read-Aloud lane, subject to Microsoft service
+//            changes; cloudflare — Neuron-metered daily allowance);
 //   tier 3 — paid cloud (elevenlabs as the optional premium, openai,
-//            zhipu, and friends).
+//            zhipu, and friends — Programme V adds google-tts, azure,
+//            qwen3).
 //
 // Laws:
 //   - tier order is STRUCTURAL: score ties break within a tier, never
@@ -31,9 +36,9 @@ export const VOICE_ROUTER_VERSION = 2;
 export type VoiceCostClass = "zero" | "freetier" | "paid";
 
 export const VOICE_TIERS: Readonly<Record<VoiceCostClass, readonly string[]>> = Object.freeze({
-  zero: ["selfhost", "kokoro", "voicestudio"],
-  freetier: ["heygen"],
-  paid: ["zai", "zhipu", "openai", "elevenlabs", "gemini", "cartesia", "deepgram", "playht"],
+  zero: ["selfhost", "kokoro", "voicestudio", "piper"],
+  freetier: ["heygen", "edge", "cloudflare"],
+  paid: ["zai", "zhipu", "openai", "elevenlabs", "gemini", "cartesia", "deepgram", "playht", "google-tts", "azure", "qwen3"],
 });
 
 export type VoiceOperatingMode = "free" | "standard" | "premium";

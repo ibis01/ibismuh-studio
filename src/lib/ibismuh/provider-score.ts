@@ -102,6 +102,16 @@ const TTS_PRIORS: Record<string, ProviderPriors> = {
   cartesia: { quality: 0.84, latency: 0.9, fit: 0.78 }, // sonic family: ultra-low latency, emotive; live account voices, no clone-from-sample
   deepgram: { quality: 0.78, latency: 0.88, fit: 0.62 }, // Aura rides the model id; single voice per model, no cloning
   playht: { quality: 0.8, latency: 0.76, fit: 0.65 }, // Play3.0-mini streaming; userId:apiKey pair, no clone-from-sample lane
+  // Programme V rows — starting beliefs from the registry notes (the S96
+  // lockstep law: every registry provider needs a priors row). All six are
+  // stock-voice lanes (no clone-from-sample): fit carries the expressive /
+  // cost angles instead.
+  piper: { quality: 0.55, latency: 0.95, fit: 0.6 }, // ultra-light offline; real-time CPU, lower ceiling
+  edge: { quality: 0.74, latency: 0.85, fit: 0.7 }, // unofficial free cloud; Azure-voice family; service-change risk
+  cloudflare: { quality: 0.74, latency: 0.8, fit: 0.66 }, // Neuron-metered Aura; account-verifiable model id
+  "google-tts": { quality: 0.84, latency: 0.85, fit: 0.72 }, // Studio/Chirp3 long-form voices; per-M-character pricing
+  azure: { quality: 0.85, latency: 0.85, fit: 0.9 }, // the richest style surface (mstts:express-as) — the Director's emotion lane
+  qwen3: { quality: 0.82, latency: 0.75, fit: 0.68 }, // expressive stock voices; provisional wire (PRICING_STATUS discipline)
 };
 
 /** S121 — ASR priors: fit is dominated by WORD-TIMESTAMP support (the

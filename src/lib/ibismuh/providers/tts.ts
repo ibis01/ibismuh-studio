@@ -15,6 +15,26 @@
 //             against the ACCOUNT's live list — the Cartesia law, mirrored.
 //   voicestudio → S121 — the USER-MANAGED VoiceStudio server's OpenAI-
 //             compatible API: POST {baseUrl}/v1/audio/speech.
+//
+// Programme V — the unified multi-provider expansion (the SAME interface,
+// no isolated integrations):
+//   edge       → the Edge Read-Aloud WebSocket lane (unofficial free cloud;
+//                Sec-MS-GEC token; MP3 in → studio WAV out via ffmpeg decode)
+//   cloudflare → Workers AI POST /ai/run/{model} (Deepgram Aura; MP3 in)
+//   google-tts → Google Cloud TTS text:synthesize (base64 LINEAR16 → WAV)
+//   azure      → Azure AI Speech SSML (riff PCM WAV direct; styles/emphasis
+//                via mstts:express-as — the Voice Director's emotion surface)
+//   qwen3      → DashScope Qwen3-TTS multimodal-generation (audio URL → fetch)
+//   piper      → the OpenAI-compatible lane (same adapter as kokoro/openai —
+//                the server owns the catalog; voices pass verbatim)
+//
+// Directive surface (TtsRequest.emotion / TtsRequest.instructions): the Voice
+// Director's narration directives ride the SAME interface. Providers WITHOUT
+// an expression surface (cloudflare, qwen3, gemini, deepgram…) ignore them —
+// the mapping is per-adapter and honest: a provider that cannot express a
+// style renders the text at the directive's rate, never a fake style.
+
+import { createHash, randomUUID } from "crypto";
 
 import { zaiClientFor } from "../zai-client";
 import {
@@ -24,7 +44,7 @@ import {
 } from "./settings";
 import { providerMeta, OPENAI_VOICES, type ProviderId } from "./registry";
 import { VOICES } from "../types";
-import { joinUrl, providerFetch, ProviderHttpError } from "./http";
+import { joinUrl, providerFetch, ProviderHttpError, timeoutFor } from "./http";
 import { pcmToWav } from "../wav";
 import {
   getSampleWavByVoiceId,
@@ -33,11 +53,26 @@ import {
 } from "../voice-clone";
 import { applyPronunciations, loadPronunciations } from "../pronounce";
 import { selfhostEndpoint, sharedVoiceServer } from "../shared-voice";
+import { decodeToStudioWav } from "../audio-decode";
+import {
+  isPrivateHostname,
+  matchesPrivateDestination,
+  parsePrivateDestinations,
+} from "../net-guard";
+import { allowPrivateProviderHosts, privateProviderAllowlist } from "./http";
 
 export interface TtsRequest {
   input: string;
   voice: string;
   speed: number;
+  /** Programme V — the Voice Director's expression hint (house vocabulary:
+   *  "neutral" | "warm" | "urgent" | "reflective" | "playful" or a provider
+   *  style name). Adapters map it honestly; unsupported → ignored. */
+  emotion?: string;
+  /** Programme V — free-form delivery guidance. Only OpenAI's
+   *  gpt-4o-mini-tts carries an instructions parameter today; elsewhere
+   *  ignored (never faked into SSML on providers that refuse it). */
+  instructions?: string;
 }
 
 /** Cloned voice ids come from the Zhipu GLM-TTS-Clone API and always start
@@ -318,6 +353,116 @@ export const KOKORO_VOICES = [
   { id: "bm_lewis", label: "Lewis — British male" },
 ] as const;
 
+// ---------------------------------------------------------------------------
+// Programme V — the new provider catalogs. Same three-layer law as Cartesia
+// (static known-good ids → live account list overlay → synthesis-time
+// resolution). Every id below is a DOCUMENTED voice of its provider; the
+// catalogs never carry invented ids (the archived-library incident's law).
+// ---------------------------------------------------------------------------
+
+/** Microsoft Edge Read-Aloud voices (the unofficial free lane). These are
+ *  the Azure Neural names Edge ships; Nigerian English is first-class
+ *  (S174's law) — en-NG-* ride in the catalog. The edge endpoint has NO
+ *  voice-listing API, so the static catalog is the one truth. */
+export const EDGE_VOICES = [
+  { id: "en-US-AriaNeural", label: "Aria — US female, expressive (recommended)" },
+  { id: "en-US-JennyNeural", label: "Jenny — US female, conversational" },
+  { id: "en-US-GuyNeural", label: "Guy — US male, energetic" },
+  { id: "en-US-ChristopherNeural", label: "Christopher — US male, deep narration" },
+  { id: "en-US-EricNeural", label: "Eric — US male, rational" },
+  { id: "en-US-MichelleNeural", label: "Michelle — US female, friendly" },
+  { id: "en-US-RogerNeural", label: "Roger — US male, lively" },
+  { id: "en-US-SteffanNeural", label: "Steffan — US male, documentary" },
+  { id: "en-US-AnaNeural", label: "Ana — US child voice" },
+  { id: "en-GB-SoniaNeural", label: "Sonia — British female" },
+  { id: "en-GB-RyanNeural", label: "Ryan — British male" },
+  { id: "en-GB-ThomasNeural", label: "Thomas — British male, calm" },
+  { id: "en-GB-LibbyNeural", label: "Libby — British female, warm" },
+  { id: "en-NG-AbeoNeural", label: "Abeo — Nigerian English male" },
+  { id: "en-NG-EzinneNeural", label: "Ezinne — Nigerian English female" },
+  { id: "en-NG-AminaNeural", label: "Amina — Nigerian English female" },
+  { id: "en-AU-NatashaNeural", label: "Natasha — Australian female" },
+  { id: "en-AU-WilliamNeural", label: "William — Australian male" },
+  { id: "en-IN-NeerjaNeural", label: "Neerja — Indian English female" },
+  { id: "en-IN-PrabhatNeural", label: "Prabhat — Indian English male" },
+  { id: "fr-FR-DeniseNeural", label: "Denise — French female" },
+  { id: "fr-FR-HenriNeural", label: "Henri — French male" },
+  { id: "es-ES-ElviraNeural", label: "Elvira — Spanish female" },
+  { id: "es-ES-AlvaroNeural", label: "Alvaro — Spanish male" },
+  { id: "de-DE-KatjaNeural", label: "Katja — German female" },
+  { id: "de-DE-ConradNeural", label: "Conrad — German male" },
+  { id: "pt-BR-FranciscaNeural", label: "Francisca — Portuguese (BR) female" },
+  { id: "pt-BR-AntonioNeural", label: "Antonio — Portuguese (BR) male" },
+  { id: "ar-EG-SalmaNeural", label: "Salma — Arabic (Egypt) female" },
+  { id: "ar-SA-HamedNeural", label: "Hamed — Arabic (Saudi) male" },
+  { id: "hi-IN-SwaraNeural", label: "Swara — Hindi female" },
+  { id: "zh-CN-XiaoxiaoNeural", label: "Xiaoxiao — Chinese female" },
+  { id: "ja-JP-NanamiNeural", label: "Nanami — Japanese female" },
+  { id: "id-ID-GadisNeural", label: "Gadis — Indonesian female" },
+  { id: "tr-TR-EmelNeural", label: "Emel — Turkish female" },
+] as const;
+
+/** Azure AI Speech — the static safety net (the LIVE account list overlays
+ *  it: GET /cognitiveservices/voices/list). Azure voices share the Edge
+ *  naming family, so the offline fallback keeps the pair every other
+ *  provider catalog keeps: a documented default + a Nigerian pair. */
+export const AZURE_STATIC_VOICES = [
+  { id: "en-US-AriaNeural", label: "Aria — US female, styles: documentary-narration, newscast (recommended)" },
+  { id: "en-US-GuyNeural", label: "Guy — US male, styles: newscast, cheerful" },
+  { id: "en-US-JennyNeural", label: "Jenny — US female, styles: friendly, hopeful" },
+  { id: "en-US-ChristopherNeural", label: "Christopher — US male, deep narration" },
+  { id: "en-GB-SoniaNeural", label: "Sonia — British female" },
+  { id: "en-GB-RyanNeural", label: "Ryan — British male" },
+  { id: "en-NG-EzinneNeural", label: "Ezinne — Nigerian English female" },
+  { id: "en-NG-AbeoNeural", label: "Abeo — Nigerian English male" },
+] as const;
+
+/** Google Cloud TTS — documented stable voice names (the API has no
+ *  "account voices" concept; the catalog is the one truth). Studio voices
+ *  are the long-form narration rung; Chirp3-HD the current gen. */
+export const GOOGLE_TTS_VOICES = [
+  { id: "en-US-Studio-O", label: "Studio O — long-form narration male (recommended)" },
+  { id: "en-US-Studio-F", label: "Studio F — conversational female" },
+  { id: "en-US-Chirp3-HD-Aoede", label: "Aoede — Chirp 3 HD female" },
+  { id: "en-US-Chirp3-HD-Puck", label: "Puck — Chirp 3 HD male" },
+  { id: "en-US-Chirp3-HD-Charon", label: "Charon — Chirp 3 HD informative male" },
+  { id: "en-US-Neural2-A", label: "Neural2 A — US female" },
+  { id: "en-US-Neural2-D", label: "Neural2 D — US male" },
+  { id: "en-US-Neural2-F", label: "Neural2 F — US female" },
+  { id: "en-GB-Neural2-A", label: "Neural2 A — British female" },
+  { id: "en-GB-Neural2-B", label: "Neural2 B — British male" },
+] as const;
+
+/** Qwen3-TTS (DashScope) — the documented stock voice set. */
+export const QWEN_VOICES = [
+  { id: "Cherry", label: "Cherry — precise female (recommended)" },
+  { id: "Ethan", label: "Ethan — warm male" },
+  { id: "Nofish", label: "Nofish — playful" },
+  { id: "Jennifer", label: "Jennifer — cinematic female" },
+  { id: "Ryan", label: "Ryan — documentary male" },
+  { id: "Katerina", label: "Katerina — calm female" },
+  { id: "Elias", label: "Elias — mellow male" },
+] as const;
+
+/** Cloudflare Workers AI TTS (Deepgram Aura lane) — the Aura voice names.
+ *  The MODEL id is account-configurable (settings model field); the voice
+ *  set below is Aura's documented catalog. */
+export const CLOUDFLARE_VOICES = [
+  { id: "angus", label: "Angus — firm male (recommended)" },
+  { id: "orpheus", label: "Orpheus — deep male" },
+  { id: "helios", label: "Helios — bright male" },
+  { id: "zeus", label: "Zeus — commanding male" },
+  { id: "perseus", label: "Perseus — earnest male" },
+  { id: "arcas", label: "Arcas — casual male" },
+  { id: "thalia", label: "Thalia — warm female" },
+  { id: "asteria", label: "Asteria — expressive female" },
+  { id: "hera", label: "Hera — assured female" },
+  { id: "persephone", label: "Persephone — emotional female" },
+  { id: "theia", label: "Theia — informative female" },
+  { id: "aries", label: "Aries — lively male" },
+  { id: "orion", label: "Orion — authoritative male" },
+] as const;
+
 /** In-memory caches for the live voice lists — keyed by credential
  *  fingerprint so switching accounts never serves the wrong account's
  *  voices. 5-minute TTL (the Cartesia cache's law). */
@@ -351,6 +496,82 @@ function dedupeLive(voices: { id: string; label: string }[]): {
     }
   }
   return out;
+}
+
+// Programme V — Azure's LIVE voice list, with the metadata the unified
+// voice library reads (locale, gender, styles per voice). The raw rows are
+// exported so the library can carry the RICH metadata, not just id+label.
+
+export interface AzureVoiceRow {
+  ShortName?: string;
+  DisplayName?: string;
+  LocalName?: string;
+  Locale?: string;
+  Gender?: string;
+  VoiceType?: string;
+  StyleList?: string[];
+  SecondaryLocaleList?: string[];
+}
+
+let azureVoiceCache: {
+  key: string;
+  at: number;
+  rows: AzureVoiceRow[];
+} | null = null;
+
+/** GET {baseUrl}/cognitiveservices/voices/list — the REGION's real voice
+ *  catalog (names, locales, genders, per-voice style lists). Fails open as
+ *  [] exactly like the Cartesia/ElevenLabs probes: an unreachable list
+ *  degrades to the static catalog, never an error. */
+export async function listAzureVoices(
+  config: CapabilityConfig,
+  opts?: { refresh?: boolean },
+): Promise<AzureVoiceRow[]> {
+  const key = config.apiKey?.trim();
+  if (!key) return [];
+  const cacheKey = liveCacheKey(config);
+  if (
+    !opts?.refresh &&
+    azureVoiceCache &&
+    azureVoiceCache.key === cacheKey &&
+    Date.now() - azureVoiceCache.at < LIVE_VOICE_TTL_MS
+  ) {
+    return azureVoiceCache.rows;
+  }
+  const meta = providerMeta("tts", "azure");
+  const baseUrl =
+    config.baseUrl?.trim() || meta?.defaultBaseUrl || "https://YOUR-REGION.tts.speech.microsoft.com";
+  try {
+    const res = await providerFetch(
+      "Azure voices",
+      joinUrl(baseUrl, "cognitiveservices/voices/list"),
+      {
+        method: "GET",
+        headers: { "Ocp-Apim-Subscription-Key": key },
+      },
+      { capability: "tts" },
+    );
+    const rows = (await res.json()) as AzureVoiceRow[];
+    const clean = Array.isArray(rows)
+      ? rows.filter((r) => typeof r?.ShortName === "string" && r.ShortName)
+      : [];
+    azureVoiceCache = { key: cacheKey, at: Date.now(), rows: clean };
+    return clean;
+  } catch {
+    return [];
+  }
+}
+
+/** The picker-facing projection of the Azure list (the Cartesia shape). */
+export async function listAzureVoiceLabels(
+  config: CapabilityConfig,
+  opts?: { refresh?: boolean },
+): Promise<{ id: string; label: string }[]> {
+  const rows = await listAzureVoices(config, opts);
+  return rows.map((r) => ({
+    id: r.ShortName as string,
+    label: `${r.LocalName || r.DisplayName || r.ShortName} — ${(r.Locale ?? "").slice(0, 8)}${r.StyleList?.length ? ` · styles: ${r.StyleList.slice(0, 3).join(", ")}` : ""}`,
+  }));
 }
 
 /** GET {baseUrl}/v1/voices — the ElevenLabs ACCOUNT's real voices (the
@@ -557,6 +778,32 @@ export function voiceCatalog(provider: ProviderId, model = "") {
     // Kokoro's own catalog — never the zai fallthrough.
     return KOKORO_VOICES.map((v) => ({ ...v }));
   }
+  if (provider === "edge") {
+    // Programme V — the Edge Read-Aloud catalog (no listing API exists;
+    // the static catalog is the one truth).
+    return EDGE_VOICES.map((v) => ({ ...v }));
+  }
+  if (provider === "azure") {
+    // Programme V — static safety net; the LIVE region list overlays it in
+    // the voices route (locales, styles, genders ride the library).
+    return AZURE_STATIC_VOICES.map((v) => ({ ...v }));
+  }
+  if (provider === "google-tts") {
+    // Programme V — documented stable voice names (no account list exists).
+    return GOOGLE_TTS_VOICES.map((v) => ({ ...v }));
+  }
+  if (provider === "qwen3") {
+    // Programme V — the documented DashScope stock voice set.
+    return QWEN_VOICES.map((v) => ({ ...v }));
+  }
+  if (provider === "cloudflare") {
+    // Programme V — the Aura voice set (the model id is the account's own
+    // choice; voices are shared across the Deepgram Aura family).
+    return CLOUDFLARE_VOICES.map((v) => ({ ...v }));
+  }
+  // piper rides here too — its SERVER owns the catalog (OpenAI-compatible
+  // Piper HTTP servers load whichever ONNX voice files the operator mounts),
+  // so ids pass verbatim (the sanitizeVoice branch below), like voicestudio.
   // zai + zhipu share the same 7 studio voices; zhipu additionally accepts
   // cloned ids (appended to the catalog by the API layer, which can hit the DB).
   return VOICES.map((v) => ({ id: v.id, label: v.label }));
@@ -581,6 +828,9 @@ export function sanitizeVoice(
   )
     return voice;
   if (provider === "voicestudio") return voice; // verbatim — the server owns the catalog
+  // Programme V — piper's server owns its catalog (mounted ONNX voices);
+  // any id the operator's server can speak passes verbatim.
+  if (provider === "piper") return voice;
   if (provider === "cartesia" && isCartesiaVoiceId(voice)) return voice;
   // S159 — Gemini voice names canonicalize case-insensitively (a hand-typed
   // "aoede" still lands on the catalog's exact "Aoede" the API expects).
@@ -688,6 +938,26 @@ export async function ttsSynthesize(
   // Z.ai SDK), a wire protocol the local server cannot answer.
   if (config.provider === "kokoro") {
     return openaiTts(request, config);
+  }
+  // Programme V — piper rides the OpenAI-compatible lane exactly like kokoro
+  // (the operator's Piper HTTP server implements POST /audio/speech).
+  if (config.provider === "piper") {
+    return openaiTts(request, config);
+  }
+  if (config.provider === "edge") {
+    return edgeTts(request, config);
+  }
+  if (config.provider === "cloudflare") {
+    return cloudflareTts(request, config);
+  }
+  if (config.provider === "google-tts") {
+    return googleTts(request, config);
+  }
+  if (config.provider === "azure") {
+    return azureTts(request, config);
+  }
+  if (config.provider === "qwen3") {
+    return qwenTts(request, config);
   }
   return zaiTts(request, config);
 }
@@ -1481,4 +1751,454 @@ async function openaiTts(
   const buffer = Buffer.from(new Uint8Array(await response.arrayBuffer()));
   if (buffer.length < 44) throw new Error("TTS returned empty audio");
   return buffer;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Programme V — the unified multi-provider expansion adapters. Every adapter
+// below speaks the SAME TtsRequest contract and returns studio WAV bytes,
+// exactly like the adapters above. No isolated subsystems — one dispatch,
+// one registry, one router.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** XML-escape the narration text riding inside an SSML body. Only the
+ *  five XML entities — the text never becomes markup. */
+function escapeSsmlText(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/** Speed (a multiplier, 1 = natural) → the SSML prosody rate percentage
+ *  string Edge/Azure expect ("+20%", "-10%"). */
+function prosodyRate(speed: number): string {
+  const pct = Math.round((Math.min(2, Math.max(0.5, speed || 1)) - 1) * 100);
+  return `${pct >= 0 ? "+" : ""}${pct}%`;
+}
+
+/** The house emotion vocabulary → Azure's mstts:express-as style names.
+ *  An unknown value passes through VERBATIM (a user-picked style like
+ *  "documentary-narration" rides as-is — Azure refuses unknown styles
+ *  loudly, which is the honest outcome). */
+function azureStyleForEmotion(emotion?: string): string | null {
+  const e = emotion?.trim().toLowerCase();
+  if (!e || e === "neutral") return null;
+  const house: Record<string, string> = {
+    warm: "friendly",
+    urgent: "excited",
+    reflective: "narration-relaxed",
+    playful: "cheerful",
+  };
+  return house[e] ?? e;
+}
+
+// ---------- Edge TTS (the Read-Aloud WebSocket lane) ----------
+
+/** The public TrustedClientToken embedded in every Edge build — the
+ *  documented, reverse-engineered constant the reference edge-tts clients
+ *  ship (github.com/rany2/edge-tts). Not a user credential. */
+const EDGE_TRUSTED_TOKEN = "6A5AA1D4EAFF4E1FB37E23D9EA8621D3";
+const EDGE_SEC_MS_GEC_VERSION = "1-131.0.2903.112";
+const EDGE_AUDIO_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
+const EDGE_DEFAULT_HOST = "speech.platform.bing.com";
+
+/** The Sec-MS-GEC DRM token: SHA-256 of the Windows-FILETIME tick count
+ *  rounded DOWN to the 5-minute boundary, appended with the trusted token,
+ *  hex-uppercase (the reference client's law). Clock-skew tolerant: the
+ *  5-minute bucket absorbs ±5 minutes of drift. */
+export function edgeSecMsGec(nowMs: number = Date.now()): string {
+  const WINDOWS_TICK = 10_000_000; // 100ns ticks per second
+  const SEC_TO_UNIX_EPOCH = 11_644_477_600;
+  const roundedSec = Math.floor(nowMs / 1000 / 300) * 300;
+  const ticks = Math.round((roundedSec + SEC_TO_UNIX_EPOCH) * WINDOWS_TICK);
+  return createHash("sha256")
+    .update(`${ticks}${EDGE_TRUSTED_TOKEN}`)
+    .digest("hex")
+    .toUpperCase();
+}
+
+/** The WS lane cannot ride providerFetch/safeFetch (no WebSocket transport
+ *  there), so this adapter applies the SAME destination policy itself:
+ *  private IP literals and local hostnames fail closed unless the operator
+ *  allowlist covers them — identical posture, one enforced exception (the
+ *  public Microsoft endpoint the default base URL carries). */
+function assertEdgeWsHostAllowed(rawUrl: string): void {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error(`Edge TTS base URL is not a valid URL: ${rawUrl.slice(0, 80)}`);
+  }
+  if (url.protocol !== "wss:" && url.protocol !== "ws:" && url.protocol !== "https:") {
+    throw new Error(`Edge TTS needs a ws(s):// endpoint (got "${url.protocol}")`);
+  }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const isLocalName =
+    host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".lan");
+  const privateIp = isPrivateHostname(host);
+  if (!isLocalName && !privateIp) return; // public host — fine
+
+  if (allowPrivateProviderHosts()) {
+    const dests = parsePrivateDestinationsSafe();
+    if (matchesPrivateDestination(dests, host, [host])) return;
+  }
+  throw new Error(
+    `Edge TTS base URL points at a private address (${host}) — the WebSocket lane enforces the same destination policy as every other provider. For a self-hosted dev server, set IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS=1 and list the host in IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST.`,
+  );
+}
+
+/** parsePrivateDestinations with a safe fallback — an INVALID allowlist
+ *  entry must refuse the private destination, not throw into synthesis. */
+function parsePrivateDestinationsSafe() {
+  try {
+    return parsePrivateDestinations(privateProviderAllowlist());
+  } catch {
+    return [];
+  }
+}
+
+interface EdgeWsFrame {
+  path: string;
+  payload: Buffer;
+}
+
+/** One Edge Read-Aloud synthesis over the WebSocket protocol: speech.config
+ *  → ssml → collect Path:Audio frames → Path:turn.end. */
+async function edgeSynthesizeOnce(
+  wsUrl: string,
+  connectionId: string,
+  ssml: string,
+  timeoutMs: number,
+): Promise<Buffer> {
+  // Dynamic import keeps the ws client server-side-only in every bundler.
+  const { WebSocket } = await import("ws");
+  return new Promise<Buffer>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let settled = false;
+    const finish = (err?: Error, data?: Buffer) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve(data as Buffer);
+    };
+    const timer = setTimeout(() => {
+      try { ws.close(); } catch { /* already gone */ }
+      finish(new Error(`Edge TTS timed out after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs);
+
+    const ws = new WebSocket(wsUrl, {
+      headers: {
+        "Origin": "https://azure.microsoft.com",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.112",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    }) as import("ws").WebSocket;
+
+    const timestamp = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
+    ws.on("open", () => {
+      // 1) speech.config — output format + metadata options.
+      const config =
+        `X-Timestamp:${timestamp()}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
+        JSON.stringify({
+          context: {
+            synthesis: {
+              audio: {
+                metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "false" },
+                outputFormat: EDGE_AUDIO_FORMAT,
+              },
+            },
+          },
+        });
+      ws.send(config);
+      // 2) the SSML request.
+      const requestId = randomUUID().replace(/-/g, "");
+      const ssmlMessage =
+        `X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${timestamp()}Z\r\nPath:ssml\r\n\r\n` +
+        ssml;
+      ws.send(ssmlMessage);
+    });
+
+    ws.on("message", (data: import("ws").RawData, isBinary: boolean) => {
+      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
+      if (!isBinary) {
+        const text = buf.toString("utf8");
+        const pathMatch = /Path:\s*(\S+)/.exec(text);
+        if (pathMatch && pathMatch[1] === "turn.end") {
+          try { ws.close(); } catch { /* already gone */ }
+          finish(undefined, Buffer.concat(chunks));
+        }
+        return;
+      }
+      // Binary frames: UInt16BE header length → headers → payload.
+      if (buf.length < 2) return;
+      const headerLen = buf.readUInt16BE(0);
+      if (buf.length < headerLen + 2) return;
+      const headers = buf.subarray(2, headerLen).toString("utf8");
+      const frame: EdgeWsFrame = {
+        path: /Path:\s*(\S+)/.exec(headers)?.[1] ?? "",
+        payload: buf.subarray(headerLen + 2),
+      };
+      if (frame.path === "audio") {
+        chunks.push(frame.payload);
+      }
+    });
+
+    ws.on("error", (err: Error) => finish(err));
+    ws.on("close", (code: number) => {
+      // A close WITHOUT turn.end is a failed synthesis when no audio arrived;
+      // with audio collected it is the server hanging up after completion.
+      if (chunks.length > 0) finish(undefined, Buffer.concat(chunks));
+      else finish(new Error(`Edge TTS closed the connection before audio arrived (code ${code})`));
+    });
+  });
+}
+
+/** Programme V — Edge TTS adapter. Unofficial free cloud lane; NO key.
+ *  MP3 arrives over the WS; the decode step lands the studio WAV. */
+async function edgeTts(req: TtsRequest, config: CapabilityConfig): Promise<Buffer> {
+  const meta = providerMeta("tts", "edge");
+  const base = config.baseUrl?.trim() || meta?.defaultBaseUrl || `https://${EDGE_DEFAULT_HOST}`;
+  const origin = new URL(base);
+  origin.protocol = base.startsWith("ws") ? (base.split(":")[0] as "wss:" | "ws:") : "wss:";
+  const connectionId = randomUUID().replace(/-/g, "");
+  const wsUrl =
+    `${origin.protocol}//${origin.host}/consumer/speech/synthesize/readaloud/edge/v1` +
+    `?TrustedClientToken=${EDGE_TRUSTED_TOKEN}` +
+    `&Sec-MS-GEC=${edgeSecMsGec()}` +
+    `&Sec-MS-GEC-Version=${EDGE_SEC_MS_GEC_VERSION}` +
+    `&ConnectionId=${connectionId}`;
+  assertEdgeWsHostAllowed(wsUrl);
+
+  const voice = sanitizeVoice("edge", req.voice);
+  const style = azureStyleForEmotion(req.emotion);
+  const escaped = escapeSsmlText(req.input);
+  const inner = style
+    ? `<mstts:express-as style="${escapeSsmlText(style)}"><prosody rate="${prosodyRate(req.speed)}">${escaped}</prosody></mstts:express-as>`
+    : `<prosody rate="${prosodyRate(req.speed)}">${escaped}</prosody>`;
+  const ssml =
+    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='en-US'>` +
+    `<voice name='${escapeSsmlText(voice)}'>${inner}</voice></speak>`;
+
+  const mp3 = await edgeSynthesizeOnce(wsUrl, connectionId, ssml, timeoutFor("tts"));
+  if (mp3.length < 64) throw new Error("Edge TTS returned no audio frames");
+  return decodeToStudioWav(mp3, { label: "Edge TTS" });
+}
+
+// ---------- Cloudflare Workers AI (TTS) ----------
+
+/** Programme V — Workers AI TTS adapter. The model id is account-
+ *  configurable (the settings model field; default @cf/deepgram/aura-1 —
+ *  the operator verifies it against THEIR account's catalog, the registry
+ *  note says so). Returns MP3 → studio WAV decode. */
+async function cloudflareTts(req: TtsRequest, config: CapabilityConfig): Promise<Buffer> {
+  const meta = providerMeta("tts", "cloudflare");
+  const baseUrl =
+    config.baseUrl?.trim() || meta?.defaultBaseUrl || "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID";
+  if (/YOUR_ACCOUNT_ID/.test(baseUrl)) {
+    throw new Error(
+      "Cloudflare Workers AI needs YOUR account id in the Base URL — replace YOUR_ACCOUNT_ID (Workers & Pages → sidebar) and paste an API token as the key",
+    );
+  }
+  const key = config.apiKey?.trim();
+  if (!key) {
+    throw new Error(
+      "Cloudflare Workers AI needs an API token (dash.cloudflare.com → My Profile → API Tokens)",
+    );
+  }
+  const model = config.model?.trim() || "@cf/deepgram/aura-1";
+  const voice = sanitizeVoice("cloudflare", req.voice);
+
+  const response = await providerFetch(
+    "Cloudflare Workers AI TTS",
+    joinUrl(baseUrl, "ai/run", model),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({ text: req.input, voice }),
+    },
+  );
+  const buffer = Buffer.from(new Uint8Array(await response.arrayBuffer()));
+  // Workers AI answers application/json error envelopes on failure — a JSON
+  // body cannot be MP3 (which never starts with '{'), so this is honest.
+  if (buffer[0] === 0x7b /* { */) {
+    let detail = "";
+    try {
+      const parsed = JSON.parse(buffer.toString("utf8")) as { errors?: { message?: string }[] };
+      detail = parsed.errors?.map((e) => e.message ?? "").filter(Boolean).join("; ") ?? "";
+    } catch { /* keep the empty detail */ }
+    throw new Error(`Cloudflare Workers AI refused the synthesis: ${detail || buffer.toString("utf8").slice(0, 200)}`);
+  }
+  return decodeToStudioWav(buffer, { label: "Cloudflare Workers AI TTS" });
+}
+
+// ---------- Google Cloud Text-to-Speech ----------
+
+/** Programme V — the Google Cloud TTS adapter (texttospeech.googleapis.com —
+ *  a DIFFERENT product from the Gemini lane). LINEAR16 at 24 kHz arrives
+ *  base64-encoded and wraps directly (no ffmpeg pass). */
+async function googleTts(req: TtsRequest, config: CapabilityConfig): Promise<Buffer> {
+  const meta = providerMeta("tts", "google-tts");
+  const baseUrl =
+    config.baseUrl?.trim() || meta?.defaultBaseUrl || "https://texttospeech.googleapis.com/v1";
+  const key = config.apiKey?.trim();
+  if (!key) {
+    throw new Error(
+      "Google Cloud TTS needs an API key with the Cloud Text-to-Speech API enabled (console.cloud.google.com)",
+    );
+  }
+  const voice = sanitizeVoice("google-tts", req.voice);
+  // The languageCode derives from the voice name's first two segments
+  // (en-US-Studio-O → en-US) — the API requires it alongside the name.
+  const parts = voice.split("-");
+  const languageCode = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "en-US";
+
+  const response = await providerFetch(
+    "Google Cloud TTS",
+    joinUrl(baseUrl, "text:synthesize"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-goog-api-key": key,
+      },
+      body: JSON.stringify({
+        input: { text: req.input },
+        voice: { languageCode, name: voice },
+        audioConfig: {
+          audioEncoding: "LINEAR16",
+          sampleRateHertz: 24000,
+          speakingRate: Math.min(4, Math.max(0.25, req.speed || 1)),
+        },
+      }),
+    },
+  );
+  const data = (await response.json()) as { audioContent?: string; error?: { message?: string } };
+  if (!data.audioContent) {
+    throw new Error(
+      `Google Cloud TTS returned no audio${data.error?.message ? `: ${data.error.message}` : ""}`,
+    );
+  }
+  const pcm = Buffer.from(data.audioContent, "base64");
+  if (pcm.length < 44) throw new Error("Google Cloud TTS returned empty audio");
+  return pcmToWav(pcm, 24000, 1, 16);
+}
+
+// ---------- Azure AI Speech (SSML) ----------
+
+/** Programme V — Azure AI Speech adapter. SSML carries the Voice Director's
+ *  expression surface: mstts:express-as styles + prosody rate. The output
+ *  format riff-24khz-16bit-mono-pcm IS a WAV — no decode pass. */
+async function azureTts(req: TtsRequest, config: CapabilityConfig): Promise<Buffer> {
+  const meta = providerMeta("tts", "azure");
+  const baseUrl =
+    config.baseUrl?.trim() || meta?.defaultBaseUrl || "https://YOUR-REGION.tts.speech.microsoft.com";
+  if (/YOUR-REGION/.test(baseUrl)) {
+    throw new Error(
+      "Azure AI Speech needs YOUR region in the Base URL — replace YOUR-REGION (e.g. https://westus2.tts.speech.microsoft.com) and paste the Speech resource key",
+    );
+  }
+  const key = config.apiKey?.trim();
+  if (!key) {
+    throw new Error(
+      "Azure AI Speech needs a Speech resource key (portal.azure.com → Speech Services → Keys)",
+    );
+  }
+  const voice = sanitizeVoice("azure", req.voice);
+  const style = azureStyleForEmotion(req.emotion);
+  const escaped = escapeSsmlText(req.input);
+  const lang = voice.split("-").slice(0, 2).join("-") || "en-US";
+  const inner = style
+    ? `<mstts:express-as style="${escapeSsmlText(style)}"><prosody rate="${prosodyRate(req.speed)}">${escaped}</prosody></mstts:express-as>`
+    : `<prosody rate="${prosodyRate(req.speed)}">${escaped}</prosody>`;
+  const ssml =
+    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='${escapeSsmlText(lang)}'>` +
+    `<voice name='${escapeSsmlText(voice)}'>${inner}</voice></speak>`;
+
+  const response = await providerFetch(
+    "Azure AI Speech",
+    joinUrl(baseUrl, "cognitiveservices/v1"),
+    {
+      method: "POST",
+      headers: {
+        "Ocp-Apim-Subscription-Key": key,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+        "User-Agent": "IbismuhStudio",
+      },
+      body: ssml,
+    },
+  );
+  const buffer = Buffer.from(new Uint8Array(await response.arrayBuffer()));
+  if (buffer.length < 44 || buffer.toString("ascii", 0, 4) !== "RIFF") {
+    // Azure answers JSON errors on bad SSML/keys — surface the body.
+    const body = buffer.length < 2048 ? buffer.toString("utf8").slice(0, 200) : "(large non-WAV body)";
+    throw new Error(`Azure AI Speech did not return WAV audio: ${body}`);
+  }
+  return buffer;
+}
+
+// ---------- Qwen3-TTS (DashScope) ----------
+
+/** Programme V — the DashScope Qwen3-TTS adapter (the documented
+ *  multimodal-generation shape; PROVISIONAL until reconciled against a
+ *  live key — the spend.ts PRICING_STATUS discipline). The response carries
+ *  an audio URL we fetch to bytes (DashScope hosts the result on OSS). */
+async function qwenTts(req: TtsRequest, config: CapabilityConfig): Promise<Buffer> {
+  const meta = providerMeta("tts", "qwen3");
+  const baseUrl =
+    config.baseUrl?.trim() || meta?.defaultBaseUrl || "https://dashscope-intl.aliyuncs.com/api/v1";
+  const key = config.apiKey?.trim();
+  if (!key) {
+    throw new Error(
+      "Qwen3-TTS needs a DashScope API key (bailian.console.alibabacloud.com)",
+    );
+  }
+  const model = config.model?.trim() || "qwen3-tts-flash";
+  const voice = sanitizeVoice("qwen3", req.voice);
+
+  const payload = {
+    model,
+    input: { text: req.input, voice },
+  };
+  const response = await providerFetch(
+    "Qwen3-TTS",
+    joinUrl(baseUrl, "services/aigc/multimodal-generation/generation"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = (await response.json()) as {
+    output?: { audio?: { url?: string; expires_at?: number } };
+    message?: string;
+    code?: string;
+  };
+  const audioUrl = data.output?.audio?.url;
+  if (!audioUrl) {
+    throw new Error(
+      `Qwen3-TTS returned no audio URL${data.message ? ` (${data.code ?? ""}: ${data.message.slice(0, 160)})` : ""}`,
+    );
+  }
+  // The result URL is DashScope's own OSS host — fetch through the guarded
+  // transport like every other binary result (the download capability's
+  // timeout/caps apply).
+  const audioRes = await providerFetch("Qwen3-TTS audio", audioUrl, { method: "GET" }, { capability: "download" });
+  const buffer = Buffer.from(new Uint8Array(await audioRes.arrayBuffer()));
+  if (buffer.length < 44) throw new Error("Qwen3-TTS audio came back empty");
+  // DashScope's result audio is RIFF WAV per the docs' format:"wav"; a
+  // compressed container would ride decodeToStudioWav — accept both honestly.
+  if (buffer.toString("ascii", 0, 4) === "RIFF") return buffer;
+  return decodeToStudioWav(buffer, { label: "Qwen3-TTS" });
 }
