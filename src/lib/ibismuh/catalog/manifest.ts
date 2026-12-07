@@ -30,6 +30,7 @@ import {
   WB_COMPOUNDS,
   type WhiteboardCompoundSpec,
 } from "../whiteboard/compounds";
+import { assertSceneRecipeRegistry } from "../whiteboard/scene-recipes";
 import { GRAPHICS_ICON_LIBRARY } from "../graphics/planner";
 import {
   buildCatalogManifest,
@@ -210,6 +211,13 @@ let memo: CatalogManifest | null = null;
 export function builtinCatalogManifest(): CatalogManifest {
   if (memo === null) {
     assertCompoundRegistry(WB_COMPOUNDS, new Set(ASSETS.map((a) => a.id)));
+    // The scene-recipe registry rides the SAME dead-end gate: every recipe
+    // step must name a registered asset or compound row (fail-closed — a
+    // ghost step refuses the manifest, exactly like a ghost compound part).
+    assertSceneRecipeRegistry(undefined, {
+      assetIds: new Set(ASSETS.map((a) => a.id)),
+      compoundIds: new Set(WB_COMPOUNDS.map((c) => c.id)),
+    });
     memo = buildCatalogManifest({
       assets: [...whiteboardCatalogRows(ASSETS), ...compoundCatalogRows(WB_COMPOUNDS), ...graphicsCatalogRows(GRAPHICS_ICON_LIBRARY)],
     });
