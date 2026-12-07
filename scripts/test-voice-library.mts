@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Programme V — the unified voice library battery (V3's pins).
+ *
+ *   node --import tsx scripts/test-voice-library.mts
+ *
+ * Offline pins:
+ *   - filterVoiceLibrary (language / gender / provider / readyOnly / query);
+ *   - metadata derivation is the PROVIDER's truth: locale from the voice
+ *     id, accent from the region, gender ONLY from the provider's own
+ *     labels (never invented); azure's live rows map Gender/StyleList;
+ *   - the commercial-note pin: EVERY registry provider carries a recorded
+ *     restriction line — the library never leaves a provider uncharacterized
+ *     (principle 8's vocabulary: no "unlimited", no unstated "free");
+ *   - unifiedVoiceLibrary offline (no tenant ctx → credentials degrade to
+ *     needs-key; keyless lanes stay ready; every provider contributes rows).
+ *
+ * The LIVE overlays (azure voices/list, cartesia, elevenlabs, playht) and
+ * the clone-profile rows need a tenant context / live accounts — the same
+ * defer-gate posture the S121 battery pinned.
+ */
+
+import {
+  filterVoiceLibrary,
+  unifiedVoiceLibrary,
+  type VoiceLibraryEntry,
+} from "../src/lib/ibismuh/voice-library";
+import { TTS_PROVIDERS, providerMeta } from "../src/lib/ibismuh/providers/registry";
+import { voiceCatalog } from "../src/lib/ibismuh/providers/tts";
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+
+function ok(cond: unknown, msg: string): asserts cond {
+  if (cond) {
+    passed += 1;
+    console.log(`  ✓ ${msg}`);
+  } else {
+    failed += 1;
+    failures.push(msg);
+    console.log(`  ✗ ${msg}`);
+  }
+}
+
+const SAMPLE: VoiceLibraryEntry[] = [
+  {
+    provider: "edge", voiceId: "en-US-AriaNeural", label: "Aria — US female, expressive",
+    language: "en", locale: "en-US", gender: "female", accent: "American",
+    styles: [], emotionSupport: true, availability: "ready", tier: "freetier",
+    commercialNote: "unofficial", live: false,
+  },
+  {
+    provider: "edge", voiceId: "en-NG-EzinneNeural", label: "Ezinne — Nigerian English female",
+    language: "en", locale: "en-NG", gender: "female", accent: "Nigerian",
+    styles: [], emotionSupport: true, availability: "ready", tier: "freetier",
+    commercialNote: "unofficial", live: false,
+  },
+  {
+    provider: "azure", voiceId: "fr-FR-DeniseNeural", label: "Denise — French female",
+    language: "fr", locale: "fr-FR", gender: "female", accent: "French",
+    styles: ["cheerful", "sad"], emotionSupport: true, availability: "needs-key", tier: "paid",
+    commercialNote: "MS terms", live: true,
+  },
+  {
+    provider: "kokoro", voiceId: "af_heart", label: "Heart — warm female",
+    language: "en", locale: "en-US", gender: "female", accent: "American",
+    styles: [], emotionSupport: false, availability: "ready", tier: "zero",
+    commercialNote: "Apache-2.0", live: false,
+  },
+  {
+    provider: "qwen3", voiceId: "Ryan", label: "Ryan — documentary male",
+    language: "en", locale: "en-US", gender: "male", accent: "American",
+    styles: [], emotionSupport: false, availability: "needs-key", tier: "paid",
+    commercialNote: "DashScope terms", live: false,
+  },
+];
+
+async function main() {
+  console.log("== Programme V — the unified voice library battery ==\n");
+
+  // ------------------------------------------------------------------
+  console.log("filters:");
+  {
+    ok(filterVoiceLibrary(SAMPLE, {}).length === 5, "no filters → every entry");
+    ok(filterVoiceLibrary(SAMPLE, { language: "fr" }).length === 1, "language filter (fr)");
+    ok(filterVoiceLibrary(SAMPLE, { gender: "male" }).length === 1, "gender filter honours provider metadata");
+    ok(filterVoiceLibrary(SAMPLE, { provider: "edge" }).length === 2, "provider filter");
+    ok(filterVoiceLibrary(SAMPLE, { readyOnly: true }).length === 3, "readyOnly drops needs-key rows");
+    ok(filterVoiceLibrary(SAMPLE, { query: "aria" }).length === 1, "query matches label (case-insensitive)");
+    ok(filterVoiceLibrary(SAMPLE, { query: "ezinne" }).length === 1, "query matches the voice id too");
+    ok(filterVoiceLibrary(SAMPLE, { language: "en", provider: "kokoro" }).length === 1, "filters compose");
+  }
+
+  // ------------------------------------------------------------------
+  console.log("\nmetadata honesty (the provider's truth, never invented):");
+  {
+    const lib = await unifiedVoiceLibrary();
+    ok(lib.version === 1, "the library carries its version");
+    ok(lib.narrationStyles.length === 8, "the Director's 8 styles ride the response");
+    const providers = new Set(lib.entries.map((e) => e.provider));
+    // piper contributes NO offline rows (its server owns the catalog) —
+    // every OTHER registry provider must contribute.
+    ok(providers.size === TTS_PROVIDERS.length - 1, `every provider but piper contributes rows (${providers.size}/${TTS_PROVIDERS.length - 1})`);
+    const edgeRows = lib.entries.filter((e) => e.provider === "edge");
+    ok(edgeRows.length === voiceCatalog("edge").length, "edge's rows are its static catalog (no listing API exists)");
+    ok(edgeRows.every((e) => e.availability === "ready"), "keyless lanes are honestly READY (no credential gate)");
+    const azureStatic = lib.entries.filter((e) => e.provider === "azure");
+    ok(azureStatic.every((e) => e.availability === "needs-key"), "keyed lanes without credentials are NEEDS-KEY (no assumption)");
+    ok(azureStatic.every((e) => e.emotionSupport === true), "azure rows carry the express-as emotion surface");
+    const piper = lib.entries.filter((e) => e.provider === "piper");
+    ok(piper.length === 0, "piper contributes NO invented rows (its server owns the catalog)");
+    const qwen = lib.entries.filter((e) => e.provider === "qwen3");
+    ok(qwen.every((e) => e.gender === "male" || e.gender === "female" || e.gender === "unknown"), "qwen genders derive from the catalog's own labels only");
+    ok(qwen.some((e) => e.gender === "male") && qwen.some((e) => e.gender === "female"), "qwen's labeled voices carry their stated presentation");
+    // The commercial-note pin — the honesty law.
+    for (const meta of TTS_PROVIDERS) {
+      const row = lib.entries.find((e) => e.provider === meta.id);
+      if (meta.id === "piper") continue; // server-owned catalog → zero static rows
+      ok(row !== undefined && row.commercialNote.length > 10, `${meta.id}: carries a recorded commercial note`);
+    }
+    const unlim = lib.entries.filter((e) => /unlimited/i.test(e.commercialNote));
+    ok(unlim.length === 0, "NO provider is described as unlimited (principle 8)");
+    const tiers = new Set(lib.entries.map((e) => e.tier));
+    ok(tiers.size === 3, "the router's tier vocabulary rides the rows");
+  }
+
+  // ------------------------------------------------------------------
+  console.log("\nregistry coherence:");
+  {
+    for (const meta of TTS_PROVIDERS) {
+      ok(providerMeta("tts", meta.id) !== undefined, `${meta.id}: the registry lookup resolves`);
+    }
+    const azure = providerMeta("tts", "azure");
+    ok(azure?.defaultBaseUrl.includes("YOUR-REGION"), "azure's default base URL keeps the region placeholder (the adapter refuses until configured)");
+    const cf = providerMeta("tts", "cloudflare");
+    ok(cf?.defaultBaseUrl.includes("YOUR_ACCOUNT_ID"), "cloudflare's default keeps the account placeholder");
+    const piperMeta = providerMeta("tts", "piper");
+    ok(piperMeta?.requiresKey === false, "piper is keyless (the self-hosted contract)");
+  }
+
+  // ------------------------------------------------------------------
+  console.log("\n──────────────────────────────");
+  console.log(`  ${passed} passed, ${failed} failed`);
+  if (failed > 0) {
+    console.log("\nFailures:");
+    for (const f of failures) console.log(`  ✗ ${f}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+main().catch((err) => {
+  console.error("battery crashed:", err);
+  process.exit(1);
+});

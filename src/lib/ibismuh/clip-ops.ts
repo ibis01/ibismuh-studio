@@ -258,7 +258,7 @@ async function synthSceneWav(
  * the new total duration, or null when any WAV is missing — in that case
  * nothing is touched: the previous merged artifact + audioDuration stay
  * (a partial merge would silently truncate the export). */
-async function syncVoiceover(
+export async function syncVoiceover(
   videoId: string,
   dir: string,
   rowScenes: Scene[]

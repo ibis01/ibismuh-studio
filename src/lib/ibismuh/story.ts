@@ -29,6 +29,7 @@ import {
 } from "./scene-artifacts";
 import { log } from "./log";
 import { getApprovedAddendum, getApprovedAppearanceClause, getApprovedWorldClause, getApprovedLocationRefKey, pacingSpeedFactor } from "./director-plan";
+import { writeSegmentReceipts, type VoiceSegmentReceipt } from "./voice-segments";
 import {
   policyVisualRules,
   resolveContentPolicy,
@@ -1416,6 +1417,20 @@ export async function generateStoryboard(opts: {
 
 // ---------- Stage 3 — per-scene voiceover ----------
 
+/** Programme V — one scene's narration directive (the Voice Director's
+ *  plan, as the executor consumes it). Absent = the classic behavior,
+ *  byte-for-byte (the directives are optional and back-compat is law). */
+export interface SceneVoiceDirective {
+  readonly style: string;
+  readonly emotion: string;
+  /** The directive's rate multiplier — combined with the pacing factor
+   *  and the row's ttsSpeed (the clamp below still owns the range). */
+  readonly rate: number;
+  readonly instructions?: string;
+  /** True for scene 1 (the hook — the introduction system's read). */
+  readonly opening: boolean;
+}
+
 /**
  * TTS each scene into its own WAV (scene-XX.wav) so the video timeline maps
  * 1:1 to scenes, and merge everything into voiceover.wav for compatibility.
@@ -1429,10 +1444,14 @@ export async function generateSceneVoiceovers(opts: {
    * plan (sceneIndex → slow/fast; absent = normal). Speed factors stay modest
    * (±12%) — pacing is direction, not a chipmunk button. */
   pacing?: Map<number, "slow" | "fast"> | null;
+  /** Programme V — the Voice Director's per-scene directives (optional;
+   *  absent scenes ride the classic path). */
+  directing?: Map<number, SceneVoiceDirective> | null;
 }): Promise<{ durationSec: number; sceneDurations: number[] }> {
   const dir = videoDir(opts.videoId);
   const allBuffers: Buffer[] = [];
   const sceneDurations: number[] = [];
+  const pendingSegments: VoiceSegmentReceipt[] = [];
   // S113 — one video-row read for the whole run's artifact registrations.
   let voiceArtifactVideo: { id: string; organizationId: string; scenes: string | null } | null = null;
 
@@ -1469,9 +1488,17 @@ export async function generateSceneVoiceovers(opts: {
     const chunks = splitForTts(scene.narration);
     if (chunks.length === 0) throw new Error(`Scene ${scene.index} has nothing to speak`);
 
+    // Programme V — the Voice Director's rate rides BETWEEN the row's
+    // ttsSpeed and the pacing factor; the clamp still owns the range.
+    const directive = opts.directing?.get(scene.index) ?? null;
     const speed = Math.min(
       1.6,
-      Math.max(0.5, opts.speed * pacingSpeedFactor(opts.pacing?.get(scene.index) ?? "normal"))
+      Math.max(
+        0.5,
+        opts.speed *
+          pacingSpeedFactor(opts.pacing?.get(scene.index) ?? "normal") *
+          (directive?.rate ?? 1),
+      ),
     );
 
     // S113 — provenance: one pending audio artifact per scene read; every
@@ -1493,17 +1520,35 @@ export async function generateSceneVoiceovers(opts: {
       : null;
 
     const buffers: Buffer[] = [];
+    const chunkDurations: number[] = [];
+    const chunkTexts: string[] = [];
     for (const [j, chunk] of chunks.entries()) {
       if (j > 0) await sleep(2000); // pace chunks within a scene too
       const buffer = await aiCall(
         "tts",
         `scene ${scene.index} tts (${chunk.length} chars)`,
-        () => ttsSynthesize({ input: chunk, voice: opts.voice, speed }),
+        () =>
+          ttsSynthesize(
+            {
+              input: chunk,
+              voice: opts.voice,
+              speed,
+              // Programme V — the Director's expression surface, forwarded
+              // honestly: providers without the surface ignore these fields
+              // (the adapter mapping is the law, nothing is faked).
+              emotion: directive && directive.emotion !== "neutral" ? directive.emotion : undefined,
+              instructions: directive?.instructions,
+            },
+            // The directive rides the request; the provider choice stays the
+            // caller's capability config (one dispatch, one router).
+          ),
         { attempts: 6, baseDelayMs: 8000 }, // outlast rate-limit storms (≈16 min of patience)
         voiceAttribution ?? undefined
       );
       if (buffer.length < 44) throw new Error(`Scene ${scene.index} TTS returned empty audio`);
       buffers.push(buffer);
+      chunkDurations.push(wavDurationSec(buffer));
+      chunkTexts.push(chunk);
     }
 
     const merged = mergeWavs(buffers);
@@ -1531,6 +1576,32 @@ export async function generateSceneVoiceovers(opts: {
     });
     allBuffers.push(merged.buffer);
     sceneDurations.push(merged.durationSec);
+
+    // Programme V — the segment receipts (the sentence-to-audio mapping).
+    // Fail-open: receipts are metadata; a hiccup must never fail a read
+    // that actually landed. The run's receipts accumulate and publish once.
+    let charCursor = 0;
+    for (const [j, text] of chunkTexts.entries()) {
+      const start = scene.narration.indexOf(text, charCursor);
+      const from = start >= 0 ? start : charCursor;
+      pendingSegments.push({
+        sceneIndex: scene.index,
+        chunkIndex: j,
+        chunkId: `chunk-${sceneWavFile(scene.index).replace(".wav", "")}-${String(j).padStart(3, "0")}`,
+        text,
+        charRange: [from, from + text.length],
+        wavFile: sceneWavFile(scene.index),
+        durationSec: Math.round((chunkDurations[j] ?? 0) * 1000) / 1000,
+        sceneDurationSec: Math.round(merged.durationSec * 1000) / 1000,
+        voice: opts.voice,
+        speed,
+        style: directive?.style,
+        emotion: directive?.emotion,
+        directiveRate: directive?.rate,
+        opening: directive?.opening,
+      });
+      charCursor = from + text.length;
+    }
   }
 
   const full = mergeWavs(allBuffers);
@@ -1538,6 +1609,22 @@ export async function generateSceneVoiceovers(opts: {
   // + download routes read it) — publish through the driver. Per-scene wavs
   // stay scratch-local (the renderer consumes them).
   await storage.put(`${opts.videoId}/voiceover.wav`, full.buffer);
+
+  // Programme V — publish the segment receipts (fail-open; never fails a
+  // finished voiceover). The manifest rides the SAME durability contract
+  // as the per-scene reads (storage driver).
+  if (pendingSegments.length > 0) {
+    const receipts = await writeSegmentReceipts(opts.videoId, pendingSegments);
+    if (!receipts.ok) {
+      // Honest, non-fatal: the job continues; the receipts lag until the
+      // next voiceover run rewrites them. (The house logger, not console —
+      // the log-contract test owns the wire.)
+      log.warn("voice segment receipts write failed", {
+        videoId: opts.videoId,
+        warn: receipts.error?.slice(0, 160) ?? "unknown",
+      });
+    }
+  }
 
   return { durationSec: full.durationSec, sceneDurations };
 }

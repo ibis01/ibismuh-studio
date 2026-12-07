@@ -338,6 +338,12 @@ model Video {
   youtubeUrl    String? // https://youtu.be/<id> after a successful OAuth upload (Phase 4)
   publishedAt   DateTime? // real publish date reported by YouTube (Phase 5 analytics)
 
+  // Programme V — the introduction system's independent voice approval:
+  // the scene-1 (hook) read is previewed, regenerated, re-voiced and then
+  // APPROVED separately from the body. Null = not approved yet (the render
+  // does not gate on it — the gate is editorial, surfaced in the studio).
+  openingVoiceApprovedAt DateTime?
+
   // Auto-Short (Phase 5) — 9:16 vertical cut rendered from the final video
   hasShort      Boolean @default(false)
   shortScene    Int? // scene index the short was cut from (null = auto-picked)
