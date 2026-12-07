@@ -27,6 +27,7 @@ import { resolvePlaybookRecord } from "./playbooks/registry";
 import { parsePlaybookReceipt } from "./playbooks/receipt";
 import { errorText } from "@/lib/ibismuh/redact";
 import { runDirectorPass, runContinuityCheck } from "./director";
+import { planVoiceDirecting } from "./voice-director";
 import {
   generateVoiceover,
   generateThumbnail,
@@ -229,15 +230,23 @@ export async function runVoiceoverJob(
       // their original pacing.
       const planAudio = await getApprovedAudioMap(videoId);
       const paced = planAudio.pacing.size > 0;
+      // Programme V — the Voice Director directs the read: per-scene
+      // emotion/rate/instructions from the narration style (tone-mapped;
+      // deterministic floor, LLM enrichment fail-open). A Director hiccup
+      // can never fail the voiceover — absent directives ride the classic
+      // path byte-for-byte.
+      const directing = await planVoiceDirecting(scenes, video.topic, video.niche, video.tone);
+      const directed = directing.size > 0;
       const result = await generateSceneVoiceovers({
         videoId,
         scenes,
         voice: video.voice,
         speed: video.ttsSpeed,
         pacing: planAudio.pacing,
+        directing,
       });
       durationSec = result.durationSec;
-      activityMsg = `Scene-by-scene voiceover rendered (${video.voice}, ${video.ttsSpeed}x${paced ? " · director pacing" : ""}) — ${Math.round(durationSec)}s across ${scenes.length} scenes`;
+      activityMsg = `Scene-by-scene voiceover rendered (${video.voice}, ${video.ttsSpeed}x${paced ? " · director pacing" : ""}${directed ? " · voice-directed" : ""}) — ${Math.round(durationSec)}s across ${scenes.length} scenes`;
     } else if (video.format === "story") {
       throw new Error("Scene video has no scenes — regenerate the scene script");
     } else {
