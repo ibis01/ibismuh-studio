@@ -56,6 +56,7 @@ import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
 import SceneRecipePanel, { type SceneRecipeReceipt } from "./scene-recipe-panel";
 import DrawMapEditor from "./draw-map-editor";
+import BehaviourInspector from "./behaviour-inspector";
 // WB-PRODUCTIZATION C4 — the layout warnings reach the Studio: the audit
 // runs CLIENT-SIDE over the same leaf-pure lens the benchmark receipt
 // records (the canvas already bundles the library, so the viewBox seam
@@ -192,6 +193,10 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   const [catalogMetaId, setCatalogMetaId] = useState<string | null>(null);
   // WB-PRODUCTIZATION D1 — the draw map editor's open asset (uploads only).
   const [drawMapAssetId, setDrawMapAssetId] = useState<string | null>(null);
+  // WB-PRODUCTIZATION E1 — the behaviour compile ride: the last report's
+  // unsupported entries (verbatim) + the compiling flag.
+  const [behaviourUnsupported, setBehaviourUnsupported] = useState<{ key: string; stage: string; reason: string }[]>([]);
+  const [compilingBehaviours, setCompilingBehaviours] = useState(false);
   const toggleCatalogFavorite = (id: string): void => {
     setCatalogFavorites((prev) => {
       const next = new Set(prev);
@@ -2220,6 +2225,78 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               ))}
             </div>
           )}
+
+          {/* WB-PRODUCTIZATION E1 — the Behaviour inspector: the selected
+              placement's three-stage model. Spec writes ride mutateScene
+              (undoable doc edits); the COMPILE rides the server route (the
+              one writer of the emitted events), its unsupported entries
+              verbatim. */}
+          <BehaviourInspector
+            sceneId={scene.id}
+            selKey={selKey}
+            selAssetId={selAsset}
+            spec={selKey ? scene.behaviours?.[selKey] : undefined}
+            onSpecChange={(spec) => {
+              if (!selKey) return;
+              const key = selKey;
+              mutateScene((s) => {
+                const behaviours = { ...(s.behaviours ?? {}) };
+                if (spec === null) delete behaviours[key];
+                else behaviours[key] = spec;
+                return { ...s, behaviours };
+              });
+            }}
+            onCompile={() => {
+              void (async () => {
+                setCompilingBehaviours(true);
+                setError(null);
+                try {
+                  const res = await fetch(`/api/videos/${videoId}/whiteboard/behaviours`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sceneId: scene.id, rev: data?.rev }),
+                  });
+                  if (res.status === 409) {
+                    const body = (await res.json()) as { error?: string };
+                    setError(body.error ?? "This whiteboard changed under you");
+                    return;
+                  }
+                  const body = (await res.json()) as {
+                    rev?: number;
+                    project?: WhiteboardProject;
+                    report?: { applied: { key: string; stages: string[] }[]; unsupported: { key: string; stage: string; reason: string }[]; easingNote: string };
+                    error?: string;
+                  };
+                  if (!res.ok || !body.project || body.rev === undefined) {
+                    setError(body.error ?? "The behaviour compile failed");
+                    return;
+                  }
+                  const rev = body.rev;
+                  const project = body.project;
+                  setData((d) => (d ? { ...d, rev, project } : d));
+                  setDoc((d) => ({
+                    present: project,
+                    undo: d.present ? [...d.undo.slice(-49), d.present] : [],
+                    redo: [],
+                  }));
+                  setDirty(false);
+                  setBehaviourUnsupported(body.report?.unsupported ?? []);
+                  const applied = body.report?.applied ?? [];
+                  const unsup = body.report?.unsupported ?? [];
+                  setNotice(
+                    `Behaviours compiled — ${applied.length} element${applied.length === 1 ? "" : "s"} staged${unsup.length > 0 ? `, ${unsup.length} stage${unsup.length === 1 ? "" : "s"} unsupported (shown in the inspector)` : ""}; rendered artifacts invalidated`
+                  );
+                } catch {
+                  setError("The behaviour compile failed — the network refused");
+                } finally {
+                  setCompilingBehaviours(false);
+                }
+              })();
+            }}
+            compiling={compilingBehaviours}
+            unsupported={behaviourUnsupported}
+            disabled={busy !== null}
+          />
 
           {/* WB-PRODUCTIZATION Workstream B — the Scene Recipe picker: the
               engine's one-op board templates as a product surface. Apply

@@ -127,6 +127,110 @@ export function snapTime(tMs: number, gridMs: number): number {
   return Math.max(0, Math.round(tMs / gridMs) * gridMs);
 }
 
+// ---------------------------------------------------------------------------
+// WB-PRODUCTIZATION E3 — the timeline warnings: the mechanical lenses the
+// editor displays (and the benchmark receipts record). PURE, deterministic,
+// stable order (sub-floor bars first, then overlaps by start time).
+//
+//   · sub-floor-bar — an event shorter than MIN_BAR_MS (a bar the editor's
+//     own numeric inputs cannot even represent — the honest flag);
+//   · one-hand-overlap — two INK events (draw_path/write_text) running at
+//     the same time: the board has ONE hand; the fill law never does this,
+//     an authored event can (critical — the render will look broken);
+//   · emphasis-ink-collision — a move_object overlapping an ink event of
+//     the SAME element (the emphasis moves what is still being drawn);
+//   · move-fight — two move_object events of the same element overlapping
+//     (two motions fight over one placement; the last writer wins at the
+//     render, which reads as a teleport).
+// ---------------------------------------------------------------------------
+
+export interface TimelineWarning {
+  kind: "sub-floor-bar" | "one-hand-overlap" | "emphasis-ink-collision" | "move-fight";
+  severity: "warning" | "critical";
+  /** The element key the warning addresses (absent for a bare sub-floor). */
+  key?: string;
+  atMs: number;
+  detail: string;
+}
+
+const INK_KINDS = new Set(["draw_path", "write_text"]);
+
+export function timelineWarnings(bars: readonly TimelineBar[]): TimelineWarning[] {
+  const warnings: TimelineWarning[] = [];
+  const keyOf = (b: TimelineBar): string => eventPlacementKey(b.event);
+
+  // 1. sub-floor bars
+  for (const b of bars) {
+    if (b.event.durationMs < MIN_BAR_MS) {
+      warnings.push({
+        kind: "sub-floor-bar",
+        severity: "warning",
+        key: keyOf(b),
+        atMs: b.event.startMs,
+        detail: `a ${b.event.type} bar runs ${b.event.durationMs}ms — below the ${MIN_BAR_MS}ms floor the editor's inputs share`,
+      });
+    }
+  }
+
+  // 2. one-hand overlaps: ink events pairwise (sorted by start; the pair
+  //    check is the honest mechanical truth — the fill law never overlaps).
+  const ink = bars.filter((b) => INK_KINDS.has(b.event.type));
+  for (let i = 0; i < ink.length; i++) {
+    for (let j = i + 1; j < ink.length; j++) {
+      const a = ink[i].event;
+      const b = ink[j].event;
+      if (a.startMs < b.startMs + b.durationMs && b.startMs < a.startMs + a.durationMs) {
+        warnings.push({
+          kind: "one-hand-overlap",
+          severity: "critical",
+          key: keyOf(ink[j]),
+          atMs: Math.max(a.startMs, b.startMs),
+          detail: `two ink events draw at once (${keyOf(ink[i])} and ${keyOf(ink[j])}) — the board has ONE hand`,
+        });
+      }
+    }
+  }
+
+  // 3. emphasis vs ink (same element) + 4. move fights
+  const moves = bars.filter((b) => b.event.type === "move_object");
+  for (const m of moves) {
+    const mk = keyOf(m);
+    for (const b of ink) {
+      const bk = keyOf(b);
+      if (bk !== mk) continue;
+      if (m.event.startMs < b.event.startMs + b.event.durationMs && b.event.startMs < m.event.startMs + m.event.durationMs) {
+        warnings.push({
+          kind: "emphasis-ink-collision",
+          severity: "warning",
+          key: mk,
+          atMs: Math.max(m.event.startMs, b.event.startMs),
+          detail: `the emphasis moves "${mk}" while its ink is still drawing`,
+        });
+      }
+    }
+  }
+  for (let i = 0; i < moves.length; i++) {
+    for (let j = i + 1; j < moves.length; j++) {
+      const a = moves[i].event;
+      const b = moves[j].event;
+      const ak = keyOf(moves[i]);
+      const bk = keyOf(moves[j]);
+      if (ak !== bk) continue;
+      if (a.startMs < b.startMs + b.durationMs && b.startMs < a.startMs + a.durationMs) {
+        warnings.push({
+          kind: "move-fight",
+          severity: "warning",
+          key: ak,
+          atMs: Math.max(a.startMs, b.startMs),
+          detail: `two motions move "${ak}" at once — the last writer wins at the render (reads as a teleport)`,
+        });
+      }
+    }
+  }
+
+  return warnings;
+}
+
 /** Build the EXPLICIT event that converts a derived bar into an authored
  *  one (the creator grabbed an auto bar). Copies ONLY the identity + the
  *  edited timing — a shallow copy of a scheduler-emitted event is exactly

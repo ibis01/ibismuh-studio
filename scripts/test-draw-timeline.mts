@@ -572,4 +572,47 @@ if (failed > 0) {
   for (const f of failures) console.log(`  ✗ ${f}`);
   process.exit(1);
 }
+// ---------------------------------------------------------------------------
+// WB-PRODUCTIZATION E3 — the timeline warnings' pins (the pure lenses).
+// ---------------------------------------------------------------------------
+suiteStart("WB-PRODUCTIZATION E3 — the timeline warnings");
+{
+  const { classifyTimeline: cls, timelineWarnings: warn, MIN_BAR_MS: FLOOR } =
+    await import("../src/lib/ibismuh/whiteboard/draw-timeline-model");
+
+  const inkA = { type: "draw_path", assetId: "asset", pathId: "p1", startMs: 0, durationMs: 1000 } as AnimationEvent;
+  const inkB = { type: "draw_path", assetId: "asset", placementId: "asset-2", pathId: "p1", startMs: 500, durationMs: 800 } as AnimationEvent;
+  const inkC = { type: "draw_path", assetId: "asset", placementId: "asset-2", pathId: "p2", startMs: 1400, durationMs: 600 } as AnimationEvent;
+  const authoredMove = {
+    type: "move_object", assetId: "asset", placementId: "asset-2",
+    startMs: 1000, durationMs: 400, to: { x: 500, y: 400, scale: 1, rotateDeg: 0 },
+  } as AnimationEvent;
+  const subFloor = { type: "write_text", assetId: "asset", textId: "t1", startMs: 3000, durationMs: 20 } as AnimationEvent;
+
+  ok(FLOOR === 50, "the floor is the documented 50ms");
+
+  const none = warn(cls([inkA, inkC], []));
+  eq(none.length, 0, "disjoint ink → no warnings");
+
+  const overlap = warn(cls([inkA, inkB], []));
+  ok(overlap.some((w) => w.kind === "one-hand-overlap" && w.severity === "critical"), "overlapping ink → the one-hand critical");
+  ok(overlap.every((w) => w.kind === "one-hand-overlap" ? typeof w.atMs === "number" && w.detail.includes("ONE hand") : true), "the overlap names the hand law");
+
+  const emph = warn(cls([inkA, authoredMove], []));
+  // the move (1000–1400) does not overlap inkA (0–1000): no collision
+  ok(!emph.some((w) => w.kind === "emphasis-ink-collision"), "an emphasis AFTER the ink is clean");
+  // the move targets inkA's OWN element (no placementId → the "asset" key)
+  const moveA = { ...authoredMove, placementId: undefined } as AnimationEvent;
+  const emphCollide = warn(cls([{ ...inkA, startMs: 0, durationMs: 2000 }, moveA], []));
+  ok(emphCollide.some((w) => w.kind === "emphasis-ink-collision" && w.severity === "warning"), "an emphasis DURING the ink warns");
+
+  const fight = warn(cls([{ ...authoredMove, startMs: 1000 }, { ...authoredMove, startMs: 1200 }], []));
+  ok(fight.some((w) => w.kind === "move-fight" && w.severity === "warning"), "two moves on one element warn (the teleport law)");
+
+  const floor = warn(cls([subFloor], []));
+  ok(floor.some((w) => w.kind === "sub-floor-bar" && w.atMs === 3000 && w.detail.includes(`${FLOOR}ms`)), "a sub-floor bar warns with the floor named");
+
+  const deterministic = warn(cls([inkA, inkB, inkC, subFloor, authoredMove], []));
+  eq(JSON.stringify(deterministic), JSON.stringify(warn(cls([inkA, inkB, inkC, subFloor, authoredMove], []))), "the warnings are deterministic");
+}
 console.log("ALL CHECKS PASS");

@@ -33,6 +33,7 @@ import {
   classifyTimeline,
   lanesFor,
   snapTime,
+  timelineWarnings,
   type TimelineBar,
 } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
 
@@ -114,6 +115,9 @@ export default function DrawTimeline({
   const [dragPreview, setDragPreview] = useState<DragState | null>(null);
 
   const bars = useMemo(() => classifyTimeline(events, authored), [events, authored]);
+  // WB-PRODUCTIZATION E3 — the mechanical warnings ride the SAME bars the
+  // editor shows (the one-source law extends to the lens).
+  const warnings = useMemo(() => timelineWarnings(bars), [bars]);
   const lanes = useMemo(() => lanesFor(placements, bars), [placements, bars]);
   const pxWidth = Math.max((durationMs / 1000) * pxPerSec, 1);
 
@@ -264,6 +268,18 @@ export default function DrawTimeline({
 
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 p-2" aria-label="Scene draw timeline">
+      {warnings.length > 0 && (
+        <div className="mb-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1" role="status" aria-label="Timeline warnings">
+          <ul className="list-inside list-disc text-xs text-amber-100/90">
+            {warnings.slice(0, 4).map((w, i) => (
+              <li key={`${w.kind}:${w.atMs}:${i}`} className={w.severity === "critical" ? "font-medium" : ""}>
+                {w.detail}
+              </li>
+            ))}
+          </ul>
+          {warnings.length > 4 && <p className="mt-0.5 text-xs text-amber-100/60">+{warnings.length - 4} more warning{warnings.length - 4 === 1 ? "" : "s"}</p>}
+        </div>
+      )}
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-white/40">
           Draw timeline — drag to retime; auto bars become authored when edited
