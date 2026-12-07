@@ -55,6 +55,7 @@ import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } f
 import type { WhiteboardDocMeta } from "@/lib/ibismuh/playbooks/provenance";
 import DirectionPanel from "./direction-panel";
 import SceneRecipePanel, { type SceneRecipeReceipt } from "./scene-recipe-panel";
+import DrawMapEditor from "./draw-map-editor";
 // WB-PRODUCTIZATION C4 — the layout warnings reach the Studio: the audit
 // runs CLIENT-SIDE over the same leaf-pure lens the benchmark receipt
 // records (the canvas already bundles the library, so the viewBox seam
@@ -189,6 +190,8 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   const [catalogRecents, setCatalogRecents] = useState<string[]>(() => readStoredIds("wb-catalog-recents"));
   const [catalogScope, setCatalogScope] = useState<"all" | "favorites" | "recent">("all");
   const [catalogMetaId, setCatalogMetaId] = useState<string | null>(null);
+  // WB-PRODUCTIZATION D1 — the draw map editor's open asset (uploads only).
+  const [drawMapAssetId, setDrawMapAssetId] = useState<string | null>(null);
   const toggleCatalogFavorite = (id: string): void => {
     setCatalogFavorites((prev) => {
       const next = new Set(prev);
@@ -1614,6 +1617,15 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                         {a.traced ? <span className="ml-1 text-white/40">traced · {a.traced.strokes} strokes</span> : null}
                       </button>
                       <button
+                        onClick={() => setDrawMapAssetId((v) => (v === a.id ? null : a.id))}
+                        disabled={busy === `delete:${a.id}`}
+                        aria-pressed={drawMapAssetId === a.id}
+                        title="Edit the draw map — reorder, reverse, split and hide the strokes (uploads only)"
+                        className={`rounded px-1 hover:bg-white/15 ${drawMapAssetId === a.id ? "text-cyan-200" : "text-white/40"}`}
+                      >
+                        ✎
+                      </button>
+                      <button
                         onClick={() => void deleteAsset(a.id)}
                         disabled={busy === `delete:${a.id}`}
                         title={
@@ -1630,6 +1642,29 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               </div>
             )}
           </div>
+
+          {/* WB-PRODUCTIZATION D1 — the draw map editor for the opened
+              upload. The preview rides the route's SAME derivation the
+              render reads (no second geometry, no private animation loop). */}
+          {drawMapAssetId &&
+            (() => {
+              const entry = (data?.library ?? []).find((a) => a.id === drawMapAssetId);
+              if (!entry) return null;
+              return (
+                <DrawMapEditor
+                  videoId={videoId}
+                  assetId={drawMapAssetId}
+                  viewBox={{ w: entry.w, h: entry.h }}
+                  {...(entry.traced ? { traced: entry.traced } : {})}
+                  onClose={() => setDrawMapAssetId(null)}
+                  onSaved={(msg) => {
+                    setNotice(msg);
+                    void load(); // the derived art re-derives at load
+                  }}
+                  onError={(msg) => setError(msg)}
+                />
+              );
+            })()}
 
           {/* THE KEYBOARD SELECTION PATH (P2 — external current-main audit):
               the canvas is pointer-first, so placed instances need an
