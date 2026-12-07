@@ -56,6 +56,21 @@ async function signIn(page: Page, cookie: string): Promise<void> {
   ]);
 }
 
+/** Keep THIS spec's incidental music-picker fetches from consuming the
+ *  harness's one-shot music seed: MusicPickerCard mounts in the wizard's
+ *  step 3 and in the workspace deck, and its GET /api/music AUTO-SEEDS the
+ *  original library under the probe's org (teardown deletes it) — which
+ *  starved the integrity spec's fresh org (the seed was once-per-PROCESS
+ *  while the library is per-org). This spec does not test music; the stub
+ *  (an empty library, the same shape the picker parses) keeps the process
+ *  ordering contract intact. The real auto-seed behavior is exercised by
+ *  the specs that own it (settings/music flows + integrity.spec.ts). */
+async function stubIncidentalMusic(page: Page): Promise<void> {
+  await page.route("**/api/music**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tracks: [] }) }),
+  );
+}
+
 async function openCreate(page: Page): Promise<void> {
   await page.goto("/#/create");
   // The auth gate + view boot barrier is the picker itself — the sidebar is
@@ -131,6 +146,7 @@ test.describe("creation entry — the six-type picker", () => {
     const before = await videoCount(page.request as unknown as APIRequestContext, cookie);
     expect(before).toBe(0);
 
+    await stubIncidentalMusic(page);
     const cards = page.locator("button[aria-pressed]");
     for (const title of TYPE_TITLES) {
       await cards.filter({ hasText: title }).click();
@@ -245,6 +261,10 @@ test.describe("creation entry — the workspace opens honestly (G2)", () => {
     const { video } = (await createRes.json()) as { video: { id: string } };
     expect(video.id).toBeTruthy();
 
+    // The workspace deck mounts the music picker — stub the incidental
+    // fetch (see stubIncidentalMusic) so this spec never consumes the
+    // harness's one-shot seed before the integrity spec's fresh org.
+    await stubIncidentalMusic(page);
     await page.goto("/#/library");
     await page.waitForSelector("nav[aria-label='Main navigation']");
     const card = page.locator("button", { hasText: `G2 failure probe ${RUN}` }).first();
