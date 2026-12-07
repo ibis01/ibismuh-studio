@@ -805,7 +805,10 @@ await test("the catalog rides the wave: graphics rows match the library, the ban
   const gRows = manifest.assets.filter((a) => a.lane === "graphics");
   eq(gRows.length, Object.keys(GRAPHICS_ICON_LIBRARY).length, "every icon has a row, no extras");
   const total = manifest.assets.length;
-  ok(total >= 250 && total <= 400, `the total rides the production band (${total})`);
+  // S-PAK-5 (the productization milestone) lifted the band's ceiling from
+  // 400 — same intent as test-catalog.mts's band (browse-ability, not a
+  // wall): one number, one law, both batteries name the lift.
+  ok(total >= 250 && total <= 440, `the total rides the production band (${total})`);
 });
 
 await test("the check chain and CI carry the battery", () => {
