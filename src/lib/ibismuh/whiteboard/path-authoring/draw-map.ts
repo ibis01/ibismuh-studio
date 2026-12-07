@@ -80,6 +80,19 @@ export function drawMapFromPaths(assetId: string, paths: readonly { id: string }
   };
 }
 
+/** The path ids of a pristine fragment (the map's universe — the cover
+ *  law's judge). One regex over the sanitized fragment; the sanitizer's
+ *  own charset law guarantees the id attribute is well-formed on every
+ *  path that carries one. PURE. */
+export function drawMapPathIds(svg: string): Set<string> {
+  const ids = new Set<string>();
+  for (const m of svg.matchAll(/<path\b[^>]*>/g)) {
+    const id = /\sid="([^"]+)"/.exec(m[0])?.[1];
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
 /** The per-path command-ENTRY count of a fragment's paths (the split
  *  bounds' unit of account — the store computes it once and passes it
  *  everywhere). */
@@ -424,8 +437,8 @@ export function applyDrawMap(svg: string, map: WhiteboardDrawMap): string | null
     if (closed && start === null) return null;
     const partA = serializeCommands(cmds.slice(0, k));
     let tail = cmds.slice(k);
-    if (closed && tail[tail.length - 1].cmd.toUpperCase() === "Z") {
-      tail = [...tail.slice(0, -1), { cmd: "L", args: [start!.x, start!.y] }];
+    if (closed && start !== null && tail[tail.length - 1].cmd.toUpperCase() === "Z") {
+      tail = [...tail.slice(0, -1), { cmd: "L", args: [start.x, start.y] }];
     }
     const partB = `M ${fmt2(boundary.x)} ${fmt2(boundary.y)} ${serializeCommands(tail)}`.trim();
     slotEmission.push(
