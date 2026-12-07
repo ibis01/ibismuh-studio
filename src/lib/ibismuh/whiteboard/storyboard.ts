@@ -13,6 +13,8 @@ import { cameraPolicies } from "./camera-director";
 import { WHITEBOARD_PROFILE_IDS, type WhiteboardProfileId } from "./profiles";
 import { resolveInCompoundIndex } from "./compounds";
 import { COMPOUND_CHOREOGRAPHY_IDS, normalizeChoreographyGroupReceipt } from "./choreography";
+import { validateSemanticGroupsShape, type WhiteboardSemanticGroupMeta } from "./semantic-groups";
+import { validateBehavioursShape, type ElementBehaviourSpec } from "./behaviours";
 
 export type HandStyle = "marker" | "pencil" | "chalk";
 /** W7 — which hand holds the tool (additive; absent = right, today). */
@@ -230,6 +232,29 @@ export interface WhiteboardScene {
    *  every map key must name a group THIS scene actually places. ABSENT
    *  = no per-group receipt. */
   choreographyGroups?: Record<string, ChoreographyGroupReceipt>;
+  /** The SEMANTIC GROUP METADATA (the parity review's Phase 1): the
+   *  director's layer OVER the mechanical groups — what each cluster
+   *  means (role), how much it matters (importance), which narration beat
+   *  it lands on (beatId), where it sits (anchor/bounds) and how it
+   *  intends to leave (continuityPolicy). Keys are cluster ids (charset
+   *  law); every member must name a placed placement key, and a
+   *  compoundGroup binding must match that instance's member keys in draw
+   *  order (one truth, not two rosters). ABSENT = no semantic metadata
+   *  (byte-identical legacy shape — the additive law). */
+  semanticGroups?: Record<string, WhiteboardSemanticGroupMeta>;
+  /** The ELEMENT BEHAVIOUR SPECS (the parity review's Phase 3): the
+   *  per-placement enter/emphasis/exit intents, keyed by placement key.
+   *  The compile seam (behaviours.ts) lowers them into ordinary
+   *  move_object events; the specs stay as the recorded intent the editor
+   *  re-compiles from. Every key must name a placement THIS scene places;
+   *  the vocabularies are closed. ABSENT = no authored behaviours
+   *  (byte-identical legacy shape — the additive law). */
+  behaviours?: Record<string, ElementBehaviourSpec>;
+  /** The TIMELINE LOCKS (the parity review's Phase 4): placement keys (or
+   *  compound group ids) whose TIMING the editor refuses to touch — the
+   *  lock rides the real placed rows (fail-closed, like groupLocks).
+   *  ABSENT = nothing locked. */
+  timelineLocks?: string[];
 }
 
 /** Master plan Phase 5 — the RICH choreography receipt: the record one
@@ -917,6 +942,60 @@ export function validateWhiteboardProject(
       groupTransforms = raw as Record<string, GroupTransformRecord>;
     }
     if (!groupsOk) continue;
+    // The SEMANTIC GROUP METADATA (the parity review's Phase 1): validated
+    // against the placements + compound groups THIS scene actually places
+    // (one parse — validateSemanticGroupsShape is the reader the editor's
+    // setters share). Parsed AFTER the group law so the member maps are
+    // complete; a scene with a group defect never reaches this pass (the
+    // `continue` above already fired).
+    let semanticGroups: Record<string, WhiteboardSemanticGroupMeta> | undefined;
+    if (s.semanticGroups !== undefined) {
+      const verdict = validateSemanticGroupsShape(s.semanticGroups, {
+        placementKeys: seenKeys,
+        groupMembers: sceneMemberKeys,
+      });
+      if (verdict.errors.length > 0) {
+        errors.push(
+          ...verdict.errors.map((e) => `scene ${i + 1}: ${e}`)
+        );
+        continue;
+      }
+      semanticGroups = s.semanticGroups as Record<string, WhiteboardSemanticGroupMeta>;
+    }
+    // The ELEMENT BEHAVIOURS (Phase 3): the same fail-closed shape read —
+    // keys ride real placements, the vocabularies are closed, the numbers
+    // are finite.
+    let behaviours: Record<string, ElementBehaviourSpec> | undefined;
+    if (s.behaviours !== undefined) {
+      const verdict = validateBehavioursShape(s.behaviours, seenKeys);
+      if (verdict.errors.length > 0) {
+        errors.push(...verdict.errors.map((e) => `scene ${i + 1}: ${e}`));
+        continue;
+      }
+      behaviours = s.behaviours as Record<string, ElementBehaviourSpec>;
+    }
+    // The TIMELINE LOCKS (Phase 4): every name rides a real placement key
+    // or a placed group (a lock on a ghost is dead data — the groupLocks
+    // law).
+    let timelineLocks: string[] | undefined;
+    if (s.timelineLocks !== undefined) {
+      if (!Array.isArray(s.timelineLocks) || s.timelineLocks.some((l) => typeof l !== "string")) {
+        errors.push(`scene ${i + 1}: timelineLocks must be a list of placement keys or group ids`);
+        continue;
+      }
+      let locksOk = true;
+      for (const l of s.timelineLocks as string[]) {
+        if (!validWhiteboardId(l)) {
+          errors.push(`scene ${i + 1}: timelineLocks name "${l.slice(0, 40)}" violates the id charset`);
+          locksOk = false;
+        } else if (!seenKeys.has(l) && !sceneGroups.has(l)) {
+          errors.push(`scene ${i + 1}: timelineLocks name "${l}", which this scene does not place (a lock rides a real row)`);
+          locksOk = false;
+        }
+      }
+      if (!locksOk) continue;
+      if (s.timelineLocks.length > 0) timelineLocks = s.timelineLocks as string[];
+    }
     const animations: AnimationEvent[] = [];
     const rawAnimations = Array.isArray(s.animations) ? s.animations : [];
     if (rawAnimations.length > WB_BUDGETS.animationsPerScene) {
@@ -1044,6 +1123,9 @@ export function validateWhiteboardProject(
       ...(choreographyGroups !== undefined ? { choreographyGroups } : {}),
       ...(groupTransforms !== undefined ? { groupTransforms } : {}),
       ...(groupLocks !== undefined ? { groupLocks } : {}),
+      ...(semanticGroups !== undefined ? { semanticGroups } : {}),
+      ...(behaviours !== undefined ? { behaviours } : {}),
+      ...(timelineLocks !== undefined ? { timelineLocks } : {}),
     });
   }
   if (errors.length > 0 || scenes.length === 0) return { project: null, errors };
