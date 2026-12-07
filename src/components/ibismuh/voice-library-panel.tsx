@@ -218,7 +218,7 @@ export function VoiceLibraryPanel() {
         </p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
             <span>
               {data.matched} of {data.total} voices
               {data.narrationStyles.length > 0 && (
@@ -265,40 +265,40 @@ export function VoiceLibraryPanel() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
                       <span className="text-sm font-medium truncate max-w-[280px]">{e.label}</span>
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="outline" className="text-xs px-1.5 py-0">
                         {e.provider}
                       </Badge>
                       {e.locale !== "en" && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0">
                           {e.locale}
                         </Badge>
                       )}
                       {e.gender !== "unknown" && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0">
                           {e.gender}
                         </Badge>
                       )}
                       {e.accent && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0">
                           {e.accent}
                         </Badge>
                       )}
                       {e.emotionSupport && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-500/40 text-emerald-300">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0 border-emerald-500/40 text-emerald-300">
                           styles
                         </Badge>
                       )}
                       {e.availability === "needs-key" ? (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500/40 text-amber-300">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0 border-amber-500/40 text-amber-300">
                           needs key
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-500/40 text-emerald-300">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0 border-emerald-500/40 text-emerald-300">
                           ready
                         </Badge>
                       )}
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                       {e.voiceId} · {TIER_LABEL[e.tier]}
                       {e.commercialNote ? ` · ${e.commercialNote}` : ""}
                     </p>

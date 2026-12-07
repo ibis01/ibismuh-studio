@@ -97,7 +97,7 @@ export function VoiceUsageCard() {
                   {r.provider}{" "}
                   <span className="text-xs text-muted-foreground">({TIER_LABEL[r.tier]})</span>
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {r.requests} calls · {r.chars.toLocaleString()} chars
                   {r.failures > 0 && ` · ${r.failures} failed`}
                   {r.meanLatencyMs !== null && ` · ${r.meanLatencyMs} ms avg`}
@@ -111,7 +111,7 @@ export function VoiceUsageCard() {
                       ? "—"
                       : `~$${r.estimatedCostUsd.toFixed(2)}`}
                 </p>
-                <p className="text-[10px] text-muted-foreground">{r.pricingStatus}</p>
+                <p className="text-xs text-muted-foreground">{r.pricingStatus}</p>
               </div>
             </div>
           ))}
@@ -119,7 +119,7 @@ export function VoiceUsageCard() {
       )}
 
       {data && data.unmeasured.length > 0 && (
-        <ul className="text-[10px] text-muted-foreground leading-relaxed list-disc pl-4">
+        <ul className="text-xs text-muted-foreground leading-relaxed list-disc pl-4">
           {data.unmeasured.map((u) => (
             <li key={u}>{u}</li>
           ))}
