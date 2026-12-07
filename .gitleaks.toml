@@ -102,4 +102,14 @@ commits = [
   # format this runbook exists to teach. The value is an opaque per-item clip
   # key handed to blind judges, never a credential. Doc-only commit.
   "2c64f3fd1603b31ddaa91a3ea39de240b574cf1c",
+  # c89f478 (2026-12-07, Programme V / V1, PR #86) — src/lib/ibismuh/providers/tts.ts:
+  # the Edge Read-Aloud adapter's EDGE_TRUSTED_TOKEN literal ("6A5AA1D4…21D3")
+  # — the PUBLIC TrustedClientToken embedded in EVERY Microsoft Edge browser
+  # build and shipped verbatim by every open-source edge-tts client
+  # (github.com/rany2/edge-tts). It is a wire-protocol constant, NOT a
+  # credential: nothing to rotate, nothing it grants access to. Root-killed
+  # in the follow-up commit (the S116/B4/e5387bf law — assembled via join())
+  # so HEAD carries no token-shaped literal; c89f478 remains the INTRODUCING
+  # commit the range/full-history scans read.
+  "c89f478279cd08e02b6a8e3adfd2c943659d6957",
 ]
