@@ -380,6 +380,15 @@ async function recordAiUsage(
     }
     const inputTokens = usage?.inputTokens ?? 0;
     const outputTokens = usage?.outputTokens ?? 0;
+    // Programme V — TTS rows carry the CHARACTERS synthesized in
+    // inputTokens (no provider returns token usage for speech; the
+    // generation callers' labels carry the exact count — `scene N tts
+    // (183 chars)`, `tts chunk (… chars)`). The voice usage dashboard
+    // reads this column as the metered character volume; chat rows are
+    // untouched (the split is by capability).
+    const charsForTts =
+      capability === "tts" ? (/^\s*\S[\s\S]*\((\d+) chars\)\s*$/.exec(label)?.[1] ?? null) : null;
+    const meteredInput = charsForTts !== null ? Number(charsForTts) : inputTokens;
     // Priced only on PAID providers — the zai gateway and local servers
     // record real tokens with a $0 cost (not the experiment's spend; an
     // unknown model on a PAID provider falls back to the priciest
@@ -423,7 +432,7 @@ async function recordAiUsage(
         model,
         latencyMs: Math.min(latencyMs, 2 ** 31 - 1),
         ok,
-        inputTokens,
+        inputTokens: meteredInput,
         outputTokens,
         costMicroUsd,
         // S113 — the provenance bridge (plain columns, no FK: billing

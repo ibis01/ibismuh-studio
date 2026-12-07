@@ -51,6 +51,7 @@ import {
 } from "@/components/ibismuh/shared";
 import { InlineCloneSetup } from "@/components/ibismuh/inline-clone-setup";
 import { VoiceLibraryPanel } from "@/components/ibismuh/voice-library-panel";
+import { VoiceUsageCard } from "@/components/ibismuh/voice-usage-card";
 import type { CharacterDTO } from "@/lib/ibismuh/types";
 
 /** Mirrors VoiceProfileDTO (voice-clone.ts) without importing server code. */
@@ -505,6 +506,10 @@ export function VoiceView() {
           catalog, audition before selection). Sits above the active
           provider's catalog so the user can EXPLORE first, then configure. */}
       <VoiceLibraryPanel />
+
+      {/* Programme V — the usage & cost dashboard (honest estimates,
+          stated holes). */}
+      <VoiceUsageCard />
 
       {/* Catalog grid */}
       <div>
