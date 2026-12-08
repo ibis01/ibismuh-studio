@@ -39,7 +39,6 @@ import { musicProfileForNiche, droneSource } from "../src/lib/ibismuh/render";
 
 const SYNTHETIC_VO = process.argv.includes("--synthetic-vo");
 const OUT_DIR = path.join("validation", "wb-studio-explainer");
-const DEMO_DIR = path.join("docs", "demos", "ibismuh-studio-explainer");
 const FPS = 24;
 
 // S137 — the per-video generated cards: the scaffold's RICH path (the
