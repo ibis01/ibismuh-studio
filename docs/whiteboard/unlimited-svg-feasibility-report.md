@@ -198,6 +198,26 @@ Consequences, per the plan's own gate law:
 | `npm run test:whiteboard-trace` | **25/25 pass** (existing battery, no regression) |
 | `npm run test:upload-limits` | **PASS** (existing battery, no regression) |
 
+## 10. Re-verification — second session, 2026-12-08
+
+The branch was rebased onto the current main (`208dc163356b42484af903142ad3df23f64a183d`;
+three whiteboard commits since the `7ff522f` baseline, none touching the
+admission wall, the asset contract, or the queue boundaries) and every claim
+of this report was re-checked mechanically at the new base:
+
+| Command | Result at `208dc16` |
+| --- | --- |
+| `npm run test:whiteboard-reconstruction-fixtures` | **14/14 pass** — 8/8 references hash-recorded; 9 candidates through the real wall (3 admitted, 6 refused); the non-finite-coordinates gap still recorded; receipt `modelInferenceRun: false` |
+| `npx tsc --noEmit` | exit 0 |
+| `npx eslint scripts/test-whiteboard-reconstruction-fixtures.mts` | exit 0 |
+| `npm run test:whiteboard-trace` | **25/25 pass** (frozen W1 untouched) |
+| `npm run test:upload-limits` | **PASS** |
+
+No GPU is available in this environment either — §1's environment table
+carries over unchanged. §3's NOT TESTED verdicts and §8's gate state carry
+over verbatim: **real inference NOT TESTED, fixture validation COMPLETE and
+PASSING, Phase 2 NOT AUTHORIZED.**
+
 ---
 
 *Honesty statement: this report contains no fabricated inference results, no

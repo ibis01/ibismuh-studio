@@ -366,9 +366,41 @@ provider-neutral `reconstruction/` boundary). Until then, no production
 module is built — this document and the fixture battery are the complete
 Phase 0/1 output.
 
+## 12. Re-verification at the current main (second session, 2026-12-08)
+
+The first session recorded its baseline at main @ `7ff522f`. Before any
+further work, this session re-confirmed the repository state and re-ran the
+full verification battery against the CURRENT main:
+
+| Item | Value (re-verified) |
+| --- | --- |
+| main HEAD at re-verification | `208dc163356b42484af903142ad3df23f64a183d` ("wb: the whiteboard golden re-records to the G2 hand …") |
+| main movement since `7ff522f` | 3 commits, all whiteboard-scoped (milestone report, the playbooks hand-scale-drift fix for `7ff522f`, golden re-records to the G2 hand) — none touch the admission wall, the asset contract, or the queue boundaries described in §2–§5 |
+| Branch state | `unlimited-svg-phase0-feasibility` rebased onto `208dc16`; rebase clean (main's `package.json` check chain is unchanged in the touched region) |
+| `test:whiteboard-reconstruction-fixtures` | **14/14 pass** — 8/8 references hash-recorded, 9 candidates through the real wall (3 admitted, 6 refused), the non-finite gap still recorded; receipt carries `modelInferenceRun: false` |
+| `npx tsc --noEmit` | exit 0 |
+| `eslint scripts/test-whiteboard-reconstruction-fixtures.mts` | exit 0 |
+| `test:whiteboard-trace` | 25/25 pass — the frozen W1 set untouched (constraint 10) |
+| `test:upload-limits` | PASS |
+| GPU | still absent (`nvidia-smi` not available) — §10 blocker 1 unchanged |
+
+Every §2–§10 claim was re-anchored against the rebased tree; the cited
+constants, walls, and line anchors still verify (`drawingGenuineness`
+timing.ts:1464, `checkTeleport` asset-validate.ts:159, `WB_STROKE_WIDTH_MAX`
+asset-validate.ts:31, `HAND_TIP {x:70,y:150}` assets.ts:471, `BLOCKED_ELEMENTS`
+svg.ts:33, `WB_UPLOAD_MAX_BYTES` upload.ts:27, `WB_UPLOAD_TOTAL_COMMAND_BUDGET`
+upload.ts:40, viewBox walls upload.ts:45-46, `JobKind` jobs.ts:38 — and the
+only `reconstruction` mentions in `src/` remain the timeline-reconstruction
+hits in qc.ts / video-jobs.ts / render.ts; no reconstruction lane exists).
+
+**Gate state after re-verification: unchanged.** Phase 1 real inference is
+still NOT TESTED (no GPU in this environment); the per-class verdict table in
+the feasibility report still reads NOT TESTED; Phase 2 remains NOT AUTHORIZED
+by the plan's own gate law.
+
 ---
 
 *Sources: repository files cited by path:line as opened 2026-12-08 at HEAD
-`7ff522f`; Unlimited-SVG facts from the GitHub README, HF model card, and
-project site fetched 2026-12-08. No inference was run; no model-output
-quality claims are made.*
+`7ff522f` and re-anchored at `208dc16` the same day (§12); Unlimited-SVG
+facts from the GitHub README, HF model card, and project site fetched
+2026-12-08. No inference was run; no model-output quality claims are made.*
