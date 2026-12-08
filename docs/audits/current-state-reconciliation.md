@@ -184,7 +184,9 @@ The staged plan above was executed to its machine-closable end. Register status:
 | R-15 | UNCHANGED — **BLOCKED BY OPERATOR** | ≥3 human reviewers (Phase 2). |
 | R-16 | OPEN — Phase 5 | Release object + checklist. |
 
-**New operator-visible state:** 6 commits on `maturity/phase0-reconciliation` (local) ahead of
-`main` — the push requires the operator's write-capable token (not persisted across sessions
-by design). After push, the next CI run verifies the two new CI gates and the log-contract
-sub-item of R-1.
+**New operator-visible state:** the `maturity/phase0-reconciliation` branch (local) carries
+the whole T35–T40 record — reconciliation report, doc repairs, provisioner fix, CI battery
+wiring, billing/delivery fixes with their new batteries, the execution addendum, and the
+self-describing teardown — ahead of `main`; the push requires the operator's write-capable
+token (not persisted across sessions by design). After push, the next CI run verifies the
+two new CI gates and the log-contract sub-item of R-1.
