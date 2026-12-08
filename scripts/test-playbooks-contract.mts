@@ -287,6 +287,14 @@ console.log("\n◆ 5. LEGACY INVARIANCE — no metadata, conservative origins");
     { title: "The hook", narration: "Your heart beats about one hundred thousand times every single day." },
     { title: "The mechanism", narration: "Four chambers push blood through two loops in perfect rhythm." },
   ]);
+  // The pin's premise is "a legacy project already carrying classic-ink's
+  // EXACT defaults gets no writes" — so the fixture carries classic-ink's
+  // own frozen hand recipe explicitly (marker ×1, the W1 baseline shape the
+  // profiles.ts comment pins). The SCAFFOLD default moved to 1.8 (the Real
+  // Hand Visual Gate's calibrated readability scale, 7ff522f) — a scaffold-
+  // fresh project SHOULD see classic-ink propose hand.scale (its recipe is
+  // deliberately frozen at the W1 baseline); this fixture is not that shape.
+  legacy.hand = { style: "marker", scale: 1 };
 
   // Every one of the five profile ids still resolves through the playbook
   // layer (the old roster is intact and reachable).
