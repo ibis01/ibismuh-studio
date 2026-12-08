@@ -901,6 +901,19 @@ jobs:
         env:
           CI: true
 
+      # The whiteboard SMOKE RENDER — the CI frame-output tripwire (the
+      # 2026-12-07 external review's P0-4: "a unit-only green build cannot
+      # regress frame output silently"). The unit suite exercises
+      # renderWhiteboard's budget-refusal path only; the real frame receipts
+      # (W1/WB-G) live in gitignored validation/ artifacts. This ONE bounded
+      # render rides the SAME chromium + ffmpeg this job already installs:
+      # scaffold → validate → the production renderWhiteboard → frames,
+      # container truth, and the measured QC lenses pinned. ~25s locally.
+      - name: Whiteboard smoke render (real chromium frames + container QC)
+        run: npm run test:whiteboard-smoke-render
+        env:
+          CI: true
+
       # Phase 1.4 — the server-log contract receipt (counts by class, pinned
       # to the commit) rides out as a build artifact even on failure.
       - name: Upload log-contract receipt

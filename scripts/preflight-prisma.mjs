@@ -18,8 +18,17 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ensureNextEnvDts } from "./lib/ensure-next-env.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// The typecheck gate is SELF-CONTAINED (the 2026-12-07 external review's
+// P0-1): next-env.d.ts is gitignored and normally rides postinstall step 1c,
+// but a raw checkout (or a runner that typechecks before any Next build, or
+// a postinstall that crashed earlier on an unrelated setup step) lacks it,
+// and tsc then fails on the static image imports. The same ONE law the
+// postinstall runs runs here, before tsc — idempotent, silent when present.
+ensureNextEnvDts(root);
 
 // prisma-client-js (the only generator this project uses) generates to
 // node_modules/.prisma/client by default; index.d.ts is what tsc reads and

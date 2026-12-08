@@ -52,8 +52,17 @@ const ASPECTS: Record<string, { w: number; h: number }> = {
 };
 const FPS = 24;
 const SYNTHETIC_VO = process.argv.includes("--synthetic-vo");
-const aspectsArg = process.argv.find((a) => a.startsWith("--aspects"));
-const ASPECT_LIST = (aspectsArg ? aspectsArg.split("=")[1] : "16:9").split(",").map((s) => s.trim()).filter((s) => ASPECTS[s]);
+// The flag rides BOTH documented forms: `--aspects 16:9,9:16,1:1` (the
+// header's space form) and `--aspects=16:9,9:16,1:1` (the equals form).
+const aspectsIdx = process.argv.indexOf("--aspects");
+const aspectsArg =
+  aspectsIdx >= 0 && process.argv[aspectsIdx + 1]
+    ? process.argv[aspectsIdx + 1]
+    : process.argv.find((a) => a.startsWith("--aspects="))?.split("=")[1];
+const ASPECT_LIST = (aspectsArg ?? "16:9")
+  .split(",")
+  .map((s) => s.trim())
+  .filter((s) => ASPECTS[s]);
 
 const OUT_DIR = path.join("validation", "wb-g");
 
