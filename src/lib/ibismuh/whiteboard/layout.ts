@@ -106,21 +106,35 @@ export function overlapFraction(a: OccupiedRect, b: OccupiedRect): number {
   return (ox * oy) / smaller;
 }
 
-/** The placement's occupied rect (the viewBox × scale box centered on the
- *  placement's x/y). Unknown viewBox = a point rect (honest minimum). */
+/** The placement's occupied rect — the viewBox × scale box that OPENS at
+ *  the placement's x/y (the compose law: translate(x y) over [0, viewBox]
+ *  content). Unknown viewBox = a point rect (honest minimum). */
 export function rectForPlacement(
   viewBoxByAsset: ReadonlyMap<string, { w: number; h: number }>,
   placement: { assetId: string; placementId?: string; placement: { x: number; y: number; scale: number } }
 ): OccupiedRect {
   const vb = viewBoxByAsset.get(placement.assetId) ?? { w: 1, h: 1 };
-  const hw = (vb.w * placement.placement.scale) / 2;
-  const hh = (vb.h * placement.placement.scale) / 2;
+  // THE COMPOSE LAW (the 2026-12-07 external review's P1-4 root cause): a
+  // placement's x/y is where the asset's local (0,0) LANDS — the renderer's
+  // compose emits `translate(x y) rotate scale` over content that spans
+  // [0, viewBox] (the SVG viewBox's own definition), so the occupied box
+  // OPENS at the placement and extends by viewBox×scale. The camera
+  // director's assetBBox and the semantic layer's computeGroupBounds read
+  // the same convention ("the box opens at the placement itself"). This
+  // lens modeled x/y as the box CENTER — a half-box shift in both axes —
+  // and the S-PAK-5 benchmark's title card (scale 1.25, half-width 500)
+  // finally crossed the band edge with it: the recorded "title-card
+  // safe-band overflow" was a PHANTOM — the render composes the card
+  // 155 units INSIDE the band. The milestone report's defect 2 names this
+  // repair as its true root cause (the scaffold's sizing was never wrong).
+  const w = vb.w * placement.placement.scale;
+  const h = vb.h * placement.placement.scale;
   return {
     key: placement.placementId ?? placement.assetId,
-    x0: placement.placement.x - hw,
-    y0: placement.placement.y - hh,
-    x1: placement.placement.x + hw,
-    y1: placement.placement.y + hh,
+    x0: placement.placement.x,
+    y0: placement.placement.y,
+    x1: placement.placement.x + w,
+    y1: placement.placement.y + h,
   };
 }
 

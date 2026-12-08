@@ -58,14 +58,18 @@ const rect = (key: string, x0: number, y0: number, x1: number, y1: number): Occu
 
 // ---- the geometry primitives ------------------------------------------------
 
-check("rectForPlacement centers the viewBox×scale box on the placement", () => {
+check("rectForPlacement opens the viewBox×scale box AT the placement (the compose law)", () => {
   const vb = new Map([["asset", { w: 100, h: 50 }]]);
   const r = rectForPlacement(vb, { assetId: "asset", placement: { x: 500, y: 400, scale: 2 } });
   assert.equal(r.key, "asset");
-  assert.equal(r.x0, 400);
-  assert.equal(r.x1, 600);
-  assert.equal(r.y0, 350);
-  assert.equal(r.y1, 450);
+  // The renderer composes `translate(x y) rotate scale` over [0, viewBox]
+  // content — the box OPENS at (x, y) and extends by viewBox×scale (the
+  // 2026-12-07 review's P1-4 root-cause repair: the old center model put
+  // the title card 155 units past a band the render never left).
+  assert.equal(r.x0, 500);
+  assert.equal(r.x1, 700);
+  assert.equal(r.y0, 400);
+  assert.equal(r.y1, 500);
 });
 
 check("overlapFraction: disjoint 0, containment 1, half-slab honest", () => {
@@ -304,6 +308,37 @@ check("the scale warnings are REPORTED, never auto-repaired", () => {
   const opts = { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" };
   const res = repairRecipeLayout(scene, ["r1"], opts);
   assert.equal(res, null, "a scale-only warning refuses auto-repair (the honest stop)");
+});
+
+// ---- the compose-law lens gate: the recipe the phantom hid ------------------------
+// The OLD center model never saw the process-lane recipe's clock cluster
+// overlapping the process union by 50% (the half-box shift moved both rects
+// the same wrong way); the compose-law repair surfaced it the day it landed.
+// The recipe's clock seat moved below the union; this gate holds it there.
+
+check("THE COMPOSE-LAW GATE — process-lane audits clean (post-repair) at all three aspects", () => {
+  const lib = loadLibrary([]);
+  const vb = lib.libraryIndex.viewBoxByAsset;
+  const aspects: Array<{ id: string; width: number; height: number }> = [
+    { id: "16:9", width: 1920, height: 1080 },
+    { id: "1:1", width: 1080, height: 1080 },
+    { id: "9:16", width: 1080, height: 1920 },
+  ];
+  for (const asp of aspects) {
+    const empty = { id: "scene-x", narration: "probe", background: "#ffffff" as const, placements: [], animations: [], camera: [] };
+    const res = applySceneRecipe(empty, "process-lane", { x: asp.width / 2, y: asp.height / 2, scale: 1 });
+    assert.ok(res, `process-lane applies at ${asp.id}`);
+    const groupMembers = new Map(Object.entries(res.scene.semanticGroups ?? {}).map(([gid, meta]) => [gid, meta.members]));
+    const opts = { viewBoxByAsset: vb, canvas: { width: asp.width, height: asp.height }, aspect: asp.id, groupMembers };
+    const repaired = repairRecipeLayout(res.scene, res.addedKeys, opts);
+    const after = auditSceneLayout(repaired ? repaired.scene : res.scene, opts);
+    const criticals = after.filter((w) => w.severity === "critical");
+    assert.equal(
+      criticals.length,
+      0,
+      `${asp.id} carries ${criticals.length} criticals after repair: ${criticals.map((w) => `${w.kind}(${JSON.stringify("key" in w ? w.key : "")})`).join(", ")}`
+    );
+  }
 });
 
 function summarize(ws: LayoutWarning[]): string {

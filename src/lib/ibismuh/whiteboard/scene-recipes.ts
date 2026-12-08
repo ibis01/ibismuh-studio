@@ -152,7 +152,7 @@ export const SCENE_RECIPES: Readonly<Record<WhiteboardSceneRecipeId, WhiteboardS
       { assetId: "flow-steps", dx: 0, dy: 0, scale: 1.2, group: { id: "process", role: "process", importance: "primary", label: "Process" } },
       { assetId: "arrow-curve", dx: 420, dy: -140, scale: 0.9, group: { id: "process", role: "process" } },
       { assetId: "dashed-box", dx: -380, dy: -160, scale: 0.9, group: { id: "inputs", role: "annotation", importance: "secondary", label: "Inputs" } },
-      { assetId: "clock", dx: 430, dy: 160, scale: 0.8, group: { id: "schedule", role: "process", importance: "detail", beatId: "timeline" } },
+      { assetId: "clock", dx: 430, dy: 260, scale: 0.8, group: { id: "schedule", role: "process", importance: "detail", beatId: "timeline" } },
     ],
     footprint: { w: 900, h: 480 },
   },
