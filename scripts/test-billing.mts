@@ -437,6 +437,66 @@ await test("SAME invoice under a DIFFERENT event id → upsert no-op, still one 
 });
 
 // ===========================================================================
+// Phase 0 reconciliation R-8 — the explicit failed-payment signal
+// ===========================================================================
+suiteStart("R-8 — invoice.payment_failed reaches the Subscription row");
+
+await test("payment_failed moves an ACTIVE subscription to past_due (the spend gate closes immediately)", async () => {
+  const { user, sub } = await makePaidUser(`${MARK}.payfail@t.test`, "active");
+  await processStripeEvent({
+    id: `evt_${MARK}_payfail`,
+    type: "invoice.payment_failed",
+    data: { object: { id: `in_${MARK}_pf`, subscription: sub.stripeSubscriptionId, attempt_count: 1 } },
+  });
+  EVENT_IDS.push(`evt_${MARK}_payfail`);
+  const row = await db.subscription.findUnique({ where: { id: sub.id } });
+  eq(row?.status, "past_due", "active → past_due on the FIRST signal (invoice event, not the delayed subscription event)");
+  // The documented Stage-7.1 law (billing.ts): past_due is a GRACE period —
+  // the paid tier is retained while dunning runs (Smart Retries), so the
+  // correct resolver expectation is "grace", not a tier fallback.
+  const resolved = await billing.resolveUserPlan(user.id);
+  eq(resolved.access, "grace", "the resolver reports GRACE for the moved row — the row change flows through");
+  eq(resolved.plan.tier, "creator", "grace keeps the paid tier (the documented dunning policy)");
+});
+
+await test("payment_failed NEVER touches a canceled subscription", async () => {
+  const { sub } = await makePaidUser(`${MARK}.payfail-cancel@t.test`, "canceled");
+  await processStripeEvent({
+    id: `evt_${MARK}_payfailc`,
+    type: "invoice.payment_failed",
+    data: { object: { id: `in_${MARK}_pfc`, subscription: sub.stripeSubscriptionId, attempt_count: 4 } },
+  });
+  EVENT_IDS.push(`evt_${MARK}_payfailc`);
+  const row = await db.subscription.findUnique({ where: { id: sub.id } });
+  eq(row?.status, "canceled", "a late failure notice cannot resurrect a closed row into any status");
+});
+
+await test("payment_failed is idempotent: same event replayed → duplicate; new event, same invoice → harmless same-state write", async () => {
+  const { sub } = await makePaidUser(`${MARK}.payfail-idem@t.test`, "active");
+  const object = { id: `in_${MARK}_pfidem`, subscription: sub.stripeSubscriptionId, attempt_count: 2 };
+  const event = { id: `evt_${MARK}_pfidema`, type: "invoice.payment_failed" as const, data: { object } };
+  eq(await processStripeEvent(event), "processed", "first delivery processed");
+  eq(await processStripeEvent(event), "duplicate", "exact replay acked as duplicate");
+  await processStripeEvent({ id: `evt_${MARK}_pfidemb`, type: "invoice.payment_failed", data: { object } });
+  EVENT_IDS.push(`evt_${MARK}_pfidema`, `evt_${MARK}_pfidemb`);
+  const row = await db.subscription.findUnique({ where: { id: sub.id } });
+  eq(row?.status, "past_due", "still past_due after three deliveries");
+});
+
+await test("payment_failed for an unknown subscription is warned and acked, never thrown", async () => {
+  eq(
+    await processStripeEvent({
+      id: `evt_${MARK}_pfunk`,
+      type: "invoice.payment_failed",
+      data: { object: { id: `in_${MARK}_pfunk`, subscription: `sub_${MARK}_nope`, attempt_count: 1 } },
+    }),
+    "processed",
+    "unknown subscription — acked (Stripe must not retry a permanently-unprocessable event)"
+  );
+  EVENT_IDS.push(`evt_${MARK}_pfunk`);
+});
+
+// ===========================================================================
 // Phase 4 — ledger linkage (defect #3)
 // ===========================================================================
 suiteStart("Stage 7.1 #3 — ledger-to-subscription linkage");

@@ -34,7 +34,10 @@
 //     it on failure). A double settlement is impossible — the settlement
 //     row's reconcilesId is UNIQUE at the database level.
 //   * The Stripe webhook updates the Subscription on `invoice.paid` /
-//     `customer.subscription.updated`; `customer.subscription.deleted` →
+//     `customer.subscription.updated`; `invoice.payment_failed` moves a
+//     non-canceled subscription to past_due (the explicit failed-payment
+//     signal — robust even when the subscription.updated event is delayed);
+//     `customer.subscription.deleted` →
 //     status:"canceled"; the resolver then falls back to Starter.
 //   * Webhook idempotency (Stage 7.1): every handled event id is recorded
 //     in ProcessedWebhookEvent BEFORE the handler runs; a retried delivery
@@ -1150,6 +1153,40 @@ export async function handleStripeEvent(event: StripeEvent): Promise<void> {
           ...(periodEnd > 0 ? { currentPeriodEnd: new Date(periodEnd * 1000) } : {}),
         },
       });
+      break;
+    }
+    case "invoice.payment_failed": {
+      // Phase 0 reconciliation R-8 — the explicit failed-payment signal.
+      // Until now a failed card ONLY reached the DB via the broad
+      // customer.subscription.updated status sync; that works, but the
+      // subscription event can be delayed/batched while the invoice event is
+      // the FIRST thing Stripe delivers — and the spend gates read the
+      // Subscription row, so a stale "active" row keeps a lapsed account
+      // spending until the subscription event lands. The invoice's own
+      // payload carries the subscription id and the attempt count.
+      //
+      // The law: a non-canceled subscription moves to past_due. Canceled is
+      // never touched (a late failure notice must not resurrect a closed
+      // row into any status). Stripe's authoritative subscription.updated
+      // event still corrects any nuance (e.g. unpaid) when it arrives. A
+      // second delivery is a harmless same-state write, and an exact event
+      // replay is already blocked by the event-id table.
+      const obj = event.data?.object ?? {};
+      const subscriptionId = String(obj.subscription ?? "");
+      const attempt = Number(obj.attempt_count ?? 0);
+      if (!subscriptionId) break;
+      const result = await rawDb.subscription.updateMany({
+        where: { stripeSubscriptionId: subscriptionId, status: { not: "canceled" } },
+        data: { status: "past_due" },
+      });
+      if (result.count === 0) {
+        webhookLog.warn("invoice.payment_failed matched no non-canceled subscription", { subscriptionId });
+      } else {
+        webhookLog.warn("invoice.payment_failed — subscription moved to past_due", {
+          subscriptionId,
+          attempt,
+        });
+      }
       break;
     }
     default:

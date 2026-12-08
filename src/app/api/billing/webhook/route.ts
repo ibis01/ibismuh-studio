@@ -16,6 +16,11 @@
 //   - customer.subscription.deleted   → status:"canceled".
 //   - invoice.paid                   → write a CreditGrant row for the period
 //                                      (idempotent on the invoice id).
+//   - invoice.payment_failed         → a non-canceled subscription moves to
+//                                      past_due immediately (the spend gates
+//                                      read the Subscription row — a delayed
+//                                      subscription.updated must not keep a
+//                                      lapsed account spending).
 //
 // Signature verification (Stage 7.1 fix #1 — FAIL-CLOSED):
 //   * IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET set  → the `stripe-signature` header

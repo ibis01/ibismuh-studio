@@ -529,6 +529,13 @@ jobs:
       - name: Webhook dead-letter (throw → store → redrive life)
         run: npm run test:webhook-dead-letter
 
+      # Phase 0 reconciliation R-9 — the mp4 delivery route's HTTP Range
+      # battery: byte-exact window assertions against the REAL route handler
+      # in-process (auth wall, tenant wall, 200/206/416 laws, the RFC 7233
+      # suffix form the battery caught answering the wrong bytes — fixed).
+      - name: mp4 Range battery (byte-exact delivery windows)
+        run: npm run test:mp4-range
+
       # Phase 0 reconciliation R-10 — the S30 CSRF origin-trust matrix probe:
       # wired in the app (the cookie-mutation guard rides it) but running
       # NOWHERE until now. 52 pins over parseAllowedOrigins, the allow-list

@@ -110,13 +110,28 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const streamRange = (start: number, end: number) =>
     Readable.toWeb(fs.createReadStream(filePath, { start, end })) as unknown as ReadableStream<Uint8Array>;
 
-  // Range request → 206 Partial Content (lets the player seek smoothly)
+  // Range request → 206 Partial Content (lets the player seek smoothly).
+  // R-9 (Phase 0): the forms and their laws are now pinned byte-exactly by
+  // test:mp4-range. The suffix form `bytes=-N` was re-read per RFC 7233 as
+  // the FINAL N bytes (the old code answered the FIRST N bytes — the test
+  // caught the deviation, and the fix restores the RFC law).
   const range = req.headers.get("range");
   if (range) {
     const match = /bytes=(\d*)-(\d*)/.exec(range);
     if (match) {
-      const start = match[1] ? Number(match[1]) : 0;
-      const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+      let start: number;
+      let end: number;
+      if (!match[1] && match[2]) {
+        // Suffix form: `bytes=-N` — the last N bytes of the representation.
+        const n = Math.min(Number(match[2]), total);
+        start = total - n;
+        end = total - 1;
+      } else {
+        // Open-ended (`bytes=X-`) or explicit window (`bytes=X-Y`), Y clamped
+        // into the representation.
+        start = match[1] ? Number(match[1]) : 0;
+        end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+      }
 
       if (start <= end && start < total) {
         return new NextResponse(streamRange(start, end), {
