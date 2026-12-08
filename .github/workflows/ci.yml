@@ -508,6 +508,35 @@ jobs:
       - name: Alert probe (P1.1 — actionable alerts)
         run: npm run alert:probe
 
+      # Phase 0 reconciliation R-7 — the six batteries that ran only inside a
+      # LOCAL `npm run check` (CI runs the individual steps and never ran
+      # these): the queue-reliability family (lease-fence, failpoints,
+      # engine-retry, queue-reliability) and the money-adjacent pair
+      # (tier-limits, webhook-dead-letter). The red window's lesson (a local
+      # curated battery is not the CI chain) closes here: the exact suites
+      # that caught the queue-registry pin are now CI steps themselves. All
+      # six ran green locally at the reconciled HEAD before this step landed.
+      - name: Lease-fence integration (S100 artifact publication fencing)
+        run: npm run test:lease-fence
+      - name: Failpoints battery (the armed-chaos seam laws)
+        run: npm run test:failpoints
+      - name: Engine retry dispatch (pure source pins)
+        run: npm run test:engine-retry
+      - name: Queue reliability (never-retry classes + metrics)
+        run: npm run test:queue-reliability
+      - name: Tier admission (per-org ceilings, policy law)
+        run: npm run test:tier-limits
+      - name: Webhook dead-letter (throw → store → redrive life)
+        run: npm run test:webhook-dead-letter
+
+      # Phase 0 reconciliation R-10 — the S30 CSRF origin-trust matrix probe:
+      # wired in the app (the cookie-mutation guard rides it) but running
+      # NOWHERE until now. 52 pins over parseAllowedOrigins, the allow-list
+      # suffix law, X-Forwarded-Host trust, the Host fallback and the
+      # cookieMutationGuard decision shape. Also joins the local check chain.
+      - name: CSRF origin-trust matrix (S30 probe)
+        run: npm run test:csrf-origin-trust
+
   governance:
     name: Release-gate governance (Phase 10)
     runs-on: ubuntu-24.04
