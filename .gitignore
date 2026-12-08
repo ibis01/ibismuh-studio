@@ -137,3 +137,9 @@ public/*.patch
 prisma/dev.db*
 *.db-shm
 *.db-wal
+
+# Next.js 16's dev server writes its agent-rules advisory block here on every
+# `next dev` boot (node_modules/next/dist/server/lib/generate-agent-files.js) —
+# generated dev state, same category as .next/ and tsconfig.tsbuildinfo. First
+# observed 2026-12-08 after the dependabot Next bump (Phase 0, T35-T40).
+AGENTS.md
