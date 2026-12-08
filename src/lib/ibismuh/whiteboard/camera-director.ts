@@ -20,6 +20,7 @@
 // Pure: no fs, no DOM, no clock. Deterministic: same scene in → same
 // keys out, byte-identical (the suite pins the double-run).
 import { planBeats, type PlanBeatsOptions } from "./beat-plan";
+import { groupsForBeat } from "./semantic-groups";
 import type { AnimationEvent, CameraEvent, WhiteboardScene } from "./storyboard";
 import { eventPlacementKey, placementKey } from "./storyboard";
 import type { AssetGeometry } from "./timing";
@@ -62,8 +63,13 @@ export interface CameraFocusRect {
 
 /** The beat plan's shape, narrowed to what the director reads. Phase B —
  *  `placementKeys` is the placement-identity addressing (the camera frames
- *  INSTANCES; the legacy key IS the assetId). */
+ *  INSTANCES; the legacy key IS the assetId). `id`/`phrase` are the beat's
+ *  stable id and its spoken text — the DECLARED semantic layer (the
+ *  semanticGroups metadata's beatId binding, the 2026-12-07 external
+ *  review's P1-1) addresses the camera through them. */
 interface DirectedBeat {
+  id: string;
+  phrase: string;
   assetIds: string[];
   placementKeys: string[];
   startMs: number;
@@ -108,6 +114,65 @@ function unionRect(a: CameraFocusRect | null, b: CameraFocusRect | null): Camera
   if (!a) return b;
   if (!b) return a;
   return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+}
+
+/** THE DECLARED LAYER (the review's P1-1 — "the camera holds the narrated
+ *  group"): a cluster whose semanticGroups metadata names this beat IS the
+ *  beat's subject — the camera frames the DECLARED claim's bounds, not the
+ *  schedule's inference. The binding is deterministic, two laws, both from
+ *  the metadata's own beatId field:
+ *    1. EXACT — meta.beatId equals the plan's stable beat id (`beat-3`);
+ *    2. PHRASE — the declared label appears as a WHOLE WORD (case-
+ *       insensitive) in the beat's spoken phrase. The recipe layer authors
+ *       content labels ("system" on the transport board, "stages" on the
+ *       process lane) — the same word the narrator says when the cluster
+ *       is the subject. No randomness, no clock, no fuzzy scores: a fixed
+ *       text predicate, evaluated per beat in plan order.
+ *  A group binding SEVERAL beats (its label spoken twice) rides each beat
+ *  that speaks it — the declared claim stays framed while it is the
+ *  subject, whatever the schedule's window split says.
+ *
+ *  Bounds ride the director's own geometric truth: the members' placed,
+ *  transformed bboxes sampled through the REAL flattened geometry (the
+ *  same points the pen rides — assetBBox), never an approximate viewBox.
+ *  Returns null when no group declares the beat or no member resolves —
+ *  the caller falls back to the schedule's inference, and a scene without
+ *  semantic metadata behaves BYTE-IDENTICALLY to the pre-wiring law (the
+ *  additive law — every existing pin is the regression proof). PURE. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function declaredRectForBeat(
+  scene: WhiteboardScene,
+  beat: { id: string; phrase: string },
+  geometry: Map<string, AssetGeometry>
+): CameraFocusRect | null {
+  const entries = Object.entries(scene.semanticGroups ?? {});
+  if (entries.length === 0) return null;
+  const exact = groupsForBeat(scene, beat.id).map((g) => g.key);
+  const exactSet = new Set(exact);
+  const byPhrase: string[] = [];
+  for (const [key, meta] of entries) {
+    if (exactSet.has(key) || meta.beatId === undefined) continue;
+    // Whole-word, case-insensitive, bounded by the id charset — a fixed
+    // text predicate, never a similarity score.
+    if (new RegExp(`\\b${escapeRegExp(meta.beatId)}\\b`, "i").test(beat.phrase)) byPhrase.push(key);
+  }
+  const declaredKeys = [...exact, ...byPhrase];
+  if (declaredKeys.length === 0) return null;
+  // The members' identity keys (the metadata's roster — validated against
+  // the scene's placements by the validator, but read fail-closed here:
+  // an unresolvable member simply contributes nothing).
+  const memberKeys = new Set<string>();
+  for (const gk of declaredKeys) {
+    const meta = scene.semanticGroups?.[gk];
+    if (!meta) continue;
+    for (const m of meta.members) memberKeys.add(m);
+  }
+  let u: CameraFocusRect | null = null;
+  for (const k of memberKeys) u = unionRect(u, assetBBox(scene, k, geometry));
+  return u;
 }
 
 function padRect(r: CameraFocusRect): CameraFocusRect {
@@ -194,8 +259,12 @@ export function directCamera(
   // byte-for-byte. cameraAt's keyed lane adds the content-anchored breath,
   // so the QC motion floor is unchanged (breath ≡ the calibrated drift).
   if (beats.length === 1) {
-    let solo: CameraFocusRect | null = null;
-    for (const k of beats[0].placementKeys) solo = unionRect(solo, assetBBox(scene, k, geometry));
+    // P1-1 — the declared layer rides the single-beat path too: a cluster
+    // that DECLARES itself this beat's subject frames instead of the
+    // schedule's inference (the declared claim wins; null = inference,
+    // byte-identical).
+    let solo: CameraFocusRect | null = declaredRectForBeat(scene, beats[0], geometry);
+    if (!solo) for (const k of beats[0].placementKeys) solo = unionRect(solo, assetBBox(scene, k, geometry));
     if (!solo) return [];
     const f = framingFor(padRect(solo), width, height);
     // G14 — the carry opening: frame the ACCUMULATED board (carry ∪
@@ -248,6 +317,12 @@ export function directCamera(
   }
 
   const rects: (CameraFocusRect | null)[] = beats.map((b) => {
+    // P1-1 — the declared layer first: the beat's own semanticGroups
+    // binding (exact id or the phrase-word law) frames the DECLARED claim;
+    // null falls back to the schedule's inference (the placement union),
+    // keeping every groupless scene byte-identical (the additive law).
+    const declared = declaredRectForBeat(scene, b, geometry);
+    if (declared) return declared;
     let u: CameraFocusRect | null = null;
     for (const k of b.placementKeys) u = unionRect(u, assetBBox(scene, k, geometry));
     return u; // RAW (unpadded) — the pad is applied once, at framing time
