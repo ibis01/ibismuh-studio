@@ -16,7 +16,11 @@ import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
 import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
-import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter } from "../audiomix";
+import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter, type NormalizationTargets } from "../audiomix";
+// F-contract — the named delivery profiles: the render mixes to THE
+// PROFILE's own loudness target (the plan's §F law: never one universal
+// target), and the result carries the profile id the release gate verifies.
+import { resolveDeliveryProfile, type DeliveryProfileId } from "./delivery-profiles";
 import { ensureSfx } from "../sfx";
 // W1 receipt honesty — the engine BOOKS its own cut expectation: the
 // assembly is a hard concat of the per-scene encodes, so every scene
@@ -125,12 +129,15 @@ export async function normalizeVoSlot(
   srcPath: string,
   normDir: string,
   sceneId: string,
+  /** F-contract — the profile's own targets (absent = the house window). */
+  targets?: NormalizationTargets,
+  passWindow: readonly [number, number] = LUFS_PASS_WINDOW,
 ): Promise<string> {
   const measurement = await measureLoudness(srcPath);
   if (
     measurement &&
-    measurement.integratedLUFS >= LUFS_PASS_WINDOW[0] &&
-    measurement.integratedLUFS <= LUFS_PASS_WINDOW[1]
+    measurement.integratedLUFS >= passWindow[0] &&
+    measurement.integratedLUFS <= passWindow[1]
   ) {
     return srcPath;
   }
@@ -146,7 +153,7 @@ export async function normalizeVoSlot(
         [
           "-y", "-v", "error",
           "-i", srcPath,
-          "-af", normalizationFilter(measurement),
+          "-af", normalizationFilter(measurement, targets),
           "-c:a", "pcm_s16le",
           outPath,
         ],
@@ -293,6 +300,13 @@ export interface RenderWhiteboardOptions {
    *  (no ASR → silence-run-refined narration timing; no runs → estimator)
    *  and never fails a render. */
   asrAnchors?: boolean;
+  /** F-contract — the NAMED DELIVERY PROFILE the render mixes and frames
+   *  for (web-1080p | square-social | portrait-social). The profile's own
+   *  loudness target/ceiling drive the VO slots + the final mix; the id
+   *  rides the result + the manifest (the release gate verifies the
+   *  delivered MP4 against THE PROFILE). Absent = web-1080p (the house
+   *  contract — byte-identical). */
+  deliveryProfile?: DeliveryProfileId;
   onProgress?: (label: string, fraction: number) => void;
   /** S69 (E9 Phase C): the video's UPLOADED assets, merged into the library
    *  by the same loadLibrary the built-ins ride — the render sees exactly
@@ -343,6 +357,8 @@ export interface WhiteboardRenderResult {
    *  manifest publishes both; the captions endpoint prefers the cues;
    *  the release gate reads the validation. */
   captions: { cues: WhiteboardCaptionCue[]; validation: CaptionValidationReport };
+  /** F-contract — the delivery profile the render mixed and framed for. */
+  deliveryProfile: DeliveryProfileId;
   /** W1N — the stitch-clock narration evidence measured on the BEDLESS
    *  base (the story lane's Phase-Twelve law, mirrored for the concat
    *  clock): per scene, the window on the delivered clock + the
@@ -666,12 +682,22 @@ export async function renderWhiteboard(
         why: "legacy bed path (benchmark)",
       }
     : null);
+  // F-contract — resolve the delivery profile FIRST (absent = the house
+  // web-1080p contract; the profile's targets drive the VO slots + the
+  // final mix; the id rides the result). Unknown id = a loud refusal.
+  const delivery = resolveDeliveryProfile(opts.deliveryProfile ?? "web-1080p");
+  if (!delivery) throw new Error(`unknown delivery profile "${String(opts.deliveryProfile)}"`);
+  const audioTargets: NormalizationTargets = {
+    integratedLUFS: delivery.audio.integratedLUFS,
+    truePeakDBTP: delivery.audio.truePeakDBTP,
+    lra: 11,
+  };
   const voNormDir = path.join(opts.outDir, "vo-norm");
   for (const scene of project.scenes) {
     const voRaw = opts.voFiles?.get(scene.id) ?? null;
     if (!voRaw) continue;
     anyVoAudio = true;
-    const voPath = await normalizeVoSlot(voRaw, voNormDir, scene.id);
+    const voPath = await normalizeVoSlot(voRaw, voNormDir, scene.id, audioTargets, delivery.audio.lufsWindow);
     voResolved.set(scene.id, voPath);
     const voDurSec = await probeDurationSec(voPath);
     if (voDurSec !== null) voMsBySceneId.set(scene.id, voDurSec * 1000);
@@ -1072,6 +1098,7 @@ export async function renderWhiteboard(
       bed,
       hasVo: anyVoAudio,
       sfx: sfxStage,
+      targets: audioTargets,
       runFfmpeg,
     });
     // E-contract — the sentence-level CAPTION cues: derived from the
@@ -1102,6 +1129,8 @@ export async function renderWhiteboard(
       audio,
       narrationAlignment,
       captions: { cues: captionCues, validation: captionValidation },
+      /** F-contract — the delivery profile the render mixed and framed for. */
+      deliveryProfile: delivery.id,
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the

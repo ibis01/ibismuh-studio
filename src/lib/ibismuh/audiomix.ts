@@ -493,12 +493,14 @@ export function engineMuxPassArgs(input: {
   mixFile: string;
   finalFile: string;
   measured: LoudnessMeasurement | null;
+  /** F-contract — the delivery profile's own targets (absent = house). */
+  targets?: NormalizationTargets;
 }): string[] {
   return [
     "-y",
     "-f", "concat", "-safe", "0", "-i", input.concatList,
     "-i", input.mixFile,
-    "-filter_complex", `[0:v]format=yuv420p[v];[1:a]${normalizationFilter(input.measured)}[a]`,
+    "-filter_complex", `[0:v]format=yuv420p[v];[1:a]${normalizationFilter(input.measured, input.targets)}[a]`,
     "-map", "[v]", "-map", "[a]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
     "-c:a", "aac", "-b:a", "160k",
@@ -529,6 +531,9 @@ export async function assembleEngineFinal(input: {
   bed: EngineBed | null;
   hasVo: boolean;
   sfx?: EngineSfxStage | null;
+  /** F-contract — the delivery profile's own loudness targets (absent =
+   *  the house −16 LUFS contract; byte-identical). */
+  targets?: NormalizationTargets;
   runFfmpeg: (args: string[], label: string) => Promise<void>;
 }): Promise<EngineAudioReceipt> {
   const workDir = path.dirname(input.finalFile);
@@ -551,7 +556,7 @@ export async function assembleEngineFinal(input: {
   await input.runFfmpeg(mixArgs, "final assembly (audio mix)");
   const measured = await measureLoudness(mixFile);
   await input.runFfmpeg(
-    engineMuxPassArgs({ concatList: input.concatList, mixFile, finalFile: input.finalFile, measured }),
+    engineMuxPassArgs({ concatList: input.concatList, mixFile, finalFile: input.finalFile, measured, targets: input.targets }),
     "final assembly (loudness + mux)"
   );
   fs.rmSync(mixFile, { force: true });
@@ -635,8 +640,17 @@ export async function measureLoudness(file: string): Promise<LoudnessMeasurement
  * safety limiter and the pipeline's 48 kHz. Falls back to dynamic single-pass
  * loudnorm when no measurement is available, so the output is never raw.
  */
-export function normalizationFilter(m: LoudnessMeasurement | null): string {
-  const base = `loudnorm=I=${MIX_TARGETS.integratedLUFS}:TP=${MIX_TARGETS.truePeakDBTP}:LRA=${MIX_TARGETS.lra}`;
+/** The delivery targets a filter pass normalizes to (F-contract: profiles
+ *  override; absent = the house MIX_TARGETS — byte-identical). */
+export interface NormalizationTargets {
+  integratedLUFS: number;
+  truePeakDBTP: number;
+  lra: number;
+}
+
+export function normalizationFilter(m: LoudnessMeasurement | null, targets?: NormalizationTargets): string {
+  const t = targets ?? MIX_TARGETS;
+  const base = `loudnorm=I=${t.integratedLUFS}:TP=${t.truePeakDBTP}:LRA=${t.lra}`;
   const measured =
     m !== null
       ? `:measured_I=${m.integratedLUFS.toFixed(2)}:measured_TP=${m.truePeakDBTP.toFixed(2)}` +

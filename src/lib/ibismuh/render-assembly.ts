@@ -130,6 +130,9 @@ export interface RenderManifest {
    *  endpoint prefers the cues when present; the release gate reads the
    *  validation. Absent on pre-E manifests (tolerant parse). */
   captionCues?: { id: string; sceneId: string; text: string; startSec: number; durationSec: number }[];
+  /** F-contract — the named delivery profile the render mixed and framed
+   *  for (the release gate verifies the final against THE PROFILE). */
+  deliveryProfile?: string;
   captionValidation?: { ok: boolean; errors: string[]; warnings: string[]; stats: { count: number; coverage: number | null; maxDriftSec: number | null; overlaps: number } };
   /** The designed fade-to-black windows the render built into the delivered
    *  stream (the classic lane's scene-boundary fadeblacks — the same arrays

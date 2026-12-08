@@ -2517,6 +2517,7 @@ export async function runWhiteboardJob(
       wbManifest.captionCues = result.captions.cues;
       wbManifest.captionValidation = result.captions.validation;
     }
+    wbManifest.deliveryProfile = result.deliveryProfile;
     // WB-PLAYBOOKS Phase Three — the direction receipt: the playbook identity
     // the RENDERED doc carried (the doc IS the immutable snapshot). A pinned
     // version the live registry no longer resolves records available:false

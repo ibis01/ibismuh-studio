@@ -55,7 +55,7 @@ import {
   applyWhiteboardProfile,
   resolveWhiteboardProfile,
 } from "../src/lib/ibismuh/whiteboard/profiles";
-import { scaffoldWhiteboardProject, type ScaffoldSceneInput } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
+import { WB_HAND_SCALE_DEFAULT, scaffoldWhiteboardProject, type ScaffoldSceneInput } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { validateWhiteboardProject, type WhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { scanRestrictedSubjects } from "../src/lib/ibismuh/restricted-subjects";
@@ -225,11 +225,16 @@ check("profileId bakes through the native scaffold", () => {
   assert.equal(p.scenes[0].board, undefined);
   assert.equal(p.scenes.slice(1).every((s) => s.board?.mode === "continuous"), true);
 });
-check("absent profileId = the legacy scaffold (no stamp, house defaults)", () => {
+check("absent profileId = the legacy scaffold (no stamp, house defaults — the G2 hand-scale law)", () => {
   const p = scaffoldWhiteboardProject({ scenes: SCENE_INPUTS, topic: "Bridges" });
   assert.equal(p.profile, undefined);
   assert.equal(p.hand.style, "marker");
-  assert.equal(p.hand.scale, 1);
+  // The Real Hand Visual Gate's calibrated default (7ff522f: WB_HAND_SCALE_
+  // DEFAULT = 1.8 — the rendered-pixel readability evidence). The pin rode
+  // the pre-G2 literal 1 and was never refreshed by that commit — repaired
+  // here to cite the ONE constant instead of a second number.
+  assert.equal(p.hand.scale, WB_HAND_SCALE_DEFAULT);
+  assert.equal(p.hand.scale, 1.8);
   assert.equal(p.sfxOn, undefined);
   assert.equal(p.scenes.every((s) => s.board === undefined), true);
 });
@@ -334,6 +339,84 @@ check("the frozen W1 project hashes are the pinned bytes", () => {
 });
 check("the default background constant is the house white", () => {
   assert.equal(WB_DEFAULT_SCENE_BACKGROUND, "#ffffff");
+});
+
+// --- §8 F-CONTRACT — the named delivery profiles -----------------------------
+
+import {
+  DELIVERY_PROFILES,
+  DELIVERY_PROFILE_IDS,
+  resolveDeliveryProfile,
+  profileConformance,
+  profileLoudnessVerdict,
+} from "../src/lib/ibismuh/whiteboard/delivery-profiles";
+import { normalizationFilter } from "../src/lib/ibismuh/audiomix";
+
+check("the delivery profile roster is closed and each profile declares its own audio target", () => {
+  assert.deepEqual([...DELIVERY_PROFILE_IDS], ["web-1080p", "square-social", "portrait-social"]);
+  assert.equal(DELIVERY_PROFILES["web-1080p"].audio.integratedLUFS, -16, "web = the house −16");
+  assert.notEqual(
+    DELIVERY_PROFILES["square-social"].audio.integratedLUFS,
+    DELIVERY_PROFILES["web-1080p"].audio.integratedLUFS,
+    "the social profile declares ITS OWN louder target — never one universal law"
+  );
+  assert.equal(DELIVERY_PROFILES["portrait-social"].width, 1080);
+  assert.equal(DELIVERY_PROFILES["portrait-social"].height, 1920);
+  assert.equal(DELIVERY_PROFILES["web-1080p"].height, 1080);
+  assert.ok(DELIVERY_PROFILES["web-1080p"].captions.required, "captions are a declared requirement");
+});
+
+check("resolveDeliveryProfile is fail-closed on unknown ids", () => {
+  assert.equal(resolveDeliveryProfile("web-1080p")?.id, "web-1080p");
+  assert.equal(resolveDeliveryProfile(null), null);
+  assert.equal(resolveDeliveryProfile("imax-8k"), null, "an unknown profile refuses");
+});
+
+check("profileConformance fail-closes on every declared field", () => {
+  const profile = DELIVERY_PROFILES["web-1080p"];
+  const goodProbe = {
+    streams: [
+      { codec_type: "video", codec_name: "h264", profile: "High", width: 1920, height: 1080, pix_fmt: "yuv420p", avg_frame_rate: "24/1", nb_frames: 240 },
+      { codec_type: "audio", codec_name: "aac", sample_rate: "48000", channels: 2, channel_layout: "stereo" },
+    ],
+    format: { duration: "10.000" },
+  };
+  const good = profileConformance(goodProbe, profile, 240);
+  assert.ok(good.every((c) => c.ok), `a conforming probe passes (${good.filter((c) => !c.ok).map((c) => c.field).join(",")})`);
+  const badProbe = {
+    ...goodProbe,
+    streams: [
+      { ...goodProbe.streams[0], width: 1280, height: 720, pix_fmt: "yuv444p", avg_frame_rate: "30000/1001" },
+      { ...goodProbe.streams[1], channels: 1, channel_layout: "mono" },
+    ],
+  };
+  const bad = profileConformance(badProbe, profile);
+  const failedFields = bad.filter((c) => !c.ok).map((c) => c.field);
+  for (const f of ["video.width", "video.height", "video.pixelFormat", "video.fps", "audio.channels", "audio.channelLayout"]) {
+    assert.ok(failedFields.includes(f), `${f} fails closed`);
+  }
+});
+
+check("profileLoudnessVerdict measures against THE PROFILE's window", () => {
+  const web = DELIVERY_PROFILES["web-1080p"];
+  const social = DELIVERY_PROFILES["square-social"];
+  // −15 LUFS is inside web's window but OUTSIDE social's (−17.5..−11 → wait: −15 is inside both) —
+  // the honest discriminator: −18.5 passes web (window −19.5..−13) and FAILS social (−17.5 floor).
+  const quiet = { integratedLUFS: -18.5, truePeakDBTP: -1.2, lra: 9 };
+  assert.ok(profileLoudnessVerdict(web, quiet).ok, "−18.5 passes the web window");
+  assert.ok(!profileLoudnessVerdict(social, quiet).ok, "−18.5 fails the social window (profile-specific)");
+  const hot = { integratedLUFS: -15, truePeakDBTP: -0.4, lra: 9 };
+  assert.ok(!profileLoudnessVerdict(web, hot).ok, "a −0.4 dBTP true peak fails the ceiling");
+  assert.ok(profileLoudnessVerdict(web, { integratedLUFS: null, truePeakDBTP: null, lra: null }).failures.length === 2,
+    "unmeasurable numbers fail loudly, never silently pass");
+});
+
+check("normalizationFilter honors the profile targets (the mix lands in the profile's window)", () => {
+  const house = normalizationFilter(null);
+  assert.ok(house.includes("loudnorm=I=-16:"), "the house default stays −16");
+  const social = normalizationFilter(null, { integratedLUFS: -14, truePeakDBTP: -1.0, lra: 11 });
+  assert.ok(social.includes("loudnorm=I=-14:"), "the social profile mixes to ITS OWN −14");
+  assert.ok(social.includes("alimiter"), "the safety limiter rides every profile");
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
