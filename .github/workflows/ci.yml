@@ -829,10 +829,15 @@ jobs:
       # activity cannot appear as phantom drift. First run = its own
       # verification: the postgres job's fresh database is the replay ground.
       - name: Migration drift gate (deployed migrations ≡ schema, R-12)
+        # Prisma 7 removed `--from-url`/`--to-schema-datamodel` (run #48106972365's
+        # usage error is the receipt): the FROM side is the datasource defined in
+        # prisma.config.ts — which resolves the job's DATABASE_URL (postgres
+        # passes through untouched, sqlite file: paths resolve schema-dir-relative)
+        # — and the TO side is the declared postgresql datamodel.
         run: |
           npx prisma migrate diff \
-            --from-url "$DATABASE_URL" \
-            --to-schema-datamodel prisma/schema.prisma \
+            --from-config-datasource \
+            --to-schema prisma/schema.prisma \
             --exit-code
 
       # The gate — fails the job on any regression.
