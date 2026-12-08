@@ -218,6 +218,18 @@ carries over unchanged. §3's NOT TESTED verdicts and §8's gate state carry
 over verbatim: **real inference NOT TESTED, fixture validation COMPLETE and
 PASSING, Phase 2 NOT AUTHORIZED.**
 
+**Session addendum (same day):** under the user's explicit continuation
+directive, Phases 2–6 + the Phase 7 provider seam were then implemented as
+fixture-validated code (`src/lib/ibismuh/whiteboard/reconstruction/` +
+routes + the pipeline battery). That implementation changes NOTHING in this
+report's evidence law: the per-class verdicts above remain NOT TESTED, no
+inference result is claimed anywhere, and production enablement stays
+blocked until the §7 GPU experiment runs. The lane ships DARK (the
+provider is unconfigured by default; approved-asset rendering is
+independent of it by construction). The implementation record and the
+final engineering report live in
+`docs/whiteboard/unlimited-svg-implementation-report.md`.
+
 ---
 
 *Honesty statement: this report contains no fabricated inference results, no
