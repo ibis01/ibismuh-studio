@@ -679,7 +679,7 @@ export async function renderWhiteboard(
   const preflightGeometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
   );
-  const { totalFrames, sceneMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
+  const { totalFrames, sceneMs, scenePauseMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
   if (totalFrames > WB_RENDER_FRAME_BUDGET) {
     throw new Error(
       `whiteboard project exceeds the render frame budget: ${totalFrames} frames ` +
@@ -711,7 +711,12 @@ export async function renderWhiteboard(
   // contract projection cannot disagree (a null plan here is an engine
   // bug: we JUST derived the tracks from a validated project + the
   // estimator's clamped durations; it is not a user-fixable state).
-  const clock = framePlanClock(sceneMs, project.fps);
+  // A-contract — the clock and the tracks ride the ABSOLUTE spans (the
+  // scheduling clock + the authored pause-before-next): the pause renders
+  // as real frames (the parked hand on the finished board), while the
+  // scheduler below keeps the BASE clock (a pause never stretches strokes).
+  const sceneTotalsMs = sceneMs.map((ms, i) => ms + scenePauseMs[i]);
+  const clock = framePlanClock(sceneTotalsMs, project.fps);
   // W1 — book the cuts: the concat list assembles sceneFiles IN ORDER and
   // every boundary is a style-"cut" (zero-debt) boundary, so the offsets
   // are the frame-quantized cumulative delivered seconds — the SAME clock
@@ -722,7 +727,7 @@ export async function renderWhiteboard(
     clock.scenes.map((s) => s.deliveredSec),
     clock.scenes.slice(1).map(() => ({ style: "cut" as const, durationSec: 0 }))
   );
-  const tracks = whiteboardTracks(project, sceneMs, {
+  const tracks = whiteboardTracks(project, sceneTotalsMs, {
     voSceneIds: voResolved.keys(),
     musicOn: bed != null,
   });
@@ -946,7 +951,7 @@ export async function renderWhiteboard(
       );
       await runFfmpeg(args, `${sceneTag} encode`);
       fs.rmSync(framesDir, { recursive: true, force: true });
-      sceneFiles.push({ sceneId: scene.id, durationMs, frames, file: sceneFile });
+      sceneFiles.push({ sceneId: scene.id, durationMs: sceneTotalsMs[si], frames, file: sceneFile });
       } finally {
         // The scene's chromium memory goes back to the OS here — the
         // recycling that keeps the 4GB worker alive across the project.

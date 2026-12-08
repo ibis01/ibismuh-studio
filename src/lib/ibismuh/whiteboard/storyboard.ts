@@ -170,6 +170,17 @@ export interface WhiteboardScene {
   /** Fallback duration when no VO: the timing engine derives from narration
    *  (2.6 wps, clamped) unless this is set. */
   durationMs?: number;
+  /** A-contract — the AUTHORED readability hold: the scene's closing hold
+   *  between the draw window's right edge and the clock's end (the explicit
+   *  pause the viewer gets to read the finished board). Absent = the house
+   *  HOLD_END_MS. The planner's density-aware clock-fit writes it beside the
+   *  fitted clock, so a raised hold is a RECORDED stage, never silent. */
+  holdMs?: number;
+  /** A-contract — the AUTHORED pause-before-next: extra closing silence
+   *  appended to this scene's absolute span (frames + tracks). It never
+   *  stretches the draw window — the scheduler runs on the base clock.
+   *  Absent = 0 (byte-identical). */
+  pauseBeforeNextMs?: number;
   background: "#ffffff" | "#f8f5ee";
   /** WB-P2-A — the scene's ONE accent color (the corpus's ink law: a single
    *  ink plus ONE accent; color = attention, never decoration). When set,
@@ -406,6 +417,12 @@ export const WB_BUDGETS = {
   cameraKeysPerScene: 32,
   /** Max EXPLICIT scene duration (narration estimates clamp lower). */
   sceneDurationMsMax: 120_000,
+  /** A-contract — max AUTHORED readability hold (the closing read pause).
+   *  A hold beyond 8s is a pacing smell the validator refuses. */
+  sceneHoldMsMax: 8_000,
+  /** A-contract — max AUTHORED pause-before-next (inter-scene silence).
+   *  A pause beyond 10s is dead air the validator refuses. */
+  scenePauseBeforeNextMsMax: 10_000,
   /** Max Σ explicit scene durations (VO-measured totals are bounded at
    *  render pre-flight by the frame budget instead). */
   projectExplicitDurationMsMax: 900_000,
@@ -545,6 +562,23 @@ export function validateWhiteboardProject(
     }
     if (typeof s.durationMs === "number" && s.durationMs > 0) {
       explicitDurationTotalMs += s.durationMs;
+    }
+    // A-contract — the authored closing stages: bounded numbers, refused
+    // (never clamped) when out of band — authored-intent honesty, the same
+    // law as durationMs itself.
+    if (
+      s.holdMs !== undefined &&
+      (typeof s.holdMs !== "number" || !Number.isFinite(s.holdMs) || s.holdMs <= 0 || s.holdMs > WB_BUDGETS.sceneHoldMsMax)
+    ) {
+      errors.push(`scene ${i + 1}: holdMs must be a number in (0, ${WB_BUDGETS.sceneHoldMsMax}] ms`);
+      continue;
+    }
+    if (
+      s.pauseBeforeNextMs !== undefined &&
+      (typeof s.pauseBeforeNextMs !== "number" || !Number.isFinite(s.pauseBeforeNextMs) || s.pauseBeforeNextMs < 0 || s.pauseBeforeNextMs > WB_BUDGETS.scenePauseBeforeNextMsMax)
+    ) {
+      errors.push(`scene ${i + 1}: pauseBeforeNextMs must be a number in [0, ${WB_BUDGETS.scenePauseBeforeNextMsMax}] ms`);
+      continue;
     }
     const background = s.background === "#f8f5ee" ? "#f8f5ee" : "#ffffff";
     // WB-P2-A — the scene accent: strict 6-digit hex only; absent = no
@@ -1112,6 +1146,10 @@ export function validateWhiteboardProject(
       narration: s.narration,
       voFile: typeof s.voFile === "string" ? s.voFile : undefined,
       durationMs: typeof s.durationMs === "number" && s.durationMs > 0 ? s.durationMs : undefined,
+      ...(typeof s.holdMs === "number" && s.holdMs > 0 ? { holdMs: Math.round(s.holdMs) } : {}),
+      ...(typeof s.pauseBeforeNextMs === "number" && s.pauseBeforeNextMs > 0
+        ? { pauseBeforeNextMs: Math.round(s.pauseBeforeNextMs) }
+        : {}),
       background,
       ...(accent !== undefined ? { accent } : {}),
       ...(surface !== undefined ? { surface } : {}),

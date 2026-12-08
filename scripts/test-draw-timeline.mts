@@ -43,9 +43,32 @@
 
 import { readFileSync } from "node:fs";
 
-import { buildGeometry, estimateSceneInkWindowMs, estimateProjectFrames, eventClaimKey, sceneDurationMs, scheduleScene } from "../src/lib/ibismuh/whiteboard/timing";
+import {
+  HOLD_END_MS,
+  buildGeometry,
+  estimateSceneInkWindowMs,
+  estimateProjectFrames,
+  eventClaimKey,
+  frameAt,
+  sceneDurationMs,
+  sceneHoldMs,
+  scenePauseMs,
+  sceneTotalMs,
+  scheduleScene,
+} from "../src/lib/ibismuh/whiteboard/timing";
 import type { AssetGeometry } from "../src/lib/ibismuh/whiteboard/timing";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
+import { scaffoldWhiteboardProject } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
+import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
+import { sceneWorkCount } from "../src/lib/ibismuh/whiteboard/timing";
+
+/** The library, loaded once for the planner pins (pure — no DB, no DOM). */
+let _lib: Awaited<ReturnType<typeof loadLibrary>> | null = null;
+function loadLibrarySync() {
+  if (!_lib) _lib = loadLibrary();
+  return _lib;
+}
+import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import {
   MIN_BAR_MS,
   ORPHAN_LANE_KEY,
@@ -56,6 +79,7 @@ import {
   inkFloorDeficit,
   inkShareOfBudget,
   lanesFor,
+  overrunRemedies,
   snapTime,
 } from "../src/lib/ibismuh/whiteboard/draw-timeline-model";
 import { type AnimationEvent, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
@@ -615,4 +639,210 @@ suiteStart("WB-PRODUCTIZATION E3 — the timeline warnings");
   const deterministic = warn(cls([inkA, inkB, inkC, subFloor, authoredMove], []));
   eq(JSON.stringify(deterministic), JSON.stringify(warn(cls([inkA, inkB, inkC, subFloor, authoredMove], []))), "the warnings are deterministic");
 }
+// --- §11 THE SEEK LAW (frame-index seeking without previous frames) --------
+
+suiteStart("§11 the seek law — frameAt is a pure function of the frame index");
+
+/** The frame projection the seek pins compare (Maps serialize as arrays). */
+function frameProjection(
+  project: Parameters<typeof frameAt>[0],
+  scene: WhiteboardScene,
+  events: AnimationEvent[],
+  geo: Map<string, AssetGeometry>,
+  tMs: number
+): string {
+  const f = frameAt(project, scene, events, geo, tMs, undefined, undefined, undefined);
+  return JSON.stringify({
+    tMs: f.tMs,
+    draws: [...f.draws],
+    texts: [...f.texts],
+    colors: [...f.colors],
+    hand: f.hand,
+    camera: f.camera,
+  });
+}
+
+await test("an arbitrary frame index seeks cold — call order never matters", () => {
+  const scene = mkScene();
+  const geo = unitGeo(["a1", "a2"]);
+  const events = scheduleScene(scene, 6000, geo);
+  const project = {
+    title: "seek", width: 1920, height: 1080, fps: 24,
+    hand: { style: "marker" as const, scale: 1 }, scenes: [scene],
+  } as Parameters<typeof frameAt>[0];
+  const times = [0, 1500, 3333, 6000];
+  // The sequential pass (the render loop's own order) ...
+  const sequential = times.map((t) => frameProjection(project, scene, events, geo, t));
+  // ... and the COLD seeks in reverse/interleaved order must agree exactly:
+  const scrambled = [3333, 6000, 0, 1500].map((t) => frameProjection(project, scene, events, geo, t));
+  eq(sequential, [scrambled[2], scrambled[3], scrambled[0], scrambled[1]],
+    "frameAt(1500) after frameAt(3333) equals frameAt(1500) cold");
+  // The out-of-sequence map equality holds per index, not just overall:
+  eq(frameProjection(project, scene, events, geo, 3333), sequential[2]);
+});
+
+await test("a warmed frame state never leaks into the next seek (no accumulator)", () => {
+  const scene = mkScene();
+  const geo = unitGeo(["a1", "a2"]);
+  const events = scheduleScene(scene, 6000, geo);
+  const project = {
+    title: "seek", width: 1920, height: 1080, fps: 24,
+    hand: { style: "marker" as const, scale: 1 }, scenes: [scene],
+  } as Parameters<typeof frameAt>[0];
+  // Interleave far-apart seeks: a late frame after an early one, twice.
+  const lateA = frameProjection(project, scene, events, geo, 5900);
+  frameProjection(project, scene, events, geo, 100);
+  const lateB = frameProjection(project, scene, events, geo, 5900);
+  eq(lateA, lateB, "the late frame is identical after a seek back");
+});
+
+// --- §12 THE A-CONTRACT CLOSING STAGES (readability hold + pause-before-next)
+
+suiteStart("§12 the closing stages — authored readability hold + pause-before-next");
+
+await test("sceneHoldMs: absent = the house default; authored stands verbatim", () => {
+  eq(sceneHoldMs(mkScene()), HOLD_END_MS, "absent hold = HOLD_END_MS");
+  eq(sceneHoldMs(mkScene({ holdMs: 1500 })), 1500, "the authored hold stands");
+});
+
+await test("scheduleScene honors the authored hold — the draw window's edge moves, the clock does not", () => {
+  const geo = unitGeo(["a1", "a2"]);
+  const plain = mkScene();
+  const held = mkScene({ holdMs: 1500 });
+  const plainEnd = Math.max(...scheduleScene(plain, 6000, geo).map((e) => e.startMs + e.durationMs));
+  const heldEnd = Math.max(...scheduleScene(held, 6000, geo).map((e) => e.startMs + e.durationMs));
+  // The nominal window's right edge = clock − hold: 6000−900 vs 6000−1500.
+  ok(plainEnd > 5000, `the default window ends near 5100 (got ${plainEnd})`);
+  ok(heldEnd < 4700, `the held window ends near 4500 (got ${heldEnd})`);
+  ok(heldEnd < plainEnd, "the authored hold strictly shortens the draw window");
+  // The anchors-present window is untouched by the hold (the spoken edge wins):
+  ok(scheduleScene(mkScene({ holdMs: 1500 }), 6000, geo, { byWord: [{ index: 0, startMs: 400, endMs: 900 }] }).length > 0,
+    "anchored schedules still emit every stroke");
+});
+
+await test("the ink-window estimator honors the authored hold", () => {
+  const plain = mkScene();
+  const held = mkScene({ holdMs: 1500 });
+  const plainFloor = estimateSceneInkWindowMs(plain, inkGeo);
+  const heldFloor = estimateSceneInkWindowMs(held, inkGeo);
+  ok(heldFloor > plainFloor, "a longer hold raises the minimal completing clock");
+  ok(heldFloor - plainFloor <= 640, `the raise is the hold delta + search slack (got ${heldFloor - plainFloor})`);
+});
+
+await test("scenePauseMs/sceneTotalMs: the pause extends the ABSOLUTE span, never the schedule", () => {
+  const geo = unitGeo(["a1", "a2"]);
+  const plain = mkScene({ durationMs: 4000 });
+  const paused = mkScene({ durationMs: 4000, pauseBeforeNextMs: 500 });
+  eq(scenePauseMs(paused), 500, "the authored pause stands");
+  eq(scenePauseMs(plain), 0, "absent pause = 0");
+  eq(sceneTotalMs(paused, null), 4500, "the total = base + pause");
+  eq(sceneTotalMs(plain, null), 4000, "the total = base when no pause");
+  // THE LAW: the scheduler's events are byte-identical — a pause cannot
+  // stretch strokes into dead air.
+  eq(JSON.stringify(scheduleScene(paused, 4000, geo)), JSON.stringify(scheduleScene(plain, 4000, geo)),
+    "the schedule is byte-identical with and without the pause");
+});
+
+await test("estimateProjectFrames counts the pause frames; sceneMs stays the base clock", () => {
+  const project = {
+    title: "pause", width: 1920, height: 1080, fps: 10,
+    hand: { style: "marker" as const, scale: 1 },
+    scenes: [mkScene({ durationMs: 4000, pauseBeforeNextMs: 500 }), mkScene({ id: "scene-2", durationMs: 2000 })],
+  } as Parameters<typeof estimateProjectFrames>[0];
+  const { totalFrames, sceneMs, scenePauseMs: pauses } = estimateProjectFrames(project, new Map());
+  eq(sceneMs, [4000, 2000], "sceneMs = the BASE clocks");
+  eq(pauses, [500, 0], "the pauses ride separately");
+  eq(totalFrames, 45 + 20, "frames = Σ frameCount(base + pause) — the pause renders as real frames");
+});
+
+await test("the validator admits bounded authored stages and refuses junk", () => {
+  const lib = { assetIds: new Set(["a1"]), pathIdsByAsset: new Map(), textIdsByAsset: new Map(), viewBoxByAsset: new Map(), headAnchorByAsset: new Map() } as Parameters<typeof validateWhiteboardProject>[1];
+  const base = {
+    title: "stages", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 },
+    scenes: [{
+      id: "scene-1", narration: "one two three four five six seven eight nine ten eleven twelve thirteen", background: "#ffffff",
+      placements: [{ assetId: "a1", placement: { x: 100, y: 100, scale: 1, rotateDeg: 0 } }],
+      animations: [], camera: [], holdMs: 1500, pauseBeforeNextMs: 800,
+    }],
+  };
+  const good = validateWhiteboardProject(JSON.parse(JSON.stringify(base)), lib);
+  eq(good.errors, [], "bounded hold + pause are admitted");
+  if (!good.project) throw new Error("the project parses");
+  eq(good.project.scenes[0].holdMs, 1500);
+  eq(good.project.scenes[0].pauseBeforeNextMs, 800);
+  const junkHold = validateWhiteboardProject({ ...JSON.parse(JSON.stringify(base)), scenes: [{ ...base.scenes[0], holdMs: 99999 }] }, lib);
+  ok(junkHold.errors.some((e) => e.includes("holdMs")), "an out-of-band hold is a validation error");
+  const junkPause = validateWhiteboardProject({ ...JSON.parse(JSON.stringify(base)), scenes: [{ ...base.scenes[0], pauseBeforeNextMs: -5 }] }, lib);
+  ok(junkPause.errors.some((e) => e.includes("pauseBeforeNextMs")), "a negative pause is a validation error");
+});
+
+await test("the planner's readable hold: dense scenes gain an authored hold, sparse and off stay byte-identical", () => {
+  // The scaffold picks LIBRARY assets — the density gauge rides the REAL
+  // library geometry (one build, the same law the scaffold route runs).
+  const lib = loadLibrarySync();
+  const geometry = buildGeometry(
+    [...lib.extracted.values()].map((ex) => ({ id: ex.asset.id, paths: ex.paths.map((p) => ({ id: p.id, d: p.d })) }))
+  );
+  const denseNarration =
+    "The transport system ties the whole network together: the route, the train, the crew, the site, the milestone and the result.";
+  const off = scaffoldWhiteboardProject({
+    scenes: [{ index: 1, title: "the system", narration: denseNarration }],
+    fitSceneClockToInk: true,
+    geometry,
+  });
+  eq(off.scenes[0].holdMs, undefined, "the default scaffold carries no hold");
+  // The fixture IS dense in the scheduler's own vocabulary (≥6 work items):
+  const work = sceneWorkCount({ ...off.scenes[0], animations: [] } as WhiteboardScene, geometry);
+  ok(work >= 6, `the fixture is genuinely dense (work ${work})`);
+  const dense = scaffoldWhiteboardProject({
+    scenes: [{ index: 1, title: "the system", narration: denseNarration }],
+    fitSceneClockToInk: true,
+    readabilityHold: true,
+    geometry,
+  });
+  const denseScene = dense.scenes[0];
+  if (denseScene.holdMs === undefined) throw new Error("a dense scene records its hold");
+  const extra = denseScene.holdMs - HOLD_END_MS;
+  ok(extra >= 450 && extra <= 1800, `the hold extra is bounded [450,1800] (got ${extra})`);
+  // The clock grew by the SAME extra — the strokes keep their floor pace
+  // (the additive-absent law at the scaffold seam).
+  ok(off.scenes[0].durationMs !== undefined && denseScene.durationMs !== undefined &&
+    off.scenes[0].durationMs + extra === denseScene.durationMs,
+    "the ON scaffold = the OFF clock + the hold extra");
+  // Sparse scene: the density gauge rides the SUPPLIED geometry — a
+  // fixture whose assets resolve to two unit strokes is sparse by
+  // construction (the library picks cannot inflate it).
+  const sparse = scaffoldWhiteboardProject({
+    scenes: [{ index: 1, title: "sparse", narration: "On time, every day." }],
+    fitSceneClockToInk: true,
+    readabilityHold: true,
+    geometry: unitGeo(["a1", "a2"]),
+  });
+  eq(sparse.scenes[0].holdMs, undefined, "a sparse scene carries no hold");
+  // Determinism: the hold derivation is a pure function of the scaffold.
+  const again = scaffoldWhiteboardProject({
+    scenes: [{ index: 1, title: "the system", narration: denseNarration }],
+    fitSceneClockToInk: true,
+    readabilityHold: true,
+    geometry,
+  });
+  eq(JSON.stringify(again.scenes[0].holdMs), JSON.stringify(denseScene.holdMs), "the hold is deterministic");
+});
+
+// --- §13 THE OVERRUN REMEDIES -------------------------------------------------
+
+suiteStart("§13 the overrun remedies — the diagnostics name them all");
+
+await test("a cutting authored clock reports all four remedies; derived clocks report none", () => {
+  const scene = mkScene({ durationMs: 3000 });
+  const floor = estimateSceneInkWindowMs(scene, inkGeo);
+  const cutting = { durationMs: 3000, inkFloorMs: floor, source: "authored" as const };
+  eq(overrunRemedies(cutting), ["extend-beat", "reduce-density", "compress-ink", "split-scene"],
+    "the closed remedy vocabulary, in order");
+  eq(overrunRemedies({ durationMs: 8000, inkFloorMs: floor, source: "estimate" }), [],
+    "a derived clock rides the floor — no remedies");
+  eq(overrunRemedies({ durationMs: 3000, inkFloorMs: null, source: "authored" }), [],
+    "an unknown floor honestly reports nothing");
+});
+
 console.log("ALL CHECKS PASS");

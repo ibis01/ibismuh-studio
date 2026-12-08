@@ -53,6 +53,7 @@ import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
 // WB-P5 Phase 4 — the runtime report type the studio's draw timeline rides
 // (the ONE effective schedule, reported upward — no shadow schedule).
 import type { ClockReport } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
+import { scenePauseMs } from "@/lib/ibismuh/whiteboard/timing";
 // G2 — the camera seam the render runs (preview ≡ final): cameraless
 // scenes adopt the content-directed keys here exactly like render.ts.
 import { carryRectFor, effectiveCameraKeys } from "@/lib/ibismuh/whiteboard/camera-director";
@@ -144,6 +145,11 @@ function sceneRuntime(
   const inkFloorMs = estimateSceneInkWindowMs(scene, geometry);
   const voSceneMs = voMs?.[scene.id] ?? null;
   const durationMs = sceneDurationMs(scene, voSceneMs, inkFloorMs);
+  // A-contract — the preview rides the ABSOLUTE span (base clock + the
+  // authored pause-before-next) exactly like the render's clock: the pause
+  // is real preview frames (the parked hand on the finished board). The
+  // scheduler below keeps the BASE clock — one law, two surfaces.
+  const totalDurationMs = durationMs + scenePauseMs(scene);
   const clockSource: ClockReport["source"] =
     scene.durationMs && scene.durationMs > 0 ? "authored" : voSceneMs && voSceneMs > 0 ? "vo" : "estimate";
   // W2 — the matcher's vocabulary (the same build the renderer makes): the
@@ -207,6 +213,7 @@ function sceneRuntime(
     geometry,
     scene,
     durationMs,
+    totalDurationMs,
     inkFloorMs,
     clockSource,
     events,
@@ -348,6 +355,7 @@ export default function WbCanvas({
       inkFloorMs: rt.inkFloorMs,
       source: rt.clockSource,
       events: rt.events,
+      pauseMs: rt.totalDurationMs - rt.durationMs,
     });
     const composed = composeScene(rt.scene, project, rt.lib.assets, rt.carry);
     const setup = () => {
@@ -472,7 +480,7 @@ export default function WbCanvas({
     const step = (now: number) => {
       const rt = runtimeRef.current;
       if (!rt) return;
-      const res = clock.tick(now, rt.durationMs);
+      const res = clock.tick(now, rt.totalDurationMs);
       tRef.current = res.tMs;
       if (res.advanced) {
         applyFrameRef.current?.(res.tMs);
@@ -504,7 +512,7 @@ export default function WbCanvas({
     const rt = runtimeRef.current;
     const clock = clockRef.current;
     if (!rt || !clock) return;
-    const t = clock.seek(seek.tMs, rt.durationMs);
+    const t = clock.seek(seek.tMs, rt.totalDurationMs);
     tRef.current = t;
     applyFrameRef.current?.(t);
     cbRef.current.onTime(t);

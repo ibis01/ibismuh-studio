@@ -273,12 +273,35 @@ export type ClockSource = "authored" | "vo" | "estimate";
 /** The clock report the canvas's runtime derives (ONE derivation, shared
  *  by the transport, the timeline and the warning below). */
 export interface ClockReport {
-  /** The EFFECTIVE scene clock (what the preview and the render both run). */
+  /** The EFFECTIVE scene clock (what the preview and the render both run):
+   *  the BASE scheduling clock (the ink window's own law) — the authored
+   *  pause-before-next rides `pauseMs` separately so a pause can never
+   *  mask an ink deficit. */
   durationMs: number;
   /** The fill law's minimal completing clock for this scene's ink (null
    *  when the caller could not derive it — honest absence). */
   inkFloorMs: number | null;
   source: ClockSource;
+  /** A-contract — the scene's authored pause-before-next (absent/0 = none).
+   *  The absolute span the transport runs = durationMs + pauseMs. */
+  pauseMs?: number;
+}
+
+// ---------------------------------------------------------------------------
+// A-contract — the overrun REMEDIES (the plan's §A ask: dense scenes report
+// the exact overrun AND the named remedies, never a silent carry).
+// ---------------------------------------------------------------------------
+
+/** The named remedies for a scene whose ink does not fit its spoken beat —
+ *  the closed vocabulary the diagnostics surface (the studio maps each to
+ *  human text + an actionable control where one exists). */
+export type OverrunRemedy = "extend-beat" | "reduce-density" | "compress-ink" | "split-scene";
+
+/** The remedies for an authored clock that cuts its ink (the deficit case).
+ *  Derived clocks ride the floor — no remedies to offer. Pure. */
+export function overrunRemedies(report: ClockReport): OverrunRemedy[] {
+  if (!inkFloorDeficit(report)) return [];
+  return ["extend-beat", "reduce-density", "compress-ink", "split-scene"];
 }
 
 /** The authored-clock-vs-ink-floor verdict (A4): an AUTHORED clock below

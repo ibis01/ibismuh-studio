@@ -25,7 +25,7 @@ import { parseWhiteboardDocMeta, type WhiteboardDocMeta } from "../playbooks/pro
 import { chooseSceneCounter, chooseSceneEnsemble, chooseSceneMark, sentenceContaining } from "./mark-director";
 // WB-P1 — the clock-fit seam: the estimator rides the scheduler's OWN cost
 // model (one implementation), so an authored clock always fits the ink.
-import { estimateNarrationMs, estimateSceneInkWindowMs, type AssetGeometry } from "./timing";
+import { HOLD_END_MS, estimateNarrationMs, estimateSceneInkWindowMs, sceneWorkCount, type AssetGeometry } from "./timing";
 
 /** The minimal story-scene shape the planner consumes (parseScenes' Scene). */
 export interface ScaffoldSceneInput {
@@ -959,6 +959,15 @@ export function scaffoldWhiteboardProject(input: {
    *  proved the cast half-drawn at the cut. The estimator is the
    *  scheduler's OWN cost model (one implementation). */
   fitSceneClockToInk?: boolean;
+  /** A-contract — the density-aware READABLE HOLD (opt-in; default off =
+   *  byte-identical scaffolds): a scene whose ink is dense (≥6 drawable
+   *  work items) gets a closing hold that grows with its work (the pause
+   *  the viewer needs to read the finished board before the cut). The hold
+   *  is WRITTEN into the scene (`holdMs` — a recorded authored stage,
+   *  never a silent behavior) and the fitted clock grows by the SAME
+   *  amount, so the strokes keep their floor pace — the hold is real tail
+   *  time, not stolen draw time. */
+  readabilityHold?: boolean;
   /** WB-P1 — the library geometry for the clock-fit estimator (the
    *  scaffold route passes buildGeometry(loadLibrary(...).extracted)). */
   geometry?: Map<string, AssetGeometry>;
@@ -1001,6 +1010,21 @@ export function scaffoldWhiteboardProject(input: {
     if (!fittedGeometry) return undefined;
     const draft = { placements, animations: [] } as unknown as WhiteboardScene;
     return Math.max(estimateNarrationMs(narration), estimateSceneInkWindowMs(draft, fittedGeometry));
+  };
+  // A-contract — the readable-hold seam: the density gauge rides the
+  // scheduler's OWN work collection (one implementation), the hold is
+  // bounded [450, 1800]ms over the house default, and sparse scenes stay
+  // byte-identical. Returns undefined when the option is off or the scene
+  // is sparse — the additive-absent law at the scaffold seam.
+  const readableHoldFor = (
+    placements: WhiteboardAssetPlacement[]
+  ): { extraMs: number; holdMs: number } | undefined => {
+    if (input.readabilityHold !== true || !fittedGeometry) return undefined;
+    const draft = { placements, animations: [] } as unknown as WhiteboardScene;
+    const work = sceneWorkCount(draft, fittedGeometry);
+    if (work < 6) return undefined;
+    const extraMs = Math.min(1800, Math.max(450, Math.round(450 + work * 45)));
+    return { extraMs, holdMs: HOLD_END_MS + extraMs };
   };
 
   // G9 — the topic anchor: the FIRST rule hit on the topic string. A video
@@ -1310,6 +1334,7 @@ export function scaffoldWhiteboardProject(input: {
       }
       prevRichPlacements = placements;
       const fittedClock = fittedClockMs(placements, s.narration);
+      const richHold = readableHoldFor(placements);
       return {
         id: `scene-${s.index}`,
         narration: s.narration,
@@ -1320,7 +1345,11 @@ export function scaffoldWhiteboardProject(input: {
         background: "#ffffff",
         placements,
         animations: [], // scheduleScene's fill law owns the draw schedule
-        ...(fittedClock !== undefined ? { durationMs: Math.round(fittedClock) } : {}),
+        // A-contract — the readable hold: the clock grows by the hold's own
+        // extra (the strokes keep their floor pace), and the hold lands as
+        // an explicit authored stage on the scene.
+        ...(fittedClock !== undefined ? { durationMs: Math.round(fittedClock + (richHold?.extraMs ?? 0)) } : {}),
+        ...(richHold ? { holdMs: richHold.holdMs } : {}),
         ...(boardPolicy ? { board: boardPolicy } : {}),
         // G6 — cameraless BY DESIGN: the pre-G6 static center key was a
         // pre-director artifact that SUPPRESSED the render-time camera
@@ -1364,6 +1393,7 @@ export function scaffoldWhiteboardProject(input: {
       placements.push(...legacyReflowed);
     }
     const legacyFittedClock = fittedClockMs(placements, s.narration);
+    const legacyHold = readableHoldFor(placements);
 
     return {
       id: `scene-${s.index}`,
@@ -1371,7 +1401,10 @@ export function scaffoldWhiteboardProject(input: {
       background: "#ffffff",
       placements,
       animations: [], // scheduleScene's fill law owns the draw schedule
-      ...(legacyFittedClock !== undefined ? { durationMs: Math.round(legacyFittedClock) } : {}),
+      // A-contract — the readable hold rides the legacy path identically
+      // (one law, both planner shapes).
+      ...(legacyFittedClock !== undefined ? { durationMs: Math.round(legacyFittedClock + (legacyHold?.extraMs ?? 0)) } : {}),
+      ...(legacyHold ? { holdMs: legacyHold.holdMs } : {}),
       // G6 — cameraless here too (the legacy path's placeholder key had the
       // same director-suppressing effect; see the rich branch's note).
       camera: [],

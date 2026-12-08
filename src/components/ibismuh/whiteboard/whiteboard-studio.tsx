@@ -48,7 +48,7 @@ import { estimateNarrationMs, sceneDurationMs, type WordAnchors } from "@/lib/ib
 // editor surface. Bars derive from the canvas's runtime report; edits ride
 // the doc's ONLY timing store (scene.animations).
 import DrawTimeline from "./draw-timeline";
-import { inkFloorDeficit } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
+import { inkFloorDeficit, overrunRemedies } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
 import { voiceCompletionReport } from "@/lib/ibismuh/whiteboard/voice-completion";
 import type { WbRuntimeInfo } from "./wb-canvas";
 import { WHITEBOARD_PROFILES, WHITEBOARD_PROFILE_IDS, applyWhiteboardProfile } from "@/lib/ibismuh/whiteboard/profiles";
@@ -1301,6 +1301,10 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             >
               Retime to the ink floor
             </button>
+            <span className="text-amber-100/60">
+              Remedies: {overrunRemedies(runtimeForScene).join(" · ")} — extend the beat (retime above), reduce the
+              board&rsquo;s density, slow the heavy strokes (per-asset speed), or split the scene.
+            </span>
           </div>
         );
       })()}
@@ -1336,7 +1340,8 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               The ink finishes ≈{(rep.postNarrationTailMs / 1000).toFixed(1)}s after the voice ends ({(
                 rep.inkCount
               )} strokes; the narration covers {Math.round(rep.progressiveShare * 100)}% of the drawing). Tighten the
-              board (drop or swap an asset) or keep the tail — it is visible here, not hidden.
+              board (drop or swap an asset) or keep the tail — it is visible here, not hidden. Remedies: extend the
+              beat, reduce the board&rsquo;s density, slow the heavy strokes (per-asset speed), or split the scene.
             </span>
             {canTighten && (
               <button

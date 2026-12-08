@@ -129,6 +129,57 @@ export function sceneDurationMs(
 }
 
 // ---------------------------------------------------------------------------
+// A-contract (the canonical timing and beat contract, 2026-12-08) — the two
+// authored closing stages every scene may declare explicitly. Both are
+// additive-absent: an absent field is byte-identical to the legacy shape.
+// ---------------------------------------------------------------------------
+
+/** The scene's authored READABILITY HOLD: the closing hold between the draw
+ *  window's right edge and the scene clock's end — the pause the viewer gets
+ *  to read the finished board before the cut. An authored `holdMs` stands
+ *  senior (authored-timing law); ABSENT = the house default HOLD_END_MS
+ *  (byte-identical legacy behavior). The scheduler's nominal window, the
+ *  ink-window estimator and the traced-cap split all read THIS one helper
+ *  (one hold, one law — never a second constant). */
+export function sceneHoldMs(scene: Pick<WhiteboardScene, "holdMs">): number {
+  const h = scene.holdMs;
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? Math.round(h) : HOLD_END_MS;
+}
+
+/** The scene's authored PAUSE-BEFORE-NEXT: extra closing silence carried by
+ *  THIS scene's tail (the explicit pause stage between scenes). It extends
+ *  the scene's ABSOLUTE span (frames + tracks ride sceneTotalMs) but NEVER
+ *  the draw window — the scheduler still runs on the base clock
+ *  (sceneDurationMs), so a pause cannot stretch strokes into dead air.
+ *  ABSENT = 0 (byte-identical). */
+export function scenePauseMs(scene: Pick<WhiteboardScene, "pauseBeforeNextMs">): number {
+  const p = scene.pauseBeforeNextMs;
+  return typeof p === "number" && Number.isFinite(p) && p > 0 ? Math.round(p) : 0;
+}
+
+/** The scene's ABSOLUTE span: the scheduling clock (sceneDurationMs) plus
+ *  the authored pause-before-next. The renderer's frame counts and the
+ *  contract tracks ride THIS number; the scheduler never does. */
+export function sceneTotalMs(
+  scene: WhiteboardScene,
+  voMs: number | null,
+  inkFloorMs?: number | null
+): number {
+  return sceneDurationMs(scene, voMs, inkFloorMs) + scenePauseMs(scene);
+}
+
+/** A — the scene's drawable work count (the density gauge the planner's
+ *  readable hold rides): ONE pass of the scheduler's own collection (the
+ *  one-implementation law — no second cost model). */
+export function sceneWorkCount(
+  scene: WhiteboardScene,
+  geometry: Map<string, AssetGeometry>,
+  opts?: SceneScheduleOpts
+): number {
+  return collectSceneWork(scene, geometry, opts).length;
+}
+
+// ---------------------------------------------------------------------------
 // W4 — word anchors (S120 §3 W4): the ASR/captions lane's per-word timing,
 // passed as an INPUT to the scheduler — never a doc field (the
 // compile-only law: the validator and the serializer never see it).
@@ -403,15 +454,18 @@ export function estimateSceneInkWindowMs(
   geometry: Map<string, AssetGeometry>,
   opts?: SceneScheduleOpts
 ): number {
+  // A-contract — the estimator honors the scene's authored readability
+  // hold (absent = the house default; byte-identical).
+  const holdMs = sceneHoldMs(scene);
   const completes = (clockMs: number): boolean => {
-    if (clockMs < LEAD_IN_MS + HOLD_END_MS + 400) return false;
+    if (clockMs < LEAD_IN_MS + holdMs + 400) return false;
     const events = scheduleScene(scene, clockMs, geometry, undefined, opts);
     if (events.length === 0) return true;
     const end = Math.max(...events.map((e) => e.startMs + e.durationMs));
     // The schedule's start times accumulate per-event rounding (≤1ms each,
     // ~events-count total) — the tolerance absorbs the arithmetic, not a
     // truncation (a truncated schedule overruns by SECONDS, not ms).
-    return end <= clockMs - HOLD_END_MS + 64;
+    return end <= clockMs - holdMs + 64;
   };
   // The schedule compresses (f ≥ 0.5 floor) or stretches (≤ 2.8); beyond
   // the stretch bound the window only adds hold — converge on the minimal
@@ -460,7 +514,11 @@ export function scheduleScene(
   // Absent/degenerate anchors → today's nominal window, byte-for-byte.
   const spoken = anchorEnvelope(anchors, durationMs);
   const winStart = spoken ? spoken.startMs : LEAD_IN_MS;
-  const winEnd = spoken ? spoken.endMs : durationMs - HOLD_END_MS;
+  // A-contract — the authored readability hold moves the nominal window's
+  // right edge (the hold the viewer reads after the last stroke). Absent
+  // hold = HOLD_END_MS — byte-identical.
+  const holdMs = sceneHoldMs(scene);
+  const winEnd = spoken ? spoken.endMs : durationMs - holdMs;
   // S139 — sparse boards breathe: a scene with ≤3 strokes is a big-draw
   // scene, and its pen lifts carry a beat longer (the robotic-constant-
   // gap receipt). Dense boards keep the tight 130ms cadence.
@@ -549,11 +607,17 @@ export function scheduleScene(
 
 /** The draw window (the fill law's envelope) — extracted so the split
  * below computes the SAME window scheduleScene schedules inside. */
-export function drawWindow(durationMs: number, anchors?: WordAnchors): { startMs: number; endMs: number } {
+/** A-contract — `holdMs` is the scene's authored readability hold
+ *  (sceneHoldMs); ABSENT argument = the house default (byte-identical). */
+export function drawWindow(
+  durationMs: number,
+  anchors?: WordAnchors,
+  holdMs: number = HOLD_END_MS
+): { startMs: number; endMs: number } {
   const spoken = anchorEnvelope(anchors, durationMs);
   return {
     startMs: spoken ? spoken.startMs : LEAD_IN_MS,
-    endMs: spoken ? spoken.endMs : durationMs - HOLD_END_MS,
+    endMs: spoken ? spoken.endMs : durationMs - holdMs,
   };
 }
 
@@ -579,7 +643,7 @@ export function tracedSplitForScene(
   durationMs: number,
   anchors?: WordAnchors
 ): TracedPlacementSplit | null {
-  const win = drawWindow(durationMs, anchors);
+  const win = drawWindow(durationMs, anchors, sceneHoldMs(scene));
   const winMs = Math.max(1200, win.endMs - win.startMs);
   const capped = scene.placements.filter(
     (pl) => assetTags?.get(pl.assetId)?.includes("traced") ?? false
@@ -1392,16 +1456,24 @@ export function estimateProjectFrames(
    *  caller supplies the library geometry (the renderer does; the battery
    *  callers that omit it keep the byte-identical legacy clocks). */
   geometry?: Map<string, AssetGeometry>
-): { totalFrames: number; sceneMs: number[] } {
+): { totalFrames: number; sceneMs: number[]; /** A-contract — the per-scene
+   *  authored pause-before-next (0 when absent). The ABSOLUTE span of scene
+   *  i = sceneMs[i] + scenePauseMs[i]; the scheduler keeps the base clock. */
+  scenePauseMs: number[] } {
   const sceneMs: number[] = [];
+  const scenePause: number[] = [];
   let totalFrames = 0;
   for (const scene of project.scenes) {
     const inkFloor = geometry ? estimateSceneInkWindowMs(scene, geometry) : null;
     const ms = sceneDurationMs(scene, voMsBySceneId.get(scene.id) ?? null, inkFloor);
+    // A-contract — the authored pause-before-next extends the scene's
+    // ABSOLUTE span (frames + tracks) but never the scheduling clock.
+    const pauseMs = scenePauseMs(scene);
     sceneMs.push(ms);
-    totalFrames += frameCount(ms, project.fps);
+    scenePause.push(pauseMs);
+    totalFrames += frameCount(ms + pauseMs, project.fps);
   }
-  return { totalFrames, sceneMs };
+  return { totalFrames, sceneMs, scenePauseMs: scenePause };
 }
 
 /** Build the asset geometry map from raw path data (renderer-agnostic). */
