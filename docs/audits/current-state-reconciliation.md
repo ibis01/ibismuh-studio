@@ -158,3 +158,33 @@ staging drill.
 - Repository state: **reconciled** — local = origin = `21cfb72`; one red-CI incident fully root-caused with repairs in flight (#387).
 - Claims: 4 verified, 2 stale (README counts), 2 honestly-pending-by-design (human gates), 1 partially implemented (deployment automation), 1 unvalidated (staging), 1 unvalidated (YouTube), 1 stale (ARCHITECTURE).
 - The repo's evidence discipline is real and unusual: claims carry receipts, human gates refuse fabrication, and the honest remainder is written down. The programme's job is to close the machine-closable gaps (R-1–R-13) and to put the operator-dependent ones in front of the operator (§6).
+
+---
+
+## 8. Addendum — the execution record (T35–T40, same day, 2026-12-08)
+
+The staged plan above was executed to its machine-closable end. Register status:
+
+| ID | Status after T35–T40 | Evidence |
+| --- | --- | --- |
+| R-1 | **8/9 closed; 1 open sub-item** | Run #387: 8 jobs green; E2E failed ONLY at the fail-closed server-log contract (every spec passed — no per-test annotations). Local forensics: full-run server log classifies PASS (6,675 lines, 0 offenders); the static ffmpeg 8.1.4 build exonerated by direct render-spec test; apt 6.1 exonerated by #382. The offender is runner-only; the classifier prints it to the job log (operator-readable). Next CI cycle on the pushed head is the verification. |
+| R-2 | CLOSED | README: 9 jobs + 1150-test battery, CI named the referee (`87aa1dc`). |
+| R-3 | CLOSED | DEPLOYMENT leads with the manual-deploy state + both arming steps (`87aa1dc`). |
+| R-4 | CLOSED (code) | Provisioner preserves the secret pair on re-run; deliberate rotation flag; dry-run placeholders; runbook updated (`47b3845`). Operator runs the actual staging provisioning (T41). |
+| R-5 | SKELETON CLOSED | ARCHITECTURE carries the measured delta note; a full §1 rewrite stays Phase-5 work (`87aa1dc`). |
+| R-6 | UNCHANGED — **BLOCKED BY OPERATOR** | FLY_API_TOKEN + workflow activation. |
+| R-7 | CLOSED | Six orphaned batteries joined the check job as CI steps (`d4fdb6d`). |
+| R-8 | CLOSED | `invoice.payment_failed` handler + 4 tests (billing 48/48) (`dfc9b2e`). |
+| R-9 | CLOSED + one fix | 25-assertion byte-exact Range battery; caught + fixed the suffix-form RFC violation (`dfc9b2e`). |
+| R-10 | CLOSED | CSRF probe: npm script + local check chain + CI step, 52 pins (`d4fdb6d`). |
+| R-11 | CLOSED (CI-verify pending) | Slides render battery in the e2e job (`7160f52`); 6/6 green locally. |
+| R-12 | HALF CLOSED (CI-verify pending) | Migration drift gate in the postgres job (`7160f52`); the scheduled pg-drill recipe stays documented follow-up (needs a CI cycle with pg client binaries). |
+| R-13 | OPEN — programme | Provider-independent demo project (Phase 4). |
+| R-14 | OPEN — **OPERATOR DECISION** | Org-level credit ceilings. |
+| R-15 | UNCHANGED — **BLOCKED BY OPERATOR** | ≥3 human reviewers (Phase 2). |
+| R-16 | OPEN — Phase 5 | Release object + checklist. |
+
+**New operator-visible state:** 5 commits on `maturity/phase0-reconciliation` (local) ahead of
+`main` — the push requires the operator's write-capable token (not persisted across sessions
+by design). After push, the next CI run verifies the two new CI gates and the log-contract
+sub-item of R-1.

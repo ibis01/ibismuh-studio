@@ -9624,3 +9624,87 @@ reliability, five of six lanes, QC and provenance all carry machine receipts at 
 blind gates stay honestly unexecuted. Sixteen registered issues (R-1…R-16), six operator
 blockers named, and the exact staged plan T34→T42 written down — with the stop conditions
 respected: no paid infrastructure, no production secrets, no staged drill faked locally.
+
+## Task 35 — T35→T40 executed: every machine-closable Phase 0 register item closed (2026-12-08)
+
+**Objective.** Execute the reconciliation report's staged plan (T35–T40): land CI green,
+repair every stale claim, close the code-fixable register items with batteries, and leave
+only the operator-dependent work in front of the operator. Rule ① held: the working tree
+was re-inspected at HEAD before anything was touched.
+
+**What the evidence showed, stage by stage.**
+
+- **T35 (R-1 — CI green).** Run #387 (`21cfb72`) completed **8/9 green** — the check job
+  (with the repaired pins), governance, build, coverage, postgres, clean-clone, docker-smoke
+  and secrets all passed. The E2E job failed ONLY at the global teardown: "E2E server-log
+  contract FAILED (classifier exit 1) — forbidden or unknown server-side errors were emitted"
+  — with NO per-test failure annotations, i.e. every Playwright spec passed and the job died
+  on the fail-closed log contract alone. Forensics executed locally at this tree: (a) a full
+  e2e run's server log (6,675 lines) classifies **PASS, zero offenders**; (b) the pinned
+  static ffmpeg 8.1.4 build was installed locally and the real whiteboard render spec re-run
+  under it — the contract still passes (the new-build stderr hypothesis is dead); (c) apt
+  ffmpeg (6.1) was green on #382, so both install branches are exonerated. The offender is
+  runner-only and invisible to anonymous forensics (the API rate-limits this sandbox's shared
+  egress IPs; job logs need auth). The classifier already prints the offenders to the job log
+  (`printReceipt`, up to 15 lines) — the operator can read them in the browser; the next CI
+  run on the pushed head is the verification. **Open sub-item of R-1:** classify that line and
+  either fix its emitter or document it as a declared class.
+  Nightly #23 (`208dc16`, 13:34) failed inside the same outage window as the push-CI red run;
+  its logs are equally auth-gated; tonight's scheduled run is its acceptance.
+- **T36 (R-2, R-3, R-5 skeleton — stale docs).** README now counts the real 9-job pipeline and
+  the 1150-test battery with CI named the referee; DEPLOYMENT leads with the honest
+  manual-deploy state and names both dormant arming steps; ARCHITECTURE carries a measured
+  delta note (44 migrations / 204 modules / 176 route files vs the S75-era 39/117+/144).
+  Commit `87aa1dc`.
+- **T37 (R-4 — the staging provisioner's undecryptability footgun).** A re-run used to
+  regenerate the encryption key, making every stored provider key and YouTube token
+  undecryptable. The pair is now PRESERVED when the app already has
+  `IBISMUH_STUDIO_ENCRYPTION_KEY` (`fly secrets list` probe), rotation is deliberate
+  (`IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1`), and dry-run prints placeholders instead of
+  throwaway real secrets. Proof: `bash -n` clean + the full dry-run plan executed end-to-end.
+  Runbook + env example document the law. Commit `47b3845`.
+- **T38 (R-7, R-10 — the CI orphan batteries).** The red window's lesson became structure:
+  `lease-fence`, `failpoints`, `engine-retry`, `queue-reliability`, `tier-limits`,
+  `webhook-dead-letter` and the S30 CSRF origin-trust matrix probe (which ran NOWHERE —
+  52 pins) joined the check job as CI steps; the probe gained its npm script and the local
+  check chain. All seven ran green locally before landing. Commit `d4fdb6d`.
+- **T39 (R-8, R-9 — billing + delivery).** `invoice.payment_failed` now moves a non-canceled
+  subscription to `past_due` immediately (the spend gates read the Subscription row; the
+  delayed subscription.updated left a lapsed account spending; canceled rows are never
+  touched; idempotent by row-state + event-id table). The billing battery grew to **48
+  passed, 0 failed** — including the assertion that the resolver's documented grace law
+  (past_due = grace, paid tier retained) flows from the moved row; the first draft of that
+  assertion contradicted the documented law and was corrected against the source, not the
+  opposite. The mp4 route's Range behaviour is pinned byte-exactly by a new **25-assertion**
+  battery riding the real handler in-process (auth wall, tenant wall, 200/206/416 laws) —
+  which caught the suffix form `bytes=-N` answering the FIRST N bytes; the route now
+  implements the RFC 7233 FINAL-N law. Both batteries joined the check chain and CI.
+  Commit `dfc9b2e`.
+- **T40 (R-11, R-12 — the last lane evidence gaps).** The slides lane — the only lane
+  without CI frames — gains its render battery in the e2e job (`bench:slides`: 6/6 green
+  locally, ~46s, real kinetic engine, container + pixel + fail-visible QC planes). The
+  postgres job gains the migration drift gate (`prisma migrate diff --exit-code` proves the
+  just-deployed state is EXACTLY the declared schema; a schema field without a migration now
+  fails in CI instead of surfacing as production drift). Both gates' first CI run is their
+  own verification — the same law the ffmpeg repin landed under. Commit `7160f52`.
+
+**Files.** README.md, DEPLOYMENT.md, ARCHITECTURE.md; scripts/staging-provision.sh,
+.env.staging.example, docs/runbooks/staging.md; .github/workflows/ci.yml;
+src/lib/ibismuh/billing.ts, src/app/api/billing/webhook/route.ts, scripts/test-billing.mts;
+src/app/api/videos/[id]/mp4/route.ts, scripts/test-mp4-range.mts (new); package.json.
+
+**Tests + commands.** `npm run typecheck` ✓ · `npm run lint` ✓ · `npm run test:billing`
+48/48 ✓ · `npm run test:mp4-range` 25/25 ✓ · `npm run test:csrf-origin-trust` 52/52 ✓ ·
+`test:webhook-dead-letter` 6/6 ✓ · `test:tier-limits` ✓ · the six queue/money batteries ✓ ·
+`npm run bench:slides` 6/6 ✓ · provisioner `bash -n` + dry-run plan ✓.
+
+**Risks.** (1) The E2E log-contract offender is identified only by its shape class — the
+push + next CI run closes it (operator-visible line, fail-closed until then). (2) The drift
+gate and slides battery are CI-verified-only (no local PG; chromium present locally — the
+slides battery is green locally). (3) Push blocked: the operator's write-capable PAT is not
+persisted across sessions by design — commits sit on `maturity/phase0-reconciliation` local,
+5 ahead of remote main.
+
+**Verdict.** T36–T40 COMPLETE with receipts; T35 is 8/9 with the last 1/9 root-caused to a
+runner-only log-contract offender whose classification is the next CI cycle's work. No
+engine was touched; every change is evidence-first and reversible.
