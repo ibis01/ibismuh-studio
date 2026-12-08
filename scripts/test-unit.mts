@@ -9127,10 +9127,13 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
   eq(p.scenes[1].board?.exit, "fade", "the carried ink leaves as a DELIBERATE fade, never a passive crop (G15b)");
   eq(p.scenes[1].board?.transitionMs, 1600, "the exit fade is a graceful 1.6s (G15b)");
   eq(p.scenes[3].board?.mode, "continuous", "middle scenes stay continuous (G12)");
-  // G13→G14a — the scaffolded hand rides the house scale 1.0 (the 0.85
-  // experiment read as a speck with a glitch-arm; the camera's tighter
-  // content framing answers the occlusion instead).
-  eq(p.hand.scale, 1, "the scaffolded hand rides the house scale (G14a)");
+  // G13→G14a→G2 — the scaffolded hand rides the GATE-CALIBRATED default
+  // (WB_HAND_SCALE_DEFAULT, 1.8). History: the 0.85 experiment read as a
+  // speck with a glitch-arm (reverted to 1.0); the Real Hand Visual Gate
+  // then measured 1.0 under the readability wall on every pose even with
+  // the G2 art filling its viewBox, and 1.8 is the calibrated raise (the
+  // const's receipt in whiteboard-planner.ts carries the numbers).
+  eq(p.hand.scale, 1.8, "the scaffolded hand rides the gate-calibrated scale (G14a→G2)");
   // The rich doc validates clean against the MERGED library (built-ins + cards).
   const lib = loadLibrary(cards);
   ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);

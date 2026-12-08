@@ -904,6 +904,24 @@ function accentForScene(narration: string, position: number, exclude: ReadonlySe
 }
 
 /**
+ * G2 (the Real Hand Visual Gate, 2026-12-08) — the scaffolded project's
+ * DEFAULT hand scale. The gate's rendered pixel evidence measured the G1
+ * house scale 1.0 hand at ~131 px of painted extent on a 1080-tall frame
+ * (~12% of frame height; the scribe genre reads the hand at ~20%+), with
+ * the gate's bbox law failing on every pose. The 0.85 experiment (round
+ * 8's audit) proved SMALLER reads as a speck with a glitch arm; the gate
+ * proved 1.0 is still under the readability wall even with the G2 art
+ * filling its 140×170 viewBox (~135 px painted long side is the box's
+ * rotated ceiling). 1.8 puts the G2 art at ~243 px (~22.5% of frame
+ * height) — VideoScribe/Doodly-class presence — while every other law is
+ * untouched: the screen-space size law (G15) still cancels the camera
+ * zoom, authored `hand.scale` still wins per project, profiles still
+ * overwrite on apply, and the frozen W1 fixtures hardcode their own hand
+ * config (the baselines do not move).
+ */
+export const WB_HAND_SCALE_DEFAULT = 1.8;
+
+/**
  * Build the starter project. PURE and DETERMINISTIC: same scenes → the same
  * project JSON byte-for-byte (the determinism law extends to the planner).
  * The caller has already enforced the scene-count wall (≤
@@ -1366,16 +1384,16 @@ export function scaffoldWhiteboardProject(input: {
       width,
       height,
       fps,
-      // G13→G14a — the rich scaffold's hand rides the house scale 1.0. The
-      // 0.85 experiment (round 8's audit) read as "a tiny speck … the arm
-      // reads as a glitch artifact": the G1 arm/fist detail needs its full
-      // size to read as an arm at all, and the camera zoom carries the
-      // apparent size. The occlusion complaint is answered by the camera's
-      // tighter content framing instead (the hand draws where the camera
-      // already looks). The LEGACY path keeps the house scale 1 — the
-      // byte-identical contract. A chosen profile's own hand recipe still
-      // wins (applyWhiteboardProfile overwrites on apply).
-      hand: { style: "marker", scale: 1 },
+      // G13→G14a→G2 — the scaffold's hand scale rides WB_HAND_SCALE_DEFAULT
+      // (1.8 — the Real Hand Visual Gate's measured readability default;
+      // see the const's receipt above). History: the 0.85 experiment read
+      // as "a tiny speck … the arm reads as a glitch artifact" and was
+      // reverted to 1.0; the gate's rendered pixel evidence then measured
+      // 1.0 itself under the readability wall even with the G2 art, and
+      // 1.8 is the calibrated raise. A chosen profile's own hand recipe
+      // still wins (applyWhiteboardProfile overwrites on apply), and an
+      // authored project's hand.scale always rides its own value.
+      hand: { style: "marker", scale: WB_HAND_SCALE_DEFAULT },
       scenes,
     },
     input.profileId ?? null
