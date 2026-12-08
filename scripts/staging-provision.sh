@@ -5,8 +5,14 @@
 # docs/runbooks/staging.md §1-2). What it does, in order:
 #   0. sources .env.staging (gitignored) if present, then preflights:
 #      flyctl installed + authenticated, every required variable in hand.
-#   1. generates FRESH IBISMUH_STUDIO_AUTH_SECRET / IBISMUH_STUDIO_ENCRYPTION_KEY
-#      (staging never shares production secrets — the §3 law).
+#   1. sets IBISMUH_STUDIO_AUTH_SECRET / IBISMUH_STUDIO_ENCRYPTION_KEY — FRESH
+#      on a first run, PRESERVED on a re-run. Stored provider credentials and
+#      YouTube tokens are AES-encrypted with the encryption key, so silently
+#      re-keying a populated app made every stored ciphertext undecryptable
+#      (the Phase 0 register's R-4). Rotation is deliberate only:
+#      IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1 (then re-enter provider keys
+#      and reconnect YouTube channels afterwards). Staging never shares
+#      production secrets — the §3 law.
 #   2. registers the app if it does not exist (fly launch --no-deploy
 #      --copy-config), then sets every secret on it.
 #   3. deploys with fly.staging.toml (same topology as production).
@@ -83,10 +89,39 @@ run() {
   fi
 }
 
-# --- 1. fresh secrets (staging NEVER shares production secrets) -------------
+# --- 1. secrets — idempotent by default (R-4 fix) ---------------------------
+#
+# First run: fresh pair. Re-run against an app that already has
+# IBISMUH_STUDIO_ENCRYPTION_KEY: the pair is PRESERVED (secrets that are not
+# re-set are left untouched on Fly), because stored provider credentials and
+# YouTube tokens decrypt only with the key they were encrypted under.
+# IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1 forces a fresh pair.
 
-AUTH_SECRET="$(openssl rand -hex 32)"
-ENCRYPTION_KEY="$(openssl rand -hex 32)"
+KEEP_SECRETS=0
+if [ "$DRY_RUN" = 0 ] && [ "${IBISMUH_STUDIO_STAGING_ROTATE_SECRETS:-0}" != "1" ] &&
+   fly status -a "$APP" >/dev/null 2>&1 &&
+   fly secrets list -a "$APP" 2>/dev/null | grep -q "IBISMUH_STUDIO_ENCRYPTION_KEY"; then
+  KEEP_SECRETS=1
+  echo "[provision] $APP already has IBISMUH_STUDIO_ENCRYPTION_KEY — PRESERVING the existing secret pair"
+  echo "[provision]   (deliberate rotation: IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1 — then re-enter"
+  echo "[provision]    provider keys in Settings → AI Providers and reconnect YouTube channels)"
+fi
+if [ "$KEEP_SECRETS" = 0 ]; then
+  if [ "$DRY_RUN" = 0 ]; then
+    AUTH_SECRET="$(openssl rand -hex 32)"
+    ENCRYPTION_KEY="$(openssl rand -hex 32)"
+  else
+    # Dry-run never materialises secrets: print placeholders, not throwaway
+    # values that could be mistaken for real ones.
+    AUTH_SECRET="<fresh openssl rand -hex 32 at execution time>"
+    ENCRYPTION_KEY="<fresh openssl rand -hex 32 at execution time>"
+  fi
+  echo "[provision] secrets: generating a FRESH auth/encryption pair for $APP"
+fi
+if [ "$DRY_RUN" = 1 ]; then
+  echo "[dry-run] idempotency rule: an existing app's IBISMUH_STUDIO_ENCRYPTION_KEY is preserved"
+  echo "[dry-run]                 unless IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1"
+fi
 
 # --- 2. the app --------------------------------------------------------------
 
@@ -114,20 +149,26 @@ OPT_SECRETS=()
 [ -n "${IBISMUH_STUDIO_STAGING_ZAI_KEY:-}" ] &&
   OPT_SECRETS+=("IBISMUH_STUDIO_ZAI_API_KEY=$IBISMUH_STUDIO_STAGING_ZAI_KEY")
 
-run fly secrets set -a "$APP" \
-  DATABASE_URL="$IBISMUH_STUDIO_STAGING_DB_URL" \
-  IBISMUH_STUDIO_AUTH_SECRET="$AUTH_SECRET" \
-  IBISMUH_STUDIO_ENCRYPTION_KEY="$ENCRYPTION_KEY" \
-  IBISMUH_STUDIO_STORAGE_DRIVER=s3 \
-  IBISMUH_STUDIO_S3_ENDPOINT="$IBISMUH_STUDIO_STAGING_S3_ENDPOINT" \
-  IBISMUH_STUDIO_S3_BUCKET="$IBISMUH_STUDIO_STAGING_S3_BUCKET" \
-  IBISMUH_STUDIO_S3_ACCESS_KEY_ID="$IBISMUH_STUDIO_STAGING_S3_ACCESS_KEY_ID" \
-  IBISMUH_STUDIO_S3_SECRET_ACCESS_KEY="$IBISMUH_STUDIO_STAGING_S3_SECRET_ACCESS_KEY" \
-  IBISMUH_STUDIO_S3_REGION=auto \
-  IBISMUH_STUDIO_STRIPE_SECRET_KEY="$IBISMUH_STUDIO_STAGING_STRIPE_SECRET_KEY" \
-  IBISMUH_STUDIO_STRIPE_PRICE_CREATOR="$IBISMUH_STUDIO_STAGING_STRIPE_PRICE_CREATOR" \
-  IBISMUH_STUDIO_STRIPE_PRICE_STUDIO="$IBISMUH_STUDIO_STAGING_STRIPE_PRICE_STUDIO" \
-  ${OPT_SECRETS:+${OPT_SECRETS[*]}}
+# AUTH_SECRET/ENCRYPTION_KEY are re-set ONLY on a first run or an explicit
+# rotation — a preserved pair must never ride along (a re-set is an overwrite).
+SEC_ARGS=(
+  "DATABASE_URL=$IBISMUH_STUDIO_STAGING_DB_URL"
+  "IBISMUH_STUDIO_STORAGE_DRIVER=s3"
+)
+if [ "$KEEP_SECRETS" = 0 ]; then
+  SEC_ARGS+=("IBISMUH_STUDIO_AUTH_SECRET=$AUTH_SECRET" "IBISMUH_STUDIO_ENCRYPTION_KEY=$ENCRYPTION_KEY")
+fi
+SEC_ARGS+=(
+  "IBISMUH_STUDIO_S3_ENDPOINT=$IBISMUH_STUDIO_STAGING_S3_ENDPOINT"
+  "IBISMUH_STUDIO_S3_BUCKET=$IBISMUH_STUDIO_STAGING_S3_BUCKET"
+  "IBISMUH_STUDIO_S3_ACCESS_KEY_ID=$IBISMUH_STUDIO_STAGING_S3_ACCESS_KEY_ID"
+  "IBISMUH_STUDIO_S3_SECRET_ACCESS_KEY=$IBISMUH_STUDIO_STAGING_S3_SECRET_ACCESS_KEY"
+  "IBISMUH_STUDIO_S3_REGION=auto"
+  "IBISMUH_STUDIO_STRIPE_SECRET_KEY=$IBISMUH_STUDIO_STAGING_STRIPE_SECRET_KEY"
+  "IBISMUH_STUDIO_STRIPE_PRICE_CREATOR=$IBISMUH_STUDIO_STAGING_STRIPE_PRICE_CREATOR"
+  "IBISMUH_STUDIO_STRIPE_PRICE_STUDIO=$IBISMUH_STUDIO_STAGING_STRIPE_PRICE_STUDIO"
+)
+run fly secrets set -a "$APP" "${SEC_ARGS[@]}" ${OPT_SECRETS:+${OPT_SECRETS[*]}}
 
 run fly deploy -a "$APP" --config fly.staging.toml
 

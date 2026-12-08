@@ -49,6 +49,10 @@ Then the two manual steps the script cannot do:
    copy the signing secret into `.env.staging`
    (`IBISMUH_STUDIO_STAGING_STRIPE_WEBHOOK_SECRET`) and re-run the provisioner
    (or `fly secrets set -a ibismuh-studio-staging IBISMUH_STUDIO_STRIPE_WEBHOOK_SECRET=whsec_…`).
+   Re-running is safe: the provisioner preserves the app's existing
+   AUTH_SECRET/ENCRYPTION_KEY pair (stored provider keys and YouTube tokens
+   stay decryptable — R-4); rotation is a deliberate
+   `IBISMUH_STUDIO_STAGING_ROTATE_SECRETS=1`.
 2. **Provider key for the pipeline drill** — sign in at the staging URL →
    Settings → AI Providers → paste the Z.ai key → Test. (One key powers
    every Z.ai task; the drill's render itself is $0 — the whiteboard
