@@ -190,3 +190,40 @@ wiring, billing/delivery fixes with their new batteries, the execution addendum,
 self-describing teardown — ahead of `main`; the push requires the operator's write-capable
 token (not persisted across sessions by design). After push, the next CI run verifies the
 two new CI gates and the log-contract sub-item of R-1.
+
+## 9. Addendum 2 — the record lands on main (2026-12-08, evening)
+
+The push happened (the operator's token), the full gate ran through PR #88, and the
+machine-closable register closed:
+
+| ID | Final status | Evidence |
+| --- | --- | --- |
+| R-1 | **CLOSED — 9/9** | Run #48119608894 (head `4d19e30`): all jobs green. The #387 runner-only log-contract offender never recurred across three full e2e cycles; the teardown now embeds the offending lines if it ever does. |
+| R-2 | CLOSED | `87aa1dc` (README: 9 jobs, CI named the referee). |
+| R-3 | CLOSED | `87aa1dc` (DEPLOYMENT leads with the manual state + arming steps). |
+| R-4 | CLOSED (code) | `47b3845` (idempotent provisioner secrets; the operator runs the actual T41 provisioning). |
+| R-5 | SKELETON CLOSED | `87aa1dc`; full §1 rewrite stays Phase-5 work. |
+| R-6 | UNCHANGED — **BLOCKED BY OPERATOR** | FLY_API_TOKEN + workflow activation. |
+| R-7 | CLOSED | `d4fdb6d` (six orphaned batteries + the CSRF probe joined CI; green in every cycle since). |
+| R-8 | CLOSED | `dfc9b2e` (payment_failed → past_due immediately; billing 48/48). |
+| R-9 | CLOSED + one fix | `dfc9b2e` (25-assertion Range battery; RFC 7233 FINAL-N restored). |
+| R-10 | CLOSED | `d4fdb6d` (52-pin CSRF matrix in CI). |
+| R-11 | **CLOSED — CI-verified** | The slides battery rendered real frames in CI twice (`ce8c209` and `4d19e30`, 6/6 each; 67 Playwright specs alongside). |
+| R-12 | **CLOSED — at source, CI-verified** | The gate's first run caught REAL drift (exit 2): 16 chain-less tables + column/index/type deltas — the drift s127's header had promised to repair. The reconciliation migration (`ef67332`, s127 GUARDED form) + the LegacySetting declaration + the sentinel tail landed; the gate reads "No difference detected" (exit 0) locally on a fresh replay and green in CI twice. |
+| R-13 | OPEN — programme (Phase 4) | Provider-independent demo project. |
+| R-14 | OPEN — **OPERATOR DECISION** | Org-level credit ceilings. |
+| R-15 | UNCHANGED — **BLOCKED BY OPERATOR** | ≥3 human reviewers (Phase 2). |
+| R-16 | OPEN — Phase 5 | Release object + checklist. |
+
+**Bonus repair (the red window's second act):** `d961a04` (whiteboard-premium) landed on
+main mid-flight with its CI in flight and carried a TS2367 + a stale anchors-parity seam
+pin — its own run failed three jobs (check, build, docker-smoke). Both repaired on the
+reconciliation branch with receipts (`70af8c0`, `4d19e30`), the merge took main's
+quality-profile battery into the union check chain, and main returned to full green.
+
+**The merge:** PR #88, fast-forward onto `main` = `4d19e30` (linear history, 13 commits),
+branch auto-deleted, main-only topology restored. Main's push-CI is the closing referee.
+
+**Still operator-dependent (unchanged):** §6's list — T41 staging execution (paid infra +
+test credentials), R-6 deploy arming, the billing/YouTube drills, R-15 human reviewers,
+R-14's decision, R-16's release object. Nothing local will be recorded as a staging drill.

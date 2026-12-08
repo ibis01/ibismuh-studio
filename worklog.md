@@ -9708,3 +9708,85 @@ persisted across sessions by design — commits sit on `maturity/phase0-reconcil
 **Verdict.** T36–T40 COMPLETE with receipts; T35 is 8/9 with the last 1/9 root-caused to a
 runner-only log-contract offender whose classification is the next CI cycle's work. No
 engine was touched; every change is evidence-first and reversible.
+
+## Task 36 — the record lands on main: CI green end-to-end, the drift fixed at its source, main's red window repaired (2026-12-08)
+
+**Objective.** Push the reconciliation record (the operator's write-capable token unblocked
+the push), let CI verify the two new gates and the log-contract sub-item, and close every
+remaining machine-closable register item — R-1 to 9/9, R-11, R-12 — without touching any
+engine's creative behaviour.
+
+**What the evidence showed, stage by stage.**
+
+- **Push + PR #88.** The token unblocked the push (`52bd2ef..eb83df5`, 10 commits). A
+  branch-only push does not trigger CI (the push trigger is `[main]` — the "ain]" display
+  artifact is the documented ANSI-escape illusion), so the full 9-job gate arrived via
+  PR #88's `pull_request` trigger.
+- **First cycle (`eb83df5` → `ce8c209`).** The postgres job failed on the drift gate's
+  `--from-url` — REMOVED in Prisma 7 (the usage-error receipt). Flags corrected to
+  `--from-config-datasource --to-schema` and locally proven past usage validation to the
+  P1013 same-provider guard before landing.
+- **Second cycle (`ce8c209`).** 8/9 green — e2e 67 specs passed, the slides battery 6/6
+  (R-11's first CI frames), the server-log contract PASS (the #387 runner-only offender
+  never recurred; the self-describing teardown stands guard), build/coverage/governance/
+  clean-clone/secrets green. The postgres job failed AGAIN — this time **exit 2: the gate
+  found REAL DRIFT**. Sixteen declared tables the chain never built (the studio family,
+  the review family, MusicDirectorPick, WebhookDeadLetter, TierRenderCounter), MusicTrack's
+  media-rights columns, VoiceProfile's consent columns, TIMESTAMP→TIMESTAMP(3) precision
+  alignment, and three chain-built indexes the schema never declared — exactly what s127's
+  header promised ("when the lane's CREATE TABLEs join the chain they must be created WITH
+  these constraints") and exactly the production-bound drift R-12 demanded the gate catch.
+- **The drift fixed at its source (`ef67332`).** Reproduced locally on a fresh postgres 17
+  replay (init → 44 migrations → the S60 self-heal) with the identical exit-2 diff; the
+  migration's SQL IS that exact diff, landed in the s127 GUARDED form (IF NOT EXISTS
+  everywhere, DO-$$ existence-guarded FK adds) so ONE script is correct on chain-walked AND
+  db-push'd databases. LegacySetting joins both schema mirrors as a declared model (stage2's
+  "rename, never drop" law; `claim.ts`'s guarded reader; the mirror via the sync-sqlite
+  derivation after the battery's S149 guard rejected hand-editing). The sentinel list tracks
+  the chain tail again (ReviewReceipt fingerprint). Local proof: fresh replay → "No
+  difference detected" exit 0 → "Database schema is up to date"; unit 1150/1150;
+  typecheck/lint green (postgres client, as CI generates).
+- **Main moved mid-flight (`d961a04`) — the red window repaired (`70af8c0`, `4d19e30`).**
+  The quality-profile commit landed on main with its CI still in flight and carried a
+  TS2367 (the vacuous `scoreOverall !== "failed"` guard — proven on a pure-main worktree
+  typecheck at exit 2; its own run failed THREE jobs: check, build, docker-smoke). The
+  merge resolved the check chain as the UNION (both sides' batteries keep their seats);
+  the TS2367 fix removed only the dead guard (behaviour-proven: the failing path still
+  fails at line 500); and the check job's next failure — the anchors-parity source pin's
+  6-arg literal vs d961a04's 7-arg `beatSceneEvents` call — was repaired by pinning the
+  SEAM (the anchors argument in position) rather than the arity. The twelve-battery
+  whiteboard family re-ran green locally before landing.
+- **The final cycle (`4d19e30`, run #48119608894): ALL GREEN.** 9/9 jobs (docker-smoke
+  by-design skipped on the unlabeled PR — it runs on the main push): check (the full
+  chain), e2e (67 specs, slides battery, log contract), postgres (the drift gate green
+  TWICE in CI), build, coverage, governance, clean-clone, secrets. PR #88 merged
+  (fast-forward — linear history); the branch auto-deleted; main-only topology restored;
+  main's own push-CI is the closing referee.
+
+**Files.** `.github/workflows/ci.yml` (Prisma-7 drift-gate flags);
+`prisma/migrations/20261209120000_drift_reconciliation/migration.sql` (new);
+`prisma/schema.prisma`, `prisma/schema.sqlite.prisma` (LegacySetting declared);
+`scripts/migrate-stage2.mjs` (the sentinel tail); `src/lib/ibismuh/whiteboard/blind-review.ts`
+(dead guard removed); `scripts/test-whiteboard-anchors-parity.mts` (seam pin).
+
+**Tests + commands.** `npm run typecheck` exit 0 (postgres client) · `npm run lint` exit 0 ·
+`npm run test` 1150/1150 · `npm run test:whiteboard-quality-profile` 53/53 ·
+`test:anchors-parity` ALL PASS · the twelve-battery whiteboard family green at the final
+HEAD · the drift gate exit 0 on the fresh replay AND incrementally ·
+CI #48119608894 ALL GREEN (9 jobs).
+
+**Risks.** (1) Main's push-CI (#48122735870) is the final referee — in flight at this
+entry's writing. (2) Production application of the reconciliation migration stays behind
+the ONE door (`migrate:release` preflight → the T41 staging rehearsal → production); the
+guarded form makes it a no-op on schema-shaped databases, and a db-push'd current schema
+baselines through the new sentinel without running it. (3) Tonight's scheduled nightly
+(02:30 UTC) is the red window's nightly acceptance. (4) The runner-only log-contract
+offender from #387 has not recurred across three full e2e cycles; if it ever does, the
+teardown names it in the annotation.
+
+**Verdict.** Phase 0's machine-closable register is CLOSED: R-1 9/9, R-2, R-3, R-4 (code),
+R-5 (skeleton), R-7, R-8, R-9 (+ the RFC fix), R-10, R-11, R-12 (at source, CI-verified) —
+all with receipts. The remainder is operator-dependent by design: R-6 (deploy arming),
+R-14 (org-ceiling decision), R-15 (human blind reviewers), T41 (paid staging resources),
+R-16 (the release object, Phase 5). No engine's creative behaviour was touched; every
+change is evidence-first and reversible.
