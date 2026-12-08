@@ -44,6 +44,7 @@ import { loadLibrary, type WhiteboardAsset } from "../src/lib/ibismuh/whiteboard
 import { validateAsset } from "../src/lib/ibismuh/whiteboard/asset-validate";
 import { validateWhiteboardProject, type WhiteboardProject, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { renderWhiteboard, buildSceneSfxFile, normalizeVoSlot } from "../src/lib/ibismuh/whiteboard/render";
+import { buildCueSrt } from "../src/lib/ibismuh/whiteboard/captions";
 import { whiteboardSfxCues } from "../src/lib/ibismuh/whiteboard/sfx-plan";
 import { framePlanClock } from "../src/lib/ibismuh/whiteboard/tracks";
 import { buildGeometry, drawingGenuineness, estimateSceneInkWindowMs, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
@@ -283,6 +284,18 @@ if (stage === "all") {
     console.log(
       `${scenes[i].id}: progressive=${g.progressiveStrokes} handwritten=${g.handwrittenStrokes} wipe=${g.maskWipeTexts} fades=${g.fadedReveals} traced=${g.tracedRemainderFades} share=${g.progressiveShare}`
     );
+  }
+  // The captions lane (E-contract): the engine derived + validated the
+  // sentence cues on the delivered clock (render.ts captions slice) — the
+  // publish step materializes them as subtitles.srt beside the final, the
+  // SAME move the production success path's publisher makes. No cues ⇒ no
+  // file (the honesty law — never fabricate timings).
+  if (result.captions?.cues?.length) {
+    const srtPath = path.join(RENDER_DIR, "subtitles.srt");
+    fs.writeFileSync(srtPath, buildCueSrt(result.captions.cues), "utf8");
+    console.log(`CAPTIONS: ${srtPath} (${result.captions.cues.length} cues, engine-validated: ${JSON.stringify(result.captions.validation.ok)})`);
+  } else {
+    console.log("CAPTIONS: none — the engine derived no cues (honest absence)");
   }
   console.log(`FINAL: ${result.file}`);
   process.exit(0);

@@ -126,6 +126,39 @@ Receipts: `validation/wb-hand-gate/hand-gate-receipt.json` +
   |Δ| 0.498)
 - `node --import tsx scripts/wb-g-product-benchmark.mts --aspects 16:9|9:16|1:1
   --synthetic-vo` — GATE GREEN ×3
+### 6.1 — the 2026-12-08 evening re-run (fresh checkout, this machine)
+
+The sandbox host was rebooted between sessions (the `/tmp` checkout and the
+gitignored `validation/` receipts were wiped; `main` @ `208dc16` re-cloned from
+GitHub). The gate battery was re-run end-to-end on the fresh clone:
+
+- `--stage cases` GREEN 12/12; `--stage production` GREEN 6/6; `--stage receipt`
+  PASS — same thresholds, same verdicts, fresh receipts under `validation/wb-hand-gate/`.
+- lint 0 problems · typecheck 0 errors · unit **1150 passed, 0 failed**.
+- named suites re-run green: trace 25, placement 27, compounds 55, layout 21,
+  timeline-edit 15, semantic-groups 17, behaviours 15, scene-recipes 20,
+  path-authoring 17, recipes 10, captions-state, preview-clock, anchors-parity
+  (ALL CHECKS PASS), qc-gates 32, profiles 27, narrative 41.
+- `wb-preview-parity` GREEN 30/30 (worst mean |Δ| 0.498, worst over-tolerance
+  2.755 %) — receipt `validation/wb-parity/wb-preview-parity-2026-12-08.json`.
+- `wb-g-product-benchmark --aspects 16:9,9:16,1:1` — re-run this evening.
+- **Audio-lane upgrade:** the demo's narration WAVs were regenerated as REAL
+  TTS speech (the sandbox's z-ai TTS, voice `jam` — the house lane's own voice
+  id; `validation/wb-demo/vo/scene-{1..5}.wav`, sha256 receipted). This
+  supersedes this session's earlier synthetic-slot substitution for the demo
+  render; §8.5 narrows accordingly (the closeout still awaits the F-fixture
+  real-voice workstream — synthesized narration is not a human voice actor).
+- **Captions upgrade:** `scripts/wb-demo-genuine-stroke.mts` now materializes
+  the engine's OWN derived+validated cue set as `subtitles.srt` beside the
+  final (the production publish path's move — `buildCueSrt`, no second
+  builder). 11 sentence cues; the raw ladder windows carried overlap pairs
+  (ASR degraded to the estimator under gateway 429s) and the overlap-yield
+  law resolved them in the published file; the release gate's caption lane
+  validates the yielded SRT clean (monotonic, positive, in bounds).
+- `wb-release-gate --final validation/wb-demo/render/final.mp4 --profile
+  web-1080p` — **MACHINE PASS — human sign-off pending**, zero warnings
+  (conformance, loudness −16.03 LUFS / −2.98 dBTP / LRA 3.5, flash screen,
+  captions all green; sha256 `320422be1645f39d…`, 18,310,534 bytes).
 - `node --import tsx scripts/wb-demo-genuine-stroke.mts` (scene=1..5 + assemble)
   — QC overall pass, all 4 cuts aligned. **Honest substitution:** the demo's
   narration slots are deterministic synthetic audio (the S76/E10 precedent,
@@ -156,8 +189,10 @@ Receipts: `validation/wb-hand-gate/hand-gate-receipt.json` +
 3. **The erase window's duster tilt is ±0.05 rad** — a subtle lean; a more
    pronounced wipe lean is future polish (`eraserWipeAt` owns it).
 4. **Human blind scoring is outstanding** (operator lane).
-5. **The demo's audio lane this session is synthetic** (see §6) — the
-   real-voice closeout remains the F-fixture workstream's job.
+5. **The demo's audio lane speaks real TTS narration as of the 2026-12-08
+   evening re-run** (voice `jam`, receipted; see §6.1) — but a synthesized
+   voice is still not the real-voice closeout: that remains the F-fixture
+   workstream's job.
 
 ## 9. Rollback
 

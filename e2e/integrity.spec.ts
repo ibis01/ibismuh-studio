@@ -231,13 +231,18 @@ test.describe.serial("usage metering integrity (Phase 1.1)", () => {
 
 test.describe.serial("original music library integrity (Phase 1.2)", () => {
   test("seed → list → intended flow → delete holds every FK", async ({ request }) => {
-    // 240s: the seed synthesizes the whole original library per track and a
+    // 600s: the seed synthesizes the whole original library per track and a
     // 2-core CI runner once needed 2.0 minutes — RIGHT AT the old 120s
     // timeout. A timed-out attempt left the server-side loop running past
     // the client, and the serial-retry machinery's account teardown then
     // raced the next attempt's creates into a dead org (the P2003 FK storm).
-    // The honest budget is the work's own duration, not a flake generator.
-    test.setTimeout(240_000);
+    // The 2026-12-08 nightly battery out-did that: a loaded runner needed
+    // MORE than 240s — attempt 1 timed out mid-seed, the server-side loop
+    // finished after the client left, and the retries reaped the no-op
+    // {created:0, skipped:0} (library seeded, delta zero). Same law as
+    // before, one octave up: the honest budget is the work's own duration,
+    // not a flake generator.
+    test.setTimeout(600_000);
     // Seed (signed-in ctx writes seedCtx.organizationId — the exact line
     // the FK claim named). Synthesis is local sine work — no provider.
     const seed = await request.post("/api/music", { headers: { cookie }, data: { action: "seed" } });
