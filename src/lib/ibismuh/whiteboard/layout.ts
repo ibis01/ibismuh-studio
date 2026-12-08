@@ -70,6 +70,40 @@ export type LayoutWarning =
       /** How far past the safe band, in scene units. */
       overflow: number;
       detail: string;
+    }
+  | {
+      /** C-contract — a dead span INSIDE the scene clock: the board shows
+       *  nothing new for ≥ EMPTY_SPAN_MS (the pacing smell the milestone
+       *  plan's §C asks the diagnostics to name). The TRAILING hold is
+       *  deliberately never flagged — it is the authored/derived readability
+       *  hold (an explicit A-contract stage), not dead air. */
+      kind: "empty-span";
+      severity: "warning";
+      startMs: number;
+      endMs: number;
+      detail: string;
+    }
+  | {
+      /** C-contract — the board is too full: the placements' union coverage
+       *  of the canvas (grid-sampled, deterministic) and/or the placement
+       *  count crosses the density bounds. */
+      kind: "excessive-density";
+      severity: "critical" | "warning";
+      coverage: number;
+      placements: number;
+      detail: string;
+    }
+  | {
+      /** C-contract — two placements MOVE at the same time without sharing
+       *  a group: unrelated simultaneous motion (the viewer cannot follow
+       *  two unrelated arguments at once). Same-group pairs are choreography,
+       *  never flagged. */
+      kind: "unrelated-simultaneous-motion";
+      severity: "warning";
+      keyA: string;
+      keyB: string;
+      overlapMs: number;
+      detail: string;
     };
 
 export interface LayoutAuditOptions {
@@ -92,7 +126,35 @@ export interface LayoutAuditOptions {
    *  legitimately sit inside another group's box (the attach law's marks).
    *  Absent = nothing exempt. */
   exemptKeys?: ReadonlySet<string>;
+  /** C-contract — the scene's animation events (draw/write/move), for the
+   *  empty-span and unrelated-motion lenses. ABSENT = those lenses stay
+   *  silent (the additive-absent law — legacy callers byte-identical). */
+  animations?: ReadonlyArray<{
+    type: string;
+    assetId: string;
+    placementId?: string;
+    startMs: number;
+    durationMs: number;
+  }>;
+  /** C-contract — the scene clock for the empty-span lens. ABSENT = the
+   *  lens stays silent. */
+  durationMs?: number;
 }
+
+// C-contract lens constants — bounded, deterministic, documented.
+/** The smallest dead span worth naming (2s of still board mid-scene). */
+export const EMPTY_SPAN_MS = 2000;
+/** At most this many empty-span warnings per scene (deterministic cap). */
+const EMPTY_SPAN_MAX = 8;
+/** The union-coverage bounds (grid-sampled at 48×27 cells). */
+export const DENSITY_COVERAGE_WARN = 0.55;
+export const DENSITY_COVERAGE_CRIT = 0.7;
+/** The placement-count bounds. */
+export const DENSITY_COUNT_WARN = 24;
+export const DENSITY_COUNT_CRIT = 40;
+/** Two movers overlapping less than this ride as one beat (pen lifts). */
+export const MOTION_OVERLAP_MIN_MS = 120;
+const MOTION_WARN_MAX = 6;
 
 /** The overlap fraction of the smaller rect's area (0 = disjoint, 1 = one
  *  inside the other). Deterministic. */
@@ -162,12 +224,21 @@ const CRITICAL_OVERLAP = 0.35;
 const CRITICAL_OVERFLOW = 40;
 
 /** The audit: the scene's structured layout warnings, in a STABLE order
- *  (group-collisions by group-pair, then scale, then camera — each by key).
- *  Pure; the input is never mutated. */
+ *  (scale, then camera, then group-collisions by group-pair, then the
+ *  C-contract lenses: empty spans in time order, density, unrelated motion
+ *  pairs — each deterministic). Pure; the input is never mutated. */
 export function auditSceneLayout(
   scene: {
     placements: ReadonlyArray<{ assetId: string; placementId?: string; placement: { x: number; y: number; scale: number } }>;
     semanticGroups?: Readonly<Record<string, { members?: readonly string[] }>>;
+    animations?: ReadonlyArray<{
+      type: string;
+      assetId: string;
+      placementId?: string;
+      startMs: number;
+      durationMs: number;
+    }>;
+    durationMs?: number;
   },
   opts: LayoutAuditOptions
 ): LayoutWarning[] {
@@ -265,6 +336,131 @@ export function auditSceneLayout(
             detail: `groups "${ga}" and "${gb}" overlap ${(overlap * 100).toFixed(0)}% of the smaller one's box`,
           });
         }
+      }
+    }
+  }
+
+  // 4. C-contract — the EMPTY-SPAN lens: dead spans INSIDE the scene clock
+  //    (internal gaps and a long leading silence; the trailing readability
+  //    hold is an explicit stage and never flagged). Absent clock/events =
+  //    the lens stays silent (the additive-absent law).
+  // The C-contract lenses read the SCENE's own clock/events first (every
+  // caller passes the full scene object); the opts fields remain as the
+  // explicit override seam for callers that carry them separately.
+  const lensAnimations = scene.animations ?? opts.animations;
+  const lensClock = scene.durationMs ?? opts.durationMs;
+  if (lensClock !== undefined && lensAnimations) {
+    const clock = lensClock;
+    if (Number.isFinite(clock) && clock > 0) {
+      const activity = lensAnimations
+        .filter((e) => e.type === "draw_path" || e.type === "write_text" || e.type === "move_object")
+        .map((e) => ({ s: Math.max(0, e.startMs), e2: Math.min(clock, e.startMs + e.durationMs) }))
+        .filter((iv) => iv.e2 > iv.s)
+        .sort((a, b) => a.s - b.s || a.e2 - b.e2);
+      const merged: { s: number; e2: number }[] = [];
+      for (const iv of activity) {
+        const last = merged[merged.length - 1];
+        if (last && iv.s <= last.e2) last.e2 = Math.max(last.e2, iv.e2);
+        else merged.push({ ...iv });
+      }
+      const gaps: { s: number; e2: number }[] = [];
+      if (merged.length === 0) {
+        gaps.push({ s: 0, e2: clock });
+      } else {
+        if (merged[0].s >= EMPTY_SPAN_MS) gaps.push({ s: 0, e2: merged[0].s });
+        for (let i = 1; i < merged.length && gaps.length < EMPTY_SPAN_MAX; i++) {
+          const g = merged[i].s - merged[i - 1].e2;
+          if (g >= EMPTY_SPAN_MS) gaps.push({ s: merged[i - 1].e2, e2: merged[i].s });
+        }
+      }
+      for (const g of gaps.slice(0, EMPTY_SPAN_MAX)) {
+        warnings.push({
+          kind: "empty-span",
+          severity: "warning",
+          startMs: Math.round(g.s),
+          endMs: Math.round(g.e2),
+          detail: `the board shows nothing new for ${((g.e2 - g.s) / 1000).toFixed(1)}s (${Math.round(g.s)}–${Math.round(g.e2)}ms) — tighten the pacing, add the narration's next subject earlier, or shorten the clock`,
+        });
+      }
+    }
+  }
+
+  // 5. C-contract — the DENSITY lens: the placements' union coverage of the
+  //    canvas (grid-sampled — deterministic, bounded) and the placement
+  //    count. The REMEDY rides the detail (the plan's §C asks for it).
+  {
+    const count = scene.placements.length;
+    const cols = 48;
+    const rows = 27;
+    let hits = 0;
+    for (let ry = 0; ry < rows; ry++) {
+      const py = ((ry + 0.5) / rows) * opts.canvas.height;
+      for (let rx = 0; rx < cols; rx++) {
+        const px = ((rx + 0.5) / cols) * opts.canvas.width;
+        for (const r of rects.values()) {
+          if (px >= r.x0 && px <= r.x1 && py >= r.y0 && py <= r.y1) {
+            hits++;
+            break;
+          }
+        }
+      }
+    }
+    const coverage = hits / (cols * rows);
+    const countCrit = count >= DENSITY_COUNT_CRIT;
+    const countWarn = count >= DENSITY_COUNT_WARN;
+    const coverCrit = coverage >= DENSITY_COVERAGE_CRIT;
+    const coverWarn = coverage >= DENSITY_COVERAGE_WARN;
+    if (countCrit || countWarn || coverCrit || coverWarn) {
+      const severity: "critical" | "warning" = countCrit || coverCrit ? "critical" : "warning";
+      warnings.push({
+        kind: "excessive-density",
+        severity,
+        coverage: Math.round(coverage * 1000) / 1000,
+        placements: count,
+        detail: `the board covers ${(coverage * 100).toFixed(0)}% of the canvas with ${count} placements — spread the board, drop or shrink a cluster, or split the scene`,
+      });
+    }
+  }
+
+  // 6. C-contract — the UNRELATED SIMULTANEOUS MOTION lens: two move_object
+  //    events overlapping in time whose placements share NO group. Same-group
+  //    pairs are choreography (one argument moving together); unrelated pairs
+  //    fight for the viewer's attention. Absent events = silent.
+  if (lensAnimations) {
+    const movers = lensAnimations
+      .filter((e) => e.type === "move_object")
+      .map((e) => ({ key: e.placementId ?? e.assetId, s: e.startMs, e2: e.startMs + e.durationMs }))
+      .sort((a, b) => a.s - b.s || a.key.localeCompare(b.key));
+    const groupOf = new Map<string, Set<string>>();
+    if (opts.groupMembers) {
+      for (const [gid, members] of opts.groupMembers) {
+        for (const m of members) {
+          if (!groupOf.has(m)) groupOf.set(m, new Set());
+          groupOf.get(m)?.add(gid);
+        }
+      }
+    }
+    let pushed = 0;
+    for (let i = 0; i < movers.length && pushed < MOTION_WARN_MAX; i++) {
+      for (let j = i + 1; j < movers.length && pushed < MOTION_WARN_MAX; j++) {
+        const a = movers[i];
+        const b = movers[j];
+        if (b.s >= a.e2) break; // sorted by start — no later pair overlaps a
+        const overlap = Math.min(a.e2, b.e2) - Math.max(a.s, b.s);
+        if (overlap < MOTION_OVERLAP_MIN_MS) continue;
+        const ga = groupOf.get(a.key);
+        const gb = groupOf.get(b.key);
+        const shared = ga && gb ? [...ga].some((g) => gb.has(g)) : false;
+        if (shared) continue;
+        warnings.push({
+          kind: "unrelated-simultaneous-motion",
+          severity: "warning",
+          keyA: a.key,
+          keyB: b.key,
+          overlapMs: Math.round(overlap),
+          detail: `"${a.key}" and "${b.key}" move at the same time for ${Math.round(overlap)}ms without a shared group — sequence the moves or group them into one choreography`,
+        });
+        pushed++;
       }
     }
   }

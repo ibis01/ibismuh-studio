@@ -17,6 +17,9 @@ import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { applySceneRecipe } from "../src/lib/ibismuh/whiteboard/scene-recipes";
 import {
   auditSceneLayout,
+  DENSITY_COUNT_WARN,
+  EMPTY_SPAN_MS,
+  MOTION_OVERLAP_MIN_MS,
   overlapFraction,
   rectForPlacement,
   repairRecipeLayout,
@@ -232,6 +235,125 @@ check("segmentCrossesRect is exact at the edges", () => {
   assert.equal(segmentCrossesRect({ x: 0, y: 150 }, { x: 300, y: 150 }, r), true);
   assert.equal(segmentCrossesRect({ x: 0, y: 50 }, { x: 300, y: 50 }, r), false);
   assert.equal(segmentCrossesRect({ x: 150, y: 150 }, { x: 160, y: 160 }, r), true, "a segment fully inside crosses");
+});
+
+// ---- the C-contract lenses: empty spans, density, unrelated motion ----------
+
+const ANIM = (type: string, startMs: number, durationMs: number, assetId = "ink", placementId?: string) =>
+  ({ type, assetId, ...(placementId ? { placementId } : {}), startMs, durationMs });
+
+check("the empty-span lens names a dead internal gap and never the trailing hold", () => {
+  const scene = {
+    placements: [{ assetId: "ink", placement: { x: 960, y: 540, scale: 1 } }],
+    animations: [ANIM("draw_path", 400, 600), ANIM("draw_path", 5000, 800)],
+    durationMs: 8000,
+  };
+  const ws = auditSceneLayout(scene, {
+    viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9",
+  });
+  const spans = ws.filter((w) => w.kind === "empty-span") as Extract<LayoutWarning, { kind: "empty-span" }>[];
+  assert.equal(spans.length, 1, `one internal gap (got ${JSON.stringify(spans)})`);
+  assert.equal(spans[0].startMs, 1000);
+  assert.equal(spans[0].endMs, 5000);
+  // The trailing 3000ms is the readability hold — deliberately unflagged.
+  assert.ok(!spans.some((w) => w.endMs >= 8000), "the trailing hold is not dead air");
+  // A continuously-drawn scene stays quiet:
+  const busy = auditSceneLayout(
+    { placements: scene.placements, animations: [ANIM("draw_path", 400, 7400)], durationMs: 8000 },
+    { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" }
+  );
+  assert.ok(!busy.some((w) => w.kind === "empty-span"), "a busy scene has no dead span");
+  // Absent clock/events = the lens stays silent (additive-absent):
+  const legacy = auditSceneLayout(
+    { placements: scene.placements },
+    { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" }
+  );
+  assert.ok(!legacy.some((w) => w.kind === "empty-span"));
+});
+
+check("the empty-span threshold rides EMPTY_SPAN_MS and a fully-empty board reports one span", () => {
+  const base = { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" };
+  const tiny = auditSceneLayout(
+    { placements: [], animations: [ANIM("draw_path", 400, 600)], durationMs: 2200 },
+    base
+  );
+  assert.ok(!tiny.some((w) => w.kind === "empty-span"), `a ${2200 - 1000}ms gap is below the ${EMPTY_SPAN_MS} threshold`);
+  const blank = auditSceneLayout(
+    { placements: [{ assetId: "ink", placement: { x: 960, y: 540, scale: 1 } }], animations: [], durationMs: 4000 },
+    base
+  );
+  const blankSpans = blank.filter((w) => w.kind === "empty-span");
+  assert.equal(blankSpans.length, 1, "a scene that never draws reports exactly one span");
+});
+
+check("the density lens warns on union coverage and counts, criticals far over", () => {
+  const base = { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" };
+  // A sparse board stays quiet:
+  const sparse = auditSceneLayout(
+    { placements: [{ assetId: "ink", placement: { x: 900, y: 400, scale: 1 } }] },
+    base
+  );
+  assert.ok(!sparse.some((w) => w.kind === "excessive-density"), "a sparse board is not dense");
+  // Coverage: nine 100×100 boxes tile a 300×300 block ≈ 4% — quiet. Many
+  // large boxes across the canvas cross the warn bound:
+  const many = auditSceneLayout(
+    {
+      placements: Array.from({ length: DENSITY_COUNT_WARN }, (_, i) => ({
+        assetId: "ink",
+        placementId: `ink-${i}`,
+        placement: { x: (i % 6) * 320 + 20, y: Math.floor(i / 6) * 350 + 20, scale: 3 },
+      })),
+    },
+    base
+  );
+  const dens = many.filter((w) => w.kind === "excessive-density") as Extract<LayoutWarning, { kind: "excessive-density" }>[];
+  assert.equal(dens.length, 1, "one aggregate density warning");
+  assert.ok(dens[0].placements >= DENSITY_COUNT_WARN, "the count rides the warning");
+  // Count-only critical (small boxes, huge count):
+  const countCrit = auditSceneLayout(
+    {
+      placements: Array.from({ length: 45 }, (_, i) => ({
+        assetId: "ink",
+        placementId: `pt-${i}`,
+        placement: { x: (i % 9) * 200 + 10, y: Math.floor(i / 9) * 60 + 10, scale: 0.05 },
+      })),
+    },
+    base
+  );
+  const cc = countCrit.filter((w) => w.kind === "excessive-density") as Extract<LayoutWarning, { kind: "excessive-density" }>[];
+  assert.equal(cc.length, 1);
+  assert.equal(cc[0].severity, "critical", "40+ placements critical");
+});
+
+check("the unrelated-motion lens flags cross-group overlaps and spares same-group choreography", () => {
+  const base = { viewBoxByAsset: VB, canvas: { width: 1920, height: 1080 }, aspect: "16:9" };
+  const scene = {
+    placements: [
+      { assetId: "ink", placementId: "a", placement: { x: 400, y: 400, scale: 1 } },
+      { assetId: "ink", placementId: "b", placement: { x: 1200, y: 700, scale: 1 } },
+      { assetId: "ink", placementId: "c", placement: { x: 800, y: 200, scale: 1 } },
+    ],
+    animations: [
+      ANIM("move_object", 1000, 800, "ink", "a"),
+      ANIM("move_object", 1300, 800, "ink", "b"),
+      ANIM("move_object", 2600, 400, "ink", "c"),
+    ],
+  };
+  const unrelated = auditSceneLayout(scene, base);
+  const hits = unrelated.filter((w) => w.kind === "unrelated-simultaneous-motion") as Extract<LayoutWarning, { kind: "unrelated-simultaneous-motion" }>[];
+  assert.equal(hits.length, 1, `a+b overlap ${1300 + 800 - 1000}ms; c starts after both (got ${JSON.stringify(hits)})`);
+  assert.equal(hits[0].keyA, "a");
+  assert.equal(hits[0].keyB, "b");
+  assert.ok(hits[0].overlapMs > MOTION_OVERLAP_MIN_MS);
+  // The SAME pair inside one group is choreography — quiet:
+  const grouped = auditSceneLayout(scene, { ...base, groupMembers: new Map([["g1", ["a", "b", "c"]]]) });
+  assert.ok(!grouped.some((w) => w.kind === "unrelated-simultaneous-motion"), "one group = one argument");
+  // Below the overlap floor: quiet.
+  const nearMiss = auditSceneLayout(
+    { ...scene, animations: [ANIM("move_object", 1000, 400, "ink", "a"), ANIM("move_object", 1400 + MOTION_OVERLAP_MIN_MS, 400, "ink", "b")] },
+    base
+  );
+  assert.ok(!nearMiss.some((w) => w.kind === "unrelated-simultaneous-motion"), "sequential moves are not simultaneous");
 });
 
 // ---- the bounded repair ----------------------------------------------------------
