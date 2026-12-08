@@ -124,6 +124,13 @@ export interface RenderManifest {
    *  (tolerant parse; the endpoint answers 409 when it cannot honestly
    *  rebuild). */
   captionWindows?: { startSec: number; durationSec: number }[];
+  /** E-contract — the SENTENCE-level caption cues the engine derived from
+   *  the canonical beat windows (the same timeline the drawing rides), plus
+   *  the fail-closed validation report. ADDITIVE observability: the retry
+   *  endpoint prefers the cues when present; the release gate reads the
+   *  validation. Absent on pre-E manifests (tolerant parse). */
+  captionCues?: { id: string; sceneId: string; text: string; startSec: number; durationSec: number }[];
+  captionValidation?: { ok: boolean; errors: string[]; warnings: string[]; stats: { count: number; coverage: number | null; maxDriftSec: number | null; overlaps: number } };
   /** The designed fade-to-black windows the render built into the delivered
    *  stream (the classic lane's scene-boundary fadeblacks — the same arrays
    *  the render-time QC battery consumed). ADDITIVE observability (the

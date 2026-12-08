@@ -442,6 +442,62 @@ function hasUnclaimedWork(
  * earlier-ordered placement. Unmatched placements stay grouped at the
  * cursor.
  */
+/** E-contract — the SENTENCE WINDOW LAW, extracted verbatim from
+ *  planBeats so the caption lane rides the SAME derivation (one timeline —
+ *  never a second implementation of the clock). Per sentence of
+ *  `splitSentences(narration)`: aligned anchors → the sentence's words'
+ *  spoken spans; absent/mismatched/degenerate anchors → word-proportional
+ *  slices across the fill law's envelope ([LEAD_IN, duration − HOLD]),
+ *  byte-for-byte the W2/W4 behavior. PURE + deterministic. */
+export function sentenceWindows(
+  narration: string,
+  durationMs: number,
+  anchors?: WordAnchors
+): { windows: { startMs: number; endMs: number }[]; anchored: boolean } {
+  const sentences = splitSentences(narration);
+  if (sentences.length === 0 || !(durationMs > 0)) return { windows: [], anchored: false };
+  const narrationWords = sentences.map((s) => words(s));
+  const flatWordCount = narrationWords.reduce((a, w) => a + w.length, 0);
+  const env = anchorEnvelope(anchors, durationMs);
+  const sortedWords = anchors && env ? [...anchors.byWord].sort((a, b) => a.index - b.index) : null;
+  let windows: { startMs: number; endMs: number }[] | null = null;
+  let anchored = false;
+  if (sortedWords && sortedWords.length === flatWordCount) {
+    const candidate: { startMs: number; endMs: number }[] = [];
+    let off = 0;
+    let sane = true;
+    for (const toks of narrationWords) {
+      const first = sortedWords[off];
+      const last = sortedWords[off + toks.length - 1];
+      off += toks.length;
+      if (!first || !last || last.endMs <= first.startMs) {
+        sane = false;
+        break;
+      }
+      candidate.push({ startMs: Math.round(first.startMs), endMs: Math.round(last.endMs) });
+    }
+    for (let i = 1; sane && i < candidate.length; i++) {
+      if (candidate[i].startMs < candidate[i - 1].endMs) sane = false;
+    }
+    if (sane) {
+      windows = candidate;
+      anchored = true;
+    }
+  }
+  if (!windows) {
+    const weights = sentences.map((s) => Math.max(words(s).length, MIN_BEAT_WORDS));
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    const drawSpan = Math.max(MIN_DRAW_SPAN_MS, durationMs - LEAD_IN_MS - HOLD_END_MS);
+    let t = LEAD_IN_MS;
+    windows = weights.map((w) => {
+      const start = t;
+      t += (w / totalWeight) * drawSpan;
+      return { startMs: Math.round(start), endMs: Math.round(t) };
+    });
+  }
+  return { windows, anchored };
+}
+
 export function planBeats(
   scene: WhiteboardScene,
   opts: PlanBeatsOptions
@@ -495,57 +551,12 @@ export function planBeats(
   }
   if (bySentence.size === 0) return [];
 
-  // W4 — the windows. Two sources, one law:
-  //   aligned anchors → each sentence's window is its words' spoken span
-  //   (the clock the VO actually spoke; the hold extends to the scene
-  //   clock's edge);
-  //   absent / mismatched / degenerate → the word-proportional estimator
-  //   across the fill law's envelope ([LEAD_IN, duration − HOLD]),
-  //   byte-for-byte the W2 behavior. Anchors are advisory inputs — a
-  //   misheard ASR pass degrades, it never corrupts the choreography.
-  const narrationWords = sentences.map((s) => words(s));
-  const flatWordCount = narrationWords.reduce((a, w) => a + w.length, 0);
-  const env = anchorEnvelope(opts.anchors, opts.durationMs);
-  const sortedWords =
-    opts.anchors && env ? [...opts.anchors.byWord].sort((a, b) => a.index - b.index) : null;
-  let windows: { startMs: number; endMs: number }[] | null = null;
-  let anchored = false;
-  if (sortedWords && sortedWords.length === flatWordCount) {
-    const candidate: { startMs: number; endMs: number }[] = [];
-    let off = 0;
-    let sane = true;
-    for (const toks of narrationWords) {
-      const first = sortedWords[off];
-      const last = sortedWords[off + toks.length - 1];
-      off += toks.length;
-      if (!first || !last || last.endMs <= first.startMs) {
-        sane = false;
-        break;
-      }
-      candidate.push({ startMs: Math.round(first.startMs), endMs: Math.round(last.endMs) });
-    }
-    // Windows must march forward (weird ASR spans never reorder the beats).
-    for (let i = 1; sane && i < candidate.length; i++) {
-      if (candidate[i].startMs < candidate[i - 1].endMs) sane = false;
-    }
-    if (sane) {
-      windows = candidate;
-      anchored = true;
-    }
-  }
-  if (!windows) {
-    // Word-proportional windows across the draw span (the fill law's
-    // envelope: [LEAD_IN, duration − HOLD], floored — timing.ts:102).
-    const weights = sentences.map((s) => Math.max(words(s).length, MIN_BEAT_WORDS));
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    const drawSpan = Math.max(MIN_DRAW_SPAN_MS, opts.durationMs - LEAD_IN_MS - HOLD_END_MS);
-    let t = LEAD_IN_MS;
-    windows = weights.map((w) => {
-      const start = t;
-      t += (w / totalWeight) * drawSpan;
-      return { startMs: Math.round(start), endMs: Math.round(t) };
-    });
-  }
+  // W4 — the windows ride the ONE sentence-window law (E-contract:
+  // extracted verbatim into sentenceWindows — the caption lane consumes the
+  // SAME derivation; the W2/W4 pins hold the bytes).
+  const windowed = sentenceWindows(scene.narration, opts.durationMs, opts.anchors);
+  const windows = windowed.windows;
+  const anchored = windowed.anchored;
 
   const beats: WhiteboardBeat[] = [];
   for (const [sentence, pairs] of bySentence) {

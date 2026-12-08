@@ -25,6 +25,7 @@ import path from "node:path";
 
 import { videoDir } from "./ai";
 import { buildSrtFromSegments, parseScenes } from "./story";
+import { buildCueSrt } from "./whiteboard/captions";
 import type { Scene } from "./types";
 import { putFromPath } from "./storage";
 
@@ -39,14 +40,26 @@ interface ManifestWithCaptionWindows {
   captionWindows?: CaptionWindow[];
 }
 
+/** The E-contract sentence cues the manifest may carry (the additive
+ *  slice's shape — only what this module reads). */
+export interface ManifestCaptionCue {
+  id: string;
+  sceneId: string;
+  text: string;
+  startSec: number;
+  durationSec: number;
+}
+
 /** Parse the rebuild evidence from the row: the manifest's additive
- *  captionWindows (the delivered clock) + the row's scene captions.
- *  Returns null when either side is missing/empty — the caller answers
- *  409 (no fabricated timings, ever). */
+ *  captionWindows (the delivered clock) + the row's scene captions, and —
+ *  when present — the E-contract sentence cues (the publisher prefers
+ *  them: sentence-level cues beat the scene-level ladder). Returns null
+ *  when the windows side is missing/empty — the caller answers 409 (no
+ *  fabricated timings, ever). */
 export function captionRebuildEvidence(
   manifestJson: string | null | undefined,
   scenesJson: string | null | undefined,
-): { scenes: Scene[]; windows: CaptionWindow[] } | null {
+): { scenes: Scene[]; windows: CaptionWindow[]; cues?: ManifestCaptionCue[] } | null {
   if (!manifestJson || !scenesJson) return null;
   let windows: CaptionWindow[] | null = null;
   try {
@@ -66,19 +79,60 @@ export function captionRebuildEvidence(
   if (!windows) return null;
   const scenes = parseScenes(scenesJson);
   if (scenes.length === 0) return null;
-  return { scenes, windows };
+  // E-contract — the sentence cues ride when the manifest carries a
+  // well-formed list (tolerant: a malformed list degrades to the scene
+  // ladder, never a failed rebuild).
+  let cues: ManifestCaptionCue[] | undefined;
+  try {
+    const raw = (JSON.parse(manifestJson) as { captionCues?: unknown }).captionCues;
+    if (
+      Array.isArray(raw) &&
+      raw.length > 0 &&
+      raw.every(
+        (c) =>
+          typeof c?.id === "string" &&
+          typeof c?.sceneId === "string" &&
+          typeof c?.text === "string" &&
+          typeof c?.startSec === "number" &&
+          typeof c?.durationSec === "number",
+      )
+    ) {
+      cues = raw as ManifestCaptionCue[];
+    }
+  } catch {
+    cues = undefined;
+  }
+  return { scenes, windows, ...(cues ? { cues } : {}) };
 }
 
-/** The ONE scene-level caption publisher: build the SRT from the scene
- *  captions and the delivered windows, write it into the video's storage
- *  folder, and upload it under the SAME key the captions endpoint/export
- *  ZIP read. Throws on failure — the CALLER owns the state writes
- *  (ok/failed) around it. Returns the cue count for the receipt. */
+/** The ONE caption publisher: build the SRT from the E-contract sentence
+ *  cues when they are supplied (the sentence-level upgrade), else from the
+ *  scene captions and the delivered windows (the honest floor). Write it
+ *  into the video's storage folder and upload it under the SAME key the
+ *  captions endpoint/export ZIP read. Throws on failure — the CALLER owns
+ *  the state writes (ok/failed) around it. Returns the cue count for the
+ *  receipt. */
 export async function publishSceneCaptions(
   videoId: string,
   scenes: Scene[],
   windows: CaptionWindow[],
+  cues?: ManifestCaptionCue[],
 ): Promise<{ cueCount: number; file: string }> {
+  if (cues && cues.length > 0) {
+    if (windows.length === 0) {
+      throw new Error("no caption evidence — nothing to publish");
+    }
+    const srtCues = buildCueSrt(cues);
+    if (!srtCues.trim()) {
+      throw new Error("the caption builder produced an empty SRT");
+    }
+    const localPath = path.join(videoDir(videoId), "subtitles.srt");
+    fs.mkdirSync(path.dirname(localPath), { recursive: true });
+    fs.writeFileSync(localPath, srtCues);
+    await putFromPath(`${videoId}/subtitles.srt`, localPath);
+    const cueCount = srtCues.split(/\r?\n\r?\n/).filter((c) => c.trim().length > 0).length;
+    return { cueCount, file: localPath };
+  }
   if (windows.length === 0 || scenes.length === 0) {
     throw new Error("no caption evidence — nothing to publish");
   }

@@ -110,7 +110,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   }
 
   try {
-    const receipt = await publishSceneCaptions(id, evidence.scenes, evidence.windows);
+    const receipt = await publishSceneCaptions(id, evidence.scenes, evidence.windows, evidence.cues);
     await db.video.update({ where: { id }, data: { captionsState: "ok" } });
     return NextResponse.json({ ok: true, cues: receipt.cueCount });
   } catch (err) {

@@ -54,6 +54,10 @@ import {
   type DrawingGenuineness,
   type FrameState,
 } from "./timing";
+// E-contract — the sentence-level caption cues derived from the canonical
+// beat windows (one timeline, never a guessed clock) + the fail-closed
+// validation the manifest publishes.
+import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, type CaptionValidationReport } from "./captions";
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
 import { beatSceneEvents } from "./beat-plan";
@@ -334,6 +338,11 @@ export interface WhiteboardRenderResult {
    *  revealed by other means (mask wipes, fades, traced remainders). A
    *  scene that only reveals reports progressiveShare 0 — loudly. */
   genuineness: DrawingGenuineness[];
+  /** E-contract — the sentence-level caption cues (the canonical beat
+   *  windows on the delivered clock) + their fail-closed validation. The
+   *  manifest publishes both; the captions endpoint prefers the cues;
+   *  the release gate reads the validation. */
+  captions: { cues: WhiteboardCaptionCue[]; validation: CaptionValidationReport };
   /** W1N — the stitch-clock narration evidence measured on the BEDLESS
    *  base (the story lane's Phase-Twelve law, mirrored for the concat
    *  clock): per scene, the window on the delivered clock + the
@@ -1065,6 +1074,23 @@ export async function renderWhiteboard(
       sfx: sfxStage,
       runFfmpeg,
     });
+    // E-contract — the sentence-level CAPTION cues: derived from the
+    // CANONICAL beat windows (the same sentence slices the drawing beats
+    // ride; voiced scenes ride their measured word anchors) and stitched
+    // onto the DELIVERED clock (the frame-quantized scene starts). Never a
+    // separate guessed clock. The fail-closed validation rides the result
+    // (bounds + monotonic + overlap screens; the manifest publishes it).
+    const captionCues = project.scenes.flatMap((scene, i) => {
+      const sceneStartMs = clock.scenes[i].startSec * 1000;
+      return captionCuesForScene(scene, sceneTotalsMs[i], anchorsBySceneId.get(scene.id)).map((c) => ({
+        id: c.id,
+        sceneId: scene.id,
+        text: c.text,
+        startSec: Math.round(sceneStartMs + c.startMs) / 1000,
+        durationSec: Math.round(Math.max(0.4, c.endMs - c.startMs)) / 1000,
+      }));
+    });
+    const captionValidation = validateCaptionCues(captionCues, { durationSec: totalSec });
     return {
       scenes: sceneFiles,
       file: finalFile,
@@ -1075,6 +1101,7 @@ export async function renderWhiteboard(
       genuineness: genuinenessByScene,
       audio,
       narrationAlignment,
+      captions: { cues: captionCues, validation: captionValidation },
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the

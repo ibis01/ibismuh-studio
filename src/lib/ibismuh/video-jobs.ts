@@ -2508,6 +2508,15 @@ export async function runWhiteboardJob(
         durationSec: Math.max(0.5, ps.durationSec),
       }),
     );
+    // E-contract — the sentence-level cues + their fail-closed validation
+    // ride the manifest additively (the expectedCuts/W1N pattern): the
+    // captions retry endpoint prefers the cues; the release gate reads the
+    // validation. The sentence cues are derived from the CANONICAL beat
+    // windows on the delivered clock — never a separate guessed clock.
+    if (result.captions.cues.length > 0) {
+      wbManifest.captionCues = result.captions.cues;
+      wbManifest.captionValidation = result.captions.validation;
+    }
     // WB-PLAYBOOKS Phase Three — the direction receipt: the playbook identity
     // the RENDERED doc carried (the doc IS the immutable snapshot). A pinned
     // version the live registry no longer resolves records available:false
@@ -2551,7 +2560,7 @@ export async function runWhiteboardJob(
     // surfaces the retry; never silent, never a re-render requirement).
     try {
       const capScenes = parseScenes(video.scenes);
-      await publishSceneCaptions(videoId, capScenes, wbManifest.captionWindows ?? []);
+      await publishSceneCaptions(videoId, capScenes, wbManifest.captionWindows ?? [], wbManifest.captionCues);
       await db.video.update({ where: { id: videoId }, data: { captionsState: "ok" } });
     } catch (capErr) {
       // A caption failure must never fail the render — but it is never

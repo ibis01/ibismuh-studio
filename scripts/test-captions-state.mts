@@ -54,6 +54,17 @@ const { captionRebuildEvidence, publishSceneCaptions } = await import(
   "../src/lib/ibismuh/captions-publish"
 );
 
+// E-contract — the whiteboard caption module (PURE — no db chain behind it).
+const {
+  captionCuesForScene,
+  buildCueSrt,
+  parseVttCues,
+  validateCaptionCues,
+  yieldOverlaps,
+  CAPTION_DRIFT_TOL_SEC,
+} = await import("../src/lib/ibismuh/whiteboard/captions");
+const { srtToVtt } = await import("../src/lib/ibismuh/subtitle-export");
+const { parseScenes } = await import("../src/lib/ibismuh/story");
 const SCENES = JSON.stringify([
   // Real story scenes carry narration + visual — parseScenes drops any
   // scene lacking both (the battery's fixture must be production-shaped).
@@ -200,6 +211,120 @@ async function main() {
     assert.ok(ui.includes('video.captionsState === "ok"'), "the chip must read the ok state");
     assert.ok(ui.includes('video.captionsState === "failed"'), "the chip must read the failed state");
     assert.ok(ui.includes("retryCaptions"), "the retry button must be wired");
+  });
+
+  // --- E-contract — the sentence-level caption lane (canonical timeline) ---
+
+  const wbScene = {
+    id: "scene-1",
+    narration: "This is the van. Its wheels turn. It carries the day's first parcel.",
+    background: "#ffffff",
+    placements: [
+      { assetId: "a1", placement: { x: 100, y: 100, scale: 1, rotateDeg: 0 }, order: 0 },
+      { assetId: "a2", placement: { x: 300, y: 100, scale: 1, rotateDeg: 0 }, order: 1 },
+    ],
+    animations: [],
+    camera: [],
+  } as Parameters<typeof captionCuesForScene>[0];
+
+  await pin("E: caption cues derive from the canonical sentence windows with stable ids", () => {
+    const cues = captionCuesForScene(wbScene, 8000);
+    assert.equal(cues.length, 3, `three sentences → three cues (got ${cues.length})`);
+    assert.deepEqual(cues.map((c) => c.id), ["cap-scene-1-sentence-1", "cap-scene-1-sentence-2", "cap-scene-1-sentence-3"], "stable ids ride the sentence ladder");
+    assert.equal(cues[0].text, "This is the van.");
+    assert.ok(cues.every((c) => c.startMs >= 0 && c.endMs > c.startMs), "positive windows");
+    assert.ok(cues.every((c) => c.endMs <= 8000), "windows clamp to the scene clock");
+    for (let i = 1; i < cues.length; i++) assert.ok(cues[i].startMs >= cues[i - 1].startMs, "monotonic");
+    assert.deepEqual(captionCuesForScene(wbScene, 0), [], "a zero clock honestly produces nothing");
+  });
+
+  await pin("E: validateCaptionCues fail-closes on overlaps, drift, bounds, non-monotonic", () => {
+    const good = [
+      { id: "c1", sceneId: "s1", text: "a", startSec: 0.4, durationSec: 2 },
+      { id: "c2", sceneId: "s1", text: "b", startSec: 2.5, durationSec: 2 },
+    ];
+    const okReport = validateCaptionCues(good, { durationSec: 10 });
+    assert.ok(okReport.ok && okReport.errors.length === 0, `good cues pass (${okReport.errors.join("; ")})`);
+    const overlap = validateCaptionCues([
+      { id: "c1", sceneId: "s1", text: "a", startSec: 0, durationSec: 2 },
+      { id: "c2", sceneId: "s1", text: "b", startSec: 1, durationSec: 2 },
+    ], {});
+    assert.ok(!overlap.ok && overlap.stats.overlaps === 1, "an overlap fails closed");
+    const nonMono = validateCaptionCues([
+      { id: "c1", sceneId: "s1", text: "a", startSec: 3, durationSec: 1 },
+      { id: "c2", sceneId: "s1", text: "b", startSec: 1, durationSec: 1 },
+    ], {});
+    assert.ok(!nonMono.ok && nonMono.errors.some((e) => e.includes("non-monotonic")), "non-monotonic fails closed");
+    const past = validateCaptionCues([{ id: "c1", sceneId: "s1", text: "a", startSec: 9, durationSec: 5 }], { durationSec: 10 });
+    assert.ok(!past.ok && past.errors.some((e) => e.includes("media bounds")), "past-the-end fails closed");
+    const drifted = validateCaptionCues([{ id: "c1", sceneId: "s1", text: "a", startSec: 3, durationSec: 2 }], {
+      expectedWindows: [{ startSec: 0, durationSec: 4 }],
+    });
+    assert.ok(!drifted.ok && drifted.errors.some((e) => e.includes("drift")), `drift > ${CAPTION_DRIFT_TOL_SEC}s fails closed (got ${drifted.errors.join("; ")})`);
+    const partial = validateCaptionCues([{ id: "c1", sceneId: "s1", text: "a", startSec: 0.4, durationSec: 1 }], {
+      expectedWindows: [{ startSec: 0, durationSec: 4 }, { startSec: 6, durationSec: 4 }],
+    });
+    assert.ok(partial.ok && partial.stats.coverage !== null && partial.stats.coverage < 0.5, "coverage is honest");
+    assert.ok(partial.warnings.some((w) => w.includes("coverage")));
+  });
+
+  await pin("E: buildCueSrt → srtToVtt → parseVttCues round-trips the windows (monotonic, positive)", () => {
+    const cues = [
+      { id: "c1", sceneId: "s1", text: "This is the van.", startSec: 0.4, durationSec: 2 },
+      { id: "c2", sceneId: "s1", text: "Its wheels turn.", startSec: 2.5, durationSec: 2.4 },
+    ];
+    const srt = buildCueSrt(cues);
+    assert.ok(srt.includes("1\n00:00:00,400 --> 00:00:02,400\nThis is the van."), "the numbered SRT shape + the , clock");
+    const vtt = srtToVtt(srt);
+    assert.ok(vtt.startsWith("WEBVTT"), "the VTT header");
+    const parsed = parseVttCues(vtt);
+    assert.equal(parsed.length, 2);
+    assert.ok(Math.abs(parsed[0].startSec - 0.4) < 0.001 && Math.abs(parsed[0].endSec - 2.4) < 0.001, "the windows round-trip");
+    const report = validateCaptionCues(
+      parsed.map((c, i) => ({ id: `p${i}`, sceneId: "s1", text: c.text, startSec: c.startSec, durationSec: c.endSec - c.startSec })),
+      {}
+    );
+    assert.ok(report.ok, `the round-trip is monotonic + positive (${report.errors.join("; ")})`);
+  });
+
+  await pin("E: yieldOverlaps makes the earlier cue yield (the QC captions law, one implementation)", () => {
+    const out = yieldOverlaps([
+      { startSec: 0, durationSec: 2 },
+      { startSec: 1.5, durationSec: 2 },
+    ]);
+    assert.ok(out[0].startSec + out[0].durationSec <= 1.5, `the earlier cue yields (end ${out[0].startSec + out[0].durationSec})`);
+  });
+
+  await pin("E: the evidence parser prefers the manifest's sentence cues (tolerant of junk)", () => {
+    const cueManifest = JSON.stringify({
+      schema: 1, mode: "whiteboard", entries: [],
+      captionWindows: WINDOWS,
+      captionCues: [
+        { id: "cap-scene-1-beat-1", sceneId: "scene-1", text: "This is the van.", startSec: 0.4, durationSec: 2 },
+        { id: "cap-scene-1-beat-2", sceneId: "scene-1", text: "Its wheels turn.", startSec: 2.5, durationSec: 2 },
+      ],
+    });
+    const ev = captionRebuildEvidence(cueManifest, SCENES);
+    assert.ok(ev, "evidence parses");
+    assert.ok(ev.cues && ev.cues.length === 2, "the cues ride");
+    assert.equal(ev.cues[0].text, "This is the van.");
+    const junk = JSON.stringify({ schema: 1, entries: [], captionWindows: WINDOWS, captionCues: [{ id: 1 }] });
+    const ev2 = captionRebuildEvidence(junk, SCENES);
+    assert.ok(ev2 && ev2.cues === undefined, "junk cues degrade honestly");
+  });
+
+  await pin("E: the publisher with cues writes the SENTENCE srt (cue text = the sentences)", async () => {
+    const vid = "cap-e-sentence-probe";
+    const cues = [
+      { id: "cap-s1-b1", sceneId: "s1", text: "This is the van.", startSec: 0.4, durationSec: 2 },
+      { id: "cap-s1-b2", sceneId: "s1", text: "Its wheels turn.", startSec: 2.5, durationSec: 2.4 },
+    ];
+    const receipt = await publishSceneCaptions(vid, parseScenes(SCENES), WINDOWS, cues);
+    assert.equal(receipt.cueCount, 2, "two sentence cues");
+    const body = fs.readFileSync(receipt.file, "utf8");
+    assert.ok(body.includes("This is the van.") && body.includes("Its wheels turn."), "the sentence text rides");
+    assert.ok(!body.includes("Welcome to the studio"), "the scene-ladder text is replaced");
+    assert.ok(body.includes("00:00:02,500 --> 00:00:04,900"), "the sentence window lands verbatim");
   });
 
   console.log("");
