@@ -144,7 +144,8 @@
     "test:director-notes": "node --import tsx scripts/test-director-notes.mts",
     "test:draw-timeline": "node --import tsx scripts/test-draw-timeline.mts",
     "test:csrf-origin-trust": "node --import tsx scripts/s30-unit-probe.mts",
-    "test:mp4-range": "node --import tsx scripts/test-mp4-range.mts"
+    "test:mp4-range": "node --import tsx scripts/test-mp4-range.mts",
+    "wb:studio-explainer": "node --import tsx scripts/wb-studio-explainer.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -1,0 +1,248 @@
+{
+  "fixture": "wb-studio-explainer — the studio explains itself",
+  "voiceMode": "real-tts",
+  "fps": 24,
+  "directives": {
+    "1": {
+      "style": "explainer",
+      "emotion": "playful",
+      "rate": 1.02,
+      "opening": true
+    },
+    "2": {
+      "style": "explainer",
+      "emotion": "warm",
+      "rate": 1,
+      "opening": false
+    },
+    "3": {
+      "style": "explainer",
+      "emotion": "warm",
+      "rate": 1,
+      "opening": false
+    },
+    "4": {
+      "style": "explainer",
+      "emotion": "warm",
+      "rate": 1,
+      "opening": false
+    },
+    "5": {
+      "style": "explainer",
+      "emotion": "warm",
+      "rate": 1,
+      "opening": false
+    }
+  },
+  "every scene carries style/emotion/rate directives": "pass",
+  "generatedCards": {
+    "titleCards": [
+      "wb-title-wb-studio-explainer",
+      "wb-close-wb-studio-explainer"
+    ],
+    "keywordChips": [
+      "wb-kw-wb-studio-explainer-1",
+      "wb-kw-wb-studio-explainer-2",
+      "wb-kw-wb-studio-explainer-3",
+      "wb-kw-wb-studio-explainer-4",
+      "wb-kw-wb-studio-explainer-5"
+    ]
+  },
+  "recipe": {
+    "recipeId": "process-lane",
+    "addedKeys": 4,
+    "clusters": [
+      "process",
+      "inputs",
+      "schedule"
+    ]
+  },
+  "the process-lane recipe lands the process cluster": "pass",
+  "the composed project validates": "pass",
+  "scenes": 5,
+  "placements": 22,
+  "layoutWarnings": 11,
+  "layoutCriticals": 1,
+  "voMs": {
+    "scene-1": {
+      "ms": 10620,
+      "synthetic": false
+    },
+    "scene-2": {
+      "ms": 14900,
+      "synthetic": false
+    },
+    "scene-3": {
+      "ms": 10620,
+      "synthetic": false
+    },
+    "scene-4": {
+      "ms": 9100,
+      "synthetic": false
+    },
+    "scene-5": {
+      "ms": 4780,
+      "synthetic": false
+    }
+  },
+  "measuredVoiceClockRefit": {
+    "scene-1": {
+      "authoredMs": 14206,
+      "voMs": 10620,
+      "inkFloorMs": 14206,
+      "clockMs": 14206
+    },
+    "scene-2": {
+      "authoredMs": 26724,
+      "voMs": 14900,
+      "inkFloorMs": 26724,
+      "clockMs": 26724
+    },
+    "scene-3": {
+      "authoredMs": 11691,
+      "voMs": 10620,
+      "inkFloorMs": 11691,
+      "clockMs": 11691
+    },
+    "scene-4": {
+      "authoredMs": 9556,
+      "voMs": 9100,
+      "inkFloorMs": 9556,
+      "clockMs": 9556
+    },
+    "scene-5": {
+      "authoredMs": 8327,
+      "voMs": 4780,
+      "inkFloorMs": 8327,
+      "clockMs": 8327
+    }
+  },
+  "anchorRungs": {
+    "scene-1": {
+      "words": 17,
+      "first": 0,
+      "last": 10620
+    },
+    "scene-2": {
+      "words": 19,
+      "first": 366,
+      "last": 14587
+    },
+    "scene-3": {
+      "words": 20,
+      "first": 0,
+      "last": 10620
+    },
+    "scene-4": {
+      "words": 19,
+      "first": 412,
+      "last": 9100
+    },
+    "scene-5": {
+      "words": 8,
+      "first": 0,
+      "last": 4780
+    }
+  },
+  "the anchor ladder produced spans for the voiced scenes": "pass",
+  "alignment": {
+    "scene": "scene-2",
+    "sceneMs": 26724,
+    "inkWindowMs": {
+      "start": 366,
+      "end": 24936
+    },
+    "progressiveDrawingShare": 1,
+    "anchorEnvelopeMs": {
+      "start": 366,
+      "end": 14587
+    },
+    "overrunMs": 10349,
+    "documentedFinding": "the process-lane's ink floor exceeds the spoken beat — the honest remedies: a longer narration beat for dense boards, a lighter recipe, or the engine's ink-compression follow-up (the draw-timeline's ink-floor warning already surfaces this to the author)"
+  },
+  "EVERY scene clock carries its measured vo (the audio is never truncated)": "pass",
+  "the recipe's ink completes inside the scene clock": "pass",
+  "the visual groups BEGIN near the narrated words (measured anchors)": "pass",
+  "render": {
+    "file": "validation/wb-studio-explainer/final.mp4",
+    "bytes": 20315490,
+    "sha256": "3faab85259c88bd0eea942dc18dee7e185c7d5629e03b98683e43450a1228494",
+    "wallSec": 386.8,
+    "frames": 1692,
+    "sceneMs": [
+      14206,
+      26724,
+      11691,
+      9556,
+      8327
+    ]
+  },
+  "the frame count is Σ scene frames (integrity)": "pass",
+  "ffprobe": {
+    "durationSec": "70.600000",
+    "nbFrames": 1692,
+    "codec": "h264"
+  },
+  "qc": {
+    "verdict": "unmeasured-present",
+    "checks": [
+      {
+        "id": "playable",
+        "status": "pass"
+      },
+      {
+        "id": "av-sync",
+        "status": "pass"
+      },
+      {
+        "id": "black-frames",
+        "status": "pass"
+      },
+      {
+        "id": "frozen-frames",
+        "status": "pass"
+      },
+      {
+        "id": "aspect",
+        "status": "pass"
+      },
+      {
+        "id": "loudness",
+        "status": "pass"
+      },
+      {
+        "id": "true-peak",
+        "status": "pass"
+      },
+      {
+        "id": "loudness-range",
+        "status": "pass"
+      },
+      {
+        "id": "dead-air",
+        "status": "pass"
+      },
+      {
+        "id": "static-shots",
+        "status": "pass"
+      },
+      {
+        "id": "flicker",
+        "status": "pass"
+      },
+      {
+        "id": "stutter",
+        "status": "pass"
+      },
+      {
+        "id": "cut-alignment",
+        "status": "unmeasured"
+      },
+      {
+        "id": "tail-fade",
+        "status": "pass"
+      }
+    ]
+  },
+  "the QC container lenses pass (aspect/fps/frames/black/cuts)": "pass"
+}
