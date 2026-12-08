@@ -2653,10 +2653,11 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
   // in review); every one must be resumable after a crash. Since the S33
   // contract fix, resumableKinds() is DERIVED from the handler registry, so
   // this test can no longer pass with a stale list — the literal below pins
-  // exhaustiveness: all 26 JobKind values are route-started AND
+  // exhaustiveness: all 27 JobKind values are route-started AND
   // handler-registered (director + continuity joined in Stage 5, upload in
   // Stage 6, whiteboard in S67, consistency in S77, reference in S88,
-  // scene3d in S94, scene-recheck in S116, graphics in S123; the pre-fix
+  // scene3d in S94, scene-recheck in S116, graphics in S123,
+  // reconstruction in the Unlimited-SVG phase-7 seam; the pre-fix
   // copy listed only 18 and enshrined the drift).
   const { resumableKinds } = await import("../src/lib/ibismuh/queue-handlers.ts");
   const kinds = resumableKinds();
@@ -2665,7 +2666,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
     "render", "short", "convert", "verify", "comments", "thumbnail",
     "variants", "slide", "portrait", "poses", "qc", "upload",
     "director", "continuity", "whiteboard", "consistency", "reference",
-    "scene3d", "scene-recheck", "graphics",
+    "scene3d", "scene-recheck", "graphics", "reconstruction",
   ];
   for (const k of expected) {
     ok(kinds.includes(k), `"${k}" is resumable`);
