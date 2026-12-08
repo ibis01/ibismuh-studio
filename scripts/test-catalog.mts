@@ -42,7 +42,8 @@ import {
 import { builtinCatalogManifest } from "../src/lib/ibismuh/catalog/manifest";
 import { packsForRow, SUBJECT_PACK_IDS, SUBJECT_PACKS } from "../src/lib/ibismuh/catalog/subject-packs";
 import { searchCatalog } from "../src/lib/ibismuh/catalog/search";
-import { ASSETS } from "../src/lib/ibismuh/whiteboard/assets";
+import { ASSETS, assetPreviewSvg, loadLibrary, type WhiteboardAsset } from "../src/lib/ibismuh/whiteboard/assets";
+import { whiteboardCatalogRows } from "../src/lib/ibismuh/catalog/manifest";
 import { WB_COMPOUNDS } from "../src/lib/ibismuh/whiteboard/compounds";
 import {
   FALLBACK_CYCLE,
@@ -511,6 +512,71 @@ await test("provenance QA — the upload lane's provenance contract stays honest
   ok(anonymous.length === 0, `no anonymous rows (${anonymous.length} found)`);
   const unapproved = manifest.assets.filter((a) => a.license.approved !== true);
   ok(unapproved.length === 0, `no unlicensed rows (${unapproved.length} found)`);
+});
+
+// --- D-contract — the asset-family metadata + the preview lane ----------------------
+
+await test("an uploaded asset's family block survives the loader verbatim", async () => {
+  const familyAsset: WhiteboardAsset = {
+    id: "family-probe",
+    svg: '<path d="M 0 0 L 10 10" stroke="#000" stroke-width="3" fill="none"/>',
+    viewBox: { w: 10, h: 10 },
+    tags: ["probe"],
+    family: {
+      name: "transport",
+      tool: "marker",
+      lineWeight: 3,
+      palette: ["#1d3557", "#e63946"],
+      license: "CC0-1.0",
+      sourceHash: "deadbeef",
+    },
+  };
+  const lib = await loadLibrary([familyAsset]);
+  const kept = lib.assets.get("family-probe");
+  if (!kept) throw new Error("the upload registered");
+  ok(kept.family?.name === "transport" && kept.family?.tool === "marker", "the family block rides the loader");
+  ok(kept.family?.palette?.length === 2 && kept.family?.license === "CC0-1.0", "palette + license survive");
+  // The hand family stays untouched (absent family = byte-identical):
+  const marker = lib.assets.get("hand-marker");
+  ok(marker && marker.family === undefined, "absent family stays absent");
+});
+
+await test("a family-carrying asset drives its catalog row's styleFamily + license; absent family = classic", async () => {
+  const withFamily: WhiteboardAsset = {
+    id: "family-row",
+    svg: '<path d="M 0 0 L 10 10" stroke="#000" stroke-width="3" fill="none"/>',
+    viewBox: { w: 10, h: 10 },
+    tags: ["probe", "diagram"],
+    family: { name: "transport", license: "CC0-1.0" },
+  };
+  const without: WhiteboardAsset = { ...withFamily, id: "plain-row" };
+  delete (without as Partial<WhiteboardAsset>).family;
+  const rows = whiteboardCatalogRows([withFamily, without]);
+  const famRow = rows.find((r) => r.id === "family-row");
+  const plainRow = rows.find((r) => r.id === "plain-row");
+  if (!famRow || !plainRow) throw new Error("rows built");
+  ok(famRow.styleFamily === "transport", `the family name rides the row (got ${famRow.styleFamily})`);
+  ok(famRow.license.spdx === "CC0-1.0" && famRow.license.approved === true, "the family license rides the row");
+  ok(plainRow.styleFamily === "classic", "absent family = the classic house shape");
+  ok(plainRow.license.spdx === "LicenseRef-Ibismuh-Original", "absent family = the builtin license");
+});
+
+await test("assetPreviewSvg is deterministic, valid, and viewBox-honest", () => {
+  const probe: WhiteboardAsset = {
+    id: "preview-probe",
+    svg: '<circle cx="5" cy="5" r="4" stroke="#000" fill="none"/>',
+    viewBox: { w: 10, h: 10 },
+    tags: ["probe"],
+  };
+  const a = assetPreviewSvg(probe, 96);
+  const b = assetPreviewSvg(probe, 96);
+  ok(a === b, "byte-identical double call");
+  ok(a.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'), "a standalone svg element");
+  ok(a.includes('viewBox="0 0 10 10"') && a.includes('width="96"') && a.includes('height="96"'), "the viewBox + square raster");
+  ok(a.endsWith("</svg>") && a.includes("<circle"), "the sanitized fragment rides inside");
+  // Non-square viewBox: the height follows the aspect (bounded, rounded).
+  const tall = assetPreviewSvg({ ...probe, viewBox: { w: 10, h: 20 } }, 100);
+  ok(tall.includes('height="200"'), `the aspect rides (got ${tall.slice(0, 120)})`);
 });
 
 // --- report ------------------------------------------------------------------------

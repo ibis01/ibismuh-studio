@@ -79,6 +79,45 @@ export interface WhiteboardAsset {
    *  assets keep authored underline paths (the width model cannot measure
    *  browser text honestly). Absent → no underline (byte-identical). */
   underline?: boolean;
+  /** D-contract — the coherent asset-FAMILY metadata (the milestone plan's
+   *  §D): the style lane the catalog's styleFamily names, carried ON the
+   *  asset so packs and uploads self-describe. Absent → byte-identical
+   *  (the additive-absent law); the catalog's BUILTIN defaults cover
+   *  unstamped rows. */
+  family?: WhiteboardAssetFamily;
+}
+
+/** D-contract — the family block. Every field optional; the closed tool
+ *  vocabulary rides the hand family's own HandStyle ids. */
+export interface WhiteboardAssetFamily {
+  /** The family id (e.g. "classic", "transport") — the catalog row's
+   *  styleFamily mirror for callers that never read the catalog. */
+  name?: string;
+  /** The tool the strokes read as (the hand picker's hint). */
+  tool?: "marker" | "pencil" | "chalk";
+  /** The family's stroke width in viewBox units (the coherence lens's
+   *  reference — the W3 validator still judges per-path consistency). */
+  lineWeight?: number;
+  /** The family's palette (strict 6-digit hex; the ONE-accent law's
+   *  supply side — decoration never adds a second accent). */
+  palette?: string[];
+  /** Licensing/rights (SPDX id or a rights string). */
+  license?: string;
+  /** sha256 of the sanitized svg — the DrawableIr source.contentHash
+   *  mirror for callers that never run extraction. */
+  sourceHash?: string;
+}
+
+/** D-contract — a deterministic standalone PREVIEW SVG for picker/thumbnail
+ *  surfaces: the sanitized fragment wrapped in its own viewBox-sized svg
+ *  element. Pure; absent/unknown input still returns a bounded valid svg
+ *  (never a crash, never a data-uri escape hatch). */
+export function assetPreviewSvg(asset: Pick<WhiteboardAsset, "svg" | "viewBox">, size = 96): string {
+  const w = Math.max(1, Math.round(size));
+  const h = Math.max(1, Math.round((size * asset.viewBox.h) / Math.max(1, asset.viewBox.w)));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(asset.viewBox.w)} ${Math.round(
+    asset.viewBox.h
+  )}" width="${w}" height="${h}">${asset.svg}</svg>`;
 }
 
 const A = (
@@ -86,7 +125,7 @@ const A = (
   viewBox: { w: number; h: number },
   tags: string[],
   svg: string,
-  meta: Partial<Pick<WhiteboardAsset, "role" | "penGroups" | "drawOrder" | "durWeight" | "framing" | "alts" | "a11y" | "textMode" | "roughness" | "bowing" | "reversePaths" | "underline">> = {}
+  meta: Partial<Pick<WhiteboardAsset, "role" | "penGroups" | "drawOrder" | "durWeight" | "framing" | "alts" | "a11y" | "textMode" | "roughness" | "bowing" | "reversePaths" | "underline" | "family">> = {}
 ): WhiteboardAsset => ({ id, viewBox, tags, svg: sanitizeSvg(svg), ...meta });
 
 // ---------------------------------------------------------------------------

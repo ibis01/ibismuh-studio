@@ -127,10 +127,15 @@ export function whiteboardCatalogRows(assets: readonly WhiteboardAsset[]): Catal
     aliases: [...(a.alts ?? [])],
     concepts: [...a.tags, ...(a.alts ?? [])],
     subjectPacks: packsForRow({ category: a.tags[0] ?? "generic", concepts: [...a.tags, ...(a.alts ?? [])] }),
-    styleFamily: BUILTIN_STYLE_FAMILY,
+    // D-contract — an asset's OWN family block wins over the built-in
+    // defaults (packs/uploads self-describe); absent family = the classic
+    // house shape byte-identical (the additive-absent law).
+    styleFamily: a.family?.name ?? BUILTIN_STYLE_FAMILY,
     complexity: complexityBucket(countWhiteboardStrokes(a.svg)),
     a11y: a.a11y ?? `Hand-drawn ${[...a.tags].join(", ")} illustration.`,
-    license: { ...BUILTIN_LICENSE },
+    license: a.family?.license
+      ? { spdx: a.family.license, attribution: BUILTIN_LICENSE.attribution, approved: true }
+      : { ...BUILTIN_LICENSE },
     provenance: a.tags.includes("traced") ? ("traced" as const) : ("hand-authored" as const),
     publishState: "published" as const,
     ownerTenantId: null,
