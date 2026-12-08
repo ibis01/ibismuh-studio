@@ -36,6 +36,9 @@ import type { AssetRole, HandPose } from "./assets";
 // P0 — the traced-placement budgets (pure constants; no cycle: trace-budget
 // imports nothing).
 import { WB_TRACED_FADE_MS, tracedCapForWindow } from "./trace-budget";
+// The quality-law layer (spec step 1) — pure constants + a resolver, no
+// cycle (quality-profile imports nothing from this module).
+import { resolveQualityLaws, type WhiteboardQualityLaws } from "./quality-profile";
 
 /** The house narration pace (words/sec) — the director lane's constant. */
 export const WORDS_PER_SEC = 2.6;
@@ -700,6 +703,12 @@ export interface FrameHandState {
   /** W7 — per-frame scale multiplier (the pen-lift breathe; 1 = none).
    *  The applier multiplies it with the project's hand.scale. */
   scale: number;
+  /** The quality-profile tier (spec P0): the FINAL wrist rotation in
+   *  degrees the applier applies (base + pose-family lean). Present only
+   *  when the project's quality laws enable poseFamilies — the applier
+   *  falls back to its own damped-lean arithmetic when absent (and
+   *  JSON.stringify drops the key, so the legacy payload is byte-identical). */
+  tiltDeg?: number;
 }
 
 export interface FrameCameraState {
@@ -726,6 +735,11 @@ export interface FrameState {
   carried: CarriedFrameLayer | null;
   hand: FrameHandState;
   camera: FrameCameraState;
+  /** The quality-profile tier (spec step 1): the applier's premium law
+   *  flags. Present ONLY when the project's quality laws enable them —
+   *  JSON.stringify drops the absent key, so the legacy payload (and the
+   *  frozen fixtures) stay byte-identical. */
+  quality?: { pressure: boolean };
 }
 
 function easeInOut(t: number): number {
@@ -1085,13 +1099,295 @@ export function placementAt(
  *  (label → write, arrow → point, emphasis → circle, else draw; text
  *  targets write) — `roles` maps assetId → AssetRole (the library build).
  *  Determinism: same events + roles, byte-identical state. */
+// ---------------------------------------------------------------------------
+// The PREMIUM HAND LAWS (the VideoScribe/Doodly-standards spec, P0): stable
+// tangent estimation, pose-family wrist response, phased pen-up travel,
+// ink-aware parking and payload-safe occlusion. Every law is OFF unless the
+// project's quality profile enables it (resolveQualityLaws) — the legacy
+// frame plan is byte-identical with the laws absent.
+// ---------------------------------------------------------------------------
+
+/** A scene-space rectangle (the payload/ink bounds vocabulary). */
+export interface WbRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** The stable-tangent law: the hand's orientation follows the LOCAL path
+ *  tangent estimated over a small ARC-LENGTH neighborhood (not the single
+ *  noisy chord sampleAtLength returns), with the neighborhood SHRUNK near
+ *  corners (a deliberate direction change must not be smoothed away).
+ *  Also returns the neighborhood's curvature (the half-chord direction
+ *  change, degrees) — the pose-family selector's input. PURE. */
+export const STABLE_TANGENT_NEIGHBORHOOD = {
+  minUnits: 10,
+  maxUnits: 34,
+  cornerDeg: 42,
+} as const;
+
+export interface StableTangent {
+  angle: number;
+  curvatureDeg: number;
+}
+
+export function stableStrokeAngle(segs: PathSegment[], atLen: number): StableTangent {
+  const total = totalLength(segs);
+  const t = Math.max(0, Math.min(total, Number.isFinite(atLen) ? atLen : 0));
+  let d = Math.min(STABLE_TANGENT_NEIGHBORHOOD.maxUnits, Math.max(STABLE_TANGENT_NEIGHBORHOOD.minUnits, total * 0.05));
+  const here = sampleAtLength(segs, t);
+  const behind = sampleAtLength(segs, Math.max(0, t - d));
+  const ahead = sampleAtLength(segs, Math.min(total, t + d));
+  const a1 = Math.atan2(here.point.y - behind.point.y, here.point.x - behind.point.x);
+  const a2 = Math.atan2(ahead.point.y - here.point.y, ahead.point.x - here.point.x);
+  let da = Math.abs(a2 - a1);
+  if (da > Math.PI) da = Math.PI * 2 - da;
+  const curvatureDeg = Math.round(((da * 180) / Math.PI) * 10) / 10;
+  // A corner: shrink the neighborhood so the deliberate direction change
+  // is not averaged away (the spec's reduce-smoothing-near-corners law).
+  if (curvatureDeg > STABLE_TANGENT_NEIGHBORHOOD.cornerDeg) {
+    d = Math.max(STABLE_TANGENT_NEIGHBORHOOD.minUnits, d / 3);
+  }
+  const b2 = sampleAtLength(segs, Math.max(0, t - d));
+  const ah2 = sampleAtLength(segs, Math.min(total, t + d));
+  return {
+    angle: Math.atan2(ah2.point.y - b2.point.y, ah2.point.x - b2.point.x),
+    curvatureDeg,
+  };
+}
+
+/** The pose-FAMILY law (spec P0): the wrist response is selected from the
+ *  tangent's orientation class + curvature, not one global gain — a
+ *  horizontal stroke may lean further than a tight arc without reading
+ *  mechanical. The v1 art library exposes one tool silhouette per pose
+ *  (the HAND_TIPS seam in assets.ts is reserved for art-level families),
+ *  so v1 families modulate the WRIST RESPONSE (gain/clamp) — a visible,
+ *  deterministic behavior change that never rotates a single bitmap
+ *  through every direction. */
+export const HAND_POSE_FAMILIES = {
+  horizontal: { gain: 0.45, maxDeg: 30 },
+  vertical: { gain: 0.25, maxDeg: 18 },
+  diagonal: { gain: 0.35, maxDeg: 24 },
+  tight: { gain: 0.15, maxDeg: 12 },
+} as const;
+
+export type HandPoseFamily = keyof typeof HAND_POSE_FAMILIES;
+
+export function handPoseFamily(angleDeg: number, curvatureDeg: number): HandPoseFamily {
+  if (curvatureDeg >= 40) return "tight";
+  const a = (((Number.isFinite(angleDeg) ? angleDeg : 0) % 180) + 180) % 180;
+  const devH = Math.min(a, 180 - a); // 0 = horizontal, 90 = vertical
+  if (devH <= 30) return "horizontal";
+  if (Math.abs(devH - 90) <= 30) return "vertical";
+  return "diagonal";
+}
+
+/** The premium wrist rotation (degrees) for one frame state — the value
+ *  the applier consumes verbatim when `FrameHandState.tiltDeg` ships
+ *  (the payload carries the plan's number; no second formula in the page).
+ *  Parked/eraser hands keep the aesthetic base — a parked hand does not
+ *  lean into a stroke it is not making. PURE + exported for the unit pins. */
+export function premiumHandTilt(angleRad: number, curvatureDeg: number, pose: HandPose): number {
+  const deg = (Number.isFinite(angleRad) ? angleRad : 0) * (180 / Math.PI);
+  if (pose === "rest" || pose === "erase") return HAND_TILT_BASE_DEG;
+  const f = HAND_POSE_FAMILIES[handPoseFamily(deg, curvatureDeg)];
+  return HAND_TILT_BASE_DEG + Math.max(-f.maxDeg, Math.min(f.maxDeg, deg * f.gain));
+}
+
+/** The phased pen-up travel law (spec P0): anticipation lift → eased arc
+ *  travel → braking (the ease's deceleration half) → settle into the next
+ *  stroke. Endpoints EXACT (u=0 → `from`, u=1 → `to`); every phase joint
+ *  is value-continuous; short moves compress the phases and halve the
+ *  lift (the direct route stays, acceleration and braking stay). `bulge`
+ *  is the SIGNED lateral arc amplitude (0 = the direct route). PURE. */
+export const HAND_TRAVEL_ANTICIPATE_FRAC = 0.2;
+export const HAND_TRAVEL_SETTLE_FRAC = 0.22;
+
+export interface TravelEndpoint {
+  x: number;
+  y: number;
+  angle: number;
+}
+
+export interface PremiumTravelState {
+  x: number;
+  y: number;
+  angle: number;
+  lift: number;
+  scaleBump: number;
+}
+
+export function premiumTravelState(
+  from: TravelEndpoint,
+  to: TravelEndpoint,
+  u: number,
+  bulge = 0
+): PremiumTravelState {
+  const U = Math.max(0, Math.min(1, Number.isFinite(u) ? u : 0));
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  const short = dist < 60;
+  const liftMax = short ? HAND_TRAVEL_LIFT * 0.5 : HAND_TRAVEL_LIFT;
+  const A = short ? 0.15 : HAND_TRAVEL_ANTICIPATE_FRAC;
+  const B = short ? 0.85 : 1 - HAND_TRAVEL_SETTLE_FRAC;
+  let dAngle = (to.angle - from.angle) % (Math.PI * 2);
+  if (dAngle > Math.PI) dAngle -= Math.PI * 2;
+  if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+  let x: number;
+  let y: number;
+  let lift: number;
+  let g: number;
+  if (U < A) {
+    // Anticipation: the pen LIFTS at the origin (ease-out rise) before it
+    // moves — the spec's "small lift or anticipation".
+    const k = U / A;
+    lift = liftMax * (1 - (1 - k) * (1 - k));
+    x = from.x;
+    y = from.y;
+    g = 0;
+  } else if (U < B) {
+    // The eased arc: easeInOut travel + the sine lateral bulge (zero at
+    // both phase joints — the arc never displaces the endpoints).
+    const v = (U - A) / (B - A);
+    g = easeInOut(v);
+    const arc = Math.sin(Math.PI * v);
+    const px = dist > 0 ? -dy / dist : 0;
+    const py = dist > 0 ? dx / dist : 0;
+    x = from.x + dx * g + px * bulge * arc;
+    y = from.y + dy * g + py * bulge * arc;
+    lift = liftMax * (1 + (short ? 0.1 : 0.25) * arc);
+  } else {
+    // Settle: the tip holds the target while the lift decays — the hand
+    // arrives BEFORE the stroke starts, touching down as the stroke begins.
+    const w = (U - B) / (1 - B);
+    lift = liftMax * (1 - w) * (1 - w);
+    x = to.x;
+    y = to.y;
+    g = 1;
+  }
+  return {
+    x,
+    y,
+    angle: from.angle + dAngle * g,
+    lift,
+    scaleBump: HAND_TRAVEL_SCALE_BUMP * (lift / HAND_TRAVEL_LIFT),
+  };
+}
+
+/** The payload-detour law (spec P0 — payload-safe occlusion): when the
+ *  straight pen-up route would cross a freshly revealed payload rectangle
+ *  (a key word, a mark), the travel takes a lateral arc AWAY from the
+ *  rect's center. Moves too short to detour keep the direct route (a
+ *  brief crossing beats a teleport). PURE + deterministic. */
+export const PAYLOAD_CLEAR_PAD = 24;
+export const PAYLOAD_DETOUR_MIN_UNITS = 40;
+export function payloadDetourBulge(from: TravelEndpoint, to: TravelEndpoint, rects: WbRect[]): number {
+  if (rects.length === 0) return 0;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < PAYLOAD_DETOUR_MIN_UNITS) return 0;
+  const px = -dy / dist;
+  const py = dx / dist;
+  let hit = false;
+  let sign = 0;
+  for (const r of rects) {
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const x = from.x + dx * t;
+      const y = from.y + dy * t;
+      if (x > r.x0 - PAYLOAD_CLEAR_PAD && x < r.x1 + PAYLOAD_CLEAR_PAD && y > r.y0 - PAYLOAD_CLEAR_PAD && y < r.y1 + PAYLOAD_CLEAR_PAD) {
+        hit = true;
+        const cx = (r.x0 + r.x1) / 2;
+        const cy = (r.y0 + r.y1) / 2;
+        sign += (x - cx) * px + (y - cy) * py >= 0 ? 1 : -1;
+        break;
+      }
+    }
+  }
+  if (!hit) return 0;
+  const amp = Math.min(90, Math.max(40, dist * 0.12));
+  return (sign >= 0 ? 1 : -1) * amp;
+}
+
+/** The ink-aware park law (spec P0): the tail park point clears the
+ *  finished-ink bounds AND every payload rectangle; the four park
+ *  quadrants are tried in a deterministic order when the default is
+ *  blocked, and the default wins when every quadrant is blocked (honest
+ *  best effort — no teleport, no off-board park). PURE. */
+export const HAND_PARK_CLEAR_PAD = 40;
+export function handParkPointAvoiding(
+  end: { x: number; y: number },
+  width: number,
+  height: number,
+  avoid: WbRect[]
+): { x: number; y: number } {
+  const base = handParkPoint(end, width, height);
+  if (avoid.length === 0) return base;
+  const clear = (p: { x: number; y: number }): boolean =>
+    !avoid.some(
+      (r) =>
+        p.x > r.x0 - HAND_PARK_CLEAR_PAD &&
+        p.x < r.x1 + HAND_PARK_CLEAR_PAD &&
+        p.y > r.y0 - HAND_PARK_CLEAR_PAD &&
+        p.y < r.y1 + HAND_PARK_CLEAR_PAD
+    );
+  if (clear(base)) return base;
+  const candidates = [
+    { dx: -HAND_PARK_OFFSET.dx, dy: HAND_PARK_OFFSET.dy },
+    { dx: HAND_PARK_OFFSET.dx, dy: -HAND_PARK_OFFSET.dy },
+    { dx: -HAND_PARK_OFFSET.dx, dy: -HAND_PARK_OFFSET.dy },
+  ];
+  for (const c of candidates) {
+    const p = {
+      x: Math.min(Math.max(end.x + c.dx, HAND_PARK_MARGIN), width - HAND_PARK_MARGIN),
+      y: Math.min(Math.max(end.y + c.dy, HAND_PARK_MARGIN), height - HAND_PARK_MARGIN),
+    };
+    if (clear(p)) return p;
+  }
+  return base;
+}
+
+// ---------------------------------------------------------------------------
+// The ROLE PRESSURE PROFILES (spec P1 — make strokes feel authored): the
+// page applier's premium width law. Each stroke role rides its own
+// deterministic width curve — contours start lighter, breathe through the
+// middle and taper near the end; technical arrows stay near-uniform;
+// hatching and overdraws read narrower (a second pass of the same pen).
+// THE applier embeds the same table (one table, two riders — the
+// PEN_WIDTH_BREATHE mirror pattern), pinned together by the unit battery.
+// Bounded: every multiplier stays inside [0.65, 1.35] — clean at 1080p.
+// ---------------------------------------------------------------------------
+
+export const PRESSURE_PROFILES = {
+  outline: { base: 0.86, amp: 0.24, taper: 0.2 },
+  label: { base: 0.82, amp: 0.18, taper: 0.06 },
+  arrow: { base: 0.97, amp: 0.06, taper: 0 },
+  emphasis: { base: 1.02, amp: 0.26, taper: 0.1 },
+  fill: { base: 0.95, amp: 0.05, taper: 0 },
+  hatch: { base: 0.75, amp: 0.05, taper: 0 },
+  od: { base: 0.8, amp: 0.1, taper: 0.05 },
+} as const;
+
+export type PressureRole = keyof typeof PRESSURE_PROFILES;
+
+export function pressureMultiplier(role: PressureRole, prog: number): number {
+  const p = Number.isFinite(prog) ? Math.max(0, Math.min(1, prog)) : 0;
+  const prof = PRESSURE_PROFILES[role] ?? PRESSURE_PROFILES.outline;
+  const breathe = prof.base + prof.amp * Math.sin(Math.PI * p);
+  return Math.round(breathe * (1 - prof.taper * p * p * p) * 1000) / 1000;
+}
+
 export function handAt(
   events: AnimationEvent[],
   scene: WhiteboardScene,
   geometry: Map<string, AssetGeometry>,
   tMs: number,
   roles?: Map<string, AssetRole>,
-  dims?: { width: number; height: number }
+  dims?: { width: number; height: number },
+  laws?: WhiteboardQualityLaws
 ): FrameHandState {
   const hidden: FrameHandState = { visible: false, x: 0, y: 0, angle: 0, pose: "rest", scale: 1 };
   type PenEvent = Extract<AnimationEvent, { type: "draw_path" | "write_text" }>;
@@ -1118,6 +1414,70 @@ export function handAt(
   const ordinalOf = new Map<PenEvent, number>();
   ordered.forEach((e, i) => ordinalOf.set(e, i));
 
+  // ---- The premium helpers (spec P0) — every one is a no-op when its law
+  // ---- is off; callers that omit `laws` never reach them.
+  const pathBBox = (segs: PathSegment[], base: Placement): WbRect | null => {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const seg of segs) {
+      for (const pt of seg.points) {
+        const w = transformPoint(pt, base);
+        if (w.x < x0) x0 = w.x;
+        if (w.y < y0) y0 = w.y;
+        if (w.x > x1) x1 = w.x;
+        if (w.y > y1) y1 = w.y;
+      }
+    }
+    if (!Number.isFinite(x0)) return null;
+    return { x0, y0, x1, y1 };
+  };
+  // The PAYLOAD rectangles (spec P0 — payload-safe occlusion): the recently
+  // completed WORDS (written text) and ACCENT MARKS (emphasis-role strokes)
+  // — the semantic payloads the hand must not hide at their reveal. Ink
+  // contours are incidental and stay crossable. PURE per (events, tMs).
+  const PAYLOAD_RECENT_MS = 3000;
+  const payloadRectsBefore = (completedBefore: number): WbRect[] => {
+    const rects: WbRect[] = [];
+    for (const e of ordered) {
+      const end = e.startMs + e.durationMs;
+      if (end > completedBefore || end < completedBefore - PAYLOAD_RECENT_MS) continue;
+      const pl = scene.placements.find((p2) => placementKey(p2) === eventPlacementKey(e));
+      const base = pl ? placementAt(scene, pl, tMs) : { x: 0, y: 0, scale: 1, rotateDeg: 0 };
+      if (e.type === "write_text") {
+        // The same char-count width model the pen's baseline ride uses —
+        // one approximation, never a second.
+        const chars = TEXT_CHARS_BY_ID.get(`${e.assetId}::${e.textId}`) ?? 12;
+        const anchor = TEXT_ANCHORS.get(`${e.assetId}::${e.textId}`) ?? { x: 20, y: 40, size: 32 };
+        const c1 = transformPoint({ x: anchor.x - 4, y: anchor.y - anchor.size }, base);
+        const c2 = transformPoint({ x: anchor.x + chars * 11 + 4, y: anchor.y + anchor.size * 0.4 }, base);
+        rects.push({ x0: Math.min(c1.x, c2.x), y0: Math.min(c1.y, c2.y), x1: Math.max(c1.x, c2.x), y1: Math.max(c1.y, c2.y) });
+      } else if (roles?.get(e.assetId) === "emphasis") {
+        const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
+        if (!segs) continue;
+        const r = pathBBox(segs, base);
+        if (r) rects.push(r);
+      }
+    }
+    return rects;
+  };
+  // The finished-ink bounds (the ink-aware park law's input): every stroke
+  // path's transformed bbox, one rect per path (finer than a union).
+  const inkBounds = (): WbRect[] => {
+    const rects: WbRect[] = [];
+    for (const e of ordered) {
+      if (e.type !== "draw_path") continue;
+      const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
+      if (!segs) continue;
+      const pl = scene.placements.find((p2) => placementKey(p2) === eventPlacementKey(e));
+      const base = pl ? placementAt(scene, pl, tMs) : { x: 0, y: 0, scale: 1, rotateDeg: 0 };
+      const r = pathBBox(segs, base);
+      if (r) rects.push(r);
+    }
+    return rects;
+  };
+
   // The pen-tip state on ONE stroke at progress p — the SAME evaluation the
   // active branch and the travel endpoints ride (one follow math).
   const strokePoint = (e: PenEvent, p: number): FrameHandState | null => {
@@ -1138,6 +1498,12 @@ export function handAt(
     const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
     if (!segs) return null;
     const s = sampleAtLength(segs, p * totalLength(segs));
+    // Premium (spec P0 — tangent-aware orientation): the angle rides the
+    // STABLE arc-length neighborhood tangent (curvature-aware); legacy
+    // keeps the raw chord sample. With the law off `tan` is null and
+    // `angle === s.angle + rotation` — byte-identical.
+    const tan = laws?.tangentOrientation ? stableStrokeAngle(segs, p * totalLength(segs)) : null;
+    const angle = (tan ? tan.angle : s.angle) + (base.rotateDeg * Math.PI) / 180;
     const pt = transformPoint(s.point, base);
     // S139 — the micro-tremble rides the stroke's LOCAL normal (the hand
     // quivers across the line it is laying, amplitude zero at both ends,
@@ -1147,11 +1513,14 @@ export function handAt(
     const off = handTrembleOffset(p, ordinalOf.get(e) ?? 0);
     return {
       visible: true,
-      x: pt.x - Math.sin(s.angle) * off,
-      y: pt.y + Math.cos(s.angle) * off,
-      angle: s.angle + (base.rotateDeg * Math.PI) / 180,
+      x: pt.x - Math.sin(angle) * off,
+      y: pt.y + Math.cos(angle) * off,
+      angle,
       pose: poseOf(e),
       scale: 1,
+      // The premium wrist law: the FINAL rotation ships in the payload
+      // (pose-family selected plan-side; the applier consumes the number).
+      ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(angle, tan?.curvatureDeg ?? 0, poseOf(e)) } : {}),
     };
   };
 
@@ -1189,6 +1558,25 @@ export function handAt(
     const to = strokePoint(b, 0);
     if (!from || !to) return hidden; // degenerate geometry keeps the old mask
     const u = (tMs - gapStart) / (gapEnd - gapStart);
+    // Premium travel (spec P0 — eased pen-up travel + payload-safe
+    // occlusion): anticipation lift → eased arc → braking → settle, with
+    // a lateral detour when the straight route would cross a freshly
+    // revealed payload rectangle. Legacy keeps the single-lift eased line.
+    if (laws?.easedTravel || laws?.payloadOcclusion) {
+      const rects = laws?.payloadOcclusion ? payloadRectsBefore(gapStart) : [];
+      const bulge = laws?.payloadOcclusion ? payloadDetourBulge(from, to, rects) : 0;
+      const t = premiumTravelState(from, to, u, bulge);
+      const pose = poseOf(b);
+      return {
+        visible: true,
+        x: t.x,
+        y: t.y - t.lift,
+        angle: t.angle,
+        pose,
+        scale: 1 + t.scaleBump,
+        ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, pose) } : {}),
+      };
+    }
     const g = easeInOut(Math.max(0, Math.min(1, u)));
     const lift = Math.sin(Math.PI * u);
     // Shortest-path angle lerp (tangents can wrap ±π between strokes).
@@ -1225,22 +1613,34 @@ export function handAt(
   }
   const tail = strokePoint(last, 1);
   if (!tail) return hidden;
-  // P0-A (excellence) — the tail GLIDES OFF the ink. The old law held the
-  // final stroke's endpoint: the video's longest-lived composition carried
-  // a hand parked ON the artwork (the S146 finding-2 tail half, D1's
-  // receipt). After the last stroke completes, the hand travels the W7
-  // way — an eased lerp with the sine pen-lift bump, zero at both joints
-  // (joint-continuous with the drawing, no teleport) — to a neutral park
-  // point offset below-right of the final stroke endpoint, clamped inside
-  // the board, and holds the REST pose THERE. Pose and visibility are
-  // preserved (the W7 tail pins keep their intent); only the position
-  // moves to the park law. The camera drift keeps the QC lenses fed; the
-  // glide is deterministic (pure function of the same inputs).
   const lastEnd = last.startMs + last.durationMs;
+  const boardW = dims?.width ?? 1920;
+  const boardH = dims?.height ?? 1080;
   const u = Math.max(0, Math.min(1, (tMs - lastEnd) / HAND_TAIL_GLIDE_MS));
+  // Premium tail (spec P0 — eased travel + ink-aware parking + payload
+  // occlusion): the glide rides the phased travel law and the park point
+  // clears the finished ink bounds AND the payload rectangles. Legacy
+  // keeps the fixed-offset park (the P0-A excellence law, byte-identical).
+  if (laws?.inkAwarePark || laws?.payloadOcclusion || laws?.easedTravel) {
+    const avoid = [
+      ...(laws?.inkAwarePark ? inkBounds() : []),
+      ...(laws?.payloadOcclusion ? payloadRectsBefore(lastEnd) : []),
+    ];
+    const park = handParkPointAvoiding(tail, boardW, boardH, avoid);
+    const t = premiumTravelState(tail, { x: park.x, y: park.y, angle: tail.angle }, u);
+    return {
+      visible: true,
+      x: t.x,
+      y: t.y - t.lift,
+      angle: t.angle,
+      pose: "rest",
+      scale: 1 + t.scaleBump,
+      ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, "rest") } : {}),
+    };
+  }
   const g = easeInOut(u);
   const lift = Math.sin(Math.PI * u);
-  const park = handParkPoint(tail, dims?.width ?? 1920, dims?.height ?? 1080);
+  const park = handParkPoint(tail, boardW, boardH);
   return {
     visible: true,
     x: tail.x + (park.x - tail.x) * g,
@@ -1389,7 +1789,11 @@ export function frameAt(
   // keeps its clock (the information is the ink, not the hand's journey).
   // Default (absent/"full") = byte-identical.
   const reducedMotion = (project as { motion?: "full" | "reduced" }).motion === "reduced";
-  const baseHand = handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height });
+  // The quality laws (spec step 1): resolved from the project's stamp —
+  // absent/unknown = every law off (byte-identical legacy). One resolver,
+  // consumed here and handed to handAt.
+  const laws = resolveQualityLaws(project.qualityProfile);
+  const baseHand = handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height }, laws);
   let hand: FrameHandState = baseHand;
   if (carriedLayer && carriedLayer.exit.erase > 0 && carriedPlan?.exit === "erase") {
     const penActive = events.some(
@@ -1411,7 +1815,7 @@ export function frameAt(
         Math.max(1, carriedPlan.transitionMs),
         firstPenStart ?? Math.max(1, carriedPlan.transitionMs)
       );
-      const handoff = handAt(events, scene, geometry, boundaryMs, roles, { width: project.width, height: project.height });
+      const handoff = handAt(events, scene, geometry, boundaryMs, roles, { width: project.width, height: project.height }, laws);
       const wipe = eraserWipeAt(carriedPlan, tMs, project.width, project.height, handoff && handoff.visible ? { x: handoff.x, y: handoff.y } : null);
       if (wipe) hand = wipe;
     }
@@ -1431,6 +1835,10 @@ export function frameAt(
     camera: reducedMotion
       ? { cx: project.width / 2, cy: project.height / 2, scale: 1 }
       : cameraAt(scene, project.width, project.height, tMs, cameraKeys),
+    // The premium applier flags (spec step 1): present only when the
+    // pressure-profile law is on — the payload stays byte-identical
+    // otherwise (JSON.stringify drops the absent key).
+    ...(laws.pressureProfiles ? { quality: { pressure: true } } : {}),
   };
 }
 

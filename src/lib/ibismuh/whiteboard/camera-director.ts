@@ -29,6 +29,18 @@ import type { AssetGeometry } from "./timing";
  *  studio's own key UI inserts 800ms travels — manual keys clear it. */
 export const CAMERA_MIN_TRAVEL_MS = 420;
 
+// The premium travel derivation (spec step 6): a move's duration reads at
+// its own magnitude — base + per-1000-units of center distance + per-0.3
+// of scale change — clamped to the same 1400ms ceiling the legacy law
+// rides, and always ≥ the min-travel floor.
+export const CAMERA_TRAVEL_BASE_MS = 520;
+export const CAMERA_TRAVEL_PER_1000_UNITS = 420;
+export const CAMERA_TRAVEL_PER_ZOOM_MS = 900;
+export const CAMERA_TRAVEL_MAX_MS = 1400;
+/** The post-arrival hold: the camera settles this long before the beat's
+ *  pen lands (the "stable during active writing" law's arrival side). */
+export const CAMERA_POST_ARRIVAL_MS = 300;
+
 /** The zoom-speed wall: |Δscale| per second of travel. A full 1→1.6
  *  punch needs ≥ 1.5s — fast enough to feel deliberate, slow enough to
  *  track. */
@@ -401,8 +413,27 @@ export function directCamera(
     }
     const available = onset - lower;
     if (available >= (CAMERA_MIN_TRAVEL_MS * 2) / 3) {
-      const travel = Math.min(available, 1400);
-      const startMs = Math.round(onset - travel);
+      // The premium travel laws (spec step 6): the duration DERIVES from
+      // the move's own distance + scale change (a reframe reads at its
+      // own magnitude, not at whatever window happens to exist), and the
+      // arrival completes a POST-ARRIVAL HOLD before the beat's pen lands
+      // (the camera settles, THEN the writing starts — never both).
+      // Absent laws ⇒ the legacy available-window cap + rest-at-onset
+      // (byte-identical).
+      const laws = opts?.laws;
+      const dist = rest ? Math.hypot(rest.cx - f.cx, rest.cy - f.cy) : 0;
+      const zoom = rest ? Math.abs(rest.scale - f.scale) : 0;
+      const derived = Math.round(
+        Math.max(CAMERA_MIN_TRAVEL_MS, Math.min(CAMERA_TRAVEL_MAX_MS, CAMERA_TRAVEL_BASE_MS + (dist / 1000) * CAMERA_TRAVEL_PER_1000_UNITS + (zoom / 0.3) * CAMERA_TRAVEL_PER_ZOOM_MS))
+      );
+      const hold = laws?.cameraArrivalHold === true ? CAMERA_POST_ARRIVAL_MS : 0;
+      const travel = laws?.cameraDistanceTravel === true ? derived : Math.min(available, 1400);
+      let startMs = Math.round(onset - travel);
+      if (hold > 0 && available >= travel + hold + 200) {
+        // Room for a settled arrival: the move ends `hold` before the
+        // stroke onset (the camera rests while the hand approaches).
+        startMs = Math.round(onset - travel - hold);
+      }
       keys.push({ ...f, startMs, durationMs: Math.max(1, travel) });
       restAt = onset;
       rest = f;

@@ -192,6 +192,12 @@ export interface BlindVote {
   judgeId: string;
   criterion: string;
   verdict: BlindVerdict;
+  /** The 1–5 quality score (the VideoScribe/Doodly-standards spec's blind
+   *  gate: "score hand realism, stroke authenticity, pacing, … from 1 to
+   *  5; the release threshold is at least 4/5 on every category"). OPTIONAL
+   *  — the binary verdict law stays untouched when scores are absent (the
+   *  additive law: existing kits and receipts keep their shape). */
+  score?: number;
   note?: string;
   recordedAt: string;
 }
@@ -221,6 +227,11 @@ export function validateBlindVote(vote: BlindVote, pkg: BlindReviewPackage): Vot
   if (vote.verdict !== "pass" && vote.verdict !== "fail" && vote.verdict !== "flag") {
     return { ok: false, reason: `unknown verdict "${String(vote.verdict)}" — pass | fail | flag` };
   }
+  // The 1–5 score (the spec's blind gate): optional, integer, in range —
+  // refused, never clamped (a 6 is not a 5; a junk score is not a verdict).
+  if (vote.score !== undefined && (!Number.isInteger(vote.score) || vote.score < 1 || vote.score > 5)) {
+    return { ok: false, reason: `score ${String(vote.score)} — an optional integer 1..5` };
+  }
   if (vote.note !== undefined && (typeof vote.note !== "string" || vote.note.length > 600)) {
     return { ok: false, reason: "note must be a string of at most 600 chars" };
   }
@@ -234,6 +245,7 @@ export function validateBlindVote(vote: BlindVote, pkg: BlindReviewPackage): Vot
       judgeId: vote.judgeId.trim(),
       criterion: vote.criterion,
       verdict: vote.verdict,
+      ...(vote.score !== undefined ? { score: vote.score } : {}),
       ...(vote.note !== undefined && vote.note.trim().length > 0 ? { note: vote.note.trim().slice(0, 600) } : {}),
       recordedAt: vote.recordedAt,
     },
@@ -358,6 +370,11 @@ export const BLIND_MIN_JUDGES = 3;
 export const BLIND_ALPHA_FLOOR = 0.667;
 /** A criterion passes blind review at this pass rate or better. */
 export const BLIND_PASS_RATE = 0.8;
+/** The 1–5 score floor (the spec's release threshold: "at least 4/5 on
+ *  every category and overall"). A criterion that carries NO scores rides
+ *  the binary gate alone (the additive law); scores present ⇒ the mean is
+ *  held to this floor. */
+export const BLIND_SCORE_FLOOR = 4;
 
 export interface CriterionAggregate {
   criterion: string;
@@ -373,6 +390,11 @@ export interface CriterionAggregate {
   alpha: number | null;
   verdict: "pass" | "failed" | "pending";
   reason: string;
+  /** The 1–5 score gate (the spec's blind gate): the mean of the votes'
+   *  optional scores — null when no scores were recorded. */
+  meanScore: number | null;
+  /** "pass" (mean ≥ BLIND_SCORE_FLOOR) | "failed" | "pending" (no scores). */
+  scoreVerdict: "pass" | "failed" | "pending";
 }
 
 export interface BlindReviewReceipt {
@@ -383,9 +405,17 @@ export interface BlindReviewReceipt {
   perCriterion: CriterionAggregate[];
   /** pass — every criterion's verdict is "pass"; failed — at least one
    *  "failed"; pending — the human gate has not yet produced enough
-   *  reliable agreement (the honest state until it does). */
+   *  reliable agreement (the honest state until it does). The 1–5 score
+   *  gate rides the SAME overall: a failed score mean fails the receipt
+   *  even when the binary verdicts pass (the spec's "premium that loses
+   *  on hand realism must not ship as the default" law). */
   overall: "pass" | "failed" | "pending";
-  thresholds: { minJudges: number; alphaFloor: number; passRate: number };
+  /** The 1–5 score axis: "pass" when every scored criterion holds ≥ the
+   *  floor; "failed" when any scored criterion is below it; "pending"
+   *  when no scores were recorded (the additive law — binary kits keep
+   *  their shape). */
+  scoreOverall: "pass" | "failed" | "pending";
+  thresholds: { minJudges: number; alphaFloor: number; passRate: number; scoreFloor: number };
 }
 
 /**
@@ -435,6 +465,13 @@ export function aggregateBlindVotes(
       verdict = "pass";
       reason = `pass rate ${passRate} ≥ ${BLIND_PASS_RATE} at α ${alpha} ≥ ${BLIND_ALPHA_FLOOR} across ${judges.size} judges`;
     }
+    // The 1–5 score gate (the spec's blind gate): additive — absent scores
+    // leave the criterion "pending" on the score axis while the binary
+    // verdict stands untouched.
+    const scores = votes.map((v) => v.score).filter((s): s is number => typeof s === "number");
+    const meanScore = scores.length > 0 ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null;
+    const scoreVerdict: CriterionAggregate["scoreVerdict"] =
+      meanScore === null ? "pending" : meanScore >= BLIND_SCORE_FLOOR ? "pass" : "failed";
     return {
       criterion: c.id,
       judges: judges.size,
@@ -445,13 +482,26 @@ export function aggregateBlindVotes(
       alpha,
       verdict,
       reason,
+      meanScore,
+      scoreVerdict,
     };
   });
-  const overall = perCriterion.some((c) => c.verdict === "failed")
+  const scoreOverall = perCriterion.some((c) => c.scoreVerdict === "failed")
     ? "failed"
-    : perCriterion.every((c) => c.verdict === "pass")
+    : perCriterion.some((c) => c.scoreVerdict === "pass") && perCriterion.every((c) => c.scoreVerdict !== "pending")
       ? "pass"
       : "pending";
+  // The overall rides BOTH axes: a binary failure or a below-floor score
+  // mean fails the receipt. A scoreless kit (scoreOverall "pending" — no
+  // 1–5 votes recorded at all) keeps the LEGACY binary semantics exactly
+  // (the additive law: existing kits' verdicts never move because scores
+  // were absent).
+  const overall =
+    perCriterion.some((c) => c.verdict === "failed") || scoreOverall === "failed"
+      ? "failed"
+      : perCriterion.every((c) => c.verdict === "pass") && scoreOverall !== "failed"
+        ? "pass"
+        : "pending";
   return {
     subject: pkg.subject,
     votesCounted: accepted.length,
@@ -459,6 +509,7 @@ export function aggregateBlindVotes(
     judges: judges.size,
     perCriterion,
     overall,
-    thresholds: { minJudges: BLIND_MIN_JUDGES, alphaFloor: BLIND_ALPHA_FLOOR, passRate: BLIND_PASS_RATE },
+    scoreOverall,
+    thresholds: { minJudges: BLIND_MIN_JUDGES, alphaFloor: BLIND_ALPHA_FLOOR, passRate: BLIND_PASS_RATE, scoreFloor: BLIND_SCORE_FLOOR },
   };
 }

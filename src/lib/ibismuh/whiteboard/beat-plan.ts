@@ -55,6 +55,8 @@ import { WB_TRACED_FADE_MS } from "./trace-budget";
 import { totalLength } from "./svg";
 import { placementKey } from "./storyboard";
 import type { AnimationEvent, WhiteboardAssetPlacement, WhiteboardScene } from "./storyboard";
+// The quality-law layer (spec step 5) — type-only import (no runtime cycle).
+import type { WhiteboardQualityLaws } from "./quality-profile";
 
 
 // ---------------------------------------------------------------------------
@@ -223,6 +225,53 @@ export type BeatAction =
 /** The effects pack's frozen id prefix (S142) — the mark-capable assets. */
 const FX_PREFIX = "fx-";
 
+// ---------------------------------------------------------------------------
+// The PREMIUM TIMING LAWS (the VideoScribe/Doodly-standards spec, step 5):
+// budgeted micro-pauses at meaningful points, the minor-prop fast reveal,
+// and the rhetorical accent policy. Every law is OFF unless the project's
+// quality profile enables it — absent laws ⇒ byte-identical compile (the
+// additive-absent law, the same contract D4/WB-P2-E ride).
+// ---------------------------------------------------------------------------
+
+/** The micro-pause length (the spec: "one or two clear comprehension
+ *  moments", 180–260ms reads as a breath, never a freeze). */
+export const MICRO_PAUSE_MS = 240;
+/** The floor the OTHER between-item gaps may compress to (never a jumble). */
+export const MICRO_PAUSE_GAP_FLOOR = 60;
+/** The scene-level budget: at most TWO comprehension moments per scene. */
+export const MICRO_PAUSE_MAX_PER_SCENE = 2;
+/** The minor-prop weight compression (marks/decor draw fast — the window
+ *  share shifts to the narration payload). */
+export const MINOR_PROP_COMPRESS = 0.55;
+/** The minor-prop duration ceiling (a mark never eats the payload's ms). */
+export const MINOR_PROP_MAX_MS = 700;
+
+/** The rhetorical accent policy (spec step 7): the spoken claim rides a
+ *  check, a mechanism/comparison rides an arrow — chosen ONLY from the
+ *  assets the beat already carries (no new ink appears from nowhere),
+ *  under the one-accent-per-scene budget the caller tracks. */
+export const RHETORICAL_MARK_RULES: readonly { rhetorical: string; prefixes: readonly string[] }[] = [
+  { rhetorical: "claim", prefixes: ["fx-tick"] },
+  { rhetorical: "conclusion", prefixes: ["fx-tick"] },
+  { rhetorical: "mechanism", prefixes: ["arrow-"] },
+  { rhetorical: "comparison", prefixes: ["arrow-"] },
+];
+
+export function rhetoricalMarkFor(
+  rhetorical: string | undefined,
+  assetIds: readonly string[]
+): string | undefined {
+  if (!rhetorical) return undefined;
+  for (const rule of RHETORICAL_MARK_RULES) {
+    if (rule.rhetorical !== rhetorical) continue;
+    for (const prefix of rule.prefixes) {
+      const hit = assetIds.find((id) => id.startsWith(prefix));
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
 function markActionOf(fxAssetId: string): BeatAction | undefined {
   if (fxAssetId === "fx-underline") return "underline";
   if (fxAssetId === "fx-circle-mark") return "circle";
@@ -387,6 +436,9 @@ export interface PlanBeatsOptions {
   /** S147 — per-asset alts + role (the matcher's extended vocabulary).
    *  Absent ⇒ byte-identical scoring (tags + cue table only). */
   assetMeta?: ReadonlyMap<string, AssetBeatMeta>;
+  /** The quality laws (spec step 5): absent ⇒ byte-identical planning
+   *  (the rhetorical accent policy stays off). */
+  laws?: WhiteboardQualityLaws;
 }
 
 /** The exact claimed-key grammar the fill law uses (timing.ts — Phase B:
@@ -559,6 +611,10 @@ export function planBeats(
   const anchored = windowed.anchored;
 
   const beats: WhiteboardBeat[] = [];
+  // The rhetorical accent budget (spec step 7): at most ONE rhetorical
+  // mark per scene, and only when the law is on (absent laws ⇒ the
+  // S147 narration-evidence rule alone — byte-identical).
+  let rhetoricalAccentUsed = false;
   for (const [sentence, pairs] of bySentence) {
     const window = windows[sentence];
     const purpose = classifySentence(sentences[sentence], sentence);
@@ -567,10 +623,25 @@ export function planBeats(
     // a HIGH-emphasis beat (deterministic; a mark on a normal beat draws in
     // order — the sprinkle law). The action rides the mark when one fires.
     const emphasis = beatEmphasisOf(purpose);
-    const markAssetId =
+    let markAssetId =
       emphasis === "high"
         ? assetIds.find((id) => id.startsWith(FX_PREFIX))
         : undefined;
+    // The rhetorical accent policy (spec step 7): when the narration's
+    // RHETORICAL role calls for a cue and no evidence mark fired, the beat
+    // rides the rhetorical table (claim/conclusion → check,
+    // mechanism/comparison → arrow) — still ONLY from assets the beat
+    // already carries, still under the one-per-scene accent budget.
+    if (markAssetId === undefined && opts.laws?.rhetoricalAccents && !rhetoricalAccentUsed) {
+      const mark = rhetoricalMarkFor(
+        classifyRhetorical(sentences[sentence], sentence, sentences.length),
+        assetIds
+      );
+      if (mark) {
+        markAssetId = mark;
+        rhetoricalAccentUsed = true;
+      }
+    }
     beats.push({
       id: `beat-${sentence + 1}`,
       purpose,
@@ -653,7 +724,15 @@ export function compileBeats(
   // WB-P2-E — the accent-carrier set (assets whose strokes ride the pack's
   // SECONDARY palette). Absent set ⇒ no sinking ⇒ byte-identical compile
   // (the additive-absent law).
-  accentAssets?: ReadonlySet<string>
+  accentAssets?: ReadonlySet<string>,
+  // The quality laws (spec step 5): absent ⇒ byte-identical compile (the
+  // micro-pause + minor-prop laws stay off).
+  laws?: WhiteboardQualityLaws,
+  // The minor-prop set (spec step 5 — the fast reveal): assets that
+  // punctuate rather than carry the payload (fx marks, emphasis-role
+  // strokes). Built by the caller from the SAME assetMeta map everything
+  // else reads. Absent ⇒ no compression ⇒ byte-identical compile.
+  minorAssets?: ReadonlySet<string>
 ): AnimationEvent[] {
   const events: AnimationEvent[] = [...scene.animations];
   const claimed = claimedKeys(scene);
@@ -687,7 +766,12 @@ export function compileBeats(
           // D4 — the authored per-asset speed weight rides the ONE weight
           // law the fill law uses (absent → ×1 → byte-identical).
           const durW = durWeights?.get(assetId) ?? 1;
-          items.push({ kind: "path", assetId, key, id: pathId, weight: Math.max(120, totalLength(segs) * scale) * durW });
+          // The minor-prop fast reveal (spec step 5): a minor item's window
+          // share compresses (the payload's share grows). The beat's own
+          // MARK never compresses — the punctuation must still land AFTER
+          // the claim, at a readable size.
+          const minor = laws?.minorPropFastReveal && minorAssets?.has(assetId) === true && assetId !== beat.markAssetId;
+          items.push({ kind: "path", assetId, key, id: pathId, weight: Math.max(120, totalLength(segs) * scale) * durW * (minor ? MINOR_PROP_COMPRESS : 1) });
         }
       }
       const texts = TEXT_IDS_BY_ASSET.get(assetId) ?? [];
@@ -750,6 +834,47 @@ export function compileBeats(
       beat.startMs,
       beat.endMs
     );
+    // The minor-prop duration ceiling (spec step 5): a minor item never
+    // eats the payload's ms even after the fit factor stretched it.
+    if (laws?.minorPropFastReveal && minorAssets) {
+      for (let i = 0; i < items.length; i++) {
+        const w = items[i];
+        if (w.assetId !== beat.markAssetId && minorAssets.has(w.assetId)) {
+          durs[i] = Math.min(durs[i], MINOR_PROP_MAX_MS);
+        }
+      }
+    }
+    // The MICRO-PAUSE law (spec step 5): at most MICRO_PAUSE_MAX_PER_SCENE
+    // comprehension moments per scene, placed at MEANINGFUL points (before
+    // the beat's key label, before its punctuation mark) — never after
+    // every stroke. The time is borrowed from the beat's OTHER between-item
+    // gaps (compressed to a readable floor), so the window's span is
+    // preserved byte-exactly. Laws off (or too few items) ⇒ the legacy
+    // constant gap everywhere.
+    const betweenGaps = items.length - 1;
+    const pauseAfter = new Set<number>();
+    let scenePauseBudget = laws?.microPauses === true ? MICRO_PAUSE_MAX_PER_SCENE : 0;
+    if (scenePauseBudget > 0 && betweenGaps >= 2) {
+      const firstText = items.findIndex((w) => w.kind === "text");
+      if (firstText > 0 && firstText < items.length) {
+        pauseAfter.add(firstText - 1); // the pre-label breath
+        scenePauseBudget--;
+      }
+      const markIdx = beat.markAssetId ? items.findIndex((w) => w.assetId === beat.markAssetId) : -1;
+      if (scenePauseBudget > 0 && markIdx > 0) {
+        pauseAfter.add(markIdx - 1); // the claim lands, then the mark
+        scenePauseBudget--;
+      }
+    }
+    const gapAfter: number[] = new Array(items.length).fill(PATH_GAP_MS);
+    if (pauseAfter.size > 0 && betweenGaps > pauseAfter.size) {
+      const compressed = (PATH_GAP_MS * betweenGaps - MICRO_PAUSE_MS * pauseAfter.size) / (betweenGaps - pauseAfter.size);
+      if (compressed >= MICRO_PAUSE_GAP_FLOOR) {
+        for (let i = 0; i < betweenGaps; i++) {
+          gapAfter[i] = pauseAfter.has(i) ? MICRO_PAUSE_MS : compressed;
+        }
+      }
+    }
     let t = beat.startMs;
     for (let i = 0; i < items.length; i++) {
       const w = items[i];
@@ -766,7 +891,7 @@ export function compileBeats(
         events.push({ type: "write_text", assetId: w.assetId, ...addr, textId: w.id, startMs: Math.round(t), durationMs: dur });
         claimed.add(`${w.key}::text:${w.id}`);
       }
-      t += dur + PATH_GAP_MS;
+      t += dur + gapAfter[i];
     }
   }
   // P0 — the completion-boundary fade: the over-cap remainder of traced
@@ -825,7 +950,10 @@ export function beatSceneEvents(
   geometry: Map<string, AssetGeometry>,
   assetTags?: ReadonlyMap<string, readonly string[]>,
   anchors?: WordAnchors,
-  assetMeta?: ReadonlyMap<string, AssetBeatMeta>
+  assetMeta?: ReadonlyMap<string, AssetBeatMeta>,
+  // The quality laws (spec step 5): absent ⇒ byte-identical event plan
+  // (the premium timing/accent laws stay off).
+  laws?: WhiteboardQualityLaws
 ): AnimationEvent[] {
   // P0 — the traced-placement cap split, computed ONCE here (the same pure
   // derivation the renderer's setup and the editor's setup read for the
@@ -848,9 +976,18 @@ export function beatSceneEvents(
   }
   const fallback = () => scheduleScene(scene, durationMs, geometry, anchors, { ...traced, durWeights });
   if (!(durationMs > 0)) return fallback();
-  const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta });
+  // The minor-prop set (spec step 5): fx marks + emphasis-role assets —
+  // punctuation, not payload. Built from the SAME assetMeta map (absent
+  // meta or law ⇒ no set ⇒ no compression).
+  let minorAssets: Set<string> | undefined;
+  if (laws?.minorPropFastReveal && assetMeta) {
+    for (const [id, m] of assetMeta) {
+      if (id.startsWith("fx-") || m?.role === "emphasis") (minorAssets ??= new Set()).add(id);
+    }
+  }
+  const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta, laws });
   if (beats.length === 0) return fallback();
-  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights, accentAssets);
+  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights, accentAssets, laws, minorAssets);
   // A usable plan always adds the unclaimed work; an empty list here is
   // the degenerate corner (nothing drawable at all) — the fill law's
   // output would be identical, so either path agrees. Take the fallback

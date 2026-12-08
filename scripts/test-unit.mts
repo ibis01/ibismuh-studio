@@ -16037,9 +16037,9 @@ await test("W2: the seams and the one-source constants are wired (source pins)",
     // Slice 4 — the preview consumes the SAME anchors the renderer passes:
     // the spoken-window schedule the editor shows is the one the MP4
     // delivers (no bare-undefined lie). Absent anchors keep the estimator.
-    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta)") &&
+    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile))") &&
       canvasSrc.includes("tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsForScene)"),
-    "the editor preview schedules through beatSceneEvents with the same meta AND anchors the renderer passes (preview ≡ final, S147 + slice 4)"
+    "the editor preview schedules through beatSceneEvents with the same meta AND anchors the renderer passes (preview ≡ final, S147 + slice 4; the quality laws ride the same one-source call)"
   );
   // The beat compiler imports the fill law's constants — never a second
   // implementation of the schedule math.
@@ -17509,7 +17509,7 @@ await test("W4 voice anchors: the render seam and the caller are wired (compile-
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   ok(renderSrc.includes('import { computeWhiteboardAnchors } from "./anchors-service"'), "render.ts rides the ONE anchors service (slice 4: preview ≡ final)");
   ok(renderSrc.includes("anchorsBySceneId"), "render.ts carries the per-scene anchors map");
-  ok(/beatSceneEvents\(scene,\s*durationMs,\s*geometry,\s*assetTags,\s*anchorsBySceneId\.get\(scene\.id\),\s*assetMeta\)/.test(renderSrc), "the beat plan receives the scene's anchors (and the S147 meta)");
+  ok(/beatSceneEvents\(scene,\s*durationMs,\s*geometry,\s*assetTags,\s*anchorsBySceneId\.get\(scene\.id\),\s*assetMeta,\s*resolveQualityLaws\(project\.qualityProfile\)\)/.test(renderSrc), "the beat plan receives the scene's anchors (and the S147 meta; the quality laws ride the same call)");
   // The lane caller opts in on BOTH paths (preview + full render).
   const jobsSrc = fs.readFileSync("src/lib/ibismuh/video-jobs.ts", "utf8");
   const calls = jobsSrc.match(/renderWhiteboard\((\w+),\s*\{[^}]*\}\)/gs) ?? [];
