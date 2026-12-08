@@ -5,8 +5,10 @@
 // this adapter NEVER loads model weights, NEVER runs inference, and NEVER
 // imports GPU machinery. It is a thin HTTP client to an EXTERNAL, OPTIONAL
 // inference worker (the Phase 7 deployment — Transformers or vLLM serving
-// `baidu/Unlimited-SVG`, per the published inference recipes). The Next.js
-// server never calls it: only the queue handler does (worker process).
+// `baidu/Unlimited-SVG`, per the published inference recipes). Only the
+// queue handler invokes `reconstruct()` (worker process); the web route
+// uses only the config pre-flight (`resolveReconstructionProvider`), which
+// reads configuration and never performs inference.
 //
 // Availability law: the provider exists only when
 // IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT is configured. Unconfigured ⇒

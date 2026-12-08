@@ -19,7 +19,7 @@ engines animate it. The existing compositor renders it.
 | Branch | `unlimited-svg-phase0-feasibility` (rebased onto `208dc16`; the Phase 0/1 record carries forward) |
 | Final HEAD | this branch's tip (commits listed in §7) |
 | Working tree | clean after each commit |
-| Files changed | all listed in §7 — additive except three pinned one-line-scale edits (jobs.ts union, queue-handlers registration, asset-store tag rule, upload.ts optional meta field, package.json script chain) |
+| Files changed | all listed in §7 — additive except five pinned one-line-scale edits (jobs.ts union, queue-handlers registration, asset-store tag rule, upload.ts optional meta field, package.json script chain) |
 | Frozen W1 baseline | untouched — `test:whiteboard-trace` re-run green (25/25, includes the "frozen W1 set is untouched" pin) |
 
 ## 2. Implementation (what was built, where, and why it is safe)
@@ -32,9 +32,12 @@ engines animate it. The existing compositor renders it.
   rendering.
 - **No weights, no inference, no GPU code anywhere in this repository.**
   The adapter is an HTTP client to an EXTERNAL worker
-  (`POST {IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT}/v1/reconstruct`). It is
-  imported ONLY by the queue handler (worker process) — never by the Next.js
-  server, never by render workers (constraints 7/8).
+  (`POST {IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT}/v1/reconstruct`).
+  Inference is INVOKED only inside the queue handler (worker process): the
+  adapter's `reconstruct()` is called by nothing else. The web route
+  imports only the config pre-flight (`resolveReconstructionProvider()`),
+  which reads environment configuration and never performs inference; render
+  workers never touch the module (constraints 7/8).
 - **Availability is a config fact**: no endpoint configured ⇒
   `resolveReconstructionProvider()` returns null ⇒ the route answers 503
   with the readable fix; approved assets keep rendering (constraint 9, gate
