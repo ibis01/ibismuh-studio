@@ -62,6 +62,7 @@ import { runPortraitJob, runPosesJob } from "./character-jobs";
 import { runReferenceAnalysisJob } from "./reference-video";
 import { runScene3DJob } from "./scene3d";
 import { runSceneRecheckJob } from "./scene-qc";
+import { runReconstructionJob, parseReconstructionPayload } from "./whiteboard/reconstruction/job";
 
 /** Renders become stale when the visual track changes (mirrors the stock route).
  *  Storage seam (T-3.7): final/preview die through the driver (s3-safe) —
@@ -450,6 +451,14 @@ export function registerDefaultHandlers(): void {
   // deterministic local work at zero marginal API cost (design §3.2).
   registerJobHandler("whiteboard", (entityId, payload) =>
     runWhiteboardJob(entityId, parseWhiteboardPayload(payload))
+  );
+
+  // Unlimited-SVG reconstruction lane — reference image → SVG candidate on
+  // the OPTIONAL provider worker. A missing/dead provider fails THIS job
+  // readably and nothing else (the lane never gates rendering). Default
+  // attempts (2): one worker hiccup shouldn't kill a paid inference.
+  registerJobHandler("reconstruction", (videoId, payload) =>
+    runReconstructionJob(videoId, parseReconstructionPayload(payload))
   );
 
   // S123 (G1) — the graphics engine lane: full render (plain videoId),

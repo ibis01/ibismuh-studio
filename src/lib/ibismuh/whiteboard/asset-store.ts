@@ -214,7 +214,15 @@ export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
         // P0 — traced uploads carry the tag so the schedulers' cap + fade
         // law (WB_TRACED_STROKES_PER_PLACEMENT) recognizes them; the
         // tag rides the ROW (provenance), not the stored fragment.
-        tags: row.traced ? ["upload", "traced"] : ["upload"],
+        // Reconstruction lane: approved candidates carry their own tag
+        // (different provenance, different budget law — the traced cap is
+        // a TRACE-flow law, not a reconstruction one).
+        tags:
+          row.uploadedBy === "reconstruction"
+            ? ["upload", "reconstructed"]
+            : row.traced
+              ? ["upload", "traced"]
+              : ["upload"],
         svg,
       });
     } catch {

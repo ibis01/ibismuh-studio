@@ -63,7 +63,8 @@ export type JobKind =
   | "graphics" // S123 (G1) — the motion-graphics lane: full render / labelled draft
   | "reference" // S88 — Reference-video structural analysis (upload → scene map/pacing/transcript/treatment/structure)
   | "scene3d" // S94 — the 3D scene render (the scene3d doc → the orbit clip through the shared compositor)
-  | "scene-recheck"; // S116 — scene-scoped QC re-check (entity "<videoId>#scene<N>"; the approval-gating verdict)
+  | "scene-recheck" // S116 — scene-scoped QC re-check (entity "<videoId>#scene<N>"; the approval-gating verdict)
+  | "reconstruction"; // Unlimited-SVG lane — reference image → SVG candidate (entity = videoId; the OPTIONAL provider worker; a failed provider leaves everything else untouched)
 
 export type JobStatus = "pending" | "running" | "done" | "failed" | "interrupted" | "cancelled";
 

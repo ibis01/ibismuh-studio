@@ -1,0 +1,189 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/ibismuh/tenant-db";
+import { requireUser } from "@/lib/ibismuh/tenant";
+import { get, put } from "@/lib/ibismuh/storage";
+import { loadLibrary } from "@/lib/ibismuh/whiteboard/assets";
+import { validateUploadedSvg, type TracedUploadMeta } from "@/lib/ibismuh/whiteboard/upload";
+import { saveVideoUpload, listVideoUploads } from "@/lib/ibismuh/whiteboard/asset-store";
+import { classificationForAsset } from "@/lib/ibismuh/whiteboard/reconstruction/compile";
+import { reconstructionPaths } from "@/lib/ibismuh/whiteboard/reconstruction/contract";
+import { approveReceiptJson, rejectReceiptJson } from "@/lib/ibismuh/whiteboard/reconstruction/job";
+
+type Ctx = { params: Promise<{ id: string; candidateId: string }> };
+
+/**
+ * Unlimited-SVG reconstruction lane — the AUTHOR REVIEW SURFACE (master
+ * prompt §9). GET returns every representation an author needs to judge the
+ * candidate: the receipt (provenance, census, warnings), the manifest
+ * (per-element honest statuses + the draw-order PROPOSAL), and the
+ * normalized candidate document. POST records the explicit decision:
+ *
+ *   approve — the wall runs AGAIN on the candidate bytes (defense in depth;
+ *             the candidate that enters the library is the candidate that
+ *             passed), the manifest compiles into the existing
+ *             WhiteboardAsset contract, and the asset lands through the
+ *             EXISTING upload seam (saveVideoUpload, uploadedBy
+ *             "reconstruction"). The draw-map editor, behaviour inspector
+ *             and every existing authoring surface then operate on it
+ *             natively — no second editing vocabulary.
+ *   reject  — the receipt records the decision; the raw output + candidate
+ *             stay stored for audit (§6.2).
+ *
+ * A generated candidate NEVER becomes a production asset because the
+ * generation job completed (master prompt §9.2) — approval is this call,
+ * by this user, recorded on the receipt.
+ */
+export async function GET(req: NextRequest, ctx: Ctx) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  auth.enter();
+
+  const { id, candidateId } = await ctx.params;
+  const video = await db.video.findUnique({ where: { id } });
+  if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+
+  const paths = reconstructionPaths(id, candidateId);
+  let receiptJson: string;
+  try {
+    receiptJson = (await get(paths.receipt)).toString("utf8");
+  } catch {
+    return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
+  }
+  const manifest = await get(paths.manifest)
+    .then((b) => JSON.parse(b.toString("utf8")) as unknown)
+    .catch(() => null);
+  const candidateSvg = await get(paths.candidate)
+    .then((b) => b.toString("utf8"))
+    .catch(() => null);
+  return NextResponse.json({
+    candidateId,
+    receipt: JSON.parse(receiptJson) as unknown,
+    manifest,
+    candidateSvg,
+  });
+}
+
+export async function POST(req: NextRequest, ctx: Ctx) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  auth.enter();
+
+  const { id, candidateId } = await ctx.params;
+  const video = await db.video.findUnique({ where: { id } });
+  if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+  if (video.format !== "story")
+    return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
+
+  const body = (await req.json().catch(() => null)) as { action?: string; note?: string } | null;
+  const action = body?.action;
+  if (action !== "approve" && action !== "reject")
+    return NextResponse.json({ error: "action must be \"approve\" or \"reject\"" }, { status: 400 });
+
+  const paths = reconstructionPaths(id, candidateId);
+  let receiptJson: string;
+  try {
+    receiptJson = (await get(paths.receipt)).toString("utf8");
+  } catch {
+    return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
+  }
+  const at = new Date().toISOString();
+
+  if (action === "reject") {
+    const updated = rejectReceiptJson(receiptJson, auth.ctx.userId, at, body?.note);
+    if (!updated) return NextResponse.json({ error: "the stored receipt is unreadable" }, { status: 500 });
+    await put(paths.receipt, Buffer.from(updated, "utf8"));
+    await db.activity.create({
+      data: {
+        organizationId: video.organizationId,
+        userId: auth.ctx.userId,
+        videoId: id,
+        stage: "whiteboard",
+        message: `Reconstruction candidate "${candidateId}" rejected by an author`,
+      },
+    });
+    return NextResponse.json({ candidateId, status: "rejected" });
+  }
+
+  // approve — the receipt must carry a NORMALIZED candidate (never approve
+  // a rejected candidate; never approve twice).
+  const standing = JSON.parse(receiptJson) as {
+    status?: string;
+    input?: { sourceHash?: string; sourceBytes?: number };
+    provider?: { id?: string; model?: string; modelRevision?: string; temperature?: number; latencyMs?: number };
+    rawOutput?: { hash?: string };
+    normalization?: { normalizedOutputHash?: string; version?: string };
+    manifest?: { byStatus?: Record<string, number> };
+  };
+  if (standing.status === "approved")
+    return NextResponse.json({ error: "this candidate is already approved" }, { status: 409 });
+  if (standing.status === "rejected")
+    return NextResponse.json({ error: "this candidate was rejected — regenerate instead" }, { status: 409 });
+
+  let candidateSvg: string;
+  try {
+    candidateSvg = (await get(paths.candidate)).toString("utf8");
+  } catch {
+    return NextResponse.json(
+      { error: "the normalized candidate document is missing — regenerate the candidate" },
+      { status: 409 }
+    );
+  }
+
+  // THE WALL, again, at approval time: id collisions against the CURRENT
+  // library (built-ins + uploads), budgets, the W3 geometry law — the same
+  // gates, the same order, no approval-side leniency.
+  const reserved = new Set(loadLibrary().assets.keys());
+  for (const row of await listVideoUploads(id)) reserved.add(row.assetId);
+  const wall = validateUploadedSvg(Buffer.from(candidateSvg, "utf8"), `${candidateId}.svg`, reserved);
+  if (!wall.ok)
+    return NextResponse.json(
+      { error: "the candidate failed the admission wall at approval time", errors: wall.errors },
+      { status: 422 }
+    );
+
+  // Manifest compile — the SAME deterministic classification the pipeline
+  // ran (same fragment bytes ⇒ same manifest), stamped into the existing
+  // WhiteboardAsset contract fields only.
+  const classification = classificationForAsset(wall.asset, candidateId);
+  const asset = classification.asset;
+  const meta: TracedUploadMeta = {
+    strokes: wall.paths,
+    commands: wall.commands,
+    sourceBytes: standing.input?.sourceBytes ?? 0,
+    sourceFormat: "png",
+    ms: standing.provider?.latencyMs ?? 0,
+    quality: "reconstruction",
+    reconstruction: {
+      candidateId,
+      provider: standing.provider?.id ?? "unknown",
+      model: standing.provider?.model ?? "unknown",
+      modelRevision: standing.provider?.modelRevision,
+      temperature: standing.provider?.temperature,
+      sourceHash: standing.input?.sourceHash ?? "",
+      rawOutputHash: standing.rawOutput?.hash ?? "",
+      normalizedOutputHash: standing.normalization?.normalizedOutputHash ?? "",
+      normalizerVersion: standing.normalization?.version ?? "unknown",
+      approvedBy: auth.ctx.userId,
+      approvedAt: at,
+      statusCounts: standing.manifest?.byStatus ?? {},
+    },
+  };
+  const row = await saveVideoUpload(video, asset, "reconstruction", meta);
+
+  const updated = approveReceiptJson(receiptJson, auth.ctx.userId, at);
+  if (updated) await put(paths.receipt, Buffer.from(updated, "utf8"));
+
+  await db.activity.create({
+    data: {
+      organizationId: video.organizationId,
+      userId: auth.ctx.userId,
+      videoId: id,
+      stage: "whiteboard",
+      message: `Reconstruction candidate "${candidateId}" approved — asset "${asset.id}" (${wall.paths} paths, ${wall.commands} commands) entered the library through the standard admission wall`,
+    },
+  });
+  return NextResponse.json(
+    { candidateId, status: "approved", assetId: asset.id, paths: wall.paths, commands: wall.commands, bytes: row.bytes },
+    { status: 201 }
+  );
+}

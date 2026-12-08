@@ -78,6 +78,25 @@ export interface TracedUploadMeta {
   /** P0-7 — recorded ONLY on AI-generated assets (the bridge route). */
   prompt?: string;
   policyId?: string;
+  /** Unlimited-SVG reconstruction lane — recorded ONLY on approved
+   *  reconstruction candidates (uploadedBy "reconstruction"). Additive,
+   *  optional: the compact meta above carries the SAME measured facts
+   *  (strokes/commands/bytes/ms) for every lane; this block carries the
+   *  reconstruction-specific provenance (§8.5 of the master prompt). */
+  reconstruction?: {
+    candidateId: string;
+    provider: string;
+    model: string;
+    modelRevision?: string;
+    temperature?: number;
+    sourceHash: string;
+    rawOutputHash: string;
+    normalizedOutputHash: string;
+    normalizerVersion: string;
+    approvedBy: string;
+    approvedAt: string;
+    statusCounts: Record<string, number>;
+  };
 }
 
 export interface UploadValidationErr {
