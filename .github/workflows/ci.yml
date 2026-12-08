@@ -818,6 +818,23 @@ jobs:
       - name: Deploy attempt 2 — the S60 self-heal (repair → resolve → deploy)
         run: node scripts/postinstall.mjs
 
+      # Phase 0 reconciliation R-12 — the migration ↔ schema DRIFT gate.
+      # Pass 2 just replayed prisma/migrations onto a FRESH database; this
+      # diffs the DEPLOYED state against prisma/schema.prisma. `migrate diff
+      # --exit-code` exits 2 when the two disagree — a schema field with no
+      # migration, or a migration that no longer builds the declared schema,
+      # fails HERE instead of silently surfacing as a production drift. (The
+      # applied-state checks above prove migrations RUN; this proves they are
+      # COMPLETE.) Runs BEFORE pg-ci-verify so the verifier's own probe
+      # activity cannot appear as phantom drift. First run = its own
+      # verification: the postgres job's fresh database is the replay ground.
+      - name: Migration drift gate (deployed migrations ≡ schema, R-12)
+        run: |
+          npx prisma migrate diff \
+            --from-url "$DATABASE_URL" \
+            --to-schema-datamodel prisma/schema.prisma \
+            --exit-code
+
       # The gate — fails the job on any regression.
       - name: Verify healed chain + provider portability (S60 regression battery)
         run: node --import tsx scripts/pg-ci-verify.mts
@@ -1016,6 +1033,18 @@ jobs:
       # container truth, and the measured QC lenses pinned. ~25s locally.
       - name: Whiteboard smoke render (real chromium frames + container QC)
         run: npm run test:whiteboard-smoke-render
+        env:
+          CI: true
+
+      # Phase 0 reconciliation R-11 — the slides lane's CI render battery (the
+      # last lane without one). The REAL kinetic slide engine renders a fixed
+      # 3-slide deck TWICE on this job's own chromium + ffmpeg, pinning the
+      # container plane (FFprobe-identical metadata across runs), the pixel
+      # plane (cross-run PSNR ≥ the S165 30 dB floor) and the fail-visible QC
+      # gate (every slide midpoint decodes non-black; consecutive slides
+      # measurably differ). Zero AI spend by construction. ~50s on runners.
+      - name: Slides render battery (real frames, the mp8 slides benchmark)
+        run: npm run bench:slides
         env:
           CI: true
 
