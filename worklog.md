@@ -9573,3 +9573,18 @@ Work Log:
 
 Stage Summary:
 - The review's verdict ("implementation-complete, not yet release-complete; the gaps are proof and release discipline") is answered where code can answer it: the gates reproduce from a raw checkout (verified by deletion), the check chain is runnable, CI renders a frame every push, the full five-project matrix is receipted at three aspects, the camera holds the declared narrated group, and the layout lens measures the board the renderer actually draws — catching the real collision the phantom model had hidden. The honest remainder is unchanged in kind: the human scoring gate (≥3 reviewers, every core dimension ≥4/5), the density-aware timing policy (P1-2), the real-voice audio close-out, and the frame-level parity pixels. The next credible claim stands as the review wrote it: productization implemented; visual-quality closeout in progress — now with the reproducibility defects closed and two of four measured defects resolved.
+
+## Task 33 — the whiteboard quality-bar milestone (2026-12-08)
+
+The research-backed plan's Phases 0/A/C/D/E/F landed in seven commits
+(46080f9, 5abbd02, 6dd1c2f, 108f541, 6aa7f18, d9b4758, 2b655c9 + the proof
+pass repairs ba68fac) with the architecture untouched (ADR 0003). The
+machine gates: Real Hand 18/18 PASS, parity 30/30 GREEN, w7 GREEN, WB-G
+GREEN ×3 aspects, demo QC 16/16 PASS (all 4 cuts aligned), release gate
+MACHINE PASS. The human blind gate stays the humans' lane. Honest
+substitutions: the demo's narration slots are deterministic synthetic
+audio (fresh-clone-absent TTS artifacts + the sandbox's undecryptable zai
+credential — the S76/E10 precedent, receipted). The proof pass surfaced
+and fixed three of its own instrument defects (the sfx -y wedge, the
+demo's clock divergence, the gate's verdict readers) — evidence first,
+repairs with receipts.

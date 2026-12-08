@@ -188,3 +188,146 @@ outside the unit chain). The gates are SELF-CONTAINED from a raw
 checkout (the next-env.d.ts law rides the preflight; the secrets
 provision unconditionally — the review's P0-1/P0-2, verified by
 deleting both artifacts and re-running).
+
+---
+
+## 7. The quality-bar milestone (2026-12-08 — the plan's Phases 0/A/C/D/E/F)
+
+The research-backed milestone plan ("Ibismuh Studio Whiteboard Engine",
+2026-12-08) landed in seven commits on top of the Real Hand Visual Gate.
+**The architecture is untouched** (ADR 0003 names the seams; every change
+is additive-absent and byte-identical when absent, pinned).
+
+### Phase 0 — the reproducible baseline (46080f9)
+
+- **ADR 0003** (`docs/decisions/0003-whiteboard-canonical-seams.md`) names
+  timing.ts / wb-page.ts / render.ts / wb-canvas.tsx as the canonical
+  seams and the laws they carry.
+- **The baseline manifest** (`scripts/wb-baseline-manifest.mts` →
+  `docs/baselines/wb-milestone-baseline.json`, `--check` = the CI
+  tripwire): W1 corpus project-JSON hashes per aspect, the authoring-source
+  bytes, the library SVG hash (201 assets), the glyph-table font hash, the
+  runtime/renderer/FFmpeg versions, aspect dims, FPS, the profile roster.
+- **The baseline record** (`docs/baselines/wb-milestone-0-baseline.md`):
+  the exact pre-change commands and results on the clean clone
+  (typecheck/lint/unit 1150 + the DB-backed batteries 36/26/anchors — the
+  SQLite/PostgreSQL isolation verified), plus the reproducible fresh-clone
+  procedure.
+
+### §A — the canonical timing/beat contract (5abbd02)
+
+`holdMs` (the authored READABILITY HOLD) + `pauseBeforeNextMs` (the
+authored inter-scene PAUSE) are scene fields (bounded, refused — never
+clamped — when out of band); `sceneHoldMs/scenePauseMs/sceneTotalMs` are
+the ONE helper set (the scheduler keeps the BASE clock — a pause can never
+stretch strokes into dead air; the pause renders as real frames); the
+planner's opt-in density-aware readable hold grows dense boards' closing
+hold with their work (authored-senior, recorded on the scene, clock grows
+by the same extra so the strokes keep their floor pace); the overrun
+diagnostics name ALL FOUR remedies (extend-beat · reduce-density ·
+compress-ink · split-scene) beside the one-click retime; the SEEK LAW got
+its own pins (frameAt call-order independence + cold-seek equality).
+Battery: draw-timeline 31 → 42 pins.
+
+### §C — the choreography lenses (6dd1c2f)
+
+Three new pure lenses in `auditSceneLayout` (additive-absent): **empty
+spans** (dead board time ≥ 2s inside the clock; the trailing readability
+hold deliberately never flagged), **excessive density** (grid-sampled
+union coverage + placement count, bounded bounds, remedy in the detail),
+**unrelated simultaneous motion** (two move_object events overlapping ≥
+120ms without a shared group — same-group pairs are choreography, never
+flagged). The declared camera follow, onset stability and the compose-law
+title card already stood (06d38a7/ab20118). Battery: layout 17 → 21 pins;
+the C exit gates re-verified.
+
+### §D — the asset-family metadata (108f541)
+
+`WhiteboardAsset.family` (name, tool — closed marker/pencil/chalk — line
+weight, palette, license, sourceHash) rides the asset additively; the
+catalog rows read it (styleFamily + license) with the classic builtin
+defaults byte-identical; `assetPreviewSvg` is the deterministic preview
+lane (the sanitized fragment in its own viewBox-sized element). The path
+lanes already stood (validated draw order, the draw-map editor, the honest
+traced-fade fallback, reversePaths/durWeight/textMode). Battery: catalog
+31 → 34 pins.
+
+### §E — captions, transport, reduced motion (6aa7f18 + d9b4758)
+
+- **Sentence-level captions from the ONE timeline**: the W4 sentence-window
+  law extracted verbatim into `beat-plan.ts sentenceWindows()` (one
+  implementation — planBeats and the caption lane both ride it);
+  `whiteboard/captions.ts` derives EVERY spoken sentence's cue (voiced
+  scenes ride their measured word anchors), builds the numbered SRT with
+  the overlap-yield law, parses VTT, and **validates fail-closed**
+  (monotonic starts, positive intervals, media bounds, occlusion —
+  overlaps are ERRORS — coverage as an honest fraction, drift ≤ 0.75s vs
+  the windows a cue owns). The render stitches cues onto the delivered
+  frame-quantized clock; the manifest carries cues + validation; the ONE
+  publisher prefers the cues (the scene-level ladder stays the floor); the
+  retry endpoint rides. Battery: captions-state 7 → 13 pins.
+- **Reduced motion** (engine-side): `project.motion: "reduced"` turns OFF
+  the nonessential motion (the hand's journey, the camera's drift/breath/
+  travels) while EVERY stroke stays genuine and on the clock — the draw
+  map is byte-identical between modes (pinned). The editor carries the
+  toggle; the validator refuses junk.
+- **The transport** gains −1f/+1f frame steps (buttons + ,/. keys) through
+  the SAME paused PreviewClock seam. Battery: camera-groups 13 → 19 pins.
+
+### §F — the delivery profiles + the release gate (2b655c9 + ba68fac)
+
+- **Named delivery profiles** (`whiteboard/delivery-profiles.ts`):
+  web-1080p (the house −16 LUFS contract, NAMED — never a hidden global) /
+  square-social / portrait-social (each declaring its OWN louder −14
+  target + ceiling + window); each declares raster dims, aspect, FPS
+  policy, codec/profile/pixfmt, audio shape, caption requirements,
+  safe-area band. `renderWhiteboard` takes `deliveryProfile` — the
+  profile's targets drive the VO slots + the final mix (additive-absent =
+  the house contract); the manifest records the id.
+- **The release gate** (`scripts/wb-release-gate.mts`): final-MP4 sha256 +
+  ffprobe JSON → profileConformance (dims, DAR ±0.02, rational FPS, frame
+  count, codec/profile/pixfmt incl. the yuvj420p full-range alias, audio
+  shape) + loudness/TP/LRA vs THE PROFILE's window + the luminance-jump
+  flash screen (honestly labeled a heuristic, not a Harding cert) + the
+  SRT bounds screen + the lane's own proof receipts (a FAIL hard-fails; a
+  missing receipt is an honest NOT-VERIFIED) + the human sign-off lanes
+  listed PENDING (a script never scores a human rubric) → machine-readable
+  receipt.
+- **Three defects the proof pass itself surfaced and fixed (ba68fac)**:
+  the W7 SFX concat wedged on ffmpeg's overwrite prompt for re-renders
+  (missing -y); the demo assemble stage booked the concat clock WITHOUT
+  the ink floor (a dense scene's receipt clock diverged from its own
+  delivered file — one cut measured missing 0.79s from the real boundary;
+  the one-clock law now holds there too); the gate's verdict readers
+  (the date-stamped parity receipt, the failures-array w7 receipt).
+
+### The measured proof results (this session, this machine)
+
+- **Real Hand Visual Gate: PASS 18/18** (12 standalone + 6 production) —
+  receipt `validation/wb-hand-gate/hand-gate-receipt.json`.
+- **Preview parity: GATE GREEN 30/30** (worst mean |Δ| 0.498).
+- **w7 finishing proof: PROOF GREEN** (QC green, −16.0 LUFS).
+- **WB-G benchmark: GATE GREEN ×3** (16:9, 9:16, 1:1 — five projects each,
+  progressive share 1.0 everywhere).
+- **The demo lane: QC overall PASS** (16/16 checks, all 4 cuts aligned,
+  −16.0 LUFS, 1344 frames) — the sample video
+  `validation/wb-demo/render/final.mp4` + 18 forensic frames.
+- **The release gate: MACHINE PASS — human sign-off pending** on the demo
+  final (receipt `validation/wb-release-gate/release-gate-receipt.json`).
+
+### The honest remainder
+
+1. The blind human gate (≥3 scorers ≥4/5) is **still the humans' lane** —
+   the machine gates are green; the rubric scoring is not.
+2. The demo's narration is the deterministic synthetic slot (the S76/E10
+   precedent — receipted as synthetic); the real-voice close-out stays the
+   F-fixture workstream's job.
+3. The density-aware timing POLICY (the review's P1-2: the choice among
+   longer beat / lighter recipe / bounded compression for dense boards) is
+   surfaced as diagnostics + remedies; the automatic policy decision
+   remains a named follow-up.
+4. The pre-existing pin repair: the profiles battery's "absent profileId"
+  pin still asserted the pre-G2 hand-scale literal — 7ff522f raised
+   WB_HAND_SCALE_DEFAULT without refreshing that battery; repaired to cite
+   the one constant (verified failing at that commit before this
+   milestone's changes).
