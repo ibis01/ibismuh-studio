@@ -205,8 +205,14 @@ async function main() {
   // 6 — the source pins: the seam cannot silently regress.
   await pin("source pins: the canvas consumes the anchors; the render rides the ONE service", async () => {
     const canvas = await fs.promises.readFile("src/components/ibismuh/whiteboard/wb-canvas.tsx", "utf8");
+    // d961a04 (whiteboard-premium) appended the quality-laws argument to the
+    // canvas's beat-plan call; the pin tracks the ANCHOR SEAM (the anchors
+    // argument rides the call, in position) rather than the exact arity, so
+    // trailing args may evolve but dropping/reordering anchorsForScene still
+    // fails here. The CI red window (run #48115807290's check job) is the
+    // receipt that this pin and the seam had drifted apart.
     assert.ok(
-      canvas.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta)"),
+      canvas.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta"),
       "the preview's beat plan must consume the anchors"
     );
     assert.ok(
