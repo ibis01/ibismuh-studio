@@ -9588,3 +9588,17 @@ credential — the S76/E10 precedent, receipted). The proof pass surfaced
 and fixed three of its own instrument defects (the sfx -y wedge, the
 demo's clock divergence, the gate's verdict readers) — evidence first,
 repairs with receipts.
+
+### Golden re-record (138db6d follow-up, 2026-12-08)
+
+CI's S87 golden check failed on 138db6d: the whiteboard baseline
+(scripts/golden/s165/whiteboard-golden.mp4) was recorded with the PRE-G2
+hand family — 7ff522f revised the hand art + raised the scaffold scale to
+the calibrated 1.8, but CI never reached the S87 step since that commit
+(the profiles/playbooks batteries failed first — both repaired in this
+milestone). Root-caused visually (frame 40: the baseline's old fist vs the
+fresh render's G2 fist; frames 5/30 pixel-identical — the drift is exactly
+the hand). Re-recorded through the harness's own deliberate procedure
+(--only=D --write-golden); frame count + duration + audio correlation
+matched throughout; the PSNR gate now reads 0/72 below the floor and the
+full battery is 46/46 ALL GREEN.
