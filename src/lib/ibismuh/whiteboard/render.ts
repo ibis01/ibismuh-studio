@@ -1073,7 +1073,13 @@ export async function renderWhiteboard(
         parts.push(part);
       }
       sfxFile = path.join(opts.outDir, "sfx.wav");
+      // -y: a re-render into an outDir that still carries the previous
+      // run's sfx.wav must NOT wedge on ffmpeg's interactive overwrite
+      // prompt (the runner never feeds stdin — the wedged-concat receipt
+      // from the demo assemble re-run). Every other ffmpeg arg list in
+      // this file already leads with -y; this one now does too.
       await runFfmpeg([
+        "-y",
         ...parts.flatMap((p) => ["-i", p]),
         "-filter_complex", `concat=n=${parts.length}:v=0:a=1[a]`,
         "-map", "[a]", "-c:a", "pcm_s16le",

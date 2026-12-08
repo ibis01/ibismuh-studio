@@ -245,6 +245,11 @@ async function main() {
     try {
       const parsed = JSON.parse(bytes) as Record<string, unknown>;
       verdict = r.verdictAt ? r.verdictAt.reduce<unknown>((acc, k) => (acc as Record<string, unknown> | null)?.[k], parsed) : null;
+      // The failures-list convention (w7): no named verdict field — the
+      // receipt's honest shape is an empty failures array when GREEN.
+      if (verdict == null && Array.isArray(parsed.failures)) {
+        verdict = parsed.failures.length === 0 ? "GREEN" : "RED";
+      }
     } catch {
       verdict = null;
     }

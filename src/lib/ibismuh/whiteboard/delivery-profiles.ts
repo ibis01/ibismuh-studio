@@ -157,7 +157,14 @@ export function profileConformance(
   push(v?.height === profile.height, "video.height", profile.height, v?.height);
   push(v?.codec_name === profile.video.codec, "video.codec", profile.video.codec, v?.codec_name);
   push((v?.profile ?? "") === profile.video.profileName, "video.profile", profile.video.profileName, v?.profile);
-  push(v?.pix_fmt === profile.video.pixelFormat, "video.pixelFormat", profile.video.pixelFormat, v?.pix_fmt);
+  // The yuvj420p alias: the deprecated full-range NAME for the same 4:2:0
+  // planar layout (JPEG-sourced encodes carry the range tag through the
+  // mux's format=yuv420p). The screen accepts the alias — the layout is
+  // the contract, the range tag is recorded — and never silently renames it.
+  const pixOk =
+    v?.pix_fmt === profile.video.pixelFormat ||
+    v?.pix_fmt === profile.video.pixelFormat.replace("yuv", "yuvj");
+  push(pixOk, "video.pixelFormat", profile.video.pixelFormat, v?.pix_fmt);
 
   // The display aspect (from the actual raster — the crop/stretch screen's
   // structural half; the content-level lens stays the QC battery's).

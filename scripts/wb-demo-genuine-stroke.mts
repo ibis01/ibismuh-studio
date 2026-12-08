@@ -46,7 +46,7 @@ import { validateWhiteboardProject, type WhiteboardProject, type WhiteboardScene
 import { renderWhiteboard, buildSceneSfxFile, normalizeVoSlot } from "../src/lib/ibismuh/whiteboard/render";
 import { whiteboardSfxCues } from "../src/lib/ibismuh/whiteboard/sfx-plan";
 import { framePlanClock } from "../src/lib/ibismuh/whiteboard/tracks";
-import { buildGeometry, drawingGenuineness, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
+import { buildGeometry, drawingGenuineness, estimateSceneInkWindowMs, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import { sceneVoiceAnchors } from "../src/lib/ibismuh/whiteboard/voice-anchors";
 import { runQcReport } from "../src/lib/ibismuh/qc";
@@ -235,7 +235,14 @@ async function deriveScene(i: number) {
     Number.parseFloat(
       (await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", raw])).stdout
     ) * 1000;
-  const durationMs = sceneDurationMs(scene, voMs);
+  // THE ONE CLOCK LAW (the A-contract's §8): the assemble stage books the
+  // concat clock through the SAME derivation the renderer ran — the ink
+  // floor rides (estimateProjectFrames passes the geometry-derived floor),
+  // or a dense scene's derived clock DIVERGES from its own delivered file
+  // (the receipted finding: scene-4 booked 11504ms while the renderer's
+  // ink-floor clock delivered 12273ms/295 frames — one cut measured
+  // missing at the booked boundary that was 0.79s away from the real one).
+  const durationMs = sceneDurationMs(scene, voMs, estimateSceneInkWindowMs(scene, geometry));
   const norm = await normalizeVoSlot(raw, path.join(RENDER_DIR, "vo-norm"), scene.id);
   const normMs =
     Number.parseFloat(
@@ -360,7 +367,7 @@ for (let i = 0; i < scenes.length; i++) {
 const sfxFile = path.join(RENDER_DIR, "sfx.wav");
 await execFileAsync(
   "ffmpeg",
-  [...sfxParts.flatMap((p) => ["-i", p]), "-filter_complex", `concat=n=${sfxParts.length}:v=0:a=1[a]`, "-map", "[a]", "-c:a", "pcm_s16le", sfxFile],
+  ["-y", ...sfxParts.flatMap((p) => ["-i", p]), "-filter_complex", `concat=n=${sfxParts.length}:v=0:a=1[a]`, "-map", "[a]", "-c:a", "pcm_s16le", sfxFile],
   { timeout: 120_000, maxBuffer: 8 * 1024 * 1024 }
 );
 
