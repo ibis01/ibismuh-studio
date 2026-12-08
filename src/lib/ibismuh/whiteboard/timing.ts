@@ -1383,6 +1383,12 @@ export function frameAt(
   // first-stroke start point so the pose change stays joint-continuous.
   // Non-erase exits (keep/fade/pan-away) never enter — byte-identical.
   const carriedPlan = carried ?? null;
+  // E-contract — REDUCED MOTION: the nonessential motion lanes (the hand's
+  // entry/travel/tremble/park dance, the W8 duster wipe, the camera's
+  // drift/breath/travels) come OFF; the ink stays genuine and every event
+  // keeps its clock (the information is the ink, not the hand's journey).
+  // Default (absent/"full") = byte-identical.
+  const reducedMotion = (project as { motion?: "full" | "reduced" }).motion === "reduced";
   const baseHand = handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height });
   let hand: FrameHandState = baseHand;
   if (carriedLayer && carriedLayer.exit.erase > 0 && carriedPlan?.exit === "erase") {
@@ -1418,9 +1424,13 @@ export function frameAt(
     placements,
     carried: carriedLayer,
     // Merge resolution (G-series + W8): the hand rides W8's duster-aware
-    // local (`hand`), the camera rides the G2 cameraKeys override.
-    hand,
-    camera: cameraAt(scene, project.width, project.height, tMs, cameraKeys),
+    // local (`hand`), the camera rides the G2 cameraKeys override. Reduced
+    // motion overrides BOTH: the hand is off (its journey is not the
+    // information), the camera holds the full board (no drift, no travel).
+    hand: reducedMotion ? { visible: false, x: 0, y: 0, angle: 0, pose: "rest", scale: 1 } : hand,
+    camera: reducedMotion
+      ? { cx: project.width / 2, cy: project.height / 2, scale: 1 }
+      : cameraAt(scene, project.width, project.height, tMs, cameraKeys),
   };
 }
 

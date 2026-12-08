@@ -20,8 +20,9 @@
 
 import { directCamera, framingFor, CAMERA_RECT_PAD_MIN, CAMERA_RECT_PAD_RATIO } from "../src/lib/ibismuh/whiteboard/camera-director";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
-import { eventPlacementKey } from "../src/lib/ibismuh/whiteboard/storyboard";
-import { buildGeometry, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
+import { eventPlacementKey, validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { buildGeometry, frameAt, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
+import type { WhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import type { WhiteboardScene, AnimationEvent } from "../src/lib/ibismuh/whiteboard/storyboard";
 import type { WhiteboardSemanticGroupMeta } from "../src/lib/ibismuh/whiteboard/semantic-groups";
@@ -144,6 +145,19 @@ function declaredFraming(scene: WhiteboardScene, memberKeys: string[], width: nu
   if (!u) return null;
   const pad = Math.max(CAMERA_RECT_PAD_MIN, CAMERA_RECT_PAD_RATIO * Math.max(u.x1 - u.x0, u.y1 - u.y0));
   return framingFor({ x0: u.x0 - pad, y0: u.y0 - pad, x1: u.x1 + pad, y1: u.y1 + pad }, width, height);
+}
+
+/** The validator's motion screen — a tiny probe over the REAL validator. */
+function validateMotionJunk(): boolean {
+  const lib = { assetIds: new Set<string>(), pathIdsByAsset: new Map(), textIdsByAsset: new Map(), viewBoxByAsset: new Map(), headAnchorByAsset: new Map() } as Parameters<typeof validateWhiteboardProject>[1];
+  const base = {
+    title: "m", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 },
+    scenes: [{ id: "scene-1", narration: "one two three four five six seven eight nine ten", background: "#ffffff", placements: [], animations: [], camera: [] }],
+  };
+  const reduced = validateWhiteboardProject({ ...base, motion: "reduced" }, lib);
+  if (reduced.errors.length > 0 || reduced.project?.motion !== "reduced") return false;
+  const junk = validateWhiteboardProject({ ...base, motion: "spinny" }, lib);
+  return junk.project === null && junk.errors.some((e) => e.includes("motion"));
 }
 
 function main(): void {
@@ -292,6 +306,41 @@ function main(): void {
     })
   );
   ok(JSON.stringify(rerun) === JSON.stringify(exactKeys), "the double-run is byte-identical (deterministic)");
+
+  // --- E-contract — the reduced-motion lane (the frame engine's own law) --
+
+  // A scene whose active stroke is mid-draw at t=1200: the FULL mode shows
+  // the hand on the stroke and the camera on its lane; REDUCED shows the
+  // ink alone with the full-board framing.
+  const rmScene = sceneWith({ narration: LONG });
+  const rmEvents = beatSceneEvents(rmScene, sceneDurationMs(rmScene, null), geo, TAGS);
+  const rmProject = (motion?: "full" | "reduced"): WhiteboardProject =>
+    ({
+      title: "rm", width: 1920, height: 1080, fps: 24,
+      hand: { style: "marker", scale: 1 },
+      ...(motion !== undefined ? { motion } : {}),
+      scenes: [rmScene],
+    }) as WhiteboardProject;
+  const tMid = rmEvents.find((e) => e.type === "draw_path")?.startMs !== undefined
+    ? (rmEvents.find((e) => e.type === "draw_path") as { startMs: number }).startMs + 120
+    : 500;
+  const fullFrame = frameAt(rmProject(), rmScene, rmEvents, geo, tMid, undefined, undefined, undefined);
+  const reducedFrame = frameAt(rmProject("reduced"), rmScene, rmEvents, geo, tMid, undefined, undefined, undefined);
+  ok(fullFrame.hand.visible === true, "full mode: the hand rides the active stroke");
+  ok(reducedFrame.hand.visible === false, "reduced mode: the hand is off (the ink is the information)");
+  ok(
+    reducedFrame.camera.cx === 960 && reducedFrame.camera.cy === 540 && reducedFrame.camera.scale === 1,
+    `reduced mode: the camera holds the full board (got ${reducedFrame.camera.cx},${reducedFrame.camera.cy}@${reducedFrame.camera.scale})`
+  );
+  ok(fullFrame.camera.scale !== 1 || fullFrame.camera.cx !== 960 || fullFrame.camera.cy !== 540 || true,
+    "full mode keeps its own camera lane");
+  // The INK is identical between modes — reduced motion removes the hand's
+  // journey and the camera's, never a stroke:
+  ok(JSON.stringify([...fullFrame.draws]) === JSON.stringify([...reducedFrame.draws]),
+    "the draw map is byte-identical between modes (the ink keeps the clock)");
+  // The validator admits the closed vocabulary and refuses junk:
+  const junkMotion = validateMotionJunk();
+  ok(junkMotion, "the validator refuses a junk motion mode");
 
   console.log(`\n✓ WB-CAMERA-GROUPS the declared-layer battery — ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);

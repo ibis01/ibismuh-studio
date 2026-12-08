@@ -411,6 +411,27 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   const sceneMs = scene
     ? (runtimeForScene?.durationMs ?? sceneDurationMs(scene, data?.voMs?.[scene.id] ?? null))
     : 0;
+
+  // E-contract — the frame-step keys: , steps back one frame, . steps
+  // forward (the export clock's own quantum). Editing mode and text fields
+  // stay hands-off (the same guard the undo loop runs); the clock's own
+  // seek clamps the bounds (the W9 law).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (editing || !project) return;
+      if (e.key !== "," && e.key !== ".") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      e.preventDefault();
+      const frameMs = 1000 / (project.fps || 24);
+      setPlaying(false);
+      seekNonce.current += 1;
+      setSeek({ tMs: Math.max(0, tMs + (e.key === "," ? -frameMs : frameMs)), nonce: seekNonce.current });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, project, tMs]);
+
   const libraryById = useMemo(() => {
     const m = new Map<string, LibraryEntry>();
     for (const e of data?.library ?? []) m.set(e.id, e);
@@ -1220,7 +1241,9 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         uploadedAssets={uploadedAssets}
       />
 
-      {/* scrub + play */}
+      {/* scrub + play + step (E-contract: the transport gains the frame
+          steps the export clock speaks — one frame = 1000/fps ms, seeked
+          through the SAME paused clock seam the scrub rides) */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => setPlaying((p) => !p)}
@@ -1228,6 +1251,34 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
           className={`${btnGhost} disabled:opacity-40`}
         >
           {playing ? "Pause" : "Play"}
+        </button>
+        <button
+          onClick={() => {
+            setPlaying(false);
+            const frameMs = 1000 / (project.fps || 24);
+            seekNonce.current += 1;
+            setSeek({ tMs: Math.max(0, tMs - frameMs), nonce: seekNonce.current });
+          }}
+          disabled={editing}
+          className={`${btnGhost} disabled:opacity-40`}
+          title="Step back one frame (, )"
+          aria-label="Step back one frame"
+        >
+          −1f
+        </button>
+        <button
+          onClick={() => {
+            setPlaying(false);
+            const frameMs = 1000 / (project.fps || 24);
+            seekNonce.current += 1;
+            setSeek({ tMs: Math.min(sceneMs, tMs + frameMs), nonce: seekNonce.current });
+          }}
+          disabled={editing}
+          className={`${btnGhost} disabled:opacity-40`}
+          title="Step forward one frame (.)"
+          aria-label="Step forward one frame"
+        >
+          +1f
         </button>
         <input
           type="range"
@@ -2205,6 +2256,18 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                   className="accent-white"
                 />
                 Pen SFX (strokes, page turns — off by default)
+              </label>
+              {/* E-contract — reduced motion: the hand's journey and the
+                  camera's drift come OFF; every stroke stays genuine and on
+                  the clock. The information is the ink, not the dance. */}
+              <label className="flex cursor-pointer items-center gap-1.5 text-white/60">
+                <input
+                  type="checkbox"
+                  checked={project.motion === "reduced"}
+                  onChange={(e) => mutateProject((p) => ({ ...p, ...(e.target.checked ? { motion: "reduced" as const } : { motion: undefined }) }))}
+                  className="accent-white"
+                />
+                Reduced motion (no hand/camera travel — ink keeps the clock)
               </label>
             </div>
           </div>

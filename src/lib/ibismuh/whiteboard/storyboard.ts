@@ -369,6 +369,13 @@ export interface WhiteboardProject {
    *  applyWhiteboardProfile; this field records which one). Absent = the
    *  classic house shape (the additive-parse law). */
   profile?: string;
+  /** E-contract — the MOTION MODE: "reduced" removes the NONESSENTIAL
+   *  motion (the hand's entry/travel/tremble/park dance and the camera's
+   *  drift/breath/travels) while keeping every stroke genuine and every
+   *  event on the clock — the information is the ink, not the hand's
+   *  journey (WCAG's prefers-reduced-motion contract, engine-side).
+   *  Absent = "full" (byte-identical). */
+  motion?: "full" | "reduced";
   scenes: WhiteboardScene[];
 }
 
@@ -1197,6 +1204,13 @@ export function validateWhiteboardProject(
     profileId = p.profile;
   }
 
+  // E-contract — the motion mode: a closed vocabulary, refused (never
+  // clamped) when junk — the same law as the profile stamp.
+  if (p.motion !== undefined && p.motion !== "full" && p.motion !== "reduced") {
+    errors.push(`motion: "${String(p.motion).slice(0, 40)}" must be "full" or "reduced"`);
+    return { project: null, errors };
+  }
+
   return {
     project: {
       title: typeof p.title === "string" && p.title ? p.title : "Untitled whiteboard",
@@ -1206,6 +1220,8 @@ export function validateWhiteboardProject(
       hand: { style: handStyle, scale: handScale, ...(handSide ? { side: handSide } : {}) },
       // Strict boolean write: absent/false reads off; anything else is not on.
       ...(p.sfxOn === true ? { sfxOn: true } : {}),
+      // E-contract — the motion mode: absent = full (byte-identical).
+      ...(p.motion !== undefined ? { motion: p.motion } : {}),
       // P5 — the profile stamp: an id outside the frozen roster is a
       // validation ERROR (saved docs cite these ids; a typo must not
       // silently render as classic). Absent = absent (byte-identical).
