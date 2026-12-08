@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 1,
+  "gitHead": "7ff522f78008ff03bf36e178b21bac1f659664f1",
+  "runtime": {
+    "node": "v24.23.0",
+    "platform": "linux-x64",
+    "package": "ibismuh-studio@1.0.0"
+  },
+  "renderer": {
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+    "playwrightPinned": "1.65.1"
+  },
+  "font": {
+    "glyphTableSha256": "c0de9db8bda01375dd14a695d8bdfba913f88aa1b34c0a6bbc92c386c27b9138"
+  },
+  "video": {
+    "fps": 24,
+    "aspects": {
+      "16:9": {
+        "width": 1920,
+        "height": 1080
+      },
+      "9:16": {
+        "width": 1080,
+        "height": 1920
+      },
+      "1:1": {
+        "width": 1080,
+        "height": 1080
+      }
+    },
+    "whiteboardStyleProfiles": [
+      "classic-whiteboard",
+      "storytelling",
+      "mathematical-scientific",
+      "technical-engineering",
+      "modern-motion"
+    ]
+  },
+  "library": {
+    "assetCount": 201,
+    "svgSha256": "38d8ec576ea3f30e4a9be1f0494cc5eee19cb20f41ec903a8ef3b4664e6cb924"
+  },
+  "authoringSources": {
+    "scripts/wb-g-product-benchmark.mts": "bbb7c17749a47d1845aee4721f6107a23e92fe7a10ef8c776997eae1aefcbd2e",
+    "scripts/w1-whiteboard-benchmark.mts": "3aef7f467fb22617d9226e782cb2ae95c603d65d4693a9dc2788bcb07997abe9",
+    "src/lib/ibismuh/whiteboard/benchmark-scenarios.ts": "8e5ab10976beb354562527c1bb01997cd24c844be7ab9222df7155efd3ff773b",
+    "src/lib/ibismuh/whiteboard/whiteboard-planner.ts": "cf997794797fe4a8d7227696074974d0a9fecd61c8748312589131d624c5e8b6",
+    "src/lib/ibismuh/whiteboard/scene-recipes.ts": "e8745dcfaef090445ff16b93eef8b1ba3f7dcf9d75fce0bb69230a65926bc412",
+    "src/lib/ibismuh/whiteboard/assets.ts": "5cea7c30552305402594a70d9491e9f4b81923723f244a1257a9e7737061921a"
+  },
+  "w1CorpusProjectSha256": {
+    "16:9": "488237559e75adaa407fc7c42921f0b5ec91798f81f74e7c81c44b2cfacf7efa",
+    "9:16": "674ea3db98d437e6ac7dd750072f50103d3a95f2de4b7801f0d2a474b1155df8",
+    "1:1": "c745ea6042419d100978bb116f6470434753ea311788b38ae12e9a6f6af3e871"
+  }
+}
