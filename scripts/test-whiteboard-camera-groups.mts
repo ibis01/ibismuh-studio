@@ -19,9 +19,9 @@
  */
 
 import { directCamera, framingFor, CAMERA_RECT_PAD_MIN, CAMERA_RECT_PAD_RATIO } from "../src/lib/ibismuh/whiteboard/camera-director";
-import { beatSceneEvents, planBeats } from "../src/lib/ibismuh/whiteboard/beat-plan";
+import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import { eventPlacementKey } from "../src/lib/ibismuh/whiteboard/storyboard";
-import { buildGeometry, sceneDurationMs, type AssetGeometry } from "../src/lib/ibismuh/whiteboard/timing";
+import { buildGeometry, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import type { WhiteboardScene, AnimationEvent } from "../src/lib/ibismuh/whiteboard/storyboard";
 import type { WhiteboardSemanticGroupMeta } from "../src/lib/ibismuh/whiteboard/semantic-groups";
