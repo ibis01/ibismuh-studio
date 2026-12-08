@@ -496,10 +496,17 @@ export function aggregateBlindVotes(
   // 1–5 votes recorded at all) keeps the LEGACY binary semantics exactly
   // (the additive law: existing kits' verdicts never move because scores
   // were absent).
+  // TS2367 fix (d961a04 landed on main with its CI still in flight; the
+  // pure-main worktree typecheck at exit 2 is the receipt): the
+  // `scoreOverall !== "failed"` guard here was VACUOUS — line 500's first
+  // ternary arm already returns "failed" when scoreOverall is "failed", so
+  // on this arm scoreOverall is narrowed to "pass" | "pending" and the
+  // comparison had no overlap. Removing the dead guard changes nothing
+  // behaviourally: every path that could fail still fails at line 500.
   const overall =
     perCriterion.some((c) => c.verdict === "failed") || scoreOverall === "failed"
       ? "failed"
-      : perCriterion.every((c) => c.verdict === "pass") && scoreOverall !== "failed"
+      : perCriterion.every((c) => c.verdict === "pass")
         ? "pass"
         : "pending";
   return {
