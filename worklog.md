@@ -9602,3 +9602,25 @@ the hand). Re-recorded through the harness's own deliberate procedure
 (--only=D --write-golden); frame count + duration + audio correlation
 matched throughout; the PSNR gate now reads 0/72 below the floor and the
 full battery is 46/46 ALL GREEN.
+
+## Task 34 — the engineering-maturity programme opens: Phase 0 reconciliation (2026-12-08)
+
+The operator's new programme ("Engineering Maturity, Production Validation & Product
+Excellence") started where it demanded to start: with repository truth, not code. The
+reconciliation record is [`docs/audits/current-state-reconciliation.md`](docs/audits/current-state-reconciliation.md).
+Evidence-first: live CI API + log forensics, four anchored code sweeps (security/tenancy,
+billing/queue, engines, voice/export/ops), local battery runs at the reconciled HEAD `21cfb72`,
+and every documentation claim checked against the running source.
+
+Findings that matter: (1) CI on main was red all session — the reconstruction merge's one broken
+queue-kind pin (repaired by c918e04/8ca7509) plus a live static-ffmpeg 404 outage (repaired by
+21cfb72's dated repin + run-time fallback); run #387 is the acceptance gate. (2) The README's
+"8/8" and "869-test" claims are stale — ci.yml defines 9 jobs and the unit battery counts
+1150 passed / 0 failed locally. (3) deploy-fly automation is dormant by design (handoff copy +
+documented arming; operator-blocked). (4) Staging is implemented but never executed against real
+infrastructure, and its provisioner has an ENCRYPTION_KEY regeneration footgun (R-4). (5) The
+evidence discipline itself is intact: tenant isolation, storage, billing (offline), queue
+reliability, five of six lanes, QC and provenance all carry machine receipts at HEAD; the human
+blind gates stay honestly unexecuted. Sixteen registered issues (R-1…R-16), six operator
+blockers named, and the exact staged plan T34→T42 written down — with the stop conditions
+respected: no paid infrastructure, no production secrets, no staged drill faked locally.
