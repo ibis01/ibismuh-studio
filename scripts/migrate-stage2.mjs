@@ -221,6 +221,14 @@ export const BASELINE_SENTINELS = [
   // Video.openingVoiceApprovedAt, so replaying against one would collide
   // on the duplicate column.
   { migration: "20261207120000_v_opening_voice_approval", column: ["Video", "openingVoiceApprovedAt"] },
+  // drift_reconciliation (R-12) — the studio/review/music-director families
+  // join the chain (the s127 promise, enforced by the drift gate). It
+  // fingerprints on ReviewReceipt: a table ONLY this migration and the
+  // current schema declare, so a db-push'd CURRENT schema baselines through
+  // it (already schema-shaped — the guarded form would be a no-op), while
+  // an older db-push'd database falls through to its era's sentinel and
+  // deploys the reconciliation normally (every statement is guarded).
+  { migration: "20261209120000_drift_reconciliation", table: "ReviewReceipt" },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

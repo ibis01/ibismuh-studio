@@ -174,6 +174,21 @@ model Setting {
   value String
 }
 
+// The single-user era's key/value store. 20261101000000_stage2_multiuser
+// RENAMED the old Setting table to LegacySetting — "rename, never drop" —
+// so the claim flow (src/lib/ibismuh/claim.ts) can migrate the previous
+// owner's rows to the first registrant, guarded by presence probes and
+// emptied by a successful claim. The table therefore exists in EVERY
+// chain-walked database and its rows survive until claimed; declaring the
+// model makes the migration chain's preserved state match the declared
+// schema instead of surfacing as phantom drift in the R-12 gate (run
+// #48108474115's exit-2 diff is the receipt).
+model LegacySetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 // Per-user key/value store. Replaces the global Setting table (R-CRIT-2).
 // Non-secret preferences only — secrets go to ProviderCredential /
 // YouTubeAccount (encrypted at rest).
