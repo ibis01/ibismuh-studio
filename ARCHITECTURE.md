@@ -5,6 +5,16 @@
 **Source for current state:** `prisma/schema.prisma`, `prisma/migrations/`, `src/lib/ibismuh/`, `src/app/api/`
 **S75 assignment:** the reconciliation record lives in `docs/audits/s75-architecture-reconciliation-record.md`
 
+**Delta note (Phase 0 reconciliation, measured 2026-12-08 at `21cfb72`):** the
+S75-era counts in §1 below are stale. The live source now measures **44
+migrations** (S75: 39), **204 `src/lib/ibismuh` modules** (S75: 117+), and
+**176 API route files** (S47: 144). Post-S75 work that §1 cannot describe
+includes the S130+ motion-graphics engine programme, the quality-bar
+milestone (S163+ typography/substrate/gait), the S99–S108
+production-readiness arc, and the provider-neutral SVG reconstruction lane
+(`src/lib/ibismuh/whiteboard/reconstruction/`). The body stays exactly as
+the S75 reconciliation wrote it; this note is the current-state pointer.
+
 ---
 
 ## 1. Current architecture (reconciled at S75, 2026-11-10 UTC — baseline §1.1–1.8 from the S47 reconciliation)

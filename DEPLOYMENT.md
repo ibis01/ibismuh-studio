@@ -118,9 +118,13 @@ Three facts the checklist above now assumes:
   pick it up. Order matters: machines in `lhr` against an Ohio database
   makes every query cross the Atlantic in the other direction — treat the
   two moves as ONE change.
-- **Deploys run themselves.** `.github/workflows/deploy-fly.yml` ships every
-  push to `main`: it builds the same image the S104 docker-smoke job builds
-  (proven on GitHub runners), performs the rolling release against
+- **Deploys are manual today; the automated loop is built but dormant until
+  one-time arming.** While arming is pending, every release is a manual
+  `fly deploy --config fly.toml`. The automation —
+  `.github/workflows/deploy-fly.yml`, currently only a handoff copy at
+  `docs/handoff/deploy-fly.yml`, NOT yet in the workflow tree — ships every
+  push to `main` once armed: it builds the same image the S104 docker-smoke
+  job builds (proven on GitHub runners), performs the rolling release against
   `ibismuh-studio`, and smokes `/api/auth/status`. One-time arming:
 
   ```bash
@@ -130,10 +134,11 @@ Three facts the checklist above now assumes:
   #   Value: <the token from the command above>
   ```
 
-  (plus the workflow file itself — if it is not yet in the tree, create it
+  (plus the workflow file itself — it is NOT yet in the tree; create it
   from the handoff copy: **Add file → Create new file →
-  `.github/workflows/deploy-fly.yml`** → paste → commit). Until the secret
-  exists the workflow warns and stays green; with it, the loop is
+  `.github/workflows/deploy-fly.yml`** → paste → commit). Until both arming
+  steps are done there is no automated deploy at all — deploys are manual;
+  with them, the loop is
   push → CI → fly deploy → smoke. Manual deploys stay available:
   `fly deploy --config fly.toml` (the config now names the right app), or
   the workflow's own **Run workflow** button.

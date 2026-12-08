@@ -51,7 +51,11 @@ clamp(prog·n − i) law in the applier), and `wrapPx` — the deterministic
 estimator wrap (no live layout ever touches the frame path); the proof renders
 the real engine twice and pins byte-identical MP4s with the cascade and the
 face measured in pixels. CI is
-8/8 green on `main` with the 869-test unit battery. The production loop is
+a 9-job pipeline on `main` (secrets, check, governance, build, coverage,
+postgres, clean-clone, docker-smoke, e2e — the live referee:
+`github.com/ibis01/ibismuh-studio/actions`) with the unit battery measuring
+1150 passed / 0 failed (2026-12-08, at `21cfb72`; CI, not this page, is the
+authoritative count as batteries grow). The production loop is
 feature-complete, and the production-readiness arc (S99–S108) closed every
 reliability gate with CI evidence — clean-clone bootstrap, queue leases +
 fencing, atomic storage admission, shared rate limiting + trusted-proxy IP law,
