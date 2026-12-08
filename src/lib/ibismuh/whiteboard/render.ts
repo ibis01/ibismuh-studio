@@ -70,6 +70,7 @@ import { beatSceneEvents } from "./beat-plan";
 // preview ≡ final). Author keys stay senior inside the seam.
 import { carryRectFor, effectiveCameraKeys } from "./camera-director";
 import type { AssetGeometry } from "./timing";
+import { resolveQualityLaws } from "./quality-profile";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
 // frame-quantized clock the tracks carry (one derivation, pinned equal —
@@ -560,6 +561,11 @@ export interface ScenePageSetupArgs {
   /** W8 — the board duster (the carried-ink erase window's pose). */
   eraserHand: WhiteboardAsset;
   handScale: number;
+  /** The premium pressure registry (spec P1): frameKey → pressure role
+   *  ("outline"|"label"|"arrow"|"emphasis"|"fill"). Registered only when
+   *  the project's quality laws enable pressureProfiles; absent = the
+   *  applier rides the legacy breathe law (byte-identical). */
+  roleRows?: [string, string][];
 }
 
 /** Set up one composed scene page: defs root + the hand pose groups +
@@ -570,11 +576,11 @@ export async function setupScenePage(
   page: import("playwright").Page,
   args: ScenePageSetupArgs
 ): Promise<void> {
-  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale } = args;
+  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows } = args;
   // Setup pass: defs root + the hand pose groups + dasharrays from OUR
   // geometry (the pure module owns the truth about every stroke length).
   await page.evaluate(
-    ({ hands, handScale }) => {
+    ({ hands, handScale, roleRows }) => {
       const board = document.getElementById("board");
       const hand = document.getElementById("hand");
       if (!board || !hand) return;
@@ -586,6 +592,12 @@ export async function setupScenePage(
         if (el) el.innerHTML = svg;
       }
       hand.setAttribute("data-scale", String(handScale));
+      // The premium pressure registry (spec P1): frameKey → pressure role,
+      // consumed by the applier's role profiles. Absent rows = the legacy
+      // breathe law (the registry itself is simply not registered).
+      if (roleRows) {
+        (window as unknown as { __wbRole?: Map<string, string> }).__wbRole = new Map(roleRows);
+      }
     },
     {
       hands: {
@@ -597,6 +609,7 @@ export async function setupScenePage(
         erase: eraserHand.svg,
       },
       handScale,
+      roleRows,
     }
   );
   // Register the frame-plan-key → element-id maps the applier resolves
@@ -843,7 +856,7 @@ export async function renderWhiteboard(
       // W4 slice 3 — voiced scenes with sane anchors ride the SPOKEN
       // window (the strokes land on the words that introduce them);
       // anchorless scenes keep the estimator byte-for-byte.
-      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta);
+      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile));
       // G14 — the carry rect: the accumulated board this scene inherits
       // (resolved BEFORE the camera so the director can open on it). One
       // source with the editor preview (carryRectFor) — preview ≡ final.
@@ -920,6 +933,15 @@ export async function renderWhiteboard(
             restHand,
             eraserHand,
             handScale: project.hand.scale,
+            // The premium pressure registry (spec P1): built from the SAME
+            // assetRoles the plan's hand poses ride — one role source, two
+            // consumers. Empty unless the project's laws enable pressure.
+            ...(resolveQualityLaws(project.qualityProfile).pressureProfiles
+              ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
+                  const r = assetRoles?.get(assetId);
+                  return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
+                }) }
+              : {}),
           }),
       ); // — the compose gate closes here
 

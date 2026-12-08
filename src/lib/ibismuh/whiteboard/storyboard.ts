@@ -11,6 +11,10 @@
 import type { Placement } from "./svg";
 import { cameraPolicies } from "./camera-director";
 import { WHITEBOARD_PROFILE_IDS, type WhiteboardProfileId } from "./profiles";
+import {
+  WHITEBOARD_QUALITY_PROFILE_IDS,
+  resolveWhiteboardQualityProfile,
+} from "./quality-profile";
 import { resolveInCompoundIndex } from "./compounds";
 import { COMPOUND_CHOREOGRAPHY_IDS, normalizeChoreographyGroupReceipt } from "./choreography";
 import { validateSemanticGroupsShape, type WhiteboardSemanticGroupMeta } from "./semantic-groups";
@@ -376,6 +380,14 @@ export interface WhiteboardProject {
    *  journey (WCAG's prefers-reduced-motion contract, engine-side).
    *  Absent = "full" (byte-identical). */
   motion?: "full" | "reduced";
+  /** The QUALITY-PROFILE stamp (the VideoScribe/Doodly-standards spec's
+   *  step 1): which versioned quality-law set the project rides
+   *  (whiteboard-premium-v1 etc. — quality-profile.ts is the ONE registry).
+   *  Absent = every premium law OFF, the legacy frame plan byte for byte
+   *  (the `motion` additive-parse law). An authored id outside the roster
+   *  is a validation error (authored intent is honored or refused, never
+   *  silently degraded). */
+  qualityProfile?: string;
   scenes: WhiteboardScene[];
 }
 
@@ -1211,6 +1223,19 @@ export function validateWhiteboardProject(
     return { project: null, errors };
   }
 
+  // The quality-profile stamp (spec step 1): an id outside the closed
+  // roster is a validation ERROR — same law as the P5 visual profile
+  // stamp (saved docs cite these ids; a typo must not silently render
+  // with different laws). Absent = absent (byte-identical).
+  if (p.qualityProfile !== undefined) {
+    if (typeof p.qualityProfile !== "string" || !resolveWhiteboardQualityProfile(p.qualityProfile)) {
+      errors.push(
+        `qualityProfile: "${String(p.qualityProfile).slice(0, 40)}" is not one of the quality profiles (${WHITEBOARD_QUALITY_PROFILE_IDS.join(", ")})`
+      );
+      return { project: null, errors };
+    }
+  }
+
   return {
     project: {
       title: typeof p.title === "string" && p.title ? p.title : "Untitled whiteboard",
@@ -1226,6 +1251,9 @@ export function validateWhiteboardProject(
       // validation ERROR (saved docs cite these ids; a typo must not
       // silently render as classic). Absent = absent (byte-identical).
       ...(p.profile !== undefined ? { profile: profileId } : {}),
+      // The quality-profile stamp: absent = absent (byte-identical);
+      // present = a validated roster id (see the refusal above).
+      ...(p.qualityProfile !== undefined ? { qualityProfile: p.qualityProfile } : {}),
       scenes,
     },
     errors: [],

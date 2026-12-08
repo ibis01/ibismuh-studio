@@ -50,6 +50,7 @@ import {
 // W2 — the semantic beat compiler: the preview schedules through the same
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
+import { resolveQualityLaws } from "@/lib/ibismuh/whiteboard/quality-profile";
 // WB-P5 Phase 4 — the runtime report type the studio's draw timeline rides
 // (the ONE effective schedule, reported upward — no shadow schedule).
 import type { ClockReport } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
@@ -205,7 +206,7 @@ function sceneRuntime(
   // Slice 4 — the events schedule INSIDE the spoken window when the scene's
   // anchors exist (the same anchors the render passes — the one-source
   // law, preview ≡ final); absent anchors keep the estimator schedule.
-  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta);
+  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile));
   const carryRect = carryRectFor(scene, prevScene, geometry);
   const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect });
   return {

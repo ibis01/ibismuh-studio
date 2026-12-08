@@ -16,6 +16,7 @@ import type { CarriedInkPlan, FrameState } from "./timing";
 import { placementKey, type WhiteboardProject, type WhiteboardScene, type WhiteboardSurface } from "./storyboard";
 import type { Placement } from "./svg";
 import { WB_SECONDARY_COLORS } from "./library-pack";
+import { fnv1aHex, resolveQualityLaws, type WhiteboardQualityLaws } from "./quality-profile";
 
 export interface ComposedScene {
   html: string;
@@ -51,6 +52,39 @@ function remapAccent(svg: string, accent: string | null): string {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// The HANDWRITING VARIANT law (spec P1 — "small deterministic variants alter
+// baseline, spacing, stroke speed, and selected letterforms without reducing
+// legibility"): applied at COMPOSE time to glyph-outline paths only
+// (ids ending -g<i>-<ci> — the text-draw seam's contour split). The seed is
+// the PLACEMENT identity — the same phrase on two placements varies
+// differently (per-occurrence variation), while every render of the same
+// project is byte-identical (the determinism law). The drift rides the GLYPH
+// INDEX (a wave down the line — the classic handwriting tell); the jitter
+// rides the hash. Both bounded inside the legibility budget: ≤ ~2 scene
+// units at house text sizes — sub-2px at 1080p, far inside the hand-gate's
+// 9px tip-cover radius. Off = byte-identical compose (the additive law).
+// ---------------------------------------------------------------------------
+
+/** The baseline-wave amplitude (scene units). */
+export const GLYPH_VARIANT_DRIFT = 1.8;
+/** The per-glyph x/y jitter bound (scene units). */
+export const GLYPH_VARIANT_JITTER = 1.4;
+
+export function applyGlyphVariants(svg: string, seed: string): string {
+  return svg.replace(/<path\b([^>]*?)\sid="([^" ]*?-g\d+-\d+)"/g, (full: string, pre: string, id: string) => {
+    const h = fnv1aHex(seed + "::" + id);
+    const h1 = parseInt(h.slice(0, 4), 16) / 65535;
+    const h2 = parseInt(h.slice(4, 8), 16) / 65535;
+    const giMatch = /-g(\d+)-(\d+)$/.exec(id);
+    const gi = giMatch ? Number(giMatch[1]) + Number(giMatch[2]) * 0.37 : 0;
+    const drift = Math.sin(gi * 1.7 + h1 * 6.283) * GLYPH_VARIANT_DRIFT;
+    const dx = Math.round((h2 - 0.5) * 2 * GLYPH_VARIANT_JITTER * 100) / 100;
+    const dy = Math.round((drift + (h1 - 0.5) * GLYPH_VARIANT_JITTER) * 100) / 100;
+    return `<path${pre} id="${id}" transform="translate(${dx} ${dy})"`;
+  });
+}
+
 /** Render one placed asset into the page body + register its element ids
  *  (the namespacing seam shared by the scene's placements and — W6 — the
  *  carried ink). Phase B — the group id and the inner namespacing key off
@@ -67,13 +101,17 @@ function renderPlacement(
   pathEls: Map<string, string>,
   textEls: Map<string, string>,
   pathAssetIds: Map<string, string>,
-  accent: string | null = null
+  accent: string | null = null,
+  laws?: WhiteboardQualityLaws
 ): void {
   const gid = `g-${key}`;
   // Namespace inner ids so page-level lookups stay unambiguous. The accent
   // remap rides the same surgery (WB-P2-A) — one pass, byte-stable order:
-  // colors first, then the id namespacing (ids never contain hex attrs).
-  const namespaced = remapAccent(asset.svg, accent)
+  // colors first, then the handwriting variants (the premium glyph law —
+  // per-placement deterministic), then the id namespacing (ids never
+  // contain hex attrs or transform strings).
+  const baseSvg = laws?.glyphVariants ? applyGlyphVariants(asset.svg, key) : asset.svg;
+  const namespaced = remapAccent(baseSvg, accent)
     .replace(/id="([^"]+)"/g, (_m, id: string) => `id="${key}--${id}"`)
     .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${key}--${id})`);
   body.push(`<g id="${gid}" transform="translate(${placement.x} ${placement.y}) rotate(${placement.rotateDeg}) scale(${placement.scale})">${namespaced}</g>`);
@@ -165,6 +203,10 @@ export function composeScene(
   assets: Map<string, WhiteboardAsset>,
   carried?: CarriedInkPlan | null
 ): ComposedScene {
+  // The quality laws (spec step 1): resolved from the project's stamp FIRST
+  // (the placements render below consume them). Absent/unknown = every law
+  // off (byte-identical compose).
+  const laws = resolveQualityLaws(project.qualityProfile);
   const pathEls = new Map<string, string>();
   const textEls = new Map<string, string>();
   const pathAssetIds = new Map<string, string>();
@@ -179,13 +221,13 @@ export function composeScene(
       const assetId = carried.assetIds.get(key) ?? key;
       const asset = assets.get(assetId);
       if (!asset) continue;
-      renderPlacement(assetId, key, pl, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null);
+      renderPlacement(assetId, key, pl, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null, laws);
     }
   }
   for (const pl of scene.placements) {
     const asset = assets.get(pl.assetId);
     if (!asset) continue;
-    renderPlacement(pl.assetId, placementKey(pl), pl.placement, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null);
+    renderPlacement(pl.assetId, placementKey(pl), pl.placement, asset, bodyParts, pathEls, textEls, pathAssetIds, scene.accent ?? null, laws);
   }
   const body = bodyParts.join("\n") + "\n";
   // WB-P2-B — the paper register (the corpus's L8 surface law). When the
@@ -220,6 +262,12 @@ export function composeScene(
     scene.surface === "grey-grain" || scene.surface === "crumpled"
       ? `<rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="url(#${scene.surface === "grey-grain" ? "paper-grain" : "paper-crumple"})"/>`
       : "";
+  // The quality laws resolved ABOVE (composeScene's first statement); the
+  // shadow ellipse exists in the markup ONLY when the contact-shadow law
+  // is on (the additive law: legacy pages carry no shadow element at all).
+  const handShadow = laws.contactShadow
+    ? `<ellipse id="hand-shadow" cx="0" cy="0" rx="44" ry="15" fill="#000000" opacity="0" transform="translate(-9999 -9999)" pointer-events="none"/>`
+    : "";
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     html,body{margin:0;padding:0;background:${bg};overflow:hidden}
     svg{display:block}
@@ -229,6 +277,7 @@ export function composeScene(
     <g id="camera"><rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="${bg}"/>${surfaceRect}
     <rect x="${-project.width}" y="${-project.height}" width="${project.width * 3}" height="${project.height * 3}" fill="url(#paper-dots)"/>
 ${body}
+    ${handShadow}
     <g id="hand" style="display:none"><g id="hand-inner" transform="translate(${-HAND_TIP.x} ${-HAND_TIP.y})"><g data-pose="write" id="hp-write"></g><g data-pose="draw" id="hp-draw"></g><g data-pose="point" id="hp-point"></g><g data-pose="circle" id="hp-circle"></g><g data-pose="rest" id="hp-rest"></g><g data-pose="erase" id="hp-erase"></g></g></g>
     </g>
   </svg></body></html>`;
@@ -249,6 +298,9 @@ export function framePayload(frame: FrameState, width: number, height: number): 
     width,
     height,
     camera: frame.camera,
+    // The premium applier flags (spec step 1): absent = the key is
+    // dropped by JSON.stringify — the legacy payload is byte-identical.
+    quality: frame.quality,
   });
 }
 
@@ -301,7 +353,24 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
       el.dataset.swb = sw && Number(sw) > 0 ? sw : "";
     }
     if (el.dataset.swb) {
-      el.setAttribute("stroke-width", String(Math.round(Number(el.dataset.swb) * (0.78 + 0.22 * Math.sin(Math.PI * prog)) * 100) / 100));
+      // Legacy: the single breathe law (0.78 + 0.22·sin — the mirror of
+      // timing.ts's PEN_WIDTH_BREATHE). Premium (p.quality.pressure, spec
+      // P1): the ROLE pressure profiles — the setup pass's role registry
+      // (window.__wbRole) classifies the stroke; derived -h/-od passes
+      // keep their own narrower profiles. The table mirrors timing.ts's
+      // PRESSURE_PROFILES (one table, two riders, pinned by the battery).
+      let mult = 0.78 + 0.22 * Math.sin(Math.PI * prog);
+      if (p.quality && p.quality.pressure) {
+        if (el.dataset.pc === undefined) {
+          el.dataset.pc = /-(od|h)$/.test(el.id || "")
+            ? (/-h$/.test(el.id) ? "hatch" : "od")
+            : ((window.__wbRole && window.__wbRole.get(key)) || "outline");
+        }
+        const T = { outline: [0.86, 0.24, 0.2], label: [0.82, 0.18, 0.06], arrow: [0.97, 0.06, 0], emphasis: [1.02, 0.26, 0.1], fill: [0.95, 0.05, 0], hatch: [0.75, 0.05, 0], od: [0.8, 0.1, 0.05] };
+        const pr = T[el.dataset.pc] || T.outline;
+        mult = Math.round((pr[0] + pr[1] * Math.sin(Math.PI * prog)) * (1 - pr[2] * prog * prog * prog) * 1000) / 1000;
+      }
+      el.setAttribute("stroke-width", String(Math.round(Number(el.dataset.swb) * mult * 100) / 100));
     }
   }
   for (const [key, prog] of p.texts) {
@@ -402,8 +471,31 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // so the lean pivots the wrist around the pen tip and the tip never
     // leaves the stroke.
     const tilt = Math.max(-24, Math.min(24, ((Number(p.hand.angle) || 0) * 180 / Math.PI) * 0.3));
+    // D1 legacy lean vs the premium shipped tilt (spec P0): when the plan
+    // ships tiltDeg (pose-family selected, curvature-aware), the applier
+    // consumes it VERBATIM — the page is not a second formula. Legacy
+    // keeps the damped-lean arithmetic (the D1 mirror law).
+    const rot = typeof p.hand.tiltDeg === "number"
+      ? p.hand.tiltDeg + wob
+      : -32 + tilt + wob;
     hand.setAttribute("transform",
-      "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + (-32 + tilt + wob) + ") scale(" + s + ")");
+      "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + rot + ") scale(" + s + ")");
+    // The premium contact shadow (spec P0): a soft, low-opacity ellipse
+    // trailing the tip — a depth cue, never a lighting system. The markup
+    // exists only when the compose enabled the law; the offsets ride the
+    // SAME screen-space law as the hand size (divided by camera.scale),
+    // and the opacity ceiling is the plan-side constant's mirror.
+    const shadow = document.getElementById("hand-shadow");
+    if (shadow) {
+      if (!p.hand.visible) {
+        shadow.setAttribute("opacity", "0");
+      } else {
+        const cs = p.camera.scale || 1;
+        shadow.setAttribute("transform",
+          "translate(" + (p.hand.x + 16 / cs) + " " + (p.hand.y + 26 / cs) + ") rotate(-6) scale(" + s + ")");
+        shadow.setAttribute("opacity", "0.12");
+      }
+    }
     const poses = hand.querySelectorAll("[data-pose]");
     for (const g of poses) {
       g.style.display = g.getAttribute("data-pose") === p.hand.pose ? "" : "none";
