@@ -183,6 +183,25 @@ Non-negotiables carried into every milestone: no second renderer/compositor/hand
 
 ---
 
+## 9b. MILESTONE LEDGER (updated at M9, 2026-12-10) — where each milestone landed
+
+| Milestone | Status | Commit |
+| --- | --- | --- |
+| M0 — this audit | PASS | `6b0cbeeb` |
+| M1 — real provider validation | PARTIAL (instrument PASS; the run itself BLOCKED — honest `blocked-no-endpoint` record) | `853ae1ff` |
+| M2 — Studio UI + candidate lifecycle | PASS (51→37-pin battery, WebP end-to-end) | `0d252cc2` |
+| M3 — asset integration + place in scene | PASS (initial draw map law + safe-area fit) | `3ff1df4b` |
+| M4 — quality assessment | PASS (advisory axis, 6-outcome taxonomy) | `d3326b4c` |
+| M5 — grouping + sequencing | PASS (deterministic chain, direction preserved, −47% fixture travel) | `18a3f296` |
+| M6 — hand coordination | PASS (13/13 gate cases incl. recon-reversed; zero engine changes needed) | `f815a974` |
+| M7 — editable reconstruction | PASS (candidate revisions, 51-pin battery) | `34773c17` |
+| M8 — fallback intelligence | PASS (the explicit A–F ladder) | `cc98e3d2` |
+| M9 — benchmark + hardening | PASS (24/24 admitted, 24/24 deterministic, p50 322 ms) | the M9 commit |
+
+The standing reports: `whiteboard-intelligence-implementation.md`, `whiteboard-quality-benchmark.md`, `whiteboard-known-limitations.md` (the audit — this file — is the fourth). The §9 plan below is preserved verbatim as the original commitment.
+
+---
+
 ## 10. What this milestone did NOT do
 
-No production code was changed. No branch was created from stale assumptions; the audit commit lands on a dedicated documentation branch derived from current `main`. Milestone 1 remains BLOCKED on infrastructure; Milestone 2 is the recommended next actionable milestone.
+No production code was changed. No branch was created from stale assumptions; the audit commit lands on a dedicated documentation branch derived from current `main`. Milestone 1 remains BLOCKED on infrastructure; Milestone 2 is the recommended next actionable milestone. (M2–M8 have since landed — see §9b.)
