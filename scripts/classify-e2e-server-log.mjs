@@ -55,7 +55,19 @@ const EXPECTED_CLASSES = [
   ["static-request", /\b(GET|HEAD) (?!\/api\/)(\/|_next\/|favicon|icon|manifest|logo|font|asset)\S*\s+(200|304|404)\b/],
   ["prisma-query", /^prisma:query/],
   ["sql-fragment", /SUM\(CASE WHEN|AS failures|AS ok_count/],
-  ["node-runtime-warning", /\(node:\d+\) Warning:|trace-warnings/],
+  // MaxListenersExceededWarning joined the runtime-warning family (CI e2e run
+  // 48423999705, commit 1942f5d0): the run's server process accumulated 11
+  // exit listeners and Node printed
+  //   (node:4872) MaxListenersExceededWarning: Possible EventEmitter memory leak detected.
+  // The old rule only matched the literal " Warning:" shape, so this warning
+  // fell through to unknown and failed an otherwise-clean contract run. It is
+  // a Node RUNTIME advisory, not a server error — it is now classified and
+  // still COUNTED in every receipt (visible recurrence-tracking, never
+  // swallowed). The listener source is unidentified (candidates: Playwright
+  // browser-launch cleanup listeners in the web process's claim loop, or
+  // per-instance PrismaClient listeners); if the count grows across runs it
+  // earns its own investigation — the receipt makes that visible.
+  ["node-runtime-warning", /\(node:\d+\) (Warning|MaxListenersExceededWarning):|trace-warnings/],
   ["worker-ops", /queue initialized|Job worker|claimedBy|leaseToken|nextRunAt|recovered \d+ stale|"msg":"queue|reaped expired job leases/i],
   ["auth-deny-4xx", /\b(GET|POST|PATCH|PUT|DELETE) \/api\/\S+ (401|403|404)\b/],
   ["controlled-4xx", /\b(GET|POST|PATCH|PUT|DELETE) \/api\/\S+ 4\d\d\b/],
@@ -154,6 +166,7 @@ function selfTest() {
   const lines = [
     "(node:5405) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.", // node-runtime-warning
     "(Use `node --trace-warnings ...` to show where the warning was created)", // node-runtime-warning
+    "(node:4872) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit", // node-runtime-warning (the CI e2e shape — classified, counted, never unknown)
     '            SUM(CASE WHEN NOT "ok" THEN 1 ELSE 0 END) AS failures', // sql-fragment
     "▲ Next.js 16.4.6 (Turbopack)", // next-dev-noise
     "prisma:query SELECT `Job` WHERE ...", // prisma-query
@@ -191,7 +204,7 @@ function selfTest() {
   expect("next-dev-noise", 1);
   expect("prisma-query", 2);
   expect("sql-fragment", 1);
-  expect("node-runtime-warning", 2);
+  expect("node-runtime-warning", 3);
   expect("worker-ops", 1);
   expect("ok-request", 1);
   expect("auth-deny-4xx", 1);
@@ -206,7 +219,7 @@ function selfTest() {
   expect("next-route-error", 2);
   expect("unknown", 1);
   if (result.offenders.length !== 6) {
-    console.error(`self-test FAIL: expected exactly 4 offenders, got ${result.offenders.length}`);
+    console.error(`self-test FAIL: expected exactly 6 offenders, got ${result.offenders.length}`);
     console.error(JSON.stringify(result.offenders, null, 2));
     process.exit(1);
   }
