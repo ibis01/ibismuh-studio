@@ -109,6 +109,10 @@ export interface TracedUploadMeta {
       role: string;
       textMode?: "glyph" | "marker";
     };
+    /** WB-RECON M5 — the sequence law version that planned the order and
+     *  the per-stroke direction (provenance; documentation only — the
+     *  durable order lives in the compiled block + the initial draw map). */
+    sequenceVersion?: string;
   };
 }
 

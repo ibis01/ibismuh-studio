@@ -164,6 +164,11 @@ export interface ReconstructedElementManifest {
   reviewRequired: boolean;
   /** The evidence trail (why this status/order — readable in the review UI). */
   evidence: string[];
+  /** §8 — true when the SEQUENCE plans this stroke to draw from its END
+   *  point (pen-travel minimization); the approval route's initial draw
+   *  map carries it (the ONE direction authority for uploads). Absent =
+   *  draws start→end. */
+  reversed?: boolean;
 }
 
 /** §8.5 — the candidate's provenance block (rides the receipt + the

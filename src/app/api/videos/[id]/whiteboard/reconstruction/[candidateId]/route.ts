@@ -227,6 +227,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         role: asset.role ?? "outline",
         ...(asset.textMode ? { textMode: asset.textMode } : {}),
       },
+      // WB-RECON M5 — the sequence provenance rides the row too.
+      sequenceVersion: classification.sequenceVersion,
     },
   };
   const row = await saveVideoUpload(video, asset, "reconstruction", meta);
@@ -244,11 +246,18 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     .filter((p) => p.id !== "");
   const compiledOrder = asset.drawOrder ?? [];
   const compiledIndex = new Map(compiledOrder.map((id, i) => [id, i]));
+  const reversedByPath = new Map(
+    classification.manifest.filter((m) => m.reversed).flatMap((m) => m.pathIds.map((pid) => [pid, true] as const))
+  );
   const mapped = drawMapFromPaths(asset.id, fragmentPaths);
   let nextOrder = compiledOrder.length;
   const strokes = mapped.strokes.map((s) => {
     const hit = compiledIndex.get(s.id);
-    return hit !== undefined ? { ...s, order: hit } : { ...s, order: nextOrder++ };
+    const rev = reversedByPath.get(s.id);
+    return {
+      ...(hit !== undefined ? { ...s, order: hit } : { ...s, order: nextOrder++ }),
+      ...(rev ? { reversed: true } : {}),
+    };
   });
   await writeDrawMap(
     video.id,

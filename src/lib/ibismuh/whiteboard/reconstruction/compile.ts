@@ -9,6 +9,7 @@ import type { ReconstructedElementManifest } from "./contract";
 import { classifyCandidate } from "./classify";
 import { walkSvgElements } from "./normalize";
 import type { CompoundReviewEntry, DroppedEntry } from "./normalize";
+import { sequenceForAsset, WB_RECON_SEQUENCING_VERSION } from "./sequencing";
 
 /** Element statuses that MAY enter a compiled asset (engine-representable):
  *  genuine strokes, fill reveals, policy-supported handwriting, and honest
@@ -88,7 +89,9 @@ export function applyCompiledMetadata(asset: WhiteboardAsset, compiled: CompileR
 }
 
 /** The ONE classification+compile seam the pipeline and the approval route
- *  share: classify the admitted fragment deterministically, compile the
+ *  share: classify the admitted fragment deterministically, SEQUENCE the
+ *  compiled elements (§8 — grouping + nearest-endpoint travel order, riding
+ *  the manifest's own drawOrderCandidate/groupId fields), compile the
  *  manifest into the existing contract fields, stamp the asset. Same input
  *  bytes ⇒ byte-identical asset (the approval route re-runs it as defense
  *  in depth). */
@@ -97,7 +100,7 @@ export function classificationForAsset(
   candidateId: string,
   compoundReview: CompoundReviewEntry[] = [],
   dropped: DroppedEntry[] = []
-): { asset: WhiteboardAsset; manifest: ReconstructedElementManifest[]; byStatus: Record<string, number>; compiledOrder: string[] } {
+): { asset: WhiteboardAsset; manifest: ReconstructedElementManifest[]; byStatus: Record<string, number>; compiledOrder: string[]; sequenceVersion: string } {
   const classified = classifyCandidate({ asset, compoundReview, dropped });
   // THE EXCLUSION SURGERY: unsupported/rejected elements NEVER compile — and
   // they must also LEAVE the compiled fragment, otherwise the engine would
@@ -127,6 +130,32 @@ export function classificationForAsset(
       linecap: /\sstroke-linecap="([^"]*)"/.exec(tag)?.[1],
     }))
     .filter((p) => p.id !== "");
+
+  // §8 — THE SEQUENCE: group the progressive strokes into logical visual
+  // parts, order the chain by nearest-endpoint pen travel (deterministic
+  // tie-breaks), preserve direction, slot fills after their containers and
+  // labels last. The sequence lands ONLY in the manifest's own fields
+  // (drawOrderCandidate/groupId/dependencies/evidence/reversed) —
+  // compileManifest then reads the same drawOrderCandidate it always did.
+  // A sequencing failure degrades to the §8.4 document-order proposal (the
+  // classification's own candidate order) — never a crash.
+  let sequenceVersion = WB_RECON_SEQUENCING_VERSION;
+  try {
+    const sequenced = sequenceForAsset({ asset: { ...asset, svg }, manifest: classified.manifest });
+    const byId = new Map(sequenced.sequence.map((s) => [s.id, s]));
+    for (const m of classified.manifest) {
+      const hit = byId.get(m.id);
+      if (!hit) continue; // retired entries keep their document-order candidate
+      m.drawOrderCandidate = hit.order;
+      m.groupId = hit.groupId;
+      m.reversed = hit.reversed || undefined;
+      m.evidence = [...m.evidence, ...hit.evidence];
+    }
+    sequenceVersion = sequenced.version;
+  } catch {
+    /* the §8.4 proposal stands (classify's own order) — honest degradation */
+  }
+
   const compiled = compileManifest(paths, classified.manifest);
   const stamped = applyCompiledMetadata({ ...asset, svg }, compiled);
   void candidateId;
@@ -135,5 +164,6 @@ export function classificationForAsset(
     manifest: classified.manifest,
     byStatus: classified.byStatus as Record<string, number>,
     compiledOrder: classified.compiledOrder,
+    sequenceVersion,
   };
 }

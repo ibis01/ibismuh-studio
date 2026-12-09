@@ -262,14 +262,27 @@ await test("recon pipeline: fixture candidate flows preprocess → provider → 
   // The exclusion surgery: unsupported elements LEFT the compiled fragment
   assert.ok(!/scale\(2\)/.test(outcome.asset.svg), "the scale-transformed decoration is NOT in the compiled fragment");
   assert.ok(!/url\(#/.test(outcome.asset.svg), "the unresolvable paint server is NOT in the compiled fragment");
-  // Draw-order proposal: strokes before fills before labels
+  // Draw-order SEQUENCE (M5): each fill draws after its CONTAINING stroke
+  // (the group-aware §8.4 law — a fill slots into the chain right after the
+  // outline it belongs to, so an object completes before the pen moves on);
+  // labels close the drawing.
   const order = outcome.asset.drawOrder ?? [];
   const manifestById = new Map(outcome.manifest.map((m) => [m.id, m]));
-  const firstFillIdx = order.findIndex((id) => manifestById.get(id)?.status === "fill-reveal");
-  const lastStrokeIdx = order.reduce((acc, id, i) => (manifestById.get(id)?.status === "progressive-stroke" ? i : acc), -1);
-  assert.ok(lastStrokeIdx < firstFillIdx, "strokes precede fills in the candidate order");
+  for (const m of outcome.manifest) {
+    if (m.status !== "fill-reveal") continue;
+    const fillIdx = order.indexOf(m.id);
+    assert.ok(fillIdx >= 0, `compiled fill ${m.id} rides the draw order`);
+    for (const dep of m.dependencies) {
+      const depIdx = order.indexOf(dep);
+      assert.ok(depIdx >= 0 && depIdx < fillIdx, `fill ${m.id} draws after its container ${dep} (group-aware fill-after-outline)`);
+    }
+  }
   const labelIdx = order.findIndex((id) => manifestById.get(id)?.status === "handwritten-text");
-  assert.ok(labelIdx > firstFillIdx, "labels follow fills in the candidate order");
+  const lastStrokeIdx = order.reduce((acc, id, i) => (manifestById.get(id)?.status === "progressive-stroke" ? i : acc), -1);
+  assert.ok(labelIdx > lastStrokeIdx, "labels close the drawing (after the stroke chain)");
+  // The sequence carries per-stroke direction + group evidence (M5)
+  assert.ok(outcome.manifest.some((m) => m.status === "progressive-stroke" && m.groupId?.startsWith("obj-")), "strokes carry their logical group ids (obj-N)");
+  assert.ok(outcome.manifest.some((m) => m.evidence.some((e) => e.includes("pen travels") || e.includes("opens obj-"))), "the sequence evidence names the pen travel");
   // Every manifest entry carries evidence + review flags
   assert.ok(outcome.manifest.every((m) => m.evidence.length > 0), "every manifest entry carries its evidence");
   assert.ok(outcome.manifest.filter((m) => m.reviewRequired).length >= 7, "the ordering + composite entries require author review");
