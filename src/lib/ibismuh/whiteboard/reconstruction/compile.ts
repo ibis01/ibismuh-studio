@@ -99,7 +99,12 @@ export function classificationForAsset(
   asset: WhiteboardAsset,
   candidateId: string,
   compoundReview: CompoundReviewEntry[] = [],
-  dropped: DroppedEntry[] = []
+  dropped: DroppedEntry[] = [],
+  /** WB-RECON M7 — the author's revision: hidden ids join the exclusion
+   *  surgery (they leave the compiled fragment exactly like the
+   *  classifier's unsupported/rejected verdicts — deletion-only post-wall
+   *  surgery, the retired elements stay in the candidate for audit). */
+  authorHidden: ReadonlySet<string> = new Set()
 ): { asset: WhiteboardAsset; manifest: ReconstructedElementManifest[]; byStatus: Record<string, number>; compiledOrder: string[]; sequenceVersion: string } {
   const classified = classifyCandidate({ asset, compoundReview, dropped });
   // THE EXCLUSION SURGERY: unsupported/rejected elements NEVER compile — and
@@ -107,10 +112,12 @@ export function classificationForAsset(
   // schedule them as genuine strokes (an honesty hole, not a rendering
   // nicety). Removal is deletion-only post-wall surgery: it can never
   // introduce content, only retire it (the retired elements stay in the
-  // candidate document for the author's review).
-  const excluded = new Set(
-    classified.manifest.filter((m) => m.status === "unsupported" || m.status === "rejected").map((m) => m.id)
-  );
+  // candidate document for the author's review). The author's hidden set
+  // rides the SAME surgery (the revision is the author's own exclusion).
+  const excluded = new Set([
+    ...classified.manifest.filter((m) => m.status === "unsupported" || m.status === "rejected").map((m) => m.id),
+    ...authorHidden,
+  ]);
   let svg = asset.svg;
   if (excluded.size > 0) {
     const removals: { start: number; end: number }[] = [];
@@ -129,7 +136,7 @@ export function classificationForAsset(
       strokeWidth: Number(/\sstroke-width="([-\d.]+)"/.exec(tag)?.[1] ?? NaN) || undefined,
       linecap: /\sstroke-linecap="([^"]*)"/.exec(tag)?.[1],
     }))
-    .filter((p) => p.id !== "");
+    .filter((p) => p.id !== "" && !authorHidden.has(p.id));
 
   // §8 — THE SEQUENCE: group the progressive strokes into logical visual
   // parts, order the chain by nearest-endpoint pen travel (deterministic

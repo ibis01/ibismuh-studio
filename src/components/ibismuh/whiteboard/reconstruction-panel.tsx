@@ -48,6 +48,7 @@ interface ElementManifestEntry {
   drawOrderCandidate: number;
   reviewRequired: boolean;
   evidence: string[];
+  reversed?: boolean;
 }
 
 interface CandidateDetail {
@@ -68,6 +69,7 @@ interface CandidateDetail {
     } | null;
   };
   manifest: ElementManifestEntry[] | null;
+  revision: { hidden: string[]; reversed: string[]; editedBy?: string; editedAt?: string } | null;
   previewSvg: string | null;
   previewViewBox: { w: number; h: number } | null;
   previewErrors: string[] | null;
@@ -227,6 +229,33 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
     }
   };
 
+  // WB-RECON M7 — the AUTHOR REVISION: hide/show + direction flips persist
+  // as a candidate revision (the pristine bytes stay untouched); the
+  // preview re-renders the EDITED revision and approval compiles it.
+  const patchRevision = async (hidden: string[], reversed: string[]) => {
+    if (!detail) return;
+    setBusy("revision");
+    setError(null);
+    try {
+      const res = await fetch(`/api/videos/${videoId}/whiteboard/reconstruction/${detail.candidateId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ hidden, reversed }),
+      });
+      const body = (await res.json()) as { revision?: { hidden: string[]; reversed: string[] } | null; error?: string; errors?: string[] };
+      if (!res.ok) {
+        setError(body.errors?.length ? body.errors.join(" · ") : (body.error ?? "The edit was refused"));
+        return;
+      }
+      setNotice(body.revision ? "Revision saved — the preview shows what approval will compile" : "Revision cleared");
+      await loadDetail(detail.candidateId);
+    } catch {
+      setError("The edit failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (!open) {
     return (
       <div className="rounded-lg border border-white/10 bg-black/20 p-2.5">
@@ -339,20 +368,58 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
                     <th className="px-1.5 py-1">role</th>
                     <th className="px-1.5 py-1">will draw as</th>
                     <th className="px-1.5 py-1">evidence</th>
+                    <th className="px-1.5 py-1" title="Hide/show the element (the revision compiles at approval); flip the draw direction of a stroke">edit</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[...detail.manifest]
                     .sort((a, b) => a.drawOrderCandidate - b.drawOrderCandidate)
-                    .map((m, i) => (
-                      <tr key={m.id} className="border-t border-white/5 text-white/70">
-                        <td className="px-1.5 py-1 tabular-nums text-white/40">{i + 1}</td>
-                        <td className="px-1.5 py-1 font-mono">{m.id.length > 16 ? `${m.id.slice(0, 16)}…` : m.id}</td>
-                        <td className="px-1.5 py-1">{m.role}</td>
-                        <td className="px-1.5 py-1">{m.status}</td>
-                        <td className="px-1.5 py-1 text-white/40" title={m.evidence.join(" · ")}>{m.evidence[0]?.slice(0, 48) ?? ""}</td>
-                      </tr>
-                    ))}
+                    .map((m, i) => {
+                      const isHidden = (detail.revision?.hidden ?? []).includes(m.id);
+                      const isReversed = (detail.revision?.reversed ?? []).includes(m.id) || m.reversed === true;
+                      const editable = (detail.receipt.status ?? "normalized") === "normalized";
+                      return (
+                        <tr key={m.id} className={`border-t border-white/5 ${isHidden ? "text-white/30 line-through" : "text-white/70"}`}>
+                          <td className="px-1.5 py-1 tabular-nums text-white/40">{i + 1}</td>
+                          <td className="px-1.5 py-1 font-mono">{m.id.length > 16 ? `${m.id.slice(0, 16)}…` : m.id}</td>
+                          <td className="px-1.5 py-1">{m.role}</td>
+                          <td className="px-1.5 py-1">{m.status}{isReversed ? " · reversed" : ""}</td>
+                          <td className="px-1.5 py-1 text-white/40" title={m.evidence.join(" · ")}>{m.evidence[0]?.slice(0, 48) ?? ""}</td>
+                          <td className="px-1.5 py-1">
+                            {editable && (
+                              <span className="inline-flex gap-1">
+                                <button
+                                  onClick={() => {
+                                    const cur = detail.revision;
+                                    const hidden = isHidden ? (cur?.hidden ?? []).filter((x) => x !== m.id) : [...(cur?.hidden ?? []), m.id];
+                                    void patchRevision(hidden, cur?.reversed ?? []);
+                                  }}
+                                  disabled={busy !== null}
+                                  title={isHidden ? "Show this element again (clear it from the revision)" : "Hide this element — it leaves the compiled revision"}
+                                  className="rounded px-1 hover:bg-white/15"
+                                >
+                                  {isHidden ? "show" : "hide"}
+                                </button>
+                                {(m.status === "progressive-stroke") && (
+                                  <button
+                                    onClick={() => {
+                                      const cur = detail.revision;
+                                      const flipped = isReversed ? (cur?.reversed ?? []).filter((x) => x !== m.id) : [...(cur?.reversed ?? []), m.id];
+                                      void patchRevision(cur?.hidden ?? [], flipped);
+                                    }}
+                                    disabled={busy !== null}
+                                    title="Flip the draw direction (the stroke draws from its other end)"
+                                    className="rounded px-1 hover:bg-white/15"
+                                  >
+                                    {isReversed ? "unflip" : "flip"}
+                                  </button>
+                                )}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>

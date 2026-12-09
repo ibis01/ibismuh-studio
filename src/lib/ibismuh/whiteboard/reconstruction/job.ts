@@ -134,13 +134,16 @@ export async function readCandidateReceipt(receiptKey: string) {
   return parseReceipt(buf.toString("utf8"));
 }
 
-export function approveReceiptJson(receiptJson: string, by: string, at: string): string | null {
+export function approveReceiptJson(receiptJson: string, by: string, at: string, revision?: { hidden: string[]; reversed: string[] } | null): string | null {
   const receipt = parseReceipt(receiptJson);
   if (!receipt) return null;
   receipt.status = "approved";
   receipt.approved = { by, at };
   receipt.timestamps.approvedAt = at;
   receipt.manifest.drawOrderConfidence = "author-approved";
+  // WB-RECON M7 — the author's revision rides the receipt's provenance chain
+  // (what was edited is recorded beside what was approved).
+  receipt.revision = revision ?? null;
   return serializeReceipt(receipt);
 }
 

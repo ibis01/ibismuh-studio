@@ -11,6 +11,7 @@ import { patchCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstructio
 import { approveReceiptJson, rejectReceiptJson } from "@/lib/ibismuh/whiteboard/reconstruction/job";
 import { drawMapFromPaths, commandCountsFor } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map";
 import { writeDrawMap } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map-store";
+import { readRevision, writeRevision, deleteRevision, validateRevisionAgainstManifest, type ReconstructionRevision } from "@/lib/ibismuh/whiteboard/reconstruction/revision";
 
 type Ctx = { params: Promise<{ id: string; candidateId: string }> };
 
@@ -82,11 +83,14 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const candidateSvg = await get(paths.candidate)
     .then((b) => b.toString("utf8"))
     .catch(() => null);
+  const revision = await readRevision(id, candidateId);
 
   // previewSvg — THE ONLY fragment the review UI may render. The stored
   // candidate document is the PRE-sanitization bytes kept for audit (§6.2);
   // the wall re-runs HERE so the panel previews exactly what approval would
-  // admit (the preview ≡ approved ONE-DERIVATION law). Fail-soft: a wall
+  // admit (the preview ≡ approved ONE-DERIVATION law), and the author's
+  // revision applies to the preview too (hidden elements leave it — the
+  // preview shows what approval would compile NOW). Fail-soft: a wall
   // refusal (id collision with a newer upload, budget drift) yields null
   // and the panel explains — it never falls back to the raw document.
   let previewSvg: string | null = null;
@@ -99,6 +103,20 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     if (wall.ok) {
       previewSvg = wall.asset.svg;
       previewViewBox = { w: wall.asset.viewBox.w, h: wall.asset.viewBox.h };
+      const hiddenSet = new Set(revision?.hidden ?? []);
+      if (hiddenSet.size > 0) {
+        // Deletion-only post-wall surgery (the compile exclusion's own law):
+        // the hidden elements leave the preview; the raw bytes stay intact.
+        const { walkSvgElements } = await import("@/lib/ibismuh/whiteboard/reconstruction/normalize");
+        const removals: { start: number; end: number }[] = [];
+        for (const el of walkSvgElements(wall.asset.svg)) {
+          if (el.attrs.id !== undefined && hiddenSet.has(el.attrs.id) && el.end !== -1) {
+            removals.push({ start: el.start, end: el.end });
+          }
+        }
+        removals.sort((a, b) => b.start - a.start);
+        for (const r of removals) previewSvg = previewSvg.slice(0, r.start) + previewSvg.slice(r.end);
+      }
     } else previewErrors = wall.errors;
   }
 
@@ -107,6 +125,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     receipt: JSON.parse(receiptJson) as unknown,
     manifest,
     candidateSvg,
+    revision,
     previewSvg,
     previewViewBox,
     previewErrors,
@@ -117,12 +136,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   auth.enter();
-
   const { id, candidateId } = await ctx.params;
   const video = await db.video.findUnique({ where: { id } });
   if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
   if (video.format !== "story")
     return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
+  const revision = await readRevision(id, candidateId);
 
   const body = (await req.json().catch(() => null)) as { action?: string; note?: string } | null;
   const action = body?.action;
@@ -194,8 +213,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   // Manifest compile — the SAME deterministic classification the pipeline
   // ran (same fragment bytes ⇒ same manifest), stamped into the existing
-  // WhiteboardAsset contract fields only.
-  const classification = classificationForAsset(wall.asset, candidateId);
+  // WhiteboardAsset contract fields only — now WITH the author's revision:
+  // hidden elements join the exclusion surgery, direction flips ride the
+  // initial draw map (the EDITED revision is what approval compiles, §11).
+  const classification = classificationForAsset(wall.asset, candidateId, [], [], new Set(revision?.hidden ?? []));
   const asset = classification.asset;
   const meta: TracedUploadMeta = {
     strokes: wall.paths,
@@ -229,6 +250,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       },
       // WB-RECON M5 — the sequence provenance rides the row too.
       sequenceVersion: classification.sequenceVersion,
+      // WB-RECON M7 — the author's revision rides the provenance chain.
+      ...(revision ? { revision: { hidden: revision.hidden, reversed: revision.reversed } } : {}),
     },
   };
   const row = await saveVideoUpload(video, asset, "reconstruction", meta);
@@ -246,9 +269,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     .filter((p) => p.id !== "");
   const compiledOrder = asset.drawOrder ?? [];
   const compiledIndex = new Map(compiledOrder.map((id, i) => [id, i]));
-  const reversedByPath = new Map(
-    classification.manifest.filter((m) => m.reversed).flatMap((m) => m.pathIds.map((pid) => [pid, true] as const))
-  );
+  const reversedByPath = new Map([
+    ...classification.manifest.filter((m) => m.reversed).flatMap((m) => m.pathIds.map((pid) => [pid, true] as const)),
+    // WB-RECON M7 — the author's direction flips ride the same map (the
+    // sequence's direction remains the default; the author's edit wins).
+    ...(revision?.reversed ?? []).map((pid) => [pid, true] as const),
+  ]);
   const mapped = drawMapFromPaths(asset.id, fragmentPaths);
   let nextOrder = compiledOrder.length;
   const strokes = mapped.strokes.map((s) => {
@@ -267,7 +293,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     commandCountsFor(asset.svg)
   ).catch(() => undefined);
 
-  const updated = approveReceiptJson(receiptJson, auth.ctx.userId, at);
+  const updated = approveReceiptJson(receiptJson, auth.ctx.userId, at, revision ? { hidden: revision.hidden, reversed: revision.reversed } : null);
   if (updated) await put(paths.receipt, Buffer.from(updated, "utf8"));
   await patchCandidateIndexEntry(id, candidateId, { status: "completed" });
 
@@ -277,11 +303,94 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       userId: auth.ctx.userId,
       videoId: id,
       stage: "whiteboard",
-      message: `Reconstruction candidate "${candidateId}" approved — asset "${asset.id}" (${wall.paths} paths, ${wall.commands} commands) entered the library through the standard admission wall`,
+      message: `Reconstruction candidate "${candidateId}" approved — asset "${asset.id}" (${wall.paths} paths, ${wall.commands} commands${revision ? `, author revision: ${revision.hidden.length} hidden / ${revision.reversed.length} flipped` : ""}) entered the library through the standard admission wall`,
     },
   });
   return NextResponse.json(
     { candidateId, status: "approved", assetId: asset.id, paths: wall.paths, commands: wall.commands, bytes: row.bytes },
     { status: 201 }
   );
+}
+
+/**
+ * WB-RECON M7 — the AUTHOR REVISION (§11, the editable reconstruction
+ * workflow). PATCH persists the author's element-level edits as a separate
+ * revision object (the pristine candidate bytes stay untouched — the
+ * draw-map store's source law); approval compiles the EDITED revision and
+ * the provenance chain records the edit.
+ *
+ *   PATCH { hidden?: string[], reversed?: string[] }  → 200 { revision }
+ *   PATCH {} / DELETE                                 → 200 (revision cleared)
+ *   ghost ids / double-booked ids                     → 422 { errors }
+ *   approved/rejected candidates                      → 409 (a decision is
+ *   recorded — regenerate instead)
+ */
+export async function PATCH(req: NextRequest, ctx: Ctx) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  auth.enter();
+  const { id, candidateId } = await ctx.params;
+  const video = await db.video.findUnique({ where: { id } });
+  if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+  if (video.format !== "story")
+    return NextResponse.json({ error: "Not a scene-based video" }, { status: 400 });
+
+  const paths = reconstructionPaths(id, candidateId);
+  let receiptJson: string;
+  try {
+    receiptJson = (await get(paths.receipt)).toString("utf8");
+  } catch {
+    return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
+  }
+  const standing = JSON.parse(receiptJson) as { status?: string };
+  if (standing.status === "approved")
+    return NextResponse.json({ error: "this candidate is already approved — the asset's draw map is the editing surface now" }, { status: 409 });
+  if (standing.status === "rejected")
+    return NextResponse.json({ error: "this candidate was rejected — regenerate instead" }, { status: 409 });
+
+  const manifestIds = await get(paths.manifest)
+    .then((b) => {
+      const list = JSON.parse(b.toString("utf8")) as Array<{ id: string }>;
+      return new Set(list.map((m) => m.id));
+    })
+    .catch(() => new Set<string>());
+  if (manifestIds.size === 0)
+    return NextResponse.json({ error: "the candidate's manifest is missing — regenerate the candidate" }, { status: 409 });
+
+  const body = (await req.json().catch(() => null)) as { hidden?: unknown; reversed?: unknown } | null;
+  const wantsClear = body === null || (body.hidden === undefined && body.reversed === undefined) || (Array.isArray(body.hidden) && body.hidden.length === 0 && Array.isArray(body.reversed) && body.reversed.length === 0);
+  if (wantsClear) {
+    await deleteRevision(id, candidateId);
+    return NextResponse.json({ candidateId, revision: null });
+  }
+  const verdict = validateRevisionAgainstManifest({ schema: undefined, hidden: body?.hidden as string[] | undefined, reversed: body?.reversed as string[] | undefined }, manifestIds);
+  if (!verdict.ok)
+    return NextResponse.json({ error: "the revision fails the manifest law", errors: verdict.errors }, { status: 422 });
+  const stored: ReconstructionRevision = {
+    ...verdict.revision,
+    editedBy: auth.ctx.userId,
+    editedAt: new Date().toISOString(),
+  };
+  await writeRevision(id, candidateId, stored);
+  await db.activity.create({
+    data: {
+      organizationId: video.organizationId,
+      userId: auth.ctx.userId,
+      videoId: id,
+      stage: "whiteboard",
+      message: `Reconstruction candidate "${candidateId}" revised — ${stored.hidden.length} element(s) hidden, ${stored.reversed.length} direction flip(s)`,
+    },
+  });
+  return NextResponse.json({ candidateId, revision: stored });
+}
+
+export async function DELETE(req: NextRequest, ctx: Ctx) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  auth.enter();
+  const { id, candidateId } = await ctx.params;
+  const video = await db.video.findUnique({ where: { id } });
+  if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+  await deleteRevision(id, candidateId);
+  return NextResponse.json({ candidateId, revision: null });
 }

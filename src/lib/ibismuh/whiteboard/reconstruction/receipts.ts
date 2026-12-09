@@ -92,6 +92,9 @@ export interface ReconstructionImportReceipt {
    *  when the assessment could not run — the honest absence, never a
    *  fabricated score). Produced ONLY for wall-admitted candidates. */
   quality?: import("./quality").ReconstructionQualityReport | null;
+  /** §11 — the author's revision record (approved-with-edits provenance;
+   *  null = approved as generated). */
+  revision?: { hidden: string[]; reversed: string[] } | null;
   approved: { by: string; at: string } | null;
   rejected: { reason: string; errors: string[] } | null;
   timestamps: { startedAt: string; completedAt: string; approvedAt?: string };

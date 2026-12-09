@@ -47,12 +47,14 @@ import { createPrisma } from "../src/lib/ibismuh/prisma-factory.mjs";
 import { createSignedToken, SESSION_COOKIE } from "../src/lib/ibismuh/auth-token";
 import { get } from "../src/lib/ibismuh/storage";
 import { reconstructionPaths } from "../src/lib/ibismuh/whiteboard/reconstruction/contract";
+import { whiteboardAssetKey } from "../src/lib/ibismuh/whiteboard/asset-store";
 import { listVideoUploads } from "../src/lib/ibismuh/whiteboard/asset-store";
 import { loadVideoLibrary } from "../src/lib/ibismuh/whiteboard/asset-store";
+import { whiteboardDrawMapKey } from "../src/lib/ibismuh/whiteboard/path-authoring/draw-map-store";
 import { withCtx } from "../src/lib/ibismuh/tenant";
 import { POST as reconPOST } from "../src/app/api/videos/[id]/whiteboard/asset/reconstruct/route";
 import { GET as listGET } from "../src/app/api/videos/[id]/whiteboard/reconstruction/route";
-import { GET as candGET, POST as candPOST } from "../src/app/api/videos/[id]/whiteboard/reconstruction/[candidateId]/route";
+import { GET as candGET, POST as candPOST, PATCH as candPATCH } from "../src/app/api/videos/[id]/whiteboard/reconstruction/[candidateId]/route";
 import { PUT as wbPUT } from "../src/app/api/videos/[id]/whiteboard/route";
 
 let passed = 0;
@@ -283,14 +285,42 @@ async function main(): Promise<void> {
     const sourceBytes = new Uint8Array(await source.arrayBuffer());
     ok(sourceBytes.length === png.length, "?part=source streams the reference bytes verbatim");
 
-    // ---- 7. approval is explicit + single-shot --------------------------------
+    // ---- 7. THE AUTHOR REVISION (§11, M7) — pins BEFORE approval: the
+    //         edited revision is what approval compiles ------------------
+    const manifestIds = (detailBody.manifest ?? []).map((m) => m.id as string);
+    const hideId = manifestIds.find((mid) => mid.includes("window")) ?? manifestIds[0];
+    const revise = await candPATCH(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "PATCH", { hidden: [hideId] }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    const reviseBody = (await revise.json()) as { revision?: { hidden: string[]; reversed: string[] } | null; error?: string };
+    ok(revise.status === 200 && reviseBody.revision?.hidden?.length === 1, "PATCH persists the author's hide as a revision");
+    const revisedDetail = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    const revisedBody = (await revisedDetail.json()) as { revision?: { hidden: string[] } | null; previewSvg?: string | null };
+    ok(revisedBody.revision?.hidden?.[0] === hideId, "the revision rides the candidate detail");
+    ok(typeof revisedBody.previewSvg === "string" && !revisedBody.previewSvg.includes(`id="${hideId}"`), "the hidden element LEFT the preview (the preview shows what approval will compile)");
+    const ghostPatch = await candPATCH(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "PATCH", { hidden: ["never-existed"] }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    ok(ghostPatch.status === 422, "a ghost id refuses 422 (the manifest law is fail-closed)");
+    const flipId = manifestIds.find((mid) => mid.includes("door")) ?? manifestIds[0];
+    const flip = await candPATCH(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "PATCH", { hidden: [hideId], reversed: [flipId] }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    const flipBody = (await flip.json()) as { revision?: { reversed: string[] } | null };
+    ok(flip.status === 200 && flipBody.revision?.reversed?.[0] === flipId, "the direction flip persists in the revision");
+
+    // ---- 8. approval is explicit + single-shot (compiling the EDITED
+    //         revision — the hidden element is absent from the approved
+    //         asset's fragment, the flipped stroke lands reversed) --------
     const approve = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
     const approveBody = (await approve.json()) as { status?: string; assetId?: string; paths?: number };
-    ok(approve.status === 201 && approveBody.status === "approved" && typeof approveBody.assetId === "string", "approve → 201 with the asset id");
+    ok(approve.status === 201 && approveBody.status === "approved" && typeof approveBody.assetId === "string", "the EDITED candidate approves (the revision compiles)");
     const uploads = await listVideoUploads(video.id);
     const uploadRow = uploads.find((u) => u.assetId === approveBody.assetId);
     ok(Boolean(uploadRow), "the approved asset is in the upload manifest");
     ok(uploadRow?.traced?.reconstruction?.candidateId === candidateId && uploadRow.traced.reconstruction.provider === "unlimited-svg", "the upload row carries the reconstruction provenance block");
+    ok(uploadRow?.traced?.reconstruction?.revision?.hidden?.[0] === hideId, "the provenance chain records the author's revision");
+    const revisedAssetObj = uploadRow ? await get(whiteboardAssetKey(video.id, uploadRow.assetId)).catch(() => null) : null;
+    ok(revisedAssetObj !== null && !revisedAssetObj.toString("utf8").includes(`id="${hideId}"`), "the hidden element LEFT the compiled fragment (deletion-only revision surgery)");
+    const revisedMapRaw = uploadRow ? await get(whiteboardDrawMapKey(video.id, uploadRow.assetId)).catch(() => null) : null;
+    const revisedMap = revisedMapRaw ? (JSON.parse(revisedMapRaw.toString("utf8")) as { strokes?: Array<{ id: string; reversed?: boolean }> }) : null;
+    ok(revisedMap?.strokes?.some((s) => s.id === flipId && s.reversed === true) === true, "the flipped stroke lands REVERSED in the initial draw map");
+    const patchApproved = await candPATCH(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "PATCH", { hidden: [] }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    ok(patchApproved.status === 409, "an approved candidate refuses further revisions (409 — the asset's draw map is the editing surface now)");
     const library = await withCtx({ userId: user.id, organizationId: org.id, role: "owner" }, () => loadVideoLibrary(video.id));
     ok(library.uploadedAssets.has(approveBody.assetId as string), "the approved asset loads through loadVideoLibrary (one asset universe)");
 
@@ -343,7 +373,7 @@ async function main(): Promise<void> {
       ok(orderIds.length > 0 && drawEvents.every((e) => orderIds.includes(e.type === "draw_path" ? e.pathId : "")), "every scheduled path rides the compiled drawOrder (pen-group/draw-order preservation)");
     }
 
-    // ---- 8. reject is an honest outcome ---------------------------------------
+    // ---- 10. reject is an honest outcome ---------------------------------------
     const accepted2 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref2.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
     const accepted2Body = (await accepted2.json()) as { candidateId?: string };
     const candidate2 = accepted2Body.candidateId as string;
