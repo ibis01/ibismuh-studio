@@ -572,9 +572,25 @@ async function main(): Promise<void> {
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject", note: "late reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
     ]);
-    ok(apr.status === 201 && rej.status === 409, "concurrent approve+reject: the approve wins (FIFO under the lock), the reject loses 409 — approval provenance never overwritten");
-    const rejAfterApprove = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
-    ok(rejAfterApprove.status === 409, "reject-after-approve refuses 409 (the approval's provenance stands)");
+    const decisionStatuses = [apr.status, rej.status].sort();
+    ok(decisionStatuses[0] === 201 && decisionStatuses[1] === 409, "concurrent approve+reject: exactly ONE decision wins 201, the loser refuses 409 (a decision is terminal — the lock admits no second winner)");
+    // WHICH decision wins is a scheduling fact, not a law: the two requests race
+    // to the per-candidate decision lock and the runner's event-loop order
+    // decides (this pin once asserted 'the approve wins (FIFO)' and flipped RED
+    // in CI run 48423999705 when the reject reached the lock first). The LAW is
+    // the outcome — one terminal decision, its provenance standing, no
+    // duplicate row — so the SERVER TRUTH (the detail GET's approvedAssetId)
+    // names the winner and every following pin reads that truth.
+    const decisionDetail = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
+    const decisionBody = (await decisionDetail.json()) as { approvedAssetId?: string | null };
+    const approveWon = decisionBody.approvedAssetId != null;
+    const oppositeAction = approveWon ? "reject" : "approve";
+    const oppositeAfterDecision = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: oppositeAction }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
+    ok(oppositeAfterDecision.status === 409, `${oppositeAction}-after-${approveWon ? "approve" : "reject"} refuses 409 (the winner's provenance stands — terminal in BOTH directions)`);
+    const reconUploads4 = (await listVideoUploads(video.id)).filter((u) => u.traced?.reconstruction?.candidateId === candidate4);
+    ok(approveWon ? reconUploads4.length === 1 : reconUploads4.length === 0, approveWon
+      ? "exactly ONE upload row exists for the candidate (the approval created no duplicate library row under the decision race)"
+      : "ZERO upload rows exist for the candidate (the rejection created no library row — provenance never half-created)");
     const rejTwice = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate2}`, "POST", { action: "reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate2 }) });
     ok(rejTwice.status === 409, "reject-twice refuses 409 (a decision is terminal in BOTH directions)");
 
