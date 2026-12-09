@@ -237,3 +237,39 @@ invented similarity scores, no claimed VRAM/latency numbers, and no claimed
 human reviews. All wall verdicts above are reproducible from the committed
 battery. Unlimited-SVG's published facts are cited in the reconnaissance
 document; its output QUALITY remains unmeasured until the GPU experiment runs.*
+
+---
+
+## M1 addendum (2026-12-10) — the experiment instrument exists; the experiment itself remains BLOCKED
+
+The whiteboard-intelligence master prompt's MILESTONE 1 asked for first-hand
+per-class evidence from a real Unlimited-SVG inference run. The instrument
+for that run now exists and is committed:
+
+- **Runner:** `scripts/wb-recon-provider-experiment.mts` — drives the SAME
+  8-reference corpus the fixture battery pins (extracted verbatim into
+  `scripts/lib/wb-recon-corpus.mts`, the one-corpus law) through the lane's
+  real preprocess → real external worker → real pipeline (census →
+  normalize → THE WALL → classify → compile), and records every receipt +
+  raw output under `validation/wb-recon-provider-experiment/<run>/`.
+- **This session's run:** BLOCKED — no BF16 GPU worker endpoint is
+  configured in this environment. The runner wrote
+  `validation/wb-recon-provider-experiment/2026-12-09T18-44-27-132Z/RESULT.json`
+  with `status: "blocked-no-endpoint"` and `modelInferenceRun: false`. That
+  file is the honest record; **no inference result, latency, VRAM figure,
+  or quality claim is made.** The §5 per-class verdicts above remain
+  NOT TESTED.
+- **Operator recipe (the moment a worker exists):**
+  1. Stand up a BF16 GPU worker serving `POST {endpoint}/v1/reconstruct`
+     with the Phase-7 contract (reconnaissance doc §7: warm load, bounded
+     concurrency, worker-side cache keyed on
+     {sourceHash, modelRevision, inference settings, preprocessing version,
+     normalizerVersion}).
+  2. `IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT=https://<worker> \
+     node --import tsx scripts/wb-recon-provider-experiment.mts`
+     (optional: `--token …`, `--temperature 0`).
+  3. Commit the produced folder verbatim; mirror the per-class facts into
+     §5 of this report; only then does the lane leave dark launch.
+- **What the runner deliberately does NOT do:** it never scores output
+  quality. Admissibility and latency facts are Phase 1's scope; visual
+  quality belongs to the blind-review benchmark (M9) over RENDERED output.
