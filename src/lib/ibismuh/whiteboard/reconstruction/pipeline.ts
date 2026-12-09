@@ -27,6 +27,7 @@ import { preprocessForReconstruction } from "./preprocess";
 import { censusUnsupportedFeatures, extractSvgSpan, structureCensus } from "./extract";
 import { normalizeReconstructedSvg } from "./normalize";
 import { classificationForAsset } from "./compile";
+import { assessReconstructionQuality } from "./quality";
 import { fillManifestSummary, newReceipt, sha256, serializeReceipt, type ReconstructionImportReceipt } from "./receipts";
 import { validateUploadedSvg } from "../upload";
 import type { WhiteboardAsset } from "../assets";
@@ -199,6 +200,23 @@ export async function runReconstructionPipeline(params: PipelineParams): Promise
     drawOrderDepth: classification.compiledOrder.length,
     penGroups: Object.keys(asset.penGroups ?? {}).length,
   };
+
+  // §7 — the QUALITY ASSESSMENT (advisory axis, independent of the wall's
+  // verdict, which already PASSED to reach this line). Deterministic raster
+  // comparison + the six-outcome taxonomy. A failure here degrades to "no
+  // quality report" (the receipt stays valid; the review surface renders
+  // the honest absence) — never a crashed job.
+  try {
+    const quality = await assessReconstructionQuality({
+      asset,
+      referencePng: pre.png,
+      manifest: classification.manifest,
+    });
+    receipt.quality = quality;
+  } catch {
+    receipt.quality = null;
+  }
+
   receipt.timestamps.completedAt = new Date().toISOString();
 
   return {

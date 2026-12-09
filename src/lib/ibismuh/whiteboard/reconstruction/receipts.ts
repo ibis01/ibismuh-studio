@@ -88,6 +88,10 @@ export interface ReconstructionImportReceipt {
     drawOrderDepth: number;
     penGroups: number;
   } | null;
+  /** §7 — the ADVISORY quality assessment (independent of the wall; null
+   *  when the assessment could not run — the honest absence, never a
+   *  fabricated score). Produced ONLY for wall-admitted candidates. */
+  quality?: import("./quality").ReconstructionQualityReport | null;
   approved: { by: string; at: string } | null;
   rejected: { reason: string; errors: string[] } | null;
   timestamps: { startedAt: string; completedAt: string; approvedAt?: string };

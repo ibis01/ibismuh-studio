@@ -60,6 +60,12 @@ interface CandidateDetail {
     normalization?: { warnings?: string[] };
     admission?: { ok?: boolean; paths?: number; commands?: number } | null;
     manifest?: { total?: number; byStatus?: Record<string, number> };
+    quality?: {
+      outcome: string;
+      summary: string;
+      reasons: string[];
+      metrics: { structuralCoverage: number; fidelity: number; progressiveShare: number; completeness: number };
+    } | null;
   };
   manifest: ElementManifestEntry[] | null;
   previewSvg: string | null;
@@ -356,6 +362,35 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
               {detail.receipt.census.unsupported.total} unsupported feature(s) named in the census — their elements are retired, never silently drawn
             </p>
           )}
+          {(() => {
+            // §7 — the ADVISORY quality report (independent of the wall;
+            // null = the assessment could not run — the honest absence).
+            const q = detail.receipt.quality;
+            if (!q) return null;
+            const tone =
+              q.outcome === "ACCEPTABLE"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-100"
+                : q.outcome === "ACCEPTABLE_WITH_WARNINGS"
+                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-100"
+                  : q.outcome === "NEEDS_EDITING"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-100"
+                    : "border-red-500/30 bg-red-500/10 text-red-100";
+            return (
+              <div className={`rounded-lg border p-2 ${tone}`} aria-label="Reconstruction quality assessment (advisory)">
+                <p className="text-xs font-medium">{q.outcome} — {q.summary}</p>
+                {q.reasons.length > 0 && (
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-white/60">
+                    {q.reasons.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1 text-xs text-white/40">
+                  coverage {(q.metrics.structuralCoverage * 100).toFixed(0)}% · fidelity {(q.metrics.fidelity * 100).toFixed(0)}% · progressive {(q.metrics.progressiveShare * 100).toFixed(0)}% · completeness {(q.metrics.completeness * 100).toFixed(0)}% · advisory only — the wall&apos;s verdict stands
+                </p>
+              </div>
+            );
+          })()}
           {detail.receipt.normalization?.warnings && detail.receipt.normalization.warnings.length > 0 && (
             <p className="text-xs text-white/40">{detail.receipt.normalization.warnings.length} normalization warning(s)</p>
           )}
