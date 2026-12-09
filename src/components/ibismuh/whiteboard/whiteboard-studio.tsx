@@ -122,6 +122,11 @@ const inputCls =
 
 export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
   const [data, setData] = useState<WhiteboardGetResponse | null>(null);
+  // The reconstruction panel's approve → place handoff reads the library
+  // through THIS ref: onPlace runs right after the awaited refresh, before
+  // the next commit — the render-scope `data` would be one beat stale (the
+  // safe-area fit would silently skip). load() keeps it current.
+  const libraryRef = useRef<WhiteboardGetResponse["library"] | null>(null);
   const [loading, setLoading] = useState(true);
   // Slice 4 — the per-scene word anchors (the SAME ladder the render runs,
   // served by the anchors endpoint): the canvas schedules inside the SPOKEN
@@ -352,6 +357,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
         checkpoint(null);
       } else {
         setData(body);
+        libraryRef.current = body.library;
         checkpoint(body.project);
         setDirty(false);
         setSelAsset(null);
@@ -493,24 +499,33 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     // one-placement-per-asset guard is gone. The FIRST placement of an
     // asset keeps the legacy-compatible key (the bare assetId — its JSON
     // stays byte-identical); repeats derive `<assetId>-2`, `-3`, ….
-    const n = scene.placements.length;
+    // WB-RECON review hardening — n/pid/order derive INSIDE the updater
+    // from the FRESH scene: a caller may act right after an awaited
+    // refresh (the reconstruction panel's approve → place handoff), where
+    // the render-scope `scene` is one beat behind the doc. The cascade
+    // default only reads the immutable width/height. The render-scope pid
+    // below stays for the immediate selection highlight (cosmetic).
+    const pid = derivePlacementId(scene, assetId);
     // WB-RECON M3 — a caller may hand the SAFE-AREA-FIT spot (the
     // reconstruction panel's "Place in scene"): the asset's viewBox scaled
     // to fit ~60% of the canvas, centered. Absent = the cascade default.
-    const spot: Placement = fitted ?? {
-      x: Math.round(project.width * 0.4 + (n % 5) * 44),
-      y: Math.round(project.height * 0.38 + (n % 5) * 36),
-      scale: 1,
-      rotateDeg: 0,
-    };
-    const pid = derivePlacementId(scene, assetId);
-    mutateScene((s) => ({
-      ...s,
-      placements: [
-        ...s.placements,
-        { assetId, placement: spot, order: n, ...(pid ? { placementId: pid } : {}) },
-      ],
-    }));
+    mutateScene((s) => {
+      const nFresh = s.placements.length;
+      const spot: Placement = fitted ?? {
+        x: Math.round(project.width * 0.4 + (nFresh % 5) * 44),
+        y: Math.round(project.height * 0.38 + (nFresh % 5) * 36),
+        scale: 1,
+        rotateDeg: 0,
+      };
+      const pidFresh = derivePlacementId(s, assetId);
+      return {
+        ...s,
+        placements: [
+          ...s.placements,
+          { assetId, placement: spot, order: nFresh, ...(pidFresh ? { placementId: pidFresh } : {}) },
+        ],
+      };
+    });
     setSelAsset(assetId);
     setSelKey(pid ?? assetId);
   };
@@ -1717,14 +1732,26 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               placement vocabulary). */}
           <ReconstructionPanel
             videoId={videoId}
-            onApproved={() => void load()}
+            onApproved={async (_assetId) => {
+              // WB-RECON review hardening — the RACE FIX: the refresh is
+              // AWAITED before the panel places (the old fire-and-forget
+              // load() raced onPlace: the fit looked up a library without
+              // the approved row, and the load's checkpoint could replace
+              // the doc after the local placement). The author stays on
+              // the scene they approved from (load resets the view; the
+              // restore keeps the placement visible).
+              const at = sceneIndex;
+              await load();
+              setSceneIndex(at);
+            }}
             onPlace={(assetId) => {
               // WB-RECON M3 — the SAFE-AREA FIT: a reconstructed asset
               // places centered at ~60% of the canvas (the asset's own
               // viewBox drives the scale — no giant overflow, no corner
               // clipping), then rides the SAME add-placement mutation as
-              // the palette (one placement vocabulary).
-              const entry = (data?.library ?? []).find((a) => a.id === assetId);
+              // the palette (one placement vocabulary). The entry reads
+              // through libraryRef — fresh after the awaited refresh.
+              const entry = (libraryRef.current ?? []).find((a) => a.id === assetId);
               let fitted: Placement | undefined;
               if (project && entry && entry.w > 0 && entry.h > 0) {
                 const scale = Math.min((project.width * 0.6) / entry.w, (project.height * 0.6) / entry.h, 1);

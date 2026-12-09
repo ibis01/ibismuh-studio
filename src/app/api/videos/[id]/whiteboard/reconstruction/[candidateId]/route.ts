@@ -14,6 +14,7 @@ import { writeDrawMap } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map-s
 import { readRevision, writeRevision, deleteRevision, validateRevisionAgainstManifest, type ReconstructionRevision } from "@/lib/ibismuh/whiteboard/reconstruction/revision";
 import { decideFallback } from "@/lib/ibismuh/whiteboard/reconstruction/fallback";
 import { parseQualityReport } from "@/lib/ibismuh/whiteboard/reconstruction/quality";
+import { withDecisionLock } from "@/lib/ibismuh/whiteboard/reconstruction/decision-lock";
 
 type Ctx = { params: Promise<{ id: string; candidateId: string }> };
 
@@ -66,7 +67,17 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     } catch {
       return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
     }
-    const mime = receipt.input?.sourceMime === "image/jpeg" ? "image/jpeg" : "image/png";
+    // The MIME comes from the RECEIPT's sniffed sourceMime — never from a
+    // filename extension (there is none on a stored key). WebP sources ride
+    // their own type since the §6.1 admission: streaming WebP bytes under
+    // image/png made the review panel's <img> decode a lie.
+    const sourceMime = receipt.input?.sourceMime;
+    const mime =
+      sourceMime === "image/jpeg"
+        ? "image/jpeg"
+        : sourceMime === "image/webp"
+          ? "image/webp"
+          : "image/png";
     return new NextResponse(new Uint8Array(source), {
       status: 200,
       headers: { "content-type": mime, "cache-control": "private, max-age=60" },
@@ -125,6 +136,12 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   return NextResponse.json({
     candidateId,
     receipt: JSON.parse(receiptJson) as unknown,
+    // The approved ASSET id (server-returned truth — the pipeline's compiled
+    // asset id, the same derivation the approval route lands): the review
+    // panel's standalone "Place in scene" uses THIS, never a UI-side
+    // re-derivation (one id authority).
+    approvedAssetId:
+      (JSON.parse(receiptJson) as { compiledAsset?: { id?: string } | null }).compiledAsset?.id ?? null,
     manifest,
     candidateSvg,
     revision,
@@ -159,6 +176,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "action must be \"approve\" or \"reject\"" }, { status: 400 });
 
   const paths = reconstructionPaths(id, candidateId);
+  // THE DECISION LOCK — approve/reject is single-shot under concurrency:
+  // simultaneous decisions queue here and the loser re-reads the receipt
+  // AFTER the winner's write, losing with the readable 409 (no duplicate
+  // upload row, no duplicate draw map, no duplicate activity).
+  return withDecisionLock(`recon-decision:${id}:${candidateId}`, async () => {
   let receiptJson: string;
   try {
     receiptJson = (await get(paths.receipt)).toString("utf8");
@@ -166,8 +188,22 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
   }
   const at = new Date().toISOString();
+  const standing = JSON.parse(receiptJson) as {
+    status?: string;
+    input?: { sourceHash?: string; sourceBytes?: number };
+    provider?: { id?: string; model?: string; modelRevision?: string; temperature?: number; latencyMs?: number };
+    rawOutput?: { hash?: string };
+    normalization?: { normalizedOutputHash?: string; version?: string };
+    manifest?: { byStatus?: Record<string, number> };
+  };
 
   if (action === "reject") {
+    // The SAME single-shot law approve obeys — a decision is terminal, and
+    // reject-after-approve must never overwrite the approval's provenance.
+    if (standing.status === "approved")
+      return NextResponse.json({ error: "this candidate is already approved — the asset's draw map is the editing surface now" }, { status: 409 });
+    if (standing.status === "rejected")
+      return NextResponse.json({ error: "this candidate was already rejected" }, { status: 409 });
     const updated = rejectReceiptJson(receiptJson, auth.ctx.userId, at, body?.note);
     if (!updated) return NextResponse.json({ error: "the stored receipt is unreadable" }, { status: 500 });
     await put(paths.receipt, Buffer.from(updated, "utf8"));
@@ -186,14 +222,6 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   // approve — the receipt must carry a NORMALIZED candidate (never approve
   // a rejected candidate; never approve twice).
-  const standing = JSON.parse(receiptJson) as {
-    status?: string;
-    input?: { sourceHash?: string; sourceBytes?: number };
-    provider?: { id?: string; model?: string; modelRevision?: string; temperature?: number; latencyMs?: number };
-    rawOutput?: { hash?: string };
-    normalization?: { normalizedOutputHash?: string; version?: string };
-    manifest?: { byStatus?: Record<string, number> };
-  };
   if (standing.status === "approved")
     return NextResponse.json({ error: "this candidate is already approved" }, { status: 409 });
   if (standing.status === "rejected")
@@ -320,6 +348,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     { candidateId, status: "approved", assetId: asset.id, paths: wall.paths, commands: wall.commands, bytes: row.bytes },
     { status: 201 }
   );
+  });
 }
 
 /**

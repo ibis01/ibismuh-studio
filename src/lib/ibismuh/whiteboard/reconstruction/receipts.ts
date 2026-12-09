@@ -81,6 +81,10 @@ export interface ReconstructionImportReceipt {
     byStatus: Record<string, number>;
     reviewRequired: number;
     drawOrderConfidence: "heuristic" | "author-approved";
+    /** WB-RECON review-surface addition — the §8 sequencing version that
+     *  produced the drawOrder proposal (the review panel names it; absent
+     *  on receipts written before the stamp — the honest absence). */
+    sequenceVersion?: string;
   };
   compiledAsset: {
     id: string;

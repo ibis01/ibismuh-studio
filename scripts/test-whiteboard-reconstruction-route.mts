@@ -52,10 +52,13 @@ import { listVideoUploads } from "../src/lib/ibismuh/whiteboard/asset-store";
 import { loadVideoLibrary } from "../src/lib/ibismuh/whiteboard/asset-store";
 import { whiteboardDrawMapKey } from "../src/lib/ibismuh/whiteboard/path-authoring/draw-map-store";
 import { withCtx } from "../src/lib/ibismuh/tenant";
+import { readSceneImage } from "../src/lib/ibismuh/story";
 import { POST as reconPOST } from "../src/app/api/videos/[id]/whiteboard/asset/reconstruct/route";
+import { POST as sbUploadPOST } from "../src/app/api/videos/[id]/storyboard/upload/route";
 import { GET as listGET } from "../src/app/api/videos/[id]/whiteboard/reconstruction/route";
 import { GET as candGET, POST as candPOST, PATCH as candPATCH } from "../src/app/api/videos/[id]/whiteboard/reconstruction/[candidateId]/route";
 import { PUT as wbPUT } from "../src/app/api/videos/[id]/whiteboard/route";
+import { readCandidateIndex } from "../src/lib/ibismuh/whiteboard/reconstruction/index";
 
 let passed = 0;
 let failed = 0;
@@ -178,7 +181,19 @@ async function main(): Promise<void> {
       niche: "test",
       format: "story",
       renderMode: "whiteboard",
-      scenes: JSON.stringify([{ index: 1, title: "One", narration: "The reconstruction route probe's scene." }]),
+      scenes: JSON.stringify([{ index: 1, title: "One", narration: "The reconstruction route probe's scene.", visual: "A single bold curve on white." }]),
+    },
+  });
+  // The scene-WITHOUT-image fixture: the storyboard row exists, no art is
+  // stored — the scene door must refuse it readably.
+  const videoNoArt = await rawDb.video.create({
+    data: {
+      organizationId: org.id,
+      topic: "reconstruction scene probe (no art)",
+      niche: "test",
+      format: "story",
+      renderMode: "whiteboard",
+      scenes: JSON.stringify([{ index: 1, title: "Bare", narration: "No art stored yet.", visual: "Nothing stored." }]),
     },
   });
   const slidesVideo = await rawDb.video.create({
@@ -398,8 +413,175 @@ async function main(): Promise<void> {
       "the WebP receipt"
     );
     ok(webpReceipt !== null, "the WebP candidate runs the same pipeline end to end");
-    const webpReceiptParsed = webpReceipt ? (JSON.parse(webpReceipt.toString("utf8")) as { input?: { sourceMime?: string } }) : null;
+    const webpReceiptParsed = webpReceipt ? (JSON.parse(webpReceipt.toString("utf8")) as { input?: { sourceMime?: string }; manifest?: { sequenceVersion?: string } }) : null;
     ok(webpReceiptParsed?.input?.sourceMime === "image/webp", "the receipt records the WebP source mime");
+    ok(typeof webpReceiptParsed?.manifest?.sequenceVersion === "string" && webpReceiptParsed.manifest.sequenceVersion.length > 0, "the receipt names the §8 sequencing version (the review surface's fact)");
+    const webpSource = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${webpCandidate}?part=source`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: webpCandidate }) });
+    ok((webpSource.headers.get("content-type") ?? "") === "image/webp", "the WebP source preview streams as image/webp (never a PNG lie)");
+    const webpSourceBytes = new Uint8Array(await webpSource.arrayBuffer());
+    ok(webpSourceBytes.length === webp.length, "the WebP source preview streams the stored bytes verbatim");
+
+    // ---- 12. THE STORYBOARD-SCENE SOURCE (the explicit scene → drawable
+    //         asset workflow; the ordinary upload NEVER starts it) --------
+    // The ordinary upload first (the REAL storyboard seam), snapshotting
+    // the candidate index around it: an upload is a repaint, never a
+    // reconstruction enqueue.
+    const indexBeforeUpload = await readCandidateIndex(video.id);
+    const scenePng = await sharp(
+      Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffffff"/><circle cx="200" cy="150" r="80" fill="none" stroke="#1d3557" stroke-width="10"/><path d="M 60 40 L 340 40" fill="none" stroke="#e63946" stroke-width="8"/></svg>`)
+    ).png().toBuffer();
+    const sbForm = new FormData();
+    sbForm.append("scene", "1");
+    sbForm.append("file", new Blob([new Uint8Array(scenePng)], { type: "image/png" }), "scene-art.png");
+    const sbUpload = await sbUploadPOST(multipartReq(`/api/videos/${video.id}/storyboard/upload`, sbForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(sbUpload.status === 200, "the ordinary storyboard upload lands through the REAL upload seam");
+    const indexAfterUpload = await readCandidateIndex(video.id);
+    ok(indexAfterUpload.entries.length === indexBeforeUpload.entries.length, "the ordinary storyboard upload started NO reconstruction candidate (never silently triggers the lane)");
+
+    // the scene door's refusals
+    const bothForm = new FormData();
+    bothForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref.png");
+    bothForm.append("scene", "1");
+    const both = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, bothForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(both.status === 400, "file AND scene together refuse 400 (one request names one source)");
+
+    const ghostSceneForm = new FormData();
+    ghostSceneForm.append("scene", "99");
+    const ghostScene = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, ghostSceneForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    const ghostSceneBody = (await ghostScene.json()) as { error?: string };
+    ok(ghostScene.status === 400 && (ghostSceneBody.error ?? "").includes("not part of this video's storyboard"), "a scene outside the storyboard refuses 400 with the readable reason");
+
+    const junkSceneForm = new FormData();
+    junkSceneForm.append("scene", "abc");
+    const junkScene = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, junkSceneForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(junkScene.status === 400, "a non-integer scene field refuses 400");
+
+    const bareSceneForm = new FormData();
+    bareSceneForm.append("scene", "1");
+    const bareScene = await reconPOST(multipartReq(`/api/videos/${videoNoArt.id}/whiteboard/asset/reconstruct`, bareSceneForm, cookie), { params: Promise.resolve({ id: videoNoArt.id }) });
+    const bareSceneBody = (await bareScene.json()) as { error?: string };
+    ok(bareScene.status === 404 && (bareSceneBody.error ?? "").includes("no stored storyboard image"), "a scene without stored art refuses 404 with the fix named");
+
+    const sceneTenant = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, bareSceneForm, cookie2), { params: Promise.resolve({ id: video.id }) });
+    ok(sceneTenant.status === 404, "tenant isolation holds on the scene door (another tenant reads 404)");
+
+    // the valid scene run — the video's OWN stored art through the SAME
+    // walls, the SAME pipeline, the SAME queue
+    const sceneForm = new FormData();
+    sceneForm.append("scene", "1");
+    const sceneAccepted = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, sceneForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    const sceneAcceptedBody = (await sceneAccepted.json()) as { accepted?: boolean; candidateId?: string; error?: string };
+    ok(sceneAccepted.status === 202 && sceneAcceptedBody.accepted === true, "the stored scene image is admitted for reconstruction (202)");
+    const sceneCandidate = sceneAcceptedBody.candidateId as string;
+    const sceneReceiptBuf = await waitFor(
+      () => get(reconstructionPaths(video.id, sceneCandidate).receipt).catch(() => null),
+      20000,
+      "the scene-source receipt"
+    );
+    ok(sceneReceiptBuf !== null, "the scene-source candidate runs the same pipeline end to end");
+    const sceneReceipt = sceneReceiptBuf ? (JSON.parse(sceneReceiptBuf.toString("utf8")) as { input?: { sourceMime?: string }; admission?: { ok?: boolean } }) : null;
+    ok(sceneReceipt?.input?.sourceMime === "image/png", "the scene-source receipt records the sniffed source mime");
+    ok(sceneReceipt?.admission?.ok === true, "the scene-source candidate passes the wall (same admission, no scene-side leniency)");
+    const storedSceneArt = await readSceneImage(video.id, 1);
+    const sceneSource = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${sceneCandidate}?part=source`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: sceneCandidate }) });
+    ok((sceneSource.headers.get("content-type") ?? "") === "image/png", "the scene-source preview streams as image/png");
+    const sceneSourceBytes = new Uint8Array(await sceneSource.arrayBuffer());
+    ok(storedSceneArt !== null && sceneSourceBytes.length === storedSceneArt.length, "the scene-source bytes are the STORED art bytes (read through the existing storage seam)");
+
+    // ---- 13. THE OPTIONS RIDE MULTIPART FIELDS (a consumed multipart body
+    //         hides every req.json() read — the old route never saw them) --
+    const optsForm = new FormData();
+    optsForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref-opts.png");
+    optsForm.append("temperature", "0.7");
+    optsForm.append("maxTokens", "1234");
+    optsForm.append("modelRevision", "req-rev-1");
+    const optsAccepted = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, optsForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    const optsAcceptedBody = (await optsAccepted.json()) as { candidateId?: string };
+    ok(optsAccepted.status === 202, "multipart options ride the request (202)");
+    const optsCandidate = optsAcceptedBody.candidateId as string;
+    const optsJob = await rawDb.job.findFirst({
+      where: { entityId: video.id, kind: "reconstruction" },
+      orderBy: { createdAt: "desc" },
+    });
+    const optsPayload = optsJob?.payload ? (JSON.parse(optsJob.payload) as { options?: { temperature?: number; maxTokens?: number; modelRevision?: string }; candidateId?: string }) : null;
+    ok(optsPayload?.candidateId === optsCandidate, "the queued job row is the options request");
+    ok(optsPayload?.options?.temperature === 0.7, "the temperature reaches the ReconstructionJobPayload");
+    ok(optsPayload?.options?.maxTokens === 1234, "the maxTokens reaches the ReconstructionJobPayload");
+    ok(optsPayload?.options?.modelRevision === "req-rev-1", "the modelRevision reaches the ReconstructionJobPayload");
+    const optsReceiptBuf = await waitFor(
+      () => get(reconstructionPaths(video.id, optsCandidate).receipt).catch(() => null),
+      20000,
+      "the options receipt"
+    );
+    const optsReceipt = optsReceiptBuf ? (JSON.parse(optsReceiptBuf.toString("utf8")) as { provider?: { temperature?: number; maxTokens?: number; modelRevision?: string } }) : null;
+    ok(optsReceipt?.provider?.temperature === 0.7 && optsReceipt?.provider?.maxTokens === 1234, "the receipt records the requested options (provider echo)");
+    ok(optsReceipt?.provider?.modelRevision === "battery-rev-1", "the worker's reported revision wins the receipt (the requested one rode the payload)");
+
+    // option walls: present-but-invalid refuses with the readable reason
+    const hotForm = new FormData();
+    hotForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref-hot.png");
+    hotForm.append("temperature", "9");
+    const hot = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, hotForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(hot.status === 400, "an out-of-range temperature refuses 400 (bounded)");
+    const nanForm = new FormData();
+    nanForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref-nan.png");
+    nanForm.append("temperature", "abc");
+    const nan = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, nanForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(nan.status === 400, "a non-finite temperature refuses 400");
+    const zeroForm = new FormData();
+    zeroForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref-zero.png");
+    zeroForm.append("maxTokens", "0");
+    const zero = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, zeroForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(zero.status === 400, "a maxTokens below the floor refuses 400");
+    const emptyRevForm = new FormData();
+    emptyRevForm.append("file", new Blob([new Uint8Array(png)], { type: "image/png" }), "ref-emptyrev.png");
+    emptyRevForm.append("modelRevision", "");
+    const emptyRev = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, emptyRevForm, cookie), { params: Promise.resolve({ id: video.id }) });
+    ok(emptyRev.status === 400, "an empty modelRevision refuses 400 (non-empty-string law)");
+
+    // ---- 14. SOURCE PREVIEW MIME (jpeg — webp pinned in section 11) -----
+    const jpeg = await sharp(png).jpeg().toBuffer();
+    const jpegAccepted = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(jpeg, "ref4.jpg", "image/jpeg"), cookie), { params: Promise.resolve({ id: video.id }) });
+    const jpegAcceptedBody = (await jpegAccepted.json()) as { candidateId?: string };
+    const jpegCandidate = jpegAcceptedBody.candidateId as string;
+    await waitFor(() => get(reconstructionPaths(video.id, jpegCandidate).receipt).catch(() => null), 20000, "the jpeg receipt");
+    const jpegSource = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${jpegCandidate}?part=source`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: jpegCandidate }) });
+    ok((jpegSource.headers.get("content-type") ?? "") === "image/jpeg", "the JPEG source preview streams as image/jpeg");
+    const jpegSourceBytes = new Uint8Array(await jpegSource.arrayBuffer());
+    ok(jpegSourceBytes.length === jpeg.length, "the JPEG source preview streams the stored bytes verbatim");
+
+    // ---- 15. THE DECISION IS CONCURRENCY-SAFE (the single-shot law holds
+    //         under simultaneous requests — the per-candidate lock orders
+    //         them; the loser re-reads and loses 409) -----------------------
+    const accepted3 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref5.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
+    const candidate3 = ((await accepted3.json()) as { candidateId?: string }).candidateId as string;
+    await waitFor(() => get(reconstructionPaths(video.id, candidate3).receipt).catch(() => null), 20000, "the third receipt");
+    const [ap1, ap2] = await Promise.all([
+      candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate3}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate3 }) }),
+      candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate3}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate3 }) }),
+    ]);
+    const apStatuses = [ap1.status, ap2.status].sort();
+    ok(apStatuses[0] === 201 && apStatuses[1] === 409, "concurrent double-approve: exactly one 201, the loser 409 (no double decision)");
+    const reconUploads3 = (await listVideoUploads(video.id)).filter((u) => u.traced?.reconstruction?.candidateId === candidate3);
+    ok(reconUploads3.length === 1, "exactly ONE upload row exists for the candidate (no duplicate library row)");
+
+    const accepted4 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref6.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
+    const candidate4 = ((await accepted4.json()) as { candidateId?: string }).candidateId as string;
+    await waitFor(() => get(reconstructionPaths(video.id, candidate4).receipt).catch(() => null), 20000, "the fourth receipt");
+    const [apr, rej] = await Promise.all([
+      candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
+      candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject", note: "late reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
+    ]);
+    ok(apr.status === 201 && rej.status === 409, "concurrent approve+reject: the approve wins (FIFO under the lock), the reject loses 409 — approval provenance never overwritten");
+    const rejAfterApprove = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
+    ok(rejAfterApprove.status === 409, "reject-after-approve refuses 409 (the approval's provenance stands)");
+    const rejTwice = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate2}`, "POST", { action: "reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate2 }) });
+    ok(rejTwice.status === 409, "reject-twice refuses 409 (a decision is terminal in BOTH directions)");
+
+    // ---- 16. THE REVIEW SURFACE NAMES THE SERVER FACTS -------------------
+    const approvedDetail = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
+    const approvedDetailBody = (await approvedDetail.json()) as { approvedAssetId?: string | null };
+    ok(approvedDetailBody.approvedAssetId === approveBody.assetId, "the detail GET names the approved ASSET id (server truth — the panel never re-derives it)");
   } finally {
     worker.close();
     if (realEndpoint === undefined) delete process.env.IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT;

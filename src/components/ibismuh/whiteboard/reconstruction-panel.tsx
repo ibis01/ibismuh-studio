@@ -43,9 +43,11 @@ interface CandidateRow {
 
 interface ElementManifestEntry {
   id: string;
+  groupId?: string;
   role: string;
   status: string;
   drawOrderCandidate: number;
+  dependencies?: string[];
   reviewRequired: boolean;
   evidence: string[];
   reversed?: boolean;
@@ -53,19 +55,31 @@ interface ElementManifestEntry {
 
 interface CandidateDetail {
   candidateId: string;
+  /** The server's compiled-asset id (receipt.compiledAsset.id) — the ONLY
+   *  id the standalone "Place in scene" uses; the UI never re-derives it. */
+  approvedAssetId?: string | null;
   receipt: {
     status?: string;
     input?: { sourceMime?: string; sourceWidth?: number; sourceHeight?: number };
     provider?: { id?: string; model?: string; modelRevision?: string; temperature?: number; latencyMs?: number; tokenCount?: number };
     census?: { unsupported?: { total: number; features?: Record<string, number> } };
     normalization?: { warnings?: string[] };
+    manifest?: { total?: number; byStatus?: Record<string, number>; sequenceVersion?: string };
     admission?: { ok?: boolean; paths?: number; commands?: number } | null;
-    manifest?: { total?: number; byStatus?: Record<string, number> };
     quality?: {
       outcome: string;
       summary: string;
       reasons: string[];
-      metrics: { structuralCoverage: number; fidelity: number; progressiveShare: number; completeness: number };
+      metrics: {
+        structuralCoverage: number;
+        fidelity: number;
+        aspectDrift: number;
+        noiseStrokes: number;
+        duplicatePairs: number;
+        strokeWidthSpread: number;
+        progressiveShare: number;
+        completeness: number;
+      };
     } | null;
   };
   manifest: ElementManifestEntry[] | null;
@@ -96,22 +110,16 @@ function badge(status: string | null | undefined): string {
   return STATUS_BADGE[status] ?? "bg-white/10 text-white/60";
 }
 
-/** The approved asset's id, derived EXACTLY as the approval route does:
- *  the wall names the file `${candidateId}.svg`, and the id law is
- *  `deriveUploadAssetId` (upload.ts): `up-` + slugified stem (lowercased,
- *  non-alphanumerics → '-', 48 chars). Candidate ids are `rc-<uuid>` —
- *  already slug-clean — so the derivation is a lowercase prefix. SOURCE
- *  PIN: src/lib/ibismuh/whiteboard/upload.ts deriveUploadAssetId. */
-function approvedAssetIdFor(candidateId: string): string {
-  const stem = candidateId.replace(/\.[^.]*$/, "").toLowerCase();
-  const slug = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
-  return `up-${slug || "upload"}`;
-}
+/** The approved asset's id comes from the SERVER (the approval response's
+ *  assetId, or the detail GET's approvedAssetId = receipt.compiledAsset.id).
+ *  The UI never re-derives it — one id authority. */
 
 export interface ReconstructionPanelProps {
   videoId: string;
-  /** Refresh the palette after an approval (the library gained an asset). */
-  onApproved: (assetId: string) => void;
+  /** Refresh the palette after an approval (the library gained an asset).
+   *  RETURNS the refresh's promise — the panel awaits it BEFORE placing, so
+   *  the approved row is in the library when the fit runs (the race fix). */
+  onApproved: (assetId: string) => void | Promise<void>;
   /** Place an approved asset into the current scene (the studio's own
    *  add-placement mutation — no second placement vocabulary). */
   onPlace: (assetId: string) => void;
@@ -125,6 +133,14 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The approval route's returned asset id (server truth; the detail GET's
+  // approvedAssetId re-affirms it) — the standalone "Place in scene" uses it.
+  const [approvedAssetId, setApprovedAssetId] = useState<string | null>(null);
+  // The EXISTING storyboard DTO (GET /storyboard — no second data model):
+  // the scene selector lists only scenes WITH stored art. Explicit-only:
+  // the selector never triggers anything by itself.
+  const [sceneRows, setSceneRows] = useState<Array<{ index: number; title: string; hasImage: boolean }>>([]);
+  const [sceneIdx, setSceneIdx] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -150,6 +166,7 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
         return;
       }
       setDetail(body);
+      setApprovedAssetId(body.approvedAssetId ?? null);
     } catch {
       setError("Failed to load the candidate");
     } finally {
@@ -178,6 +195,27 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
     }
   }, [rows, selectedId, detail, loadDetail]);
 
+  // The storyboard DTO (the EXISTING route): fetched once per open, so the
+  // scene selector can list scenes with stored art. A scene's existence
+  // NEVER triggers reconstruction — only the explicit Rebuild button does.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    queueMicrotask(async () => {
+      try {
+        const res = await fetch(`/api/videos/${videoId}/storyboard`, { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as { scenes?: Array<{ index: number; title: string; hasImage: boolean }> };
+        if (!cancelled) setSceneRows(body.scenes ?? []);
+      } catch {
+        /* the selector degrades to empty — file reconstruction unaffected */
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, videoId]);
+
   const submitReference = async (file: File) => {
     setBusy("reconstruct");
     setError(null);
@@ -203,6 +241,35 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
     }
   };
 
+  // The explicit "storyboard image → drawable asset" workflow: the video's
+  // OWN stored scene art rides the SAME route through the 'scene' field
+  // (mutually exclusive with 'file' — one request names one source).
+  const submitSceneReference = async () => {
+    if (sceneIdx === null) return;
+    setBusy("reconstruct");
+    setError(null);
+    setNotice(null);
+    try {
+      const form = new FormData();
+      form.append("scene", String(sceneIdx));
+      const res = await fetch(`/api/videos/${videoId}/whiteboard/asset/reconstruct`, { method: "POST", body: form });
+      const body = (await res.json()) as { accepted?: boolean; candidateId?: string; error?: string };
+      if (!res.ok) {
+        setError(body.error ?? "Reconstruction request failed");
+        return;
+      }
+      const label = sceneRows.find((s) => s.index === sceneIdx)?.title;
+      setNotice(`Rebuilding scene ${sceneIdx}${label ? ` ("${label}")` : ""} — candidate ${body.candidateId} queued from the stored storyboard image`);
+      setSelectedId(body.candidateId ?? null);
+      setDetail(null);
+      await refresh();
+    } catch {
+      setError("Reconstruction request failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const decide = async (action: "approve" | "reject") => {
     if (!detail) return;
     setBusy(action);
@@ -220,8 +287,13 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
         return;
       }
       if (action === "approve" && body.assetId) {
-        setNotice(`Approved — asset "${body.assetId}" is in the library`);
-        onApproved(body.assetId);
+        setApprovedAssetId(body.assetId);
+        setNotice(`Approved — asset "${body.assetId}" is in the library; the palette refresh completes first, then the asset places into the scene`);
+        // THE RACE FIX: the refresh is AWAITED (onApproved returns the
+        // refresh's promise) — the approved row is IN the library before
+        // the safe-area fit looks it up, and the refresh's doc checkpoint
+        // lands BEFORE the placement (never after it).
+        await onApproved(body.assetId);
         onPlace(body.assetId);
       } else {
         setNotice("Candidate rejected — the receipt records the decision; the raw output stays for audit");
@@ -306,6 +378,34 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
               }}
             />
           </label>
+          {sceneRows.some((s) => s.hasImage) && (
+            <>
+              <select
+                value={sceneIdx ?? ""}
+                onChange={(e) => setSceneIdx(e.target.value ? Number(e.target.value) : null)}
+                className="rounded bg-white/10 px-1.5 py-1 text-xs text-white/80"
+                aria-label="Storyboard scene to rebuild from its stored image"
+                title="Pick one of the video's stored storyboard scene images to rebuild as a drawable asset"
+              >
+                <option value="">Use storyboard scene…</option>
+                {sceneRows
+                  .filter((s) => s.hasImage)
+                  .map((s) => (
+                    <option key={s.index} value={s.index}>
+                      Scene {s.index}{s.title ? ` — ${s.title}` : ""}
+                    </option>
+                  ))}
+              </select>
+              <button
+                onClick={() => void submitSceneReference()}
+                disabled={sceneIdx === null || busy !== null}
+                className="rounded bg-white/10 px-2 py-1 text-xs text-white/80 hover:bg-white/20 disabled:opacity-40"
+                title="Rebuild the selected scene's stored storyboard image into a drawable asset (explicit action — nothing runs unless you ask)"
+              >
+                {busy === "reconstruct" ? "Requesting…" : "Rebuild scene"}
+              </button>
+            </>
+          )}
           <button onClick={() => setOpen(false)} className="rounded px-1 text-white/40 hover:bg-white/10 hover:text-white/70" title="Collapse the reconstruction panel">▾</button>
         </div>
       </div>
@@ -495,8 +595,42 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
                   </ul>
                 )}
                 <p className="mt-1 text-xs text-white/40">
-                  coverage {(q.metrics.structuralCoverage * 100).toFixed(0)}% · fidelity {(q.metrics.fidelity * 100).toFixed(0)}% · progressive {(q.metrics.progressiveShare * 100).toFixed(0)}% · completeness {(q.metrics.completeness * 100).toFixed(0)}% · advisory only — the wall&apos;s verdict stands
+                  coverage {(q.metrics.structuralCoverage * 100).toFixed(0)}% · fidelity {(q.metrics.fidelity * 100).toFixed(0)}% · aspect drift {(q.metrics.aspectDrift * 100).toFixed(0)}% · noise strokes {q.metrics.noiseStrokes} · duplicate pairs {q.metrics.duplicatePairs} · width spread ×{q.metrics.strokeWidthSpread.toFixed(1)} · progressive {(q.metrics.progressiveShare * 100).toFixed(0)}% · completeness {(q.metrics.completeness * 100).toFixed(0)}% · advisory only — the wall&apos;s verdict stands
                 </p>
+              </div>
+            );
+          })()}
+          {(() => {
+            // The SEQUENCE + DECISION FACTS an author needs for a complex
+            // diagram (advisory data, never a second authoring vocabulary —
+            // the draw-map editor stays the post-approval authority):
+            // the sequencing version, the FULL proposed draw order, group
+            // sizes, dependencies, and the author's revision state.
+            const m = detail.manifest ?? [];
+            if (m.length === 0) return null;
+            const ordered = [...m].sort((a, b) => a.drawOrderCandidate - b.drawOrderCandidate);
+            const groups = new Map<string, number>();
+            for (const e of m) if (e.groupId) groups.set(e.groupId, (groups.get(e.groupId) ?? 0) + 1);
+            const withDeps = m.filter((e) => (e.dependencies ?? []).length > 0);
+            const seq = detail.receipt.manifest?.sequenceVersion;
+            const rev = detail.revision;
+            return (
+              <div className="rounded-lg border border-white/10 bg-black/20 p-2 text-xs text-white/60" aria-label="Sequence and quality details">
+                <p className="font-medium text-white/70">Sequence &amp; decision details</p>
+                <p className="mt-0.5 break-words">
+                  sequence {seq ?? "unversioned"} · proposed draw order: {ordered.map((e) => e.id).join(" → ")}
+                </p>
+                {groups.size > 0 && <p className="mt-0.5">groups: {[...groups.entries()].map(([g, c]) => `${g} ×${c}`).join(", ")}</p>}
+                {withDeps.length > 0 && (
+                  <p className="mt-0.5 break-words">dependencies: {withDeps.map((e) => `${e.id} after ${(e.dependencies ?? []).join("+")}`).join("; ")}</p>
+                )}
+                {rev && (rev.hidden.length > 0 || rev.reversed.length > 0) && (
+                  <p className="mt-0.5">
+                    revision: {rev.hidden.length} hidden / {rev.reversed.length} flipped
+                    {rev.editedBy ? ` · by ${rev.editedBy}` : ""}
+                    {rev.editedAt ? ` · ${new Date(rev.editedAt).toLocaleString()}` : ""}
+                  </p>
+                )}
               </div>
             );
           })()}
@@ -519,9 +653,9 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
             >
               {busy === "reject" ? "Rejecting…" : "Reject"}
             </button>
-            {(detail.receipt.status ?? "") === "approved" && (
+            {(detail.receipt.status ?? "") === "approved" && approvedAssetId && (
               <button
-                onClick={() => onPlace(approvedAssetIdFor(detail.candidateId))}
+                onClick={() => onPlace(approvedAssetId)}
                 className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/20"
                 title="Add the approved asset to the current scene through the studio's placement editor"
               >

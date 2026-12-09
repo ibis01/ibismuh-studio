@@ -193,6 +193,9 @@ export async function runReconstructionPipeline(params: PipelineParams): Promise
   // (fill-compounds, dropped elements) ride the manifest honestly.
   const classification = classificationForAsset(wall.asset, candidateId, normalized.compoundReview, normalized.dropped);
   fillManifestSummary(receipt, classification.manifest);
+  // The §8 sequencing version that produced the drawOrder proposal — the
+  // review surface names it (additive receipt fact, never a decision).
+  receipt.manifest.sequenceVersion = classification.sequenceVersion;
   const asset = classification.asset;
   receipt.compiledAsset = {
     id: asset.id,
