@@ -9,6 +9,8 @@ import { classificationForAsset } from "@/lib/ibismuh/whiteboard/reconstruction/
 import { reconstructionPaths } from "@/lib/ibismuh/whiteboard/reconstruction/contract";
 import { patchCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstruction/index";
 import { approveReceiptJson, rejectReceiptJson } from "@/lib/ibismuh/whiteboard/reconstruction/job";
+import { drawMapFromPaths, commandCountsFor } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map";
+import { writeDrawMap } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map-store";
 
 type Ctx = { params: Promise<{ id: string; candidateId: string }> };
 
@@ -215,9 +217,46 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       approvedBy: auth.ctx.userId,
       approvedAt: at,
       statusCounts: standing.manifest?.byStatus ?? {},
+      // WB-RECON M3 — the compiled engine contract rides the row: the
+      // upload store persists fragment bytes only, so the load seam
+      // re-attaches drawOrder/penGroups/role/textMode from here (the
+      // engine view keeps the compiled law even without a draw map).
+      compiled: {
+        drawOrder: asset.drawOrder ?? [],
+        penGroups: asset.penGroups ?? {},
+        role: asset.role ?? "outline",
+        ...(asset.textMode ? { textMode: asset.textMode } : {}),
+      },
     },
   };
   const row = await saveVideoUpload(video, asset, "reconstruction", meta);
+
+  // WB-RECON M3 — the compiled draw order lands AS THE ASSET'S INITIAL
+  // DRAW MAP (the draw-map is the ONE draw-order authority for uploads,
+  // and its editor is the ONE editing vocabulary): the load derivation
+  // then reorders the fragment deterministically (preview ≡ engine), and
+  // the author can reorder/reverse/split/hide the reconstructed strokes
+  // from day one through the existing editor. The map covers EVERY
+  // fragment path id (compiled ones carry the compiled position; the
+  // rest keep document order after them) — the cover law holds.
+  const fragmentPaths = (asset.svg.match(/<path\b[^>]*>/g) ?? [])
+    .map((tag) => ({ id: /\sid="([^"]+)"/.exec(tag)?.[1] ?? "" }))
+    .filter((p) => p.id !== "");
+  const compiledOrder = asset.drawOrder ?? [];
+  const compiledIndex = new Map(compiledOrder.map((id, i) => [id, i]));
+  const mapped = drawMapFromPaths(asset.id, fragmentPaths);
+  let nextOrder = compiledOrder.length;
+  const strokes = mapped.strokes.map((s) => {
+    const hit = compiledIndex.get(s.id);
+    return hit !== undefined ? { ...s, order: hit } : { ...s, order: nextOrder++ };
+  });
+  await writeDrawMap(
+    video.id,
+    asset.id,
+    { ...mapped, strokes },
+    asset.svg,
+    commandCountsFor(asset.svg)
+  ).catch(() => undefined);
 
   const updated = approveReceiptJson(receiptJson, auth.ctx.userId, at);
   if (updated) await put(paths.receipt, Buffer.from(updated, "utf8"));

@@ -96,6 +96,19 @@ export interface TracedUploadMeta {
     approvedBy: string;
     approvedAt: string;
     statusCounts: Record<string, number>;
+    /** WB-RECON M3 — the COMPILED engine fields the approval stamped
+     *  (drawOrder/penGroups/role/textMode), persisted beside the
+     *  provenance so the library load re-attaches them (saveVideoUpload
+     *  persists fragment bytes only — the compiled contract rides the
+     *  row). The initial draw map (the draw-order authority for uploads)
+     *  is written from the same compiled order at approval, so the editor
+     *  sees and edits it natively; this block is the durable record. */
+    compiled?: {
+      drawOrder: string[];
+      penGroups: Record<string, string[]>;
+      role: string;
+      textMode?: "glyph" | "marker";
+    };
   };
 }
 

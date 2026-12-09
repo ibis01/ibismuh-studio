@@ -53,6 +53,7 @@ import { withCtx } from "../src/lib/ibismuh/tenant";
 import { POST as reconPOST } from "../src/app/api/videos/[id]/whiteboard/asset/reconstruct/route";
 import { GET as listGET } from "../src/app/api/videos/[id]/whiteboard/reconstruction/route";
 import { GET as candGET, POST as candPOST } from "../src/app/api/videos/[id]/whiteboard/reconstruction/[candidateId]/route";
+import { PUT as wbPUT } from "../src/app/api/videos/[id]/whiteboard/route";
 
 let passed = 0;
 let failed = 0;
@@ -295,6 +296,52 @@ async function main(): Promise<void> {
 
     const approveAgain = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidateId}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId }) });
     ok(approveAgain.status === 409, "approve twice refuses 409");
+
+    // ---- M3: the approved asset PLACES through the REAL validated PUT +
+    //         the engine SCHEDULES it (pen-group/draw-order preserved) -----
+    const approvedAssetId = approveBody.assetId as string;
+    const libraryForValidation = await withCtx({ userId: user.id, organizationId: org.id, role: "owner" }, () => loadVideoLibrary(video.id));
+    const docProject = {
+      title: "recon placement",
+      width: 1920,
+      height: 1080,
+      fps: 24,
+      hand: { style: "marker", scale: 1 },
+      scenes: [
+        {
+          id: "sc-1",
+          narration: "the reconstructed asset places through the validated save path",
+          background: "#ffffff" as const,
+          placements: [
+            { assetId: approvedAssetId, placement: { x: 480, y: 270, scale: 1, rotateDeg: 0 } },
+          ],
+          animations: [],
+        },
+      ],
+    };
+    const put = await wbPUT(jsonReq(`/api/videos/${video.id}/whiteboard`, "PUT", { project: docProject, rev: 0 }, cookie), { params: Promise.resolve({ id: video.id }) });
+    const putBody = (await put.json()) as { project?: { scenes?: Array<{ placements?: Array<{ assetId: string }> }> }; errors?: string[] };
+    ok(put.status === 200, "the doc placing the approved asset saves through the validated PUT (the engine validator judges it against the merged library)");
+    if (put.status !== 200) console.error("    PUT errors:", putBody.errors);
+    ok(putBody.project?.scenes?.[0]?.placements?.[0]?.assetId === approvedAssetId, "the saved doc carries the placement (stable placement identity, legacy-compatible key)");
+
+    // The ENGINE schedules it: drawOrder/penGroups compiled at approval ride
+    // the schedule — the fill law emits draw_path events for the compiled
+    // paths in the asset's draw order.
+    const { buildGeometry, scheduleScene } = await import("../src/lib/ibismuh/whiteboard/timing");
+    const { extractAsset } = await import("../src/lib/ibismuh/whiteboard/assets");
+    const approvedAsset = libraryForValidation.uploadedAssets.get(approvedAssetId);
+    ok(Boolean(approvedAsset), "the approved asset's compiled fragment is loadable for scheduling");
+    const scheduledScene = putBody.project?.scenes?.[0];
+    if (approvedAsset && scheduledScene) {
+      const ex = extractAsset(approvedAsset);
+      const geo = buildGeometry([{ id: approvedAsset.id, paths: ex.paths }]);
+      const scheduled = scheduleScene(scheduledScene as never, 6000, geo);
+      const drawEvents = scheduled.filter((e) => e.type === "draw_path" && e.assetId === approvedAssetId);
+      ok(drawEvents.length > 0, "scheduleScene emits draw_path events for the placed reconstructed asset (fill law, no hand-authored timing needed)");
+      const orderIds = (approvedAsset.drawOrder ?? []);
+      ok(orderIds.length > 0 && drawEvents.every((e) => orderIds.includes(e.type === "draw_path" ? e.pathId : "")), "every scheduled path rides the compiled drawOrder (pen-group/draw-order preservation)");
+    }
 
     // ---- 8. reject is an honest outcome ---------------------------------------
     const accepted2 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref2.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });

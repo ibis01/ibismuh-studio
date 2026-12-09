@@ -486,7 +486,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     setPreviewProject(null); // an edit ends the direction preview
   }, []);
 
-  const addPlacement = (assetId: string) => {
+  const addPlacement = (assetId: string, fitted?: Placement) => {
     if (!project || !scene) return;
     // Phase B — REPEATABLE PLACEMENT: the engine supports multiple
     // instances of one asset (distinct placementIds), so the old
@@ -494,7 +494,10 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     // asset keeps the legacy-compatible key (the bare assetId — its JSON
     // stays byte-identical); repeats derive `<assetId>-2`, `-3`, ….
     const n = scene.placements.length;
-    const spot: Placement = {
+    // WB-RECON M3 — a caller may hand the SAFE-AREA-FIT spot (the
+    // reconstruction panel's "Place in scene"): the asset's viewBox scaled
+    // to fit ~60% of the canvas, centered. Absent = the cascade default.
+    const spot: Placement = fitted ?? {
       x: Math.round(project.width * 0.4 + (n % 5) * 44),
       y: Math.round(project.height * 0.38 + (n % 5) * 36),
       scale: 1,
@@ -1715,7 +1718,25 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
           <ReconstructionPanel
             videoId={videoId}
             onApproved={() => void load()}
-            onPlace={(assetId) => addPlacement(assetId)}
+            onPlace={(assetId) => {
+              // WB-RECON M3 — the SAFE-AREA FIT: a reconstructed asset
+              // places centered at ~60% of the canvas (the asset's own
+              // viewBox drives the scale — no giant overflow, no corner
+              // clipping), then rides the SAME add-placement mutation as
+              // the palette (one placement vocabulary).
+              const entry = (data?.library ?? []).find((a) => a.id === assetId);
+              let fitted: Placement | undefined;
+              if (project && entry && entry.w > 0 && entry.h > 0) {
+                const scale = Math.min((project.width * 0.6) / entry.w, (project.height * 0.6) / entry.h, 1);
+                fitted = {
+                  x: Math.round((project.width - entry.w * scale) / 2),
+                  y: Math.round((project.height - entry.h * scale) / 2),
+                  scale: Math.round(scale * 100) / 100,
+                  rotateDeg: 0,
+                };
+              }
+              addPlacement(assetId, fitted);
+            }}
           />
 
           {/* WB-PRODUCTIZATION D1 — the draw map editor for the opened

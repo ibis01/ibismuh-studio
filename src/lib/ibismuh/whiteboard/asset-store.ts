@@ -208,6 +208,22 @@ export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
         /* the map read itself threw (storage hiccup) — pristine loads */
       }
       if (appliedMap !== undefined) drawMaps.set(row.assetId, appliedMap);
+      // WB-RECON M3 — approved reconstruction assets re-attach their
+      // COMPILED engine fields from the row's provenance block
+      // (saveVideoUpload persists fragment bytes only; the compiled
+      // drawOrder/penGroups/role/textMode ride the row). Absent meta or a
+      // corrupt block degrades to a plain upload asset (metadata is never
+      // load-bearing — the store's own law).
+      const reconCompiled =
+        row.uploadedBy === "reconstruction"
+          ? row.traced?.reconstruction?.compiled
+          : undefined;
+      const validCompiled =
+        reconCompiled &&
+        Array.isArray(reconCompiled.drawOrder) &&
+        reconCompiled.drawOrder.every((id) => typeof id === "string")
+          ? reconCompiled
+          : undefined;
       list.push({
         id: row.assetId,
         viewBox: { w: row.viewBoxW, h: row.viewBoxH },
@@ -224,6 +240,16 @@ export async function loadVideoLibrary(videoId: string): Promise<VideoLibrary> {
               ? ["upload", "traced"]
               : ["upload"],
         svg,
+        ...(validCompiled
+          ? {
+              drawOrder: validCompiled.drawOrder,
+              ...(Object.keys(validCompiled.penGroups ?? {}).length > 0
+                ? { penGroups: validCompiled.penGroups }
+                : {}),
+              role: validCompiled.role as WhiteboardAsset["role"],
+              ...(validCompiled.textMode ? { textMode: validCompiled.textMode } : {}),
+            }
+          : {}),
       });
     } catch {
       /* object gone — the row stays, the asset stops validating */
