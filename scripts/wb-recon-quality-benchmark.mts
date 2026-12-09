@@ -38,7 +38,7 @@ import { REFERENCES, rasterizeReference } from "./lib/wb-recon-corpus.mts";
 import { runReconstructionPipeline } from "../src/lib/ibismuh/whiteboard/reconstruction/pipeline";
 import { preprocessForReconstruction } from "../src/lib/ibismuh/whiteboard/reconstruction/preprocess";
 import { extractAsset } from "../src/lib/ibismuh/whiteboard/assets";
-import { pathSegments, totalLength } from "../src/lib/ibismuh/whiteboard/svg";
+import { pathSegments } from "../src/lib/ibismuh/whiteboard/svg";
 import { parseReceipt } from "../src/lib/ibismuh/whiteboard/reconstruction/receipts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));

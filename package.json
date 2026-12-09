@@ -120,6 +120,8 @@
     "test:whiteboard-quality-assessment": "node --import tsx scripts/test-whiteboard-quality-assessment.mts",
     "test:whiteboard-reconstruction-sequencing": "node --import tsx scripts/test-whiteboard-reconstruction-sequencing.mts",
     "test:whiteboard-reconstruction-fallback": "node --import tsx scripts/test-whiteboard-reconstruction-fallback.mts",
+    "bench:whiteboard-recon": "node --import tsx scripts/wb-recon-quality-benchmark.mts",
+    "bench:whiteboard-recon-provider": "node --import tsx scripts/wb-recon-provider-experiment.mts",
     "wb:voice-whiteboard-proof": "node --import tsx scripts/wb-f-voice-whiteboard-proof.mts",
     "wb:product-benchmark": "node --import tsx scripts/wb-g-product-benchmark.mts",
     "test:query-benchmark": "node --import tsx scripts/test-query-benchmark.mts",
