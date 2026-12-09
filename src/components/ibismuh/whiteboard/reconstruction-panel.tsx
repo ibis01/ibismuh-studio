@@ -70,6 +70,12 @@ interface CandidateDetail {
   };
   manifest: ElementManifestEntry[] | null;
   revision: { hidden: string[]; reversed: string[]; editedBy?: string; editedAt?: string } | null;
+  fallback: {
+    ceiling: "A" | "B" | "C" | "D" | "E" | "F";
+    summary: string;
+    reasons: string[];
+    counts: Record<string, number>;
+  } | null;
   previewSvg: string | null;
   previewViewBox: { w: number; h: number } | null;
   previewErrors: string[] | null;
@@ -429,6 +435,42 @@ export default function ReconstructionPanel({ videoId, onApproved, onPlace }: Re
               {detail.receipt.census.unsupported.total} unsupported feature(s) named in the census — their elements are retired, never silently drawn
             </p>
           )}
+          {(() => {
+            // §13 — the FALLBACK PLAN: the explicit outcome ladder, in author
+            // language. E is an author choice, never a silent swap.
+            const fb = detail.fallback;
+            if (!fb) return null;
+            const tone =
+              fb.ceiling === "A" || fb.ceiling === "B"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-100"
+                : fb.ceiling === "C" || fb.ceiling === "D"
+                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-100"
+                  : fb.ceiling === "E"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-100"
+                    : "border-red-500/30 bg-red-500/10 text-red-100";
+            const label: Record<string, string> = {
+              A: "A — progressive drawing",
+              B: "B — handwritten text",
+              C: "C — fill reveal",
+              D: "D — simplified drawing",
+              E: "E — labelled raster reveal",
+              F: "F — refused",
+            };
+            return (
+              <div className={`rounded-lg border p-2 ${tone}`} aria-label="The fallback plan (what approving would present)">
+                <p className="text-xs font-medium">Fallback plan — {label[fb.ceiling]}</p>
+                <p className="mt-0.5 text-xs text-white/70">{fb.summary}</p>
+                {fb.reasons.length > 0 && (
+                  <p className="mt-1 text-xs text-white/40">{fb.reasons.join(" · ")}</p>
+                )}
+                {fb.ceiling === "E" && (
+                  <p className="mt-1 text-xs text-amber-200/80">
+                    Approving stores the honest reveal path; regenerate for drawable vectors — the lane never silently swaps a raster for your strokes.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           {(() => {
             // §7 — the ADVISORY quality report (independent of the wall;
             // null = the assessment could not run — the honest absence).

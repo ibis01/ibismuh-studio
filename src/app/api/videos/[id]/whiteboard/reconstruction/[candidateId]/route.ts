@@ -12,6 +12,8 @@ import { approveReceiptJson, rejectReceiptJson } from "@/lib/ibismuh/whiteboard/
 import { drawMapFromPaths, commandCountsFor } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map";
 import { writeDrawMap } from "@/lib/ibismuh/whiteboard/path-authoring/draw-map-store";
 import { readRevision, writeRevision, deleteRevision, validateRevisionAgainstManifest, type ReconstructionRevision } from "@/lib/ibismuh/whiteboard/reconstruction/revision";
+import { decideFallback } from "@/lib/ibismuh/whiteboard/reconstruction/fallback";
+import { parseQualityReport } from "@/lib/ibismuh/whiteboard/reconstruction/quality";
 
 type Ctx = { params: Promise<{ id: string; candidateId: string }> };
 
@@ -129,6 +131,14 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     previewSvg,
     previewViewBox,
     previewErrors,
+    // §13 — the FALLBACK PLAN: what approving would actually present (A–F
+    // per element + the candidate's honest ceiling), derived from the
+    // manifest + the §7 quality report. Never a silent degradation.
+    fallback: decideFallback({
+      manifest: Array.isArray(manifest) ? (manifest as import("@/lib/ibismuh/whiteboard/reconstruction/contract").ReconstructedElementManifest[]) : [],
+      quality: parseQualityReport((JSON.parse(receiptJson) as { quality?: unknown }).quality),
+      admitted: (JSON.parse(receiptJson) as { admission?: { ok?: boolean } }).admission?.ok === true,
+    }),
   });
 }
 
