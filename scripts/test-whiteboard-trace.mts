@@ -18,7 +18,7 @@
  *      multi-subpath geometry FAILS it (proving the split law's purpose);
  *      every emitted path is a single-subpath `M…L…` under the per-path
  *      budget.
- *   5. MAGIC-BYTE PINS — PNG/JPEG accepted; WebP/empty/truncated named
+ *   5. MAGIC-BYTE PINS — PNG/JPEG/WebP accepted; empty/truncated named
  *      readably; SVG input still rides the SVG gates; the quality gate
  *      refuses blank/photo-like sources with the useful explanation.
  *   6. SCHEDULER PINS — the traced cap excludes over-cap paths and fades
@@ -295,11 +295,20 @@ async function main(): Promise<void> {
     if (v.ok) assert.equal(v.trace?.sourceFormat, "jpeg");
   });
 
-  await pin("magic bytes: WebP is refused with the readable format list", async () => {
+  await pin("magic bytes: WebP traces through the unified validateUpload (the §6.1 admission)", async () => {
+    // M2 admitted WebP at the wall (the RIFF/WEBP sniff dispatches to the
+    // raster branch); the §6.1 completion lets the SAME decoder accept it,
+    // so the surface's promise ("export as PNG, JPEG or WebP") is real:
+    // the bytes trace, the fragment lands, the receipt names webp.
     const webp = await sharp(Buffer.from(svgDiagram)).webp().toBuffer();
-    const v = await validateUpload(webp, "photo.webp");
-    assert.equal(v.ok, false);
-    if (!v.ok) assert.match(v.errors.join(" "), /PNG, JPEG or SVG/);
+    const v = await validateUpload(webp, "diagram.webp", new Set());
+    assert.ok(v.ok, v.ok ? "" : v.errors.join(" · "));
+    if (v.ok) {
+      assert.deepEqual(v.asset.tags, ["upload", "traced"]);
+      assert.ok(v.trace, "the receipt rides the ok branch");
+      assert.equal(v.trace.sourceFormat, "webp");
+      assert.equal(v.texts, 0);
+    }
   });
 
   await pin("magic bytes: empty and truncated files name the failure", async () => {

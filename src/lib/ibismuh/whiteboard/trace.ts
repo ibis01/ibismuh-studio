@@ -61,7 +61,7 @@ export interface TraceOptions {
 }
 
 export interface TraceReceipt {
-  sourceFormat: "png" | "jpeg";
+  sourceFormat: "png" | "jpeg" | "webp";
   sourceBytes: number;
   sourceSize: { w: number; h: number };
   workingSize: { w: number; h: number };
@@ -108,12 +108,15 @@ export interface GrayscaleImage {
   h: number;
   sourceW: number;
   sourceH: number;
-  format: "png" | "jpeg";
+  format: "png" | "jpeg" | "webp";
 }
 
-/** Decode PNG/JPEG bytes → single-channel grayscale working image, longest
- *  edge capped at maxWorkingSize (aspect preserved). sharp owns the codec
- *  reality; everything downstream is pure arithmetic on the buffer. */
+/** Decode PNG/JPEG/WebP bytes → single-channel grayscale working image,
+ *  longest edge capped at maxWorkingSize (aspect preserved). sharp owns the
+ *  codec reality; everything downstream is pure arithmetic on the buffer.
+ *  WebP rides the SAME decoder since the §6.1 admission (the wall sniffs
+ *  RIFF/WEBP and dispatches here — refusing the format it just admitted
+ *  would make the wall's promise a lie). */
 export async function grayscaleResize(bytes: Buffer, maxWorkingSize: number): Promise<GrayscaleImage> {
   let meta: SharpMetadata;
   try {
@@ -122,8 +125,8 @@ export async function grayscaleResize(bytes: Buffer, maxWorkingSize: number): Pr
     throw new TraceError("the image could not be decoded — the file may be truncated or corrupt");
   }
   const format = meta.format;
-  if (format !== "png" && format !== "jpeg") {
-    throw new TraceError(`only PNG and JPEG raster images are supported (got ${format ?? "unknown"})`);
+  if (format !== "png" && format !== "jpeg" && format !== "webp") {
+    throw new TraceError(`only PNG, JPEG and WebP raster images are supported (got ${format ?? "unknown"})`);
   }
   if (!meta.width || !meta.height || meta.width < 2 || meta.height < 2) {
     throw new TraceError(`the image is ${meta.width ?? 0}×${meta.height ?? 0}px — at least 2×2 is required to trace`);

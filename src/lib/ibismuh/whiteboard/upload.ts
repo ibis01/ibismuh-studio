@@ -72,7 +72,7 @@ export interface TracedUploadMeta {
   strokes: number;
   commands: number;
   sourceBytes: number;
-  sourceFormat: "png" | "jpeg";
+  sourceFormat: "png" | "jpeg" | "webp";
   ms: number;
   quality: string;
   /** P0-7 — recorded ONLY on AI-generated assets (the bridge route). */
@@ -465,8 +465,10 @@ export async function validateUploadedRaster(
 }
 
 /** The ONE unified entry the route calls: sniff once, dispatch to the SVG
- *  or raster validator. Non-raster non-UTF-8 bytes (a WebP, a PDF, a zip)
- *  get the honest format list instead of the bare UTF-8 message. */
+ *  or raster validator. Non-raster non-UTF-8 bytes (a PDF, a zip) get the
+ *  honest format list instead of the bare UTF-8 message. (WebP is raster
+ *  since the §6.1 admission — the sniffer walks RIFF/WEBP and dispatches
+ *  it to the raster branch.) */
 export async function validateUpload(
   raw: Buffer,
   filename: string,
@@ -479,7 +481,7 @@ export async function validateUpload(
   } catch {
     return {
       ok: false,
-      errors: ["only PNG, JPEG or SVG files are supported — this file is neither valid raster magic nor UTF-8 text"],
+      errors: ["only PNG, JPEG, WebP or SVG files are supported — this file is neither valid raster magic nor UTF-8 text"],
     };
   }
   return validateUploadedSvg(raw, filename, reservedIds);
