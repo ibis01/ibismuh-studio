@@ -84,6 +84,7 @@ import {
   transformPoint,
   sanitizeSvg,
 } from "../src/lib/ibismuh/whiteboard/svg";
+import { applyDrawMap } from "../src/lib/ibismuh/whiteboard/path-authoring/draw-map";
 import {
   composeScene,
   framePayload,
@@ -238,6 +239,40 @@ const GATE_FIXTURES: WhiteboardAsset[] = [
       `<text id="gk-cap" x="30" y="80" font-family="DejaVu Sans, sans-serif" font-size="44" fill="${GATE_INK}">the result</text>`
     ),
   },
+  // WB-RECON M6 — the RECONSTRUCTED-ASSET fixture: the exact approval-path
+  // artifact (a compiled reconstruction fragment whose initial draw map
+  // carries the sequence's order + REVERSED direction) derived through
+  // applyDrawMap — the one-derivation law, mirrored. The gate's lockstep
+  // proof (tip on the fresh ink front) then runs over REVERSED geometry,
+  // proving the hand law rides the drawn path whatever direction it flows.
+  (() => {
+    const pristine = sanitizeSvg(
+      `<path id="gk-r1" d="M 30 180 L 190 60" fill="none" stroke="${GATE_INK}" stroke-width="7" stroke-linecap="round"/>` +
+        `<path id="gk-r2" d="M 110 30 L 110 200" fill="none" stroke="${GATE_INK}" stroke-width="7" stroke-linecap="round"/>`
+    );
+    const asset: WhiteboardAsset = {
+      id: "gate-recon",
+      viewBox: { w: 220, h: 220 },
+      tags: ["upload", "reconstructed"],
+      svg: pristine,
+    };
+    // The sequence's decision, mirrored from sequencing.ts's output shape:
+    // gk-r2 opens (top-left start), the pen then travels to gk-r1 and
+    // enters through its END (the diagonal's far end is nearest) — so r1
+    // draws REVERSED. The map is the ONE direction authority.
+    const map = {
+      version: 1 as const,
+      assetId: asset.id,
+      strokes: [
+        { id: "gk-r2", order: 0 },
+        { id: "gk-r1", order: 1, reversed: true },
+      ],
+      hidden: [],
+    };
+    const derived = applyDrawMap(asset.svg, map);
+    if (!derived) throw new Error("the gate's reconstruction fixture failed to materialize (applyDrawMap)");
+    return { ...asset, svg: derived };
+  })(),
 ];
 // Fail closed BEFORE anything renders: a fixture the validator refuses is
 // a broken gate, not a passing one.
@@ -310,7 +345,7 @@ const drawEv = (assetId: string, pathId: string, startMs: number, durationMs: nu
 const S0 = 1000;
 const SDUR = 2000;
 
-function strokeCase(id: string, assetId: string, opts: { aspect?: { w: number; h: number }; hand?: { style: "marker" | "pencil" | "chalk"; scale: number }; midP?: number; midPhase?: string } = {}): GateCase {
+function strokeCase(id: string, assetId: string, opts: { aspect?: { w: number; h: number }; hand?: { style: "marker" | "pencil" | "chalk"; scale: number }; midP?: number; midPhase?: string; pathId?: string } = {}): GateCase {
   const aspect = opts.aspect ?? { w: 1920, h: 1080 };
   // The "normal hand scale" case rides the PRODUCT's calibrated default
   // (the scaffold's own law) — the gate proves the shipped look.
@@ -324,7 +359,7 @@ function strokeCase(id: string, assetId: string, opts: { aspect?: { w: number; h
     animations: [],
     camera: [],
   };
-  const ev = drawEv(assetId, "gk-stroke", S0, SDUR);
+  const ev = drawEv(assetId, opts.pathId ?? "gk-stroke", S0, SDUR);
   const midP = opts.midP ?? 0.5;
   return {
     id,
@@ -437,6 +472,13 @@ const CASES: GateCase[] = [
   // D — aspects (the straight control at all three delivery formats)
   strokeCase("aspect-916", "gate-straight", { aspect: { w: 1080, h: 1920 } }),
   strokeCase("aspect-11", "gate-straight", { aspect: { w: 1080, h: 1080 } }),
+  // WB-RECON M6 — the reconstructed asset's REVERSED sequence: the hand
+  // rides the pen on the map-derived fragment (stroke 2 opens, stroke 1
+  // draws from its end) — the lockstep contract over reconstruction
+  // geometry + sequence direction, through the SAME composition seams.
+  // The sampled event targets the REVERSED stroke (gk-r1, the sequence's
+  // second stroke) mid-draw.
+  strokeCase("recon-reversed", "gate-recon", { midP: 0.5, midPhase: "active-draw-reversed", pathId: "gk-r1" }),
 ];
 
 // ---------------------------------------------------------------------------

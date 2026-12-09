@@ -202,3 +202,28 @@ Revert the single commit that carries this change
 `scripts/test-unit.mts` (the G14a→G2 pin), `scripts/wb-real-hand-gate.mts`
 (new file — removed by the revert), and this report. The gate's receipts and
 renders live under gitignored `validation/` and need no rollback.
+
+---
+
+## 10. WB-RECON M6 addendum (2026-12-10) — the reconstruction case
+
+The whiteboard-intelligence master prompt's MILESTONE 6 asked the hand
+coordination work to be proven over reconstructed assets specifically.
+The gate gains one case:
+
+- **`recon-reversed`** — the approval-path artifact, mirrored exactly: a
+  compiled reconstruction-style fragment whose initial draw map carries the
+  sequence's order AND the reversed direction (stroke `gk-r2` opens, the
+  pen travels, stroke `gk-r1` enters through its END), derived through
+  `applyDrawMap` (the one-derivation law). The lockstep proof (analytic
+  tip on the fresh-ink front + pixel coverage + attachment + containment)
+  then runs over REVERSED reconstruction geometry — the hand law rides the
+  drawn path whatever direction the sequence plans.
+
+**Verdict: PASS.** `--stage cases --case recon-reversed` is green, and the
+full battery re-run shows **13/13 standalone cases green** (the original 12
+plus the reconstruction case) on the same harness, same thresholds, no
+threshold relaxations.
+
+Runner note: the sandbox needed a one-time `npx playwright install
+chromium` (the headless shell was absent); the gate itself is unchanged.
