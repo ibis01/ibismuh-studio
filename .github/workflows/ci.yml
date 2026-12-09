@@ -544,6 +544,27 @@ jobs:
       - name: CSRF origin-trust matrix (S30 probe)
         run: npm run test:csrf-origin-trust
 
+      # Whiteboard-intelligence M2–M9 (2026-12-10): the six reconstruction
+      # batteries were wired into the LOCAL `npm run check` chain at M2–M9
+      # close, but CI runs the individual steps and never ran them — the
+      # same receipt-vs-reality drift the WB-P5 and R-7 fixes corrected
+      # ("a local curated battery is not the CI chain"). They join the
+      # check job now: fixtures 14/14, pipeline 10/10, route 51/51,
+      # quality 17/17, sequencing 19/19, fallback 19/19 — all green
+      # locally at the merged HEAD bb327f9a before this step landed.
+      - name: Reconstruction fixtures (the sanitizer-wall corpus)
+        run: npm run test:whiteboard-reconstruction-fixtures
+      - name: Reconstruction pipeline (enqueue → worker → wall → classify)
+        run: npm run test:whiteboard-reconstruction-pipeline
+      - name: Reconstruction route battery (candidate lifecycle over real handlers)
+        run: npm run test:whiteboard-reconstruction-route
+      - name: Reconstruction quality assessment (the six-outcome taxonomy)
+        run: npm run test:whiteboard-quality-assessment
+      - name: Reconstruction sequencing (grouping + pen-travel chain)
+        run: npm run test:whiteboard-reconstruction-sequencing
+      - name: Reconstruction fallback (the A–F outcome ladder)
+        run: npm run test:whiteboard-reconstruction-fallback
+
   governance:
     name: Release-gate governance (Phase 10)
     runs-on: ubuntu-24.04
