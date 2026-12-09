@@ -18,6 +18,7 @@ import { sniffRasterImage } from "../upload";
 import { resolveReconstructionProvider } from "./unlimited-svg-provider";
 import { runReconstructionPipeline } from "./pipeline";
 import { reconstructionPaths, type ReconstructionOptions } from "./contract";
+import { patchCandidateIndexEntry } from "./index";
 import { parseReceipt, serializeReceipt } from "./receipts";
 
 export interface ReconstructionJobPayload {
@@ -38,13 +39,28 @@ export function parseReconstructionPayload(payload: unknown): ReconstructionJobP
   return {
     candidateId: p.candidateId,
     sourceKey: typeof p.sourceKey === "string" ? p.sourceKey : reconstructionPaths("", p.candidateId).source,
-    mime: p.mime === "image/jpeg" ? p.mime : "image/png",
+    mime: p.mime === "image/jpeg" || p.mime === "image/webp" ? p.mime : "image/png",
     options: p.options,
     requestedBy: p.requestedBy,
   };
 }
 
 export async function runReconstructionJob(videoId: string, payload: ReconstructionJobPayload): Promise<void> {
+  // The index entry rides the whole job: a failure that escapes this
+  // function (queue-visible error) still leaves a readable "failed" entry
+  // instead of a forever-"running" ghost.
+  try {
+    await runReconstructionJobBody(videoId, payload);
+  } catch (err) {
+    await patchCandidateIndexEntry(videoId, payload.candidateId, {
+      status: "failed",
+      error: err instanceof Error ? err.message : String(err),
+    }).catch(() => undefined);
+    throw err;
+  }
+}
+
+async function runReconstructionJobBody(videoId: string, payload: ReconstructionJobPayload): Promise<void> {
   // 0 — availability first (fail clearly BEFORE any work; the route already
   // pre-flighted, but the worker re-checks: config can change between
   // enqueue and claim).
@@ -61,7 +77,7 @@ export async function runReconstructionJob(videoId: string, payload: Reconstruct
   // 1 — the reference image (already through the route's transport walls).
   const image = await get(payload.sourceKey);
   if (sniffRasterImage(image) === null) {
-    throw new Error("the stored reference is neither PNG nor JPEG (magic-byte check)");
+    throw new Error("the stored reference is neither PNG, JPEG nor WebP (magic-byte check)");
   }
 
   // 2 — the id-collision set: built-ins + this video's uploads (approved
@@ -70,9 +86,10 @@ export async function runReconstructionJob(videoId: string, payload: Reconstruct
   for (const row of await listVideoUploads(videoId)) reserved.add(row.assetId);
 
   setJobProgress(videoId, "reconstruction", 1, 4, "preprocessing the reference");
+  await patchCandidateIndexEntry(videoId, payload.candidateId, { status: "running" }).catch(() => undefined);
   const outcome = await runReconstructionPipeline({
     candidateId: payload.candidateId,
-    input: { image, mime: payload.mime === "image/jpeg" ? "image/jpeg" : "image/png" },
+    input: { image, mime: payload.mime === "image/jpeg" || payload.mime === "image/webp" ? payload.mime : "image/png" },
     provider,
     options: payload.options ?? {},
     reservedIds: reserved,
@@ -89,6 +106,10 @@ export async function runReconstructionJob(videoId: string, payload: Reconstruct
     await put(paths.manifest, Buffer.from(JSON.stringify(outcome.manifest, null, 2), "utf8"));
   }
   await put(paths.receipt, Buffer.from(outcome.receiptJson, "utf8"));
+  await patchCandidateIndexEntry(videoId, payload.candidateId, {
+    status: outcome.ok ? "completed" : "failed",
+    ...(outcome.ok ? {} : { error: parseReceipt(outcome.receiptJson)?.rejected?.reason ?? "the candidate was rejected" }),
+  }).catch(() => undefined);
 
   // 4 — the activity record (provenance the studio surfaces).
   const parsed = parseReceipt(outcome.receiptJson);

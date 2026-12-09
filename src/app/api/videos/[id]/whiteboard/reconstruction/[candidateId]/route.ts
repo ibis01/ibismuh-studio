@@ -7,6 +7,7 @@ import { validateUploadedSvg, type TracedUploadMeta } from "@/lib/ibismuh/whiteb
 import { saveVideoUpload, listVideoUploads } from "@/lib/ibismuh/whiteboard/asset-store";
 import { classificationForAsset } from "@/lib/ibismuh/whiteboard/reconstruction/compile";
 import { reconstructionPaths } from "@/lib/ibismuh/whiteboard/reconstruction/contract";
+import { patchCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstruction/index";
 import { approveReceiptJson, rejectReceiptJson } from "@/lib/ibismuh/whiteboard/reconstruction/job";
 
 type Ctx = { params: Promise<{ id: string; candidateId: string }> };
@@ -16,7 +17,10 @@ type Ctx = { params: Promise<{ id: string; candidateId: string }> };
  * prompt §9). GET returns every representation an author needs to judge the
  * candidate: the receipt (provenance, census, warnings), the manifest
  * (per-element honest statuses + the draw-order PROPOSAL), and the
- * normalized candidate document. POST records the explicit decision:
+ * normalized candidate document. `?part=source` streams the REFERENCE
+ * image bytes instead (the review panel's side-by-side view; the sniff
+ * names the content type — no extension guessing). POST records the
+ * explicit decision:
  *
  *   approve — the wall runs AGAIN on the candidate bytes (defense in depth;
  *             the candidate that enters the library is the candidate that
@@ -43,6 +47,27 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
   const paths = reconstructionPaths(id, candidateId);
+
+  // ?part=source — the reference image itself (the review panel renders it
+  // beside the candidate; the bytes pass no wall here because they were
+  // wall-checked at enqueue time and stored verbatim for audit §6.2).
+  const part = req.nextUrl.searchParams.get("part");
+  if (part === "source") {
+    let source: Buffer;
+    let receipt: { input?: { sourceMime?: string } };
+    try {
+      source = await get(paths.source);
+      receipt = JSON.parse((await get(paths.receipt)).toString("utf8")) as { input?: { sourceMime?: string } };
+    } catch {
+      return NextResponse.json({ error: "no reconstruction candidate with that id on this video" }, { status: 404 });
+    }
+    const mime = receipt.input?.sourceMime === "image/jpeg" ? "image/jpeg" : "image/png";
+    return new NextResponse(new Uint8Array(source), {
+      status: 200,
+      headers: { "content-type": mime, "cache-control": "private, max-age=60" },
+    });
+  }
+
   let receiptJson: string;
   try {
     receiptJson = (await get(paths.receipt)).toString("utf8");
@@ -55,11 +80,34 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const candidateSvg = await get(paths.candidate)
     .then((b) => b.toString("utf8"))
     .catch(() => null);
+
+  // previewSvg — THE ONLY fragment the review UI may render. The stored
+  // candidate document is the PRE-sanitization bytes kept for audit (§6.2);
+  // the wall re-runs HERE so the panel previews exactly what approval would
+  // admit (the preview ≡ approved ONE-DERIVATION law). Fail-soft: a wall
+  // refusal (id collision with a newer upload, budget drift) yields null
+  // and the panel explains — it never falls back to the raw document.
+  let previewSvg: string | null = null;
+  let previewViewBox: { w: number; h: number } | null = null;
+  let previewErrors: string[] | null = null;
+  if (candidateSvg !== null) {
+    const reserved = new Set(loadLibrary().assets.keys());
+    for (const row of await listVideoUploads(id)) reserved.add(row.assetId);
+    const wall = validateUploadedSvg(Buffer.from(candidateSvg, "utf8"), `${candidateId}.svg`, reserved);
+    if (wall.ok) {
+      previewSvg = wall.asset.svg;
+      previewViewBox = { w: wall.asset.viewBox.w, h: wall.asset.viewBox.h };
+    } else previewErrors = wall.errors;
+  }
+
   return NextResponse.json({
     candidateId,
     receipt: JSON.parse(receiptJson) as unknown,
     manifest,
     candidateSvg,
+    previewSvg,
+    previewViewBox,
+    previewErrors,
   });
 }
 
@@ -92,6 +140,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const updated = rejectReceiptJson(receiptJson, auth.ctx.userId, at, body?.note);
     if (!updated) return NextResponse.json({ error: "the stored receipt is unreadable" }, { status: 500 });
     await put(paths.receipt, Buffer.from(updated, "utf8"));
+    await patchCandidateIndexEntry(id, candidateId, { status: "completed" });
     await db.activity.create({
       data: {
         organizationId: video.organizationId,
@@ -172,6 +221,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   const updated = approveReceiptJson(receiptJson, auth.ctx.userId, at);
   if (updated) await put(paths.receipt, Buffer.from(updated, "utf8"));
+  await patchCandidateIndexEntry(id, candidateId, { status: "completed" });
 
   await db.activity.create({
     data: {

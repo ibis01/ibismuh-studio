@@ -6,6 +6,7 @@ import { StorageQuotaError, put } from "@/lib/ibismuh/storage";
 import { startJob } from "@/lib/ibismuh/jobs";
 import { sniffRasterImage, WB_RASTER_MAX_BYTES, WB_RASTER_DIMENSION_MAX } from "@/lib/ibismuh/whiteboard/upload";
 import { reconstructionPaths } from "@/lib/ibismuh/whiteboard/reconstruction/contract";
+import { upsertCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstruction/index";
 import { runReconstructionJob, type ReconstructionJobPayload } from "@/lib/ibismuh/whiteboard/reconstruction/job";
 import { resolveReconstructionProvider } from "@/lib/ibismuh/whiteboard/reconstruction/unlimited-svg-provider";
 
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0)
-    return NextResponse.json({ error: "Attach a PNG or JPEG reference image in the 'file' field" }, { status: 400 });
+    return NextResponse.json({ error: "Attach a PNG, JPEG or WebP reference image in the 'file' field" }, { status: 400 });
   if (file.size > WB_RASTER_MAX_BYTES)
     return NextResponse.json(
       { error: `Reference is ${Math.round(file.size / 1024 / 1024)} MB — the limit is ${WB_RASTER_MAX_BYTES / 1024 / 1024} MB` },
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const raw = Buffer.from(await file.arrayBuffer());
   const sniff = sniffRasterImage(raw);
   if (!sniff)
-    return NextResponse.json({ error: "not a PNG or JPEG image (the magic bytes say so)" }, { status: 400 });
+    return NextResponse.json({ error: "not a PNG, JPEG or WebP image (the magic bytes say so)" }, { status: 400 });
   if (sniff.width > WB_RASTER_DIMENSION_MAX || sniff.height > WB_RASTER_DIMENSION_MAX)
     return NextResponse.json(
       { error: `the image is ${sniff.width}×${sniff.height}px — the ceiling is ${WB_RASTER_DIMENSION_MAX}px on an axis` },
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   const candidateId = `rc-${randomUUID()}`;
   const paths = reconstructionPaths(id, candidateId);
-  const mime = sniff.format === "jpeg" ? "image/jpeg" : "image/png";
+  const mime = sniff.format === "jpeg" ? "image/jpeg" : sniff.format === "webp" ? "image/webp" : "image/png";
   try {
     await put(paths.source, raw);
   } catch (err) {
@@ -107,6 +108,16 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const accepted = await startJob(id, "reconstruction", () => runReconstructionJob(id, payload), {
     payload,
     idempotencyKey: `recon:${id}:${candidateId}`,
+  });
+  // The index entry lands BEFORE the response — a 202 always names a
+  // candidate the list route can already see (queued → running → completed
+  // / failed; the receipt remains the candidate-lifecycle authority).
+  await upsertCandidateIndexEntry(id, {
+    candidateId,
+    status: "queued",
+    createdAt: new Date().toISOString(),
+    requestedBy: auth.ctx.userId,
+    sourceMime: mime,
   });
   return NextResponse.json(
     { accepted, candidateId, status: "queued" },

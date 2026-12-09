@@ -57,6 +57,7 @@ import DirectionPanel from "./direction-panel";
 import SceneRecipePanel, { type SceneRecipeReceipt } from "./scene-recipe-panel";
 import DrawMapEditor from "./draw-map-editor";
 import BehaviourInspector from "./behaviour-inspector";
+import ReconstructionPanel from "./reconstruction-panel";
 // WB-PRODUCTIZATION C4 — the layout warnings reach the Studio: the audit
 // runs CLIENT-SIDE over the same leaf-pure lens the benchmark receipt
 // records (the canvas already bundles the library, so the viewBox seam
@@ -1703,6 +1704,19 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               </div>
             )}
           </div>
+
+          {/* WB-RECON M2 — the reconstruction lane's Studio surface: the
+              explicit "Create drawable asset from image" entry, the
+              candidate lifecycle (polled list — the source of truth), and
+              the author review/approve/reject flow. Approval lands the
+              asset through the standard upload seam; Place in scene rides
+              the SAME add-placement mutation as the palette (no second
+              placement vocabulary). */}
+          <ReconstructionPanel
+            videoId={videoId}
+            onApproved={() => void load()}
+            onPlace={(assetId) => addPlacement(assetId)}
+          />
 
           {/* WB-PRODUCTIZATION D1 — the draw map editor for the opened
               upload. The preview rides the route's SAME derivation the

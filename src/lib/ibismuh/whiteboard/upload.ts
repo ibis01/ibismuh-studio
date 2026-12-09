@@ -248,9 +248,12 @@ export function validateUploadedSvg(
 /** Gate 2 (raster) — the magic-byte sniff + header dimension parse.
  *  Content-type headers are advisory only (the SVG sniff's law); the BYTES
  *  are the truth. PNG IHDR / JPEG SOF scans are exact, so an oversized or
- *  broken source is named BEFORE the decoder sees it. Returns null when
- *  the bytes are neither PNG nor JPEG (the caller defers to the SVG path). */
-export function sniffRasterImage(raw: Buffer): { format: "png" | "jpeg"; width: number; height: number } | null {
+ *  broken source is named BEFORE the decoder sees it. WebP (RIFF/WEBP) is
+ *  read through its own chunk walk — VP8 (lossy), VP8L (lossless) and
+ *  VP8X (extended) dimension layouts, each bounds-checked. Returns null
+ *  when the bytes are neither PNG, JPEG nor WebP (the caller defers to
+ *  the SVG path). */
+export function sniffRasterImage(raw: Buffer): { format: "png" | "jpeg" | "webp"; width: number; height: number } | null {
   if (raw.length < 24) return null;
   // PNG: the 8-byte signature, then an IHDR chunk (length 13) whose body
   // starts with the big-endian width/height pair.
@@ -282,6 +285,50 @@ export function sniffRasterImage(raw: Buffer): { format: "png" | "jpeg"; width: 
         return { format: "jpeg", width: raw.readUInt16BE(off + 7), height: raw.readUInt16BE(off + 5) };
       }
       off += 2 + segLen;
+    }
+    return null;
+  }
+  // WebP: RIFF container, "WEBP" form type, then the first chunk carries
+  // the canvas dimensions (three layouts; every read bounds-checked — a
+  // truncated header is a refusal, never a guessed dimension).
+  if (
+    raw.length >= 12 &&
+    raw[0] === 0x52 && raw[1] === 0x49 && raw[2] === 0x46 && raw[3] === 0x46 && // "RIFF"
+    raw.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    let off = 12;
+    while (off + 8 <= raw.length) {
+      const fourcc = raw.toString("ascii", off, off + 4);
+      const chunkSize = raw.readUInt32LE(off + 4);
+      const payload = off + 8;
+      if (fourcc === "VP8 ") {
+        // Lossy: frame tag (3 bytes) + sync 0x9D 0x01 0x2A, then 14-bit
+        // width-1 / height-1 little-endian.
+        if (payload + 10 > raw.length) return null;
+        if (raw[payload + 3] !== 0x9d || raw[payload + 4] !== 0x01 || raw[payload + 5] !== 0x2a) return null;
+        const width = (raw.readUInt16LE(payload + 6) & 0x3fff) + 1;
+        const height = (raw.readUInt16LE(payload + 8) & 0x3fff) + 1;
+        return { format: "webp", width, height };
+      }
+      if (fourcc === "VP8L") {
+        // Lossless: signature byte 0x2F, then 14-bit width-1 / height-1
+        // packed in the following 32-bit little-endian word.
+        if (payload + 5 > raw.length) return null;
+        if (raw[payload] !== 0x2f) return null;
+        const bits = raw.readUInt32LE(payload + 1);
+        const width = (bits & 0x3fff) + 1;
+        const height = ((bits >>> 14) & 0x3fff) + 1;
+        return { format: "webp", width, height };
+      }
+      if (fourcc === "VP8X") {
+        // Extended: flags(1) + reserved(3), then 24-bit LE canvas width-1 /
+        // height-1 (the CANVAS dimensions — what the walls judge).
+        if (payload + 10 > raw.length) return null;
+        const width = raw.readUIntLE(payload + 4, 3) + 1;
+        const height = raw.readUIntLE(payload + 7, 3) + 1;
+        return { format: "webp", width, height };
+      }
+      off = payload + chunkSize + (chunkSize % 2); // chunks pad to even
     }
     return null;
   }
@@ -318,7 +365,7 @@ export async function validateUploadedRaster(
   }
   const sniffed = sniffRasterImage(raw);
   if (!sniffed) {
-    return { ok: false, errors: ["not a PNG or JPEG image (the magic bytes say so) — export the file as PNG or JPEG"] };
+    return { ok: false, errors: ["not a PNG, JPEG or WebP image (the magic bytes say so) — export the file as PNG, JPEG or WebP"] };
   }
   if (sniffed.width <= 0 || sniffed.height <= 0) {
     return { ok: false, errors: ["the image header carries no usable dimensions — the file may be truncated"] };

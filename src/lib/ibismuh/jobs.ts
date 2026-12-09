@@ -567,6 +567,9 @@ export function jobSnapshot(videoId: string): {
   /** S123 (G1) — the motion-graphics lane's running flag (the dialog's
    *  progress surface reads it like whiteboard's). */
   graphics: boolean;
+  /** WB-RECON M2 — the reconstruction lane's running flag (the Studio
+   *  panel reads it beside the candidate index; additive, default-safe). */
+  reconstruction: boolean;
 } {
   return {
     voiceover: isJobRunning(videoId, "voiceover"),
@@ -584,6 +587,7 @@ export function jobSnapshot(videoId: string): {
     qc: isJobRunning(videoId, "qc"),
     whiteboard: isJobRunning(videoId, "whiteboard"),
     graphics: isJobRunning(videoId, "graphics"),
+    reconstruction: isJobRunning(videoId, "reconstruction"),
   };
 }
 

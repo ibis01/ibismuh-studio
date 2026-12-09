@@ -62,10 +62,10 @@ export interface ProviderCapabilities {
 }
 
 export interface ReconstructionInput {
-  /** PNG/JPEG bytes — already through the raster transport sniff
+  /** PNG/JPEG/WebP bytes — already through the raster transport sniff
    *  (sniffRasterImage + the byte/dimension walls) by the caller. */
   image: Buffer;
-  mime: "image/png" | "image/jpeg";
+  mime: "image/png" | "image/jpeg" | "image/webp";
 }
 
 export interface ReconstructionOptions {
