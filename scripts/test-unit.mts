@@ -10665,15 +10665,27 @@ await test("S75: the whiteboard chromium launch args are container-safe (--no-sa
     "missing --no-sandbox (container user-namespace reality)"
   );
 });
-await test("S75: BOTH whiteboard launch sites launch through WB_CHROMIUM_LAUNCH_ARGS — no bare launch can return", async () => {
+await test("S75: BOTH whiteboard launch sites ride the TYPED PREFLIGHT launch — no bare launch can return", async () => {
   // A source-level tripwire so a future chromium.launch({ headless: true })
   // cannot silently reintroduce the /dev/shm OOM kill (the S75 E10 receipt:
   // the 16:9 benchmark died at scene 2, frame 230/378, SIGKILL, no trace).
+  // P5: the launch sites now go through the kernel's launchRenderBrowser —
+  // the SAME launch-args law (WB_CHROMIUM_LAUNCH_ARGS inside the kernel)
+  // PLUS the typed preflight (executable discovery before the launch; the
+  // named failure classes carry the remediation). The tripwire is stronger:
+  // a direct chromium.launch anywhere in the whiteboard renderer is a
+  // regression, and the preflight launch must appear at BOTH sites.
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   const bareLaunches = renderSrc.match(/chromium\.launch\(\{ headless: true \}\)/g) ?? [];
   eq(bareLaunches.length, 0, "a bare chromium.launch({ headless: true }) remains in the whiteboard renderer");
-  const argsLaunches = renderSrc.match(/chromium\.launch\(\{ headless: true, args: \[\.\.\.WB_CHROMIUM_LAUNCH_ARGS\] \}\)/g) ?? [];
-  ok(argsLaunches.length >= 2, `both launch sites must use WB_CHROMIUM_LAUNCH_ARGS (found ${argsLaunches.length})`);
+  const directLaunches = renderSrc.match(/chromium\.launch\(/g) ?? [];
+  eq(directLaunches.length, 0, "a direct chromium.launch remains in the whiteboard renderer (P5: launch through the kernel preflight)");
+  const preflightLaunches = renderSrc.match(/launchRenderBrowser\("whiteboard"\)/g) ?? [];
+  ok(preflightLaunches.length >= 2, `both launch sites must ride the typed preflight (found ${preflightLaunches.length})`);
+  ok(renderSrc.includes("await assertFfmpegAvailable(\"whiteboard\")"), "the render preflights the ffmpeg toolchain before any launch");
+  // The kernel preflight itself still spreads the ONE launch-args constant.
+  const kernelSrc = fs.readFileSync("src/lib/ibismuh/render-kernel/chromium.ts", "utf8");
+  ok(kernelSrc.includes("args: [...WB_CHROMIUM_LAUNCH_ARGS]"), "the kernel preflight must spread the shared launch-args constant");
 });
 await test("S75: the scene loop RECYCLES its chromium context per scene — no page outlives a scene boundary", async () => {
   // The S75 E10 receipt, second kill: ONE page held across the project grew
@@ -10682,7 +10694,9 @@ await test("S75: the scene loop RECYCLES its chromium context per scene — no p
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   // Anchor on the MAIN render's launch (the last one) — the asset rasterize
   // probe has its own short-lived launch+context and is not under test here.
-  const launchIdx = renderSrc.lastIndexOf("chromium.launch");
+  // P5 re-anchor: the launch rides the kernel preflight (launchRenderBrowser),
+  // so the anchor is the preflight call, not a raw chromium.launch.
+  const launchIdx = renderSrc.lastIndexOf('launchRenderBrowser("whiteboard")');
   const loopIdx = renderSrc.indexOf("for (let si = 0");
   ok(launchIdx !== -1 && loopIdx !== -1 && launchIdx < loopIdx, "the render structure changed — re-anchor this pin");
   const between = renderSrc.slice(launchIdx, loopIdx);
@@ -18008,8 +18022,15 @@ await test("W7 poses: role metadata selects the grip; text writes; the tail rest
   eq(handAt(mk("plain"), scene, geo, 500, roles).pose, "draw", "role-less strokes draw");
   eq(handAt(mk("lbl"), scene, geo, 500, roles).pose, "write", "label strokes write");
   eq(handAt(mk("emp"), scene, geo, 500, roles).pose, "circle", "emphasis strokes circle");
-  // Text writes regardless of role (the pen IS writing).
-  eq(handAt(mk("plain", "write_text"), scene, geo, 500, roles).pose, "write", "text targets write");
+  // P5 — THE HAND PERMISSION LAW: write_text is a browser-text wipe (a
+  // clip-rect reveal over a <text> node, never a pen stroke) — the hand is
+  // ABSENT for the whole wipe, whatever the asset's role. The WRITE pose
+  // rides genuine label-role strokes above. (The old law — the hand riding
+  // the wipe, positioned by a character-count width model — is dead.)
+  const wipe = handAt(mk("plain", "write_text"), scene, geo, 500, roles);
+  ok(!wipe.visible, "a browser-text wipe carries NO hand (the hand permission law)");
+  // And a wipe-only scene is entirely handless.
+  ok(!handAt([mk("plain", "write_text")[0]], scene, geo, 250, roles).visible, "wipe-only scenes are handless");
   // The tail (after the last stroke) rests; the entry holds the first pose.
   const tail = handAt(mk("plain"), scene, geo, 1500, roles);
   eq(tail.pose, "rest", "the hold rests the hand");

@@ -331,7 +331,25 @@ export default function WbCanvas({
   // commit changes `project` without changing the scene — rebuild the page
   // (fresh compose + schedule from the new doc) but KEEP the scrub position.
   const prevSceneRef = useRef(-1);
+  // P5 — THE GENERATION TOKEN: every srcdoc swap gets a monotonically
+  // increasing generation; the iframe carries it (dataset.gen = the intent),
+  // and the document carries it (window.__wbGen = set by the setup script
+  // AFTER the maps + hidden state are registered). A load handler or frame
+  // callback whose generation does not match the CURRENT effect's generation
+  // is STALE and no-ops — the three races this kills:
+  //   (a) a stale document's load firing after a newer swap replaced the
+  //       intent (the old code ran the newest setup against whatever DOM
+  //       happened to be live);
+  //   (b) the rAF loop's applyFrame hitting the OLD window (old maps, stale
+  //       ink) with the NEW runtime's payload — the "stale DOM after document
+  //       replacement" defect;
+  //   (c) any frame callback against a NEW document whose setup has not yet
+  //       registered the maps (the pre-setup paint is managed-hidden by the
+  //       compose, but a premature apply could still write partial state —
+  //       now impossible).
+  const genRef = useRef(0);
   useEffect(() => {
+    const gen = ++genRef.current;
     const sceneChanged = prevSceneRef.current !== sceneIndex;
     prevSceneRef.current = sceneIndex;
     if (sceneChanged) {
@@ -344,6 +362,9 @@ export default function WbCanvas({
     runtimeRef.current = null; // rebuilt lazily below, after setContent
     const iframe = iframeRef.current;
     if (!iframe) return;
+    // The INTENT rides the iframe: any callback that reads a different
+    // generation than the iframe's current dataset is stale by definition.
+    iframe.dataset.gen = String(gen);
     const rt = (runtimeRef.current ??= sceneRuntime(project, sceneIndex, voMs, uploadedAssets, anchorsBySceneId));
     // WB-P5 Phase 4 — the runtime REPORT (after the build, before the page
     // setup): the studio's draw timeline and transport read the SAME
@@ -360,6 +381,10 @@ export default function WbCanvas({
     });
     const composed = composeScene(rt.scene, project, rt.lib.assets, rt.carry);
     const setup = () => {
+      // P5 — STALE-LOAD GUARD: a load event from a generation other than
+      // the CURRENT intent no-ops (the old code ran the newest closure
+      // against whatever document was live — the stale-generation race).
+      if (iframe.dataset.gen !== String(gen)) return;
       const doc = iframe.contentDocument;
       const win = iframe.contentWindow;
       if (!doc || !win) return;
@@ -430,18 +455,27 @@ export default function WbCanvas({
         if (el) (el as unknown as { style: CSSStyleDeclaration }).style.opacity = "0";
       }
       // The applier itself, injected once — the page then drives it exactly
-      // like the renderer's page.evaluate does.
+      // like the renderer's page.evaluate does. The generation stamp lands
+      // LAST: window.__wbGen === gen means the maps, the hidden state and
+      // the applier are ALL registered — frame callbacks may proceed.
       const script = doc.createElement("script");
-      script.textContent = `window.__wbApply = (${APPLY_FRAME_FN});`;
+      script.textContent = `window.__wbApply = (${APPLY_FRAME_FN}); window.__wbGen = ${gen};`;
       doc.body.appendChild(script);
       // First frame paints immediately (at the preserved scrub position).
       applyFrame(tRef.current);
     };
 
     const applyFrame = (tMs: number) => {
+      // P5 — STALE-FRAME GUARD: the frame must match BOTH the iframe's
+      // intent generation AND the live document's registered generation.
+      // A frame aimed at a swapped-out document, or at a document whose
+      // setup has not completed, no-ops — it can never write partial or
+      // cross-generation state.
+      if (iframe.dataset.gen !== String(gen)) return;
       const rt2 = runtimeRef.current;
       const win = iframe.contentWindow;
       if (!rt2 || !win) return;
+      if ((win as unknown as { __wbGen?: number }).__wbGen !== gen) return;
       const frame = frameAt(project, rt2.scene, rt2.events, rt2.geometry, tMs, rt2.carry, rt2.roles, rt2.cameraKeys);
       const payload = framePayload(frame, project.width, project.height);
       (win as unknown as { __wbApply?: (p: string) => boolean }).__wbApply?.(payload);

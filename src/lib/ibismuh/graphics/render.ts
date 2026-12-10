@@ -46,7 +46,7 @@ import path from "node:path";
 // no-private-copies law extended to the engine plumbing).
 // Slice A — the shared browser/VO substrate comes from the NEUTRAL kernel
 // (the import-direction law: a lane never imports a whiteboard module).
-import { WB_CHROMIUM_LAUNCH_ARGS } from "../render-kernel/chromium";
+import { launchRenderBrowser, assertFfmpegAvailable } from "../render-kernel/chromium";
 import { normalizeVoSlot } from "../render-kernel/audio";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal } from "../audiomix";
 import { runProcess } from "../proc";
@@ -611,7 +611,6 @@ export async function renderGraphics(
     );
   }
 
-  const { chromium } = await import("playwright");
   fs.mkdirSync(opts.outDir, { recursive: true });
 
   // S163 Phase B — the native transition plan: the doc's opt-in specs
@@ -666,7 +665,11 @@ export async function renderGraphics(
   // The look-rate (labelled drafts only — see RenderGraphicsOptions).
   const step = opts.frameStep === 2 ? 2 : 1;
   const effFps = doc.fps / step;
-  const browser = await chromium.launch({ headless: true, args: [...WB_CHROMIUM_LAUNCH_ARGS] });
+  // P5 — the TYPED PREFLIGHT: executable discovery, then the launch — the
+  // graphics lane reports the named failure class with its remediation,
+  // never Playwright's raw "Executable doesn't exist".
+  await assertFfmpegAvailable("graphics");
+  const { browser } = await launchRenderBrowser("graphics");
 
   const sceneFiles: GraphicsSceneRenderResult[] = [];
   try {

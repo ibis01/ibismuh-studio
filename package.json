@@ -161,7 +161,8 @@
     "test:import-direction": "node --import tsx scripts/test-import-direction.mts",
     "test:lane-payload": "node --import tsx scripts/test-lane-payload.mts",
     "test:planner-refusal": "node --import tsx scripts/test-planner-refusal.mts",
-    "test:lane-column-precedence": "node --import tsx scripts/test-lane-column-precedence.mts"
+    "test:lane-column-precedence": "node --import tsx scripts/test-lane-column-precedence.mts",
+    "test:whiteboard-runtime-p0": "node --import tsx scripts/wb-runtime-p0.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

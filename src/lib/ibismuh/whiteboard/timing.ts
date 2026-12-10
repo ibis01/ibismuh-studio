@@ -1389,12 +1389,32 @@ export function handAt(
   laws?: WhiteboardQualityLaws
 ): FrameHandState {
   const hidden: FrameHandState = { visible: false, x: 0, y: 0, angle: 0, pose: "rest", scale: 1 };
-  type PenEvent = Extract<AnimationEvent, { type: "draw_path" | "write_text" }>;
+  // P5 — THE HAND PERMISSION LAW: the hand follows ONLY genuine progressive
+  // draw paths. write_text events are BROWSER-TEXT WIPES (glyph-mode text
+  // is converted to outline paths before extraction, so every write_text
+  // that survives is a clip-rect reveal over a <text> node — the hand
+  // riding it floated over text that reveals itself, positioned by a
+  // CHARACTER-COUNT width model the mission explicitly forbids). The hand
+  // is ABSENT for the whole browser-text wipe — as an ACTIVE pen competitor
+  // AND as a non-pen occlusion window (a wipe in a pen gap is still a
+  // wipe: the travel branch must not parade the hand across revealing
+  // text). (Reveal timing keeps its own duration law — that is the wipe's
+  // clock, not hand positioning.)
+  type PenEvent = Extract<AnimationEvent, { type: "draw_path" }>;
   const pen: PenEvent[] = [];
+  const nonPen: AnimationEvent[] = [];
   for (const e of events) {
-    if (e.type === "draw_path" || e.type === "write_text") pen.push(e);
+    if (e.type === "draw_path") pen.push(e);
+    else if (e.type === "write_text" || e.type === "reveal_color" || e.type === "move_object") nonPen.push(e);
   }
   if (pen.length === 0) return hidden;
+  // P5 — the NON-PEN OCCLUSION WINDOWS: while a fill reveal (reveal_color)
+  // or an object move (move_object) is ACTIVE, the hand is absent — the old
+  // pen-up travel/park logic paraded the hand across artwork that was
+  // revealing or sliding by other means. A pen stroke active in the SAME
+  // frame still wins (the W8 lockstep law below is untouched).
+  const nonPenActiveAt = (t: number): boolean =>
+    nonPen.some((e) => t >= e.startMs && t < e.startMs + e.durationMs);
   // Chronological order for the gap scan (stable: startMs, then duration).
   const ordered = [...pen].sort((a, b) => a.startMs - b.startMs || a.durationMs - b.durationMs);
   // S139 — the tremble's per-stroke phase: the golden-angle ordinal of the
@@ -1402,7 +1422,6 @@ export function handAt(
   // phase book, so the tremble never re-rolls between frames).
 
   const poseOf = (e: PenEvent): HandPose => {
-    if (e.type === "write_text") return "write";
     const role = roles?.get(e.assetId);
     if (role === "label") return "write";
     if (role === "arrow") return "point";
@@ -1433,31 +1452,25 @@ export function handAt(
     return { x0, y0, x1, y1 };
   };
   // The PAYLOAD rectangles (spec P0 — payload-safe occlusion): the recently
-  // completed WORDS (written text) and ACCENT MARKS (emphasis-role strokes)
-  // — the semantic payloads the hand must not hide at their reveal. Ink
-  // contours are incidental and stay crossable. PURE per (events, tMs).
+  // completed ACCENT MARKS (emphasis-role strokes) — the semantic payloads
+  // the hand must not hide at their reveal. Ink contours are incidental
+  // and stay crossable. (The write_text branch rode the char-count width
+  // model — dead with the P5 hand-permission law: the pen list is
+  // draw_path-only, so written text never enters this scan.) PURE per
+  // (events, tMs).
   const PAYLOAD_RECENT_MS = 3000;
   const payloadRectsBefore = (completedBefore: number): WbRect[] => {
     const rects: WbRect[] = [];
     for (const e of ordered) {
       const end = e.startMs + e.durationMs;
       if (end > completedBefore || end < completedBefore - PAYLOAD_RECENT_MS) continue;
+      if (roles?.get(e.assetId) !== "emphasis") continue;
       const pl = scene.placements.find((p2) => placementKey(p2) === eventPlacementKey(e));
       const base = pl ? placementAt(scene, pl, tMs) : { x: 0, y: 0, scale: 1, rotateDeg: 0 };
-      if (e.type === "write_text") {
-        // The same char-count width model the pen's baseline ride uses —
-        // one approximation, never a second.
-        const chars = TEXT_CHARS_BY_ID.get(`${e.assetId}::${e.textId}`) ?? 12;
-        const anchor = TEXT_ANCHORS.get(`${e.assetId}::${e.textId}`) ?? { x: 20, y: 40, size: 32 };
-        const c1 = transformPoint({ x: anchor.x - 4, y: anchor.y - anchor.size }, base);
-        const c2 = transformPoint({ x: anchor.x + chars * 11 + 4, y: anchor.y + anchor.size * 0.4 }, base);
-        rects.push({ x0: Math.min(c1.x, c2.x), y0: Math.min(c1.y, c2.y), x1: Math.max(c1.x, c2.x), y1: Math.max(c1.y, c2.y) });
-      } else if (roles?.get(e.assetId) === "emphasis") {
-        const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
-        if (!segs) continue;
-        const r = pathBBox(segs, base);
-        if (r) rects.push(r);
-      }
+      const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
+      if (!segs) continue;
+      const r = pathBBox(segs, base);
+      if (r) rects.push(r);
     }
     return rects;
   };
@@ -1484,16 +1497,10 @@ export function handAt(
     // placementId, else the assetId — the legacy match).
     const pl = scene.placements.find((p2) => placementKey(p2) === eventPlacementKey(e));
     const base = pl ? placementAt(scene, pl, tMs) : { x: 0, y: 0, scale: 1, rotateDeg: 0 };
-    if (e.type === "write_text") {
-      // The pen rides the text baseline: measured bbox is a renderer concern;
-      // the plan approximates with the character-count width model.
-      const chars = TEXT_CHARS_BY_ID.get(`${e.assetId}::${e.textId}`) ?? 12;
-      const widthUnits = chars * 11; // ≈ DejaVu Sans 32px average advance at asset scale
-      const anchor = TEXT_ANCHORS.get(`${e.assetId}::${e.textId}`) ?? { x: 20, y: 40, size: 32 };
-      const local = { x: anchor.x + widthUnits * p, y: anchor.y };
-      const pt = transformPoint(local, base);
-      return { visible: true, x: pt.x, y: pt.y, angle: (base.rotateDeg * Math.PI) / 180, pose: poseOf(e), scale: 1 };
-    }
+    // P5 — the write_text branch (the character-count width model) is DEAD:
+    // the pen list is draw_path-only, so this function's events are always
+    // genuine strokes with real geometry. No char-count positioning exists
+    // anywhere in the hand's path anymore.
     const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
     if (!segs) return null;
     const s = sampleAtLength(segs, p * totalLength(segs));
@@ -1540,6 +1547,11 @@ export function handAt(
     const s = strokePoint(active, penProgress((tMs - active.startMs) / active.durationMs));
     return s ?? hidden;
   }
+
+  // P5 — the NON-PEN OCCLUSION: no pen stroke is active and a fill reveal
+  // or object move IS — the hand stands down (the mission's law: the hand
+  // is absent during fill reveals and other non-pen events).
+  if (nonPenActiveAt(tMs)) return hidden;
 
   // W7 — PEN-UP TRAVEL: the window between a stroke's end and the next
   // stroke's start (where the old plan hid the pen — the vanish-reappear

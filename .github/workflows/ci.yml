@@ -484,6 +484,14 @@ jobs:
       - name: Lane column precedence (the identity law)
         run: npm run test:lane-column-precedence
 
+      # Phase 5 (multi-engine repair) — the whiteboard runtime P0 fixtures:
+      # a REAL Chromium render (the kernel preflight launch) asserting the
+      # rendered laws — clean t=0, forward/backward seek totality, replay
+      # reset, hand absence during browser-text wipes and fill reveals, tip
+      # lockstep, the generation-race guard, contact-shadow totality.
+      - name: Whiteboard runtime P0 (real-Chromium fixtures)
+        run: npm run test:whiteboard-runtime-p0
+
       # Slice A (multi-engine repair) — the import-direction law: a
       # non-whiteboard lane never imports a whiteboard implementation
       # module; compatible lanes share the neutral render kernel. Pure fs

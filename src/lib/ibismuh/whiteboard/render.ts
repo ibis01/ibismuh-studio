@@ -98,8 +98,9 @@ import { runProcess } from "../proc";
 // ride the kernel directly. Nothing about the whiteboard lane's own
 // semantics (strokes, hand policy, board) moved.
 import {
-  WB_CHROMIUM_LAUNCH_ARGS,
   closeBrowserTolerantly,
+  launchRenderBrowser,
+  assertFfmpegAvailable,
 } from "../render-kernel/chromium";
 import { normalizeVoSlot } from "../render-kernel/audio";
 
@@ -402,9 +403,13 @@ export async function probeAssetRasterization(
   const holder: { browser?: import("playwright").Browser } = {};
   const timer = new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), budgetMs));
   const work = (async (): Promise<AssetRasterProbeResult> => {
-    const { chromium } = await import("playwright");
-    holder.browser = await chromium.launch({ headless: true, args: [...WB_CHROMIUM_LAUNCH_ARGS] });
-    const context = await holder.browser.newContext({
+    // P5 — the TYPED PREFLIGHT: a missing/wedged Chromium on the probe path
+    // reports the executable-missing / launch-failed class with its
+    // remediation (BrowserPreflightError), never Playwright's raw
+    // "Executable doesn't exist" stack.
+    const { browser } = await launchRenderBrowser("whiteboard");
+    holder.browser = browser;
+    const context = await browser.newContext({
       viewport: { width: 512, height: 512 },
       deviceScaleFactor: 1,
     });
@@ -693,7 +698,6 @@ export async function renderWhiteboard(
     );
   }
 
-  const { chromium } = await import("playwright");
   // W2 — the matcher's vocabulary: every asset's tags, built once per
   // render (uploads ride their manifest tags; built-ins their palette).
   const assetTags = new Map<string, string[]>(
@@ -736,7 +740,14 @@ export async function renderWhiteboard(
   }
 
   fs.mkdirSync(opts.outDir, { recursive: true });
-  const browser = await chromium.launch({ headless: true, args: [...WB_CHROMIUM_LAUNCH_ARGS] });
+  // P5 — THE TYPED PREFLIGHT PAIR, once per render, BEFORE any launch:
+  // (1) the ffmpeg toolchain (assembly without ffmpeg is an opaque spawn
+  // ENOENT mid-render — now a named ffmpeg-missing receipt with the install
+  // remediation), (2) the browser itself — executable discovery FIRST
+  // (a missing binary names the install step, not a launch stack trace),
+  // then the launch under the ONE kernel launch-args law.
+  await assertFfmpegAvailable("whiteboard");
+  const { browser } = await launchRenderBrowser("whiteboard");
 
   const sceneFiles: SceneRenderResult[] = [];
   // W7 — the per-scene schedules (the SFX cue planner reads them after the

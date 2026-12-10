@@ -114,13 +114,25 @@ function renderPlacement(
   const namespaced = remapAccent(baseSvg, accent)
     .replace(/id="([^"]+)"/g, (_m, id: string) => `id="${key}--${id}"`)
     .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${key}--${id})`);
-  body.push(`<g id="${gid}" transform="translate(${placement.x} ${placement.y}) rotate(${placement.rotateDeg}) scale(${placement.scale})">${namespaced}</g>`);
-  for (const m of namespaced.matchAll(/<path\b[^>]*id="([^"]+)"/g)) {
+  // P5 — MANAGED-HIDDEN AT COMPOSE: every managed path/text ships with the
+  // data-managed marker, and the compose's style rule holds managed ink at
+  // opacity 0 UNTIL the frame applier drives it (the applier writes inline
+  // style, which beats this stylesheet rule — the first applied frame fully
+  // owns every node it manages). THE P0 THIS CLOSES: a freshly loaded page
+  // paints BEFORE the setup pass runs (the browser can rasterize the DOM
+  // ahead of the load event) — that transient showed the ENTIRE artwork at
+  // t=0 (the "future artwork visible at t=0" defect). Now the pre-setup
+  // paint shows a CLEAN BOARD, and the applier reveals ink exactly per the
+  // frame plan. A path the scheduler never claims stays hidden forever —
+  // fail-closed (ink the engine cannot schedule is a bug, not a reveal).
+  const managed = namespaced.replace(/<(path|text)\b/g, '<$1 data-managed="1"');
+  body.push(`<g id="${gid}" transform="translate(${placement.x} ${placement.y}) rotate(${placement.rotateDeg}) scale(${placement.scale})">${managed}</g>`);
+  for (const m of managed.matchAll(/<path\b[^>]*id="([^"]+)"/g)) {
     const frameKey = `${key}::${m[1].split("--")[1]}`;
     pathEls.set(frameKey, m[1]);
     pathAssetIds.set(frameKey, assetId);
   }
-  for (const m of namespaced.matchAll(/<text\b[^>]*id="([^"]+)"/g)) {
+  for (const m of managed.matchAll(/<text\b[^>]*id="([^"]+)"/g)) {
     textEls.set(`${key}::text:${m[1].split("--")[1]}`, m[1]);
   }
 }
@@ -271,6 +283,10 @@ export function composeScene(
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     html,body{margin:0;padding:0;background:${bg};overflow:hidden}
     svg{display:block}
+    /* P5 — managed ink is BORN hidden: the pre-setup paint (and any frame
+       the applier has not yet driven) shows a clean board. The applier's
+       inline styles always win over this rule. */
+    path[data-managed="1"],text[data-managed="1"]{opacity:0}
   </style></head><body>
   <svg id="board" width="${project.width}" height="${project.height}" viewBox="0 0 ${project.width} ${project.height}" xmlns="http://www.w3.org/2000/svg">
     <defs><pattern id="paper-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.7" fill="${dotColor}"/></pattern>${surfaceDefs}</defs>
@@ -446,8 +462,14 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
   // The tips share HAND_TIP, so the inner translate stays constant across
   // poses; the pose's per-frame scale multiplies the project's hand scale.
   const hand = document.getElementById("hand");
+  // P5 — TOTAL APPLICATION: the contact shadow is driven EVERY frame (the
+  // old code touched it only inside the visible branch — a hand that hid
+  // left its shadow hovering at its last opacity, a floating dark blob the
+  // total-application law exists to kill).
+  const shadow = document.getElementById("hand-shadow");
   if (!p.hand.visible) {
     hand.style.display = "none";
+    if (shadow) shadow.setAttribute("opacity", "0");
   } else {
     hand.style.display = "";
     const wob = 5 * Math.sin(p.tMs / 210.0);
@@ -483,18 +505,14 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // The premium contact shadow (spec P0): a soft, low-opacity ellipse
     // trailing the tip — a depth cue, never a lighting system. The markup
     // exists only when the compose enabled the law; the offsets ride the
-    // SAME screen-space law as the hand size (divided by camera.scale),
-    // and the opacity ceiling is the plan-side constant's mirror.
-    const shadow = document.getElementById("hand-shadow");
+    // SAME screen-space law as the hand size (divided by camera.scale).
+    // P5 — the hidden branch is handled ABOVE (total application); the
+    // visible branch drives the shadow's transform + opacity every frame.
     if (shadow) {
-      if (!p.hand.visible) {
-        shadow.setAttribute("opacity", "0");
-      } else {
-        const cs = p.camera.scale || 1;
-        shadow.setAttribute("transform",
-          "translate(" + (p.hand.x + 16 / cs) + " " + (p.hand.y + 26 / cs) + ") rotate(-6) scale(" + s + ")");
-        shadow.setAttribute("opacity", "0.12");
-      }
+      const cs = p.camera.scale || 1;
+      shadow.setAttribute("transform",
+        "translate(" + (p.hand.x + 16 / cs) + " " + (p.hand.y + 26 / cs) + ") rotate(-6) scale(" + s + ")");
+      shadow.setAttribute("opacity", "0.12");
     }
     const poses = hand.querySelectorAll("[data-pose]");
     for (const g of poses) {
