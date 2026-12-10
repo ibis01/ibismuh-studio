@@ -47,8 +47,8 @@
 // side effect, and this lane declares none.
 
 import { detectOpeningCliches } from "../opening-intelligence";
-import { estimateNarrationMs } from "../whiteboard/timing";
-import type { Placement } from "../whiteboard/svg";
+import { estimateNarrationMs } from "../render-kernel/text";
+import type { Placement } from "../render-kernel/svg";
 import {
   DEFAULT_PLACEMENT_169,
   capLine,
@@ -70,7 +70,7 @@ import {
   type GraphicsElementKind,
   type GraphicsScene,
 } from "../graphics/types";
-import { splitSentences as houseSplitSentences } from "../whiteboard/beat-plan";
+import { splitSentences as houseSplitSentences } from "../render-kernel/text";
 
 // ---------------------------------------------------------------------------
 // The brief + the plan

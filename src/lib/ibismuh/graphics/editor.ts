@@ -34,7 +34,7 @@
 // the reverse. The claim import is the S124 one-truth law: the emission
 // pass and the editor judge claims by the SAME map.
 import { graphicsGroupClaims } from "./compose";
-import type { Placement } from "../whiteboard/svg";
+import type { Placement } from "../render-kernel/svg";
 import type { GraphicsElement, GraphicsScene } from "./types";
 
 /** The editor's scale band. The validator keeps any finite scale > 0

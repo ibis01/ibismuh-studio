@@ -29,7 +29,7 @@ import {
   type TweenChannel,
 } from "@/lib/ibismuh/graphics/types";
 import { EASE_CURVES } from "@/lib/ibismuh/anim/easing";
-import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
+import type { Placement } from "@/lib/ibismuh/render-kernel/svg";
 
 const EASE_NAMES = Object.keys(EASE_CURVES) as GraphicsEase[];
 

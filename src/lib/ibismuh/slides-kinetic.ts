@@ -49,7 +49,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { WB_CHROMIUM_LAUNCH_ARGS } from "./whiteboard/render";
+import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
 import { frameCountOf } from "./anim/clock";
 import { slideHtml, type SlideBrand, type SlideSpec } from "./slides";

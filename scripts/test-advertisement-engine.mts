@@ -168,9 +168,13 @@ await test("PURITY: the engine imports the grammar, the clock and the detector o
   for (const banned of ['from "../planners', 'from "../providers', 'from "./providers', "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process"]) {
     ok(!grammar.includes(banned), `the ad grammar must not reference "${banned}" — a planner that calls out is a metered side effect, and the client graph must stay pure`);
   }
-  for (const required of ["../graphics/native-defaults", "../opening-intelligence", "../whiteboard/timing"]) {
+  // Slice A — the shared text/timing primitives moved to the NEUTRAL kernel
+  // (render-kernel/text.ts); the pin follows the one source, not the old
+  // whiteboard path.
+  for (const required of ["../graphics/native-defaults", "../opening-intelligence", "../render-kernel/text"]) {
     ok(grammar.includes(required), `the ad grammar must ride the shared module: ${required}`);
   }
+  ok(!grammar.includes('"../whiteboard/'), "the ad grammar must not import a whiteboard module (the import-direction law)");
   // planner.ts (the server-side planLane seam) may import the barrel for
   // sceneShell, but never a provider/llm/db module in its own source.
   const src = fs.readFileSync(path.resolve(here, "..", "src/lib/ibismuh/advertisement/planner.ts"), "utf8");

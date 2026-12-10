@@ -33,7 +33,7 @@ import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { log } from "./log";
-import { WB_CHROMIUM_LAUNCH_ARGS } from "./whiteboard/render";
+import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 // S165 — the ready-gate named diagnostics: a wedged 3D render names WHICH
 // gate is stuck (launch / page-load / compose / apply / screenshot / encode).
 import { withRenderGate, type RenderGateName } from "./render-gates";

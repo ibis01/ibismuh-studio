@@ -75,7 +75,7 @@
 import { frameCountOf } from "../anim/clock";
 import { evalEase } from "../anim/easing";
 import { evalAt } from "../anim/keyframe";
-import { estimateNarrationMs } from "../whiteboard/timing";
+import { estimateNarrationMs } from "../render-kernel/text";
 import { cameraAt, type GraphicsCameraState } from "./camera";
 import type { ElementMotion, ElementTween, GraphicsDoc, GraphicsElement, GraphicsEvent } from "./types";
 

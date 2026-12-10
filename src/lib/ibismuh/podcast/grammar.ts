@@ -32,9 +32,9 @@
 // compiles its preview CLIENT-SIDE through THIS module. The planLane
 // seam lives in podcast/planner.ts and re-exports this surface.
 
-import { estimateNarrationMs } from "../whiteboard/timing";
-import { splitSentences } from "../whiteboard/beat-plan";
-import type { Placement } from "../whiteboard/svg";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { estimateNarrationMs, splitSentences } from "../render-kernel/text";
+import type { Placement } from "../render-kernel/svg";
 import {
   capLine,
   nativeCameraFor,

@@ -28,9 +28,10 @@
 // GRAPHICS_ICON_LIBRARY — ONE icon source, never a second table.
 import { aiCallJson } from "../ai";
 import { llmChat } from "../llm";
-import { countPathCommands, type Placement } from "../whiteboard/svg";
-import { estimateNarrationMs } from "../whiteboard/timing";
-import type { PlannerCall } from "../whiteboard/llm-planner";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { countPathCommands, type Placement } from "../render-kernel/svg";
+import { estimateNarrationMs } from "../render-kernel/text";
+import type { PlannerCall } from "../render-kernel/llm";
 import { isEaseName, type EaseName } from "../anim/easing";
 import {
   GRAPHICS_BUDGETS,

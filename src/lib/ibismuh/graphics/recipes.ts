@@ -27,7 +27,7 @@
 // Pure and deterministic: same (kind, order, recipe) → the same motion,
 // byte for byte. No fs, no clock, no randomness.
 import { isEaseName, type EaseName } from "../anim/easing";
-import { estimateNarrationMs } from "../whiteboard/timing";
+import { estimateNarrationMs } from "../render-kernel/text";
 import {
   GRAPHICS_EXIT_STAGGER_MS,
   nativeEnterFor,

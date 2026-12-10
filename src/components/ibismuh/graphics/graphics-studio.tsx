@@ -44,7 +44,7 @@ import {
   ELEMENT_EDITOR_LIMITS,
   type ZOrderAction,
 } from "@/lib/ibismuh/graphics/editor";
-import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
+import type { Placement } from "@/lib/ibismuh/render-kernel/svg";
 import type { GraphicsDoc, GraphicsElement, GraphicsElementKind, GraphicsScene } from "@/lib/ibismuh/graphics/types";
 import { GraphicsMotionPanel, defaultElementFor } from "@/components/ibismuh/graphics/motion-panel";
 import { GraphicsDesignSeat } from "@/components/ibismuh/graphics/design-seat";

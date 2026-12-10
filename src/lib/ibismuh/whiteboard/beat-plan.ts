@@ -52,6 +52,18 @@ import {
   type WordAnchors,
 } from "./timing";
 import { WB_TRACED_FADE_MS } from "./trace-budget";
+// Slice A — the primitives live in the kernel; the re-export above serves
+// consumers, this import serves THIS module's own internal uses.
+import {
+  splitSentences,
+  words,
+  classifySentence,
+  EMPHASIS_RE,
+  SETUP_RE,
+  SUBJECT_RE,
+  ACTION_RE,
+  type BeatPurpose,
+} from "../render-kernel/text";
 import { totalLength } from "./svg";
 import { placementKey } from "./storyboard";
 import type { AnimationEvent, WhiteboardAssetPlacement, WhiteboardScene } from "./storyboard";
@@ -63,9 +75,24 @@ import type { WhiteboardQualityLaws } from "./quality-profile";
 // The beat — the planning artifact (never persisted; compiles to events)
 // ---------------------------------------------------------------------------
 
-/** Why a beat exists in the narration. The reconciliation's W2 taxonomy:
- *  sentence type + keywords + punctuation → purpose. */
-export type BeatPurpose = "setup" | "subject" | "action" | "support" | "emphasis";
+// ---------------------------------------------------------------------------
+// Sentence segmentation + classification — Slice A moved these to the NEUTRAL
+// kernel (render-kernel/text.ts): graphics, characters, advertisement and
+// podcast were importing them FROM this whiteboard module. This module
+// re-exports the exact same functions (byte-identical behavior — one source,
+// the kernel) so every whiteboard-internal consumer and pin is untouched.
+// ---------------------------------------------------------------------------
+
+export {
+  splitSentences,
+  words,
+  classifySentence,
+  EMPHASIS_RE,
+  SETUP_RE,
+  SUBJECT_RE,
+  ACTION_RE,
+} from "../render-kernel/text";
+export type { BeatPurpose } from "../render-kernel/text";
 
 /** One semantic beat: a narration sentence, the window it owns inside the
  *  scene's clock, and the placements the narrator introduces during it.
@@ -107,54 +134,16 @@ export interface WhiteboardBeat {
 
 // ---------------------------------------------------------------------------
 // Sentence segmentation — the one split the LLM beat normalization shares
-// (llm-planner.ts imports this — one source).
+// (llm-planner.ts imports this — one source). THE FUNCTIONS LIVE IN THE
+// KERNEL (render-kernel/text.ts) and are re-exported above.
 // ---------------------------------------------------------------------------
-
-/** Split narration into sentences: terminate on . ! ? (keeping the
- *  punctuation — and any trailing quotes/brackets — attached), collapse
- *  whitespace, drop empties. Text without terminal punctuation is ONE
- *  sentence. Deterministic. */
-export function splitSentences(narration: string): string[] {
-  const text = narration.replace(/\s+/g, " ").trim();
-  if (!text) return [];
-  const parts = text.split(/(?<=[.!?]["')\]]*)\s+/);
-  const out = parts.map((s) => s.trim()).filter(Boolean);
-  return out.length > 0 ? out : [text];
-}
-
-/** The narration tokenizer — the ANCHOR INDEX SPACE's law: the W4 voice
- *  anchors (voice-anchors.ts) index words in exactly this tokenization, so
- *  the beat windows' per-sentence slices line up with the anchor list.
- *  Exported (not duplicated) — one tokenizer, two consumers. */
-export function words(s: string): string[] {
-  return s.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
-}
 
 // ---------------------------------------------------------------------------
 // The cue rules — sentence classification + asset mention matching
 // ---------------------------------------------------------------------------
-
-/** Sentence-purpose cues, checked in order (emphasis wins over everything:
- *  an exclamation or a stakes phrase owns its sentence). Index 0 defaults
- *  to setup when nothing stronger fires — the opener IS the setup. */
-const EMPHASIS_RE = /[!]|\b(key|crucial|critical|most important|remember|the trick|the whole point|never forget)\b/i;
-const SETUP_RE = /\b(imagine|picture|let's|lets|consider|suppose|first(ly)?|to start|to begin|welcome|what (if|is|are|do|does|did)|how (do|does|did)|why (do|does|did))\b/i;
-const SUBJECT_RE = /\b(is|are|means|refers?|called|known as|defined as|represents|stands for)\b/i;
-const ACTION_RE = /\b(then|next|after|now|push(es|ed)?|flows?|moves?|sends?|draws?|writes?|adds?|takes?|turns?|becomes?|starts?|begins?|runs?|grows?|rises?|falls?|beats?|pumps?|launch(es|ed)?)\b/i;
-
-// S125 (K1) — exported (was module-private): the rig director consumes the
-// SAME classifier for its gesture beats ("reusing beat-plan.ts#classifySentence
-// instead of duplicating it, one classifier, two consumers" — roadmap §6).
-// The cue rules and the precedence below are UNCHANGED; the whiteboard beat
-// plan's own outputs are byte-identical.
-export function classifySentence(sentence: string, index: number): BeatPurpose {
-  if (EMPHASIS_RE.test(sentence)) return "emphasis";
-  if (SETUP_RE.test(sentence)) return "setup";
-  if (SUBJECT_RE.test(sentence)) return "subject";
-  if (ACTION_RE.test(sentence)) return "action";
-  if (index === 0) return "setup";
-  return "support";
-}
+// Slice A: the four structural cue regexes and the classifier moved to
+// render-kernel/text.ts (re-exported above). classifyRhetorical below
+// reuses the SAME cue family — the kernel exports the regexes for it.
 
 // ---------------------------------------------------------------------------
 // S147 — the rhetorical layer (the 2026-11-16 layer-upgrade directive's §2):

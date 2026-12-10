@@ -74,11 +74,12 @@
 // imports the grammar (types.ts), the frame truth (frame.ts), the metric
 // seam's font-stack constant (layout.ts — the drawn family, Phase 7) and
 // two whiteboard siblings (svg) — never the reverse.
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
 import {
   sanitizeSvg,
   pathSegments,
   totalLength,
-} from "../whiteboard/svg";
+} from "../render-kernel/svg";
 import type { GraphicsDoc, GraphicsElement, GraphicsScene } from "./types";
 import type { GraphicsFrameState } from "./frame";
 import { GRAPHICS_MOTION_SEMANTICS } from "./frame";

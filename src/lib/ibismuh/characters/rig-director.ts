@@ -21,8 +21,8 @@
 //
 // PURE — no fs, no clock, no randomness. Same inputs → the same timeline
 // byte-for-byte.
-import { classifySentence, splitSentences, words } from "../whiteboard/beat-plan";
-import type { WordAnchors } from "../whiteboard/timing";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { classifySentence, splitSentences, words, type WordAnchors } from "../render-kernel/text";
 import {
   planWalkRows,
   reachPose,

@@ -41,7 +41,7 @@
 // PURE — no fs, no clock, no randomness (the S64 law generalizes). Same
 // inputs, byte-identical results.
 import { isEaseName } from "../anim/easing";
-import type { Placement } from "../whiteboard/svg";
+import type { Placement } from "../render-kernel/svg";
 
 // ---------------------------------------------------------------------------
 // Version + the named walls (design record §7)

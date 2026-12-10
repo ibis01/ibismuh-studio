@@ -14,7 +14,7 @@
 //
 // Pure and deterministic: same inputs → the same records, byte for byte.
 // No fs, no clock, no randomness.
-import type { Placement } from "../whiteboard/svg";
+import type { Placement } from "../render-kernel/svg";
 import { GRAPHICS_MOTION_SEMANTICS } from "./frame";
 import type {
   ElementMotion,

@@ -20,9 +20,9 @@
 // deterministic: same input → the same doc, byte for byte (the
 // determinism law extends to the planner). $0 work — no AI call anywhere
 // (design law 5).
-import { splitSentences } from "../whiteboard/beat-plan";
-import { estimateNarrationMs } from "../whiteboard/timing";
-import type { Placement } from "../whiteboard/svg";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { splitSentences, estimateNarrationMs } from "../render-kernel/text";
+import type { Placement } from "../render-kernel/svg";
 import { GRAPHICS_ICON_LIBRARY } from "./icons";
 
 // Phase C — the native defaults seam (ONE source; the re-export below

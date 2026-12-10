@@ -21,7 +21,6 @@
 // keyword rule table never learned.
 import { aiCallJson } from "../ai";
 import { llmChat } from "../llm";
-import type { AiService } from "../budget";
 import {
   scaffoldWhiteboardProject,
   WB_GENERATED_CLOSE_PREFIX,
@@ -613,12 +612,11 @@ function plannerUserPrompt(
 
 /** aiCallJson's structural `call` stand-in (the fake-driven unit tests pass
  * a pass-through; production rides the real budgeting aiCall). */
-export type PlannerCall = <U>(
-  service: AiService,
-  label: string,
-  fn: () => Promise<U>,
-  retryOpts?: { attempts?: number; baseDelayMs?: number }
-) => Promise<U>;
+// Slice A: the PlannerCall contract moved to render-kernel/llm.ts (the
+// graphics lane's LLM planner was importing it FROM this whiteboard
+// module); re-exported for every existing consumer.
+export type { PlannerCall } from "../render-kernel/llm";
+import type { PlannerCall } from "../render-kernel/llm";
 
 export interface WhiteboardLlmPlannerReport {
   /** "llm" when the model served at least one scene; "native" when the

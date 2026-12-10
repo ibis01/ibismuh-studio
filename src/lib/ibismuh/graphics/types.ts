@@ -33,10 +33,11 @@
 //   clamps   → present-and-numeric values outside a named range are
 //              clamped to it, with a warning (scene3d's clamp law, now
 //              with a channel to say so).
-import { countPathCommands, type Placement } from "../whiteboard/svg";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { countPathCommands, type Placement } from "../render-kernel/svg";
 import { ANIM_FRAME_BUDGET } from "../anim/clock";
 import { isEaseName, type EaseName } from "../anim/easing";
-import { estimateNarrationMs } from "../whiteboard/timing";
+import { estimateNarrationMs } from "../render-kernel/text";
 // S163 Phase B — the native transition grammar rides the pure vocabulary
 // module (a leaf BELOW the grammar: it imports only the anim substrate,
 // never the reverse — no cycle).

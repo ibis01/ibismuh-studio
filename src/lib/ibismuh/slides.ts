@@ -45,7 +45,7 @@ import { FOCAL_CENTER, zoompanForShot, OUTPUT_SIZES, type MotionScenePlan, type 
 // S165 — the ONE engine launch-args source: the slides engine's private
 // chromium args copy rides the shared constant, so the srgb/font-hinting
 // render-farm determinism flags reach the slide rasterizer too.
-import { WB_CHROMIUM_LAUNCH_ARGS } from "./whiteboard/render";
+import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 
 // The brand-kit leaf (Phase Six extraction): ONE authority for the accent
 // sanitizer + readable-ink law, shared with the client-safe playbook adapters.

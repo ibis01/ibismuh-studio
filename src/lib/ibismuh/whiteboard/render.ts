@@ -16,7 +16,7 @@ import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
 import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
-import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, LUFS_PASS_WINDOW, measureLoudness, normalizationFilter, type NormalizationTargets } from "../audiomix";
+import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, type NormalizationTargets } from "../audiomix";
 // F-contract — the named delivery profiles: the render mixes to THE
 // PROFILE's own loudness target (the plan's §F law: never one universal
 // target), and the result carries the profile id the release gate verifies.
@@ -91,7 +91,31 @@ import { withRenderGate } from "../render-gates";
 // ffmpeg/ffprobe seam below rides runProcess, which decides completion
 // itself and SIGKILLs on the deadline.
 import { runProcess } from "../proc";
-import { log } from "../log";
+// Slice A — the shared browser/VO infrastructure moved to the NEUTRAL kernel
+// (render-kernel/*): the graphics, 3D, slides, kinetic-slides and rig
+// rasterizers were importing it FROM this whiteboard module. This module
+// re-exports the same surface for compatibility; whiteboard-internal calls
+// ride the kernel directly. Nothing about the whiteboard lane's own
+// semantics (strokes, hand policy, board) moved.
+import {
+  WB_CHROMIUM_LAUNCH_ARGS,
+  closeBrowserTolerantly,
+} from "../render-kernel/chromium";
+import { normalizeVoSlot } from "../render-kernel/audio";
+
+// Slice A re-exports — the public surface is unchanged; banned lanes are
+// switched to the kernel imports directly (the import-direction battery
+// pins that).
+export {
+  WB_CHROMIUM_LAUNCH_ARGS,
+  WB_CHROMIUM_DETERMINISM_ARGS,
+  closeBrowserTolerantly,
+  launchRenderBrowser,
+  assertFfmpegAvailable,
+  BrowserPreflightError,
+} from "../render-kernel/chromium";
+export type { TolerantCloseBrowser, BrowserPreflightFailureKind } from "../render-kernel/chromium";
+export { normalizeVoSlot } from "../render-kernel/audio";
 import { measureNarrationAlignment, measureSpeechOnset } from "../avsync";
 import type { NarrationAlignmentEvidence } from "../avsync";
 
@@ -125,44 +149,13 @@ const WB_SFX_MIX_GAIN: Record<SfxCue["kind"], number> = {
  * (MD-1: the slot pass stays per-slot; the SUM now also rides the shared
  * measure-then-normalize contract inside renderWhiteboard's assembly —
  * this engine is no longer its own finishing chain for the final.)
+ *
+ * Slice A: the implementation moved to render-kernel/audio.ts (the
+ * graphics lane was importing it FROM this whiteboard module); this
+ * module re-exports it (see the header). The whiteboard engine label is
+ * the kernel parameter's default — gate labels byte-identical here.
  */
-export async function normalizeVoSlot(
-  srcPath: string,
-  normDir: string,
-  sceneId: string,
-  /** F-contract — the profile's own targets (absent = the house window). */
-  targets?: NormalizationTargets,
-  passWindow: readonly [number, number] = LUFS_PASS_WINDOW,
-): Promise<string> {
-  const measurement = await measureLoudness(srcPath);
-  if (
-    measurement &&
-    measurement.integratedLUFS >= passWindow[0] &&
-    measurement.integratedLUFS <= passWindow[1]
-  ) {
-    return srcPath;
-  }
-  fs.mkdirSync(normDir, { recursive: true });
-  const outPath = path.join(normDir, `vo-${sceneId}-norm.wav`);
-  // S165 — the VO normalize rides the encode gate (a wedged loudnorm pass
-  // names the scene slot instead of hanging the pre-flight silently).
-  await withRenderGate(
-    { engine: "whiteboard", gate: "encode", detail: `vo normalize ("${sceneId}")` },
-    () =>
-      runProcess(
-        "ffmpeg",
-        [
-          "-y", "-v", "error",
-          "-i", srcPath,
-          "-af", normalizationFilter(measurement, targets),
-          "-c:a", "pcm_s16le",
-          outPath,
-        ],
-        { timeoutMs: 5 * 60 * 1000, label: "whiteboard-vo-norm" },
-      ),
-  );
-  return outPath;
-}
+// (normalizeVoSlot lives in render-kernel/audio.ts; re-exported above)
 
 /** W7 — render one scene's SFX layer to a 48 kHz stereo PCM16 wav of the
  *  scene's exact delivered duration (concat-homogeneous with its siblings).
@@ -223,46 +216,14 @@ export async function buildSceneSfxFile(
 }
 
 /**
- * S165 — the render-farm determinism flags (the HyperFrames render-farm
- * pattern, adopted per-engine). These are the cross-machine byte-stability
- * flags: a render farm's workers are NOT the author's laptop — different
- * machines carry different display color profiles and different font
- * rasterization stacks, and both silently change every frame's bytes.
- *
- *   --force-color-profile=srgb  — pins chromium's color management to sRGB
- *     regardless of the host's ICC profile (a worker with a P3 display or
- *     a color-managed X session would otherwise rasterize shifted colors).
- *   --font-render-hinting=none  — pins text rasterization to unhinted
- *     grayscale glyphs (hinting decisions differ across FreeType builds
- *     and fontconfig configs; unhinted rendering is identical everywhere
- *     the same font files are — the glyphs.ts text stack ships its faces).
- *
- * Named separately with this provenance so the pins can hold each flag;
- * the engine launch set below spreads it.
+ * S165 — the render-farm determinism flags + THE engine chromium launch
+ * set: Slice A moved BOTH to render-kernel/chromium.ts (every engine's
+ * rasterizer imports the same set; the graphics/3D/slides/kinetic-slides
+ * and rig rasterizers no longer reach into this whiteboard module). The
+ * re-exports in this file's header keep the public surface unchanged;
+ * the whiteboard lane's own launch sites below spread the SAME constant
+ * from the kernel import.
  */
-export const WB_CHROMIUM_DETERMINISM_ARGS = [
-  "--force-color-profile=srgb",
-  "--font-render-hinting=none",
-] as const;
-
-/**
- * THE engine chromium launch set — the one launch-args source every
- * engine's chromium.launch spreads. Composed of the container-safe pair
- * (the slides deployment contract, inherited by the whiteboard engine —
- * the S75 E10 receipt: on a 4GB container with the 64MB /dev/shm, a bare
- * launch is SIGKILLed mid-scene by the OOM killer when chromium's shared
- * memory outgrows /dev/shm; --disable-dev-shm-usage moves those segments
- * to /tmp. --no-sandbox is the container user-namespace reality) + the
- * S165 render-farm determinism flags above. BOTH whiteboard launch sites
- * (the asset rasterize probe + the main render) launch through these, as
- * do the graphics, 3D, kinetic-slides and rig rasterizers; the slides
- * engine's former private args copy is retired this slice.
- */
-export const WB_CHROMIUM_LAUNCH_ARGS = [
-  "--no-sandbox",
-  "--disable-dev-shm-usage",
-  ...WB_CHROMIUM_DETERMINISM_ARGS,
-] as const;
 
 /** W-receipt — the whiteboard lane's scene-cut calibration (the graphics
  * lane's P5 precedent, measured on THIS lane's own output): the story
@@ -390,64 +351,10 @@ async function runFfmpeg(args: string[], gateDetail?: string): Promise<void> {
   );
 }
 
-export interface TolerantCloseBrowser {
-  close(): Promise<void>;
-  /** Playwright's `Browser` type does not declare `process()` (it exists at
-   *  runtime on chromium-launched browsers) — optional on purpose, so the
-   *  real Browser passes structurally; a null result just skips the kill. */
-  process?(): import("child_process").ChildProcess | null;
-}
-
-const BROWSER_CLOSE_TIMEOUT_MS = 15_000;
-
-/** Slice 2 — the fault-tolerant browser shutdown. `finally { await
- *  browser.close() }` had two failure modes that could take a finished
- *  render down with it: a close() that REJECTS (a crashed/already-dead
- *  browser) threw out of the finally and buried the result that was
- *  already on disk, and a close() that HANGS (wedged stdio pipe) hung the
- *  worker forever. This races the graceful close against a deadline; any
- *  non-graceful outcome hard-kills the chromium child — SIGKILL on an
- *  already-exited child is a no-op, so the kill is always safe. The helper
- *  itself never throws and never hangs past the deadline. Exported for the
- *  unit pin. */
-export async function closeBrowserTolerantly(
-  browser: TolerantCloseBrowser | null | undefined,
-  opts: { timeoutMs?: number; label?: string } = {},
-): Promise<void> {
-  if (!browser) return;
-  const timeoutMs = opts.timeoutMs ?? BROWSER_CLOSE_TIMEOUT_MS;
-  let graceful = false;
-  let deadline: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await Promise.race([
-      browser.close().then(
-        () => { graceful = true; },
-        () => { graceful = false; },
-      ),
-      new Promise<never>((_, reject) => {
-        deadline = setTimeout(() => reject(new Error("close deadline")), timeoutMs);
-      }),
-    ]);
-  } catch {
-    // The deadline won the race — the graceful close is wedged; fall
-    // through to the hard kill. (close()'s own rejection never lands here:
-    // it is converted to a graceful=false resolution above.)
-  } finally {
-    if (deadline !== undefined) clearTimeout(deadline);
-  }
-  if (graceful) return;
-  try {
-    // The child may already be gone — kill() on an exited child is a no-op.
-    browser.process?.()?.kill("SIGKILL");
-  } catch { /* nothing to kill */ }
-  if (opts.label) {
-    // Named, never silent: the breadcrumb that says the shutdown degraded
-    // (the structured log line carries the lane label).
-    log.child({ mod: "whiteboard-render", lane: opts.label }).warn(
-      "browser close did not complete gracefully; the child was hard-killed",
-    );
-  }
-}
+// Slice A: TolerantCloseBrowser + closeBrowserTolerantly moved VERBATIM to
+// render-kernel/chromium.ts (the fault-tolerant shutdown is shared
+// infrastructure); this module re-exports them (see the header). The
+// kernel's log breadcrumb carries the caller's lane label.
 
 /** ffprobe a media file's duration (seconds). Rides the zombie-aware
  *  runner (slice 2) — a wedged ffprobe dies at the 60s deadline instead of

@@ -61,8 +61,8 @@
 // pass VALIDATED rigs (rig2d) and COMPILED timelines (rig-director); this
 // module carries no defensive re-validation.
 import { evalEase, isEaseName, type EaseName } from "../anim/easing";
-import { splitSentences, words } from "../whiteboard/beat-plan";
-import type { WordAnchors } from "../whiteboard/timing";
+// Slice A — kernel-owned shared primitives (never a whiteboard import).
+import { splitSentences, words, type WordAnchors } from "../render-kernel/text";
 import { isMouthSlot, type CharacterRigDoc, type RigJointState, type RigMouthSlot, type RigPart, type RigPose } from "./rig2d";
 
 // ---------------------------------------------------------------------------

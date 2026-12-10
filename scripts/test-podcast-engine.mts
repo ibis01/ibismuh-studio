@@ -164,9 +164,13 @@ await test("PURITY: the grammar imports the defaults, the clock and the sentence
   for (const banned of ['from "../planners', 'from "../providers', 'from "./providers', "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process"]) {
     ok(!grammar.includes(banned), `the podcast grammar must not reference "${banned}" — the client graph must stay pure`);
   }
-  for (const required of ["../graphics/native-defaults", "../whiteboard/timing", "../whiteboard/beat-plan"]) {
+  // Slice A — the shared text/timing primitives moved to the NEUTRAL kernel
+  // (render-kernel/text.ts); the pin follows the one source, not the old
+  // whiteboard paths.
+  for (const required of ["../graphics/native-defaults", "../render-kernel/text"]) {
     ok(grammar.includes(required), `the podcast grammar must ride the shared module: ${required}`);
   }
+  ok(!grammar.includes('"../whiteboard/'), "the podcast grammar must not import a whiteboard module (the import-direction law)");
   // The waveform decoder is server-side BY DESIGN (it touches fs).
   const wf = fs.readFileSync(path.resolve(here, "..", "src/lib/ibismuh/podcast/waveform.ts"), "utf8");
   ok(wf.includes("readInt16LE"), "the decoder parses the PCM directly");

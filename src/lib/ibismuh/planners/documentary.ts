@@ -23,7 +23,7 @@
 // Pure and client-safe: the house sentence splitter + text helpers only —
 // no provider, no db, no server module (the battery fs-checks it).
 
-import { splitSentences } from "../whiteboard/beat-plan";
+import { splitSentences } from "../render-kernel/text";
 
 // ---------------------------------------------------------------------------
 // The vocabulary

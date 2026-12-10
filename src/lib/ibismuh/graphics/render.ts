@@ -44,7 +44,10 @@ import path from "node:path";
 // The container-safe launch args + the VO loudness contract — the
 // whiteboard engine's exported seams, reused verbatim (the S113
 // no-private-copies law extended to the engine plumbing).
-import { WB_CHROMIUM_LAUNCH_ARGS, normalizeVoSlot } from "../whiteboard/render";
+// Slice A — the shared browser/VO substrate comes from the NEUTRAL kernel
+// (the import-direction law: a lane never imports a whiteboard module).
+import { WB_CHROMIUM_LAUNCH_ARGS } from "../render-kernel/chromium";
+import { normalizeVoSlot } from "../render-kernel/audio";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal } from "../audiomix";
 import { runProcess } from "../proc";
 import { framePlanWindows } from "../anim/clock";
@@ -561,7 +564,9 @@ export async function renderGraphics(
     const voRaw = opts.voFiles?.get(scene.id) ?? null;
     if (!voRaw) continue;
     anyVoAudio = true;
-    const voPath = await normalizeVoSlot(voRaw, voNormDir, scene.id);
+    // Slice A — the VO-slot gate now names THIS engine honestly (the kernel
+// parameter; the default stays the whiteboard lane's own label).
+    const voPath = await normalizeVoSlot(voRaw, voNormDir, scene.id, undefined, undefined, "graphics");
     voResolved.set(scene.id, voPath);
     try {
       const sec = wavDurationSec(fs.readFileSync(voPath));

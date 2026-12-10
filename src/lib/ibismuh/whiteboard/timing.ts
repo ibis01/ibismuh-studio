@@ -39,9 +39,16 @@ import { WB_TRACED_FADE_MS, tracedCapForWindow } from "./trace-budget";
 // The quality-law layer (spec step 1) — pure constants + a resolver, no
 // cycle (quality-profile imports nothing from this module).
 import { resolveQualityLaws, type WhiteboardQualityLaws } from "./quality-profile";
+// Slice A — the neutral text/frame-clock primitives live in the kernel;
+// this module re-exports them (byte-identical) and consumes them locally.
+import { estimateNarrationMs } from "../render-kernel/text";
+import { frameCount } from "../render-kernel/frame-clock";
 
-/** The house narration pace (words/sec) — the director lane's constant. */
-export const WORDS_PER_SEC = 2.6;
+// Slice A re-exports — the PUBLIC surface is unchanged (every consumer of
+// whiteboard/timing keeps its imports; graphics/advertisement/podcast now
+// import the kernel directly).
+export { estimateNarrationMs, WORDS_PER_SEC } from "../render-kernel/text";
+export { frameCount } from "../render-kernel/frame-clock";
 export const LEAD_IN_MS = 400;
 export const HOLD_END_MS = 900;
 // W2: exported for beat-plan.ts — the beat compiler reuses the fill law's
@@ -99,11 +106,11 @@ export interface AssetGeometry {
   totalLen: number;
 }
 
-/** Estimated scene duration from narration (ms). */
-export function estimateNarrationMs(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return Math.round(Math.max(4000, Math.min(30_000, (words / WORDS_PER_SEC) * 1000)));
-}
+/** Estimated scene duration from narration (ms) — moved to
+ *  render-kernel/text.ts (Slice A): graphics, advertisement and
+ *  podcast were importing it FROM this whiteboard module. Re-exported
+ *  above; the internal caller below rides the same function. */
+// (the function itself lives in the kernel; sceneDurationMs keeps its law)
 
 /** Effective scene duration: explicit > VO-provided > estimated. The
  *  caller supplies measured VO durations (renderer-side ffprobe); this
@@ -188,19 +195,11 @@ export function sceneWorkCount(
 // compile-only law: the validator and the serializer never see it).
 // ---------------------------------------------------------------------------
 
-/** One word's spoken span. `index` is the word's position in the scene's
- *  narration (0-based, the SAME tokenization the beat compiler's `words()`
- *  uses) — the captions lane's contract, enforced by the envelope's
- *  validation below. */
-export interface WordAnchor {
-  index: number;
-  startMs: number;
-  endMs: number;
-}
-
-export interface WordAnchors {
-  byWord: WordAnchor[];
-}
+// Slice A: WordAnchor/WordAnchors moved to render-kernel/text.ts (the
+// character lane imported them FROM this whiteboard module); re-exported
+// so every whiteboard consumer and pin is untouched.
+export type { WordAnchor, WordAnchors } from "../render-kernel/text";
+import type { WordAnchors } from "../render-kernel/text";
 
 /** Validate + collapse anchors to their envelope [firstStart, lastEnd].
  *  Returns null when the anchors are absent or DEGENERATE (empty spans,
@@ -1842,10 +1841,8 @@ export function frameAt(
   };
 }
 
-/** Frame count for a scene duration. */
-export function frameCount(durationMs: number, fps: number): number {
-  return Math.max(1, Math.round((durationMs / 1000) * fps));
-}
+/** Frame count for a scene duration — moved to the kernel
+ *  (render-kernel/frame-clock.ts, Slice A); re-exported above. */
 
 // ---------------------------------------------------------------------------
 // S65 (E1) — the render frame budget (pure, so CI can pin it).

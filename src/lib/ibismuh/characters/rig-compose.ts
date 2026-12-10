@@ -15,7 +15,7 @@
 // display write, opacity is absolute. Apply twice ≡ once (idempotent, the
 // graphics applier pin). No element creation, no layout reads, no wall
 // clock, no randomness.
-import { sanitizeSvg } from "../whiteboard/svg";
+import { sanitizeSvg } from "../render-kernel/svg";
 import type { RigFrameState, RigPartFrame } from "./rig-frame";
 import type { CharacterRigDoc, RigPartArt } from "./rig2d";
 

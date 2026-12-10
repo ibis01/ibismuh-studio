@@ -57,7 +57,7 @@ import {
   topmostElementAt,
   type ElementBounds,
 } from "@/lib/ibismuh/graphics/editor";
-import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
+import type { Placement } from "@/lib/ibismuh/render-kernel/svg";
 import type { GraphicsDoc } from "@/lib/ibismuh/graphics/types";
 
 export interface GraphicsCanvasProps {
