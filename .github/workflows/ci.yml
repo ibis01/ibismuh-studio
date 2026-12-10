@@ -476,6 +476,14 @@ jobs:
       - name: Lane registry drift (projection-seam drift guard)
         run: npm run test:lane-drift
 
+      # Phase 2 (multi-engine repair) — THE LANE IDENTITY battery: the
+      # persisted lane column is authoritative; renderMode is an execution
+      # hint shared by graphics2d/advertisement/podcast; the shared-pair
+      # ambiguity is named (never silently inferred); the backfill label
+      # table carries its rationale; admission judges by the column.
+      - name: Lane column precedence (the identity law)
+        run: npm run test:lane-column-precedence
+
       # Slice A (multi-engine repair) — the import-direction law: a
       # non-whiteboard lane never imports a whiteboard implementation
       # module; compatible lanes share the neutral render kernel. Pure fs
