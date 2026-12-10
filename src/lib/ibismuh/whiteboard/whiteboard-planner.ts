@@ -142,7 +142,12 @@ function trimEllipsis(s: string, max: number): string {
   if (s.length <= max) return s;
   const cut = s.slice(0, max);
   const sp = cut.lastIndexOf(" ");
-  return `${sp > 0 ? cut.slice(0, sp) : cut}…`;
+  // P6 — the ellipsis is THREE PERIODS, not U+2026: the committed glyph
+  // table (95 glyphs) covers '.' but not '…', so a trimmed line silently
+  // failed measureGlyphWidth (NaN) and the close card lost glyph mode —
+  // its takeaway rode as a handless marker wipe (the acceptance render's
+  // write_text ×2 receipt). ASCII dots keep the hand on the text.
+  return `${sp > 0 ? cut.slice(0, sp) : cut}...`;
 }
 
 const KEY_PHRASE_STOPWORDS = new Set([
@@ -454,7 +459,7 @@ export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] 
   { re: /\b(puzzle|solution|solve)\b/i, assetId: "puzzle-piece" },
   { re: /\b(crown|royal|leader|leadership)\b/i, assetId: "crown-royal" },
   { re: /\b(anchor|grounded|stability|stable)\b/i, assetId: "anchor-steady" },
-  { re: /\b(paint|painting|brush|artwork|artist)\b/i, assetId: "brush-paint" },
+  { re: /\b(paint|paints|painted|painting|brush|artwork|artist)\b/i, assetId: "brush-paint" },
   // G9 (2026-12-01) — the verb trap: "Picture a pump…" is an IMPERATIVE,
   // not a photograph. The camera rule now refuses the verb form (a bare
   // "picture" followed by a determiner/pronoun object) while nouns
@@ -478,6 +483,20 @@ export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] 
   // claims label-speak ("Beat 2") and music alike — only the unambiguous
   // compounds ride the pulse rule.
   { re: /\b(heartbeats?|heart rate|pulse|pulsing|bpm)\b/i, assetId: "ecg-pulse" },
+  // P6 — the WEB vocabulary wave, appended AFTER every prior rule (the same
+  // additive law the anatomy wave rode: first-hit-wins keeps every existing
+  // pick identical; every word here was unclaimed). Found by the P6
+  // acceptance render's frame audit: "Your device first asks the domain
+  // name system… it translates the name into an address" boarded a ROCKET,
+  // a CLOCK and a CHECK-BADGE because no rule claimed a single web word —
+  // the fallback cycle stamped generic icons onto a DNS lesson.
+  { re: /\b(dns|domain name system|domain names?|hostnames?|lookup|looks? up|translate[sd]?|queries?)\b/i, assetId: "magnifier" },
+  { re: /\b(devices?|browsers?|click(?:s|ed|ing)?|links?|laptops?|tabs?)\b/i, assetId: "computer-screen" },
+  { re: /\b(websites?|web sites?|webpages?|web pages?)\b/i, assetId: "computer-screen" },
+  { re: /\b(routers?|routing|hops?|hopping|packets?)\b/i, assetId: "wifi-waves" },
+  { re: /\b(requests?|responses?|replies?|round trip|sends?|sending|receiv(?:e|es|ing)|back and forth)\b/i, assetId: "envelope-mail" },
+  { re: /\b(address(?:es)?)\b/i, assetId: "map-scroll" },
+  { re: /\b(pages?)\b/i, assetId: "receipt-paper" },
 ];
 
 /** The no-cue fallback cycle (deterministic by scene position): the starter
@@ -971,6 +990,12 @@ export function scaffoldWhiteboardProject(input: {
   /** WB-P1 — the library geometry for the clock-fit estimator (the
    *  scaffold route passes buildGeometry(loadLibrary(...).extracted)). */
   geometry?: Map<string, AssetGeometry>;
+  /** P6 — the library's asset viewBoxes (the scaffold route passes
+   *  loadLibrary(...).libraryIndex.viewBoxByAsset). The chip-seat law
+   *  measures the scene's icon boxes against the written caption so the
+   *  chip never collides with the art; absent (legacy callers) → the
+   *  legacy fixed slot, byte-identical. */
+  viewBoxByAsset?: ReadonlyMap<string, { w: number; h: number }>;
 }): WhiteboardProject {
   if (input.scenes.length === 0) {
     throw new Error("whiteboard scaffold needs at least one story scene");
@@ -1034,6 +1059,54 @@ export function scaffoldWhiteboardProject(input: {
   // when the topic names no concept — the narration pick stands (additive).
   const topicPick = KEYWORD_PICKS.find(({ re }) => re.test(input.topic))?.assetId ?? null;
 
+  // P6 — the chip-seat law's measured boxes: every placed icon's drawn box
+  // (placement × asset viewBox), attach riders excluded (they hang ON a
+  // host). Empty when the caller passed no viewBoxes — the legacy fixed
+  // slots stand, byte-identical.
+  const viewBoxOf = (id: string): { w: number; h: number } | null => {
+    const vb = input.viewBoxByAsset?.get(id);
+    return vb && vb.w > 0 && vb.h > 0 ? { w: vb.w, h: vb.h } : null;
+  };
+  const iconBoxesFor = (placements: WhiteboardAssetPlacement[]): { x: number; y: number; w: number; h: number }[] => {
+    const boxes: { x: number; y: number; w: number; h: number }[] = [];
+    for (const pl of placements) {
+      if (pl.attach) continue;
+      const vb = viewBoxOf(pl.assetId);
+      if (!vb) continue;
+      const sc = pl.placement.scale;
+      boxes.push({ x: pl.placement.x, y: pl.placement.y, w: vb.w * sc, h: vb.h * sc });
+    }
+    return boxes;
+  };
+
+  // P6 — the chip seat: below the icon union when the board has room,
+  // above it otherwise, the legacy slot only when nothing is measurable.
+  // The caption centers on the union's mass so the written keyword reads
+  // as the scene's label, not a stray line.
+  const seatKeywordChip = (
+    chip: WhiteboardAsset,
+    boxes: { x: number; y: number; w: number; h: number }[],
+    legacy: Placement
+  ): Placement => {
+    // The chip's drawn size follows the remap law (scale × the WIDTH ratio),
+    // so the measured seat computes in the SAME scene space as the boxes.
+    const scale = RICH_KEYWORD_SCALE * (width / 1920);
+    const cw = chip.viewBox.w * scale;
+    const ch = chip.viewBox.h * scale;
+    const PAD = 36;
+    if (boxes.length === 0) return remap(legacy);
+    const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+    const top = Math.min(...boxes.map((b) => b.y));
+    const massX = boxes.reduce((a, b) => a + b.x + b.w / 2, 0) / boxes.length;
+    const clampX = (cx: number): number =>
+      Math.round(Math.min(width - 64 - cw, Math.max(64, cx - cw / 2)));
+    const belowY = Math.round(bottom + PAD);
+    if (belowY + ch <= height - 72) return { x: clampX(massX), y: belowY, scale, rotateDeg: 0 };
+    const aboveY = Math.round(top - PAD - ch);
+    if (aboveY >= 96) return { x: clampX(massX), y: aboveY, scale, rotateDeg: 0 };
+    return remap(legacy);
+  };
+
   // S137 — resolve the generated cards (rich path) vs the built-ins (legacy).
   const genTitleId =
     (input.generatedAssets ?? []).find((a) => a.id.startsWith(WB_GENERATED_TITLE_PREFIX))?.id ?? null;
@@ -1047,6 +1120,12 @@ export function scaffoldWhiteboardProject(input: {
   // list (narrowed to what the NEXT scene does not re-place — the
   // validator's carried-and-re-placed law).
   let prevRichPlacements: WhiteboardAssetPlacement[] = [];
+  // P6 — the whole-video anti-repeat: every primary the video has already
+  // boarded joins the exclusion set. The one-scene-deep carry let the SAME
+  // briefcase return two scenes later (the acceptance render's closer
+  // re-boarded the opener's suitcase-travel). The G9 topic anchor stays
+  // senior — earned repetition (the narration names the subject) still rides.
+  const usedPrimaries = new Set<string>();
 
   const scenes: WhiteboardScene[] = input.scenes.map((s, i) => {
     const isFirst = i === 0;
@@ -1068,7 +1147,13 @@ export function scaffoldWhiteboardProject(input: {
           (a) => a.id.startsWith(WB_KW_PREFIX) && a.id.endsWith(`-${s.index}`)
         ) ?? null;
       const compoundSpec = pickCompoundForScene(richText, prevPrimary);
-      const carry = carryExclude(prevPrimary, prevCompound);
+      const carryBase = carryExclude(prevPrimary, prevCompound);
+      const carry =
+        carryBase && carryBase.size > 0
+          ? new Set([...carryBase, ...usedPrimaries])
+          : usedPrimaries.size > 0
+            ? new Set<string>(usedPrimaries)
+            : undefined;
       const resolved = resolvePick(richText, i, carry);
       // G9 — the topic anchor rides the opener, the closer, and ANY scene
       // whose narration NAMES the subject: a "How Your Heart Works" video
@@ -1121,16 +1206,24 @@ export function scaffoldWhiteboardProject(input: {
         // bottom-center under the composition, WRITTEN FIRST (the parts'
         // base order shifts up one).
         rodeCompound = compoundSpec;
+        placements.push(...expandCompound(compoundSpec, remap(RICH_COMPOUND), chip !== null ? 1 : 0, compoundSpec.id));
+        // G17/P6 — the chip still leads (order 0) but its seat is MEASURED
+        // against the composition's real drawn union, not a fixed row: the
+        // caption seats below the parts (above when the board is full),
+        // bottom-center under the composition's mass.
         if (chip !== null) {
-          const chipScale = RICH_COMPOUND_KEYWORD_SCALE;
-          const chipX = Math.round(960 - (chip.viewBox.w * chipScale) / 2);
+          const boxes = iconBoxesFor(placements);
           placements.push({
             assetId: chip.id,
-            placement: remap({ x: chipX, y: RICH_COMPOUND_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
+            placement: seatKeywordChip(chip, boxes, {
+              x: 960 - (chip.viewBox.w * RICH_COMPOUND_KEYWORD_SCALE) / 2,
+              y: RICH_COMPOUND_KEYWORD_Y,
+              scale: RICH_COMPOUND_KEYWORD_SCALE,
+              rotateDeg: 0,
+            }),
             order: 0,
           });
         }
-        placements.push(...expandCompound(compoundSpec, remap(RICH_COMPOUND), chip !== null ? 1 : 0, compoundSpec.id));
       } else if (ensembleDec !== null || counterDec !== null) {
         // ------------------------------------------------------------------
         // WB-P1 — the two NARRATIVE lanes (§5.1 ensemble, §5.3 counter).
@@ -1143,17 +1236,6 @@ export function scaffoldWhiteboardProject(input: {
         // numeral rides the COUNTER; neither may twin the primary.
         // ------------------------------------------------------------------
         const chipBase = chip !== null ? 1 : 0;
-        if (chip !== null) {
-          const chipScale = RICH_KEYWORD_SCALE;
-          const chipX = Math.round(
-            RICH_PRIMARY.x + (120 * RICH_PRIMARY.scale) / 2 - (chip.viewBox.w * chipScale) / 2
-          );
-          placements.push({
-            assetId: chip.id,
-            placement: remap({ x: chipX, y: RICH_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
-            order: 0,
-          });
-        }
         if (counterDec !== null) {
           // §5.3 — the HONEST data counter: the blank display (never the
           // digit-baked "24" asset — the battery pins that law), with the
@@ -1212,6 +1294,24 @@ export function scaffoldWhiteboardProject(input: {
             });
           });
         }
+        // P6 — the ensemble/counter chip seats MEASURED (order 0 still
+        // leads): below the cast/display union, above when the board is full.
+        if (chip !== null) {
+          const boxes = iconBoxesFor(placements);
+          placements.push({
+            assetId: chip.id,
+            placement: seatKeywordChip(chip, boxes, {
+              x:
+                RICH_PRIMARY.x +
+                (120 * RICH_PRIMARY.scale) / 2 -
+                (chip.viewBox.w * RICH_KEYWORD_SCALE) / 2,
+              y: RICH_KEYWORD_Y,
+              scale: RICH_KEYWORD_SCALE,
+              rotateDeg: 0,
+            }),
+            order: 0,
+          });
+        }
       } else if (
         ensembleDec === null &&
         counterDec === null &&
@@ -1238,22 +1338,15 @@ export function scaffoldWhiteboardProject(input: {
         });
       } else {
         // G17 — the chip LEADS: order 0 (written as the concept is spoken),
-        // then the primary, support, accent.
+        // then the primary, support, accent. P6 — the seat is MEASURED, not
+        // slotted: the icons push first, the caption seats below their real
+        // drawn union (above when the board has no room below) — the clock's
+        // circle never crosses the written keyword again.
         placements.push({ assetId: primary, placement: remap(RICH_PRIMARY), order: chip !== null ? 1 : 0 });
-        if (chip !== null) {
-          const chipScale = RICH_KEYWORD_SCALE;
-          const chipX = Math.round(
-            RICH_PRIMARY.x + (120 * RICH_PRIMARY.scale) / 2 - (chip.viewBox.w * chipScale) / 2
-          );
-          placements.push({
-            assetId: chip.id,
-            placement: remap({ x: chipX, y: RICH_KEYWORD_Y, scale: chipScale, rotateDeg: 0 }),
-            order: 0,
-          });
-        }
+        const supportSeat = i % 2 === 1 ? RICH_SUPPORT_LEFT : RICH_SUPPORT_RIGHT;
         placements.push({
           assetId: support,
-          placement: remap(i % 2 === 1 ? RICH_SUPPORT_LEFT : RICH_SUPPORT_RIGHT),
+          placement: remap(supportSeat),
           order: chip !== null ? 2 : 1,
         });
         // G4 — the accent: a third, decorative element seated in the bottom
@@ -1268,9 +1361,26 @@ export function scaffoldWhiteboardProject(input: {
             order: chip !== null ? 3 : 2,
           });
         }
+        if (chip !== null) {
+          const boxes = iconBoxesFor(placements);
+          placements.push({
+            assetId: chip.id,
+            placement: seatKeywordChip(chip, boxes, {
+              x:
+                RICH_PRIMARY.x +
+                (120 * RICH_PRIMARY.scale) / 2 -
+                (chip.viewBox.w * RICH_KEYWORD_SCALE) / 2,
+              y: RICH_KEYWORD_Y,
+              scale: RICH_KEYWORD_SCALE,
+              rotateDeg: 0,
+            }),
+            order: 0,
+          });
+        }
       }
       prevPrimary = rodeCompound ? rodeCompound.id : primary;
       prevCompound = rodeCompound;
+      usedPrimaries.add(prevPrimary);
       // WB-P1 §5.2 — the mark lane: the feeling mark hangs AT the cast (the
       // WB-P2-F ATTACH law — marks never float). It fires ONLY when this
       // scene boarded a figure: a mark with nobody to feel it is

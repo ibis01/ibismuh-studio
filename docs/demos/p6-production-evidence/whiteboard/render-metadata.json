@@ -6,38 +6,38 @@
     "width": 1920,
     "height": 1080
   },
-  "durationMs": 59400,
-  "frames": 1424,
+  "durationMs": 44708,
+  "frames": 1072,
   "videoCodec": "h264",
   "audioCodec": "aac",
-  "sha256": "c5bde8024a5a76a581222dfb968db1843dddcd4b30d91f81f0bc4389895733e8",
-  "bytes": 17627717,
-  "wallSec": 153.7,
+  "sha256": "54c874f3eedc2054773fa030ba3a70ee0853b903319ef4dd1e95234fb843d3cb",
+  "bytes": 13597608,
+  "wallSec": 125.6,
   "scenes": [
     {
-      "durationMs": 22717,
-      "frames": 545
+      "durationMs": 13387,
+      "frames": 321
     },
     {
-      "durationMs": 13066,
-      "frames": 314
+      "durationMs": 7684,
+      "frames": 184
     },
     {
-      "durationMs": 14119,
-      "frames": 339
+      "durationMs": 8503,
+      "frames": 204
     },
     {
-      "durationMs": 9409,
-      "frames": 226
+      "durationMs": 15113,
+      "frames": 363
     }
   ],
   "eventTally": {
-    "draw_path": 197,
-    "write_text": 2,
+    "draw_path": 263,
+    "write_text": 1,
     "reveal_color": 4,
-    "glyphPlacements": 4,
+    "glyphPlacements": 5,
     "cameraGroups": 0
   },
-  "recipe": "skipped deliberately: the recipe's carried-ink composition re-fits scene-2's authored clock to ~27s, exceeding the 30-60s acceptance window at this scene set (measured, first render iteration)",
-  "renderedAtCommit": "7d4d645ec77c1fb6ddf4bf686c6f3c36aba0d714"
+  "recipe": "skipped deliberately at this scene set: the recipe's carried-ink composition measured past the 30-60s acceptance window at the pre-P6 pace law (the first render iteration's receipt); the acceptance rides the scaffold's own clock-fit",
+  "renderedAtCommit": "7898e3346cf8d2f618d750e29dbdec145a32209d"
 }

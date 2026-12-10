@@ -53,8 +53,15 @@ export const LEAD_IN_MS = 400;
 export const HOLD_END_MS = 900;
 // W2: exported for beat-plan.ts — the beat compiler reuses the fill law's
 // arithmetic (ONE scheduler's numbers; never a second implementation).
-export const PATH_GAP_MS = 130; // pen lift between strokes
-export const MIN_PATH_MS = 260; // even a dot takes a moment
+export const PATH_GAP_MS = 130; // pen beat between ELEMENTS (the pen travels)
+// P6 — the scribe-rhythm law: consecutive strokes of the SAME element flow
+// with a tight contour lift (a letterform's contours are one word's motion,
+// not 130ms of dead air per stroke — the acceptance render's 81-stroke
+// title spent 10.4s of its 22.7s clock purely in uniform pen lifts, which
+// is the single biggest "this is not a scribe" reading). The element
+// boundary keeps PATH_GAP_MS: the pen visibly travels to the next element.
+export const PATH_CONTOUR_GAP_MS = 44;
+export const MIN_PATH_MS = 200; // even a dot takes a moment
 export const MAX_PATH_MS = 2600; // even a long contour stays snappy
 export const MS_PER_CHAR = 55; // text writing speed
 
@@ -521,11 +528,20 @@ export function scheduleScene(
   // hold = HOLD_END_MS — byte-identical.
   const holdMs = sceneHoldMs(scene);
   const winEnd = spoken ? spoken.endMs : durationMs - holdMs;
-  // S139 — sparse boards breathe: a scene with ≤3 strokes is a big-draw
-  // scene, and its pen lifts carry a beat longer (the robotic-constant-
-  // gap receipt). Dense boards keep the tight 130ms cadence.
-  const gapMs = work.length > 0 && work.length <= 3 ? PATH_GAP_MS + 90 : PATH_GAP_MS;
-  const gaps = gapMs * Math.max(0, work.length - 1);
+  // The pen-lift law (P6 scribe rhythm): consecutive strokes of the SAME
+  // element flow with the tight contour lift; a NEW element takes the
+  // element beat (PATH_GAP_MS — the pen visibly travels). S139 still
+  // breathes: sparse boards (≤3 strokes) add +90ms to every lift.
+  const gapAfter = (i: number): number => {
+    const w = work[i];
+    const next = work[i + 1];
+    const base =
+      w.kind === "path" && next !== undefined && next.kind === "path" && next.assetId === w.assetId
+        ? PATH_CONTOUR_GAP_MS
+        : PATH_GAP_MS;
+    return work.length > 0 && work.length <= 3 ? base + 90 : base;
+  };
+  const gaps = work.reduce((a, _w, i) => a + (i < work.length - 1 ? gapAfter(i) : 0), 0);
   const avail = Math.max(1200, winEnd - winStart - gaps);
   const totalWeight = work.reduce((a, w) => a + w.weight, 0);
   // Raw durations: weight-shared ideals, snappiness-clamped; texts ride
@@ -544,14 +560,26 @@ export function scheduleScene(
   // ENDS at the window's right edge (nominal: durationMs − HOLD_END_MS;
   // W4: the last spoken word's end) — capped raw schedules finished 3–6s
   // early, and the static tails failed frozen-frames/static-shots.
-  const f = rawSum > 0 ? Math.min(2.8, Math.max(0.5, avail / rawSum)) : 1;
+  // P6 — the compression floor rides 0.42 (was 0.5): with MIN_PATH_MS at
+  // 200 the compressed stroke floor is the 96ms absolute floor; the scribe
+  // pace is decided by the contour-gap law above, not by extra stroke time.
+  const f = rawSum > 0 ? Math.min(2.8, Math.max(0.42, avail / rawSum)) : 1;
   // P0-B — the text lead-in bound rides the scheduled durations: pre-text
   // paths compress, the payload re-fills, the span end is preserved. A
-  // no-op without text (byte-for-byte today's schedule).
+  // no-op without text (byte-for-byte today's schedule). The model rides
+  // the schedule's ACTUAL mean pre-text lift (the per-item pen-lift law
+  // made the gaps heterogeneous: contour flow within an element, the
+  // element beat at the boundary) — a uniform model would mispredict the
+  // text's entry and the compression would free the wrong amount.
+  const firstTextIdx = work.findIndex((w) => w.kind !== "path");
+  const preTextGapMean =
+    firstTextIdx > 0
+      ? work.slice(0, firstTextIdx).reduce((a, _w, i) => a + gapAfter(i), 0) / firstTextIdx
+      : PATH_GAP_MS;
   const durs = boundTextLeadIn(
     work.map((w) => w.kind),
-    work.map((_, i) => Math.max(120, Math.round(raw[i] * f))),
-    gapMs,
+    work.map((_, i) => Math.max(96, Math.round(raw[i] * f))),
+    preTextGapMean,
     winStart,
     winEnd
   );
@@ -567,7 +595,9 @@ export function scheduleScene(
     } else {
       events.push({ type: "write_text", assetId: w.assetId, ...addr, textId: w.id, startMs: Math.round(t), durationMs });
     }
-    t += durationMs + gapMs;
+    // The per-item pen lift: contour flow within the element, the element
+    // beat at the boundary (no trailing lift after the last stroke).
+    t += durationMs + (i < work.length - 1 ? gapAfter(i) : 0);
   });
   // P0 — the completion-boundary fade: the over-cap remainder of traced
   // placements reveals through the EXISTING reveal_color grammar (per-path;
@@ -577,7 +607,7 @@ export function scheduleScene(
   // author already scheduled is not faded twice.
   const fadeKeys = (opts?.remainder ?? []).filter((k) => !claimed.has(k));
   if (fadeKeys.length > 0) {
-    const boundary = Math.min(t - gapMs, durationMs);
+    const boundary = Math.min(t, durationMs);
     const fadeStart = Math.max(0, Math.min(boundary, durationMs - WB_TRACED_FADE_MS));
     // Phase B — the remainder keys are placement-scoped ("key::pathId");
     // resolve each key back to its asset through the scene's placements so

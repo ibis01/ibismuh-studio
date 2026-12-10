@@ -40,6 +40,7 @@ import {
   MAX_PATH_MS,
   MIN_PATH_MS,
   MS_PER_CHAR,
+  PATH_CONTOUR_GAP_MS,
   PATH_GAP_MS,
   TEXT_CHARS_BY_ID,
   TEXT_IDS_BY_ASSET,
@@ -795,9 +796,23 @@ export function compileBeats(
       items.sort((a, b) => sinkRank(a.assetId) - sinkRank(b.assetId));
     }
 
-    // The fill law's arithmetic, scoped to the beat window.
-    const gaps = PATH_GAP_MS * (items.length - 1);
-    const avail = Math.max(120, beat.endMs - beat.startMs - gaps);
+    // The fill law's arithmetic, scoped to the beat window — the ONE
+    // scheduler's numbers (the P6 pace law rides here EXACTLY as it rides
+    // timing.ts's scheduleScene: the contour lift flows within an element,
+    // the element beat travels between them, the compression floor rides
+    // 0.42 and the absolute floor 96ms).
+    const baseGapAfter: number[] = [];
+    for (let i = 0; i + 1 < items.length; i++) {
+      const w = items[i];
+      const next = items[i + 1];
+      baseGapAfter.push(
+        w.kind === "path" && next.kind === "path" && next.assetId === w.assetId
+          ? PATH_CONTOUR_GAP_MS
+          : PATH_GAP_MS
+      );
+    }
+    const gapsSum = baseGapAfter.reduce((a, g) => a + g, 0);
+    const avail = Math.max(120, beat.endMs - beat.startMs - gapsSum);
     const totalWeight = items.reduce((a, w) => a + w.weight, 0);
     let rawSum = 0;
     const raw = items.map((w) => {
@@ -809,17 +824,24 @@ export function compileBeats(
       rawSum += d;
       return d;
     });
-    const f = rawSum > 0 ? Math.min(2.8, Math.max(0.5, avail / rawSum)) : 1;
+    const f = rawSum > 0 ? Math.min(2.8, Math.max(0.42, avail / rawSum)) : 1;
     // P0-B — the beat window rides the SAME text lead-in bound as the fill
     // law (one law, two windows: the fill law's whole-window and the
     // beat's slice). Pre-text paths compress, the payload re-fills, the
     // window's span end is preserved. A no-op without text — the W4 hard
     // pin's intent (paths-only windows compile byte-identically) restated
-    // at this arithmetic and pinned in the unit battery.
+    // at this arithmetic and pinned in the unit battery. The model's gap
+    // rides the beat's ACTUAL mean pre-text lift (the per-item law made
+    // the lifts heterogeneous).
+    const firstTextIdx = items.findIndex((w) => w.kind === "text");
+    const preTextGapMean =
+      firstTextIdx > 0
+        ? baseGapAfter.slice(0, firstTextIdx).reduce((a, g) => a + g, 0) / firstTextIdx
+        : PATH_GAP_MS;
     const durs = boundTextLeadIn(
       items.map((w) => w.kind),
-      items.map((_, i) => Math.max(120, Math.round(raw[i] * f))),
-      PATH_GAP_MS,
+      items.map((_, i) => Math.max(96, Math.round(raw[i] * f))),
+      preTextGapMean,
       beat.startMs,
       beat.endMs
     );
@@ -855,32 +877,58 @@ export function compileBeats(
         scenePauseBudget--;
       }
     }
-    const gapAfter: number[] = new Array(items.length).fill(PATH_GAP_MS);
+    const gapAfter: number[] = [...baseGapAfter];
     if (pauseAfter.size > 0 && betweenGaps > pauseAfter.size) {
-      const compressed = (PATH_GAP_MS * betweenGaps - MICRO_PAUSE_MS * pauseAfter.size) / (betweenGaps - pauseAfter.size);
+      const baseSum = baseGapAfter.reduce((a, g) => a + g, 0);
+      const compressed = (baseSum - MICRO_PAUSE_MS * pauseAfter.size) / (betweenGaps - pauseAfter.size);
       if (compressed >= MICRO_PAUSE_GAP_FLOOR) {
         for (let i = 0; i < betweenGaps; i++) {
           gapAfter[i] = pauseAfter.has(i) ? MICRO_PAUSE_MS : compressed;
         }
       }
     }
+    // The COMPLETION law (the P6 dropped-content receipt): a beat whose
+    // floored content cannot fit its own window compresses to FIT — strokes
+    // draw faster, the floors yield — because content that silently lands
+    // past the scene clock is never rendered at all. The old clamp bounded
+    // event DURATIONS but not STARTS, so one overflowing beat marched every
+    // later event past the final frame and the renderer dropped it (the
+    // acceptance render's closer lost its icons while its close card was
+    // still "writing" at the cut). Completeness outranks feel.
+    const windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+    const fitDurs = [...durs];
+    let span = fitDurs.reduce((a, d) => a + d, 0) + gapAfter.reduce((a, g) => a + g, 0);
+    if (span > windowMs) {
+      const scale = windowMs / span;
+      for (let i = 0; i < fitDurs.length; i++) fitDurs[i] = Math.max(30, Math.round(fitDurs[i] * scale));
+      for (let i = 0; i < gapAfter.length; i++) gapAfter[i] = Math.max(18, Math.round(gapAfter[i] * scale));
+      // The rounding residual shaves the last gap (never below zero).
+      span = fitDurs.reduce((a, d) => a + d, 0) + gapAfter.reduce((a, g) => a + g, 0);
+      if (span > windowMs && gapAfter.length > 0) {
+        gapAfter[gapAfter.length - 1] = Math.max(0, gapAfter[gapAfter.length - 1] - (span - windowMs));
+      }
+    }
     let t = beat.startMs;
     for (let i = 0; i < items.length; i++) {
       const w = items[i];
       // Never outlast the scene clock (the hold is the window's own edge).
-      const dur = Math.max(120, Math.min(durs[i], Math.max(120, durationMs - t)));
+      // The completion law above keeps every beat inside its window, so the
+      // start clamp below is the last-resort net: an event may overlap its
+      // neighbor at the edge, but it can never START past the final frame.
+      const startMs = Math.min(Math.round(t), Math.max(0, durationMs - 120));
+      const dur = Math.max(30, Math.min(fitDurs[i], Math.max(30, durationMs - startMs)));
       // Phase B — the emitted event carries the placement address ONLY
       // when it differs from the assetId (every legacy compile stays
       // byte-identical on the wire).
       const addr = w.key === w.assetId ? {} : { placementId: w.key };
       if (w.kind === "path") {
-        events.push({ type: "draw_path", assetId: w.assetId, ...addr, pathId: w.id, startMs: Math.round(t), durationMs: dur });
+        events.push({ type: "draw_path", assetId: w.assetId, ...addr, pathId: w.id, startMs, durationMs: dur });
         claimed.add(`${w.key}::${w.id}`);
       } else {
-        events.push({ type: "write_text", assetId: w.assetId, ...addr, textId: w.id, startMs: Math.round(t), durationMs: dur });
+        events.push({ type: "write_text", assetId: w.assetId, ...addr, textId: w.id, startMs, durationMs: dur });
         claimed.add(`${w.key}::text:${w.id}`);
       }
-      t += dur + gapAfter[i];
+      t += dur + (i < items.length - 1 ? gapAfter[i] : 0);
     }
   }
   // P0 — the completion-boundary fade: the over-cap remainder of traced

@@ -8279,10 +8279,11 @@ await test("S64 timing: scheduleScene fills the narration window — weighted, f
   ok(ev.every((e) => e.type === "draw_path"), "draw events");
   eq(ev[0].startMs, LEAD_IN_MS, "first stroke starts at the lead-in");
   // Two equal-weight strokes weight-share the whole window exactly (no cap
-  // is hit): raw ideals halve the window (minus the S139 sparse gap of
-  // 220), clamp to 2600, and the fill factor re-scales to the window edge.
-  eq(ev[0].durationMs, 4240, "weight-shared fill duration");
-  eq(ev[1].startMs, LEAD_IN_MS + 4240 + 220, "pen-lift gap between strokes (the sparse-board breathe)");
+  // is hit): raw ideals halve the window (minus the S139 sparse gap — now
+  // 134: the P6 contour lift 44 + the 90 breathe, both strokes share one
+  // asset), clamp to 2600, and the fill factor re-scales to the window edge.
+  eq(ev[0].durationMs, 4283, "weight-shared fill duration");
+  eq(ev[1].startMs, LEAD_IN_MS + 4283 + 134, "pen-lift gap between strokes (the sparse-board breathe on the contour lift)");
   const last = ev[ev.length - 1];
   eq(last.startMs + last.durationMs, 10000 - HOLD_END_MS, "the fill law: draws end exactly at the hold boundary");
   eq(JSON.stringify(scheduleScene(WB_PLAIN, 10000, geo)), JSON.stringify(ev), "deterministic");
@@ -8296,7 +8297,7 @@ await test("S64 timing: scheduleScene fills the narration window — weighted, f
     buildGeometry([{ id: "a1", paths: Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, d: "M 0 0 L 10 0" })) }])
   );
   eq(many.length, 10);
-  ok(many.every((e) => e.type === "draw_path" && e.durationMs >= 120), "scaled durations respect the 120ms floor");
+  ok(many.every((e) => e.type === "draw_path" && e.durationMs >= 96), "scaled durations respect the 96ms floor");
   const mLast = many[many.length - 1];
   ok(mLast.startMs + mLast.durationMs <= 4000, "clamped scene still fits its window");
 });
@@ -16329,8 +16330,9 @@ await test("W4 scheduleScene: with anchors the draw fills the SPOKEN window", as
   ok(hold > 4000, `the unspoken tail becomes hold (${hold}ms) — the final idea breathes`);
   eq(JSON.stringify(scheduleScene(WB_PLAIN, 10000, geo, anchors)), JSON.stringify(ev), "deterministic with anchors");
   // The gap arithmetic is the fill law's own — and S139's sparse-board law
-  // breathes it: a 2-stroke scene lifts the pen 130+90=220ms between strokes.
-  eq(ev[1].startMs - (ev[0].startMs + ev[0].durationMs), 220, "the sparse-board pen lift breathes (130 + 90)");
+  // breathes it: a 2-stroke scene lifts the pen 44+90=134ms between strokes
+  // (the P6 contour flow + the breathe; the element boundary keeps 130+90).
+  eq(ev[1].startMs - (ev[0].startMs + ev[0].durationMs), 134, "the sparse-board pen lift breathes (44 + 90)");
 });
 
 await test("W4 planBeats: aligned anchors make each sentence's window its spoken span; a mismatch degrades byte-for-byte", async () => {
@@ -18234,11 +18236,12 @@ await test("excellence P0-B: paths-only schedules are byte-identical (the law is
   const geo = buildGeometry([{ id: "a1", paths: [{ id: "p1", d: "M 0 0 L 100 0" }, { id: "p2", d: "M 0 0 L 10 0" }] }]);
   const ev = scheduleScene(WB_PLAIN, 10000, geo);
   // The pre-law pinned numbers survive untouched (the S64 pin re-asserted
-  // at the new arithmetic — the fill law is load-bearing).
+  // at the new arithmetic — the fill law is load-bearing; the P6 pace law
+  // re-baselined the exact values: contour lift 44 + breathe 90 = 134).
   eq(ev.length, 2);
   eq(ev[0].startMs, LEAD_IN_MS);
-  eq(ev[0].durationMs, 4240, "weight-shared fill duration unchanged");
-  eq(ev[1].startMs, LEAD_IN_MS + 4240 + 220);
+  eq(ev[0].durationMs, 4283, "weight-shared fill duration unchanged");
+  eq(ev[1].startMs, LEAD_IN_MS + 4283 + 134);
   eq(ev[ev.length - 1].startMs + ev[ev.length - 1].durationMs, 10000 - HOLD_END_MS);
 });
 

@@ -38,7 +38,7 @@ import { promisify } from "node:util";
 import { pcmToWav } from "../src/lib/ibismuh/wav";
 import { renderWhiteboard, probeDurationSec, WHITEBOARD_SCENE_CUT_THRESHOLD } from "../src/lib/ibismuh/whiteboard/render";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
-import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
+import { loadLibrary, type WhiteboardAsset } from "../src/lib/ibismuh/whiteboard/assets";
 import { scaffoldWhiteboardProject, buildGeneratedCards, buildKeywordChips, type ScaffoldSceneInput } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
 
 import { planVoiceDirecting } from "../src/lib/ibismuh/voice-director";
@@ -67,13 +67,13 @@ const DEMO_DIR = path.join("docs", "demos", "p6-production-evidence", "whiteboar
 const SCENES: ScaffoldSceneInput[] = [
   {
     index: 1,
-    title: "The journey begins",
-    narration: "Click a link, and a small journey begins. Follow one web request from your device to a website and back.",
+    title: "One click, one request",
+    narration: "Click a link, and a small request begins. One request travels across the internet from your laptop to a website and back.",
   },
   {
     index: 2,
     title: "The name lookup",
-    narration: "Your device first asks the domain name system: it translates the name into an address machines can find.",
+    narration: "Your device asks the domain name system: it translates the name into an address machines can find.",
   },
   {
     index: 3,
@@ -83,7 +83,7 @@ const SCENES: ScaffoldSceneInput[] = [
   {
     index: 4,
     title: "The page paints",
-    narration: "Your browser paints the page, and the journey ends. Name, address, request, response, page.",
+    narration: "Your browser paints the page, and the story ends. Name, address, request, response, page.",
   },
 ];
 
@@ -172,10 +172,30 @@ async function main(): Promise<void> {
   console.log("[2/8] scaffolding (the rich path) + the process-lane recipe…");
   const generatedCards = buildGeneratedCards({ videoId: VIDEO_ID, topic: TOPIC, lastNarration: SCENES[SCENES.length - 1].narration });
   const keywordChips = buildKeywordChips({ videoId: VIDEO_ID, scenes: SCENES });
-  const scaffoldAssets = [...generatedCards, ...keywordChips];
+  // P6 — the ADDRESS STAMP (scene 2's payoff): the name resolves, the
+  // address is stamped beside the magnifier as a BROWSER-TEXT WIPE — the
+  // engine's marker-mode class, exercised ONCE, with the hand law-bound
+  // absent (the P5 law, declared in the QA report). The IP is RFC 5737
+  // TEST-NET-1 — documentation space, no real host implied.
+  const addressStamp: WhiteboardAsset = {
+    id: `wb-addr-${VIDEO_ID}`,
+    viewBox: { w: 540, h: 110 },
+    tags: ["generic", "keyword"],
+    svg: `<text id="addr-line" x="12" y="80" font-family="DejaVu Sans, sans-serif" font-size="62" fill="#457b9d" font-weight="bold">= 192.0.2.146</text>`,
+  };
+  const scaffoldAssets = [...generatedCards, ...keywordChips, addressStamp];
   const lib = loadLibrary(scaffoldAssets);
   const geometry = buildGeometry([...lib.extracted.values()].map((ex) => ({ id: ex.asset.id, paths: ex.paths.map((p) => ({ id: p.id, d: p.d })) })));
-  const scaffolded = scaffoldWhiteboardProject({ scenes: SCENES, topic: TOPIC, fitSceneClockToInk: true, geometry, generatedAssets: scaffoldAssets });
+  const scaffolded = scaffoldWhiteboardProject({
+    scenes: SCENES,
+    topic: TOPIC,
+    fitSceneClockToInk: true,
+    geometry,
+    generatedAssets: scaffoldAssets,
+    // P6 — the chip-seat law's measured boxes (the written caption never
+    // collides with the scene's icons).
+    viewBoxByAsset: lib.libraryIndex.viewBoxByAsset,
+  });
 
   // The glyph-mode handwriting placement (the library's W4 slice-2 home
   // asset): its <text> becomes committed stroke contours — the hand rides
@@ -184,22 +204,36 @@ async function main(): Promise<void> {
   check("the library supports glyph-mode handwriting (the W4 slice-2 home asset)", !!glyphAsset);
   const conclusion = scaffolded.scenes.find((s) => s.id === `scene-${SCENES.length}`);
   if (glyphAsset && conclusion) {
+    // P6 — the seat rides the MEASURED icon union (the closer's primary is
+    // now the computer-screen at the closer slot) AND stays inside the
+    // audit's safe band (the left margin starts ~115 scene units in).
     conclusion.placements.push({
       assetId: glyphAsset.id,
-      placement: { x: 1180, y: 700, scale: 1.2, rotateDeg: 0 },
+      placement: { x: 128, y: 640, scale: 1.2, rotateDeg: 0 },
       order: conclusion.placements.length,
     });
   }
 
-  // The process-lane recipe is OPTIONAL scaffolding. At THIS scene set the
-  // recipe's carried-ink composition re-fits scene-2's authored clock to its
-  // grown ink (~27s — measured in the first render iteration), pushing the
-  // project past the 30–60s acceptance window. The acceptance brief rides
-  // the scaffold's own clock-fit instead; the skip is recorded, and the
-  // scheduler/admission path is unchanged either way.
+  // The ADDRESS STAMP lands beside the magnifier (scene 2): the wipe class
+  // exercised once, honestly.
+  const nameLookup = scaffolded.scenes.find((s) => s.id === "scene-2");
+  if (nameLookup) {
+    nameLookup.placements.push({
+      assetId: addressStamp.id,
+      placement: { x: 128, y: 380, scale: 1.0, rotateDeg: 0 },
+      order: nameLookup.placements.length,
+    });
+  }
+
+  // The process-lane recipe is OPTIONAL scaffolding, and this scene set
+  // rides the scaffold's own clock-fit instead: the recipe's carried-ink
+  // composition measured scene-2 past the acceptance window at the PRE-P6
+  // pace law (the first render iteration's receipt), and the skip keeps
+  // the sample on the plain scaffold grammar. Recorded either way; the
+  // scheduler/admission path is unchanged.
   const recipeUsed = false;
   const recipeNote =
-    "skipped deliberately: the recipe's carried-ink composition re-fits scene-2's authored clock to ~27s, exceeding the 30-60s acceptance window at this scene set (measured, first render iteration)";
+    "skipped deliberately at this scene set: the recipe's carried-ink composition measured past the 30-60s acceptance window at the pre-P6 pace law (the first render iteration's receipt); the acceptance rides the scaffold's own clock-fit";
 
   // The lane's own admission gate — the composition validates or the run dies.
   const first = validateWhiteboardProject(JSON.parse(JSON.stringify(scaffolded)), lib.libraryIndex);
@@ -211,7 +245,23 @@ async function main(): Promise<void> {
   const warnings: unknown[] = [];
   for (const s of valid.scenes) {
     const groupMembers = new Map(Object.entries(s.semanticGroups ?? {}).map(([g, m]) => [g, m.members]));
-    warnings.push(...auditSceneLayout(s, { viewBoxByAsset: lib.libraryIndex.viewBoxByAsset, canvas: { width: valid.width, height: valid.height }, aspect: `${valid.width}×${valid.height}`, groupMembers }));
+    // The C-contract lenses ride the scene's REAL scheduled activity (the
+    // SAME scheduleScene derivation the render uses) — scaffolded scenes
+    // carry animations: [] by design, and an audit that only saw authored
+    // events would fake a full-scene empty span. The clock rides the scene's
+    // own fitted duration.
+    const sceneClock = s.durationMs ?? 0;
+    const scheduled = sceneClock > 0 ? scheduleScene(s, sceneClock, geometry, undefined) : [];
+    warnings.push(
+      ...auditSceneLayout(s, {
+        viewBoxByAsset: lib.libraryIndex.viewBoxByAsset,
+        canvas: { width: valid.width, height: valid.height },
+        aspect: `${valid.width}×${valid.height}`,
+        groupMembers,
+        animations: scheduled,
+        durationMs: sceneClock,
+      })
+    );
   }
   const layoutCriticals = warnings.filter((w) => (w as { severity?: string }).severity === "critical").length;
   check("no CRITICAL layout collisions", layoutCriticals === 0, `${layoutCriticals} critical of ${warnings.length} warning(s)`);
@@ -414,7 +464,7 @@ async function main(): Promise<void> {
       objective: "Teach the journey of one web request in under a minute",
       durationTargetSec: 45,
     },
-    assetProvenance: ["whiteboard built-in library (loadLibrary)", "S137 generated cards (buildGeneratedCards)", "S137 keyword chips (buildKeywordChips)", "glyph-note (W4 slice-2 glyph-mode handwriting)"],
+    assetProvenance: ["whiteboard built-in library (loadLibrary)", "S137 generated cards (buildGeneratedCards)", "S137 keyword chips (buildKeywordChips)", "glyph-note (W4 slice-2 glyph-mode handwriting)", "wb-addr stamp (the RFC 5737 address — the deliberately-exercised browser-text wipe)"],
     providerUsage: REAL_VO
       ? { requested: ["llm", "tts"], used: ["tts"], costStatus: "provider-cost-incurred" as const }
       : { requested: ["llm", "tts"], used: [], costStatus: "blocked-no-key" as const },
