@@ -282,10 +282,22 @@ async function main(): Promise<void> {
     ok(receipt?.admission?.ok === true && (receipt?.admission?.paths ?? 0) >= 3, "the wall admitted the candidate (paths recorded)");
 
     // ---- 4. the list is the source of truth ----------------------------------
-    const list = await listGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id }) });
-    const listBody = (await list.json()) as { candidates?: Array<{ candidateId: string; jobStatus: string; candidateStatus: string | null; summary: { modelRevision?: string } | null }> };
-    ok(list.status === 200, "the list route reads 200");
-    const row = listBody.candidates?.find((c) => c.candidateId === candidateId);
+    // THE POLL LAW (CI-flake fix, 48670416485): the list route is fail-soft —
+    // a transient storage read error degrades to an EMPTY index by design —
+    // so a one-shot read can honestly miss a candidate that exists. The
+    // battery polls (the same law as waitForReconstructionIdle) until the
+    // candidate's row surfaces, then asserts ONCE on the settled list.
+    let lastListStatus: number | null = null;
+    const settled = await waitFor(async () => {
+      const list = await listGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id }) }).catch(() => null);
+      if (!list) return null;
+      const listBody = (await list.json()) as { candidates?: Array<{ candidateId: string; jobStatus: string; candidateStatus: string | null; summary: { modelRevision?: string } | null }> };
+      lastListStatus = list.status;
+      const row = listBody.candidates?.find((c) => c.candidateId === candidateId) ?? null;
+      return row ?? null; // keep polling until the candidate's row surfaces
+    }, 8000, "the list row for the candidate");
+    ok(settled !== null && lastListStatus === 200, "the list route reads 200");
+    const row = settled;
     ok(Boolean(row), "the list discovers the candidate");
     ok(row?.jobStatus === "completed" && row.candidateStatus === "normalized", "the list merges job status (completed) with receipt standing (normalized)");
     ok(row?.summary?.modelRevision === "battery-rev-1", "the list carries the receipt summary (provider facts)");
