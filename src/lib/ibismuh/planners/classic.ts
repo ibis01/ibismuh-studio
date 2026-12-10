@@ -21,6 +21,7 @@ import {
   truncate,
   type PlannerInput,
 } from "./index";
+import { chapterize, isDocumentaryTone } from "./documentary";
 
 const LANE = LANE_REGISTRY.classic;
 const MIN_BEATS = 3;
@@ -75,6 +76,27 @@ export async function planClassic(input: PlannerInput): Promise<PlannerOutput> {
     };
   });
 
+  // S8 — THE DOCUMENTARY DISCIPLINE (roadmap Phase 5): when the creator's
+  // tone asks for documentary, the beats ride the chapter/evidence pass —
+  // the beats GROUP into chapters and every chapter GRADES its evidence
+  // (the honesty law: no invented citation; a factual chapter without a
+  // carried source is a DECLARED gap). The receipt rides plannerMeta (the
+  // additive planning artifact — the scene grammar is untouched); a
+  // non-documentary plan compiles EXACTLY as before (the battery pins it).
+  let metaNote = note;
+  if (isDocumentaryTone(input.tone) && script.length > 0) {
+    const receipt = chapterize(
+      script,
+      3,
+      // The pipeline's brief does not carry sources yet (the research
+      // sources ride the Video row) — the grading runs with NONE, so every
+      // factual chapter is honestly a declared gap. The research-source
+      // composition is the named follow-up (the S8 receipt records it).
+      [],
+    );
+    metaNote = `${note}; documentary pass: ${receipt.chapters.length} chapters, ${receipt.cited} cited, ${receipt.declaredUncited} declared-uncited — ${receipt.law}`;
+  }
+
   return {
     lane: "classic",
     scenes,
@@ -83,7 +105,7 @@ export async function planClassic(input: PlannerInput): Promise<PlannerOutput> {
       reason:
         "plan-time default — provider art availability is decided later in the pipeline; Smart Motion kenburns is the lane's declared render mode",
     },
-    plannerMeta: { planner: LANE.planner, llmPass, note },
+    plannerMeta: { planner: LANE.planner, llmPass, note: metaNote },
   };
 }
 

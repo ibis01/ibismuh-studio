@@ -562,6 +562,25 @@ jobs:
       - name: Whiteboard read-back laws (ADR 0002)
         run: npm run test:whiteboard-read-back
 
+      # Multi-engine Phase 6 (S7) — the supervisory loop's battery: the
+      # AUTONOMY WALL fs-checked (no write path in supervisor.ts), the
+      # registry-driven targeting (every operation seats in the lane's own
+      # declared repairs; the classification table pinned against the
+      # critic's DIMENSION_CHECKS), evidence-carrying proposals, the
+      # prioritized tiers and the fail-closed shapes. Also joins the local
+      # check chain (now 99 steps).
+      - name: Director supervisor laws (ADR 0003)
+        run: npm run test:director-supervisor
+
+      # Multi-engine Phase 5 (S8) — the documentary discipline battery: the
+      # honesty law (no invented citation; a factual chapter without a
+      # carried source is a DECLARED gap), the closed marker table,
+      # determinism, the deterministic tone trigger with the unchanged
+      # non-documentary path pinned, and the planLane integration. Also
+      # joins the local check chain (99 steps).
+      - name: Documentary discipline laws (S8)
+        run: npm run test:documentary-discipline
+
       # Multi-engine Phase 3 (S4) — moved to the E2E job (see below): the
       # golden substrate render needs chromium, which the E2E job installs.
 
