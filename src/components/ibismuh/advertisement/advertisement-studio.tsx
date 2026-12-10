@@ -259,11 +259,11 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             {shots.map((s, i) => (
               <li key={s.id} className="rounded-lg border border-white/8 bg-white/4 px-3 py-2">
                 <div className="flex items-center gap-2 pb-0.5">
-                  <span className="rounded bg-rose-300/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-200">
+                  <span className="rounded bg-rose-300/15 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-rose-200">
                     {s.role}
                   </span>
                   <span className="text-xs font-medium">{s.title}</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground">
+                  <span className="ml-auto text-xs text-muted-foreground">
                     {preview?.receipt.pacing.shotMs[i] ? `${Math.round((preview.receipt.pacing.shotMs[i] ?? 0) / 100) / 10}s` : ""}
                   </span>
                 </div>
@@ -280,33 +280,33 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
           <h3 className="pb-2 text-sm font-semibold">The ad QC receipt</h3>
           <div className="grid gap-2 text-xs sm:grid-cols-3">
             <div className="rounded-lg border border-white/8 bg-white/4 px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Hook strength</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Hook strength</div>
               <div className="text-sm font-semibold">{preview.receipt.hook.score}/100</div>
               {preview.receipt.hook.cliches.length > 0 && (
-                <div className="pt-1 text-[10px] text-amber-300">cliché: {preview.receipt.hook.cliches.join(", ")}</div>
+                <div className="pt-1 text-xs text-amber-300">cliché: {preview.receipt.hook.cliches.join(", ")}</div>
               )}
             </div>
             <div className="rounded-lg border border-white/8 bg-white/4 px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">CTA lands</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">CTA lands</div>
               <div className="text-sm font-semibold">{preview.receipt.cta.present ? "yes — closing shot" : "MISSING"}</div>
             </div>
             <div className="rounded-lg border border-white/8 bg-white/4 px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Pacing</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Pacing</div>
               <div className="text-sm font-semibold">
                 {(preview.receipt.pacing.totalMs / 1000).toFixed(1)}s total
               </div>
               {preview.receipt.pacing.violations.length > 0 && (
-                <div className="pt-1 text-[10px] text-amber-300">{preview.receipt.pacing.violations.length} violation(s)</div>
+                <div className="pt-1 text-xs text-amber-300">{preview.receipt.pacing.violations.length} violation(s)</div>
               )}
             </div>
           </div>
           {preview.receipt.declared.length > 0 && (
-            <div className="pt-2 text-[11px] text-muted-foreground">
+            <div className="pt-2 text-xs text-muted-foreground">
               Declared: {preview.receipt.declared.join(" · ")}
             </div>
           )}
           {preview.receipt.citedNumbers.length > 0 && (
-            <div className="pt-1 text-[11px] text-muted-foreground">
+            <div className="pt-1 text-xs text-muted-foreground">
               Real numbers rendered (cited &quot;creator brief&quot;): {preview.receipt.citedNumbers.join(", ")}
             </div>
           )}
