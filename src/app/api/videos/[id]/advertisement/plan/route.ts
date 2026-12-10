@@ -11,7 +11,7 @@ import {
   compileAdPlan,
   parseAdBrief,
   type AdBrief,
-} from "@/lib/ibismuh/advertisement/planner";
+} from "@/lib/ibismuh/advertisement/grammar";
 
 type Ctx = { params: Promise<{ id: string }> };
 

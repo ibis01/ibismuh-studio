@@ -160,13 +160,22 @@ await test("IDENTITY: the shared-renderMode declaration covers graphics, and the
 
 // --- PURITY ------------------------------------------------------------------
 
-await test("PURITY: the planner imports the grammar, the clock and the detector only (fs-checked)", () => {
-  const src = fs.readFileSync(path.resolve(here, "..", "src/lib/ibismuh/advertisement/planner.ts"), "utf8");
-  for (const banned of ["providers/llm", "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process"]) {
-    ok(!src.includes(banned), `the ad planner must not reference "${banned}" — a planner that calls out is a metered side effect`);
+await test("PURITY: the engine imports the grammar, the clock and the detector only (fs-checked)", () => {
+  // grammar.ts is the CLIENT-SAFE core (the Ad Studio compiles its preview
+  // through it) — it must not reference the planner barrel or any
+  // server-only module, or the Turbopack client graph dies on fs/promises.
+  const grammar = fs.readFileSync(path.resolve(here, "..", "src/lib/ibismuh/advertisement/grammar.ts"), "utf8");
+  for (const banned of ['from "../planners', 'from "../providers', 'from "./providers', "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process"]) {
+    ok(!grammar.includes(banned), `the ad grammar must not reference "${banned}" — a planner that calls out is a metered side effect, and the client graph must stay pure`);
   }
   for (const required of ["../graphics/native-defaults", "../opening-intelligence", "../whiteboard/timing"]) {
-    ok(src.includes(required), `the ad planner must ride the shared module: ${required}`);
+    ok(grammar.includes(required), `the ad grammar must ride the shared module: ${required}`);
+  }
+  // planner.ts (the server-side planLane seam) may import the barrel for
+  // sceneShell, but never a provider/llm/db module in its own source.
+  const src = fs.readFileSync(path.resolve(here, "..", "src/lib/ibismuh/advertisement/planner.ts"), "utf8");
+  for (const banned of ["providers/", "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process"]) {
+    ok(!src.includes(banned), `the ad planner seam must not reference "${banned}"`);
   }
 });
 

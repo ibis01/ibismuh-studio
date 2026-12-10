@@ -26,7 +26,7 @@ import {
   compileAdPlan,
   deriveCta,
   type AdBrief,
-} from "@/lib/ibismuh/advertisement/planner";
+} from "@/lib/ibismuh/advertisement/grammar";
 import { validateGraphicsDoc } from "@/lib/ibismuh/graphics/types";
 
 export interface AdvertisementStudioProps {
