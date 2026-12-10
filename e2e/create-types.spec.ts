@@ -232,7 +232,7 @@ test("the picker stays fully usable at a narrow mobile width", async ({ page }) 
   await openCreate(page);
 
   const cards = page.locator("button[aria-pressed]");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
   for (const title of TYPE_TITLES) {
     await expect(cards.filter({ hasText: title })).toBeVisible();
   }
