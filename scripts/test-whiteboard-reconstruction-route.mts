@@ -573,17 +573,25 @@ async function main(): Promise<void> {
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject", note: "late reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
     ]);
     const decisionStatuses = [apr.status, rej.status].sort();
-    ok(decisionStatuses[0] === 201 && decisionStatuses[1] === 409, "concurrent approve+reject: exactly ONE decision wins 201, the loser refuses 409 (a decision is terminal — the lock admits no second winner)");
     // WHICH decision wins is a scheduling fact, not a law: the two requests race
     // to the per-candidate decision lock and the runner's event-loop order
     // decides (this pin once asserted 'the approve wins (FIFO)' and flipped RED
-    // in CI run 48423999705 when the reject reached the lock first). The LAW is
-    // the outcome — one terminal decision, its provenance standing, no
-    // duplicate row — so the SERVER TRUTH (the detail GET's approvedAssetId)
-    // names the winner and every following pin reads that truth.
+    // in CI run 48423999705 when the reject reached the lock first). THE LAW IS
+    // THE OUTCOME — one terminal decision, its provenance standing, no
+    // duplicate row — read from the SERVER TRUTH: the receipt the detail GET
+    // carries (its `status` field is the decision record the lock wrote; the
+    // approve stamps status "approved", the reject stamps "rejected"). The
+    // winner's OWN success status is action-specific (approve → 201, reject →
+    // 200) and the loser always refuses 409. CI run 48473908100 caught the
+    // previous form of this pin demanding the approve's 201 unconditionally —
+    // exactly the reject-won-the-lock ordering it claimed not to care about.
     const decisionDetail = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
-    const decisionBody = (await decisionDetail.json()) as { approvedAssetId?: string | null };
-    const approveWon = decisionBody.approvedAssetId != null;
+    const decisionBody = (await decisionDetail.json()) as { receipt?: { status?: string }; approvedAssetId?: string | null };
+    const receiptStatus = decisionBody.receipt?.status;
+    ok(receiptStatus === "approved" || receiptStatus === "rejected", "the receipt names the terminal decision (the server truth the pins read — never the arrival order)");
+    const winnerStatus = receiptStatus === "approved" ? 201 : 200;
+    ok(decisionStatuses[0] === winnerStatus && decisionStatuses[1] === 409, `concurrent approve+reject: exactly ONE decision wins ${winnerStatus} (${receiptStatus} reached the lock first), the loser refuses 409 (a decision is terminal — the lock admits no second winner)`);
+    const approveWon = receiptStatus === "approved";
     const oppositeAction = approveWon ? "reject" : "approve";
     const oppositeAfterDecision = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: oppositeAction }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) });
     ok(oppositeAfterDecision.status === 409, `${oppositeAction}-after-${approveWon ? "approve" : "reject"} refuses 409 (the winner's provenance stands — terminal in BOTH directions)`);
