@@ -171,7 +171,7 @@ await test("PURITY: documentary.ts imports the house sentence model only (fs-che
   for (const banned of ['from "../providers', "chatJson", "tenant-db", "@/lib/db", "prisma", "fetch(", "child_process", "node:fs"]) {
     ok(!src.includes(banned), `the documentary module must not reference "${banned}" — pure and client-safe`);
   }
-  ok(src.includes('from "../whiteboard/beat-plan"'), "the sentence model is the house's ONE splitter");
+  ok(src.includes('from "../render-kernel/text"'), "the sentence model is the house's ONE splitter (Slice A moved it to render-kernel/text.ts — the documentary planner rides the kernel, never a whiteboard module)");
 });
 
 // --- teardown -------------------------------------------------------------------
