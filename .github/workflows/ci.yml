@@ -490,7 +490,12 @@ jobs:
       # reset, hand absence during browser-text wipes and fill reveals, tip
       # lockstep, the generation-race guard, contact-shadow totality.
       - name: Whiteboard runtime P0 (real-Chromium fixtures)
-        run: npm run test:whiteboard-runtime-p0
+        # The fixture harness renders through a REAL browser — the runner
+        # needs the binary (the typed preflight refuses without it, by
+        # design, with the install remediation; 48609357541).
+        run: |
+          npx playwright install chromium
+          npm run test:whiteboard-runtime-p0
 
       # Slice A (multi-engine repair) — the import-direction law: a
       # non-whiteboard lane never imports a whiteboard implementation
