@@ -198,8 +198,12 @@ async function main() {
     assert.ok(src.includes("closeBrowserTolerantly(browser"), "the render finally must ride the tolerant close");
     assert.ok(src.includes("closeBrowserTolerantly(holder.browser"), "the raster-probe finally must ride the tolerant close");
     assert.ok(src.includes("timeoutMs: 10 * 60 * 1000, label: \"whiteboard-encode\""), "the encode deadline must stay 10 minutes");
-    assert.ok(src.includes('label: "whiteboard-vo-norm"'), "the VO normalize seam must be labeled");
     assert.ok(src.includes('label: "whiteboard-probe"'), "the probe seam must be labeled");
+    // Slice A moved normalizeVoSlot to the neutral kernel (render-kernel/
+    // audio.ts) with an engine-label parameter whose DEFAULT keeps this
+    // lane's label byte-identical — the pin reads the ONE home.
+    const voSrc = await fs.promises.readFile("src/lib/ibismuh/render-kernel/audio.ts", "utf8");
+    assert.ok(voSrc.includes("label: `${engine}-vo-norm`"), "the VO normalize seam must be labeled (the engine-parameterized label; the whiteboard default renders 'whiteboard-vo-norm')");
   });
 
   console.log("");
