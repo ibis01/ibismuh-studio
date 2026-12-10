@@ -98,6 +98,7 @@ const ACCENT_CLASSES: Record<VideoType, string> = {
   graphics2d: "text-emerald-300",
   character: "text-fuchsia-300",
   slides: "text-violet-300",
+  advertisement: "text-rose-300",
 };
 
 /** Per-lane preview art — also /videos-specific (the pipeline surface has
@@ -109,6 +110,7 @@ const PREVIEW_ART: Record<VideoType, string> = {
   graphics2d: "/formats/graphics2d.jpg",
   character: "/formats/character.jpg",
   slides: "/formats/slides.jpg",
+  advertisement: "/formats/advertisement.jpg",
 };
 
 export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
@@ -118,6 +120,7 @@ export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
   graphics2d: { ...LANE_UI_META_BASE.graphics2d, accent: ACCENT_CLASSES.graphics2d, preview: PREVIEW_ART.graphics2d },
   character: { ...LANE_UI_META_BASE.character, accent: ACCENT_CLASSES.character, preview: PREVIEW_ART.character },
   slides: { ...LANE_UI_META_BASE.slides, accent: ACCENT_CLASSES.slides, preview: PREVIEW_ART.slides },
+  advertisement: { ...LANE_UI_META_BASE.advertisement, accent: ACCENT_CLASSES.advertisement, preview: PREVIEW_ART.advertisement },
 };
 
 // ---------- laws ----------

@@ -88,9 +88,9 @@ suiteStart("the lane mapping — derived mechanically from the contracts' capabi
   const declaredVoice = contracts.LANE_ORDER.filter((t) => contracts.LANE_CONTRACTS[t].capabilities.includes("voice-provider"));
   eq(JSON.stringify(voice.lanes), JSON.stringify(declaredVoice), "tts maps to exactly the lanes that declare voice-provider");
   const brain = computeCapabilityReadiness("chat", { provider: "zai", model: "", hasKey: false });
-  eq(brain.lanes.length, 6, "chat (the director brain) maps to every lane");
+  eq(brain.lanes.length, 7, "chat (the director brain) maps to every lane (S4: seven lanes)");
   const asr = computeCapabilityReadiness("asr", { provider: "zai", model: "", hasKey: false });
-  eq(asr.lanes.length, 6, "asr maps to every lane too (the caption seam rides all lanes)");
+  eq(asr.lanes.length, 7, "asr maps to every lane too (the caption seam rides all lanes; S4: seven lanes)");
 }
 
 // --- 5. THE PRIVACY LAW -------------------------------------------------------

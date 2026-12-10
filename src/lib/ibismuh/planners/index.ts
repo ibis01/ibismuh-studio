@@ -17,6 +17,7 @@ import { planWhiteboard } from "./whiteboard";
 import { planGraphics } from "./graphics";
 import { planCharacter } from "./character";
 import { planSlides } from "./slides";
+import { planAdvertisement } from "../advertisement/planner";
 
 // ---------- re-exports (every lane planner is public through the barrel) ----------
 
@@ -26,6 +27,7 @@ export { planWhiteboard } from "./whiteboard";
 export { planGraphics } from "./graphics";
 export { planCharacter } from "./character";
 export { planSlides } from "./slides";
+export { planAdvertisement } from "../advertisement/planner";
 
 // ---------- the shared planner input ----------
 
@@ -59,6 +61,12 @@ export async function planLane(lane: VideoType, input: PlannerInput): Promise<Pl
       return guarded(contract.type, input, planCharacter);
     case "slides":
       return guarded(contract.type, input, planSlides);
+    // S4 — the advertisement engine joins the dispatch (the Gate-H
+    // touchpoint set: ONE case here, the registry entry, and the engine's
+    // own package — no renderer, no queue handler, no route branch).
+    // The planner is PURE/synchronous — the guarded contract is async.
+    case "advertisement":
+      return guarded(contract.type, input, async (i) => planAdvertisement(i));
   }
 }
 

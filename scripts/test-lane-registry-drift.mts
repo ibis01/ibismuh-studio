@@ -129,7 +129,7 @@ await test("each registry self-validates clean", () => {
 });
 
 await test("the lane order is identical", () => {
-  eq(V_ORDER, S_ORDER, "LANE_ORDER must be the same six ids in the same sequence");
+  eq(V_ORDER, S_ORDER, "LANE_ORDER must be the same seven ids in the same sequence");
   eq(Object.keys(V_REG).sort(), Object.keys(S_REG).sort(), "both registries must seat the same lane ids");
 });
 
@@ -233,15 +233,18 @@ await test("v2: enforced criteria point at REAL repo-resident artifacts (fs-chec
   }
 });
 
-await test("v2: the fingerprint is UNCHANGED by declaration-only fields (concrete pin)", () => {
-  // THE PIN: declaration-only v2 fields must not move the stamped surface —
-  // moving this value means every persisted stamped plan refuses parsing
-  // under the plan-envelope recompile law, which is a deliberate, documented
-  // semantic edit (bump LANE_CONTRACT_VERSION with it) — never accidental.
+await test("v2: the fingerprint matches the pinned contract surface (concrete pin)", () => {
+  // THE PIN: the stamp moves when the COMPILE-RELEVANT surface moves. S4
+  // (multi-engine) added the advertisement lane — a deliberate, documented
+  // semantic edit that moved BOTH the fingerprint and the version (the
+  // persisted stamped plans refuse parsing under the plan-envelope
+  // recompile law and recompile; the six pre-S4 lanes' own compile
+  // semantics are untouched, which the projection pin above still
+  // guarantees declaration-additions never move the stamp).
   eq(
     currentLaneContractStamp(),
-    { version: 1, fingerprint: "00692249bbaa91b6b8664d68a93fca37d1426988e651b5b7fd1039322a14df29" },
-    "the compile-relevant fingerprint must stay byte-identical across the v2 declaration additions",
+    { version: 2, fingerprint: "434e5e2c4d9a9dfbb3903b202489a714b4a7ddba9e878b46ba9cc9452baf6725" },
+    "the stamp must be exactly the pinned S4 contract surface (version 2, advertisement included)",
   );
 });
 

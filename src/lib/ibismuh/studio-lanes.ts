@@ -98,6 +98,7 @@ const ACCENT_HEXES: Record<VideoType, string> = {
   graphics2d: "#5fbf77",
   character: "#c77dba",
   slides: "#a58fd8",
+  advertisement: "#e05c7a",
 };
 
 export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
@@ -107,6 +108,7 @@ export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
   graphics2d: { ...LANE_UI_META_BASE.graphics2d, accentHex: ACCENT_HEXES.graphics2d },
   character: { ...LANE_UI_META_BASE.character, accentHex: ACCENT_HEXES.character },
   slides: { ...LANE_UI_META_BASE.slides, accentHex: ACCENT_HEXES.slides },
+  advertisement: { ...LANE_UI_META_BASE.advertisement, accentHex: ACCENT_HEXES.advertisement },
 };
 
 // ---------- laws ----------

@@ -39,7 +39,8 @@ export type VideoType =
   | "whiteboard"
   | "graphics2d"
   | "character"
-  | "slides";
+  | "slides"
+  | "advertisement";
 
 export interface VideoLaneContract {
   type: VideoType;
@@ -169,7 +170,7 @@ export interface LaneQualityCriterion {
 /** The closed workspace vocabulary (Layer-1 binding). WORKSPACE_COMPONENTS
  *  maps every id to its REAL component file — the registry battery
  *  fs-checks the mapping, so a workspace id without a surface cannot ship. */
-export const WORKSPACE_IDS = ["scene-editor", "whiteboard-studio", "graphics-studio", "production-workspace"] as const;
+export const WORKSPACE_IDS = ["scene-editor", "whiteboard-studio", "graphics-studio", "production-workspace", "advertisement-studio"] as const;
 export type LaneWorkspaceId = (typeof WORKSPACE_IDS)[number];
 
 export const WORKSPACE_COMPONENTS: Record<LaneWorkspaceId, string> = {
@@ -177,6 +178,7 @@ export const WORKSPACE_COMPONENTS: Record<LaneWorkspaceId, string> = {
   "whiteboard-studio": "src/components/ibismuh/whiteboard/whiteboard-studio.tsx",
   "graphics-studio": "src/components/ibismuh/graphics/graphics-studio.tsx",
   "production-workspace": "src/components/ibismuh/production-workspace.tsx",
+  "advertisement-studio": "src/components/ibismuh/advertisement/advertisement-studio.tsx",
 };
 
 /** Overlay disciplines (ADR 0001): registered OVERLAYS on real lanes, never
@@ -222,7 +224,7 @@ export const LANE_OVERLAY_STAGES: readonly LaneOverlayStage[] = [
       "scripts/test-playbooks-contract.mts",
       "scripts/test-playbooks-compositor.mts",
     ],
-    note: "Pre-v1: one published playbook (spotlight-ad v1.0.0 — the push-through product-spotlight grammar with CTA quality checks, host lanes story+classic) plus an Advertisement opening strategy and a graphics cta-banner component. No lane, no job, no renderer of its own — MISSING as a production system per the Phase 0 audit.",
+    note: "The DIRECTION overlay (multi-engine S4): the spotlight-ad playbook v1.0.0 stays the visual-direction grammar for story+classic rows, while the ADVERTISEMENT ENGINE itself now exists as a real lane (LANE_CONTRACTS.advertisement — own planner, own QC battery, own workspace, riding the graphics execution). This overlay hosts the playbook on the compositor lanes; the engine hosts the grammar on its own lane.",
   },
   {
     id: "podcast",
@@ -298,6 +300,12 @@ export const LANE_UI_META_BASE: Record<VideoType, { title: string; desc: string;
     icon: "Presentation",
     bestFor: "Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.",
   },
+  advertisement: {
+    title: "Advertisement",
+    desc: "The spotlight-ad engine: hook, value and proof shots push through to a call to action — rendered natively at $0 on the graphics substrate (no image generation); voice rides your configured providers.",
+    icon: "Megaphone",
+    bestFor: "Product spotlights, offers and launch announcements that must land a call to action.",
+  },
 };
 
 // ---------- the capability + repair vocabularies (closed) ----------
@@ -351,6 +359,7 @@ export const LANE_ORDER: readonly VideoType[] = [
   "graphics2d",
   "character",
   "slides",
+  "advertisement",
 ];
 
 export const LANE_CONTRACTS: Record<VideoType, VideoLaneContract> = {
@@ -710,23 +719,98 @@ export const LANE_CONTRACTS: Record<VideoType, VideoLaneContract> = {
     ],
     workspace: "production-workspace",
   },
+  advertisement: {
+    type: "advertisement",
+    // THE SHARED EXECUTION LAW (the kenburns precedent, S4): the advertisement
+    // engine's doc IS a GraphicsDoc — the planner compiles the spotlight
+    // grammar into the graphics contract and every render, draft, QC and
+    // delivery path rides the graphics lane's machinery UNTOUCHED (the Gate-H
+    // proof: registering the engine touched no renderer, no queue handler, no
+    // render route). The identity lives in the lane column (ADR 0004) — the
+    // row's (format, renderMode) pair stays the execution truth, exactly the
+    // way character shares kenburns with story.
+    format: "story",
+    renderMode: "graphics",
+    planVersion: 1,
+    inputSchema: "brief-story-v1",
+    planner: "advertisement-engine (spotlight grammar)",
+    renderer: "graphics-engine (ad doc through the shared substrate)",
+    previewRenderer: "graphics-engine doc preview",
+    fallbackPolicy:
+      "doc rejected → named parser error (never silent); no voice provider → silent draft render declared; pacing violations → declared in the ad QC receipt, never silent",
+    capabilities: ["voice-provider", "measured-audio", "chromium-engine", "image-free-render"],
+    repairOperations: ["component-doc"],
+    queueJobKind: "graphics",
+    analyticsId: "lane.advertisement",
+    qcProfile: "advertisement-engine-v1",
+    supportedAspects: ["16:9", "9:16", "1:1"],
+    supportedFps: [30],
+    engineVersion: "1.0.0",
+    engineCapabilities: {
+      durationModel: "measured-narration",
+      inputCharBudget: 50_000,
+      nativeText: true,
+      nativeAudio: false,
+      requiresProvider: ["voice-provider"],
+      deterministicWithoutProvider: true,
+    },
+    qualityCriteria: [
+      {
+        id: "hook-strength",
+        label: "The opening hook scores on the deterministic hook law and is cliché-free",
+        enforcedBy: "scripts/test-advertisement-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+      {
+        id: "cta-lands",
+        label: "The call to action lands on the closing shot (the playbook's cta-present check, engine-enforced)",
+        enforcedBy: "scripts/test-advertisement-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+      {
+        id: "pacing",
+        label: "Spotlight pacing — every shot's estimate stays inside the ad pacing band",
+        enforcedBy: "scripts/test-advertisement-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+      {
+        id: "substrate-parity",
+        label: "The ad doc renders a real MP4 through the shared graphics substrate (chromium + ffmpeg)",
+        enforcedBy: "scripts/test-advertisement-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+    ],
+    workspace: "advertisement-studio",
+  },
 };
 
 // ---------- the catalog-parameterized validator ----------
 
-/** Validate the contracts against a surface's brief-level catalogs: every
- *  preset's renderMode must seat in the surface's RENDER_MODES, its format
- *  in FORMATS, its aspects in the closed aspect set, and every field must
- *  carry meaningful content. Returns [] when the registry is coherent. */
+/** The renderModes deliberately shared by more than one preset (the
+ *  validator's exception set): each entry is a SHARED EXECUTION, declared
+ *  here once so "pinned by more than one preset" stays the alarm for every
+ *  OTHER collision.
+ *    kenburns  — classic/story/character ride the story compositor (the rig
+ *                channel rides INSIDE the compositor lane).
+ *    graphics  — graphics2d/advertisement ride the graphics engine (the ad
+ *                doc IS a GraphicsDoc; S4's Gate-H registration shares the
+ *                execution instead of forking it). Identity disambiguates:
+ *                the lane column (ADR 0004) is authoritative; a NULL-column
+ *                story+graphics row is ambiguous-with-label in the backfill
+ *                law below. */
+export const SHARED_RENDER_MODES: readonly string[] = ["kenburns", "graphics"];
+
 export function validateLaneContractsAgainst(formatIds: readonly string[], modeIds: readonly string[]): LaneRegistryIssue[] {
   const issues: LaneRegistryIssue[] = [];
   const aspectIds = ["16:9", "9:16", "1:1"];
   const seen = new Set<string>();
   for (const id of LANE_ORDER) {
     const c = LANE_CONTRACTS[id];
-    if (seen.has(c.renderMode) && c.renderMode !== "kenburns") {
-      // kenburns is deliberately shared (classic/story/character) — every
-      // other renderMode belongs to exactly one preset.
+    if (seen.has(c.renderMode) && !SHARED_RENDER_MODES.includes(c.renderMode)) {
       issues.push({ lane: id, message: `renderMode "${c.renderMode}" is pinned by more than one preset` });
     }
     seen.add(c.renderMode);
@@ -1012,12 +1096,34 @@ export function deriveLaneForBackfill(format: string, renderMode: string): Backf
   const row = resolveLaneFromRow(format, renderMode);
   if (row.status === "resolved") return { status: "resolved", lane: row.lane.type };
   if (row.status === "ambiguous") {
-    return {
-      status: "ambiguous-labeled",
-      lane: "story",
-      rationale:
-        "the story+kenburns pair is shared by story and character (the rig channel rides inside the story-compositor lane); the owning lane for the derived identity is story — recorded per ADR 0004, never a silent default",
+    // THE LABEL TABLE (each entry carries its written rationale — a label
+    // without a why is a silent default): the owning lane for the shared
+    // pair is the lane that existed when the pair was written. A row can
+    // only carry the pair from BEFORE the newer lane shipped, so the
+    // derivation is deterministic history, never a guess.
+    const LABELS: Record<string, { lane: VideoType; rationale: string }> = {
+      "story+kenburns": {
+        lane: "story",
+        rationale:
+          "the story+kenburns pair is shared by story and character (the rig channel rides inside the story-compositor lane); the owning lane for the derived identity is story — recorded per ADR 0004, never a silent default",
+      },
+      // S4: the advertisement lane joined the story+graphics pair. Every
+      // row that carries the pair PREDATES the advertisement lane (it did
+      // not exist when the row was written), so the owning lane is
+      // graphics2d — the same deterministic-history law as story+kenburns.
+      "story+graphics": {
+        lane: "graphics2d",
+        rationale:
+          "the story+graphics pair is shared by graphics2d and advertisement (the ad doc IS a GraphicsDoc on the shared execution); every row predating the advertisement lane is by construction graphics2d — recorded per ADR 0004, never a silent default",
+      },
     };
+    const key = `${format}+${renderMode}`;
+    const label = LABELS[key];
+    if (label) return { status: "ambiguous-labeled", lane: label.lane, rationale: label.rationale };
+    // An unlabelled ambiguity derives NOTHING (the row stays null and lands
+    // in the receipt for a human decision) — surfaced as the unknown shape,
+    // with the ambiguity message carried verbatim.
+    return { status: "unknown", message: row.message };
   }
   return { status: "unknown", message: row.message };
 }
@@ -1056,11 +1162,17 @@ export function resolveRowLane(
 /**
  * The lane-contract surface version. Bump WHEN a contract edit changes
  * compiled-plan semantics (renderMode, planner/renderer stage ids, qc
- * profile, aspect/fps truths, capability or repair vocabulary). Declaration
- * -only additions (the ADR 0001 v2 fields) do NOT bump it and do NOT move
- * the fingerprint — the projection below keeps stamped plans parseable.
+ * profile, aspect/fps truths, capability or repair vocabulary) — or when
+ * the registry SURFACE itself changes shape (a lane joins LANE_ORDER: S4
+ * added advertisement, the shared-execution law's second member). Either
+ * way the stamp moves, persisted stamped plans refuse parsing under the
+ * plan-envelope recompile law, and the pin in the registry battery moves
+ * WITH the version — a deliberate, documented edit, never accidental.
+ * Declaration-only additions (the ADR 0001 v2 fields) do NOT bump it and
+ * do NOT move the fingerprint — the projection keeps stamped plans
+ * parseable.
  */
-export const LANE_CONTRACT_VERSION = 1;
+export const LANE_CONTRACT_VERSION = 2;
 
 /** The stamp a compiled plan carries: which contract surface produced it. */
 export interface LaneContractStamp {

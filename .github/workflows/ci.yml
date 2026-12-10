@@ -553,6 +553,17 @@ jobs:
       - name: Director recommendation laws (ADR 0003)
         run: npm run test:director-recommend
 
+      # Multi-engine Phase 3 (S4, Gate-H) — the advertisement engine battery:
+      # the lane's per-engine quality contract enforced (hook score, CTA
+      # lands, pacing band), the honesty laws pinned (no invented claims,
+      # determinism, planner purity), and the substrate parity — a REAL
+      # chromium+ffmpeg render of the compiled ad doc landing a golden MP4
+      # whose probed clock matches the delivered clock. Needs ffmpeg +
+      # chromium like the whiteboard smoke render. Also joins the local
+      # check chain (now 95 steps).
+      - name: Advertisement engine battery (S4)
+        run: npm run test:advertisement-engine
+
       # Whiteboard-intelligence M2–M9 (2026-12-10): the six reconstruction
       # batteries were wired into the LOCAL `npm run check` chain at M2–M9
       # close, but CI runs the individual steps and never ran them — the

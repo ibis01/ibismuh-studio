@@ -525,6 +525,11 @@ export interface VideoDTO {
   // Story engine
   format: string;
   renderMode: string;
+  // ADR 0004 (multi-engine Phase 2) — the canonical engine identity. Added
+  // to the DTO in S4: the workspace layer needs the persisted lane to mount
+  // the right peer studio (the advertisement lane rides renderMode
+  // "graphics" — the renderMode alone cannot tell the surfaces apart).
+  lane: string | null;
   scenes?: SceneDTO[] | null; // populated in detail/create responses only
   sceneCount?: number;
   hasStoryboard: boolean;

@@ -62,6 +62,7 @@ import {
   Presentation,
   BarChart3,
   PersonStanding,
+  Megaphone,
   ListVideo,
   ChevronDown,
   ChevronLeft,
@@ -120,6 +121,7 @@ const LANE_ICONS: Record<string, typeof FileText> = {
   BarChart3,
   PersonStanding,
   Presentation,
+  Megaphone,
 };
 
 const VIDEO_TYPES = LANE_ORDER.map((id) => {

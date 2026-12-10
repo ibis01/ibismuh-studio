@@ -1,11 +1,11 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-// The creation-entry battery — the six-type picker's honest-state laws, driven
+// The creation-entry battery — the seven-type picker's honest-state laws, driven
 // at the REAL surface (no mocks; the one failure probe is client-side route
 // interception so the shared dev server stays healthy):
 //
-//   1. exactly the six verified type cards, each carrying its "Best for" line
-//      (the shared LANE_UI_META_BASE truth);
+//   1. exactly the seven verified type cards, each carrying its "Best for" line
+//      (the shared LANE_UI_META_BASE truth; S4 added Advertisement);
 //   2. the cards are keyboard-operable and expose aria-pressed selection;
 //   3. NO premature creation — picking every card and walking the steps never
 //      creates a project;
@@ -32,6 +32,7 @@ const TYPE_TITLES = [
   "Motion graphics (2D)",
   "Character animation",
   "Keynote slides",
+  "Advertisement",
 ];
 
 async function register(request: APIRequestContext): Promise<string> {
@@ -101,15 +102,16 @@ test.afterAll(async ({ request }) => {
   }
 });
 
-test.describe("creation entry — the six-type picker", () => {
-  test("exactly six verified cards, each with its Best-for line, keyboard-operable", async ({ page }) => {
+test.describe("creation entry — the seven-type picker", () => {
+  test("exactly seven verified cards, each with its Best-for line, keyboard-operable", async ({ page }) => {
     const cookie = await register(page.request as unknown as APIRequestContext);
     await signIn(page, cookie);
     await openCreate(page);
 
-    // Six cards, honest titles, each carrying the shared "Best for" line.
+    // Seven cards (S4 added Advertisement), honest titles, each carrying the
+    // shared "Best for" line.
     const cards = page.locator("button[aria-pressed]");
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(7);
     for (const title of TYPE_TITLES) {
       const card = cards.filter({ hasText: title });
       await expect(card).toHaveCount(1);

@@ -86,8 +86,8 @@ function eq<T>(actual: T, expected: T, label = "value") {
 
 suiteStart("contract shape");
 
-await test("six lanes in the canonical order", () => {
-  eq(LANE_ORDER, ["classic", "story", "whiteboard", "graphics2d", "character", "slides"]);
+await test("seven lanes in the canonical order", () => {
+  eq(LANE_ORDER, ["classic", "story", "whiteboard", "graphics2d", "character", "slides", "advertisement"]);
 });
 
 await test("every lane carries the full contract with meaningful declarations", () => {
@@ -120,7 +120,7 @@ await test("every lane carries UI metadata (the wizard renders from it)", () => 
 
 suiteStart("preset pairs");
 
-await test("the six presets pin the shipped format/renderMode pairs", () => {
+await test("the seven presets pin the shipped format/renderMode pairs", () => {
   eq(LANE_REGISTRY.classic.format, "script");
   eq(LANE_REGISTRY.classic.renderMode, "kenburns");
   eq(LANE_REGISTRY.story.format, "story");
@@ -137,6 +137,12 @@ await test("the six presets pin the shipped format/renderMode pairs", () => {
   eq(LANE_REGISTRY.character.renderer.includes("native-rig"), true);
   eq(LANE_REGISTRY.slides.format, "story");
   eq(LANE_REGISTRY.slides.renderMode, "slides");
+  // S4 — the advertisement preset shares the graphics execution (the ad doc
+  // IS a GraphicsDoc) — the same declared-sharing shape as kenburns.
+  eq(LANE_REGISTRY.advertisement.format, "story");
+  eq(LANE_REGISTRY.advertisement.renderMode, "graphics");
+  eq(LANE_REGISTRY.advertisement.planner.includes("advertisement-engine"), true);
+  eq(LANE_REGISTRY.advertisement.queueJobKind, "graphics");
 });
 
 // --- 3. LOCKSTEP ---------------------------------------------------------------
@@ -184,7 +190,7 @@ await test("other lanes honor legal requests and fall back to 16:9", () => {
 
 await test("slides declares only 9:16; every other lane declares all three", () => {
   eq(LANE_REGISTRY.slides.supportedAspects, ["9:16"]);
-  for (const id of ["classic", "story", "whiteboard", "graphics2d", "character"] as const) {
+  for (const id of ["classic", "story", "whiteboard", "graphics2d", "character", "advertisement"] as const) {
     eq(LANE_REGISTRY[id].supportedAspects, ["16:9", "9:16", "1:1"]);
   }
 });
@@ -233,13 +239,16 @@ await test("every lane declares a preview renderer, queue kind, analytics id, ca
   }
 });
 
-await test("the engine lanes pin their real queue kinds (whiteboard/graphics are their own kind)", () => {
+await test("the engine lanes pin their real queue kinds (whiteboard/graphics are their own kind; advertisement rides graphics)", () => {
   eq(LANE_REGISTRY.whiteboard.queueJobKind, "whiteboard");
   eq(LANE_REGISTRY.graphics2d.queueJobKind, "graphics");
   eq(LANE_REGISTRY.classic.queueJobKind, "render");
   eq(LANE_REGISTRY.story.queueJobKind, "render");
   eq(LANE_REGISTRY.character.queueJobKind, "render");
   eq(LANE_REGISTRY.slides.queueJobKind, "render");
+  // S4 — the ad render rides the graphics job (the shared execution); no
+  // new job kind, no queue-handlers change (the Gate-H measured set).
+  eq(LANE_REGISTRY.advertisement.queueJobKind, "graphics");
 });
 
 await test("character is the only lane with declared modes, and they are honest", () => {
@@ -301,19 +310,27 @@ await test("resolveLaneOrNull returns null on unknown values", () => {
 
 suiteStart("persistence adapter");
 
-await test("unambiguous pairs resolve to their lane", () => {
+await test("unambiguous pairs resolve to their lane; the shared graphics pair is now ambiguous-with-candidates", () => {
   eq(resolveLaneFromRow("script", "kenburns").status, "resolved");
   if (resolveLaneFromRow("script", "kenburns").status === "resolved") {
     eq(resolveLaneFromRow("script", "kenburns").lane.type, "classic");
   }
   for (const [format, mode, expected] of [
     ["story", "whiteboard", "whiteboard"],
-    ["story", "graphics", "graphics2d"],
     ["story", "slides", "slides"],
   ] as const) {
     const r = resolveLaneFromRow(format, mode);
     eq(r.status, "resolved", `${format}/${mode} must resolve`);
     if (r.status === "resolved") eq(r.lane.type, expected);
+  }
+  // S4 — the advertisement lane joined the story+graphics pair: a NULL-
+  // column row now reports BOTH candidates VISIBLY (the kenburns law, now
+  // covering the second shared mode). The lane column disambiguates (the
+  // S2 law — resolveRowLane below).
+  const g = resolveLaneFromRow("story", "graphics");
+  eq(g.status, "ambiguous", "story/graphics is the second shared pair — never a silent pick");
+  if (g.status === "ambiguous") {
+    eq(g.candidates, ["graphics2d", "advertisement"]);
   }
 });
 
@@ -336,13 +353,12 @@ await test("unknown pairs fail closed", () => {
 
 suiteStart("S2 persisted identity");
 
-await test("deriveLaneForBackfill: unambiguous pairs resolve; the law is pure and idempotent", () => {
+await test("deriveLaneForBackfill: unambiguous pairs resolve; the shared pairs label with a recorded rationale", () => {
   const r = deriveLaneForBackfill("script", "kenburns");
   eq(r.status, "resolved");
   if (r.status === "resolved") eq(r.lane, "classic");
   for (const [format, mode, expected] of [
     ["story", "whiteboard", "whiteboard"],
-    ["story", "graphics", "graphics2d"],
     ["story", "slides", "slides"],
   ] as const) {
     const d = deriveLaneForBackfill(format, mode);
@@ -350,6 +366,16 @@ await test("deriveLaneForBackfill: unambiguous pairs resolve; the law is pure an
     if (d.status === "resolved") eq(d.lane, expected);
     // idempotence: the derivation is pure — same inputs, same outputs
     eq(deriveLaneForBackfill(format, mode), d);
+  }
+  // S4 — the story+graphics ambiguity labels graphics2d (deterministic
+  // history: every row predating the advertisement lane is by construction
+  // graphics2d), with the rationale carried, never silent.
+  const g = deriveLaneForBackfill("story", "graphics");
+  eq(g.status, "ambiguous-labeled");
+  if (g.status === "ambiguous-labeled") {
+    eq(g.lane, "graphics2d");
+    ok(/never a silent default/.test(g.rationale), "the ADR 0004 rationale must ride the derivation");
+    ok(/predating the advertisement lane/.test(g.rationale), "the deterministic-history reason must be the recorded one");
   }
 });
 
@@ -383,6 +409,14 @@ await test("resolveRowLane: the persisted column is AUTHORITATIVE (the ambiguity
   if (s.status === "resolved") {
     eq(s.lane.type, "story");
     eq(s.source, "column");
+  }
+  // S4 — the advertisement identity rides the SAME law: an ad row on the
+  // shared story+graphics pair resolves from its column, never derived.
+  const a = resolveRowLane("advertisement", "story", "graphics");
+  eq(a.status, "resolved");
+  if (a.status === "resolved") {
+    eq(a.lane.type, "advertisement");
+    eq(a.source, "column");
   }
 });
 

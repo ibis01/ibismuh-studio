@@ -33,6 +33,7 @@ import { BrandKitCard } from "@/components/ibismuh/brand-kit";
 import { SceneStudioPanel } from "@/components/ibismuh/scene-editor";
 import WhiteboardStudio from "@/components/ibismuh/whiteboard/whiteboard-studio";
 import GraphicsStudio from "@/components/ibismuh/graphics/graphics-studio";
+import { AdvertisementStudio } from "@/components/ibismuh/advertisement/advertisement-studio";
 import { DirectorCard } from "@/components/ibismuh/director-card";
 import { Scene3DPanel } from "@/components/ibismuh/scene3d-panel";
 import { CriticCard } from "@/components/ibismuh/critic-card";
@@ -4799,15 +4800,30 @@ export function ProductionWorkspace({
     /* S123 (G1) — the Graphics Studio owns this area in
        graphics mode: scaffold → scrub/play the WHOLE doc
        through the frame-truth seam → labelled drafts →
-       render. The same peer-engine law as the whiteboard. */
-    <GraphicsStudio
-      videoId={video.id}
-      hasVideo={video.hasVideo}
-      onRenderQueued={() => {
-        void refreshVideo(video.id);
-        bumpRefresh();
-      }}
-    />
+       render. The same peer-engine law as the whiteboard.
+       S4 — the ADVERTISEMENT lane rides the same renderMode
+       (the shared-execution law): its OWN peer studio mounts
+       by the persisted lane column (ADR 0004 identity), and
+       the graphics studio stays the surface for graphics2d. */
+    video.lane === "advertisement" ? (
+      <AdvertisementStudio
+        videoId={video.id}
+        hasVideo={video.hasVideo}
+        onPlanQueued={() => {
+          void refreshVideo(video.id);
+          bumpRefresh();
+        }}
+      />
+    ) : (
+      <GraphicsStudio
+        videoId={video.id}
+        hasVideo={video.hasVideo}
+        onRenderQueued={() => {
+          void refreshVideo(video.id);
+          bumpRefresh();
+        }}
+      />
+    )
   ) : (
     storyboardTab
   );

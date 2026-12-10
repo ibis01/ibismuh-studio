@@ -51,6 +51,7 @@ const SCRIPT_PLACEHOLDER: Record<VideoType, string> = {
   graphics2d: "Leave empty and the AI planner drafts scenes",
   character: "Leave empty and the AI planner drafts scenes",
   slides: "Leave empty and the AI planner drafts scenes",
+  advertisement: "The product brief goes in the Ad Studio — leave empty here",
 };
 
 interface CreateProjectDialogProps {
