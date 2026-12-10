@@ -491,6 +491,14 @@ jobs:
       - name: Lane payload admission (the per-lane payload laws)
         run: npm run test:lane-payload
 
+      # Slice C (multi-engine repair) — the planner failure law battery:
+      # a crash produces a LANE-VALID fallback (per-lane shapes, no invented
+      # counters/waveforms/poses) carrying the failure receipt (lane,
+      # contract stamp, failure class, fallback status, limitations) — or a
+      # typed persisted refusal that prevents render admission.
+      - name: Planner refusal (the lane-valid fallback laws)
+        run: npm run test:planner-refusal
+
       # WB-P5 Phase 2 — the opening-intelligence battery: the strategy
       # table, the cliché detector, the structured review, and the wire
       # pins (the plan rides BOTH generators; the classic validator

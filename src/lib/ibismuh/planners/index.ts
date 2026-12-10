@@ -19,6 +19,10 @@ import { planCharacter } from "./character";
 import { planSlides } from "./slides";
 import { planAdvertisement } from "../advertisement/planner";
 import { planPodcast } from "../podcast/planner";
+// Slice C — the fallback's SELF-VERIFICATION: a lane-valid fallback must
+// pass the lane payload admission law, or the planner refuses outright.
+import { LanePayloadRefusal, validateLaneScenes } from "../lane-payload";
+import { currentLaneContractStamp } from "../lane-contracts";
 
 // ---------- re-exports (every lane planner is public through the barrel) ----------
 
@@ -83,30 +87,125 @@ async function guarded(
 ): Promise<PlannerOutput> {
   try {
     return await plan(input);
-  } catch {
-    return minimalOutput(lane, input);
+  } catch (err) {
+    return laneValidFallback(lane, input, err);
   }
 }
 
-/** Last-resort plan: one declared scene, honest provenance, no throw. */
-function minimalOutput(lane: VideoType, input: PlannerInput): PlannerOutput {
+/**
+ * Slice C — THE LANE-VALID FALLBACK (the generic one-scene plan is DEAD).
+ *
+ * The old fallback emitted one bare sceneShell — structurally valid ONLY
+ * because every lane field was optional: a whiteboard plan with no strokes,
+ * a podcast plan with no speaker turns, an ad with no copy. The fallback
+ * now satisfies the DECLARED lane's own payload law (the admission gate
+ * would refuse it otherwise), never invents lane semantics (no counters,
+ * no waveforms, no poses, no strokes beyond one honest placeholder ink
+ * line for the whiteboard's draw machinery), and RECORDS its limitations.
+ *
+ * The receipt rides plannerMeta: the lane, the contract stamp the fallback
+ * compiled under, the failure class, the fallback status, and the quality
+ * limitations — a repair reads what was lost without re-deriving it.
+ *
+ * SELF-VERIFICATION: the fallback runs through validateLaneScenes — the
+ * same law the admission gate enforces — so a fallback that would be
+ * refused at admission can never be EMITTED here. If the fallback itself
+ * fails (a bug), the typed refusal throws and render admission is
+ * prevented: fail closed beats fail silent.
+ */
+function laneValidFallback(lane: VideoType, input: PlannerInput, cause: unknown): PlannerOutput {
   const narration = collapse(input.brief.script ?? input.brief.topic ?? "");
+  const detail = cause instanceof Error ? cause.message.slice(0, 160) : String(cause).slice(0, 160);
+  const limitations: string[] = [];
   const scene: LaneScene = {
     ...sceneShell(0, narration, `minimal declared scene for the ${lane} lane`),
   };
-  return {
+
+  switch (lane) {
+    case "whiteboard": {
+      // ONE honest placeholder ink line — a real drawable path the draw
+      // machinery can schedule, never a fabricated illustration.
+      scene.paths = [
+        {
+          id: "s1-fallback-ink",
+          d: "M 200 360 L 1080 360",
+          role: "underline",
+          semanticGroup: "fallback",
+          strokeMs: 1200,
+          order: 0,
+        },
+      ];
+      limitations.push("single placeholder ink line — the illustration pass crashed; no scene artwork was invented");
+      break;
+    }
+    case "graphics2d": {
+      scene.components = [
+        { id: "s1-fallback-headline", kind: "headline", props: { text: captionFor(narration) }, layout: { x: 0.1, y: 0.35, w: 0.8, h: 0.3 } },
+      ];
+      limitations.push("single headline card — the component plan crashed; no charts, counters or motion were invented");
+      break;
+    }
+    case "slides": {
+      scene.slide = { template: "title", title: truncate(firstSentence(narration), 60) };
+      limitations.push("single title slide — the deck plan crashed; no body content was invented");
+      break;
+    }
+    case "character": {
+      // The registry's OWN declared degradation (the storyboard-fallback
+      // class) — never an invented pose plan.
+      scene.mode = "storyboard-fallback";
+      limitations.push("declared storyboard-fallback scene — the rig plan crashed; no poses or visemes were invented");
+      break;
+    }
+    case "advertisement": {
+      scene.components = [
+        { id: "s1-fallback-headline", kind: "headline", props: { text: captionFor(narration) }, layout: { x: 0.1, y: 0.35, w: 0.8, h: 0.3 } },
+      ];
+      limitations.push("headline-only fallback — the spotlight compile crashed; NO counters or statistics were invented (the counter law holds in the fallback)");
+      break;
+    }
+    case "podcast": {
+      scene.components = [
+        { id: "s1-fallback-speaker", kind: "headline", props: { text: "Host" }, layout: { x: 0.1, y: 0.12, w: 0.4, h: 0.18 } },
+        { id: "s1-fallback-turn", kind: "quote", props: { text: captionFor(narration), attribution: "Host" }, layout: { x: 0.1, y: 0.4, w: 0.8, h: 0.3 } },
+      ];
+      limitations.push("single declared Host turn — the turn compile crashed; the waveform is never invented (it compiles from the REAL audio after the voiceover stage)");
+      break;
+    }
+    case "classic":
+    case "story":
+      // The story-family lanes' payload IS the shared scene shell — the
+      // bare scene is lane-valid here by definition.
+      limitations.push("minimal single-scene plan — the planner crashed; the storyboard pass was lost");
+      break;
+  }
+
+  const output: PlannerOutput = {
     lane,
     scenes: [scene],
     fallback: {
       mode: LANE_REGISTRY[lane].renderMode,
-      reason: "planner hit an unexpected error — minimal single-scene plan (declared)",
+      reason: `planner hit an unexpected error — lane-valid minimal fallback emitted (${detail})`,
     },
     plannerMeta: {
       planner: LANE_REGISTRY[lane].planner,
       llmPass: "skipped",
-      note: "planner crashed — minimal declared fallback emitted instead of throwing",
+      note: "planner crashed — a lane-valid fallback was emitted instead of throwing (Slice C: the generic one-scene plan is dead; the fallback satisfies the lane's own payload law and records its limitations)",
+      failureClass: "planner-crash",
+      contractStamp: currentLaneContractStamp(),
+      fallbackStatus: "lane-valid-fallback",
+      limitations,
     },
   };
+
+  // SELF-VERIFICATION: the fallback must satisfy the lane's admission law.
+  // A fallback that the admission gate would refuse is a BUG — fail closed
+  // with the typed refusal (render admission prevented), never emit it.
+  const verdict = validateLaneScenes(lane, output.scenes);
+  if (!verdict.ok) {
+    throw new LanePayloadRefusal(verdict.lane, verdict.rejections);
+  }
+  return output;
 }
 
 // ---------- timing estimate (THE shared estimator) ----------

@@ -54,6 +54,7 @@ import { RENDERER_VERSION, type LaneScene, type PlannerOutput } from "./planner-
 import { planLane } from "./planners";
 // Slice B — the lane payload admission law (the gate above).
 import { LanePayloadRefusal, validateLaneScenes } from "./lane-payload";
+import { currentLaneContractStamp } from "./lane-contracts";
 import { assembleLane } from "./assemble";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
@@ -300,6 +301,25 @@ export async function compilePlan(
         tone: project.tone || undefined,
       });
     } catch (err) {
+      if (err instanceof LanePayloadRefusal) {
+        // Slice C — the TYPED PERSISTED REFUSAL branch: the planner failed
+        // closed (the lane-valid fallback could not be emitted). The
+        // refusal is PERSISTED as a studio event (lane, contract version,
+        // failure class, refusal status, the violated laws) BEFORE the
+        // typed error propagates — render admission is prevented and the
+        // receipt outlives the throw.
+        await writeStudioEvent(
+          projectId,
+          "content-plan",
+          `LANE PAYLOAD REFUSED — lane ${err.lane}, contract v${currentLaneContractStamp().version}, failure-class planner-refusal, fallbackStatus refused: ${err.rejections.map((r) => `${r.sceneId}: ${r.code}`).join("; ")}`,
+          "error",
+        );
+        throw new HttpError(
+          422,
+          `content planner refused: ${errorMessage(err)}`,
+          `failure-class: invalid-input — ${FAILURE_POLICIES["invalid-input"].detail}`,
+        );
+      }
       throw new HttpError(
         500,
         `content planner failed: ${errorMessage(err)}`,

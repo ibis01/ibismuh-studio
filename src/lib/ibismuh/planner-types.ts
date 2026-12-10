@@ -182,6 +182,16 @@ export interface PlannerOutput {
      *  with its reasons, the declared fallback). A planning artifact that
      *  rides plannerMeta — never the scene grammar. */
     beats?: PlannerBeatRow[];
+    /** Slice C — the FAILURE RECEIPT (additive, absent on every healthy
+     *  plan): when a lane planner crashes, the receipt persists the lane,
+     *  the contract stamp the fallback compiled under, the failure class,
+     *  the fallback/refusal status, and the quality limitations the
+     *  degraded output carries — a repair reads WHAT was lost without
+     *  re-deriving it. */
+    failureClass?: string;
+    contractStamp?: { version: number; fingerprint: string };
+    fallbackStatus?: "lane-valid-fallback" | "refused";
+    limitations?: string[];
   };
 }
 
