@@ -114,6 +114,9 @@ import { resolveSpriteAssets } from "./graphics/import-store";
 import { graphicsExpectedCuts, graphicsHoldWindows } from "./graphics/qc";
 import { measureGraphicsVoMs } from "./graphics/vo-ms";
 import { parseGraphicsDoc, validGraphicsId } from "./graphics/types";
+// Slice B — the lane payload admission law + the column-first lane truth.
+import { LanePayloadRefusal, validateGraphicsDocForLane, type LanePayloadRejection } from "./lane-payload";
+import { resolveRowLane, type VideoType } from "./lane-contracts";
 import { loadVideoLibrary } from "./whiteboard/asset-store";
 import type { WhiteboardAsset } from "./whiteboard/assets";
 import {
@@ -2279,7 +2282,7 @@ export async function runSlideJob(entityId: string): Promise<void> {
 async function loadValidatedProject(
   doc: WhiteboardDoc,
   videoId: string
-): Promise<{ project: WhiteboardProject; uploadedAssets: WhiteboardAsset[] }> {
+): Promise<{ project: WhiteboardProject; uploadedAssets: WhiteboardAsset[]; lib: Awaited<ReturnType<typeof loadVideoLibrary>>["lib"] }> {
   const { lib, uploadedAssets } = await loadVideoLibrary(videoId);
   const { project, errors } = validateWhiteboardProject(doc.project, lib.libraryIndex);
   if (!project) {
@@ -2287,7 +2290,39 @@ async function loadValidatedProject(
       `The whiteboard project is invalid — open the Whiteboard Studio to fix it: ${errors.slice(0, 3).join(" · ")}`
     );
   }
-  return { project, uploadedAssets: [...uploadedAssets.values()] };
+  return { project, uploadedAssets: [...uploadedAssets.values()], lib };
+}
+
+/**
+ * Slice B — the whiteboard RENDER ADMISSION law: every scene the render
+ * will touch must carry drawable ink — at least one placement whose asset
+ * actually ships a managed element (a `<path>` stroke the dash machinery
+ * can draw, or a `<text>` node the wipe machinery can reveal). A scene
+ * with no placements, or placements whose assets are all bare containers,
+ * would render an empty board while the receipts claimed a drawing —
+ * refused here, by name, BEFORE chromium launches.
+ */
+function assertWhiteboardScenesHaveInk(
+  scenes: WhiteboardProject["scenes"],
+  assets: Map<string, WhiteboardAsset>,
+): void {
+  const rejections: LanePayloadRejection[] = [];
+  for (const scene of scenes) {
+    const placements = scene.placements ?? [];
+    const hasInk = placements.some((pl) => {
+      const asset = assets.get(pl.assetId);
+      if (!asset || typeof asset.svg !== "string") return false;
+      return asset.svg.includes("<path") || asset.svg.includes("<text");
+    });
+    if (!hasInk) {
+      rejections.push({
+        sceneId: scene.id,
+        code: "whiteboard-no-valid-paths",
+        message: `no drawable ink (${placements.length} placement${placements.length === 1 ? "" : "s"}, none carries a path or text element) — a whiteboard scene without ink is not a whiteboard scene`,
+      });
+    }
+  }
+  if (rejections.length > 0) throw new LanePayloadRefusal("whiteboard", rejections);
 }
 
 /** MD-1 — the ONE ResolvedMusic → EngineBed compiler both engine lanes ride:
@@ -2353,7 +2388,12 @@ export async function runWhiteboardJob(
       "No whiteboard project on this video yet — open the Whiteboard Studio and scaffold one first"
     );
   }
-  const { project, uploadedAssets } = await loadValidatedProject(doc, videoId);
+  const { project, uploadedAssets, lib } = await loadValidatedProject(doc, videoId);
+  // Slice B — the render admission gate (before ANY chromium launch).
+  assertWhiteboardScenesHaveInk(
+    sceneId !== null ? project.scenes.filter((sc) => sc.id === sceneId) : project.scenes,
+    lib.assets,
+  );
 
   const outDir = path.join(videoDir(videoId), "whiteboard");
   fs.mkdirSync(outDir, { recursive: true });
@@ -2688,6 +2728,32 @@ export async function runGraphicsJob(
     throw new Error(
       "No graphics doc on this video yet — scaffold one in the Graphics Studio first"
     );
+  }
+
+  // Slice B — THE RENDER ADMISSION GATE for the GraphicsDoc substrate.
+  // parseGraphicsDoc refuses MALFORMED docs; this gate refuses WELL-FORMED
+  // docs that are not the row's lane meaning: the lane column is the
+  // identity (resolveRowLane — the ADR 0004 column-first law), and the
+  // advertisement/podcast rows riding this shared substrate answer to
+  // THEIR laws before chromium launches (the ad's counter provenance wall;
+  // the podcast's honest missing-waveform declaration, never a rejection).
+  // An unresolved legacy row falls to the base graphics2d law (non-empty
+  // frames) — the ambiguity is named in the refusal, never silently
+  // re-derived.
+  {
+    const rowLane = resolveRowLane(video.lane, video.format, video.renderMode);
+    const laneForLaw: VideoType =
+      rowLane.status === "resolved" ? rowLane.lane.type : "graphics2d";
+    const verdict = validateGraphicsDocForLane(laneForLaw, doc);
+    if (!verdict.ok) {
+      const origin = rowLane.status === "resolved"
+        ? `lane "${laneForLaw}" (the persisted column)`
+        : `lane unresolved (${rowLane.message}) — judged by the base graphics2d law`;
+      throw new LanePayloadRefusal(verdict.lane, verdict.rejections.map((r) => ({
+        ...r,
+        message: `${r.message} [admission judged by ${origin}]`,
+      })));
+    }
   }
 
   const outDir = path.join(videoDir(videoId), "graphics");

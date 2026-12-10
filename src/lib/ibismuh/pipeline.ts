@@ -52,6 +52,8 @@ import { compileTimeline, type TimelineOpInput } from "./timeline-ops";
 import { audioReceiptHash, buildAudioReceipt, serializeAudioReceipt, type AudioReceipt, type SentenceSpan } from "./audio-receipt";
 import { RENDERER_VERSION, type LaneScene, type PlannerOutput } from "./planner-types";
 import { planLane } from "./planners";
+// Slice B — the lane payload admission law (the gate above).
+import { LanePayloadRefusal, validateLaneScenes } from "./lane-payload";
 import { assembleLane } from "./assemble";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
@@ -314,6 +316,18 @@ export async function compilePlan(
   }
   if (!Array.isArray(plannerOutput.scenes) || plannerOutput.scenes.length === 0) {
     throw new HttpError(500, "planner produced no scenes", `failure-class: invalid-input — ${FAILURE_POLICIES["invalid-input"].detail}`);
+  }
+
+  // Slice B — THE LANE PAYLOAD ADMISSION GATE: the envelope's optional lane
+  // fields alone cannot protect the lane's meaning (a structurally valid
+  // plan could carry zero lane payloads). Before the plan persists and the
+  // queue can ever admit it, every scene must satisfy the DECLARED lane's
+  // payload law; the refusal is TYPED (LanePayloadRefusal) and names the
+  // scene + the violated law — a plan that would render an empty whiteboard
+  // or an unsourced ad counter is refused here, at the cheapest seam.
+  const payloadVerdict = validateLaneScenes(lane.type, plannerOutput.scenes);
+  if (!payloadVerdict.ok) {
+    throw new LanePayloadRefusal(payloadVerdict.lane, payloadVerdict.rejections);
   }
 
   // audio-measure (latest receipt, if any)
