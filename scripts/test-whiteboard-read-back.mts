@@ -39,7 +39,6 @@ import { fileURLToPath } from "node:url";
 import {
   READ_BACK_FIT_BAND_MS,
   readBackTimeline,
-  type SceneReadBack,
 } from "../src/lib/ibismuh/whiteboard/read-back";
 import type { ClockReport } from "../src/lib/ibismuh/whiteboard/draw-timeline-model";
 import type { AssembledTimeline, TimelineScene } from "../src/lib/ibismuh/timeline";
