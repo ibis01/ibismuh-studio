@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { WhiteboardAsset } from "../src/lib/ibismuh/whiteboard/assets";
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "../src/lib/ibismuh/whiteboard/wb-page";
 import { setupScenePage } from "../src/lib/ibismuh/whiteboard/render";
@@ -49,6 +50,11 @@ function check(name: string, ok: boolean, detail?: string): void {
 // Library assets by role: a genuine-stroke asset, a marker-text asset
 // (browser-text wipe), a fill-bearing asset (reveal_color class).
 const lib = loadLibrary();
+const handRest = (): WhiteboardAsset => {
+  const rest = lib.assets.get("hand-rest");
+  if (!rest) throw new Error("the hand family is missing from the library — the fixture cannot run");
+  return rest;
+};
 function pickAsset(needs: { paths?: boolean; text?: boolean; fill?: boolean; exclude?: Set<string> }): { assetId: string; svg: string } | null {
   for (const a of lib.assets.values()) {
     if (needs.exclude?.has(a.id)) continue;
@@ -111,7 +117,8 @@ const events: AnimationEvent[] = beatSceneEvents(scene, SCENE_MS, geometry);
 // An AUTHORED fill-reveal event for the fill asset (explicit events are
 // senior in the grammar — the reveal_color class the P0 hand law must
 // stand down for). Starts after the first draw completes.
-const fillDraw = events.find((e) => e.type === "draw_path")!;
+const fillDraw = events.find((e) => e.type === "draw_path");
+if (!fillDraw) { console.error("no draw event in the plan — aborting"); process.exit(1); }
 events.push({
   type: "reveal_color",
   assetId: fillAsset.assetId,
@@ -130,9 +137,6 @@ const composed = composeScene(scene, project, lib.assets);
 
 // ---------- the browser harness ----------
 
-type Applier = (payloadJson: string) => boolean;
-type Browser = Awaited<ReturnType<typeof launchRenderBrowser>>["browser"];
-
 async function main(): Promise<void> {
   const receiptDir = path.resolve("validation/wb-p5");
   fs.mkdirSync(receiptDir, { recursive: true });
@@ -141,6 +145,9 @@ async function main(): Promise<void> {
   const { browser } = await launchRenderBrowser("whiteboard-p5-fixture");
   let page: import("playwright").Page | null = null;
   let context: import("playwright").BrowserContext | null = null;
+  // The lint-clean non-null accessor — every caller is inside the try block
+  // where newPage has already succeeded.
+  const P = (): import("playwright").Page => page as import("playwright").Page;
   try {
     context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     await context.route("**/*", (route) => route.abort());
@@ -150,15 +157,15 @@ async function main(): Promise<void> {
       composed,
       fadeKeys: new Set<string>(),
       geometry,
-      toolHand: lib.assets.get("hand-marker")!,
-      pointHand: lib.assets.get("hand-point")!,
-      restHand: lib.assets.get("hand-rest")!,
-      eraserHand: lib.assets.get("hand-eraser")!,
+      toolHand: lib.assets.get("hand-marker") ?? handRest(),
+      pointHand: lib.assets.get("hand-point") ?? handRest(),
+      restHand: handRest(),
+      eraserHand: lib.assets.get("hand-eraser") ?? handRest(),
       handScale: 1,
     });
 
     const apply = (tMs: number): Promise<void> =>
-      page!.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frameAt(project, scene, events, geometry, tMs), project.width, project.height))})`).then(() => undefined);
+      P().evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frameAt(project, scene, events, geometry, tMs), project.width, project.height))})`).then(() => undefined);
 
     // The page-side probe as a PLAIN STRING (no transpiled arrows — the
     // page has no esbuild helpers).
@@ -192,7 +199,7 @@ async function main(): Promise<void> {
       wbApplyType?: string;
       shadowOpacity: string | null;
       handTransform: string | null;
-    }> => page!.evaluate(STATE_FN);
+    }> => P().evaluate(STATE_FN);
 
     const handState = (tMs: number) => frameAt(project, scene, events, geometry, tMs).hand;
 
@@ -210,11 +217,12 @@ check(
     receipt.cleanT0 = s;
 
     // ---- 2. FORWARD SEEK ----
-    const draw = events.find((e) => e.type === "draw_path")!;
+    const draw = events.find((e) => e.type === "draw_path");
+    if (!draw) { console.error("no draw event — aborting"); process.exit(1); }
     const midT = Math.round(draw.startMs + draw.durationMs / 2);
     await apply(midT);
     s = await state();
-    const elProbe = await page!.evaluate(`(() => {
+    const elProbe = await P().evaluate(`(() => {
         const el = document.getElementById("heart-main--hm-outline");
         return el ? { styleOp: el.style.opacity, compOp: getComputedStyle(el).opacity, dash: el.getAttribute("stroke-dashoffset"), len: el.dataset.len } : "missing";
       })()`);
@@ -236,7 +244,8 @@ check(
 
     // ---- 4. TEXT WIPE / FILL REVEAL HAND ABSENCE ----
     if (hasWrite) {
-      const wipe = events.find((e) => e.type === "write_text")!;
+      const wipe = events.find((e) => e.type === "write_text");
+      if (!wipe) { console.error("no write event — aborting"); process.exit(1); }
       // Find a moment INSIDE the wipe where NO draw_path is active — the
       // hand-permission law's own precondition. (When the plan interleaves
       // strokes and wipes, the W8 lockstep law wins: the hand rides the
@@ -261,7 +270,8 @@ check(
       }
     }
     if (hasReveal) {
-      const reveal = events.find((e) => e.type === "reveal_color")!;
+      const reveal = events.find((e) => e.type === "reveal_color");
+      if (!reveal) { console.error("no reveal event — aborting"); process.exit(1); }
       // A moment INSIDE the reveal window where no draw_path is active.
       const revealT = Math.round(reveal.startMs + reveal.durationMs / 2);
       const drawActive = events.some((e) => e.type === "draw_path" && revealT >= e.startMs && revealT < e.startMs + e.durationMs);
