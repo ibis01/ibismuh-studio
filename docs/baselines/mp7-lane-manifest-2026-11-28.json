@@ -1,9 +1,9 @@
 {
   "schema": "mp7-lane-manifest/1",
-  "generatedAt": "2026-11-28T10:27:54.044Z",
+  "generatedAt": "2026-12-10T19:25:37.317Z",
   "laneContractStamp": {
-    "version": 1,
-    "fingerprint": "00692249bbaa91b6b8664d68a93fca37d1426988e651b5b7fd1039322a14df29"
+    "version": 3,
+    "fingerprint": "fb3984cd962cfc476e83cb7eaec4f5c7cfad0b53d1bfc20d2234dffb7688b9c5"
   },
   "lanes": [
     {
@@ -79,6 +79,7 @@
       "queueJobKind": "render",
       "qcProfile": "story-compositor-v1",
       "goldenMp4": [
+        "scripts/golden/character/character-golden.mp4",
         "scripts/golden/character/character-golden.mp4"
       ],
       "benchmarkScripts": [
@@ -101,6 +102,28 @@
         "scripts/benchmark-slides.mts"
       ],
       "parityStatus": "NOT VERIFIED"
+    },
+    {
+      "type": "advertisement",
+      "renderMode": "graphics",
+      "planner": "advertisement-engine (spotlight grammar)",
+      "renderer": "graphics-engine (ad doc through the shared substrate)",
+      "queueJobKind": "graphics",
+      "qcProfile": "advertisement-engine-v1",
+      "goldenMp4": [],
+      "benchmarkScripts": [],
+      "parityStatus": "NOT VERIFIED"
+    },
+    {
+      "type": "podcast",
+      "renderMode": "graphics",
+      "planner": "podcast-engine (speaker turns)",
+      "renderer": "graphics-engine (waveform visualizer through the shared substrate)",
+      "queueJobKind": "graphics",
+      "qcProfile": "podcast-engine-v1",
+      "goldenMp4": [],
+      "benchmarkScripts": [],
+      "parityStatus": "NOT VERIFIED"
     }
   ],
   "goldensNotALane": [
@@ -109,8 +132,9 @@
   "failureInjectionReceipt": "docs/baselines/mp8-lane-failure-injection-2026-11-28.json",
   "contactSheet": {
     "path": "validation/mp7/sheet-a.png",
-    "sha256": "90ebe7973ce4e301a4cdf2297619ea52a576f59dc0e88eb2d907f748c7e070ef",
+    "sha256": "181509e71eab8931002aa2c6aa48de5f2f6c9f8bf36633f7dbfd9f5d1ac20ffa",
     "inputs": [
+      "scripts/golden/character/character-golden.mp4",
       "scripts/golden/s165/graphics-golden.mp4",
       "scripts/golden/s165/scene3d-golden.mp4",
       "scripts/golden/s165/whiteboard-golden.mp4",
@@ -137,19 +161,19 @@
     },
     "crossFrame": {
       "byteIdentical": false,
-      "meanAbsDelta": 8.389,
-      "fracOverTolerance": 0.10255,
-      "worstChannelDelta": 252,
+      "meanAbsDelta": 20.534,
+      "fracOverTolerance": 0.19891,
+      "worstChannelDelta": 255,
       "worstTile": {
-        "col": 4,
-        "row": 3
+        "col": 5,
+        "row": 2
       },
       "verdict": {
         "pass": false,
         "reasons": [
-          "mean |Δ| 8.389 exceeds the 3 budget — the frames carry different content, not codec noise",
-          "10.26 % of pixels sit beyond the ±8 tolerance (budget 6.0 %) — a structural divergence, not quantization",
-          "tile (col 4, row 3) carries 73.9 % over-tolerance pixels (budget 50 %) — a CONCENTRATED divergence, not scattered codec edges"
+          "mean |Δ| 20.534 exceeds the 3 budget — the frames carry different content, not codec noise",
+          "19.89 % of pixels sit beyond the ±8 tolerance (budget 6.0 %) — a structural divergence, not quantization",
+          "tile (col 5, row 2) carries 100.0 % over-tolerance pixels (budget 50 %) — a CONCENTRATED divergence, not scattered codec edges"
         ]
       },
       "note": "two DIFFERENT moments of one render — the measured structural-difference reference; the codec-band verdict applies to same-content comparisons only"
