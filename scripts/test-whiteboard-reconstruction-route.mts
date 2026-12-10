@@ -124,6 +124,22 @@ async function waitFor<T>(probe: () => Promise<T | null>, timeoutMs: number, wha
   return null;
 }
 
+// THE LIFECYCLE IDLE WAIT (CI-flake fix, 48612307748): the worker writes the
+// candidate receipt BEFORE its finally clears the in-process running state,
+// so a battery that fires the NEXT enqueue immediately after reading the
+// receipt can honestly hit startJob's same-entity refusal (409) — a real
+// lifecycle, not a bug. Every receipt wait below is followed by this wait:
+// the video's reconstruction job row leaves "running" before the next POST.
+async function waitForReconstructionIdle(videoId: string, rawDb: ReturnType<typeof createPrisma>, timeoutMs = 15000): Promise<void> {
+  await waitFor(async () => {
+    const job = await rawDb.job.findFirst({
+      where: { entityId: videoId, kind: "reconstruction" },
+      orderBy: { createdAt: "desc" },
+    });
+    return job && job.status !== "running" ? job.status : null;
+  }, timeoutMs, "the reconstruction job to leave running");
+}
+
 async function main(): Promise<void> {
   console.log("\n◆ WB-RECON M2 — the reconstruction route battery (real handlers, real queue, local worker fixture)");
 
@@ -258,6 +274,7 @@ async function main(): Promise<void> {
       20000,
       "the pipeline receipt"
     );
+    await waitForReconstructionIdle(video.id, rawDb);
     ok(receiptBuf !== null, "the job ran the full pipeline and stored the receipt (queue → worker → wall → classify)");
     const receipt = receiptBuf ? (JSON.parse(receiptBuf.toString("utf8")) as { status?: string; provider?: { modelRevision?: string; implementation?: string }; admission?: { ok?: boolean; paths?: number } }) : null;
     ok(receipt?.status === "normalized", "the receipt stands normalized (awaiting author review)");
@@ -393,6 +410,7 @@ async function main(): Promise<void> {
     const accepted2Body = (await accepted2.json()) as { candidateId?: string };
     const candidate2 = accepted2Body.candidateId as string;
     await waitFor(() => get(reconstructionPaths(video.id, candidate2).receipt).catch(() => null), 20000, "the second receipt");
+    await waitForReconstructionIdle(video.id, rawDb);
     const reject = await candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate2}`, "POST", { action: "reject", note: "wrong style" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate2 }) });
     const rejectBody = (await reject.json()) as { status?: string };
     ok(reject.status === 200 && rejectBody.status === "rejected", "reject records the decision");
@@ -487,6 +505,7 @@ async function main(): Promise<void> {
     ok((sceneSource.headers.get("content-type") ?? "") === "image/png", "the scene-source preview streams as image/png");
     const sceneSourceBytes = new Uint8Array(await sceneSource.arrayBuffer());
     ok(storedSceneArt !== null && sceneSourceBytes.length === storedSceneArt.length, "the scene-source bytes are the STORED art bytes (read through the existing storage seam)");
+    await waitForReconstructionIdle(video.id, rawDb);
 
     // ---- 13. THE OPTIONS RIDE MULTIPART FIELDS (a consumed multipart body
     //         hides every req.json() read — the old route never saw them) --
@@ -545,6 +564,7 @@ async function main(): Promise<void> {
     const jpegAcceptedBody = (await jpegAccepted.json()) as { candidateId?: string };
     const jpegCandidate = jpegAcceptedBody.candidateId as string;
     await waitFor(() => get(reconstructionPaths(video.id, jpegCandidate).receipt).catch(() => null), 20000, "the jpeg receipt");
+    await waitForReconstructionIdle(video.id, rawDb);
     const jpegSource = await candGET(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${jpegCandidate}?part=source`, "GET", undefined, cookie), { params: Promise.resolve({ id: video.id, candidateId: jpegCandidate }) });
     ok((jpegSource.headers.get("content-type") ?? "") === "image/jpeg", "the JPEG source preview streams as image/jpeg");
     const jpegSourceBytes = new Uint8Array(await jpegSource.arrayBuffer());
@@ -556,6 +576,7 @@ async function main(): Promise<void> {
     const accepted3 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref5.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
     const candidate3 = ((await accepted3.json()) as { candidateId?: string }).candidateId as string;
     await waitFor(() => get(reconstructionPaths(video.id, candidate3).receipt).catch(() => null), 20000, "the third receipt");
+    await waitForReconstructionIdle(video.id, rawDb);
     const [ap1, ap2] = await Promise.all([
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate3}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate3 }) }),
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate3}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate3 }) }),
@@ -568,6 +589,7 @@ async function main(): Promise<void> {
     const accepted4 = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref6.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
     const candidate4 = ((await accepted4.json()) as { candidateId?: string }).candidateId as string;
     await waitFor(() => get(reconstructionPaths(video.id, candidate4).receipt).catch(() => null), 20000, "the fourth receipt");
+    await waitForReconstructionIdle(video.id, rawDb);
     const [apr, rej] = await Promise.all([
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "approve" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
       candPOST(jsonReq(`/api/videos/${video.id}/whiteboard/reconstruction/${candidate4}`, "POST", { action: "reject", note: "late reject" }, cookie), { params: Promise.resolve({ id: video.id, candidateId: candidate4 }) }),
