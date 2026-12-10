@@ -10731,9 +10731,14 @@ await test("S75: the slides engine keeps its container-safe launch args (S165: t
   // contract is stronger, not weaker: the slide rasterizer inherits every
   // future launch-arg law the constant gains.
   const slidesSrc = fs.readFileSync("src/lib/ibismuh/slides.ts", "utf8");
+  // Slice A moved the SHARED constant to the neutral kernel
+  // (render-kernel/chromium.ts) — the pin follows the one source. The
+  // contract is unchanged: the slides engine spreads the SHARED constant,
+  // wherever the shared module lives; it must NEVER import a whiteboard
+  // module for it (the import-direction battery pins that boundary).
   ok(
-    slidesSrc.includes("import { WB_CHROMIUM_LAUNCH_ARGS } from \"./whiteboard/render\""),
-    "the slides engine no longer imports the shared launch-args constant",
+    slidesSrc.includes("import { WB_CHROMIUM_LAUNCH_ARGS } from \"./render-kernel/chromium\""),
+    "the slides engine no longer imports the shared launch-args constant (from the kernel)",
   );
   ok(
     slidesSrc.includes("chromium.launch({ args: [...WB_CHROMIUM_LAUNCH_ARGS] })"),
@@ -13807,7 +13812,7 @@ await test("S104 THE OWNERSHIP LAW: the proxy owns the CSP, next.config ships no
       mw.indexOf("PRODUCTION FAIL-SAFE") > mw.indexOf('pathname.startsWith("/api/")'),
     "the document branch returns BEFORE the API gate — signed-out pages still render the sign-in screen",
   );
-  const svg = fs.readFileSync("src/lib/ibismuh/whiteboard/svg.ts", "utf8");
+  const svg = fs.readFileSync("src/lib/ibismuh/render-kernel/svg.ts", "utf8");
   ok(
     svg.includes("export function sanitizeSvg") && svg.includes('"script"'),
     "the SVG ingestion gate stands (S64): sanitize before storage, rasterize before trust — the audit's PARTIAL is now FULL",
@@ -16398,8 +16403,8 @@ await test("W4 checkReadability: the pixel wall rejects scale-0.4 specks; zoom r
 await test("W4 compile-only: the anchors never ride the doc contract", async () => {
   const src = fs.readFileSync("src/lib/ibismuh/whiteboard/storyboard.ts", "utf8");
   ok(!src.includes("WordAnchors") && !src.includes("byWord"), "the storyboard (validator + serializer) never sees the anchors");
-  const timingSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/timing.ts", "utf8");
-  ok(timingSrc.includes("export interface WordAnchors"), "the anchor contract lives with the scheduler (one source)");
+  const timingSrc = fs.readFileSync("src/lib/ibismuh/render-kernel/text.ts", "utf8");
+  ok(timingSrc.includes("export interface WordAnchors"), "the anchor contract lives with the scheduler (one source — Slice A moved it to the kernel; whiteboard/timing re-exports it)");
 });
 
 // ---------- suite: Stage S — the shared animation substrate ----------
@@ -26058,8 +26063,8 @@ await test("S164 (f) fixed-decimal parity — every generator emits through svg.
     ok(src.includes('from "./svg"'), `${f} imports the shared svg module`);
     ok(!/toFixed/.test(src), `${f} carries NO local toFixed rounding (no parallel serializer)`);
   }
-  const svgSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/svg.ts", "utf8");
-  ok(svgSrc.includes("export function fmt2"), "svg.ts is the ONE fmt2 home");
+  const svgSrc = fs.readFileSync("src/lib/ibismuh/render-kernel/svg.ts", "utf8");
+  ok(svgSrc.includes("export function fmt2"), "svg.ts is the ONE fmt2 home (Slice A: the ONE home is render-kernel/svg.ts; whiteboard/svg re-exports it)");
 
   // The authored-curve pipeline rides the same discipline: rdp keeps the
   // endpoints and only ever removes interior points; the flattener's
