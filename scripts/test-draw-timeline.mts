@@ -400,10 +400,13 @@ suiteStart("§7 the A4 ink-floor report");
 /** Heavy geometry: 30 strokes per asset — the ink genuinely exceeds a 3s
  *  clock (the MIN_PATH_MS floor × 60 strokes ≈ 16s of pen work). */
 function heavyGeo(ids: string[]): Map<string, AssetGeometry> {
+  // The P6 pace law (44ms contour lifts, 96ms stroke floors) compressed the
+  // ink floors — the fixture grows to stay genuinely ink-heavy (the §10
+  // sanity bounds: floor ≫ 10s under the NEW law, measured 45×2 strokes).
   return buildGeometry(
     ids.map((id) => ({
       id,
-      paths: Array.from({ length: 30 }, (_, i) => ({
+      paths: Array.from({ length: 45 }, (_, i) => ({
         id: `p${i + 1}`,
         d: `M 0 ${i * 10} L 100 ${i * 10}`,
       })),
@@ -551,7 +554,7 @@ await test("the counts are exact: completed + incomplete === inkCount", () => {
   const events = scheduleScene(scene, 8000, inkGeo);
   const report = voiceCompletionReport({ events, budgetMs: 30_000, clockMs: 8000 });
   if (!report) throw Error("unreachable");
-  eq(report.inkCount, 60, "2 assets × 30 strokes — the fixture's ink work, nothing else");
+  eq(report.inkCount, 90, "2 assets × 45 strokes — the fixture's ink work, nothing else (the P6 pace law grew the fixture)");
   eq(report.completedStrokes + report.incompleteStrokes, report.inkCount);
   ok(report.completedStrokes > 0 && report.incompleteStrokes > 0, "both sides are populated on a cut scene");
   ok(report.cutShare > 0 && report.cutShare < 1, "the cut share sits strictly inside [0,1]");
