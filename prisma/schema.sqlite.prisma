@@ -335,6 +335,14 @@ model Video {
   // Story engine (Phase 2) — "script" = classic narration, "story" = scene-based
   format        String  @default("script")
   renderMode    String  @default("kenburns")
+  // ADR 0004 (multi-engine Phase 2) — the canonical engine identity, one law
+  // for both surfaces. Nullable during transition: the backfill script
+  // (scripts/backfill-video-lane.mts) derives values from (format,
+  // renderMode) — the story+kenburns pair labels "story" with a recorded
+  // rationale — and unknown pairs stay null for a human decision. New rows
+  // persist the picked preset at creation (create route). Reads go through
+  // resolveRowLane: the column wins; derivation is the NULL-column fallback.
+  lane          String?
   scenes        String? // JSON array of Scene {title, narration, visual, camera, mood, caption, hostInScene}
   hasStoryboard Boolean @default(false)
   hasVideo      Boolean @default(false)

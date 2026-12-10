@@ -34,7 +34,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseScenes } from "@/lib/ibismuh/story";
-import { resolveLaneFromRow } from "@/lib/ibismuh/video-lanes";
+import { resolveRowLane } from "@/lib/ibismuh/video-lanes";
 import { loadSlideDeck, headlineFontPx } from "@/lib/ibismuh/slides";
 import {
   evaluateClassicFocalGate,
@@ -70,10 +70,12 @@ async function loadScene(id: string, index: number) {
 }
 
 /** The registry-derived lane truth for the operator UI (the honesty law):
- *  resolved lanes expose the declared contract; ambiguous/unknown rows
- *  fail VISIBLE with the resolver's own message — never a silent default. */
-function laneTruth(format: string, renderMode: string) {
-  const row = resolveLaneFromRow(format, renderMode);
+ *  the persisted lane column is AUTHORITATIVE (ADR 0004 — resolveRowLane);
+ *  null columns fall back to (format, renderMode) derivation; ambiguous/
+ *  unknown rows fail VISIBLE with the resolver's own message — never a
+ *  silent default. */
+function laneTruth(video: { lane: string | null; format: string; renderMode: string }) {
+  const row = resolveRowLane(video.lane, video.format, video.renderMode);
   if (row.status === "resolved") {
     const l = row.lane;
     return {
@@ -154,7 +156,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const loaded = await loadScene(id, index);
   if (!loaded.video) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
   const video = loaded.video;
-  const lane = laneTruth(video.format, video.renderMode);
+  const lane = laneTruth(video);
   const laneGates = laneStaticGates(id, lane, video.scenes);
 
   const scene = parseScenes(video.scenes).find((s) => s.index === index);

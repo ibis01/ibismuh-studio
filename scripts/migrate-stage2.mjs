@@ -229,6 +229,13 @@ export const BASELINE_SENTINELS = [
   // an older db-push'd database falls through to its era's sentinel and
   // deploys the reconciliation normally (every statement is guarded).
   { migration: "20261209120000_drift_reconciliation", table: "ReviewReceipt" },
+  // video_lane_identity (ADR 0004, multi-engine Phase 2) — the canonical
+  // engine identity on the canonical surface. A bare ALTER TABLE ADD COLUMN
+  // (non-replayable by construction); a db-push'd current schema carries
+  // Video.lane, so replaying against one would collide on the duplicate
+  // column. Nullable during transition by design — the backfill script
+  // fills it idempotently.
+  { migration: "20261210120000_video_lane_identity", column: ["Video", "lane"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

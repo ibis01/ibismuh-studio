@@ -43,6 +43,8 @@ import {
   resolveLane,
   resolveLaneOrNull,
   resolveLaneFromRow,
+  deriveLaneForBackfill,
+  resolveRowLane,
 } from "../src/lib/ibismuh/video-lanes";
 import { FORMATS, RENDER_MODES } from "../src/lib/ibismuh/types";
 import { isEngineLaneId } from "../src/lib/ibismuh/render-lane";
@@ -328,6 +330,80 @@ await test("unknown pairs fail closed", () => {
   const r = resolveLaneFromRow("story", "hologram");
   eq(r.status, "unknown");
   if (r.status === "unknown") ok(/fail closed/.test(r.message));
+});
+
+// --- 10. S2 PERSISTED IDENTITY (ADR 0004) — the column wins, derivation is the NULL fallback ---
+
+suiteStart("S2 persisted identity");
+
+await test("deriveLaneForBackfill: unambiguous pairs resolve; the law is pure and idempotent", () => {
+  const r = deriveLaneForBackfill("script", "kenburns");
+  eq(r.status, "resolved");
+  if (r.status === "resolved") eq(r.lane, "classic");
+  for (const [format, mode, expected] of [
+    ["story", "whiteboard", "whiteboard"],
+    ["story", "graphics", "graphics2d"],
+    ["story", "slides", "slides"],
+  ] as const) {
+    const d = deriveLaneForBackfill(format, mode);
+    eq(d.status, "resolved", `${format}/${mode} must derive`);
+    if (d.status === "resolved") eq(d.lane, expected);
+    // idempotence: the derivation is pure — same inputs, same outputs
+    eq(deriveLaneForBackfill(format, mode), d);
+  }
+});
+
+await test("deriveLaneForBackfill: the ambiguous pair labels story WITH the recorded rationale", () => {
+  const d = deriveLaneForBackfill("story", "kenburns");
+  eq(d.status, "ambiguous-labeled");
+  if (d.status === "ambiguous-labeled") {
+    eq(d.lane, "story");
+    ok(/never a silent default/.test(d.rationale), "the ADR 0004 rationale must ride the derivation");
+  }
+});
+
+await test("deriveLaneForBackfill: unknown pairs derive nothing", () => {
+  const d = deriveLaneForBackfill("story", "hologram");
+  eq(d.status, "unknown");
+  if (d.status === "unknown") ok(/fail closed/.test(d.message));
+});
+
+await test("resolveRowLane: the persisted column is AUTHORITATIVE (the ambiguity branch is unreachable)", () => {
+  // THE ADR 0004 LAW: with a lane value present, derivation never runs —
+  // a character row on the shared story+kenburns pair resolves as character
+  // from its column, never as the derived ambiguity.
+  const r = resolveRowLane("character", "story", "kenburns");
+  eq(r.status, "resolved");
+  if (r.status === "resolved") {
+    eq(r.lane.type, "character");
+    eq(r.source, "column");
+  }
+  const s = resolveRowLane("story", "story", "kenburns");
+  eq(s.status, "resolved");
+  if (s.status === "resolved") {
+    eq(s.lane.type, "story");
+    eq(s.source, "column");
+  }
+});
+
+await test("resolveRowLane: a corrupt column fails closed — never silently re-derived", () => {
+  const r = resolveRowLane("not-a-lane", "script", "kenburns");
+  eq(r.status, "unknown");
+  if (r.status === "unknown") ok(/fail closed|refusing/.test(r.message));
+});
+
+await test("resolveRowLane: NULL column keeps the derivation law verbatim", () => {
+  const a = resolveRowLane(null, "story", "kenburns");
+  eq(a.status, "ambiguous", "null column + shared pair still reports the ambiguity VISIBLE");
+  const r = resolveRowLane(null, "story", "whiteboard");
+  eq(r.status, "resolved");
+  if (r.status === "resolved") {
+    eq(r.lane.type, "whiteboard");
+    eq(r.source, "derived");
+  }
+  for (const empty of [undefined, ""]) {
+    eq(resolveRowLane(empty, "story", "kenburns").status, "ambiguous", "empty string column behaves as NULL");
+  }
 });
 
 await test("the registry still validates clean after the extension", () => {

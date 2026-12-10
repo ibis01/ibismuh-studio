@@ -2,11 +2,13 @@
 
 - **Date:** 2026-12-10
 - **Status:** PROPOSED — awaits approval. Phase 0 (this audit + the three architecture documents + ADRs) is complete; **no implementation has started.**
-- **Ground rules:** additive migrations only; every phase keeps the 93-step `npm run check` chain and all CI jobs green; every phase ships honest-status receipts (files changed, decisions, tests, evidence, limitations, risks) per master prompt §12.
+- **Ground rules:** additive migrations only; every phase keeps the full `npm run check` chain (94 steps since Phase 2 added the recommendation battery) and all CI jobs green; every phase ships honest-status receipts (files changed, decisions, tests, evidence, limitations, risks) per master prompt §12.
 
 ---
 
 ## 0. Phase 0 — Repository audit and architecture discovery (COMPLETE)
+
+> **Progress ledger (updated per landed phase):** Phase 1 (S1) LANDED at `0a98b519` — registry v2 fields, drift battery v2 laws, fingerprint projection law, ADR 0001 ACCEPTED, CI 9/9. Phase 2 (S2+S3) LANDED at the commit that adds this line — `Video.lane` additive migration + auditable backfill tooling + `resolveRowLane` column-first law + `director/recommend.ts` pure recommendation (battery + CI step). DEVIATION, recorded: the advisory recommendation is wired on `/videos` (create-view — the cast-chosen vs type-card signal gap is real there); `/studio`'s dialog is NOT wired because it structurally encodes the same registry truth (explicit lane radio + lane-constrained aspect select) and a strip with no reachable differentiated state would be exactly the superficial wrapper the master prompt §13.5 forbids. ADR 0004 ACCEPTED with the operational note: the migration + backfill tooling + batteries are live; RUNNING the backfill against a deployed database (`node --import tsx scripts/backfill-video-lane.mts`) is the deploy-time operator step.
 
 - Files: `docs/architecture/multi-engine-production-audit.md`, `multi-engine-production-architecture.md`, `multi-engine-production-roadmap.md`, `decisions/0001..0006-*.md`.
 - Evidence basis: four parallel evidence passes + first-hand re-verification at commit `79598b0d`; CI 9/9 green at `05465e08`.
@@ -99,4 +101,4 @@ Deliberately **not** in the sequence: 3D lane promotion (experimental, no demand
 
 ## Regression-net contract (every phase, no exceptions)
 
-`npm run check` (93 steps) green locally before push (chunk runner: `node scripts/run-check-chunk.mts`); CI 9/9 green after push; goldens for every touched engine re-run; security-net batteries (tenant isolation, route guards, upload limits, billing, webhook dead-letter, tier limits, CSRF/proxy convention, net-guard) green; release-gate governance receipt committed; honest-status fields updated in the same commit as any status change.
+`npm run check` (94 steps) green locally before push (chunk runner: `node scripts/run-check-chunk.mts`); CI 9/9 green after push; goldens for every touched engine re-run; security-net batteries (tenant isolation, route guards, upload limits, billing, webhook dead-letter, tier limits, CSRF/proxy convention, net-guard) green; release-gate governance receipt committed; honest-status fields updated in the same commit as any status change.

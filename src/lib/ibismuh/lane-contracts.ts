@@ -989,6 +989,68 @@ export function resolveLaneFromRow(format: string, renderMode: string): LaneRowR
   };
 }
 
+// ---------- S2: persisted identity (ADR 0004 — the column is authoritative) ----------
+
+/**
+ * The backfill derivation law (ADR 0004): derive a Video row's canonical
+ * lane from its legacy (format, renderMode) pair — PURE, idempotent, and
+ * auditable (the DB wrapper `scripts/backfill-video-lane.mts` records every
+ * decision next to its row id). An unambiguous pair resolves to its lane;
+ * the AMBIGUOUS story/kenburns pair labels `story` — the owning lane for
+ * the shared compositor input class (the rig channel rides INSIDE the
+ * story-compositor lane; a character's storyboard-fallback renders through
+ * the same story pipeline) — and the rationale is CARRIED, never silent.
+ * An unknown pair derives nothing: the row stays lane-null and lands in the
+ * receipt for a human decision. This function never guesses.
+ */
+export type BackfillDerivation =
+  | { status: "resolved"; lane: VideoType }
+  | { status: "ambiguous-labeled"; lane: VideoType; rationale: string }
+  | { status: "unknown"; message: string };
+
+export function deriveLaneForBackfill(format: string, renderMode: string): BackfillDerivation {
+  const row = resolveLaneFromRow(format, renderMode);
+  if (row.status === "resolved") return { status: "resolved", lane: row.lane.type };
+  if (row.status === "ambiguous") {
+    return {
+      status: "ambiguous-labeled",
+      lane: "story",
+      rationale:
+        "the story+kenburns pair is shared by story and character (the rig channel rides inside the story-compositor lane); the owning lane for the derived identity is story — recorded per ADR 0004, never a silent default",
+    };
+  }
+  return { status: "unknown", message: row.message };
+}
+
+export type LaneRowResolutionWithSource =
+  | { status: "resolved"; lane: VideoLaneContract; source: "column" | "derived" }
+  | { status: "ambiguous"; candidates: VideoType[]; message: string }
+  | { status: "unknown"; message: string };
+
+/**
+ * Resolve a persisted row's lane when the canonical column EXISTS (ADR 0004,
+ * the one identity law for both surfaces): the column wins; a column value
+ * outside the registry fails closed (a corrupt identity is never silently
+ * re-derived); only a NULL column falls back to (format, renderMode)
+ * derivation, whose ambiguity law stays verbatim — and once the backfill
+ * has run, no row reaches that branch (pinned by the registry battery).
+ */
+export function resolveRowLane(
+  laneColumn: string | null | undefined,
+  format: string,
+  renderMode: string,
+): LaneRowResolutionWithSource {
+  if (laneColumn !== null && laneColumn !== undefined && laneColumn !== "") {
+    if (isVideoType(laneColumn)) return { status: "resolved", lane: LANE_CONTRACTS[laneColumn], source: "column" };
+    return {
+      status: "unknown",
+      message: `lane column "${laneColumn}" is not a registry lane — refusing to re-derive over a persisted identity (fail closed)`,
+    };
+  }
+  const derived = resolveLaneFromRow(format, renderMode);
+  return derived.status === "resolved" ? { ...derived, source: "derived" } : derived;
+}
+
 // ---------- Phase 1.3: the contract version + capability fingerprint ----------
 
 /**

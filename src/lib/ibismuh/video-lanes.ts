@@ -40,6 +40,8 @@ import {
   laneByRenderMode,
   resolveLane,
   resolveLaneFromRow,
+  deriveLaneForBackfill,
+  resolveRowLane,
   resolveLaneOrNull,
   resolveRenderAspect,
   validateLaneContractsAgainst,
@@ -61,6 +63,8 @@ export {
   laneByRenderMode,
   resolveLane,
   resolveLaneFromRow,
+  deriveLaneForBackfill,
+  resolveRowLane,
   resolveLaneOrNull,
   resolveRenderAspect,
 };

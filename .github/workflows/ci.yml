@@ -544,6 +544,15 @@ jobs:
       - name: CSRF origin-trust matrix (S30 probe)
         run: npm run test:csrf-origin-trust
 
+      # Multi-engine Phase 2 (S3, ADR 0003) — the Director's engine
+      # recommendation seam: pure, registry-capability-driven, advisory by
+      # construction. Pins over purity (fs-checked: no provider/LLM import),
+      # full-registry ranking, honest provider-cost statements, the declared
+      # no-signal fallback and the tie-is-not-advice guard. Also joins the
+      # local check chain (now 94 steps).
+      - name: Director recommendation laws (ADR 0003)
+        run: npm run test:director-recommend
+
       # Whiteboard-intelligence M2–M9 (2026-12-10): the six reconstruction
       # batteries were wired into the LOCAL `npm run check` chain at M2–M9
       # close, but CI runs the individual steps and never ran them — the

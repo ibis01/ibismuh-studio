@@ -74,6 +74,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META } from "@/lib/ibismuh/video-lanes";
+import { hasDifferentiatedRecommendation, recommendLanes } from "@/lib/ibismuh/director/recommend";
 import {
   engineDocPresent,
   engineDocProbePath,
@@ -862,6 +863,12 @@ export function CreateView() {
           characterId: characterId !== "none" ? characterId : null,
           format,
           renderMode,
+          // ADR 0004 — the picked preset IS the engine identity: it rides
+          // creation so the row's canonical lane column is authoritative
+          // from birth (character and story share the derived pair — the
+          // picked card is the only honest disambiguator). Cross-validated
+          // fail-closed by the route; absent (restored draft) -> NULL.
+          ...(pickedType ? { lane: pickedType } : {}),
           // Stage 5 (module A) — the radar idea's web sources riding the prefill
           ...(heldSourcesRef.current?.length
             ? { researchSources: heldSourcesRef.current }
@@ -897,7 +904,7 @@ export function CreateView() {
         heldSourcesRef.current = null;
         return v;
       }),
-    [topic, useOwnScript, customScript, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, music, motion, transition]
+    [topic, useOwnScript, customScript, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, music, motion, transition]
   );
 
   const startVoiceover = useCallback(
@@ -1669,6 +1676,29 @@ export function CreateView() {
               </Button>
             </div>
           )}
+          {/* ADR 0003 (Gate D) — the advisory engine recommendation: pure,
+              registry-capability-driven, and rendered as a suggestion with
+              its reason. It NEVER selects a lane — the picked card decides;
+              the user's explicit choice is the only authority. */}
+          {characterId !== "none" && pickedType !== "character" &&
+            (() => {
+              const rec = recommendLanes({ hasCastCharacter: true });
+              if (!hasDifferentiatedRecommendation(rec)) return null;
+              const top = rec.recommendations[0];
+              const topMeta = LANE_UI_META[top.lane];
+              return (
+                <div
+                  role="note"
+                  aria-label="Advisory lane recommendation"
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-sky-400/25 bg-sky-400/8 px-3 py-2.5 text-xs text-sky-200/90"
+                >
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="font-medium">Suggested: {topMeta.title}.</span>{" "}
+                    {top.reasons[0]}. Your pick below still decides — this is advice, not a choice.
+                  </span>
+                </div>
+              );
+            })()}
           <p className="text-xs text-muted-foreground leading-relaxed pt-1">
             Nothing is generated yet — this only sets what the brief builds.
             You can still fine-tune the render style on the next steps.

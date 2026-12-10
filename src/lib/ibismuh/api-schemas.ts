@@ -79,6 +79,10 @@ export const videoCreateSchema = z.object({
   characterId: z.union([entityId, z.null()]).optional(),
   format: z.enum(VIDEO_FORMATS).optional(),
   renderMode: z.enum(RENDER_MODES_IDS).optional(),
+  // ADR 0004 — the canonical engine identity rides creation (the picked
+  // preset id). Shape-bounded here; the route cross-validates it against
+  // the registry AND the derived (format, renderMode) pair, fail-closed.
+  lane: z.string().trim().max(20).optional(),
   contentPolicy: z.string().trim().max(40).optional(),
   researchSources: z
     .array(

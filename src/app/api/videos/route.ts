@@ -6,6 +6,7 @@ import { serializeVideo, VIDEO_LIST_SELECT } from "@/lib/ibismuh/serialize";
 import { startJob } from "@/lib/ibismuh/jobs";
 import { runScriptJob } from "@/lib/ibismuh/script-job";
 import { FORMATS, RENDER_MODES, type VideoDTO } from "@/lib/ibismuh/types";
+import { isVideoType, resolveLane } from "@/lib/ibismuh/video-lanes";
 import { TRANSITIONS, sanitizeTransitionDuration } from "@/lib/ibismuh/transitions";
 import { isDuckIntensity } from "@/lib/ibismuh/audiomix";
 import { isMusicMoodId } from "@/lib/ibismuh/music";
@@ -144,6 +145,33 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
 
+    // ADR 0004 (multi-engine Phase 2) — the canonical engine identity rides
+    // creation: the payload MAY carry the picked preset's lane id (the create
+    // wizard's pickedType — kept separate from derived format/renderMode
+    // precisely because character and story share that pair). Fail-closed
+    // cross-validation: unknown lane ids are 400, and a lane that contradicts
+    // the derived (format, renderMode) pair is 400 — the identity must agree
+    // with the catalogs. Absent/undeterminable lane -> NULL (the ADR's
+    // nullable transition state; the resolver then derives or reports the
+    // ambiguity VISIBLY, never a silent default). Admission laws below are
+    // untouched.
+    const laneInput = typeof body.lane === "string" && body.lane.trim() ? body.lane.trim() : null;
+    let lane: string | null = null;
+    if (laneInput) {
+      if (!isVideoType(laneInput))
+        return NextResponse.json(
+          { error: `Unknown lane "${laneInput}" — valid lanes: story, classic, whiteboard, graphics2d, character, slides` },
+          { status: 400 }
+        );
+      const contract = resolveLane(laneInput);
+      if (contract.format !== format || contract.renderMode !== renderMode)
+        return NextResponse.json(
+          { error: `Lane "${laneInput}" pins format "${contract.format}" + renderMode "${contract.renderMode}", which contradicts the requested format "${format}" + renderMode "${renderMode}"` },
+          { status: 400 }
+        );
+      lane = laneInput;
+    }
+
     // S49 — the content policy (Islamic visual protection). Snapped against
     // the real ids; unknown/absent = null (the "standard" policy — today's
     // behavior). Deliberate human choice, recorded on the row, read by every
@@ -264,6 +292,7 @@ export async function POST(req: NextRequest) {
         motionVary,
         transitionStyle,
         transitionDuration,
+        lane,
         status: "draft",
       },
       include: {
