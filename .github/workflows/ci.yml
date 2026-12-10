@@ -484,6 +484,14 @@ jobs:
       - name: Lane column precedence (the identity law)
         run: npm run test:lane-column-precedence
 
+      # P6 Phase 1 — the production-evidence framework: the receipt schema
+      # (the 9-status vocabulary, fail-closed promotion laws) + the shared
+      # technical QC (ffprobe + full-decode + black-frame scan) measured on
+      # a REAL committed artifact — the schema cannot record an approval
+      # nobody recorded, and the QC refuses an imposed wrong expectation.
+      - name: Evidence framework (P6 Phase 1)
+        run: npm run test:evidence-framework
+
       # Phase 5 (multi-engine repair) — the whiteboard runtime P0 fixtures:
       # a REAL Chromium render (the kernel preflight launch) asserting the
       # rendered laws — clean t=0, forward/backward seek totality, replay

@@ -16,6 +16,17 @@
 //   7. TIP LOCKSTEP     — the hand tip rides the genuine stroke geometry;
 //   8. GENERATION RACE  — a stale-generation frame callback cannot write
 //                         the live document (the preview-lifecycle token).
+//   9. DRAG RACE        — the editing overlay's transform patch (the SAME
+//                         attribute the applier owns) is transient: the next
+//                         frame application restores the plan's value;
+//  10. DOC SWAP         — a patched transform leaves NO residue in a fresh
+//                         document, and the fresh document obeys clean t=0.
+//
+// Environment: NO prisma/DATABASE_URL — the harness needs only node, the
+// kernel's typed chromium launch (a Playwright chromium binary) and ffmpeg
+// being ABSENT-safe (no ffmpeg here at all: pure chromium + DOM asserts).
+// A missing browser binary is BLOCKED (the preflight names it + remediates),
+// never PASSED.
 //
 // Receipt: validation/wb-p5/wb-runtime-p0-<ts>.json (gitignored dir) +
 // console verdict. Exit 1 on any failure.
@@ -343,6 +354,72 @@ check(
     } else {
       check("tail: the hand rests visible with its shadow driven", s.shadowOpacity === null || s.shadowOpacity === "0.12", `opacity=${s.shadowOpacity}`);
     }
+
+    // ---- 9. THE EDITING-OVERLAY DRAG RACE (P6 Phase 2A) ----
+    // The studio overlay's live-drag path patches the SAME attribute the
+    // applier writes (wb-canvas onPointerMove → g-<key> transform). The
+    // race question the prompt names: can a patch corrupt the runtime when
+    // a drag overlaps a frame application or a document swap? The laws:
+    const dragKey = strokeAsset.assetId; // the fixture's placements carry no placementId → key = assetId
+    const planTransform = scene.placements.find((p) => p.assetId === dragKey)?.placement;
+    if (!planTransform) { console.error("no stroke placement — aborting"); process.exit(1); }
+    const planStr = `translate(${planTransform.x} ${planTransform.y}) rotate(${planTransform.rotateDeg}) scale(${planTransform.scale})`;
+    const probeGroup = `(() => {
+        const g = document.getElementById("g-${dragKey}");
+        return g ? g.getAttribute("transform") : "missing";
+      })()`;
+    await apply(midT);
+    const patched = await P().evaluate(`
+      (() => {
+        const g = document.getElementById("g-${dragKey}");
+        if (!g) return "missing";
+        g.setAttribute("transform", "translate(999 888) rotate(45) scale(3)");
+        return g.getAttribute("transform");
+      })()
+    `);
+    check("drag race: the overlay's write path lands on the live placement group (same attribute the applier owns)", patched === "translate(999 888) rotate(45) scale(3)", String(patched));
+    await apply(midT);
+    const afterNextFrame = await P().evaluate(probeGroup);
+    check(
+      "drag race: the NEXT frame application restores the plan's transform (the applier always wins — a mid-drag patch is transient by construction)",
+      afterNextFrame === planStr,
+      `measured ${String(afterNextFrame)} vs plan ${planStr}`
+    );
+    receipt.overlayDragRace = { patched: String(patched), afterNextFrame: String(afterNextFrame), plan: planStr };
+
+    // ---- 10. DOCUMENT REPLACEMENT CLEARS THE PATCH (the swap half of the race) ----
+    // A fresh document (the exact compose, re-loaded — what an iframe srcdoc
+    // swap produces) must carry NO residue of the patched transform.
+    const patchedBeforeSwap = await P().evaluate(`
+      (() => {
+        const g = document.getElementById("g-${dragKey}");
+        if (g) g.setAttribute("transform", "translate(999 888) rotate(45) scale(3)");
+        return g ? g.getAttribute("transform") : "missing";
+      })()
+    `);
+    await P().setContent(composed.html, { waitUntil: "load" });
+    await setupScenePage(P(), {
+      composed,
+      fadeKeys: new Set<string>(),
+      geometry,
+      toolHand: lib.assets.get("hand-marker") ?? handRest(),
+      pointHand: lib.assets.get("hand-point") ?? handRest(),
+      restHand: handRest(),
+      eraserHand: lib.assets.get("hand-eraser") ?? handRest(),
+      handScale: 1,
+    });
+    const freshTransform = await P().evaluate(probeGroup);
+    check(
+      "document replacement: the fresh document carries NO residue of the patched transform",
+      patchedBeforeSwap === "translate(999 888) rotate(45) scale(3)" && freshTransform === planStr,
+      `patched=${String(patchedBeforeSwap)} fresh=${String(freshTransform)} plan=${planStr}`
+    );
+    // The fresh document is a REAL runtime again — the t=0 law must hold on it
+    // (the swap's first paint is the managed-hidden compose, not stale ink).
+    await apply(0);
+    s = await state();
+    check("document replacement: the fresh document obeys the clean t=0 law", s.visibleInk === 0 && s.visibleText === 0, `ink=${s.visibleInk} text=${s.visibleText}`);
+    receipt.documentSwap = { patchedBeforeSwap: String(patchedBeforeSwap), fresh: String(freshTransform), cleanT0: s.visibleInk === 0 && s.visibleText === 0 };
 
     fs.writeFileSync(
       path.join(receiptDir, `wb-runtime-p0-${Date.now()}.json`),

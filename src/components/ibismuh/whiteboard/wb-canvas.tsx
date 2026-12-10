@@ -741,7 +741,18 @@ export default function WbCanvas({
           title="Whiteboard preview"
           sandbox="allow-same-origin allow-scripts"
           className="border-0"
-          style={{ width: project.width, height: project.height }}
+          style={{
+            width: project.width,
+            height: project.height,
+            // P6 Phase 2A — the first-paint transition: during an srcdoc
+            // navigation the browser paints the iframe's OWN background
+            // (white by default) until the new document commits. Giving the
+            // element the CURRENT scene's board color turns the swap flash
+            // into the paper color — the navigation window now reads as the
+            // board, and the post-load state is still the managed-hidden
+            // compose (clean board until setup registers, the P5 law).
+            background: project.scenes[sceneIndex]?.background ?? "#ffffff",
+          }}
         />
       </div>
       {editing && (
