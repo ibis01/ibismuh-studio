@@ -38,7 +38,19 @@ import { fileURLToPath } from "node:url";
 
 import { LANE_CAPABILITY_IDS as V_CAPS, LANE_ORDER as V_ORDER, LANE_REGISTRY as V_REG, LANE_REPAIR_OPERATIONS as V_REPAIRS, HEAVY_JOB_KINDS as V_HEAVY, ENGINE_LANE_RENDER_MODES as V_ENGINE, LANE_UI_META as V_META, validateLaneRegistry as vValidate } from "../src/lib/ibismuh/video-lanes";
 import { LANE_CAPABILITY_IDS as S_CAPS, LANE_ORDER as S_ORDER, LANE_REGISTRY as S_REG, LANE_REPAIR_OPERATIONS as S_REPAIRS, HEAVY_JOB_KINDS as S_HEAVY, ENGINE_LANE_RENDER_MODES as S_ENGINE, LANE_UI_META as S_META, validateLaneRegistry as sValidate } from "../src/lib/ibismuh/studio-lanes";
-import { LANE_CONTRACTS, LANE_UI_META_BASE, LANE_CONTRACT_VERSION, computeLaneContractFingerprint, currentLaneContractStamp } from "../src/lib/ibismuh/lane-contracts";
+import {
+  LANE_CONTRACTS,
+  LANE_UI_META_BASE,
+  LANE_CONTRACT_VERSION,
+  LANE_CONTRACT_COMPILE_FIELDS,
+  LANE_CONTRACT_DECLARATION_FIELDS,
+  LANE_OVERLAY_STAGES,
+  LANE_OVERLAY_KINDS,
+  WORKSPACE_IDS,
+  WORKSPACE_COMPONENTS,
+  computeLaneContractFingerprint,
+  currentLaneContractStamp,
+} from "../src/lib/ibismuh/lane-contracts";
 
 let passed = 0;
 let failed = 0;
@@ -153,6 +165,109 @@ await test("the contract stamp exists and is stable (Phase 1.3 versioning)", () 
   eq(s1, s2, "the stamp must be deterministic across reads");
   eq(s1.fingerprint, computeLaneContractFingerprint(), "the stamp's fingerprint must equal the canonical contract fingerprint");
   ok(/^[0-9a-f]{64}$/.test(s1.fingerprint), "the contract fingerprint must be sha256 hex");
+});
+
+// --- v2 laws (multi-engine master prompt Phase 1, ADR 0001 / ADR 0006) ---
+
+await test("v2: every contract field is classified exactly once (compile vs declaration)", () => {
+  // The partition is the fingerprint's fail-closed safety: a field added
+  // without classification must fail HERE (and throw in the fingerprint
+  // computation), not silently skip or silently enter the stamped surface.
+  // `modes` is a declared-optional field (character declares it today), so
+  // the pin is the UNION of lane keys — not each lane's exact key set.
+  const partition = [...LANE_CONTRACT_COMPILE_FIELDS, ...LANE_CONTRACT_DECLARATION_FIELDS].sort();
+  ok(new Set(partition).size === partition.length, "the compile/declaration lists must not overlap");
+  const union = new Set<string>();
+  for (const id of V_ORDER) {
+    for (const key of Object.keys(V_REG[id])) {
+      union.add(key);
+      ok(partition.includes(key), `lane ${id} field "${key}" must be classified compile-relevant or declaration-only`);
+    }
+  }
+  eq([...union].sort(), partition, "the union of lane contract keys must be exactly the classified partition");
+});
+
+await test("v2: every lane declares version, capabilities, criteria and a real workspace", () => {
+  for (const id of V_ORDER) {
+    const c = V_REG[id];
+    ok(/^\d+\.\d+\.\d+$/.test(c.engineVersion), `lane ${id} engineVersion must be semver`);
+    ok((WORKSPACE_IDS as readonly string[]).includes(c.workspace), `lane ${id} workspace must be in the closed vocabulary`);
+    ok(c.qualityCriteria.length >= 1, `lane ${id} must declare at least one quality criterion (ADR 0006)`);
+    const slice = [...c.capabilities.filter((cap) => cap.endsWith("-provider"))].sort();
+    eq(
+      [...c.engineCapabilities.requiresProvider].sort(),
+      slice,
+      `lane ${id} requiresProvider must equal the capabilities provider slice`,
+    );
+    ok(
+      typeof c.engineCapabilities.nativeText === "boolean" &&
+        typeof c.engineCapabilities.nativeAudio === "boolean" &&
+        typeof c.engineCapabilities.deterministicWithoutProvider === "boolean",
+      `lane ${id} engineCapabilities booleans must be booleans`,
+    );
+  }
+});
+
+await test("v2: enforced criteria point at REAL repo-resident artifacts (fs-checked)", () => {
+  // ADR 0006: a criterion without an enforcing artifact is a documentation
+  // bug. The battery fs-checks every reference so prose can never pose as a
+  // gate, and provider-gated criteria stay honestly NOT VERIFIED.
+  for (const id of V_ORDER) {
+    for (const qc of V_REG[id].qualityCriteria) {
+      ok(
+        fs.existsSync(path.resolve(here, "..", qc.enforcedBy)),
+        `lane ${id} criterion ${qc.id} enforcedBy must exist in the repo: ${qc.enforcedBy}`,
+      );
+      if (qc.kind === "provider-gated") {
+        eq(qc.status, "not-verified", `lane ${id} criterion ${qc.id}: provider-gated stays honestly NOT VERIFIED until a live, cost-decided run`);
+      } else {
+        eq(qc.status, "enforced", `lane ${id} criterion ${qc.id} (${qc.kind}) must be enforced`);
+      }
+    }
+    if (V_REG[id].engineCapabilities.deterministicWithoutProvider) {
+      ok(
+        V_REG[id].qualityCriteria.some((qc) => qc.kind === "battery" && qc.status === "enforced"),
+        `lane ${id} declares a deterministic path — it must pin an enforced battery criterion`,
+      );
+    }
+  }
+});
+
+await test("v2: the fingerprint is UNCHANGED by declaration-only fields (concrete pin)", () => {
+  // THE PIN: declaration-only v2 fields must not move the stamped surface —
+  // moving this value means every persisted stamped plan refuses parsing
+  // under the plan-envelope recompile law, which is a deliberate, documented
+  // semantic edit (bump LANE_CONTRACT_VERSION with it) — never accidental.
+  eq(
+    currentLaneContractStamp(),
+    { version: 1, fingerprint: "00692249bbaa91b6b8664d68a93fca37d1426988e651b5b7fd1039322a14df29" },
+    "the compile-relevant fingerprint must stay byte-identical across the v2 declaration additions",
+  );
+});
+
+await test("v2: overlay stages host only real lanes and their evidence exists (fs-checked)", () => {
+  const seen = new Set<string>();
+  for (const ov of LANE_OVERLAY_STAGES) {
+    ok(!seen.has(ov.id), `overlay id ${ov.id} must be unique`);
+    seen.add(ov.id);
+    ok(ov.id.length > 0 && ov.label.length > 0 && ov.note.length > 0, `overlay ${ov.id} must carry label + note`);
+    ok((LANE_OVERLAY_KINDS as readonly string[]).includes(ov.kind), `overlay ${ov.id} kind must be in the closed vocabulary`);
+    ok(ov.hostLanes.length >= 1, `overlay ${ov.id} must host at least one lane`);
+    for (const host of ov.hostLanes) {
+      ok((V_ORDER as readonly string[]).includes(host), `overlay ${ov.id} host ${host} must be a REAL lane — overlays are never fake lanes`);
+    }
+    ok(ov.evidence.length >= 1, `overlay ${ov.id} must carry evidence`);
+    for (const e of ov.evidence) {
+      ok(fs.existsSync(path.resolve(here, "..", e)), `overlay ${ov.id} evidence must exist in the repo: ${e}`);
+    }
+  }
+});
+
+await test("v2: every workspace id maps to a REAL component file (fs-checked)", () => {
+  eq(Object.keys(WORKSPACE_COMPONENTS).sort(), [...WORKSPACE_IDS].sort(), "WORKSPACE_COMPONENTS must cover exactly WORKSPACE_IDS");
+  for (const [ws, comp] of Object.entries(WORKSPACE_COMPONENTS)) {
+    ok(fs.existsSync(path.resolve(here, "..", comp)), `workspace ${ws} component must exist in the repo: ${comp}`);
+  }
 });
 
 await test("the UI-metadata divergence stays declared-only", () => {

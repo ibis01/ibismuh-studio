@@ -59,26 +59,30 @@ LAYER 5 — OUTPUT AND DELIVERY          (exists; new engines reuse, never fork)
 
 ---
 
-## 3. Engine registry design (`LANE_CONTRACTS v2`)
+## 3. Engine registry design (`LANE_CONTRACTS v2` — IMPLEMENTED, Phase 1/S1)
 
-The registry grows **additively**; no existing field changes meaning. New fields per lane:
+The registry grew **additively**; no existing field changed meaning. The v2 fields now live in `src/lib/ibismuh/lane-contracts.ts`:
 
 ```ts
-// src/lib/ibismuh/lane-contracts.ts (v2 additions — ADR 0001)
+// src/lib/ibismuh/lane-contracts.ts (v2 — implemented)
 {
   type, renderMode, planner, renderer, queueJobKind, qcProfile,   // existing, unchanged
-  version: "1.0.0",                     // engine contract version, bumped per ADR 0001 law
-  capabilities: {                       // Gate-D machine-readable truth (feeds recommendation)
-    maxDurationS, aspects: AspectId[],  // what the engine can honestly deliver
-    nativeAudio, nativeText,            // does the engine render its own text/audio?
-    requiresProvider: ProviderCap[],    // which AI capabilities the LLM half needs
+  engineVersion: "1.0.0",               // per-lane engine contract version (semver, ADR 0001 law)
+  engineCapabilities: {                 // Gate-D machine-readable truth (feeds recommendation)
+    durationModel,                      // "measured-narration" — durations ride measured narration;
+    inputCharBudget,                    //   the real input wall (api-schemas script limit), no invented numeric cap
+    nativeText, nativeAudio,            // does the engine render its own text/audio?
+    requiresProvider: ProviderCap[],    // == capabilities filtered to the "-provider" slice (validated; zero drift)
     deterministicWithoutProvider: boolean
   },
-  qualityCriteria: QualityCriterion[],  // Gate-G: per-engine QC contract (master prompt §10)
-  workspace: WorkspaceId,               // Layer-1 binding: which UI workspace owns the lane
-  studioStage? : StageRef,              // overlay lanes (islamic/ad/podcast) declare their host lane
+  qualityCriteria: QualityCriterion[],  // Gate-G per-engine QC contract (ADR 0006); battery fs-checks enforcedBy
+  workspace: WorkspaceId,               // Layer-1 binding — WORKSPACE_COMPONENTS maps it to the real component file
 }
+// overlays (islamic-history policy, advertisement pre-v1, podcast pre-v1) register in the closed
+// LANE_OVERLAY_STAGES table: { id, kind, hostLanes (real lanes only), evidence (fs-checked), note }
 ```
+
+Aspects/fps truths stay single-sourced in `supportedAspects`/`supportedFps` — the capability block deliberately does not duplicate them. The contract fingerprint hashes the compile-relevant field projection only (`LANE_CONTRACT_COMPILE_FIELDS` vs `LANE_CONTRACT_DECLARATION_FIELDS`, fail-closed partition): declaration-only additions do not move the stamp, so persisted stamped plans keep parsing; semantic edits still refuse them under the plan-envelope recompile law, with the concrete fingerprint value pinned in `scripts/test-lane-registry-drift.mts`.
 
 Laws carried forward unchanged:
 
