@@ -553,6 +553,15 @@ jobs:
       - name: Director recommendation laws (ADR 0003)
         run: npm run test:director-recommend
 
+      # Multi-engine Phase 4 (S6, ADR 0002) — the edit-back READ-BACK battery:
+      # pure (no browser), pins the read-only law (no mutator exists — deep
+      # purity), the fail-closed shapes, the verdicts with the model's own
+      # remedies, and the 15ms two-clock band. The UI consumption stays
+      # deferred (the ADR's own gate). Also joins the local check chain
+      # (now 97 steps).
+      - name: Whiteboard read-back laws (ADR 0002)
+        run: npm run test:whiteboard-read-back
+
       # Multi-engine Phase 3 (S4) — moved to the E2E job (see below): the
       # golden substrate render needs chromium, which the E2E job installs.
 
