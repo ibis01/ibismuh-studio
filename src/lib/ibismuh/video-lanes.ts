@@ -99,6 +99,7 @@ const ACCENT_CLASSES: Record<VideoType, string> = {
   character: "text-fuchsia-300",
   slides: "text-violet-300",
   advertisement: "text-rose-300",
+  podcast: "text-sky-300",
 };
 
 /** Per-lane preview art — also /videos-specific (the pipeline surface has
@@ -111,6 +112,7 @@ const PREVIEW_ART: Record<VideoType, string> = {
   character: "/formats/character.jpg",
   slides: "/formats/slides.jpg",
   advertisement: "/formats/advertisement.jpg",
+  podcast: "/formats/podcast.jpg",
 };
 
 export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
@@ -121,6 +123,7 @@ export const LANE_UI_META: Record<VideoType, LaneUiMeta> = {
   character: { ...LANE_UI_META_BASE.character, accent: ACCENT_CLASSES.character, preview: PREVIEW_ART.character },
   slides: { ...LANE_UI_META_BASE.slides, accent: ACCENT_CLASSES.slides, preview: PREVIEW_ART.slides },
   advertisement: { ...LANE_UI_META_BASE.advertisement, accent: ACCENT_CLASSES.advertisement, preview: PREVIEW_ART.advertisement },
+  podcast: { ...LANE_UI_META_BASE.podcast, accent: ACCENT_CLASSES.podcast, preview: PREVIEW_ART.podcast },
 };
 
 // ---------- laws ----------

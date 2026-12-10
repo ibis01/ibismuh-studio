@@ -18,6 +18,7 @@ import { planGraphics } from "./graphics";
 import { planCharacter } from "./character";
 import { planSlides } from "./slides";
 import { planAdvertisement } from "../advertisement/planner";
+import { planPodcast } from "../podcast/planner";
 
 // ---------- re-exports (every lane planner is public through the barrel) ----------
 
@@ -28,6 +29,7 @@ export { planGraphics } from "./graphics";
 export { planCharacter } from "./character";
 export { planSlides } from "./slides";
 export { planAdvertisement } from "../advertisement/planner";
+export { planPodcast } from "../podcast/planner";
 
 // ---------- the shared planner input ----------
 
@@ -67,6 +69,10 @@ export async function planLane(lane: VideoType, input: PlannerInput): Promise<Pl
     // The planner is PURE/synchronous — the guarded contract is async.
     case "advertisement":
       return guarded(contract.type, input, async (i) => planAdvertisement(i));
+    // S5 — the podcast engine joins the dispatch (the same Gate-H shape:
+    // ONE case, the registry entry, the engine's own package).
+    case "podcast":
+      return guarded(contract.type, input, async (i) => planPodcast(i));
   }
 }
 

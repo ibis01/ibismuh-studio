@@ -1100,6 +1100,16 @@ jobs:
         env:
           CI: true
 
+      # Multi-engine Phase 3 (S5) — the podcast engine battery, riding the
+      # SAME chromium + ffmpeg (the S4 placement precedent): speaker-turn
+      # structure, the honest-wave law (bars ARE the decoded audio; absent
+      # WAV = no wave, declared), and the golden substrate render with all
+      # REAL waveforms. Also joins the local check chain (96 steps).
+      - name: Podcast engine battery (S5, the golden waveform render)
+        run: npm run test:podcast-engine
+        env:
+          CI: true
+
       # Phase 1.4 — the server-log contract receipt (counts by class, pinned
       # to the commit) rides out as a build artifact even on failure.
       - name: Upload log-contract receipt

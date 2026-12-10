@@ -122,6 +122,7 @@ const LANE_ICONS: Record<string, typeof FileText> = {
   PersonStanding,
   Presentation,
   Megaphone,
+  Mic,
 };
 
 const VIDEO_TYPES = LANE_ORDER.map((id) => {

@@ -129,7 +129,7 @@ await test("each registry self-validates clean", () => {
 });
 
 await test("the lane order is identical", () => {
-  eq(V_ORDER, S_ORDER, "LANE_ORDER must be the same seven ids in the same sequence");
+  eq(V_ORDER, S_ORDER, "LANE_ORDER must be the same eight ids in the same sequence");
   eq(Object.keys(V_REG).sort(), Object.keys(S_REG).sort(), "both registries must seat the same lane ids");
 });
 
@@ -243,8 +243,8 @@ await test("v2: the fingerprint matches the pinned contract surface (concrete pi
   // guarantees declaration-additions never move the stamp).
   eq(
     currentLaneContractStamp(),
-    { version: 2, fingerprint: "434e5e2c4d9a9dfbb3903b202489a714b4a7ddba9e878b46ba9cc9452baf6725" },
-    "the stamp must be exactly the pinned S4 contract surface (version 2, advertisement included)",
+    { version: 3, fingerprint: "fb3984cd962cfc476e83cb7eaec4f5c7cfad0b53d1bfc20d2234dffb7688b9c5" },
+    "the stamp must be exactly the pinned S5 contract surface (version 3, advertisement + podcast included)",
   );
 });
 

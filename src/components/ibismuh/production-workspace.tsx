@@ -34,6 +34,7 @@ import { SceneStudioPanel } from "@/components/ibismuh/scene-editor";
 import WhiteboardStudio from "@/components/ibismuh/whiteboard/whiteboard-studio";
 import GraphicsStudio from "@/components/ibismuh/graphics/graphics-studio";
 import { AdvertisementStudio } from "@/components/ibismuh/advertisement/advertisement-studio";
+import { PodcastStudio } from "@/components/ibismuh/podcast/podcast-studio";
 import { DirectorCard } from "@/components/ibismuh/director-card";
 import { Scene3DPanel } from "@/components/ibismuh/scene3d-panel";
 import { CriticCard } from "@/components/ibismuh/critic-card";
@@ -4807,6 +4808,17 @@ export function ProductionWorkspace({
        the graphics studio stays the surface for graphics2d. */
     video.lane === "advertisement" ? (
       <AdvertisementStudio
+        videoId={video.id}
+        hasVideo={video.hasVideo}
+        onPlanQueued={() => {
+          void refreshVideo(video.id);
+          bumpRefresh();
+        }}
+      />
+    ) : video.lane === "podcast" ? (
+      /* S5 — the podcast lane's own peer studio (the same persisted-lane
+         identity law the ad studio rides). */
+      <PodcastStudio
         videoId={video.id}
         hasVideo={video.hasVideo}
         onPlanQueued={() => {

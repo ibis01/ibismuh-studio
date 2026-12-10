@@ -40,7 +40,8 @@ export type VideoType =
   | "graphics2d"
   | "character"
   | "slides"
-  | "advertisement";
+  | "advertisement"
+  | "podcast";
 
 export interface VideoLaneContract {
   type: VideoType;
@@ -170,7 +171,7 @@ export interface LaneQualityCriterion {
 /** The closed workspace vocabulary (Layer-1 binding). WORKSPACE_COMPONENTS
  *  maps every id to its REAL component file — the registry battery
  *  fs-checks the mapping, so a workspace id without a surface cannot ship. */
-export const WORKSPACE_IDS = ["scene-editor", "whiteboard-studio", "graphics-studio", "production-workspace", "advertisement-studio"] as const;
+export const WORKSPACE_IDS = ["scene-editor", "whiteboard-studio", "graphics-studio", "production-workspace", "advertisement-studio", "podcast-studio"] as const;
 export type LaneWorkspaceId = (typeof WORKSPACE_IDS)[number];
 
 export const WORKSPACE_COMPONENTS: Record<LaneWorkspaceId, string> = {
@@ -179,6 +180,7 @@ export const WORKSPACE_COMPONENTS: Record<LaneWorkspaceId, string> = {
   "graphics-studio": "src/components/ibismuh/graphics/graphics-studio.tsx",
   "production-workspace": "src/components/ibismuh/production-workspace.tsx",
   "advertisement-studio": "src/components/ibismuh/advertisement/advertisement-studio.tsx",
+  "podcast-studio": "src/components/ibismuh/podcast/podcast-studio.tsx",
 };
 
 /** Overlay disciplines (ADR 0001): registered OVERLAYS on real lanes, never
@@ -306,6 +308,12 @@ export const LANE_UI_META_BASE: Record<VideoType, { title: string; desc: string;
     icon: "Megaphone",
     bestFor: "Product spotlights, offers and launch announcements that must land a call to action.",
   },
+  podcast: {
+    title: "Podcast",
+    desc: "The podcast engine: your conversation becomes speaker turns, spoken through the shared TTS stack, and every turn renders a waveform visualizer compiled from the REAL audio — natively at $0 on the graphics substrate.",
+    icon: "Mic",
+    bestFor: "Two-host conversations and interview-style shows, with the audio drawn on screen.",
+  },
 };
 
 // ---------- the capability + repair vocabularies (closed) ----------
@@ -360,6 +368,7 @@ export const LANE_ORDER: readonly VideoType[] = [
   "character",
   "slides",
   "advertisement",
+  "podcast",
 ];
 
 export const LANE_CONTRACTS: Record<VideoType, VideoLaneContract> = {
@@ -786,6 +795,64 @@ export const LANE_CONTRACTS: Record<VideoType, VideoLaneContract> = {
     ],
     workspace: "advertisement-studio",
   },
+  podcast: {
+    type: "podcast",
+    // THE SHARED EXECUTION LAW (S5): the podcast's visual doc IS a
+    // GraphicsDoc too — the waveform visualizer compiles from the REAL
+    // audio amplitudes into the graphics grammar's bar elements, and every
+    // render/draft/QC path rides the graphics machinery untouched (the
+    // third member of the story+graphics pair; identity stays the lane
+    // column, ADR 0004).
+    format: "story",
+    renderMode: "graphics",
+    planVersion: 1,
+    inputSchema: "brief-story-v1",
+    planner: "podcast-engine (speaker turns)",
+    renderer: "graphics-engine (waveform visualizer through the shared substrate)",
+    previewRenderer: "graphics-engine doc preview",
+    fallbackPolicy:
+      "doc rejected → named parser error (never silent); no voice provider → silent draft render declared; a turn without its WAV renders the speaker card without the waveform (declared in the receipt, re-compile after voiceover adds it)",
+    capabilities: ["voice-provider", "measured-audio", "chromium-engine", "image-free-render"],
+    repairOperations: ["component-doc"],
+    queueJobKind: "graphics",
+    analyticsId: "lane.podcast",
+    qcProfile: "podcast-engine-v1",
+    supportedAspects: ["16:9", "9:16", "1:1"],
+    supportedFps: [30],
+    engineVersion: "1.0.0",
+    engineCapabilities: {
+      durationModel: "measured-narration",
+      inputCharBudget: 50_000,
+      nativeText: true,
+      nativeAudio: false,
+      requiresProvider: ["voice-provider"],
+      deterministicWithoutProvider: true,
+    },
+    qualityCriteria: [
+      {
+        id: "speaker-turn-structure",
+        label: "The conversation compiles as alternating speaker turns with a named host",
+        enforcedBy: "scripts/test-podcast-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+      {
+        id: "waveform-alignment",
+        label: "Every waveform bar IS the real audio amplitude (no invented wave; absent WAV = no wave, declared)",
+        enforcedBy: "scripts/test-podcast-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+      {
+        id: "substrate-parity",
+        label: "The podcast doc renders a real MP4 through the shared graphics substrate (chromium + ffmpeg)",
+        enforcedBy: "scripts/test-podcast-engine.mts",
+        kind: "battery",
+        status: "enforced",
+      },
+    ],
+    workspace: "podcast-studio",
+  },
 };
 
 // ---------- the catalog-parameterized validator ----------
@@ -796,12 +863,13 @@ export const LANE_CONTRACTS: Record<VideoType, VideoLaneContract> = {
  *  OTHER collision.
  *    kenburns  — classic/story/character ride the story compositor (the rig
  *                channel rides INSIDE the compositor lane).
- *    graphics  — graphics2d/advertisement ride the graphics engine (the ad
- *                doc IS a GraphicsDoc; S4's Gate-H registration shares the
- *                execution instead of forking it). Identity disambiguates:
- *                the lane column (ADR 0004) is authoritative; a NULL-column
- *                story+graphics row is ambiguous-with-label in the backfill
- *                law below. */
+ *    graphics  — graphics2d/advertisement/podcast ride the graphics engine
+ *                (the ad spotlight doc and the podcast waveform visualizer
+ *                are both GraphicsDocs; S4/S5's Gate-H registrations share
+ *                the execution instead of forking it). Identity
+ *                disambiguates: the lane column (ADR 0004) is
+ *                authoritative; a NULL-column story+graphics row is
+ *                ambiguous-with-label in the backfill law below. */
 export const SHARED_RENDER_MODES: readonly string[] = ["kenburns", "graphics"];
 
 export function validateLaneContractsAgainst(formatIds: readonly string[], modeIds: readonly string[]): LaneRegistryIssue[] {
@@ -1107,14 +1175,14 @@ export function deriveLaneForBackfill(format: string, renderMode: string): Backf
         rationale:
           "the story+kenburns pair is shared by story and character (the rig channel rides inside the story-compositor lane); the owning lane for the derived identity is story — recorded per ADR 0004, never a silent default",
       },
-      // S4: the advertisement lane joined the story+graphics pair. Every
-      // row that carries the pair PREDATES the advertisement lane (it did
-      // not exist when the row was written), so the owning lane is
+      // S4/S5: the advertisement AND podcast lanes joined the story+graphics
+      // pair. Every row that carries the pair PREDATES both engine lanes
+      // (they did not exist when the row was written), so the owning lane is
       // graphics2d — the same deterministic-history law as story+kenburns.
       "story+graphics": {
         lane: "graphics2d",
         rationale:
-          "the story+graphics pair is shared by graphics2d and advertisement (the ad doc IS a GraphicsDoc on the shared execution); every row predating the advertisement lane is by construction graphics2d — recorded per ADR 0004, never a silent default",
+          "the story+graphics pair is shared by graphics2d, advertisement and podcast (the ad spotlight and the podcast waveform are GraphicsDocs on the shared execution); every row predating the engine lanes is by construction graphics2d — recorded per ADR 0004, never a silent default",
       },
     };
     const key = `${format}+${renderMode}`;
@@ -1164,15 +1232,15 @@ export function resolveRowLane(
  * compiled-plan semantics (renderMode, planner/renderer stage ids, qc
  * profile, aspect/fps truths, capability or repair vocabulary) — or when
  * the registry SURFACE itself changes shape (a lane joins LANE_ORDER: S4
- * added advertisement, the shared-execution law's second member). Either
- * way the stamp moves, persisted stamped plans refuse parsing under the
- * plan-envelope recompile law, and the pin in the registry battery moves
- * WITH the version — a deliberate, documented edit, never accidental.
- * Declaration-only additions (the ADR 0001 v2 fields) do NOT bump it and
- * do NOT move the fingerprint — the projection keeps stamped plans
- * parseable.
+ * added advertisement, S5 added podcast — the shared-execution law's
+ * members). Either way the stamp moves, persisted stamped plans refuse
+ * parsing under the plan-envelope recompile law, and the pin in the
+ * registry battery moves WITH the version — a deliberate, documented edit,
+ * never accidental. Declaration-only additions (the ADR 0001 v2 fields)
+ * do NOT bump it and do NOT move the fingerprint — the projection keeps
+ * stamped plans parseable.
  */
-export const LANE_CONTRACT_VERSION = 2;
+export const LANE_CONTRACT_VERSION = 3;
 
 /** The stamp a compiled plan carries: which contract surface produced it. */
 export interface LaneContractStamp {

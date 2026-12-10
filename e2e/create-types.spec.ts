@@ -4,8 +4,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 // at the REAL surface (no mocks; the one failure probe is client-side route
 // interception so the shared dev server stays healthy):
 //
-//   1. exactly the seven verified type cards, each carrying its "Best for" line
-//      (the shared LANE_UI_META_BASE truth; S4 added Advertisement);
+//   1. exactly the eight verified type cards, each carrying its "Best for" line
+//      (the shared LANE_UI_META_BASE truth; S4 added Advertisement, S5 Podcast);
 //   2. the cards are keyboard-operable and expose aria-pressed selection;
 //   3. NO premature creation — picking every card and walking the steps never
 //      creates a project;
@@ -33,6 +33,7 @@ const TYPE_TITLES = [
   "Character animation",
   "Keynote slides",
   "Advertisement",
+  "Podcast",
 ];
 
 async function register(request: APIRequestContext): Promise<string> {
@@ -102,16 +103,16 @@ test.afterAll(async ({ request }) => {
   }
 });
 
-test.describe("creation entry — the seven-type picker", () => {
-  test("exactly seven verified cards, each with its Best-for line, keyboard-operable", async ({ page }) => {
+test.describe("creation entry — the eight-type picker", () => {
+  test("exactly eight verified cards, each with its Best-for line, keyboard-operable", async ({ page }) => {
     const cookie = await register(page.request as unknown as APIRequestContext);
     await signIn(page, cookie);
     await openCreate(page);
 
-    // Seven cards (S4 added Advertisement), honest titles, each carrying the
-    // shared "Best for" line.
+    // Eight cards (S4 added Advertisement, S5 added Podcast), honest titles,
+    // each carrying the shared "Best for" line.
     const cards = page.locator("button[aria-pressed]");
-    await expect(cards).toHaveCount(7);
+    await expect(cards).toHaveCount(8);
     for (const title of TYPE_TITLES) {
       const card = cards.filter({ hasText: title });
       await expect(card).toHaveCount(1);
@@ -232,7 +233,7 @@ test("the picker stays fully usable at a narrow mobile width", async ({ page }) 
   await openCreate(page);
 
   const cards = page.locator("button[aria-pressed]");
-  await expect(cards).toHaveCount(7);
+  await expect(cards).toHaveCount(8);
   for (const title of TYPE_TITLES) {
     await expect(cards.filter({ hasText: title })).toBeVisible();
   }

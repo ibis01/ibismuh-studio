@@ -76,7 +76,7 @@ await test("PURITY: the module imports the registry and types only (fs-checked)"
   ok(src.includes('from "../lane-contracts"'), "the module must read the lane registry");
 });
 
-await test("FULL REGISTRY: every result carries all seven lanes, ranked best-first, scores bounded", () => {
+await test("FULL REGISTRY: every result carries all eight lanes, ranked best-first, scores bounded", () => {
   for (const brief of [
     {},
     { hasCastCharacter: true },
@@ -118,8 +118,8 @@ await test("cast signal: the native-rig lane leads and the reason cites the decl
 
 await test("image-cost signal: image-free lanes lead; image-provider lanes state the metered truth", () => {
   const r = recommendLanes({ preferNoImageCosts: true });
-  const imageFree = lanes(r).slice(0, 4).sort();
-  eq(imageFree, ["advertisement", "graphics2d", "slides", "whiteboard"], "the four declared image-free lanes lead (S4: advertisement joins the image-free set by its own declaration)");
+  const imageFree = lanes(r).slice(0, 5).sort();
+  eq(imageFree, ["advertisement", "graphics2d", "podcast", "slides", "whiteboard"], "the five declared image-free lanes lead (S4: advertisement; S5: podcast — each joins by its own declaration)");
   for (const rec of r.recommendations) {
     if (rec.lane === "classic" || rec.lane === "story" || rec.lane === "character") {
       ok(rec.reasons.some((x) => /requires an image provider/.test(x)), `${rec.lane} must state its metered image cost`);
@@ -161,9 +161,9 @@ await test("DECLARED FALLBACK: no signals yield the note, zero scores, registry 
 await test("TIE IS NOT ADVICE: the guard requires a strict top-score lead", () => {
   eq(hasDifferentiatedRecommendation(recommendLanes({ hasCastCharacter: true })), true, "a real signal with a single winner differentiates");
   eq(hasDifferentiatedRecommendation(recommendLanes({ aspect: "9:16" })), false, "9:16 excludes nothing — all tie at 20");
-  eq(hasDifferentiatedRecommendation(recommendLanes({ aspect: "16:9" })), false, "16:9 demotes slides but six lanes tie at the top — a tie is not advice");
+  eq(hasDifferentiatedRecommendation(recommendLanes({ aspect: "16:9" })), false, "16:9 demotes slides but seven lanes tie at the top — a tie is not advice");
   eq(hasDifferentiatedRecommendation(recommendLanes({ hasCastCharacter: true, aspect: "16:9" })), true, "cast + geometry produce a single winner (60)");
-  eq(hasDifferentiatedRecommendation(recommendLanes({ preferNoImageCosts: true })), false, "four image-free lanes tie at the top — not a single winner");
+  eq(hasDifferentiatedRecommendation(recommendLanes({ preferNoImageCosts: true })), false, "five image-free lanes tie at the top — not a single winner");
 });
 
 // --- teardown -------------------------------------------------------------------
