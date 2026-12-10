@@ -553,16 +553,8 @@ jobs:
       - name: Director recommendation laws (ADR 0003)
         run: npm run test:director-recommend
 
-      # Multi-engine Phase 3 (S4, Gate-H) — the advertisement engine battery:
-      # the lane's per-engine quality contract enforced (hook score, CTA
-      # lands, pacing band), the honesty laws pinned (no invented claims,
-      # determinism, planner purity), and the substrate parity — a REAL
-      # chromium+ffmpeg render of the compiled ad doc landing a golden MP4
-      # whose probed clock matches the delivered clock. Needs ffmpeg +
-      # chromium like the whiteboard smoke render. Also joins the local
-      # check chain (now 95 steps).
-      - name: Advertisement engine battery (S4)
-        run: npm run test:advertisement-engine
+      # Multi-engine Phase 3 (S4) — moved to the E2E job (see below): the
+      # golden substrate render needs chromium, which the E2E job installs.
 
       # Whiteboard-intelligence M2–M9 (2026-12-10): the six reconstruction
       # batteries were wired into the LOCAL `npm run check` chain at M2–M9
@@ -1091,6 +1083,20 @@ jobs:
       # measurably differ). Zero AI spend by construction. ~50s on runners.
       - name: Slides render battery (real frames, the mp8 slides benchmark)
         run: npm run bench:slides
+        env:
+          CI: true
+
+      # Multi-engine Phase 3 (S4, Gate-H) — the advertisement engine battery
+      # rides the E2E job's chromium + ffmpeg (the whiteboard smoke render's
+      # exact precedent: a REAL frame-output battery belongs on the job that
+      # installs the browser). The check job ran it once without chromium and
+      # the golden render honestly failed on the missing executable — the
+      # battery now lives HERE, after the slides render battery, on the same
+      # browser. The LOCAL check chain still runs it (the sandbox/dev envs
+      # carry chromium), which is what the S1 commit documented for the
+      # whiteboard smoke render too.
+      - name: Advertisement engine battery (S4, the golden substrate render)
+        run: npm run test:advertisement-engine
         env:
           CI: true
 
