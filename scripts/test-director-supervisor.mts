@@ -30,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { supervise, isLaneRepairOperation, type SupervisorProposal } from "../src/lib/ibismuh/director/supervisor";
+import { supervise, isLaneRepairOperation } from "../src/lib/ibismuh/director/supervisor";
 import { LANE_CONTRACTS } from "../src/lib/ibismuh/lane-contracts";
 import { DIMENSION_CHECKS } from "../src/lib/ibismuh/video-critic";
 import type { CriticReport } from "../src/lib/ibismuh/video-critic";
