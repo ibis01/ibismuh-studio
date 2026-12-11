@@ -35,7 +35,7 @@
 // states the MP4 will contain. The deterministic export clock is untouched.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
+import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "@/lib/ibismuh/whiteboard/wb-page";
 import {
   buildGeometry,
@@ -428,10 +428,12 @@ export default function WbCanvas({
       board.appendChild(defs);
       // W7 — the pose groups (the project's style + side picks the tool).
       // W8 — the duster rides alongside (the carried-ink erase window).
+      // G3 — the pose assets resolve PER STYLE (the photo family's traced
+      // point/rest/erase hands); the renderer's setup rides the same law.
       const toolHand = rt.lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-      const pointHand = rt.lib.assets.get("hand-point");
-      const restHand = rt.lib.assets.get("hand-rest");
-      const eraserHand = rt.lib.assets.get("hand-eraser");
+      const pointHand = rt.lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
+      const restHand = rt.lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
+      const eraserHand = rt.lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
       const hands: Record<string, string> = {
         write: toolHand?.svg ?? "",
         draw: toolHand?.svg ?? "",
@@ -445,6 +447,9 @@ export default function WbCanvas({
         if (el) el.innerHTML = svg;
       }
       hand.setAttribute("data-scale", String(project.hand.scale));
+      // G3 — the rotation-wobble scale, the SAME law the renderer's setup
+      // stamps (one formula, both riders — editor ≡ final).
+      hand.setAttribute("data-tremble", String(handTrembleScaleFor(project.hand.style)));
       const w = win as unknown as {
         __wbDraw?: Map<string, string>;
         __wbText?: Map<string, string>;

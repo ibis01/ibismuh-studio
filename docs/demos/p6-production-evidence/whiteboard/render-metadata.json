@@ -10,9 +10,9 @@
   "frames": 1072,
   "videoCodec": "h264",
   "audioCodec": "aac",
-  "sha256": "54c874f3eedc2054773fa030ba3a70ee0853b903319ef4dd1e95234fb843d3cb",
-  "bytes": 13597608,
-  "wallSec": 125.6,
+  "sha256": "c2ec0f45d3a68a61f5cafdf8e55a046696f0572260edbe78888f580de1023263",
+  "bytes": 23211135,
+  "wallSec": 143.3,
   "scenes": [
     {
       "durationMs": 13387,
@@ -39,5 +39,5 @@
     "cameraGroups": 0
   },
   "recipe": "skipped deliberately at this scene set: the recipe's carried-ink composition measured past the 30-60s acceptance window at the pre-P6 pace law (the first render iteration's receipt); the acceptance rides the scaffold's own clock-fit",
-  "renderedAtCommit": "7898e3346cf8d2f618d750e29dbdec145a32209d"
+  "renderedAtCommit": "0989bff252208d91ea3a294da514a1904169a58a"
 }

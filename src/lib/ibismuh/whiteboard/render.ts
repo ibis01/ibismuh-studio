@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
-import { ACCENT_CARRIER_IDS, handAssetIdFor, loadLibrary, type AssetRole } from "./assets";
+import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole } from "./assets";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, type NormalizationTargets } from "../audiomix";
 // F-contract — the named delivery profiles: the render mixes to THE
 // PROFILE's own loudness target (the plan's §F law: never one universal
@@ -491,6 +491,10 @@ export interface ScenePageSetupArgs {
   /** W8 — the board duster (the carried-ink erase window's pose). */
   eraserHand: WhiteboardAsset;
   handScale: number;
+  /** G3 — the hand's rotation-wobble scale (handTrembleScaleFor(style);
+   *  absent = 1 = the legacy byte-identical breathe). The applier reads it
+   *  off the hand element's data-tremble attribute. */
+  handTrembleScale?: number;
   /** The premium pressure registry (spec P1): frameKey → pressure role
    *  ("outline"|"label"|"arrow"|"emphasis"|"fill"). Registered only when
    *  the project's quality laws enable pressureProfiles; absent = the
@@ -506,11 +510,11 @@ export async function setupScenePage(
   page: import("playwright").Page,
   args: ScenePageSetupArgs
 ): Promise<void> {
-  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows } = args;
+  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows, handTrembleScale } = args;
   // Setup pass: defs root + the hand pose groups + dasharrays from OUR
   // geometry (the pure module owns the truth about every stroke length).
   await page.evaluate(
-    ({ hands, handScale, roleRows }) => {
+    ({ hands, handScale, roleRows, handTrembleScale }) => {
       const board = document.getElementById("board");
       const hand = document.getElementById("hand");
       if (!board || !hand) return;
@@ -522,6 +526,9 @@ export async function setupScenePage(
         if (el) el.innerHTML = svg;
       }
       hand.setAttribute("data-scale", String(handScale));
+      // G3 — the rotation-wobble scale rides the SAME element attribute seam
+      // the scale rides; absent (legacy callers) = 1 = byte-identical.
+      hand.setAttribute("data-tremble", String(handTrembleScale ?? 1));
       // The premium pressure registry (spec P1): frameKey → pressure role,
       // consumed by the applier's role profiles. Absent rows = the legacy
       // breathe law (the registry itself is simply not registered).
@@ -540,6 +547,7 @@ export async function setupScenePage(
       },
       handScale,
       roleRows,
+      handTrembleScale,
     }
   );
   // Register the frame-plan-key → element-id maps the applier resolves
@@ -750,11 +758,13 @@ export async function renderWhiteboard(
     if (a.role) assetRoles.set(a.id, a.role);
   }
   // W7 — the hand family: the project's style + side picks the tool hand
-  // (per-asset left mirrors); the pose sub-assets ride alongside.
+  // (per-asset left mirrors); the pose sub-assets ride alongside. G3 — the
+  // pose assets resolve PER STYLE (the photo family traced its own
+  // point/rest/erase hands); every other style keeps the W7 vector ids.
   const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-  const pointHand = lib.assets.get("hand-point");
-  const restHand = lib.assets.get("hand-rest");
-  const eraserHand = lib.assets.get("hand-eraser");
+  const pointHand = lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
+  const restHand = lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
+  const eraserHand = lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
   if (!toolHand || !pointHand || !restHand || !eraserHand) {
     throw new Error("the hand family is missing from the library");
   }
@@ -910,6 +920,9 @@ export async function renderWhiteboard(
             restHand,
             eraserHand,
             handScale: project.hand.scale,
+            // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
+            // scribe hand; every other style = 1 = the legacy breathe).
+            handTrembleScale: handTrembleScaleFor(project.hand.style),
             // The premium pressure registry (spec P1): built from the SAME
             // assetRoles the plan's hand poses ride — one role source, two
             // consumers. Empty unless the project's laws enable pressure.

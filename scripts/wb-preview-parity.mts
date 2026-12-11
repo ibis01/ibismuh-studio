@@ -34,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { buildBenchmarkProject, W1_ASPECTS, type W1AspectId } from "../src/lib/ibismuh/whiteboard/benchmark-scenarios";
-import { loadLibrary, handAssetIdFor, type AssetRole } from "../src/lib/ibismuh/whiteboard/assets";
+import { loadLibrary, handAssetIdFor, poseHandAssetIdFor, type AssetRole } from "../src/lib/ibismuh/whiteboard/assets";
 import { renderWhiteboard, setupScenePage } from "../src/lib/ibismuh/whiteboard/render";
 import {
   beatSceneEvents,
@@ -165,12 +165,15 @@ async function main(): Promise<void> {
     if (a.role) assetRoles.set(a.id, a.role);
   }
   const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-  const pointHand = lib.assets.get("hand-point");
-  const restHand = lib.assets.get("hand-rest");
+  // G3 — the pose sub-assets resolve PER STYLE (the same selection the
+  // renderer rides); for the corpus's marker projects the ids are the
+  // byte-identical W7 vectors.
+  const pointHand = lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
+  const restHand = lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
   // W8 — the board duster's pose: the merge that gave setupScenePage its
   // required eraserHand arg missed this script (parity was last run green
   // BEFORE the W8 merge — the "30/30" receipt predates it). Restored.
-  const eraserHand = lib.assets.get("hand-eraser");
+  const eraserHand = lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
   if (!toolHand || !pointHand || !restHand || !eraserHand) throw new Error("the hand family is missing from the library");
 
   const { chromium } = await import("playwright");

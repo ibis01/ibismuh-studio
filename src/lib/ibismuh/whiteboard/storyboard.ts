@@ -20,7 +20,12 @@ import { COMPOUND_CHOREOGRAPHY_IDS, normalizeChoreographyGroupReceipt } from "./
 import { validateSemanticGroupsShape, type WhiteboardSemanticGroupMeta } from "./semantic-groups";
 import { validateBehavioursShape, type ElementBehaviourSpec } from "./behaviours";
 
-export type HandStyle = "marker" | "pencil" | "chalk";
+/** W7 — the hand-family style vocabulary's one home is assets.ts (the map
+ *  and the asset ids live beside it); this import + re-export keeps every
+ *  existing import path stable. "photo" rides the traced photoreal family
+ *  (G3). */
+import type { HandStyle } from "./assets";
+export type { HandStyle };
 /** W7 — which hand holds the tool (additive; absent = right, today). */
 export type HandSide = "left" | "right";
 
@@ -1214,7 +1219,9 @@ export function validateWhiteboardProject(
   const handStyle: HandStyle =
     typeof p.hand === "object" && p.hand !== null && (p.hand as Record<string, unknown>).style === "pencil"
       ? "pencil"
-      : (p.hand as Record<string, unknown>)?.style === "chalk" ? "chalk" : "marker";
+      : (p.hand as Record<string, unknown>)?.style === "chalk" ? "chalk"
+      : (p.hand as Record<string, unknown>)?.style === "photo" ? "photo"
+      : "marker";
   const handSide: HandSide | undefined =
     typeof p.hand === "object" && p.hand !== null && (p.hand as Record<string, unknown>).side === "left"
       ? "left"

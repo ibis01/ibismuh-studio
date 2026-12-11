@@ -1,0 +1,58 @@
+[
+  {
+    "pose": "marker",
+    "side": "right",
+    "box": {
+      "w": 572,
+      "h": 513
+    },
+    "scale": 0.58,
+    "tip_px": [
+      158,
+      398
+    ],
+    "path_count": 164
+  },
+  {
+    "pose": "point",
+    "side": "right",
+    "box": {
+      "w": 679,
+      "h": 504
+    },
+    "scale": 0.64,
+    "tip_px": [
+      72,
+      470
+    ],
+    "path_count": 132
+  },
+  {
+    "pose": "rest",
+    "side": "right",
+    "box": {
+      "w": 449,
+      "h": 256
+    },
+    "scale": 0.47,
+    "tip_px": [
+      216,
+      417
+    ],
+    "path_count": 150
+  },
+  {
+    "pose": "eraser",
+    "side": "right",
+    "box": {
+      "w": 402,
+      "h": 170
+    },
+    "scale": 0.58,
+    "tip_px": [
+      449,
+      837
+    ],
+    "path_count": 107
+  }
+]
