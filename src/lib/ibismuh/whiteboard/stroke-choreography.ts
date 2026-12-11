@@ -78,9 +78,10 @@
 // unclaimed work item exactly once.
 
 import { canonicalStringify, sha256Hex } from "../canonical";
-import type { CompiledAssetGeometry, CompiledBlock, CompiledStroke } from "./compiled-stroke-ir";
+import type { CompiledAssetGeometry, CompiledBlock, CompiledStroke, CompiledSourceKind } from "./compiled-stroke-ir";
+import { compileStrokeGeometry } from "./compiled-stroke-ir";
 import { eventClaimKey, scheduleScene } from "./timing";
-import type { WhiteboardAsset } from "./assets";
+import type { WhiteboardAsset, ExtractedAsset } from "./assets";
 import type { PathSegment } from "../render-kernel/svg";
 
 // ---------- the contract ----------
@@ -254,8 +255,11 @@ export interface ChoreographyPlannerOptions {
 export interface ChoreographyPlanInput {
   compiled: CompiledAssetGeometry;
   /** The registered asset when available — read-only, never duplicated:
-   *  role/tags drive the connector law; drawOrder drives the pin law. */
-  asset?: Pick<WhiteboardAsset, "id" | "role" | "tags" | "drawOrder">;
+   *  role/tags drive the connector law; drawOrder drives the pin law;
+   *  penGroups drives the M1 authored-group law (the KEY ORDER is the
+   *  authored block sequence — the planner never infers it from the
+   *  source kind, the M0 audit's defect, now closed). */
+  asset?: Pick<WhiteboardAsset, "id" | "role" | "tags" | "drawOrder" | "penGroups">;
   /** The placement's scale (travel distances scale with it). Default 1. */
   placementScale?: number;
   /** The placement instance key (stamped onto the plan by the adapter). */
@@ -430,6 +434,13 @@ export function planStrokeChoreography(input: ChoreographyPlanInput): StrokeChor
   const diag = Math.max(1e-6, Math.hypot(compiled.viewBox.w, compiled.viewBox.h)) * scale;
 
   const warnings: string[] = [];
+  // P2B (M1) — the IR's own warnings ride the plan diagnostics (the
+  // silent-decline channel, surfaced): incomplete group metadata, compound
+  // splits, rejected elements — every consumer of the plan sees WHY the
+  // compiled structure looks the way it does, never a quiet shrink.
+  for (const w of compiled.warnings) {
+    warnings.push(`${w.code}: ${w.detail}`);
+  }
   const graph = buildBlockDependencyGraph(compiled);
   const blockById = new Map(compiled.blocks.map((b) => [b.id, b] as const));
   const classOf = new Map(compiled.blocks.map((b) => [b.id, classOfBlock(b, compiled, asset, options)] as const));
@@ -658,15 +669,44 @@ export function planStrokeChoreography(input: ChoreographyPlanInput): StrokeChor
       .sort((a, b) => (blockById.get(a)?.order ?? 0) - (blockById.get(b)?.order ?? 0));
     let chosenBlock: string | null = readyFills[0] ?? null;
     let chosenReasonBase: ChoreographyReason = "fill-slot";
-    // Authored-art mode: library art without pins/penGroups — the document
-    // order IS the authored sequence, blocks AND strokes ride it.
+    // Authored-art mode, THREE-LEGGED (the M1 law — the planner's header
+    // documents all three legs; the flag reads the IR's OWN authored
+    // marker, never the source kind alone):
+    //   leg 1 — library art WITHOUT authored groups and without pins: the
+    //           document order IS the authored sequence, blocks AND strokes
+    //           ride it (zero optimization — the artist is not second-guessed);
+    //   leg 2 — library art WITH authored penGroups and without pins: the
+    //           AUTHORED BLOCK sequence rides (the penGroups key order), and
+    //           the pen optimizes INSIDE each authored block ("one group,
+    //           one pen" — the pass order is authored, the path inside it is
+    //           the pen's to optimize);
+    //   leg 3 — non-library sources plan across blocks too (below).
+    const compiledAuthoredBlocks = compiled.blocks.some((b) => b.authored === true);
     const authoredArt =
-      mode === "authored-respect" && compiled.source.kind === "library" && pins.length === 0;
+      mode === "authored-respect" && compiled.source.kind === "library" && pins.length === 0 && !compiledAuthoredBlocks;
+    // Leg 2's authored block sequence: the asset's OWN penGroups key order
+    // when the hint carries it; the IR's authored blocks (first-member
+    // draw order) when it does not. Either way the sequence is authored
+    // structure, never a planner inference.
+    const authoredGroupOrder =
+      mode === "authored-respect" && compiled.source.kind === "library" && pins.length === 0 && compiledAuthoredBlocks
+        ? asset?.penGroups
+          ? Object.keys(asset.penGroups).map((g) => `blk-${g}`).filter((id) => blockIds.has(id))
+          : compiled.blocks.filter((b) => b.authored === true).map((b) => b.id)
+        : null;
+    const authoredGroupBlocks = authoredGroupOrder ? new Set<string>(authoredGroupOrder) : null;
     if (chosenBlock === null) {
       if (authoredArt) {
         chosenBlock = selectable.sort((a, b) => (blockById.get(a)?.order ?? 0) - (blockById.get(b)?.order ?? 0))[0] ?? null;
         chosenReasonBase = "authored-art";
-      } else {
+      } else if (authoredGroupOrder) {
+        chosenBlock =
+          authoredGroupOrder.find(
+            (id) => !completedBlocks.has(id) && !stuckBlocks.has(id) && blockSelectable(id),
+          ) ?? null;
+        if (chosenBlock !== null) chosenReasonBase = "authored-art";
+      }
+      if (chosenBlock === null) {
         const ranked = selectable
           .map((id) => ({ id, cost: blockCost(id) }))
           .sort(
@@ -706,7 +746,15 @@ export function planStrokeChoreography(input: ChoreographyPlanInput): StrokeChor
         break;
       }
       const candidates: StrokeCandidate[] = [];
-      if (authoredArt && blockClass === "outline") {
+      // Doc-order ride: leg 1 (authored art, everywhere) and leg 2's
+      // NON-authored element blocks (e.g. blk-main of a grouped library
+      // asset — ungrouped strokes are still authored sequence; the planner
+      // verifies, it does not second-guess). Authored GROUP blocks optimize
+      // INSIDE (leg 2's whole point).
+      const rideDocOrder =
+        (authoredArt && blockClass === "outline") ||
+        (authoredGroupBlocks !== null && !authoredGroupBlocks.has(chosenBlock) && blockClass === "outline");
+      if (rideDocOrder) {
         // Authored-art: the document order IS the sequence — no geometric
         // reordering inside the block (hard preds are satisfied by it).
         const next = eligible.sort((a, b) => a.compiledOrder - b.compiledOrder)[0];
@@ -1026,3 +1074,354 @@ export function choreographySceneEvents(
 // Re-export the scheduler seam's types for adapter callers (no duplication —
 // timing.ts remains the definition).
 export type { SceneScheduleOpts } from "./timing";
+
+// ---------------------------------------------------------------------------
+// P2B — THE SHARED PREPARATION SEAM (the integration milestone)
+//
+// `prepareChoreographyGeometry` is the ONE function the production render
+// path and the editor preview both run (the same IR, the same plan, the same
+// fingerprint, the same work order, the same receipts — preview ≡ export by
+// construction). It compiles the per-placement IR from the extraction the
+// caller ALREADY built (no re-parsing, no second extraction), plans under the
+// authority ladder, GATES the plan (fail-closed, named reasons), applies the
+// approved order through the engine's OWN order surface (`choreographyGeometry`
+// — fresh Maps, identical segment references, the shared geometry never
+// mutated) and reports per-placement receipts. It decides ONLY WHAT draws
+// next — the returned geometry feeds the UNMODIFIED `beatSceneEvents`, whose
+// scheduler keeps every timing law (the single-clock law).
+//
+// THE FALLBACK LAW: every refusal is NAMED and fail-closed — the placement
+// rides document order and the receipt says why (visible in tests, the
+// preview runtime info and the render manifest). Never silent, never guessed.
+// ---------------------------------------------------------------------------
+
+/** The provenance of a compiled asset, resolved FROM the asset's own tags —
+ *  the same mapping the upload store stamps (asset-store.ts) and the
+ *  compile's asset-source law reads. Library art (built-ins and any upload
+ *  without a provenance tag) is `library`. */
+export function compiledSourceKindOf(asset: Pick<WhiteboardAsset, "tags">): CompiledSourceKind {
+  if (asset.tags.includes("reconstructed")) return "reconstructed";
+  if (asset.tags.includes("traced")) return "traced-upload";
+  if (asset.tags.includes("generated")) return "generated";
+  return "library";
+}
+
+/** The closed refusal vocabulary of the plan gate. Every reason is a
+ *  fail-closed decline: the placement rides document order and the receipt
+ *  carries the reason — surfaced, never silent. */
+export type ChoreographyPlanRefusal =
+  | "stale-fingerprint" // the plan binds a different compiled document (hash mismatch)
+  | "incomplete-plan" // the plan does not cover every stroke exactly once
+  | "unknown-stroke" // the plan and the geometry disagree on the element set
+  | "subpath-unrepresentable"; // the plan reorders an element's subpaths — the element-granular scheduler surface cannot express that (the Option 1 contract)
+
+export interface ChoreographyPlanGate {
+  ok: boolean;
+  /** Named ONLY when ok is false. */
+  reason?: ChoreographyPlanRefusal;
+  /** Human-readable evidence for the receipt/manifest line. */
+  detail?: string;
+  /** Every element the IR compiled as MULTIPLE subpaths — listed whether or
+   *  not the plan is refused (the surface-honesty law: the limitation is
+   *  visible even when the ride is legal). */
+  subpathLimited: string[];
+}
+
+/** Validate a plan against the compiled document AND the geometry map the
+ *  scheduler will actually walk. Fail-closed, in refusal-priority order:
+ *  fingerprint (the bind), coverage (the completeness), identity (both
+ *  directions — every planned element exists in the geometry, every geometry
+ *  element is planned), and the subpath surface law. PURE. */
+export function choreographyPlanUsable(
+  plan: StrokeChoreographyPlan,
+  compiled: CompiledAssetGeometry,
+  geo: { paths: ReadonlyMap<string, unknown> },
+): ChoreographyPlanGate {
+  // Multi-subpath elements — the surface-honesty list, computed first (it
+  // rides the receipt even on success).
+  const subpathCount = new Map<string, number>();
+  for (const s of compiled.strokes) {
+    subpathCount.set(s.sourcePathId, (subpathCount.get(s.sourcePathId) ?? 0) + 1);
+  }
+  const subpathLimited = [...subpathCount.entries()].filter(([, n]) => n > 1).map(([id]) => id);
+
+  if (plan.sourceFingerprint !== compiled.fingerprint) {
+    return {
+      ok: false,
+      reason: "stale-fingerprint",
+      detail: `the plan binds fingerprint ${plan.sourceFingerprint.slice(0, 12)}… but the compiled document hashes to ${compiled.fingerprint.slice(0, 12)}… — a stale plan is refused`,
+      subpathLimited,
+    };
+  }
+  if (!plan.diagnostics.coverage.complete || plan.operations.length !== compiled.strokes.length) {
+    return {
+      ok: false,
+      reason: "incomplete-plan",
+      detail: `the plan carries ${plan.operations.length} operation(s) for ${compiled.strokes.length} stroke(s) — an incomplete order never reaches the scheduler`,
+      subpathLimited,
+    };
+  }
+  // Identity, both directions: the plan's element set and the geometry's
+  // element set must coincide exactly (an identity mismatch would reorder a
+  // map the scheduler reads differently than the plan did).
+  const plannedElements = new Set<string>();
+  for (const op of plan.operations) {
+    plannedElements.add(op.sourcePathId);
+    if (!geo.paths.has(op.sourcePathId)) {
+      return {
+        ok: false,
+        reason: "unknown-stroke",
+        detail: `the plan addresses element "${op.sourcePathId}", which the geometry map does not carry`,
+        subpathLimited,
+      };
+    }
+  }
+  if (plannedElements.size !== geo.paths.size) {
+    return {
+      ok: false,
+      reason: "unknown-stroke",
+      detail: `the plan covers ${plannedElements.size} element(s) but the geometry map carries ${geo.paths.size} — the element sets disagree`,
+      subpathLimited,
+    };
+  }
+  // The Option 1 contract: the scheduler surface is ELEMENT-granular (one
+  // work item per source path — an element's subpaths draw together). A plan
+  // that reorders (or interleaves away) an element's subpath sequence cannot
+  // be represented on that surface — refuse rather than silently draw in an
+  // order the plan did not approve.
+  const subpathIndexOf = new Map(compiled.strokes.map((s) => [s.id, s.subpathIndex] as const));
+  const opsByElement = new Map<string, ChoreographyOperation[]>();
+  for (const op of plan.operations) {
+    const list = opsByElement.get(op.sourcePathId) ?? [];
+    list.push(op);
+    opsByElement.set(op.sourcePathId, list);
+  }
+  for (const [elementId, count] of subpathCount) {
+    if (count <= 1) continue;
+    const ops = opsByElement.get(elementId) ?? [];
+    if (ops.length !== count) {
+      return {
+        ok: false,
+        reason: "subpath-unrepresentable",
+        detail: `element "${elementId}" compiled ${count} subpath stroke(s) but the plan addresses ${ops.length} — the surface cannot represent the split`,
+        subpathLimited,
+      };
+    }
+    const positions = ops.map((op) => plan.operations.indexOf(op));
+    for (let i = 0; i + 1 < positions.length; i++) {
+      if (positions[i + 1] !== positions[i] + 1) {
+        return {
+          ok: false,
+          reason: "subpath-unrepresentable",
+          detail: `element "${elementId}" carries ${count} subpaths whose plan operations are not contiguous — the element-granular surface draws them as ONE work item, so the plan's interleave cannot ship`,
+          subpathLimited,
+        };
+      }
+    }
+    const compiledSeq = Array.from({ length: count }, (_, i) => i);
+    const planSeq = ops.map((op) => subpathIndexOf.get(op.strokeId) ?? -1);
+    if (planSeq.some((n) => n < 0) || planSeq.join() !== compiledSeq.join()) {
+      return {
+        ok: false,
+        reason: "subpath-unrepresentable",
+        detail: `element "${elementId}" draws subpaths [${planSeq.join(", ")}] against the compiled order [${compiledSeq.join(", ")}] — the element-granular surface cannot represent the reorder (the Option 1 contract)`,
+        subpathLimited,
+      };
+    }
+  }
+  return { ok: true, subpathLimited };
+}
+
+/** One placement's preparation receipt — the manifest line. */
+export interface ChoreographyPlacementReceipt {
+  /** The placement key (placementId when authored, else the assetId —
+   *  placementKey()'s law). */
+  key: string;
+  assetId: string;
+  /** The compiled stroke count (absent when nothing compiled). */
+  strokes?: number;
+  /** true = the plan was applied (its order IS the map order now, whether
+   *  or not it differs from document order); false = the placement rides
+   *  document order and `reason` names why. */
+  ordered: boolean;
+  reason?: ChoreographyPlanRefusal | "no-ir" | "invalid-plan";
+  /** The applied plan's fingerprint (64-char sha256 — the audit trail). */
+  planFingerprint?: string;
+  /** Multi-subpath elements the element-granular surface drew as single
+   *  work items (present only when such elements exist). */
+  subpathLimited?: string[];
+}
+
+/** One scene's preparation report — THE receipt both surfaces produce
+ *  byte-identically (preview runtime info ≡ render manifest). */
+export interface ChoreographyScenePrepReport {
+  sceneId: string;
+  /** At least one placement rides a plan order. */
+  active: boolean;
+  placements: ChoreographyPlacementReceipt[];
+  /** The FULL work order as claim keys (the eventClaimKey grammar),
+   *  placement by placement — planned segments in plan order, fallback
+   *  segments in document order, texts closing each segment. Excludes
+   *  explicitly claimed keys (they stay senior — the one grammar). */
+  workOrder: string[];
+  /** Placement keys riding document order. */
+  fallbackKeys: string[];
+  /** Free-form evidence lines (the loud-decline channel). */
+  warnings: string[];
+  /** Per placement key: the plan that ordered the segment. */
+  plans: Record<string, StrokeChoreographyPlan>;
+}
+
+export interface ChoreographyPrepInput {
+  scene: import("./storyboard").WhiteboardScene;
+  /** The scene's geometry map — the SAME `buildGeometry` output the
+   *  scheduler receives (the caller built it once; this seam never
+   *  re-parses). Never mutated. */
+  geometry: Map<string, import("./timing").AssetGeometry>;
+  /** assetId → the extraction `buildGeometry` consumed (the SAME entries —
+   *  the seam compiles from the caller's extraction, never a second parse). */
+  extractedByAsset: ReadonlyMap<string, ExtractedAsset>;
+  /** assetId → the registered asset (tags/penGroups/role/drawOrder drive the
+   *  authority ladder). Optional — absent, the extraction's own asset rides
+   *  (the seam takes maps, not a library). */
+  assetsByAsset?: ReadonlyMap<string, WhiteboardAsset>;
+}
+
+export interface ChoreographyPrepResult {
+  /** The prepared scene geometry — scheduler-compatible (the SAME shape
+   *  `beatSceneEvents` already takes), planned placements reordered through
+   *  the engine's own order surface, everything else untouched. */
+  geometry: Map<string, import("./timing").AssetGeometry>;
+  report: ChoreographyScenePrepReport;
+}
+
+/**
+ * Prepare the scene's choreography geometry: compile → plan → gate → apply
+ * → report. PURE + deterministic: identical inputs → byte-identical report
+ * and geometry orders. Ink is never dropped and the shared geometry is
+ * never mutated; every refusal is named and rides document order.
+ */
+export function prepareChoreographyGeometry(input: ChoreographyPrepInput): ChoreographyPrepResult {
+  const { scene, geometry, extractedByAsset } = input;
+  const placements: ChoreographyPlacementReceipt[] = [];
+  const plans: Record<string, StrokeChoreographyPlan> = {};
+  const fallbackKeys: string[] = [];
+  const warnings: string[] = [];
+  const workOrder: string[] = [];
+  const seenWork = new Set<string>();
+  // Explicit events stay senior (the one grammar): claimed keys are never
+  // re-enumerated into the work order.
+  const claimed = new Set<string>();
+  for (const e of scene.animations) {
+    const ck = eventClaimKey(e);
+    if (ck) claimed.add(ck);
+  }
+  const pushWork = (ck: string): void => {
+    if (claimed.has(ck) || seenWork.has(ck)) return;
+    seenWork.add(ck);
+    workOrder.push(ck);
+  };
+  // Compile-once per asset: two placements of one asset compile ONE IR (the
+  // fingerprint is per compiled document, not per placement).
+  const compiledByAsset = new Map<string, CompiledAssetGeometry | null>();
+  const compiledOf = (assetId: string, asset: WhiteboardAsset, extracted: ExtractedAsset): CompiledAssetGeometry | null => {
+    if (compiledByAsset.has(assetId)) return compiledByAsset.get(assetId) ?? null;
+    let compiled: CompiledAssetGeometry | null = null;
+    try {
+      compiled = compileStrokeGeometry({ asset, extracted, sourceKind: compiledSourceKindOf(asset) });
+    } catch {
+      compiled = null; // zero drawables / foreign extraction — the no-ir law
+    }
+    compiledByAsset.set(assetId, compiled);
+    return compiled;
+  };
+
+  const ordered = [...scene.placements].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (const pl of ordered) {
+    const key = pl.placementId ?? pl.assetId;
+    const geo = geometry.get(pl.assetId);
+    const extracted = extractedByAsset.get(pl.assetId);
+    if (!extracted || !geo || geo.paths.size === 0) {
+      // No compiled surface — the placement rides document order, named.
+      fallbackKeys.push(key);
+      placements.push({ key, assetId: pl.assetId, ordered: false, reason: "no-ir" });
+      warnings.push(`no-ir: placement "${key}" (asset "${pl.assetId}") has no compiled stroke IR — document order rides`);
+      for (const pathId of geo?.paths.keys() ?? []) pushWork(`${key}::${pathId}`);
+      continue;
+    }
+    const asset = input.assetsByAsset?.get(pl.assetId) ?? extracted.asset;
+    const compiled = compiledOf(pl.assetId, asset, extracted);
+    if (!compiled) {
+      fallbackKeys.push(key);
+      placements.push({ key, assetId: pl.assetId, ordered: false, reason: "no-ir" });
+      warnings.push(`no-ir: asset "${pl.assetId}" refused to compile — document order rides`);
+      for (const pathId of geo.paths.keys()) pushWork(`${key}::${pathId}`);
+      continue;
+    }
+    let plan: StrokeChoreographyPlan | null = null;
+    try {
+      plan = planStrokeChoreography({
+        compiled,
+        asset,
+        placementScale: pl.placement.scale,
+        placementKey: key,
+      });
+    } catch {
+      plan = null;
+    }
+    if (!plan || plan.operations.length === 0) {
+      // A refused plan (cycle / zero strokes) — the planner already carries
+      // the diagnostics; the placement rides document order, named.
+      fallbackKeys.push(key);
+      placements.push({ key, assetId: pl.assetId, strokes: compiled.strokes.length, ordered: false, reason: "incomplete-plan" });
+      warnings.push(`incomplete-plan: placement "${key}" (asset "${pl.assetId}") produced no applicable plan — document order rides`);
+      for (const pathId of geo.paths.keys()) pushWork(`${key}::${pathId}`);
+      continue;
+    }
+    const gate = choreographyPlanUsable(plan, compiled, geo);
+    if (!gate.ok) {
+      fallbackKeys.push(key);
+      placements.push({
+        key,
+        assetId: pl.assetId,
+        strokes: compiled.strokes.length,
+        ordered: false,
+        reason: gate.reason,
+        ...(gate.subpathLimited.length > 0 ? { subpathLimited: gate.subpathLimited } : {}),
+      });
+      warnings.push(`${gate.reason}: placement "${key}" (asset "${pl.assetId}") declined — ${gate.detail ?? "document order rides"}`);
+      for (const pathId of geo.paths.keys()) pushWork(`${key}::${pathId}`);
+      continue;
+    }
+    plans[key] = plan;
+    placements.push({
+      key,
+      assetId: pl.assetId,
+      strokes: compiled.strokes.length,
+      ordered: true,
+      planFingerprint: plan.sourceFingerprint,
+      ...(gate.subpathLimited.length > 0 ? { subpathLimited: gate.subpathLimited } : {}),
+    });
+    for (const op of plan.operations) pushWork(op.claimKey);
+    // Texts close the segment (document behavior — the same law
+    // choreographyWorkOrder rides).
+    for (const t of compiled.texts) pushWork(`${key}::text:${t.id}`);
+  }
+
+  // The engine's OWN order surface: fresh Maps, identical segment
+  // references, the shared geometry untouched. Plans that failed the gate
+  // never entered `plans`, so their assets ride their original maps.
+  const prepared = choreographyGeometry(geometry, plans);
+  return {
+    geometry: prepared,
+    report: {
+      sceneId: scene.id,
+      active: placements.some((p) => p.ordered),
+      placements,
+      workOrder,
+      fallbackKeys,
+      warnings,
+      plans,
+    },
+  };
+}

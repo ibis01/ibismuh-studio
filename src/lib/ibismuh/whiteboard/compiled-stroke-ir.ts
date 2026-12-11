@@ -123,11 +123,22 @@ export interface CompiledBlock {
   dependsOn: string[];
   /** First member's position in the resolved draw order. */
   order: number;
+  /** P2B — true ONLY for penGroup-derived element blocks: the group the
+   *  asset's author declared IS the authored structure ("one group, one
+   *  pen"), and the choreography planner may optimize INSIDE such a block
+   *  while never reordering across its boundary. Fill/glyph/underline/
+   *  blk-main blocks are ENGINE-derived structure and stay unmarked — the
+   *  flag is the IR's authority on what was authored, not a source-kind
+   *  guess (the M1 pen-group law reads this, never `source.kind` alone).
+   *  Absent = not authored (the additive-absent law: documents compiled
+   *  before the flag carry no key and parse unchanged). */
+  authored?: boolean;
 }
 
 export type CompileWarningCode =
   | "multi-subpath-split" // a compound `d` was split into per-M strokes
-  | "rejected-elements"; // elements the extractor excluded (the E11/S65 law, surfaced)
+  | "rejected-elements" // elements the extractor excluded (the E11/S65 law, surfaced)
+  | "incomplete-group-metadata"; // a penGroup names a member the extraction does not contain (the M1 loud-decline law)
 
 export interface CompileWarning {
   code: CompileWarningCode;
@@ -272,6 +283,30 @@ export function compileStrokeGeometry(input: CompiledGeometryInput): CompiledAss
     });
   }
 
+  // P2B (M1) — the pen-group completeness audit: a penGroup naming a member
+  // the extraction does not contain is an INCOMPLETE authored structure. The
+  // old behavior was silent decline (the group quietly shrank); the M1 law
+  // makes it LOUD here, at the compile — the one place the whole authored
+  // surface is visible — so the choreography planner's diagnostics can ride
+  // the same signal and no consumer ever guesses why a group lost a member.
+  if (asset.penGroups) {
+    const knownIds = new Set<string>([
+      ...extracted.paths.map((p) => p.id),
+      ...extracted.texts.map((t) => t.id),
+    ]);
+    for (const [group, members] of Object.entries(asset.penGroups)) {
+      for (const member of members) {
+        if (!knownIds.has(member)) {
+          warnings.push({
+            code: "incomplete-group-metadata",
+            detail: `penGroup "${group}" names member "${member}", which the extraction does not contain — the authored group is incomplete and the choreography planner treats it as such`,
+            pathId: member,
+          });
+        }
+      }
+    }
+  }
+
   // The asset-level source kind (the tags the upload store stamps).
   const assetSource: StrokeSourceKind = asset.tags.includes("reconstructed")
     ? "reconstructed"
@@ -380,14 +415,14 @@ export function compileStrokeGeometry(input: CompiledGeometryInput): CompiledAss
   });
 
   // ---- pass 3: blocks ----
-  const blockOfDraft = (d: StrokeDraft): { id: string; kind: BlockKind; role: string } => {
+  const blockOfDraft = (d: StrokeDraft): { id: string; kind: BlockKind; role: string; authored?: boolean } => {
     const role = d.stroke.role;
     if (role === "glyph-contour") return { id: "blk-glyph", kind: "glyph-word", role: "handwriting" };
     if (role === "underline") return { id: "blk-underline", kind: "annotation", role: "underline" };
     if (role === "hatch") return { id: `blk-fill-${d.baseId}`, kind: "fill", role: "fill" };
     if (role === "fill-region") return { id: `blk-fill-${d.stroke.sourcePathId}`, kind: "fill", role: "fill" };
     const group = penGroupOf(d.baseId);
-    if (group) return { id: `blk-${group}`, kind: "element", role: group };
+    if (group) return { id: `blk-${group}`, kind: "element", role: group, authored: true };
     return { id: "blk-main", kind: "element", role: "element" };
   };
 
@@ -423,6 +458,9 @@ export function compileStrokeGeometry(input: CompiledGeometryInput): CompiledAss
       id,
       kind: first.kind,
       role: first.role,
+      // P2B — the authored marker rides ONLY penGroup-derived blocks (the
+      // flag is omitted, never false — the additive-absent serialization law).
+      ...(first.authored ? { authored: true } : {}),
       strokes: memberIds,
       bounds: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
       dependsOn: [], // resolved below (fill-after-outline as data)
@@ -542,7 +580,11 @@ const STROKE_SOURCES: readonly StrokeSourceKind[] = [
   "traced",
   "reconstructed",
 ];
-const WARNING_CODES: readonly CompileWarningCode[] = ["multi-subpath-split", "rejected-elements"];
+const WARNING_CODES: readonly CompileWarningCode[] = [
+  "multi-subpath-split",
+  "rejected-elements",
+  "incomplete-group-metadata",
+];
 
 /** Strict shape validation for a parsed document. Version-first; every
  *  field is checked; the fingerprint runs LAST and covers the ENTIRE

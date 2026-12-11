@@ -218,6 +218,14 @@ export interface WhiteboardScene {
    *  a scene with NO compound group may not carry one (a receipt without
    *  its event set is a lie). ABSENT = the fill law's own schedule. */
   choreography?: string;
+  /** P2B — the narration-aware choreography OPT-IN: when true, the scene's
+   *  draws ride the Compiled Stroke IR's planned order (the shared
+   *  `prepareChoreographyGeometry` seam — the SAME preparation the editor
+   *  preview and the final render run), while the beat compiler and the
+   *  timing kernel keep every WHEN law. ABSENT/false = byte-identical
+   *  document-order behavior (the additive law — the production default is
+   *  OFF). The validator admits booleans only (fail-closed on junk). */
+  strokeChoreography?: boolean;
   /** The LOCKED compound groups (the group-editing slice): a locked group
    *  refuses member mutations in the editor (drag, delete, duplicate,
    *  recompose) until unlocked. Additive; absent = nothing locked. Every
@@ -621,6 +629,14 @@ export function validateWhiteboardProject(
         continue;
       }
       surface = s.surface as WhiteboardSurface;
+    }
+    let strokeChoreography: boolean | undefined;
+    if (s.strokeChoreography !== undefined) {
+      if (typeof s.strokeChoreography !== "boolean") {
+        errors.push(`scene ${i + 1}: strokeChoreography must be a boolean (true = the compiled-IR draw order rides the beat compiler; junk is refused)`);
+        continue;
+      }
+      strokeChoreography = s.strokeChoreography;
     }
     // W6 — the board policy, parsed BEFORE the placements so the carry
     // integrity checks (below) can gate them. Tolerant-read law: a doc with
@@ -1176,6 +1192,7 @@ export function validateWhiteboardProject(
       animations,
       camera,
       board,
+      ...(strokeChoreography !== undefined ? { strokeChoreography } : {}),
       ...(choreography !== undefined ? { choreography } : {}),
       ...(choreographyGroups !== undefined ? { choreographyGroups } : {}),
       ...(groupTransforms !== undefined ? { groupTransforms } : {}),

@@ -74,6 +74,7 @@
     "test:drawable-ir": "node --import tsx scripts/test-drawable-ir.mts",
     "test:compiled-stroke-ir": "node --import tsx scripts/test-compiled-stroke-ir.mts",
     "test:stroke-choreography": "node --import tsx scripts/test-stroke-choreography.mts",
+    "test:p2b-integration": "node --import tsx scripts/test-p2b-choreography-integration.mts",
     "test:plan-contracts": "node --import tsx scripts/test-plan-contracts.mts",
     "test:catalog": "node --import tsx scripts/test-catalog.mts",
     "test:video-lanes": "node --import tsx scripts/test-video-lanes.mts",

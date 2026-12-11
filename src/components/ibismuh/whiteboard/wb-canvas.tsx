@@ -51,6 +51,15 @@ import {
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
 import { resolveQualityLaws } from "@/lib/ibismuh/whiteboard/quality-profile";
+// P2B — the narration-aware choreography integration: the preview runs the
+// ONE shared preparation seam the render path runs (same IR, same plan, same
+// receipts — preview ≡ final by construction). The prepared geometry binds
+// the scene's geometry name below; the beat compiler stays the only
+// scheduling entry (the timing kernel keeps every WHEN law).
+import {
+  prepareChoreographyGeometry,
+  type ChoreographyScenePrepReport,
+} from "@/lib/ibismuh/whiteboard/stroke-choreography";
 // WB-P5 Phase 4 — the runtime report type the studio's draw timeline rides
 // (the ONE effective schedule, reported upward — no shadow schedule).
 import type { ClockReport } from "@/lib/ibismuh/whiteboard/draw-timeline-model";
@@ -121,8 +130,11 @@ export interface WbRuntimeInfo extends ClockReport {
   events: AnimationEvent[];
 }
 
-/** The per-scene draw schedule + geometry — built once per scene change. */
-function sceneRuntime(
+/** The per-scene draw schedule + geometry — built once per scene change.
+ *  P2B: EXPORTED for the preview/export parity battery (the one-source law
+ *  under test — the battery drives the REAL runtime against a documented
+ *  replica of the render-side argument build). */
+export function sceneRuntime(
   project: WhiteboardProject,
   sceneIndex: number,
   voMs: Record<string, number> | undefined,
@@ -130,10 +142,23 @@ function sceneRuntime(
   anchorsBySceneId: Record<string, WordAnchors> | undefined
 ) {
   const lib = loadLibrary(uploadedAssets ?? []);
-  const geometry = buildGeometry(
+  const builtGeometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
   );
   const scene = project.scenes[sceneIndex];
+  // P2B — THE PREPARATION SEAM: when the scene opts in, the Compiled Stroke
+  // IR's planned order is applied through the SAME shared function the
+  // render loop runs, and the prepared map BINDS the scene's `geometry`
+  // name — every consumer below (the ink floor, the beat compiler, the
+  // traced split, the carry, the camera) reads the one prepared map. The
+  // flag gate lives HERE, at the call site (the seam itself is pure — the
+  // parity battery drives it directly); absent/false = byte-identical
+  // legacy behavior (the additive law, the production default OFF).
+  const prep =
+    scene.strokeChoreography === true
+      ? prepareChoreographyGeometry({ scene, geometry: builtGeometry, extractedByAsset: lib.extracted, assetsByAsset: lib.assets })
+      : null;
+  const geometry = prep ? prep.geometry : builtGeometry;
   // S68 — the editor rides the MEASURED VO when one exists (the GET route's
   // voMs), else the narration estimate: the same precedence
   // (explicit > VO-measured > estimate) the render's sceneDurationMs applies.
@@ -222,6 +247,10 @@ function sceneRuntime(
     carry,
     roles,
     fadeKeys: new Set(tracedSplit?.remainder ?? []),
+    // P2B — the choreography receipt (the parity law): the SAME report the
+    // render result carries for the scene (byte-identical JSON), null when
+    // the scene did not opt in.
+    choreography: (prep?.report ?? null) as ChoreographyScenePrepReport | null,
   };
 }
 
