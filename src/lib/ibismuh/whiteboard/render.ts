@@ -65,6 +65,15 @@ import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, ty
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
 import { beatSceneEvents } from "./beat-plan";
+// P2B — the narration-aware choreography integration: the ONE shared
+// preparation seam. The render and the editor preview run the SAME function
+// (same IR, same plan, same fingerprint, same receipts — preview ≡ export by
+// construction); the prepared geometry decides WHAT draws next while the
+// beat compiler and the timing kernel keep every WHEN law untouched.
+import {
+  prepareChoreographyGeometry,
+  type ChoreographyScenePrepReport,
+} from "./stroke-choreography";
 // G2 — the camera director's PLUG: cameraless scenes adopt the
 // content-directed keys here AND in the editor preview (one source,
 // preview ≡ final). Author keys stay senior inside the seam.
@@ -330,6 +339,15 @@ export interface WhiteboardRenderResult {
    *  when no VO rode the render or any onset was unknowable — the honest
    *  skip, never a fabricated number. */
   narrationAlignment?: NarrationAlignmentEvidence | null;
+  /** P2B — the per-scene choreography receipts, in scene order, present ONLY
+   *  when at least one scene opted in (`strokeChoreography: true`) — a
+   *  legacy project's render result stays byte-identical (the additive
+   *  law). Each entry is the SAME report the editor preview's runtime info
+   *  carries (the parity law): per-placement ordered/fallback receipts with
+   *  named reasons, the work order, and the loud-decline warnings. A scene
+   *  that did not opt in reports an empty inactive entry — the manifest
+   *  shows the scene was considered, not skipped silently. */
+  choreography?: ChoreographyScenePrepReport[] | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -721,8 +739,10 @@ export async function renderWhiteboard(
     [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
   );
   // WB-P3 — the geometry was built at the pre-flight (the ink floors rode
-  // it); the loop reads the SAME map (one build, one truth).
-  const geometry = preflightGeometry;
+  // it); the loop reads the SAME map (one build, one truth). P2B: this is
+  // the BASE map — an opted-in scene binds the scene's own `geometry` name
+  // to the prepared map inside the loop (the pin law's literal truth).
+  const baseGeometry = preflightGeometry;
   // W7 — the pose selector's vocabulary: the W3 role metadata per asset
   // (the hand's pose rides the ACTIVE stroke's asset role).
   const assetRoles = new Map<string, AssetRole>();
@@ -755,6 +775,9 @@ export async function renderWhiteboard(
   const eventsByScene: AnimationEvent[][] = [];
   // D6 — the per-scene genuineness receipts, collected in scene order.
   const genuinenessByScene: DrawingGenuineness[] = [];
+  // P2B — the per-scene choreography receipts, collected in scene order.
+  let anyChoreography = false;
+  const choreographyByScene: ChoreographyScenePrepReport[] = [];
   try {
     for (let si = 0; si < project.scenes.length; si++) {
       const scene = project.scenes[si];
@@ -767,6 +790,42 @@ export async function renderWhiteboard(
       // the clock is now the one source both the render and the contract
       // read.
       const durationMs = sceneMs[si];
+      // P2B — THE PREPARATION SEAM (the integration milestone): when the
+      // scene opts in, the Compiled Stroke IR's planned order is applied
+      // through the shared `prepareChoreographyGeometry` — the SAME function
+      // the editor preview runs (the parity law). The prepared map then
+      // BINDS the scene's geometry name: every consumer below (the beat
+      // compiler, the traced split, the carry, the camera, the compose
+      // setup) reads THE scene's geometry, which when opted in IS the
+      // prepared map. `beatSceneEvents` stays the only production entry —
+      // the planner decides WHAT draws next; the timing kernel owns WHEN.
+      // The pre-flight estimator above rides the base geometry: a
+      // within-placement reorder changes neither the gap multiset nor the
+      // weight multiset, so every derived clock is provably order-
+      // insensitive for this transformation (the R2 proof, pinned by the
+      // integration battery's estimator-equivalence check).
+      const prep =
+        scene.strokeChoreography === true
+          ? prepareChoreographyGeometry({ scene, geometry: baseGeometry, extractedByAsset: lib.extracted, assetsByAsset: lib.assets })
+          : null;
+      // The prepared map BINDS the scene's `geometry` name — every consumer
+      // below (the beat compiler, the traced split, the carry, the camera,
+      // the compose setup, the frame applier) reads THE scene's geometry,
+      // which when opted in IS the prepared map. The W2/W4/W6/W7 source
+      // pins' one-source statement stays literally true.
+      const geometry = prep ? prep.geometry : baseGeometry;
+      anyChoreography = anyChoreography || prep !== null;
+      choreographyByScene.push(
+        prep?.report ?? {
+          sceneId: scene.id,
+          active: false,
+          placements: [],
+          workOrder: [],
+          fallbackKeys: [],
+          warnings: [],
+          plans: {},
+        },
+      );
       // W2 — the semantic beat schedule: the scene's draws ride the
       // narration's sentences (the same beatSceneEvents the editor preview
       // runs — the one-source law). Explicit events stay senior inside;
@@ -1077,6 +1136,9 @@ export async function renderWhiteboard(
       captions: { cues: captionCues, validation: captionValidation },
       /** F-contract — the delivery profile the render mixed and framed for. */
       deliveryProfile: delivery.id,
+      // P2B — the choreography receipts: present ONLY when a scene opted in
+      // (the additive law — a legacy project's result shape is unchanged).
+      choreography: anyChoreography ? choreographyByScene : null,
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the
