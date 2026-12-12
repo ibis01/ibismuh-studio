@@ -37,7 +37,7 @@ exists anywhere in the repo.
                 │ HTTPS (session cookie OR Bearer API token)
                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│ Next.js 16 standalone server (Node 20) + independent workers       │
+│ Next.js 16 standalone server (Node 24) + independent workers       │
 │   ├─ src/proxy.ts — DEFAULT-DENY gatekeeper                   │
 │   │     (6 public auth endpoints + YouTube OAuth callback)         │
 │   ├─ src/app/api/* — 116 route files, tenant-scoped via ALS        │
@@ -110,7 +110,7 @@ exists anywhere in the repo.
   `StorageUsage` counter.
 - **Binaries:** FFmpeg/ffprobe via the zombie-aware `runProcess` wrapper
   (Linux `/proc` watchdog); Playwright/Chromium for slide rendering;
-  Node 20 standalone server — not Vercel serverless.
+  Node 24 standalone server — not Vercel serverless.
 
 ### 1.6 Provider integrations
 
@@ -258,7 +258,7 @@ no parallel budget — the reconciliation's §11 law, held):
                 │ HTTPS (signed session cookie + CSRF token)
                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│ Next.js 16 standalone server (Node 20) — stateless                 │
+│ Next.js 16 standalone server (Node 24) — stateless                 │
 │   ├─ src/proxy.ts — required API gatekeeper                    │
 │   │     (auth required by default; public allow-list only)         │
 │   ├─ src/app/api/* — endpoints with zod validation + tenant scoping │
@@ -268,7 +268,7 @@ no parallel budget — the reconciliation's §11 law, held):
         ┌───────┼───────┬────────────┬─────────────┐
         ▼       ▼       ▼            ▼             ▼
    PostgreSQL  Redis   Object       External      YouTube
-   (Prisma +   (queue  storage      AI providers  Data API
+   (Prisma +   (queue  storage      External      YouTube
    migrations) + session  (S3/R2/    via provider  (per-tenant
                 + rate   GCS) +      abstraction   OAuth grant)
                 state)  CDN         layer)
@@ -370,7 +370,7 @@ Membership
   organizationId  String
   role            String   // owner | admin | editor | viewer
   createdAt       DateTime @default(now())
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   @@unique([userId, organizationId])
 
@@ -379,7 +379,7 @@ UserSetting  // replaces global Setting for per-user config
   userId          String
   key             String
   value           String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   @@unique([userId, key])
 
 YouTubeAccount  // per-user, per-channel
@@ -395,7 +395,7 @@ YouTubeAccount  // per-user, per-channel
   categoryId      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   videos          Video[]  // link Video to a specific YouTubeAccount for publish
   @@unique([userId, channelId])
 
@@ -404,12 +404,12 @@ ProviderCredential  // per-user provider keys
   userId          String
   capability      String   // chat | tts | image | video | asr | vision
   provider        String   // zai | openai | anthropic | gemini | zhipu | elevenlabs | stability | fal | replicate | ideogram | recraft | pollinations | selfhost
-  baseUrl          String?
+  baseUrl         String?
   apiKey          String   // encrypted at rest
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
   @@unique([userId, capability, provider])
 ```
 
@@ -468,7 +468,7 @@ A new `lib/ibismuh/storage.ts` module provides the same interface as today's fil
 // today
 videoDir(videoId) → process.cwd() + "/uploads/" + videoId
 writeSceneImage(videoId, n, buf) → fs.writeFileSync(videoDir + "/scene-NN.png", buf)
-readSceneImage(videoId, n) → fs.readFileSync(videoDir + "/scene-NN.png")
+readSceneImage(videoId, n, buf) → fs.readFileSync(videoDir + "/scene-NN.png")
 
 // target
 storage.put(videoId, `scene-NN.png`, buf, { contentType: "image/png" })
