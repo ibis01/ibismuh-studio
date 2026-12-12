@@ -10,6 +10,27 @@ operational reliability, not another AI engine. Each stage below lands as a
 numbered worklog stage with the established discipline: unit pins, full local
 gates, and a CI-green push before the stage is marked done.
 
+## Current-status pointer (added 2026-12-12, M1 evidence closure)
+
+The live status surfaces for production quality have moved forward of this
+record:
+
+- `docs/quality/` — the eight-lane quality benchmark specification (M0, merged
+  at `de44cc3e` via PR #93): the master benchmark spec
+  (`video-production-benchmark.md`), the repository capability map, the lane
+  gap analysis, the benchmark test plan, the production-readiness
+  reconciliation report, and the engineering roadmap (the M0–M5 milestone
+  ladder that now governs evidence closure).
+- `docs/audits/2026-12-11-p6-phase0-production-evidence-audit.md` + the
+  scoreboard — the P6 Production-Evidence program: the evidence vocabulary
+  and the per-lane verdict surface.
+- `docs/whiteboard/p2b-m0-baseline-2026-12-12.md` — the P2B reconciliation
+  law this program's receipts follow.
+
+This document stays the P0.x historical record (S98–S118) with its evidence
+ledger below; its governance job (`scripts/release-gate.mts`, the CI
+`governance` job) continues to enforce the recorded statuses.
+
 ## Why (the evidence)
 
 The S60 production incident proved that a Postgres-only regression can ship
@@ -44,11 +65,11 @@ not features that attract them.
 | P0.2  | Queue leases + fencing                     | Renewable lease expiration, monotonic fencing tokens, conditional completion with the current token, expired-claim recovery; concurrent-worker and stale-worker tests pass | **S100** — renewable leases + monotonic `leaseToken`, fenced terminal writes, reap-with-token-bump (`test:queue` phase C) |
 | P0.3  | Storage reservations                       | Durable reservations with atomic accounting, expiry, and release-on-failure; concurrent uploads cannot exceed quota                                          | **S101** — serialized admission + durable `StorageReservation` holds + expiry sweep + release-on-failure (`test:storage`) |
 | P0.4  | Shared rate limiting + proxy trust         | Multi-instance limits hold (key-value backend); trusted-proxy chain design; spoofing tests pass                                                              | **S102** — `proxy-trust.ts` right-to-left trusted walk + DB-backed `RateLimitCounter` enforced at requireUser (`test:rate`) |
-| P0.5  | CSP + SVG security                         | Security regression suite passes; production CSP drops `unsafe-inline`/`unsafe-eval`                                                                          | **S104** — nonce-based CSP (scripts + styles), middleware extended to pages, e2e CSP regression |
+| P0.5  | CSP + SVG security                         | Security regression suite passes; production CSP drops `unsafe-inline` and `unsafe-eval`                                                                          | **S104** — nonce-based CSP (scripts + styles), middleware extended to pages, e2e CSP regression |
 | P0.6  | Docker production smoke                    | The full production topology renders successfully end-to-end (see the target topology below)                                                                  | **S105** — `docker-smoke.sh` walks postgres + the S3 store + web + worker: HTTP register→create, ffmpeg render, S3 round-trip, cross-process job, worker-restart recovery (CI job on main pushes); **S108** — the walk now also renders a REAL whiteboard project IN-CONTAINER through the worker's chromium (DEPLOYMENT §5.1's recorded tail: launch args, frames, encode, artifact, ffprobe'd duration) |
 | P1.1  | Monitoring + restore drills                | Measured recovery time and actionable alerts                                                                                                                  | **S103** — measured restore drill (CI, RTO printed) + `alert:probe` (8 actionable checks) + runbook §4.1 |
 | P1.2  | Module decomposition                       | Reduced complexity and zero avoidable warnings                                                                                                                 | **S106** — 20 warnings fixed at the site (eslint 0/0); storage.ts (768 lines) split into facade + `storage-s3.ts` + `storage-quota.ts` with re-exports |
-| P2    | Feature expansion                          | Remains frozen until the gates above close                                                                                                                     | **OPENED (S109, 2026-11-13)** — the operator's explicit call, against the fully-gated baseline; the entry queue is recorded below |
+| P2    | Feature expansion                          | Remains frozen until the gates above close                                                                                                                 | **OPENED (S109, 2026-11-13)** — the operator's explicit call, against the fully-gated baseline; the entry queue is recorded below |
 
 ## P2 entry queue (adopted 2026-11-13, from the operator's review at HEAD `8e76c6b`)
 

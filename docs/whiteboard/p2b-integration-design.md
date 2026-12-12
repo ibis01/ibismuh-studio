@@ -7,6 +7,19 @@ The governing law: **the choreography planner decides WHAT draws next; the exist
 narration-aware beat compiler and the fill-law scheduler still decide WHEN** — one timing
 authority, one scheduler, one clock, zero second implementations.
 
+> **Reconciliation note (added 2026-12-12, M1 evidence closure).** The
+> implementation merged at `5659982` (PR #92, 2026-12-11T21:19:07Z) and the
+> merge commit's CI run `48877945127` finished 9/9 green — WITHOUT the three
+> P2B batteries. The workflow-file write had been refused for lack of the
+> `workflow` scope (recorded honestly in PR #92's body), so the "CI steps"
+> claims in §6's table row, §7's M4 row and §7's closing limitation line were
+> true of `package.json` only — `ci.yml` never carried the steps at merge
+> time. The registration closes on `chore/m1-evidence-closure`: the drift
+> assertion `test:ci-registration` now enforces it, and the byte-frozen ci.yml
+> change rides as `docs/baselines/m1-ci-registration-3of5.patch` pending a
+> workflow-scoped credential. The rows and lines below are kept verbatim as
+> the M0-time record; this note is the correction.
+
 ## 1. The verified pipeline (source-audited at a5954447)
 
 ```
@@ -155,7 +168,7 @@ and the planner's input `Pick` does not even carry `penGroups`. The fix:
 | `src/lib/ibismuh/whiteboard/render.ts` | per-scene preparation before `beatSceneEvents`; prepared geometry feeds events/traced/camera/applier; receipt on the render result |
 | `src/components/ibismuh/whiteboard/wb-canvas.tsx` | the SAME preparation in `sceneRuntime`; `sceneRuntime` exported for the parity battery |
 | `scripts/test-p2b-choreography-integration.mts` | the integration battery (preparation, narration preservation, parity, determinism) |
-| `package.json` / `.github/workflows/ci.yml` | `test:p2b-integration` script + CI steps (also registers the Priority 2 batteries that ran locally only) |
+| `package.json` | `test:p2b-integration` script registration (also registers the Priority 2 batteries that ran locally only). The `.github/workflows/ci.yml` half of this row DID NOT LAND at merge time — the workflow write was refused for lack of the `workflow` scope (PR #92's honest note, the reconciliation note above); it rides `chore/m1-evidence-closure` as the byte-frozen patch `docs/baselines/m1-ci-registration-3of5.patch` |
 
 NOT changed: `timing.ts`, `beat-plan.ts`, `wb-page.ts`, the camera director, the editor
 UI, every other lane. `choreographySceneEvents` (the direct-schedule adapter) stays for
@@ -183,7 +196,7 @@ All of §3–§6 landed on `feat/p2b-choreography-integration`:
 | M1 subpaths | Option 1: `choreographyPlanUsable` refuses a plan that reorders a multi-subpath element's subpaths (`subpath-unrepresentable`); `subpathLimited` listed on every receipt; production uploads can never hit it (the W3 door law) — the gate is defense-in-depth for foreign documents | the P2B battery §A (foreign-document path); the receipt lists the limitation even when legal |
 | M2 the seam | `prepareChoreographyGeometry` (compile → plan → gate → order → report), `choreographyPlanUsable` (fail-closed, per-reason), `compiledSourceKindOf` (tags → provenance); fallbacks named per placement (no-ir / unknown-stroke / stale-fingerprint / incomplete-plan / subpath-unrepresentable); the shared geometry never mutated | the P2B battery §A+§D (24 checks, all green); the 1150-check unit suite green |
 | M3 the wiring | render.ts: per-scene preparation behind `scene.strokeChoreography === true`; the prepared map BINDS the scene's `geometry` name (the W2/W4/W6/W7 source pins' one-source statement stays literally true — the scheduler schedules through beatSceneEvents over THE scene's geometry, which when opted in IS the prepared map) and feeds events/traced/camera/compose/frames; receipts on `WhiteboardRenderResult.choreography`. wb-canvas.tsx: the SAME preparation in `sceneRuntime` (exported for the battery), the same binding. storyboard.ts: the opt-in field + strict validator. `timing.ts`/`beat-plan.ts` AND `scripts/test-unit.mts` untouched — the beat compiler is the only production entry, and HEAD's own source pins guard the new wiring unchanged | the full unit suite 1150/0 with test-unit.mts byte-identical to main; the strengthened seam pins live in the P2B battery |
-| M4 parity + tests | `scripts/test-p2b-choreography-integration.mts` — 24 checks across §A–§F: preparation/fallbacks, narration preservation (flag-off byte-identity; flag-on same clock/work/coverage; explicit events senior; anchors envelope; Phase B placements; the S147 mark last), preview/export parity (the REAL `sceneRuntime` vs the render-side build: geometry orders + byte-identical events + identical `frameAt` states), determinism, estimator equivalence, the opt-in contract | 24 passed, 0 failed; registered as `test:p2b-integration` + CI steps (with the P2 batteries that previously ran locally only) |
+| M4 parity + tests | `scripts/test-p2b-choreography-integration.mts` — 24 checks across §A–§F: preparation/fallbacks, narration preservation (flag-off byte-identity; flag-on same clock/work/coverage; explicit events senior; anchors envelope; Phase B placements; the S147 mark last), preview/export parity (the REAL `sceneRuntime` vs the render-side build: geometry orders + byte-identical events + identical `frameAt` states), determinism, estimator equivalence, the opt-in contract | 24 passed, 0 failed; registered as `test:p2b-integration` (+ the two P2 suites) in package.json — the CI steps did not land at merge time (workflow-scope refusal, PR #92; see the reconciliation note above) and ride `chore/m1-evidence-closure` as the byte-frozen patch |
 | M5 the benchmark | `scripts/wb-p2b-render-benchmark.mts` — the REAL render lane (chromium capture + ffmpeg mux), the UNSORTED flow-chart fixture, arm A (flag off) vs arm B (flag on) | see below |
 
 ### The rendered A/B receipt (2026-12-11)
