@@ -31,6 +31,9 @@ provider-backed capability is production-ready.
 | [`benchmark-test-plan.md`](./benchmark-test-plan.md) | How are benchmark videos produced, captured, receipted, and blind-reviewed? |
 | [`engineering-roadmap.md`](./engineering-roadmap.md) | In which order do we close the gaps, and what stays forbidden? |
 | [`production-readiness-report.md`](./production-readiness-report.md) | What can honestly be claimed at the audited commit, per lane? |
+| [`ken-burns-k0-audit.md`](./ken-burns-k0-audit.md) | How does the Ken Burns camera system actually work, and what is verified vs missing? (K0 audit @ `de44cc3e`) |
+| [`ken-burns-baseline.md`](./ken-burns-baseline.md) | Which camera tests/benchmarks/goldens exist, what did they record, and how is it reproduced? |
+| [`ken-burns-improvement-roadmap.md`](./ken-burns-improvement-roadmap.md) | In which order do K1–K5 camera improvements land, and what gates each step? |
 
 ## Relationship to existing programs
 
