@@ -212,7 +212,8 @@ no parallel budget — the reconciliation's §11 law, held):
   fixed and measured). Every generated artifact carries its full prompt,
   input hash, provider/model, built-from revision, and accumulated cost.
 - **Scene previews + boundary pairs** (the `{sceneIndex}` / `{boundaryAfter}`
-  render grammars): one scene, or a seam pair, through the same segment +\n  transition machinery — preview semantics, nothing else moves.
+  render grammars): one scene, or a seam pair, through the same segment +
+  transition machinery — preview semantics, nothing else moves.
 - **The scene QC recheck + the approval gate** (`scene-qc.ts`): the
   whole-file battery's probes reused (exported builders, no forks) scoped
   to a scene's standing preview, plus `alignSeam` — cut-alignment
