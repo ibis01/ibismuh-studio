@@ -212,8 +212,7 @@ no parallel budget — the reconciliation's §11 law, held):
   fixed and measured). Every generated artifact carries its full prompt,
   input hash, provider/model, built-from revision, and accumulated cost.
 - **Scene previews + boundary pairs** (the `{sceneIndex}` / `{boundaryAfter}`
-  render grammars): one scene, or a seam pair, through the same segment +
-  transition machinery — preview semantics, nothing else moves.
+  render grammars): one scene, or a seam pair, through the same segment +\n  transition machinery — preview semantics, nothing else moves.
 - **The scene QC recheck + the approval gate** (`scene-qc.ts`): the
   whole-file battery's probes reused (exported builders, no forks) scoped
   to a scene's standing preview, plus `alignSeam` — cut-alignment
@@ -268,7 +267,7 @@ no parallel budget — the reconciliation's §11 law, held):
         ┌───────┼───────┬────────────┬─────────────┐
         ▼       ▼       ▼            ▼             ▼
    PostgreSQL  Redis   Object       External      YouTube
-   (Prisma +   (queue  storage      External      YouTube
+   (Prisma +   (queue  storage      AI providers  Data API
    migrations) + session  (S3/R2/    via provider  (per-tenant
                 + rate   GCS) +      abstraction   OAuth grant)
                 state)  CDN         layer)
@@ -370,7 +369,7 @@ Membership
   organizationId  String
   role            String   // owner | admin | editor | viewer
   createdAt       DateTime @default(now())
-  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   @@unique([userId, organizationId])
 
@@ -379,7 +378,7 @@ UserSetting  // replaces global Setting for per-user config
   userId          String
   key             String
   value           String
-  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, key])
 
 YouTubeAccount  // per-user, per-channel
@@ -395,7 +394,7 @@ YouTubeAccount  // per-user, per-channel
   categoryId      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   videos          Video[]  // link Video to a specific YouTubeAccount for publish
   @@unique([userId, channelId])
 
@@ -404,12 +403,12 @@ ProviderCredential  // per-user provider keys
   userId          String
   capability      String   // chat | tts | image | video | asr | vision
   provider        String   // zai | openai | anthropic | gemini | zhipu | elevenlabs | stability | fal | replicate | ideogram | recraft | pollinations | selfhost
-  baseUrl         String?
+  baseUrl          String?
   apiKey          String   // encrypted at rest
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, capability, provider])
 ```
 
@@ -468,7 +467,7 @@ A new `lib/ibismuh/storage.ts` module provides the same interface as today's fil
 // today
 videoDir(videoId) → process.cwd() + "/uploads/" + videoId
 writeSceneImage(videoId, n, buf) → fs.writeFileSync(videoDir + "/scene-NN.png", buf)
-readSceneImage(videoId, n, buf) → fs.readFileSync(videoDir + "/scene-NN.png")
+readSceneImage(videoId, n) → fs.readFileSync(videoDir + "/scene-NN.png")
 
 // target
 storage.put(videoId, `scene-NN.png`, buf, { contentType: "image/png" })
