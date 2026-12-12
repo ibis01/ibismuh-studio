@@ -1,6 +1,6 @@
 # Production-Readiness Report — reconciled at `5659982`
 
-- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main; merge of P2B narration-aware choreography integration, PR #92) · **Date:** 2026-12-12
+- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main; merge of P2B narration-aware choreography integration, PR #92) · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13 — CI run `48877945127` re-verified against the Actions API; §2 verdicts re-checked at the current tree and hold; ledger: `reconciliation-2026-12-13.md`)
 - **Supersedes:** none — this report *reconciles* the existing records (`docs/production-readiness.md`, the P6 Phase 0 audit, the P6 scoreboard, the P2B documents) against the current main; it is generated from the evidence inventory, not hand-written prose.
 - **Vocabulary:** the P6 scoreboard's state machine (`RENDERED → MACHINE VERIFIED → AGENT INSPECTED → HUMAN REVIEWED → PRODUCTION APPROVED`).
 

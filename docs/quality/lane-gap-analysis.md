@@ -1,6 +1,6 @@
 # Lane Gap Analysis — benchmark coverage audit at `5659982`
 
-- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` · **Date:** 2026-12-12
+- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13 — the CI gap, the gitignored-golden findings and the §4 drift register were re-checked at the current tree; ledger: `reconciliation-2026-12-13.md`)
 - **Method:** evidence-tier audit. Tiers: **T0** automated unit · **T1** deterministic battery · **T2** committed golden render · **T3** production-shaped sample · **T4** agent inspection (frame/motion sweep recorded) · **T5** human review (blinded, rubric) · **T6** provider-backed measurement.
 
 ## 1. Coverage matrix (verified state)

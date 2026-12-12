@@ -1,6 +1,6 @@
 # Benchmark Test Plan — how benchmark videos are produced, captured, receipted, and reviewed
 
-- **Audited commit:** `5659982` · **Date:** 2026-12-12 · **Status:** M0 plan; execution is roadmap R-4/R-5 (see `engineering-roadmap.md`)
+- **Audited commit:** `5659982` · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13, docs-only delta — see `reconciliation-2026-12-13.md`) · **Status:** M0 plan; execution is roadmap R-4/R-5 (see `engineering-roadmap.md`)
 
 ## 1. Objective
 
