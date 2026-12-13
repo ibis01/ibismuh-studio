@@ -13,6 +13,7 @@ import { commitSceneChanges } from "@/lib/ibismuh/scene-revisions";
 import { parseTimeline } from "@/lib/ibismuh/timeline";
 import { errorText } from "@/lib/ibismuh/redact";
 import { gateTierRequest } from "@/lib/ibismuh/tier-limits";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -72,6 +73,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { error: "Script generation is already running for this video" },
       { status: 409 }
     );
+
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: the script
+  // stage cannot run until the brief is approved. Videos without a workflow
+  // are unaffected (workflowActive:false — additive state, not a new gate).
+  const wfGuard = await guardStageRun(id, "script");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
   // Phase 9 — PER-TIER EXPENSIVE-LANE CEILING (tier-limits.ts — its header
   // is the law). Script generation is an expensive lane: one click spawns an
@@ -286,6 +294,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { error: "Script generation is already running for this video" },
       { status: 409 }
     );
+
+  // PR #97 — bind the enqueued job to the workflow's script stage + the
+  // revision it was dispatched from, so the job completion records the
+  // outcome SERVER-side (the client never reports success). Videos without a
+  // workflow no-op (the binding finds no row). Best-effort — never breaks the
+  // stage that just started.
+  await bindLatestStageJob(id, "script", "script").catch(() => null);
 
   // 202 Accepted — the job runs in-process; clients poll GET /api/videos/[id]
   // and watch the `generating.script` flag.

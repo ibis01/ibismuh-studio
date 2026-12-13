@@ -7,6 +7,7 @@ import { validateWhiteboardProject, validWhiteboardId } from "@/lib/ibismuh/whit
 import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
 import { gateTierRequest, gateTierRenderQuota } from "@/lib/ibismuh/tier-limits";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -99,6 +100,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     jobKey = `${id}#wb${sceneId}`;
   }
 
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: a
+  // single-scene preview runs at the editor stage, a full render at the
+  // review stage. Videos without a workflow are unaffected
+  // (workflowActive:false — additive state, not a new gate).
+  const wfGuard = await guardStageRun(id, sceneId ? "editor" : "review");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
+
   // Phase 9 — the DAILY per-tier render quota (tier-limits.ts): the FULL
   // render IS an admitted render in the policy's sense (starter 3/day/org,
   // creator 20/day, studio unmetered — the counter is structural-reset per
@@ -122,6 +131,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     "whiteboard",
     () => runWhiteboardJob(jobKey, sceneId ? { sceneId } : {})
   );
+
+  // PR #97 — bind the enqueued render job to its workflow stage (a scene
+  // preview → editor, a full render → review) with the composite entityId,
+  // so the completion records the outcome SERVER-side (no-op without a
+  // workflow).
+  if (accepted) await bindLatestStageJob(id, sceneId ? "editor" : "review", "whiteboard", jobKey).catch(() => null);
 
   return NextResponse.json(
     { accepted, generating: true, scope: sceneId ? "preview" : "full", sceneId },

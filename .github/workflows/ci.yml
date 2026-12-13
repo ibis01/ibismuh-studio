@@ -368,6 +368,30 @@ jobs:
       - name: Typography scale (12px floor law)
         run: npm run test:typography-scale
 
+      # PR #97 stabilization — the Whiteboard production-workflow battery
+      # (the persisted stage state machine + the PR #97 laws: server-
+      # authoritative outcomes, declared fallback contracts, required-
+      # artifact validation, transactional persistence, optimistic
+      # concurrency, failure injection, the approval-free coordinator, the
+      # guided journey). Real SQLite DB (bootstrapped by postinstall).
+      - name: Whiteboard production-workflow battery (PR #97 stabilization)
+        run: npm run test:whiteboard-workflow
+
+      # PR #97 — the API-level battery: the REAL route handler with REAL
+      # bearer tokens (forged-metadata/provenance rejections, the guided
+      # journey over the API, the render-validation law, tenant isolation,
+      # the job-completion seam). The signing secret rides .env (provisioned
+      # by postinstall); the battery reads it with the datasource law.
+      - name: Whiteboard workflow API battery (route-level, PR #97)
+        run: npm run test:whiteboard-workflow-api
+
+      # PR #97 — the workflow panel's stabilization-state pins (pure
+      # source scan): server-authoritative client, saving/blocked/conflict
+      # recovery states, honest fallback + automatic-subset labels, the
+      # 12px floor chip, accessible operation.
+      - name: Whiteboard workflow UI-state battery (PR #97)
+        run: npm run test:whiteboard-workflow-ui
+
       # Roadmap item 9: the lane-scoped STATIC gates — slides display-type
       # fit (12px floor + downscale-only), the compositor family's focal
       # + tiling laws, and the acceptance-range pattern. Pure suite; the

@@ -10,6 +10,7 @@ import { startJob, isJobRunning } from "@/lib/ibismuh/jobs";
 import { serializeVideo } from "@/lib/ibismuh/serialize";
 import { put, remove } from "@/lib/ibismuh/storage";
 import { runVoiceoverJob, type VoiceoverJobSource } from "@/lib/ibismuh/video-jobs";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 import {
   UploadConcurrencyError,
   UploadTooLargeError,
@@ -50,6 +51,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
+
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: the audio
+  // stage cannot run until the script AND the storyboard are approved.
+  // Videos without a workflow are unaffected (workflowActive:false).
+  const wfGuard = await guardStageRun(id, "audio");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
   // ----- Parse the request into a voiceover mode -----
   const contentType = req.headers.get("content-type") ?? "";
@@ -175,6 +183,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (!accepted && source?.kind === "upload") {
     await remove(source.storageKey).catch(() => {});
   }
+
+  // PR #97 — bind the enqueued job to the workflow's audio stage (server-side
+  // completion recording; a no-op for videos without a workflow).
+  if (accepted) await bindLatestStageJob(id, "audio", "voiceover").catch(() => null);
 
   // 202 Accepted — job already running (dedupe) or just started. The response
   // mirrors the CLEARED state so no client ever sees the stale flags.
