@@ -1,5 +1,7 @@
 # S128 — the integration playbook (the audit's actions 4/5/6, made executable)
 
+> *Archived by the 2026-12-13 documentation audit — superseded by later work, preserved as engineering evidence. See `docs/archive/ARCHIVE.md` for the rationale.*
+
 The 2026-11-15 external audit's recommended sequence, mapped to concrete
 steps, gates, and the artifacts this branch ships. Nothing here requires
 judgment calls at merge time — every check is mechanical.

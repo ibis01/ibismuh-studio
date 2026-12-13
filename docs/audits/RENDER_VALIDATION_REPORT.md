@@ -1,5 +1,7 @@
 # RENDER VALIDATION REPORT — exact-head rendering evidence
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Harness:** `scripts/render-validation-run.mts` (committed)
 **Authoritative run:** `validation/render-evidence/2026-12-06T13-27-58/`
 **Source binding:** HEAD `8cb08599b9c9d2aec319dfbf3966c0a110934905` (main). The working tree at run time additionally carried the six uncommitted report `.md` files only — no source files; the manifest records this honestly (`workingTreeDirty: yes` + the run binds the working tree).

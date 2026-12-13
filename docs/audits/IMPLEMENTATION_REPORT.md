@@ -1,5 +1,7 @@
 # Implementation Report — Simplified Creation, Type-Specific Workflows & Shared Render Experience
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 Task: improve the creation-to-render journey so beginners can create videos without
 production terminology while experienced creators keep every capability they had.
 Every claim below is evidence-backed at the recorded SHA; the four-state honesty

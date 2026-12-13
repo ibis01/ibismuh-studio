@@ -1,6 +1,6 @@
 # R1 RELEASE RECORD — Design system and shell
 
-**Programme:** CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md
+**Programme:** docs/archive/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md
 **Branch:** `r1-cinematic-shell` (spec `7185c7c`, implementation `966b007`)
 **Baseline:** `b2fd3f3` + ai fix `06a4009` (settings-first providers + req.nextUrl hardening, landed on main before R1 branched)
 **Date:** 2026-11-19 UTC

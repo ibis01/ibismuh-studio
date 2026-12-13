@@ -1,7 +1,7 @@
 # Multi-Engine Production Roadmap
 
 - **Date:** 2026-12-10
-- **Status:** PROPOSED — awaits approval. Phase 0 (this audit + the three architecture documents + ADRs) is complete; **no implementation has started.**
+- **Status:** PROPOSED (as written 2026-12-10 — the status line predates the landings). The progress ledger in this document records Phases 1–6 (S1–S8) as LANDED (advertisement + podcast engines, `Video.lane`, recommendation API, per-engine quality gates, video-lane persistence); Phases 7–8 remain. The check-chain count cited below has also grown with each phase.
 - **Ground rules:** additive migrations only; every phase keeps the full `npm run check` chain (94 steps since Phase 2 added the recommendation battery) and all CI jobs green; every phase ships honest-status receipts (files changed, decisions, tests, evidence, limitations, risks) per master prompt §12.
 
 ---
@@ -82,7 +82,7 @@ Deliberately **not** in the sequence: 3D lane promotion (experimental, no demand
 ## Phase 7 — Specialized Studio workspaces
 
 - **Goal:** per-engine workspaces for ad/podcast/documentary on the canonical `/` surface; `/studio` remains preview per the matrix until its 2027-05-31 review.
-- **Files:** workspace panels under `src/components/ibismuh/views/` + `lane-capability-badges.tsx` updates; consistent nav/design language (existing `docs/design/UI_UX_DESIGN_SYSTEM.md`).
+- **Files:** workspace panels under `src/components/ibismuh/views/` + `lane-capability-badges.tsx` updates; consistent nav/design language (existing design-system laws (`docs/uiux/DESIGN_SYSTEM.md` §9)).
 - **Complexity:** M. **Risk:** low (UI-only), gated by the existing UI regression screenshots + e2e.
 
 ## Phase 8 — Benchmarking, regression testing and migration

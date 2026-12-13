@@ -5,7 +5,7 @@ phase, submitted for owner review. Per the plan's own law, product
 implementation (routes, editor, DB migration, JobKind wiring) does not
 begin until this design is reviewed.
 
-Companions: `WHITEBOARD_ENGINE_AUDIT.md` (E0 — the verified repository
+Companions: `docs/audits/WHITEBOARD_ENGINE_AUDIT.md` (E0 — the verified repository
 state, the reusable-component map, the risks) · `docs/audits/s64-whiteboard-p0-record.md`
 (the P0 engine) · `docs/audits/s65-whiteboard-e1-record.md` (this stage's
 execution record). Everything this document asserts about the CURRENT tree
@@ -332,7 +332,7 @@ E11 builds the path.
 
 | Plan milestone | Status / next stage |
 |---|---|
-| E0 audit | DONE — S64 + `WHITEBOARD_ENGINE_AUDIT.md` |
+| E0 audit | DONE — S64 + `docs/audits/WHITEBOARD_ENGINE_AUDIT.md` |
 | E1 technical design | **THIS DOCUMENT (S65)** + the §6 hardening landed |
 | E2 prototype | DONE (S64 P0) — 63.88s benchmark, all QC lenses green |
 | E3/E4/E7 drawing/hand/camera | DONE at P0 fidelity; refinement rides E9 Phase B |

@@ -42,7 +42,7 @@ The final objective: a user should be able to enter one idea into Ibismuh Studio
 
 ## 2. Current state (post-audit)
 
-The audit (`FOUNDATION_AUDIT.md`) confirmed Ibismuh Studio is a working single-user AI video production studio. The pipeline is real and well-instrumented per stage: jobbed routes, persistent `Job` rows with restart-recovery, a retry/budget layer for AI calls, a 12-check QC battery, and render-time shot/motion planners. The application can already take an idea through script, storyboard, voiceover, render, QC and export.
+The audit (`docs/audits/FOUNDATION_AUDIT.md`) confirmed Ibismuh Studio is a working single-user AI video production studio. The pipeline is real and well-instrumented per stage: jobbed routes, persistent `Job` rows with restart-recovery, a retry/budget layer for AI calls, a 12-check QC battery, and render-time shot/motion planners. The application can already take an idea through script, storyboard, voiceover, render, QC and export.
 
 The audit identified four blocking seams that must be addressed before Ibismuh Studio can be a multi-user SaaS product:
 
@@ -189,7 +189,7 @@ These documents live in this repository and are kept in sync with the code:
 | `ROADMAP.md` | Development milestones |
 | `TASKS.md` | Individual development tasks (Stage 1 backlog) |
 | `SECURITY.md` | Security requirements (existing) + audit findings (new section) |
-| `FOUNDATION_AUDIT.md` | The Stage 1 audit (this sprint's deliverable) |
+| `docs/audits/FOUNDATION_AUDIT.md` | The Stage 1 audit (this sprint's deliverable) |
 | `RISK_REGISTER.md` | Technical debt and risk register |
 | `TESTING.md` | Testing strategy (to be added in Stage 1 task work) |
 | `CHANGELOG.md` | Release history (to be added) |

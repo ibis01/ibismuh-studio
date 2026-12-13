@@ -1,5 +1,7 @@
 # K1 — the 2D character engine (the file-by-file execution plan)
 
+> *Archived by the 2026-12-13 documentation audit — superseded by later work, preserved as engineering evidence. See `docs/archive/ARCHIVE.md` for the rationale.*
+
 **Status:** SLICE 1 LANDED (this branch) — the pure substrate + the adapter live-shape proof. Slices 2–5 are specced below with their files, laws, pins and rollback. This document executes S120 §6's K1 stage spec (docs/design/s120-2d-animation-roadmap.md §6) — it does not replace it; it decomposes it into slices small enough to land green one at a time, the way the whiteboard's W3–W7 landed.
 
 **Objective:** characters that actually move — poses, gestures, mouth beats on narration, walk cycles — deterministically and natively, inside the ONE shared renderer. The honesty law binds every slice: the rig animates REAL decomposed part art, and the narration-sync is scope-claimed as **beat-sync, not phoneme lip-sync**, in every doc and UI string (S120 §6 and the S93 honesty law).

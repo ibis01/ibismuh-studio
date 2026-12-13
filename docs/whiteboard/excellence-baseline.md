@@ -9,7 +9,7 @@
 - **Working branch:** `feat/whiteboard-excellence` (created from the verified
   main HEAD at `facdd81`; nothing lands on main directly)
 - **Method:** read-only audit of the repository records (README,
-  WHITEBOARD_ENGINE_DESIGN.md, WHITEBOARD_ENGINE_AUDIT.md,
+  WHITEBOARD_ENGINE_DESIGN.md, docs/audits/WHITEBOARD_ENGINE_AUDIT.md,
   `docs/design/s120-2d-animation-roadmap.md`, worklog, the W1–W7 stage
   records, S146/S162 acceptance records, the external-repos audit), then a
   REAL-render verification pass on this machine: the frozen W1 benchmark

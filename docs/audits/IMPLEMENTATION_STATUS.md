@@ -1,5 +1,7 @@
 # Ibismuh Studio — Security & Production Hardening: Implementation Status
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 Branch: `security/production-hardening` (from `main` @ `e14b412`)
 Working tree: `/home/z/ibismuh-work` (local clone of https://github.com/ibis01/ibismuh-studio)
 Started: 2026-11-23

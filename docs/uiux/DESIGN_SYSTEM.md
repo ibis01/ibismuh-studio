@@ -276,3 +276,49 @@ beside it.
    bundle's chips all speak the same truth again.
 3. The VLM quality gate materializes published bytes before inspecting —
    the inspector reads storage truth, not one machine's scratch.
+
+---
+
+## 9. As-inspected baseline laws (consolidated 2026-12-13)
+
+Consolidated from `docs/design/UI_UX_DESIGN_SYSTEM.md` (the 2026-12-02
+as-inspected token snapshot, baseline `main` @ `f0afe10`) by the 2026-12-13
+documentation audit — that snapshot duplicated §1's token tables, so only its
+unique findings and laws are preserved here.
+
+### Recorded inconsistencies (open until Stage B)
+
+- **Radius split:** the dominant view-card recipe is `glass rounded-2xl`
+  (16px) while `.tf-card` + the shadcn tokens are 12px (`--radius: 0.75rem`).
+  Stage-B consolidation resolves the split.
+- A focus-visible sweep is queued for Stage B (`--ring` = primary cyan is the
+  focus color; the sweep audits coverage).
+
+### Geometry laws (as measured)
+
+- Header `h-16` (64px) matches the sidebar logo row exactly.
+- Spacing: the Tailwind 4px grid; view roots `space-y-5/6`; cards
+  `p-4/p-5/p-6`. The measured law: **≤ one rhythm step between sibling
+  sections** (the world view's `space-y-8` was the outlier — fixed).
+
+### Executable typographic floor
+
+- The **12px floor is executable law** — pinned by `npm run test:typography-scale`
+  (590 files, PASS). No 9–10px text for interactive labels (§2 law 1's
+  mechanical proof).
+
+### Scroll pairing
+
+- Every `overflow-y-auto` surface pairs with `.tf-scroll-bar` (the custom
+  scrollbar) — never the browser default inside view cards.
+
+### Laws for every new screen
+
+1. Reuse the primitives in the component inventory (clamps, `EmptyState`,
+   `tf-scroll-bar`) — never invent a second pattern.
+2. Viewport-clamp any list that can exceed one screen when it sits beside
+   fixed-height siblings.
+3. Document scroll is the standard for catalog/library pages; app-shell
+   scroll (`h-screen overflow-hidden`) is only for real workspaces.
+4. Intentional breathing room (heroes, empty states) is exempt — but
+   measured, never assumed.

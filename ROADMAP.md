@@ -1,5 +1,15 @@
 # Ibismuh Studio — Roadmap
 
+> **Historical record (noted by the 2026-12-13 documentation audit):** this
+> roadmap's narrative is frozen at the S147/S149 era (2026-11-16). It is kept
+> as the programme record of the Stages 1–7 + S-series era. The current
+> programme lives in `docs/quality/engineering-roadmap.md` (the M0–M5
+> ladder); the S162–S185 commissioning ledger is
+> `docs/roadmap/master-product-roadmap.md`; the receipt trail continues in
+> `worklog.md` and `docs/audits/`. The map of all documentation:
+> `docs/INDEX.md`.
+
+
 **Status:** Stages 1–7 closed at the code level; the S-series hardening
 sprints landed on top (S1→S74 — the S-series index and the
 S47 integrity ledger live in [`TASKS.md`](TASKS.md)); the Post-Stage-7
@@ -55,7 +65,7 @@ camera gains the validate-once discipline behind the S130 keys
 **Last updated:** 2026-11-16 (the motion-graphics audit's phased
 MG-1…MG-6 program is executing — Phase A docs + Phase B motion quality
 landed; Phase C breadth is next)
-**Source:** `MASTER_PLAN.md` + `FOUNDATION_AUDIT.md` findings + the S47 external audit + the stage records
+**Source:** `MASTER_PLAN.md` + `docs/audits/FOUNDATION_AUDIT.md` findings + the S47 external audit + the stage records
 
 ---
 
@@ -106,7 +116,7 @@ The objective is to make the existing Ibismuh Studio safe to develop and deploy.
 - Create a backup and restore procedure (`scripts/backup.sh` restored; tested against a fresh SQLite DB).
 - Add automated secret scanning (gitleaks in CI).
 - Document the current architecture (done in `ARCHITECTURE.md`).
-- Record existing defects before making changes (done in `FOUNDATION_AUDIT.md` §5; 30 defects D-01 through D-30).
+- Record existing defects before making changes (done in `docs/audits/FOUNDATION_AUDIT.md` §5; 30 defects D-01 through D-30).
 
 ### Completion gate
 
@@ -124,7 +134,7 @@ Specifically:
 - `POST /api/auth/setup` requires `IBISMUH_STUDIO_OWNER_TOKEN`.
 - `POST /api/videos` enqueues a script job (no synchronous LLM call in the request).
 - `DELETE /api/videos/[id]` cleans up `uploads/<id>/`.
-- All 30 defects in `FOUNDATION_AUDIT.md` §5 are either fixed or have a `TASKS.md` entry assigning them to a later stage.
+- All 30 defects in `docs/audits/FOUNDATION_AUDIT.md` §5 are either fixed or have a `TASKS.md` entry assigning them to a later stage.
 
 ---
 

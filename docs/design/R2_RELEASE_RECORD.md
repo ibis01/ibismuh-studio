@@ -1,6 +1,6 @@
 # R2 RELEASE RECORD — Home, Projects and Create
 
-**Programme:** CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md
+**Programme:** docs/archive/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md
 **Branch:** `r2-home-projects-create` (spec `e2d907b`, implementation `5360e9e`)
 **Baseline:** main `a9b24e2` (CI run #36 green, 8/8 with e2e)
 **Date:** 2026-11-19 UTC

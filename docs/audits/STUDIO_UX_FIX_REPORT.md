@@ -1,5 +1,7 @@
 # STUDIO UX FIX REPORT — failure states + keyboard operation
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Commits:** `c5fdf94` (fix + tests), `df83e80` (harness lint compliance; includes the harness script)
 **Baseline it fixes:** audit finding on `2133409c…` — "in `src/components/studio/studio-app.tsx`, project-list fetch failure can flow into a 'No projects yet' state, and selected-project fetch failure can remain in a loading state. This hides a recoverable error and can prompt duplicate creation… Also add keyboard-only placement selection, movement/nudge, undo and save coverage, and verify narrow-width timeline/canvas usability."
 

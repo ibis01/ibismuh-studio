@@ -1,6 +1,7 @@
 # ADR 0006 — Per-engine quality gates: declared criteria, enforced by batteries, honest NOT VERIFIED where reality has not been measured
 
 - **Status:** PROPOSED (Phase 0)
+- **As-built (2026-12-13 note):** ACCEPTED and implemented — `qualityCriteria[]` ships in the registry since S1 and is battery/fs-checked (`scripts/test-lane-registry-drift.mts`).
 - **Date:** 2026-12-10
 - **Context:** Generic QC lenses (`qc.ts` 13-lens ffmpeg battery, `visual-qc.ts` VLM lenses) are engine-agnostic; real quality criteria are per-engine (`whiteboard/quality-profile.ts` + blind review, `graphics/qc.ts` pre-render matrix, slides PSNR ≥30 dB golden law). The lane manifest (`mp7-lane-manifest-2026-11-28.json`) records honest parity status per lane — including NOT VERIFIED — and the release-gate governance job enforces honest-status recording with committed receipts. Master prompt §10 requires per-engine quality criteria and forbids one generic quality score.
 - **Decision:** (1) Every engine (and every new engine, on day one) declares `qualityCriteria[]` in registry v2; a criterion without an enforcing battery is a documentation bug, not a gate. (2) Deterministic criteria are enforced by batteries/goldens; subjective criteria use the blinded human-evaluation pattern (`docs/runbooks/whiteboard-blind-vote.md`, Krippendorff-α gate) — never a generic score. (3) Provider-gated AI halves keep their honestly-recorded NOT VERIFIED status until live, cost-decided runs exist (§13.8); the governance job keeps certifying the honesty, not the quality, of those fields.

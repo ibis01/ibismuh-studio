@@ -2,7 +2,7 @@
 
 Branch: `security/production-hardening` (11 commits on `main` @ `e14b412`)
 Date: 2026-11-23 · Working tree: `/home/z/ibismuh-work`
-Evidence index: `IMPLEMENTATION_STATUS.md` (per-phase detail + commit SHAs)
+Evidence index: `docs/audits/IMPLEMENTATION_STATUS.md` (per-phase detail + commit SHAs)
 
 ---
 
@@ -24,7 +24,7 @@ build all pass. No secrets were committed; no user data was touched.
 ## B. Repository changes
 
 282 files changed, +5,315 / −1,799 across 11 commits (see
-IMPLEMENTATION_STATUS.md's commit log). Added: `api-schemas.ts`,
+docs/audits/IMPLEMENTATION_STATUS.md's commit log). Added: `api-schemas.ts`,
 `upload-limits.ts`, `permanent-failure.ts`, `temp-sweep.ts`,
 `raw-db/*` (4 gateways), `/api/health`, `migrate-release.mjs`,
 `lint-budget.mjs`, 6 test batteries, 2 migrations. Removed:
@@ -130,7 +130,7 @@ DEPLOYMENT.md.
    transient-only re-attempts (timeouts, connection blips, 408/429/5xx),
    429 honors Retry-After (bounded) else the budget.ts 4x multiplier,
    exponential backoff with full jitter; deterministic verdicts never
-   retry. Evidence: IMPLEMENTATION_STATUS.md "M4 — provider retry gap:
+   retry. Evidence: docs/audits/IMPLEMENTATION_STATUS.md "M4 — provider retry gap:
    CLOSED".)*
 4. Phase 8's Postgres advisory-lock path awaits a live drill (standard
    SQL; CI exercises the migrate flow every push) — severity: low.
@@ -156,6 +156,6 @@ DEPLOYMENT.md.
 
 - Working branch: `security/production-hardening`
 - Commits: 12 (baseline report through this final report) — see
-  IMPLEMENTATION_STATUS.md
+  docs/audits/IMPLEMENTATION_STATUS.md
 - Merged to `main` per the owner's explicit instruction, then pushed.
 - No force-push; migration history untouched; no secrets committed.

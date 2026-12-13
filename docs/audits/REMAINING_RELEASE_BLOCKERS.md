@@ -1,5 +1,7 @@
 # REMAINING RELEASE BLOCKERS
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 Status after the 2026-12-06 controlled implementation pass (baseline `2133409c…` → engineering HEAD `8cb0859…` plus the report commits).
 
 Legend: **BLOCKER** (must close before a production-readiness claim) · **GATE** (required for the specific claim it is attached to) · **PENDING-OWNER** (human/operator action this pass cannot perform).

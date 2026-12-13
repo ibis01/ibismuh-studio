@@ -1,5 +1,7 @@
 # SECURITY FIX REPORT — the public billing webhook body-size gate
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Commit:** `a6bced3` ("P1 security: the public webhook body-size gate")
 **Baseline it fixes:** audit finding on `2133409c…` — "the billing webhook handler buffers/clones and parses the request body before signature verification; no handler-level size cap is visible in the inspected handler. Because the route is public, impose an explicit byte limit before full buffering/parsing and also verify the platform/ingress limit."
 

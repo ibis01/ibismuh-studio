@@ -15,7 +15,7 @@ everything regenerates on demand once your own key is in.
 
 | Requirement | Why | Where to get it |
 |---|---|---|
-| **Node.js 22.19+ (LTS; 24 is what CI and the Docker image run)** | runs the Next.js app AND the test suite (undici 8 declares engines >=22.19 — node 20 is OUTSIDE the dependency's declared support) | https://nodejs.org (npm comes with it) |
+| **Node.js 24+ (the `engines` floor; 24 is what CI and the Docker image run)** | runs the Next.js app AND the test suite (undici 8 declares engines >=22.19 — node 20 is OUTSIDE the dependency's declared support; the repo's own `engines` floor is 24) | https://nodejs.org (npm comes with it) |
 | **ffmpeg + ffprobe** on your PATH | video render, Shorts, narration checks | Ubuntu/Debian: `sudo apt install ffmpeg` · macOS: `brew install ffmpeg` · Windows: `winget install ffmpeg` |
 | **A Z.ai API key** | every AI step (script, TTS, images, video) calls Z.ai services | https://z.ai/model-api — sign up, open API Keys, create a key (free) |
 | ~2 GB free disk | node_modules + generated media | — |
@@ -205,6 +205,11 @@ on first run).
 ---
 
 ## 7. Production deployment matrix (Stage 3)
+
+> The **decided production topology is Fly.io + Neon Postgres + S3/R2 media** —
+> the full spec, staging drills, and release checklist live in
+> [`DEPLOYMENT.md`](DEPLOYMENT.md). The matrix below documents the same image's
+> self-host options (Compose, Fly, Vercel+worker) for completeness.
 
 The application ships as ONE container image with TWO roles — the compose file
 and `fly.toml` pick the command per service:

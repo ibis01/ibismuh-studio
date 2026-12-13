@@ -54,7 +54,7 @@ Measured against the 1366×768 target. The Task-13 wave (829e4ba) already fixed 
 
 ## 4. Design-system findings (§20 law)
 
-See `UI_UX_DESIGN_SYSTEM.md`. Four inconsistencies recorded (two radius conventions, border-alpha drift, two surface systems, inline text-alpha duplication) — **recorded, not refactored**: the directive's "do not refactor stable components merely for aesthetic purity" applies; consolidation is planned in the next design-system stage, not snuck into this space wave.
+See `docs/uiux/DESIGN_SYSTEM.md` §9 (consolidated from the as-inspected snapshot). Four inconsistencies recorded (two radius conventions, border-alpha drift, two surface systems, inline text-alpha duplication) — **recorded, not refactored**: the directive's "do not refactor stable components merely for aesthetic purity" applies; consolidation is planned in the next design-system stage, not snuck into this space wave.
 
 ## 5. Accessibility + responsive findings
 

@@ -129,12 +129,14 @@ landed) are in the tree.
   re-runnable from `scripts/` (unit probes, route-e2e scripts and, for the
   animation track, the W1 frame-hash harness and the QC batteries) so its
   claims can be re-verified mechanically. The S-series index in
-  [`TASKS.md`](TASKS.md) covers S1→S65; the living receipt trail through
-  S120 and the W-track is [`worklog.md`](worklog.md).
+[`TASKS.md`](TASKS.md) covers S1→S65; the receipt trail continues in
+[`worklog.md`](worklog.md) (Task 1→36, through 2026-12-08) and, for the newest
+programmes, in `docs/audits/` and `docs/quality/`.
 
 ## Quickstart (local, SQLite)
 
-Prerequisites: **Node.js 20+**, **ffmpeg + ffprobe** on PATH, and a **Z.ai API
+Prerequisites: **Node.js 24+** (`engines` floor; CI and the Docker
+image run 24), **ffmpeg + ffprobe** on PATH, and a **Z.ai API
 key** (the free GLM-4.5 Flash tier covers script writing). About 2 GB of disk.
 
 ```bash
@@ -162,9 +164,10 @@ voice-server setup — see [`SETUP.md`](SETUP.md).
 | `npm run test:queue` | the queue contract + worker-restart recovery: interrupted jobs resume, unknown kinds never pollute video rows |
 | `npm run backup` | SQLite backup + restore roundtrip against the live DB |
 
-CI (`.github/workflows/ci.yml`): every push and PR runs eight jobs — secret
+CI (`.github/workflows/ci.yml`): every push and PR runs nine jobs — secret
 scan (gitleaks), typecheck·lint·unit (with the queue, billing, storage,
-rate-limiter, restore-drill, and alert batteries), production build,
+rate-limiter, restore-drill, and alert batteries), the production-readiness
+governance gate, production build,
 money-path coverage, PostgreSQL integration (migrations + wedge recovery),
 clean-clone bootstrap (P0.1), the Docker production-topology smoke (P0.6),
 and the full Playwright e2e suite. The ffmpeg-install step carries the
@@ -182,22 +185,23 @@ runner stalls — see the worklog's CI-flake receipts).
 | `scripts/` | ops scripts (backup, worker, seeds) + the per-stage evidence probes (`sN-unit-probe.mts` / `sN-route-e2e.mjs`) |
 | `e2e/` | the Playwright suites |
 | `voice-server/` | the self-hosted Chatterbox Turbo voice-cloning server (optional; the app also speaks 4 hosted TTS providers) |
-| `docs/` | audits, specs, and runbooks |
+| `docs/` | audits, specs, and runbooks — the map of record is [`docs/INDEX.md`](docs/INDEX.md) |
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
+| [`docs/INDEX.md`](docs/INDEX.md) | **the documentation map of record** — authoritative vs. historical, subject → source of truth, known gaps |
 | [`SETUP.md`](SETUP.md) | run it on your own machine — accounts, providers, both database modes |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | system architecture, current vs. target |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | the one deployment topology (Fly + Neon + R2), staging spec, release checklist |
 | [`SECURITY.md`](SECURITY.md) | security requirements + audit findings |
-| [`ROADMAP.md`](ROADMAP.md) / [`MASTER_PLAN.md`](MASTER_PLAN.md) | the original development programme (Stages 1–7, all closed at the code level) + the Post-Stage-7 2.0 tracks (Whiteboard, Creator Intelligence, the shared quality systems) |
+| [`ROADMAP.md`](ROADMAP.md) / [`MASTER_PLAN.md`](MASTER_PLAN.md) | the original development programme (Stages 1–7, all closed at the code level) + the Post-Stage-7 2.0 tracks — both are **historical records**; the current programme is `docs/quality/engineering-roadmap.md` |
 | [`WHITEBOARD_ENGINE_DESIGN.md`](WHITEBOARD_ENGINE_DESIGN.md) | the Whiteboard Engine's laws, budgets, and the E0–E12 milestone matrix |
 | [`docs/reference/stock-library.md`](docs/reference/stock-library.md) | the stock library — the footage lane + the photo lane: adapters, ranking, verification, keys, and the render integration |
-| [`TASKS.md`](TASKS.md) | task ledgers per stage **+ the S-series drift-closure index (S1→S65) and the S47 integrity ledger** — the living trail through S135 and the W-track is `worklog.md` |
+| [`TASKS.md`](TASKS.md) | task ledgers per stage **+ the S-series drift-closure index (S1→S65) and the S47 integrity ledger** — frozen; the receipt trail continues in `worklog.md` |
 | [`RISK_REGISTER.md`](RISK_REGISTER.md) | technical debt and risk register |
-| `worklog.md` | the audit-trail worklog — every stage's final gate, in order |
+| `worklog.md` | the audit-trail worklog — every stage's final gate, in order (Task 1→36; the newest programme receipts live in `docs/audits/` and `docs/quality/`) |
 
 ## Deployment
 
