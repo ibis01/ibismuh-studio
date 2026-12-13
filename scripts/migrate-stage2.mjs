@@ -236,6 +236,14 @@ export const BASELINE_SENTINELS = [
   // column. Nullable during transition by design — the backfill script
   // fills it idempotently.
   { migration: "20261210120000_video_lane_identity", column: ["Video", "lane"] },
+  // whiteboard_workflow_stage_state (M1 slice) — the additive production
+  // workflow state machine. Pure CREATE TABLEs + indexes + one FK (nothing
+  // existing is touched), but the statements are unguarded, so replaying
+  // against a db-push'd current schema would collide. It fingerprints on
+  // WhiteboardWorkflow: a table ONLY this migration and the current schema
+  // declare, so a db-push'd CURRENT schema baselines through it, while an
+  // older database falls through to its era's sentinel and deploys normally.
+  { migration: "20261213120000_whiteboard_workflow_stage_state", table: "WhiteboardWorkflow" },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

@@ -2768,6 +2768,10 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // content exactly like the assets they describe (registered WITH the
     // models, never after a scan caught them).
     "mediaasset", "scenemediadecision",
+    // The M1 whiteboard production workflow — the persisted stage state
+    // machine is org content (the workflow row + every per-stage row carry
+    // organizationId; docs/whiteboard/workflow-slice-m1.md is the receipt).
+    "whiteboardworkflow", "whiteboardstagestate",
   ];
   for (const m of expected) {
     ok(ORG_SCOPED_MODELS.has(m), `"${m}" is org-scoped`);
