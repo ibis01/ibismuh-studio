@@ -244,6 +244,14 @@ export const BASELINE_SENTINELS = [
   // declare, so a db-push'd CURRENT schema baselines through it, while an
   // older database falls through to its era's sentinel and deploys normally.
   { migration: "20261213120000_whiteboard_workflow_stage_state", table: "WhiteboardWorkflow" },
+  // PR #97 stabilization — the stateVersion/jobBindings columns. ADD COLUMNs
+  // (nothing existing is touched), but the statements are unguarded, so
+  // replaying against a db-push'd current schema would wedge. It fingerprints
+  // on WhiteboardWorkflow.stateVersion: a column ONLY this migration and the
+  // current schema declare, so a db-push'd CURRENT schema baselines through
+  // it, while an older database falls through to the M1 sentinel and deploys
+  // normally.
+  { migration: "20261213150000_whiteboard_workflow_stabilization", column: ["WhiteboardWorkflow", "stateVersion"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

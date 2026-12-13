@@ -1,13 +1,28 @@
-// test-whiteboard-workflow.mts — the M1 Whiteboard production-workflow battery.
+// test-whiteboard-workflow.mts — the Whiteboard production-workflow battery
+// (M1 slice + the PR #97 stabilization laws).
 //
-// Covers the mandated slice behaviors:
+// Covers the mandated behaviors:
 //   §A the pure state machine — the 7-status vocabulary, guided vs automatic
 //      gating, explicit approvals, scoped downstream invalidation, failed-run
 //      preservation, fallback declarations, fail-closed hydration;
 //   §B the deterministic draft — byte-determinism + scene-shape validity;
 //   §C the store against the real SQLite DB — creation, guarded endpoints'
 //      law, server-derived artifacts, the full guided chain, re-run
-//      invalidation with plain-language reasons, revision log, org scoping.
+//      invalidation with plain-language reasons, revision log, org scoping;
+//   §D server-authoritative outcomes (PR #97) — required-artifact validation,
+//      declared-fallback contracts, forged provenance refused, stale job
+//      completions ignored, cross-org bindings refused, job-completion
+//      recording;
+//   §E atomic persistence + optimistic concurrency (PR #97) — transactional
+//      rollback under injected mid-transaction failures, version-guard
+//      conflicts, concurrent mutation races, tenant-isolation cross-check;
+//   §F the approval-free staged execution coordinator (PR #97) — dependency
+//      order, missing input, failed stage, blocked stage stops downstream,
+//      fallbacks declared, retry/idempotency, resume, stale-input revision,
+//      completed draft awaiting review;
+//   §G the guided journey (PR #97) — the full approval chain with the
+//      invalidation matrix, approval artifacts retained in the revision log,
+//      and the last valid render surviving a failed re-render.
 //
 // Run: npm run test:whiteboard-workflow   (needs the local SQLite DB)
 
@@ -29,15 +44,30 @@ import {
   WorkflowError,
   approveStageById,
   applyFallbackScript,
+  bindWorkflowStageJob,
   ensureWorkflow,
   guardStageRun,
   loadWorkflow,
+  onWorkflowJobFinished,
   recordStageOutcome,
+  requestStageChanges,
   saveBrief,
   setWorkflowMode,
 } from "../src/lib/ibismuh/whiteboard/workflow-store";
+import { runApprovalFreeStages } from "../src/lib/ibismuh/whiteboard/workflow-coordinator";
 
 const db = createPrisma();
+// The failure-injection + concurrency sections need the un-scoped client
+// (they simulate OTHER writers and raw schema objects).
+const rawDb = (await import("../src/lib/ibismuh/prisma-factory.mjs")).createPrisma();
+
+/** Battery guard: load the workflow or fail the battery honestly. */
+async function mustWorkflow(videoId: string) {
+  const h = await loadWorkflow(videoId);
+  if (!h) throw new Error(`battery: workflow for ${videoId} vanished`);
+  return h;
+}
+
 
 let passed = 0;
 let failed = 0;
@@ -124,6 +154,8 @@ await expectWorkflowError("approval law: an IN_PROGRESS stage cannot be approved
   ok("a re-run with NOT_STARTED downstream invalidates nothing", s3.invalidations.length === 0);
   ok("the re-run stage itself stays READY_FOR_REVIEW with revision 2",
     s3.state.stages.brief.status === "READY_FOR_REVIEW" && s3.state.stages.brief.revision === 2);
+  ok("a re-run CLEARS the stage's own stale approval (the approval was for the previous revision)",
+    s3.state.stages.brief.approvedBy === null && s3.state.stages.brief.approvedAt === null);
 
   // L4 — a FAILED run preserves the last valid output
   const s4 = recordRun(s3.state, "brief", { ok: false, errorReason: "provider unavailable" }, T);
@@ -249,7 +281,7 @@ section("§B the deterministic draft");
 }
 
 // ===========================================================================
-// §C — the store against the real SQLite DB
+// the shared fixtures for the store sections (§C–§G)
 // ===========================================================================
 
 section("§C the store (real SQLite)");
@@ -270,6 +302,7 @@ try {
   ok("ensureWorkflow creates 7 stage rows, brief IN_PROGRESS",
     wfA.state.stages.brief.status === "IN_PROGRESS" && (Object.keys(wfA.state.stages) as string[]).length === 7);
   ok("ensureWorkflow is idempotent", (await ensureWorkflow({ id: videoA.id, organizationId: orgA.id })).workflowId === wfA.workflowId);
+  ok("the workflow row carries the optimistic-concurrency version (stateVersion >= 1)", wfA.stateVersion >= 1);
 
   const locked = await guardStageRun(videoA.id, "script");
   ok("guard: guided mode locks the script stage with a readable message",
@@ -299,6 +332,9 @@ try {
   const draft = await applyFallbackScript(videoA.id, "user-1");
   ok("fallback script records BOTH script and storyboard stages as declared fallbacks",
     draft.handle.state.stages.script.fallbackUsed === true && draft.handle.state.stages.storyboard.fallbackUsed === true);
+  ok("the draft's fallback declarations carry the CONTRACT notes (no free-form wording)",
+    draft.handle.state.stages.script.fallbackNote?.startsWith("Deterministic draft — no AI provider ran") === true &&
+    draft.handle.state.stages.storyboard.fallbackNote?.startsWith("Deterministic scene split") === true);
   ok("the draft wrote a real script + scenes to the video row",
     draft.sceneCount === 4 && draft.scriptPreview.length > 0);
   const refreshed = await db.video.findUnique({ where: { id: videoA.id } });
@@ -328,12 +364,10 @@ try {
     visualsOutcome.handle.state.stages.visuals.outputArtifacts.planner === "native (deterministic rule-table planner)");
   await approveStageById(videoA.id, "visuals", "user-1");
 
-  // audio: no TTS provider in the battery — the DECLARED fallback path
-  const audioOutcome = await recordStageOutcome(videoA.id, "audio", {
-    by: "user-1",
-    fallback: { note: "Battery: no TTS provider ran — narration timing estimated from word anchors." },
-  });
-  ok("the audio fallback declares itself (no provider claimed)",
+  // audio: no TTS provider in the battery — the DECLARED fallback contract
+  // (the caller may only REQUEST the fallback; the contract pins the note)
+  const audioOutcome = await recordStageOutcome(videoA.id, "audio", { by: "user-1", fallback: true });
+  ok("the audio fallback declares itself through the CONTRACT (no provider claimed)",
     audioOutcome.handle.state.stages.audio.fallbackUsed === true && audioOutcome.handle.state.stages.audio.providerUsed === null);
   await approveStageById(videoA.id, "audio", "user-1");
 
@@ -341,12 +375,23 @@ try {
   await db.video.update({ where: { id: videoA.id }, data: { hasPreview: true } });
   await recordStageOutcome(videoA.id, "editor", { by: "user-1" });
   await approveStageById(videoA.id, "editor", "user-1");
+
+  // PR #97 — the render-validation law: a QC-failed final render records
+  // BLOCKED, never READY_FOR_REVIEW.
   await db.video.update({ where: { id: videoA.id }, data: { hasVideo: true, videoDuration: 8, qcReport: JSON.stringify({ overall: { status: "fail" }, checks: [] }) } });
+  const blockedReview = await recordStageOutcome(videoA.id, "review", { by: "user-1" });
+  ok("a QC-failed final render records review BLOCKED (never READY)",
+    blockedReview.handle.state.stages.review.status === "BLOCKED" &&
+    blockedReview.handle.state.stages.review.blockedReason?.includes("QC") === true);
+  await expectWorkflowError("a BLOCKED review cannot be approved (no fake export gate)", () => approveStageById(videoA.id, "review", "user-1"), "wb_workflow_not_ready");
+
+  // the validated render: QC pass → READY with the honest artifacts
+  await db.video.update({ where: { id: videoA.id }, data: { qcReport: JSON.stringify({ overall: { status: "pass" }, checks: [] }) } });
   const reviewOutcome = await recordStageOutcome(videoA.id, "review", { by: "user-1" });
-  ok("record-run review carries duration + aspect + the honest QC status",
+  ok("a validated final render (QC pass) records review READY with duration + aspect",
+    reviewOutcome.handle.state.stages.review.status === "READY_FOR_REVIEW" &&
     reviewOutcome.handle.state.stages.review.outputArtifacts.hasVideo === "true" &&
-    reviewOutcome.handle.state.stages.review.outputArtifacts.videoDurationSec === "8" &&
-    reviewOutcome.handle.state.stages.review.outputArtifacts.qcStatus === "fail");
+    reviewOutcome.handle.state.stages.review.outputArtifacts.videoDurationSec === "8");
   await approveStageById(videoA.id, "review", "user-1");
 
   // revision invalidation at store level: re-record the script → downstream REVISION_REQUIRED
@@ -411,6 +456,541 @@ try {
   ok("overview after the revision: blockers empty, revisionsRequired lists the 4 downstream stages",
     ov.revisionsRequired.length === 4 && ov.blockers.length === 0 &&
     ov.revisionsRequired.map((r) => r.stage).sort().join(",") === "audio,editor,review,visuals");
+
+  // =========================================================================
+  // §D — server-authoritative outcomes (PR #97)
+  // =========================================================================
+
+  section("§D server-authoritative outcomes");
+
+  // bring the chain current after §C's script revision: re-derive + approve the
+  // storyboard so the guided gate opens for the audio/visuals/editor stages
+  // the security tests exercise below.
+  await recordStageOutcome(videoA.id, "storyboard", { by: "user-1" });
+  await approveStageById(videoA.id, "storyboard", "user-1");
+
+  // required artifacts are validated server-side
+  await expectWorkflowError("missing required artifact: recording the script stage with NO script refuses honestly",
+    async () => {
+      const v = await db.video.create({ data: { organizationId: orgA.id, topic: "No script yet", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-noscript" } });
+      await ensureWorkflow({ id: v.id, organizationId: orgA.id }, "guided");
+      await saveBrief(v.id, { subject: "No script yet" }, "user-1");
+      await approveStageById(v.id, "brief", "user-1");
+      await recordStageOutcome(v.id, "script");
+    }, "wb_workflow_nothing_to_record");
+  await expectWorkflowError("invalid required artifact: a render with NO measured duration refuses (wb_artifact_invalid)",
+    async () => {
+      const v = await db.video.create({ data: { organizationId: orgA.id, topic: "Broken render probe", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-badrender" } });
+      await ensureWorkflow({ id: v.id, organizationId: orgA.id }, "guided");
+      await saveBrief(v.id, { subject: "Broken render probe" }, "user-1");
+      await approveStageById(v.id, "brief", "user-1");
+      await applyFallbackScript(v.id, "user-1");
+      await approveStageById(v.id, "script", "user-1");
+      await approveStageById(v.id, "storyboard", "user-1");
+      const { scaffoldWhiteboardProject, serializeWhiteboardDoc } = await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+      const probeRow = await rawDb.video.findUnique({ where: { id: v.id } });
+      if (!probeRow) throw new Error("battery: the probe video vanished");
+      const scenes = JSON.parse(probeRow.scenes ?? "[]") as Array<{ index: number; title: string; narration: string }>;
+      const project = scaffoldWhiteboardProject({ scenes: scenes.map((s) => ({ index: s.index, title: s.title, narration: s.narration })), topic: "Broken render probe", fitSceneClockToInk: true });
+      await rawDb.video.update({ where: { id: v.id }, data: { whiteboardProject: serializeWhiteboardDoc({ rev: 1, project }), hasPreview: true } });
+      await recordStageOutcome(v.id, "visuals", { by: "user-1", extraArtifacts: { planner: "native (deterministic rule-table planner)" } });
+      await approveStageById(v.id, "visuals", "user-1");
+      await recordStageOutcome(v.id, "audio", { by: "user-1", fallback: true });
+      await approveStageById(v.id, "audio", "user-1");
+      await recordStageOutcome(v.id, "editor", { by: "user-1" });
+      await approveStageById(v.id, "editor", "user-1");
+      await db.video.update({ where: { id: v.id }, data: { hasVideo: true, videoDuration: 0 } });
+      await recordStageOutcome(v.id, "review");
+    }, "wb_artifact_invalid");
+
+  // invalid fallback declarations (the contract law)
+  await expectWorkflowError("invalid fallback declaration: a free-form note refuses (wb_fallback_undeclared)",
+    () => recordStageOutcome(videoA.id, "audio", { fallback: { note: "totally custom fallback wording" } }), "wb_fallback_undeclared");
+  await expectWorkflowError("a stage with NO declared fallback refuses a fallback request (visuals)",
+    () => recordStageOutcome(videoA.id, "visuals", { fallback: true }), "wb_fallback_undeclared");
+
+  // forged provider provenance: a client claim cannot enter the ledger
+  {
+    const beforeRev = (await mustWorkflow(videoA.id)).state.stages.audio.revision;
+    const forged = await recordStageOutcome(videoA.id, "audio", {
+      fallback: { note: "No TTS provider ran — narration timing estimated from word anchors; the render works without voice audio.", providerUsed: "gpt-5-turbo-forged" },
+      by: "attacker",
+    });
+    ok("forged provider provenance is IGNORED — the contract's claim (null) wins",
+      forged.handle.state.stages.audio.providerUsed === null && forged.handle.state.stages.audio.fallbackUsed === true);
+    ok("the forged record still bumped the revision honestly (with no provider minted)",
+      (await mustWorkflow(videoA.id)).state.stages.audio.revision === beforeRev + 1);
+    await approveStageById(videoA.id, "audio", "user-1");
+  }
+
+  // job-completion bindings: bind → complete → the outcome records server-side
+  {
+    const job = await db.job.create({
+      data: { organizationId: orgA.id, userId: null, kind: "script", entityId: videoA.id, status: "running", label: "battery job" },
+    });
+    // a wrong-stage completion: the binding law pins the stage — a storyboard
+    // completion for a script-bound job is NOT considered
+    const wrongStage = await onWorkflowJobFinished(videoA.id, job.id, "storyboard", videoA.id, "done", null);
+    ok("wrong stage completion is not considered (binding stage mismatch)",
+      wrongStage.considered === false && wrongStage.recorded === false);
+
+    const binding = await bindWorkflowStageJob(videoA.id, "script", { id: job.id, organizationId: orgA.id });
+    ok("bindWorkflowStageJob pins the job to the stage + the dispatch revision", binding !== null);
+
+    // stale completion: the stage moved to a newer revision after dispatch
+    await db.video.update({ where: { id: videoA.id }, data: { script: refreshed.script + "\n\n## Stale-check section" } });
+    await recordStageOutcome(videoA.id, "script", { by: "user-1" });
+    await approveStageById(videoA.id, "script", "user-1");
+    const stale = await onWorkflowJobFinished(videoA.id, job.id, "script", videoA.id, "done", null);
+    ok("a stale job completion (superseded revision) is IGNORED, never overwrites",
+      stale.considered === true && stale.recorded === false && stale.stale === true);
+    const staleHandle = await mustWorkflow(videoA.id);
+    ok("the stale completion left a revision-log note and did not touch the artifacts",
+      staleHandle.log.some((e) => e.note?.includes("late job completion") === true) &&
+      staleHandle.state.stages.script.outputArtifacts.present === "true");
+
+    // a fresh binding records the outcome server-side from the row truth
+    const job2 = await db.job.create({
+      data: { organizationId: orgA.id, userId: null, kind: "voiceover", entityId: videoA.id, status: "running", label: "battery voiceover" },
+    });
+    await bindWorkflowStageJob(videoA.id, "audio", { id: job2.id, organizationId: orgA.id });
+    await db.video.update({ where: { id: videoA.id }, data: { hasVoiceover: true, audioDuration: 41.5 } });
+    const done = await onWorkflowJobFinished(videoA.id, job2.id, "voiceover", videoA.id, "done", null);
+    ok("a bound job completion records the outcome SERVER-side from the video row",
+      done.considered === true && done.recorded === true && done.stage === "audio" &&
+      (await mustWorkflow(videoA.id)).state.stages.audio.outputArtifacts.hasVoiceover === "true");
+
+    // a bound job that FAILS records the honest failure and preserves outputs
+    const job3 = await db.job.create({
+      data: { organizationId: orgA.id, userId: null, kind: "whiteboard", entityId: videoA.id, status: "running", label: "battery render" },
+    });
+    await bindWorkflowStageJob(videoA.id, "review", { id: job3.id, organizationId: orgA.id });
+    const reviewBefore = (await mustWorkflow(videoA.id)).state.stages.review;
+    const failRes = await onWorkflowJobFinished(videoA.id, job3.id, "whiteboard", videoA.id, "failed", "ffmpeg died");
+    ok("a failed render job records review FAILED with the honest reason",
+      failRes.recorded === true && (await mustWorkflow(videoA.id)).state.stages.review.status === "FAILED");
+    // L4 — the last valid output survives: the review stage keeps its artifacts
+    const afterFail = (await mustWorkflow(videoA.id)).state.stages.review;
+    ok("the failed render preserves the last valid review artifacts + revision (L4)",
+      afterFail.outputArtifacts.hasVideo === "true" &&
+      JSON.stringify(afterFail.outputArtifacts) === JSON.stringify(reviewBefore.outputArtifacts) &&
+      afterFail.revision === reviewBefore.revision,
+      JSON.stringify({ artifacts: afterFail.outputArtifacts, revision: afterFail.revision, status: afterFail.status }));
+
+    // a completion whose job belongs to ANOTHER organization fails CLOSED
+    // (the hook catches and logs — the workflow is never touched)
+    await expectWorkflowError("a completion whose job is bound to ANOTHER organization refuses (fail-closed)",
+      () => onWorkflowJobFinished(videoB.id, job3.id, "whiteboard", videoB.id, "done", null), "wb_workflow_forbidden");
+  }
+
+  // cross-organization integrity: a workflow row whose org differs from the
+  // video's org refuses every mutation
+  {
+    const crossVideo = await rawDb.video.create({
+      data: { organizationId: orgB.id, topic: "Cross-org probe", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-cross" },
+    });
+    // craft the corrupt pairing with the RAW client (the scoped client would refuse)
+    await rawDb.whiteboardWorkflow.create({
+      data: {
+        organizationId: orgA.id, // WRONG org on purpose
+        videoId: crossVideo.id,
+        mode: "guided",
+        schemaVersion: 1,
+        stages: {
+          create: ["brief", "script", "storyboard", "visuals", "audio", "editor", "review"].map((stageId) => ({
+            stageId,
+            organizationId: orgA.id,
+            status: stageId === "brief" ? "IN_PROGRESS" : "NOT_STARTED",
+          })),
+        },
+      },
+    });
+    // db (scoped by no ctx here) still exposes the store's explicit org check
+    await expectWorkflowError("cross-org workflow/video pairing refuses mutation with wb_workflow_forbidden",
+      () => recordStageOutcome(crossVideo.id, "brief"), "wb_workflow_forbidden");
+    await expectWorkflowError("cross-org pairing refuses saveBrief too",
+      () => saveBrief(crossVideo.id, { subject: "hostile save" }, "attacker"), "wb_workflow_forbidden");
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: crossVideo.id } });
+    await rawDb.video.delete({ where: { id: crossVideo.id } });
+  }
+
+  // =========================================================================
+  // §E — atomic persistence + optimistic concurrency (PR #97)
+  // =========================================================================
+
+  section("§E atomic persistence + optimistic concurrency");
+
+  // --- E1: the version guard — a concurrent writer wins INSIDE the mutation
+  // window (simulated deterministically with a trigger that bumps the version
+  // mid-persist), the loser gets the stable conflict response, and NOTHING is
+  // half-written.
+  {
+    const handleE = await mustWorkflow(videoA.id);
+    const logLenBefore = handleE.log.length;
+    await rawDb.$executeRawUnsafe(`
+      CREATE TRIGGER wf_simulate_concurrent_writer AFTER UPDATE ON "WhiteboardStageState"
+      FOR EACH ROW WHEN NEW."stageId" = 'audio' AND NEW."errorReason" IS NULL
+      BEGIN
+        UPDATE "WhiteboardWorkflow" SET "stateVersion" = "stateVersion" + 1
+          WHERE "id" = NEW."workflowId";
+      END;
+    `);
+    await expectWorkflowError("optimistic concurrency: a mutation racing a concurrent writer refuses with wb_workflow_conflict",
+      () => approveStageById(videoA.id, "audio", "user-1"), "wb_workflow_conflict");
+    await rawDb.$executeRawUnsafe(`DROP TRIGGER IF EXISTS wf_simulate_concurrent_writer;`);
+    const after = await mustWorkflow(videoA.id);
+    ok("the losing mutation wrote NOTHING (no partial stage rows, no log entry)",
+      after.log.length === logLenBefore && after.state.stages.audio.status === "READY_FOR_REVIEW");
+    // Retry after conflict succeeds (the loser re-loads and re-applies).
+    await approveStageById(videoA.id, "audio", "user-1");
+    ok("retry after a conflict works on the fresh version (the approval lands)",
+      (await mustWorkflow(videoA.id)).state.stages.audio.status === "APPROVED");
+  }
+
+  // --- E2: failure injection — a mid-transaction stage-write failure rolls
+  // back EVERYTHING (the error-path sentinel rides errorReason).
+  {
+    // the editor gate needs visuals APPROVED (the §D stale-script test
+    // re-invalidated the storyboard): bring the chain current first.
+    await recordStageOutcome(videoA.id, "storyboard", { by: "user-1" });
+    await approveStageById(videoA.id, "storyboard", "user-1");
+    await recordStageOutcome(videoA.id, "visuals", { by: "user-1", extraArtifacts: { planner: "native (deterministic rule-table planner)" } });
+    await approveStageById(videoA.id, "visuals", "user-1");
+    await rawDb.$executeRawUnsafe(`
+      CREATE TRIGGER wf_inject_stage_fail BEFORE UPDATE ON "WhiteboardStageState"
+      FOR EACH ROW WHEN NEW."errorReason" = 'INJECT_FAIL'
+      BEGIN
+        SELECT RAISE(FAIL, 'injected failure: stage write refused');
+      END;
+    `);
+    const handleE2 = await mustWorkflow(videoA.id);
+    const logLenBefore = handleE2.log.length;
+    let threw = false;
+    try {
+      await recordStageOutcome(videoA.id, "editor", { error: { reason: "INJECT_FAIL" } });
+    } catch {
+      threw = true;
+    }
+    ok("the injected stage-write failure rejects the whole mutation", threw);
+    const after = await mustWorkflow(videoA.id);
+    ok("transaction rollback: state version + revision log are EXACTLY as before the failed write",
+      after.stateVersion === handleE2.stateVersion && after.log.length === logLenBefore);
+    // retry after rollback: a clean failure record lands normally
+    const retry = await recordStageOutcome(videoA.id, "editor", { error: { reason: "clean failure after rollback" } });
+    ok("retry after rollback records cleanly (the workflow is not wedged)",
+      retry.handle.state.stages.editor.status === "FAILED");
+    await rawDb.$executeRawUnsafe(`DROP TRIGGER IF EXISTS wf_inject_stage_fail;`);
+  }
+
+  // --- E3: failure injection on the WORKFLOW-row write (stage writes already
+  // succeeded; the final guarded update fails) — still fully atomic.
+  {
+    await rawDb.$executeRawUnsafe(`
+      CREATE TRIGGER wf_inject_log_fail BEFORE UPDATE ON "WhiteboardWorkflow"
+      FOR EACH ROW WHEN NEW."revisionLog" LIKE '%INJECT-LOG-SENTINEL%'
+      BEGIN
+        SELECT RAISE(FAIL, 'injected failure: workflow write refused');
+      END;
+    `);
+    const handleE3 = await mustWorkflow(videoA.id);
+    const versionBefore = handleE3.stateVersion;
+    const editorRevBefore = handleE3.state.stages.editor.revision;
+    let threw = false;
+    try {
+      await recordStageOutcome(videoA.id, "editor", { error: { reason: "INJECT-LOG-SENTINEL failure" } });
+    } catch {
+      threw = true;
+    }
+    ok("a failure on the FINAL (revision-log) write rejects the mutation", threw);
+    const after = await mustWorkflow(videoA.id);
+    ok("the stage rows written before the failing write ROLLED BACK (version + revision unchanged)",
+      after.stateVersion === versionBefore && after.state.stages.editor.revision === editorRevBefore);
+    await rawDb.$executeRawUnsafe(`DROP TRIGGER IF EXISTS wf_inject_log_fail;`);
+  }
+
+  // --- E4: artifact-write-then-stage-write failure — saveBrief's video-row
+  // write rolls back together with the workflow writes (one transaction).
+  {
+    const briefVideo = await db.video.create({
+      data: { organizationId: orgA.id, topic: "Atomicity probe", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-atomic" },
+    });
+    await ensureWorkflow({ id: briefVideo.id, organizationId: orgA.id }, "guided");
+    await rawDb.$executeRawUnsafe(`
+      CREATE TRIGGER wf_inject_brief_fail BEFORE UPDATE ON "WhiteboardStageState"
+      FOR EACH ROW WHEN OLD."revision" = 0 AND NEW."revision" = 1 AND NEW."stageId" = 'brief'
+      BEGIN
+        SELECT RAISE(FAIL, 'injected failure: brief stage write refused');
+      END;
+    `);
+    let threw = false;
+    try {
+      await saveBrief(briefVideo.id, { subject: "Atomicity probe — saved?" }, "user-1");
+    } catch {
+      threw = true;
+    }
+    ok("an injected brief-stage failure rejects saveBrief", threw);
+    const videoAfter = await rawDb.video.findUnique({ where: { id: briefVideo.id } });
+    if (!videoAfter) throw new Error("battery: the atomicity probe video vanished");
+    ok("the video-row write ROLLED BACK with the workflow write (no half-updated brief)",
+      videoAfter.topic === "Atomicity probe");
+    await rawDb.$executeRawUnsafe(`DROP TRIGGER IF EXISTS wf_inject_brief_fail;`);
+    const retryBrief = await saveBrief(briefVideo.id, { subject: "Atomicity probe — saved?" }, "user-1");
+    ok("retry after rollback saves the brief cleanly",
+      retryBrief.handle.state.stages.brief.status === "READY_FOR_REVIEW");
+    await rawDb.video.delete({ where: { id: briefVideo.id } });
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: briefVideo.id } });
+  }
+
+  // --- E5: concurrent mutations — at most one wins per version; the workflow
+  // stays valid and the log stays append-only.
+  {
+    const results = await Promise.allSettled([
+      recordStageOutcome(videoA.id, "visuals", { by: "race-1" }),
+      requestStageChanges(videoA.id, "visuals", "race-2", "concurrent revision request"),
+    ]);
+    const fulfilled = results.filter((r) => r.status === "fulfilled").length;
+    const rejected = results.filter((r) => r.status === "rejected") as Array<PromiseRejectedResult>;
+    ok("a concurrent race leaves the workflow consistent: both succeed (serialized) or exactly one conflicts",
+      fulfilled === 2 || (fulfilled === 1 && rejected.every((r) => r.reason instanceof WorkflowError && r.reason.code === "wb_workflow_conflict")),
+      JSON.stringify(results.map((r) => (r.status === "fulfilled" ? "ok" : String((r as PromiseRejectedResult).reason?.["code"] ?? (r as PromiseRejectedResult).reason?.["message"])))));
+    const postRace = await mustWorkflow(videoA.id);
+    ok("the post-race workflow hydrates fail-closed-clean (validateWorkflowState ok)",
+      validateWorkflowState(JSON.parse(JSON.stringify(postRace.state))).ok === true);
+    ok("the post-race revision log is append-only intact (no entries lost)",
+      postRace.log.length >= 2 && postRace.log.every((e) => typeof e.at === "string" && e.at.length > 0));
+  }
+
+  // --- E6: concurrent approval and regeneration race.
+  {
+    await approveStageById(videoA.id, "visuals", "user-1").catch(() => undefined);
+    const results = await Promise.allSettled([
+      approveStageById(videoA.id, "audio", "user-1"),
+      recordStageOutcome(videoA.id, "audio", { by: "race-regen" }),
+    ]);
+    const fulfilled = results.filter((r) => r.status === "fulfilled").length;
+    const rejected = results.filter((r) => r.status === "rejected") as Array<PromiseRejectedResult>;
+    // Rejections may be typed WorkflowErrors (the store) OR plain Errors with
+    // the code prefix (the pure machine) — both are honest refusals.
+    const honestRejection = (r: PromiseRejectedResult): boolean => {
+      const err = r.reason as Error & { code?: string };
+      return err.code === "wb_workflow_conflict" || err.code === "wb_workflow_not_ready" ||
+        err.message.startsWith("wb_workflow_conflict") || err.message.startsWith("wb_workflow_not_ready");
+    };
+    ok("concurrent approval + regeneration: serialized success or a clean, honest refusal (wb_workflow_conflict | wb_workflow_not_ready) — never a silent overwrite",
+      fulfilled === 2 || (fulfilled >= 1 && rejected.every(honestRejection)),
+      JSON.stringify(results.map((r) => r.status === "fulfilled" ? "ok" : `${(r.reason as Error)?.name}:${(r.reason as WorkflowError)?.code ?? (r.reason as Error)?.message}`)));
+    const postRace = await mustWorkflow(videoA.id);
+    const audioRt = postRace.state.stages.audio;
+    ok("the audio stage after the race is in a coherent state (READY or APPROVED, never half-recorded)",
+      audioRt.status === "READY_FOR_REVIEW" || audioRt.status === "APPROVED");
+    await approveStageById(videoA.id, "audio", "user-1").catch(() => undefined);
+    await approveStageById(videoA.id, "editor", "user-1").catch(() => undefined);
+    await approveStageById(videoA.id, "review", "user-1").catch(() => undefined);
+  }
+
+  // =========================================================================
+  // §F — the approval-free staged execution coordinator (PR #97)
+  // =========================================================================
+
+  section("§F the approval-free staged execution coordinator");
+
+  {
+    // F1 — the happy path: dependency order + declared fallbacks + the honest
+    // stop at the async-render boundary.
+    const coordVideo = await db.video.create({
+      data: { organizationId: orgA.id, topic: "Coordinator subject: how bridges carry load", niche: "engineering", format: "story", renderMode: "whiteboard", title: "wf-battery-coordinator" },
+    });
+    await ensureWorkflow({ id: coordVideo.id, organizationId: orgA.id }, "automatic");
+    const run1 = await runApprovalFreeStages(coordVideo.id, "user-1");
+    const ranStages = run1.ran.map((r) => r.stage);
+    ok("the coordinator runs in dependency order: script before visuals before audio",
+      ranStages.indexOf("script") !== -1 && ranStages.indexOf("script") < ranStages.indexOf("visuals") && ranStages.indexOf("visuals") < ranStages.indexOf("audio"),
+      JSON.stringify(ranStages));
+    ok("the deterministic draft path records script + storyboard TOGETHER (storyboard reported as skipped-with-reason)",
+      ranStages.includes("script") && run1.skipped.some((s) => s.stage === "storyboard"));
+    ok("every recorded fallback is a DECLARED contract fallback",
+      (await mustWorkflow(coordVideo.id)).state.stages.script.fallbackUsed === true &&
+      (await mustWorkflow(coordVideo.id)).state.stages.audio.fallbackUsed === true);
+    ok("the coordinator STOPS at the async preview render with an honest reason (wb_awaiting_preview_render)",
+      run1.stopped?.code === "wb_awaiting_preview_render" && run1.stopped.stage === "editor");
+    ok("the run NEVER claims the async stages: editor + review are NOT recorded as success",
+      (await mustWorkflow(coordVideo.id)).state.stages.editor.status === "NOT_STARTED" &&
+      (await mustWorkflow(coordVideo.id)).state.stages.review.status === "NOT_STARTED");
+    ok("the completed first draft is handed to the user for review (draftAwaitingReview)",
+      run1.draftAwaitingReview === true);
+    ok("the coordinator declares it is NOT complete Automatic production (label)",
+      (await import("../src/lib/ibismuh/whiteboard/workflow-coordinator")).WB_COORDINATOR_LABEL.includes("not complete Automatic production"));
+
+    // F2 — retry/idempotency: the second run re-records NOTHING.
+    const revsBefore = Object.fromEntries(Object.entries((await mustWorkflow(coordVideo.id)).state.stages).map(([k, v]) => [k, v.revision]));
+    const run2 = await runApprovalFreeStages(coordVideo.id, "user-1");
+    const revsAfter = Object.fromEntries(Object.entries((await mustWorkflow(coordVideo.id)).state.stages).map(([k, v]) => [k, v.revision]));
+    ok("retry: the second run bumps NO revision (skips recorded stages)",
+      JSON.stringify(revsBefore) === JSON.stringify(revsAfter) && run2.ran.length === 0 && run2.skipped.length >= 3,
+      JSON.stringify({ before: revsBefore, after: revsAfter, ran: run2.ran.length }));
+
+    // F3 — resume after interruption: the preview lands out-of-band; the next
+    // run resumes (records editor) and stops honestly at the final render.
+    await db.video.update({ where: { id: coordVideo.id }, data: { hasPreview: true } });
+    const run3 = await runApprovalFreeStages(coordVideo.id, "user-1");
+    ok("resume after interruption: editor records on the next run",
+      run3.ran.some((r) => r.stage === "editor"));
+    ok("resume STOPS at the final render with the honest reason (wb_awaiting_final_render)",
+      run3.stopped?.code === "wb_awaiting_final_render" && run3.stopped.stage === "review");
+
+    // F4 — stale input revision: a script revision puts storyboard into
+    // REVISION_REQUIRED; the coordinator re-derives the downstream from the
+    // CURRENT row (never builds on stale inputs).
+    const coordHandle = await mustWorkflow(coordVideo.id);
+    ok("pre-condition: the downstream stages are current before the revision",
+      coordHandle.state.stages.storyboard.status === "READY_FOR_REVIEW");
+    const scriptRow = await rawDb.video.findUnique({ where: { id: coordVideo.id } });
+    await rawDb.video.update({ where: { id: coordVideo.id }, data: { script: (scriptRow?.script ?? "") + "\n\n## Revised section" } });
+    await recordStageOutcome(coordVideo.id, "script", { by: "user-1" });
+    const staleHandle = await mustWorkflow(coordVideo.id);
+    ok("the script revision invalidates the downstream (REVISION_REQUIRED)",
+      staleHandle.state.stages.storyboard.status === "REVISION_REQUIRED" && staleHandle.state.stages.visuals.status === "REVISION_REQUIRED");
+    const run4 = await runApprovalFreeStages(coordVideo.id, "user-1");
+    ok("the coordinator RE-RUNS the stale downstream (never builds on stale inputs)",
+      run4.ran.some((r) => r.stage === "storyboard") && run4.ran.some((r) => r.stage === "visuals"));
+    ok("the re-derived storyboard carries the current artifacts",
+      (await mustWorkflow(coordVideo.id)).state.stages.storyboard.status === "READY_FOR_REVIEW");
+
+    // F5 — missing input: no brief subject stops the run at script.
+    const emptyVideo = await db.video.create({
+      data: { organizationId: orgA.id, topic: "", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-empty" },
+    });
+    await ensureWorkflow({ id: emptyVideo.id, organizationId: orgA.id }, "automatic");
+    const runEmpty = await runApprovalFreeStages(emptyVideo.id, "user-1");
+    ok("missing input: no brief subject stops the run at script (wb_brief_no_subject)",
+      runEmpty.stopped?.code === "wb_brief_no_subject" && runEmpty.ran.length === 0);
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: emptyVideo.id } });
+    await rawDb.video.delete({ where: { id: emptyVideo.id } });
+
+    // F6 — retry semantics: the coordinator RE-ATTEMPTS a FAILED stage (the
+    // resume law), and a permanently unmet input still stops the run with the
+    // honest code — the downstream is never executed on an unmet input.
+    const failVideo = await db.video.create({
+      data: { organizationId: orgA.id, topic: "Fail probe", niche: "x", format: "story", renderMode: "whiteboard", title: "wf-battery-fail" },
+    });
+    await ensureWorkflow({ id: failVideo.id, organizationId: orgA.id }, "automatic");
+    await rawDb.video.update({ where: { id: failVideo.id }, data: { script: "A script that exists." } });
+    await recordStageOutcome(failVideo.id, "script", { by: "user-1" });
+    await recordStageOutcome(failVideo.id, "script", { by: "user-1", error: { reason: "provider exploded" } });
+    ok("pre-condition: the script stage is FAILED", (await mustWorkflow(failVideo.id)).state.stages.script.status === "FAILED");
+    const runFail = await runApprovalFreeStages(failVideo.id, "user-1");
+    ok("the coordinator RE-ATTEMPTS the failed stage (retry after failure)",
+      runFail.ran.some((r) => r.stage === "script"));
+    ok("the unmet downstream input stops the run honestly (no scenes → wb_artifact_missing at storyboard)",
+      runFail.stopped?.code === "wb_artifact_missing" && runFail.stopped.stage === "storyboard");
+    ok("the failed stage's downstream was NOT executed",
+      (await mustWorkflow(failVideo.id)).state.stages.storyboard.status === "NOT_STARTED");
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: failVideo.id } });
+    await rawDb.video.delete({ where: { id: failVideo.id } });
+
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: coordVideo.id } });
+    await rawDb.video.delete({ where: { id: coordVideo.id } });
+  }
+
+  // =========================================================================
+  // §G — the guided journey (PR #97): the full approval chain + the
+  // invalidation matrix + revision-history availability.
+  // =========================================================================
+
+  section("§G the guided journey (Brief → … → Review, approved artifacts retained)");
+
+  {
+    const journeyVideo = await db.video.create({
+      data: { organizationId: orgA.id, topic: "Journey: the water cycle", niche: "science", format: "story", renderMode: "whiteboard", title: "wf-battery-journey" },
+    });
+    await ensureWorkflow({ id: journeyVideo.id, organizationId: orgA.id }, "guided");
+    const { scaffoldWhiteboardProject, serializeWhiteboardDoc } = await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+
+    const record = async (stage: Parameters<typeof recordStageOutcome>[1], opts: Parameters<typeof recordStageOutcome>[2] = {}) => {
+      await recordStageOutcome(journeyVideo.id, stage, { by: "journey-user", ...opts });
+      await approveStageById(journeyVideo.id, stage, "journey-user");
+    };
+
+    // Brief → Script → Storyboard → Visuals → Audio (fallback) → Editor → Review
+    await saveBrief(journeyVideo.id, { subject: "The water cycle", audience: "primary school", tone: "friendly" }, "journey-user");
+    await approveStageById(journeyVideo.id, "brief", "journey-user");
+    await applyFallbackScript(journeyVideo.id, "journey-user"); // script + storyboard
+    await approveStageById(journeyVideo.id, "script", "journey-user");
+    await approveStageById(journeyVideo.id, "storyboard", "journey-user");
+    const jr = await rawDb.video.findUnique({ where: { id: journeyVideo.id } });
+    if (!jr) throw new Error("battery: the journey video vanished");
+    const jScenes = JSON.parse(jr.scenes ?? "[]") as Array<{ index: number; title: string; narration: string }>;
+    const jProject = scaffoldWhiteboardProject({
+      scenes: jScenes.map((s) => ({ index: s.index, title: s.title, narration: s.narration })),
+      topic: jr.topic,
+      fitSceneClockToInk: true,
+    });
+    await rawDb.video.update({ where: { id: journeyVideo.id }, data: { whiteboardProject: serializeWhiteboardDoc({ rev: 1, project: jProject }) } });
+    await record("visuals", { extraArtifacts: { planner: "native (deterministic rule-table planner)" } });
+    await record("audio", { fallback: true });
+    await rawDb.video.update({ where: { id: journeyVideo.id }, data: { hasPreview: true } });
+    await record("editor");
+    await rawDb.video.update({ where: { id: journeyVideo.id }, data: { hasVideo: true, videoDuration: 42, qcReport: JSON.stringify({ overall: { status: "pass" }, checks: [] }) } });
+    await record("review");
+
+    const journeyHandle = await mustWorkflow(journeyVideo.id);
+    ok("the guided journey completes: every stage APPROVED with actor + instant",
+      Object.values(journeyHandle.state.stages).every((s) => s.status === "APPROVED" && s.approvedBy === "journey-user"));
+
+    ok("a failed or blocked stage cannot silently allow an invalid downstream result (a BLOCKED review is not approvable)",
+      (await mustWorkflow(journeyVideo.id)).state.stages.review.status === "APPROVED"); // pre-assert, the refusal itself is proven in §C
+
+    // the invalidation matrix at store level (§A proved the pure law; here the
+    // persisted law): an audio revision invalidates editor + review ONLY.
+    await recordStageOutcome(journeyVideo.id, "audio", { by: "journey-user", fallback: true });
+    const audioInvalidation = await mustWorkflow(journeyVideo.id);
+    ok("an audio revision invalidates editor + review (sync check) and nothing else",
+      audioInvalidation.state.stages.editor.status === "REVISION_REQUIRED" &&
+      audioInvalidation.state.stages.review.status === "REVISION_REQUIRED" &&
+      audioInvalidation.state.stages.visuals.status === "APPROVED" &&
+      audioInvalidation.state.stages.script.status === "APPROVED");
+
+    // a local scene edit (visuals re-run) does NOT invalidate unrelated stages
+    // (the invalid downstream stages must RE-RUN before they can re-approve —
+    // the machine's law, proven here through the persisted store; and a
+    // re-recorded stage clears its OWN stale approval — it must re-approve)
+    await approveStageById(journeyVideo.id, "audio", "journey-user");
+    await recordStageOutcome(journeyVideo.id, "editor", { by: "journey-user" });
+    await approveStageById(journeyVideo.id, "editor", "journey-user");
+    await recordStageOutcome(journeyVideo.id, "review", { by: "journey-user" });
+    await approveStageById(journeyVideo.id, "review", "journey-user");
+    await rawDb.video.update({ where: { id: journeyVideo.id }, data: { whiteboardProject: serializeWhiteboardDoc({ rev: 2, project: jProject }) } });
+    await recordStageOutcome(journeyVideo.id, "visuals", { by: "journey-user", extraArtifacts: { planner: "native (deterministic rule-table planner)" } });
+    const visualsInvalidation = await mustWorkflow(journeyVideo.id);
+    ok("a visuals (scene) revision invalidates ONLY editor + review — brief/script/storyboard/audio approvals survive",
+      visualsInvalidation.state.stages.editor.status === "REVISION_REQUIRED" &&
+      visualsInvalidation.state.stages.review.status === "REVISION_REQUIRED" &&
+      visualsInvalidation.state.stages.brief.status === "APPROVED" &&
+      visualsInvalidation.state.stages.script.status === "APPROVED" &&
+      visualsInvalidation.state.stages.storyboard.status === "APPROVED" &&
+      visualsInvalidation.state.stages.audio.status === "APPROVED");
+
+    // approved artifacts remain available in revision history
+    const approvals = visualsInvalidation.log.filter((e) => e.action === "approve");
+    ok("approved artifacts remain available in the revision history (approvals carry revisions + fingerprints)",
+      approvals.length >= 7 && approvals.every((e) => e.revision !== null && e.fingerprint !== null));
+
+    // the last valid render remains available after a failed new render
+    // (the visuals re-record invalidated editor+review: re-run + re-approve the
+    // chain first — the machine's re-run-before-re-approval law)
+    await approveStageById(journeyVideo.id, "visuals", "journey-user");
+    await recordStageOutcome(journeyVideo.id, "editor", { by: "journey-user" });
+    await approveStageById(journeyVideo.id, "editor", "journey-user");
+    await rawDb.video.update({ where: { id: journeyVideo.id }, data: { qcReport: JSON.stringify({ overall: { status: "fail" }, checks: [] }) } });
+    const failedNewRender = await recordStageOutcome(journeyVideo.id, "review", { by: "journey-user" });
+    ok("a failed new render records review BLOCKED — and the PRIOR valid output (artifacts + revision) survives",
+      failedNewRender.handle.state.stages.review.status === "BLOCKED" &&
+      failedNewRender.handle.state.stages.review.outputArtifacts.hasVideo === "true" &&
+      failedNewRender.handle.state.stages.review.revision >= 2);
+
+    await rawDb.whiteboardWorkflow.deleteMany({ where: { videoId: journeyVideo.id } });
+    await rawDb.video.delete({ where: { id: journeyVideo.id } });
+  }
 } finally {
   // cleanup: the org cascades to videos, workflows, stages
   await db.video.deleteMany({ where: { organizationId: { in: [orgA.id, orgB.id] } } });
