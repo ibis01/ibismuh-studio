@@ -79,6 +79,66 @@ QC receipts + human/blind review), per §6's forbidden moves, which still
 govern: no engine rewrite, no second renderer, no `timing.ts` behavior
 edits.
 
+### Mission M1 — drawing authenticity (opened 2026-12-14, IN FLIGHT)
+
+The operator approved the M0 research package (PR #102) with the directive
+"approved implement" (2026-12-14, recorded as a PR comment with its
+evidence) — mission M0's acceptance instrument ("operator review of this
+PR") is thereby SATISFIED; the mission closes when #102 merges under the
+branch discipline (this program never merges). Mission M1 opened the same
+day on branch `feat/m1-p1-stroke-refinement-2026-12-14` (stacked on the
+research branch, base `cf188993`), carrying the single target **P1
+(matrix T06 — post-skeleton stroke refinement)**; the parallel-safe
+process items R5/R6 remain open in this branch — R5's manifest home and
+receipt shape are landed by 3/4 below, its pixel-diff CI job repeats the
+workflow-permission precedent (the 403 record of PR #96's item 3/5), and
+R6's `e2/` disposition rides this mission's next slice.
+
+- **1/4 `2cf4506` + newline-exactness `8b43303`** — `trace.ts`: the P1
+  refinement stage behind `opts.refine` (DEFAULT OFF — additive-absent):
+  (a) the collinear / short-orphan merge through shared junction clusters
+  (3px Chebyshev union-find, ≤ 0.35 rad collinear / ≤ 0.79 rad orphan
+  turns, firstSelfCross-guarded, skeleton untouched — the
+  junction-topology law, verified as a fixpoint); (b) budgeted quadratic
+  smoothing through the retained samples (the pipeline's own
+  max(epsilon·s, 0.5) budget, fixed-precision LS, flattened self-cross
+  guard, "otherwise keep the polyline"). Emission stays single-subpath
+  fixed-precision; Q rides the existing kernel grammar
+  (render-kernel/svg.ts parses and flattens Q; the W3 validator and the
+  stroke IR read through it). The receipt gains refined / mergedSegments /
+  smoothedStrokes / curveCommands. No `timing.ts`/`beat-plan.ts` diff; no
+  new dependency; no production caller turns it on (the wall's output is
+  byte-identical today). `8b43303` restores the final newline the API push
+  of `2cf4506` dropped — the remote bytes are the battery-verified bytes
+  (blob `ee5bd5d8`, sha256-checked against the tested tree).
+- **2/4 `c46089a`** — the trace battery 25 → 31 pins: OFF byte-identity,
+  the T's crossbar merge (3 → 2 strokes, junctions invariant), the X never
+  one stroke, the merge fixpoint, Q budgets + validator, the wall
+  default-OFF.
+- **3/4 `d1ac8d8`** — the rendered before/after fixture + tracked receipt
+  under `docs/whiteboard/benchmarks/p1-refinement-fixture-2026-12-14/`
+  (the R5/A7 manifest home): 16 → 13 strokes, 27 → 18 commands, the
+  S-curve polyline becomes one multi-Q flow; rendered locally through
+  sharp at the recorded Node/sharp pair; every artifact sha256-recorded.
+- **4/4 (this commit)** — the register row.
+
+**Evidence at this tree (Node v24.23.0 — the audit's own version):**
+`test:whiteboard-trace` 31/31; `test:compiled-stroke-ir` 22/22;
+`test:drawable-ir` 21/21; `test:whiteboard-quality-profile` 53/53;
+`test:whiteboard-quality-assessment` 17/17; reconstruction fixtures 14/14
+and pipeline 10/10; `tsc --noEmit` clean on the touched seam (three
+pre-existing asset-module errors elsewhere, untouched files). **BLOCKED,
+environment not code:** `test:whiteboard-profiles` (better-sqlite3 native
+binding unbuilt in the sandbox; no import path to the touched seam — CI
+runs it). **Mission M1's exit gate stays unmet** until the governance M2
+human gate (Appendix B) runs on re-rendered fixtures, and the default
+stays OFF until a quality-profile decision opts in with rendered evidence.
+
+**Observed pre-existing limitation (recorded, not fixed here):** a bilevel
+(pixel-aligned pure black/white) raster degenerates Otsu to threshold 0
+and is classified blank — discovered while building the T fixture; the
+threshold-law decision rides a later milestone.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
