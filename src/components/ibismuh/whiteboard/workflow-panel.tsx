@@ -68,6 +68,14 @@ interface WorkflowView {
   };
 }
 
+/** The run-automatic result (structural mirror of the coordinator's summary). */
+interface AutomaticRunSummary {
+  ran: Array<{ stage: StageId; note: string | null }>;
+  skipped: Array<{ stage: StageId; reason: string }>;
+  stopped: { stage: StageId; reason: string; code: string } | null;
+  draftAwaitingReview: boolean;
+}
+
 const STAGES: Array<{ id: StageId; label: string }> = [
   { id: "brief", label: "Brief" },
   { id: "script", label: "Script" },
@@ -123,6 +131,8 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [error, setError] = useState<string | null>(null);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [autoRun, setAutoRun] = useState<AutomaticRunSummary | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // brief form
@@ -156,6 +166,16 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
     }
   }, []);
 
+  /** Re-read the authoritative server view (conflict recovery + job completions). */
+  const refresh = useCallback(async (): Promise<void> => {
+    const res = await fetch(`/api/videos/${videoId}/whiteboard/workflow`, { cache: "no-store" });
+    if (res.ok) {
+      const data = (await res.json()) as { workflow: WorkflowView | null };
+      ingest(data.workflow);
+    }
+    setConflict(false);
+  }, [videoId, ingest]);
+
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/videos/${videoId}/whiteboard/workflow`, { cache: "no-store" })
@@ -183,6 +203,12 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
         if (saveTimer.current) clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(() => setSaving("idle"), 2000);
         onChanged?.();
+      } else if (res.status === 409 && res.data.code === "wb_workflow_conflict") {
+        // Concurrency recovery — never silently overwrite: tell the user the
+        // project changed and give the explicit reload action.
+        setSaving("failed");
+        setConflict(true);
+        setError(null);
       } else {
         setSaving("failed");
         if (!opts.quiet) setError(String(res.data.error ?? `The workflow action "${action}" failed (${res.status})`));
@@ -213,8 +239,9 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
       <section className="rounded-lg border border-neutral-300 bg-white p-4" aria-label="Whiteboard production workflow">
         <h2 className="text-sm font-semibold text-neutral-800">Whiteboard production workflow</h2>
         <p className="mt-1 text-xs text-neutral-600">
-          Guided production reviews and approves every stage. Automatic production runs the stages for you — every
-          output stays inspectable and editable afterwards.
+          Guided production reviews and approves every stage. Automatic production runs the deterministic stages
+          approval-free (a safe subset — async renders still need you) and every output stays inspectable and editable
+          afterwards.
         </p>
         {error ? <p className="mt-2 text-xs text-red-700" role="alert">{error}</p> : null}
         <div className="mt-3 flex gap-2">
@@ -239,6 +266,9 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
 
   const st = view.state.stages;
   const ov = view.overview;
+  // Narrow once for the JSX (a `autoRun.stopped` chain loses narrowing inside
+  // nested callbacks).
+  const autoStopped = autoRun?.stopped ?? null;
 
   async function runStageJob(
     kind: "script" | "storyboard" | "voiceover",
@@ -319,13 +349,29 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
             >
               {rt.fallbackUsed ? <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" /> : null}
               {s.label}
-              <span className={`rounded px-1 py-0.5 text-[10px] font-semibold ${STATUS_STYLE[rt.status]}`}>{rt.status.replace(/_/g, " ")}</span>
+              <span className={`rounded px-1 py-0.5 text-xs font-semibold ${STATUS_STYLE[rt.status]}`}>{rt.status.replace(/_/g, " ")}</span>
             </button>
           );
         })}
       </nav>
 
       {error ? <p className="px-3 pt-2 text-xs text-red-700" role="alert">{error}</p> : null}
+
+      {conflict ? (
+        <div className="mx-3 mt-2 rounded border border-amber-400 bg-amber-50 p-2" role="alert">
+          <p className="text-xs font-semibold text-amber-900">This project changed in another session</p>
+          <p className="mt-0.5 text-xs text-amber-900">
+            Your last change was not applied — nothing was overwritten. Reload to see the current state, then redo the change on top of it.
+          </p>
+          <button
+            type="button"
+            className="mt-1.5 rounded border border-amber-500 bg-white px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+            onClick={() => void refresh()}
+          >
+            Reload the current state
+          </button>
+        </div>
+      ) : null}
 
       <div className="px-3 py-3">
         {tab === "overview" ? (
@@ -373,6 +419,57 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
                 </p>
               ))}
               <p className="mt-2 text-xs text-neutral-500">Technical: {view.video.hasVideo ? `final rendered · ${view.video.videoDurationSec ?? "?"}s` : view.video.hasPreview ? "preview rendered" : "nothing rendered yet"}{view.video.qcStatus ? ` · QC ${view.video.qcStatus}` : ""}</p>
+
+              {view.mode === "automatic" ? (
+                <div className="mt-3 border-t border-neutral-200 pt-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Approval-free staged execution</h4>
+                  <p className="mt-1 text-xs text-neutral-600">
+                    Runs script → storyboard → visuals → audio in dependency order using the declared deterministic
+                    fallbacks, stopping where an async render is required. This is a safe subset — not complete
+                    Automatic production: the provider-backed script job, the preview and the final render stay on the
+                    durable queue and need you to start them.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-1.5 rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                    disabled={busyLabel !== null}
+                    onClick={async () => {
+                      setBusyLabel("Running the approval-free stages");
+                      const res = await act("run-automatic", {}, { quiet: true });
+                      setBusyLabel(null);
+                      if (res.ok) {
+                        setAutoRun(res.data.automaticRun as AutomaticRunSummary);
+                      } else if (!(res.status === 409 && res.data.code === "wb_workflow_conflict")) {
+                        setError(String(res.data.error ?? `The automatic run failed (${res.status})`));
+                      }
+                    }}
+                  >
+                    Run the stages approval-free
+                  </button>
+                  {autoRun ? (
+                    <div className="mt-2 rounded border border-neutral-200 bg-neutral-50 p-2">
+                      {autoRun.ran.length > 0 ? (
+                        <p className="text-xs text-neutral-700">
+                          Ran: {autoRun.ran.map((r) => STAGES.find((x) => x.id === r.stage)?.label + (r.note ? ` (${r.note})` : "")).join(", ")}
+                        </p>
+                      ) : null}
+                      {autoRun.skipped.length > 0 ? (
+                        <p className="text-xs text-neutral-500">
+                          Skipped (already recorded): {autoRun.skipped.map((s) => STAGES.find((x) => x.id === s.stage)?.label).join(", ")}
+                        </p>
+                      ) : null}
+                      {autoStopped ? (
+                        <p className="mt-1 text-xs text-amber-900">
+                          Stopped at <strong>{STAGES.find((x) => x.id === autoStopped.stage)?.label}</strong>: {autoStopped.reason}
+                        </p>
+                      ) : null}
+                      {autoRun.draftAwaitingReview ? (
+                        <p className="mt-1 text-xs text-emerald-800">The completed first draft is waiting for your review — inspect it, then render the preview/final from the Editor and Review tabs.</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -540,7 +637,11 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
                     setError(String(data.error ?? `Scaffold failed (${res.status})`));
                     return;
                   }
-                  await act("record-run", { stage: "visuals", extraArtifacts: { planner: "native (deterministic rule-table planner)" } });
+                  // The scaffold endpoint records the visuals outcome SERVER-side
+                  // (with the planner provenance) — the panel only re-reads the
+                  // authoritative state. The client never supplies artifact
+                  // metadata or planner provenance.
+                  await refresh();
                 }}
               >
                 {st.visuals.revision > 0 ? "Re-scaffold visual plan (deterministic)" : "Build visual plan (deterministic)"}
@@ -570,10 +671,9 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
                   type="button"
                   className="rounded-md border border-amber-500 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-50"
                   onClick={() =>
-                    void act("record-run", {
-                      stage: "audio",
-                      fallback: { note: "No TTS provider ran — narration timing estimated from word anchors; the render works without voice audio." },
-                    })
+                    // The note + provider claim come from the server's DECLARED
+                    // fallback contract — the client only requests the fallback.
+                    void act("record-run", { stage: "audio", fallback: true })
                   }
                 >
                   Declare fallback (estimated timing)
@@ -648,9 +748,15 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
               <ul className="text-xs text-neutral-700">
                 <li>Final render: {view.video.hasVideo ? `yes · ${view.video.videoDurationSec ?? "?"}s` : "not rendered"}</li>
                 <li>Output: {view.video.aspectRatio ?? "default aspect"} · {view.video.frameRate ?? 24} fps (the engine's supported settings)</li>
-                <li>QC: {view.video.qcStatus ?? "not run"}</li>
+                <li>QC: {view.video.qcStatus ?? "not run"}{view.video.qcStatus === "fail" ? " — a failed QC records this stage BLOCKED; fix the failing checks and re-render" : ""}</li>
                 <li>Fallbacks in use: {ov.fallbacks.length === 0 ? "none" : ov.fallbacks.map((f) => STAGES.find((x) => x.id === f.stage)?.label).join(", ")}</li>
               </ul>
+              <p className="text-xs text-neutral-500">
+                Distinctions that matter here: <strong>approved</strong> = you signed off the stage; <strong>rendered</strong> = a real
+                final video exists with QC evidence; <strong>ready for review</strong> = the server validated the artifacts and waits
+                for your sign-off. "Production approved" is a separate human record (the blinded review gate) — this panel never
+                claims it.
+              </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
