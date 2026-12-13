@@ -225,10 +225,13 @@ check("profileId bakes through the native scaffold", () => {
   assert.equal(p.scenes[0].board, undefined);
   assert.equal(p.scenes.slice(1).every((s) => s.board?.mode === "continuous"), true);
 });
-check("absent profileId = the legacy scaffold (no stamp, house defaults — the G2 hand-scale law)", () => {
+check("absent profileId = the house-default scaffold (no stamp, house defaults — the G2 hand-scale law, the G3 photo hand)", () => {
   const p = scaffoldWhiteboardProject({ scenes: SCENE_INPUTS, topic: "Bridges" });
   assert.equal(p.profile, undefined);
-  assert.equal(p.hand.style, "marker");
+  // G3: the scaffold's house-default hand is the photoreal human hand
+  // (style "photo") — the explainer draws with the human hand. The hand
+  // SCALE law is unchanged (the G2 calibration below still pins 1.8).
+  assert.equal(p.hand.style, "photo");
   // The Real Hand Visual Gate's calibrated default (7ff522f: WB_HAND_SCALE_
   // DEFAULT = 1.8 — the rendered-pixel readability evidence). The pin rode
   // the pre-G2 literal 1 and was never refreshed by that commit — repaired
@@ -241,7 +244,9 @@ check("absent profileId = the legacy scaffold (no stamp, house defaults — the 
 check("an unknown scaffold profileId applies nothing (honest no-op)", () => {
   const p = scaffoldWhiteboardProject({ scenes: SCENE_INPUTS, topic: "Bridges", profileId: "no-such" });
   assert.equal(p.profile, undefined);
-  assert.equal(p.hand.style, "marker");
+  // No-op law: an unknown profileId applies NOTHING beyond the house
+  // defaults — which since G3 carry the photo hand.
+  assert.equal(p.hand.style, "photo");
 });
 
 console.log("\n== 5. SUBJECT FILL ==");
