@@ -76,6 +76,7 @@ engineering history, each with a rationale in
 | What are the UI laws? | `docs/uiux/DESIGN_SYSTEM.md` (+ `docs/design/tf-naming-policy.md` for the CI-enforced naming law) |
 | What are the whiteboard engine's laws? | `WHITEBOARD_ENGINE_DESIGN.md`; W-track + later evolution: `docs/design/s120-2d-animation-roadmap.md`, `docs/design/whiteboard-videoscribe-reconciliation.md`, `docs/whiteboard/*` |
 | What is the CURRENT engineering programme? | `docs/quality/engineering-roadmap.md` (the M0–M5 ladder) |
+| What is the whiteboard's visual-quality verdict and its single next fix? | `docs/whiteboard/m0-production-quality-audit-2026-12-14.md` (§7.7 gates: M4/M8 fail; §10: R1 = hand visual-mass law is the one next target) |
 | What can the repo prove it does? | `docs/quality/repository-capability-map.md` + `docs/quality/production-readiness-report.md` |
 | What's the benchmark spec? | `docs/quality/video-production-benchmark.md` + `benchmark-test-plan.md` |
 | What gates must release pass? | `docs/production-readiness.md` (CI-enforced) + `docs/runbooks/whiteboard-blind-vote.md` |
@@ -92,14 +93,18 @@ engineering history, each with a rationale in
   arc, G3 photo-real-hand) record their receipts in `docs/quality/` and
   `docs/audits/` instead. Read the trail in order: `worklog.md` → the
   `docs/audits/` dated receipts → `docs/quality/`.
-- **A code-referenced audit doc is missing.** `docs/whiteboard/m0-stroke-architecture-audit-2026-12-11.md`
-  is cited by `src/lib/ibismuh/whiteboard/compiled-stroke-ir.ts`,
+- **A code-referenced audit doc is missing (narrowed 2026-12-14: PR #100
+  merged).** `docs/whiteboard/m0-stroke-architecture-audit-2026-12-11.md` is
+  cited by `src/lib/ibismuh/whiteboard/compiled-stroke-ir.ts`,
   `scripts/test-compiled-stroke-ir.mts`, and
   `docs/whiteboard/stroke-choreography-design.md` §1 (which self-records the
-  gap) — the file was never committed to `main`. The corresponding M0 audit
-  content exists on the unmerged branch `docs/whiteboard-m0-audit-2026-12-14`
-  (as `m0-production-quality-audit-2026-12-14.md`). Landing that branch
-  closes the gap; the code comment cites it under its working title.
+  gap) — the file was never committed to `main` under that working title.
+  The audit content it refers to now lives on `main` as
+  [`whiteboard/m0-production-quality-audit-2026-12-14.md`](whiteboard/m0-production-quality-audit-2026-12-14.md),
+  landed by PR #100 (merged 2026-12-13T19:37:24Z, merge `7788394b`). The
+  residual gap is cosmetic only: code comments still cite the working title.
+  Read the 2026-12-14 file as the authoritative M0 audit; the 2026-12-11
+  name is a historical alias, not a missing document.
 - **ADR numbering namespaces.** `docs/decisions/0001–0003` (project level)
   and `docs/architecture/decisions/0001–0006` (programme level) reuse numbers
   — always cite ADRs by full path.
