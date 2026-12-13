@@ -15,11 +15,19 @@
 
 M0 — this audit (closed with the `docs/quality/` specification, no production code touched).
 
-### M1 — Evidence closure (P0 items R-1, R-2, R-6)
-- Reconcile the P2B documents (`lane-gap-analysis.md` D-1, D-2) and the mechanical drift set (D-3 ARCHITECTURE.md Node references, D-4 podcast overlay note, D-5 readiness-doc pointer).
-- Add the tracked, commit-qualified P2B receipt (rendered benchmark: fixture hash, plan fingerprint, output hashes, ffprobe, commands) under `docs/baselines/`.
-- Wire `test:p2b-integration`, `test:compiled-stroke-ir`, `test:stroke-choreography` into CI `check`, plus a bounded render step (or a separate render-evidence job with pinned toolchain) that uploads MP4/frames/ffprobe as artifacts; add the drift assertion (every registered `test:*`/`bench:*` script appears in CI or a documented exclusion list).
-- **Exit gate:** P2B code cannot merge green without its batteries having run in CI; a clean clone contains the tracked receipt with `renderedAtCommit` = the audited commit.
+### M1 — Evidence closure (P0 items R-1, R-2, R-6) — IN FLIGHT on `chore/m1-evidence-closure` (2026-12-12/13)
+
+Landed, commit-addressable, on branch `chore/m1-evidence-closure` (base `de44cc3e` = main):
+
+- **1/5 `c85b5671`** — `package.json`: the three P2B batteries + the drift assertion join the `npm run check` chain tail; `test:ci-registration` + `bench:p2b-render` registered.
+- **2/5 `5f3e0259`** — `scripts/check-ci-registration.mts`: the drift assertion — the unshieldable must-run list (the three batteries + `bench:p2b-render` + itself), the chain law (both surfaces carry the batteries), the 48-entry runtime-verified exclusion table (8 bench harnesses / 35 check-chain suites awaiting a deliberate CI-widening decision / 5 individually-noted drills), no-dead-steps. 125 registered / 77 in CI / 0 unexplained at this tree.
+- **3/5 BLOCKED — byte-frozen patch** (`docs/baselines/m1-ci-registration-3of5.patch`, commit `c8c82ac7`): the ci.yml battery/benchmark/drift steps were REFUSED by the GitHub integration (403 "Resource not accessible by integration" — workflow-file writes need the `workflows` permission, the same refusal PR #92 recorded). The patch applies onto ci.yml blob `bcbd7445` and yields blob `370e0bc0` (proven by git apply + hash-object). The exit gate stays unmet until an operator applies it with a workflow-scoped credential and CI runs the batteries green.
+- **4/5 `d5fa5655`** — D-1/D-2/D-3/D-5 reconciled byte-exact (ARCHITECTURE.md Node 24 ×3 → blob `2c6381a5`; both `docs/whiteboard/p2b-*.md` reconciliation notes + reworded claims; the production-readiness current-status pointer). D-4 and X-2 remain open (not in this pass's scope).
+- **5/5a `b1599346`** — `scripts/wb-p2b-render-benchmark.mts` gains the additive provenance block (blob `80f72a30`): renderedAtCommit + tree-clean state, fixture raw+sanitized sha256, plan fingerprint, per-arm MP4 sha256 + full ffprobe JSON + three extracted frame hashes, toolchain versions, exact reproduction commands.
+- **5/5b `00f34f44`** — the tracked receipt `docs/baselines/wb-p2b-render-benchmark-b159934.json`: rendered at `b1599346` on a CLEAN tree (194/194 frames, every equality invariant IDENTICAL, plan fingerprint `5a2e62e6…` byte-stable across runs), full provenance embedded. Independently re-verified after landing: recomputed arm-A/arm-B MP4 sha256 (`9bf4d13f…` / `1bb2860a…`), all six frame hashes, and the full ffprobe JSON all match; a fresh `bench:p2b-render` run reproduced the receipt byte-for-byte, including both MP4 files.
+- **6/6 (this commit) — the CI half lands.** The byte-frozen 3/5 patch is applied by the operator with a workflow-scoped PAT, overcoming the integration 403 that blocked 3/5. ci.yml blob `bcbd7445` → `370e0bc0`, exactly the patch's byte-frozen prediction (verified by `git hash-object` after apply). The check job now runs the three P2B batteries, the rendered A/B benchmark (no `if` guard, strict 10-minute step budget, evidence uploaded as the `p2b-render-evidence` artifact with `if-no-files-found: error`), and the `test:ci-registration` drift assertion. Local proof at this tree: batteries 22/0, 26/0, 24/0; drift assertion PASSED (125 registered / 77 CI steps / 48 exclusions / 0 unexplained / 0 dead steps); workflow YAML parses with 9 jobs.
+
+**Exit gate: pending the CI run.** Both halves are landed — a clean clone carries the tracked receipt, and the workflow carries the batteries, the rendered benchmark, and the drift assertion. The gate is met when the PR's CI run comes back green (check job incl. the three batteries + the rendered benchmark + the drift assertion, plus build and e2e). Until that run is green, this row stays open, honestly.
 
 ### M2 — Whiteboard human gate + A/B verdict (P0/P1 items R-3, R-4)
 - Complete `docs/whiteboard/p5-human-visual-review-checklist.md` on the 44.7 s acceptance sample → first `HUMAN REVIEWED` status.

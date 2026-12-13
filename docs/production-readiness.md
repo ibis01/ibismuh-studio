@@ -10,6 +10,27 @@ operational reliability, not another AI engine. Each stage below lands as a
 numbered worklog stage with the established discipline: unit pins, full local
 gates, and a CI-green push before the stage is marked done.
 
+## Current-status pointer (added 2026-12-12, M1 evidence closure)
+
+The live status surfaces for production quality have moved forward of this
+record:
+
+- `docs/quality/` — the eight-lane quality benchmark specification (M0, merged
+  at `de44cc3e` via PR #93): the master benchmark spec
+  (`video-production-benchmark.md`), the repository capability map, the lane
+  gap analysis, the benchmark test plan, the production-readiness
+  reconciliation report, and the engineering roadmap (the M0–M5 milestone
+  ladder that now governs evidence closure).
+- `docs/audits/2026-12-11-p6-phase0-production-evidence-audit.md` + the
+  scoreboard — the P6 Production-Evidence program: the evidence vocabulary
+  and the per-lane verdict surface.
+- `docs/whiteboard/p2b-m0-baseline-2026-12-12.md` — the P2B reconciliation
+  law this program's receipts follow.
+
+This document stays the P0.x historical record (S98–S118) with its evidence
+ledger below; its governance job (`scripts/release-gate.mts`, the CI
+`governance` job) continues to enforce the recorded statuses.
+
 ## Why (the evidence)
 
 The S60 production incident proved that a Postgres-only regression can ship

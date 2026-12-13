@@ -19,6 +19,18 @@ pipeline and §3 seam were re-verified line-by-line this session), and the
 integration battery `scripts/test-p2b-choreography-integration.mts` (the
 behavior contract).
 
+> **Reconciliation note (added 2026-12-12, M1 evidence closure).** The P2B
+> implementation merged at `5659982` (PR #92, 2026-12-11T21:19:07Z) and the
+> merge commit's CI run `48877945127` finished 9/9 green — WITHOUT the three
+> P2B batteries: the workflow-file write had been refused for lack of the
+> `workflow` scope (PR #92's honest note), so the CI registration existed in
+> `package.json` but not in `ci.yml` at merge time. §1's HEAD values are the
+> M0-time record and stay as written. The registration closes on
+> `chore/m1-evidence-closure` (the `test:ci-registration` drift assertion
+> enforces it); the byte-frozen ci.yml change rides as
+> `docs/baselines/m1-ci-registration-3of5.patch` pending a workflow-scoped
+> credential.
+
 ## 1. The repository state at M0 (re-verified 2026-12-12)
 
 | fact | value | evidence |
@@ -149,4 +161,6 @@ different lengths to different positions — that IS choreography, the pinned
 invariants are the envelope (first start, span end), the duration multiset and
 coverage; library art rides authored order (B-auto ≡ A — the law working);
 the rendered benchmark needs a chromium toolchain and stays a local/runner
-command, not a CI step.
+command, not a CI step. (M1 update 2026-12-12: `bench:p2b-render` joins CI
+on `chore/m1-evidence-closure` via the byte-frozen ci.yml patch — this
+sentence is the pre-M1 record.)

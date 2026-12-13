@@ -30,6 +30,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 import { renderWhiteboard, probeDurationSec } from "../src/lib/ibismuh/whiteboard/render";
 import type { WhiteboardRenderResult } from "../src/lib/ibismuh/whiteboard/render";
@@ -120,6 +123,56 @@ interface AnimationEventList {
   durationMs: number;
   draws: { pathId: string; startMs: number; durationMs: number }[];
   keys: string[];
+}
+
+// --- M1 evidence closure: the receipt's provenance section -------------------
+// The tracked receipt under docs/baselines/ must be commit-qualified. Every
+// value below is MEASURED from this run's real outputs — commit, fixture and
+// plan hashes, both MP4 hashes, ffprobe metadata, extracted frame hashes,
+// toolchain versions, reproduction commands. Nothing is invented; if a tool
+// is missing the script crashes instead of writing a partial receipt.
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function sha256File(file: string): string {
+  return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+function sha256Text(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function git(args: string[]): string {
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
+}
+
+function firstVersionLine(cmd: string): string {
+  return execFileSync(cmd, ["-version"], { encoding: "utf8", timeout: 30000 }).split("\n")[0].trim();
+}
+
+function ffprobeJson(file: string): unknown {
+  return JSON.parse(
+    execFileSync("ffprobe", ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", file], {
+      encoding: "utf8",
+      timeout: 60000,
+    })
+  );
+}
+
+interface FrameEvidence {
+  atSec: string;
+  file: string;
+  sha256: string;
+}
+
+function extractFrameEvidence(file: string, spanSec: number, outDir: string): FrameEvidence[] {
+  fs.mkdirSync(outDir, { recursive: true });
+  return [0.25, 0.5, 0.75].map((mark) => {
+    const atSec = (spanSec * mark).toFixed(3);
+    const out = path.join(outDir, `frame-${Math.round(mark * 100)}.png`);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", atSec, "-i", file, "-frames:v", "1", out], { timeout: 60000 });
+    return { atSec, file: path.relative(REPO_ROOT, out), sha256: sha256File(out) };
+  });
 }
 
 async function renderArm(name: string, project: WhiteboardProject, uploaded: WhiteboardAsset[]) {
@@ -218,8 +271,71 @@ async function main(): Promise<void> {
     honesty:
       "Order differences on compiler-inferred structure are the planner's job; library art rides authored order by law. Algorithmic order is NOT a visual-quality verdict — the human review checklist judges feel.",
   };
-  fs.writeFileSync(path.join(OUT_DIR, "receipt.json"), JSON.stringify(receipt, null, 2));
+  // M1 evidence closure — the commit-qualified provenance block, measured
+  // from THIS run. The tracked copy of the receipt lands at
+  // docs/baselines/wb-p2b-render-benchmark-<short-sha>.json (a deliberate
+  // commit, the W1 receipt law); CI (once 3/5 applies) uploads the raw
+  // validation/ evidence as the p2b-render-evidence artifact.
+  const renderedAtCommit = git(["rev-parse", "HEAD"]);
+  const statusPorcelain = git(["status", "--porcelain"]);
+  const shortSha = renderedAtCommit.slice(0, 7);
+  const playwrightCore = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "node_modules", "playwright-core", "package.json"), "utf8")
+  ) as { version: string };
+  const browsers = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "node_modules", "playwright-core", "browsers.json"), "utf8")
+  ) as { browsers: Array<{ name: string; revision: string }> };
+  const chromium = browsers.browsers.find((b) => b.name === "chromium");
+
+  const provenance = {
+    renderedAtCommit,
+    treeClean: statusPorcelain.length === 0,
+    treeStatus: statusPorcelain.length === 0 ? "clean" : statusPorcelain,
+    fixture: {
+      rawSvgSha256: sha256Text(FLOW_CHART_SVG),
+      sanitizedSvgSha256: sha256Text(FLOW_CHART.svg),
+      note: "the UNSORTED flow-chart fixture defined above; the sanitized form is what the library ingests",
+    },
+    plan: {
+      fingerprintSha256: sha256Text(
+        JSON.stringify({
+          A: { durationMs: eventsA.durationMs, drawOrder: eventsA.draws.map((d) => d.pathId) },
+          B: { durationMs: eventsB.durationMs, drawOrder: eventsB.draws.map((d) => d.pathId) },
+        })
+      ),
+      whatWasHashed:
+        "per arm: durationMs + the drawOrder path-id sequence (the deterministic plan; wall-clock timings excluded by design)",
+    },
+    outputs: {
+      armA: {
+        mp4Sha256: sha256File(armA.result.file),
+        ffprobe: ffprobeJson(armA.result.file),
+        frames: extractFrameEvidence(armA.result.file, armA.probedSec, path.join(OUT_DIR, "frames-A")),
+      },
+      armB: {
+        mp4Sha256: sha256File(armB.result.file),
+        ffprobe: ffprobeJson(armB.result.file),
+        frames: extractFrameEvidence(armB.result.file, armB.probedSec, path.join(OUT_DIR, "frames-B")),
+      },
+    },
+    toolchain: {
+      node: process.version,
+      ffmpeg: firstVersionLine("ffmpeg"),
+      ffprobe: firstVersionLine("ffprobe"),
+      playwrightCore: playwrightCore.version,
+      chromiumRevision: chromium ? chromium.revision : null,
+    },
+    reproduction: {
+      checkout: `git checkout ${renderedAtCommit}`,
+      install: "npm ci",
+      command: "npm run bench:p2b-render",
+      trackedReceipt: `docs/baselines/wb-p2b-render-benchmark-${shortSha}.json`,
+    },
+  };
+
+  fs.writeFileSync(path.join(OUT_DIR, "receipt.json"), JSON.stringify({ ...receipt, provenance }, null, 2));
   console.log(`\nreceipt → ${path.join(OUT_DIR, "receipt.json")}`);
+  console.log(`provenance: commit ${shortSha} (${renderedAtCommit}), tree ${statusPorcelain.length === 0 ? "clean" : "DIRTY"}`);
 
   const okAll = keysEqual && firstStartEqual && spanEndEqual && dursEqual && receipt.equality.framesEqual;
   if (!okAll) {

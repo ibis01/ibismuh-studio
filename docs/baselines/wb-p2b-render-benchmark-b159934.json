@@ -1,0 +1,600 @@
+{
+  "generatedAt": "2026-12-13T00:08:30.707Z",
+  "fixture": "the UNSORTED flow-chart (the three-arm benchmark's fixture, verbatim)",
+  "scene": {
+    "id": "flow-scene",
+    "narration": "first the boxes appear in reading order and then the arrows connect the steps and finally the label names the board",
+    "fps": 24
+  },
+  "arms": {
+    "A": {
+      "label": "document order (the production default)",
+      "frames": 194,
+      "wallSec": 9.3,
+      "mp4Bytes": 1042348,
+      "probedSec": 8.083333,
+      "durationMs": 8077,
+      "drawOrder": [
+        "fc-arrow-2",
+        "fc-arrow-2-od",
+        "fc-box-3",
+        "fc-box-3-od",
+        "fc-label",
+        "fc-label-od",
+        "fc-box-1",
+        "fc-box-1-od",
+        "fc-arrow-1",
+        "fc-arrow-1-od",
+        "fc-box-2",
+        "fc-box-2-od"
+      ],
+      "mp4": "validation/wb-p2b-benchmark/arm-A-document-order/final.mp4"
+    },
+    "B": {
+      "label": "compiled-IR choreography (the P2B opt-in)",
+      "frames": 194,
+      "wallSec": 8.7,
+      "mp4Bytes": 1043681,
+      "probedSec": 8.083333,
+      "durationMs": 8077,
+      "drawOrder": [
+        "fc-box-1",
+        "fc-box-1-od",
+        "fc-box-2",
+        "fc-box-2-od",
+        "fc-box-3",
+        "fc-box-3-od",
+        "fc-arrow-2",
+        "fc-arrow-2-od",
+        "fc-arrow-1",
+        "fc-arrow-1-od",
+        "fc-label",
+        "fc-label-od"
+      ],
+      "choreographyReceipt": [
+        {
+          "sceneId": "flow-scene",
+          "active": true,
+          "placements": [
+            {
+              "key": "flow-chart-fixture",
+              "assetId": "flow-chart-fixture",
+              "strokes": 12,
+              "ordered": true,
+              "planFingerprint": "280ce691f944f963417e8e39c7051c0ba08c72b083a81d7f3993cb96db84f0b6"
+            }
+          ],
+          "workOrder": [
+            "flow-chart-fixture::fc-box-1",
+            "flow-chart-fixture::fc-box-1-od",
+            "flow-chart-fixture::fc-box-2",
+            "flow-chart-fixture::fc-box-2-od",
+            "flow-chart-fixture::fc-box-3",
+            "flow-chart-fixture::fc-box-3-od",
+            "flow-chart-fixture::fc-arrow-2",
+            "flow-chart-fixture::fc-arrow-2-od",
+            "flow-chart-fixture::fc-arrow-1",
+            "flow-chart-fixture::fc-arrow-1-od",
+            "flow-chart-fixture::fc-label",
+            "flow-chart-fixture::fc-label-od"
+          ],
+          "fallbackKeys": [],
+          "warnings": [],
+          "plans": {
+            "flow-chart-fixture": {
+              "version": 1,
+              "planVersion": "stroke-choreography/1",
+              "assetId": "flow-chart-fixture",
+              "sourceFingerprint": "280ce691f944f963417e8e39c7051c0ba08c72b083a81d7f3993cb96db84f0b6",
+              "placementKey": "flow-chart-fixture",
+              "mode": "authored-respect",
+              "operations": [
+                {
+                  "id": "op-0",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-1",
+                  "sourcePathId": "fc-box-1",
+                  "claimKey": "flow-chart-fixture::fc-box-1",
+                  "direction": "forward",
+                  "reason": "nearest-endpoint",
+                  "reasonDetail": "pen travels to the cheapest eligible entry of blk-steps (cost 0.073)",
+                  "confidence": 0.8,
+                  "order": 0
+                },
+                {
+                  "id": "op-1",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-1-od",
+                  "sourcePathId": "fc-box-1-od",
+                  "claimKey": "flow-chart-fixture::fc-box-1-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-steps (travel 94 units)",
+                  "confidence": 0.8,
+                  "order": 1
+                },
+                {
+                  "id": "op-2",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-2",
+                  "sourcePathId": "fc-box-2",
+                  "claimKey": "flow-chart-fixture::fc-box-2",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-steps (travel 261 units)",
+                  "confidence": 0.8,
+                  "order": 2
+                },
+                {
+                  "id": "op-3",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-2-od",
+                  "sourcePathId": "fc-box-2-od",
+                  "claimKey": "flow-chart-fixture::fc-box-2-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-steps (travel 94 units)",
+                  "confidence": 0.8,
+                  "order": 3
+                },
+                {
+                  "id": "op-4",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-3",
+                  "sourcePathId": "fc-box-3",
+                  "claimKey": "flow-chart-fixture::fc-box-3",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-steps (travel 242 units)",
+                  "confidence": 0.8,
+                  "order": 4
+                },
+                {
+                  "id": "op-5",
+                  "kind": "draw",
+                  "blockId": "blk-steps",
+                  "strokeId": "fc-box-3-od",
+                  "sourcePathId": "fc-box-3-od",
+                  "claimKey": "flow-chart-fixture::fc-box-3-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-steps (travel 94 units)",
+                  "confidence": 0.8,
+                  "order": 5
+                },
+                {
+                  "id": "op-6",
+                  "kind": "draw",
+                  "blockId": "blk-connectors",
+                  "strokeId": "fc-arrow-2",
+                  "sourcePathId": "fc-arrow-2",
+                  "claimKey": "flow-chart-fixture::fc-arrow-2",
+                  "direction": "forward",
+                  "reason": "nearest-endpoint",
+                  "reasonDetail": "pen travels to the cheapest eligible entry of blk-connectors (cost 0.088)",
+                  "confidence": 0.8,
+                  "order": 6
+                },
+                {
+                  "id": "op-7",
+                  "kind": "draw",
+                  "blockId": "blk-connectors",
+                  "strokeId": "fc-arrow-2-od",
+                  "sourcePathId": "fc-arrow-2-od",
+                  "claimKey": "flow-chart-fixture::fc-arrow-2-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-connectors (travel 83 units)",
+                  "confidence": 0.8,
+                  "order": 7
+                },
+                {
+                  "id": "op-8",
+                  "kind": "draw",
+                  "blockId": "blk-connectors",
+                  "strokeId": "fc-arrow-1",
+                  "sourcePathId": "fc-arrow-1",
+                  "claimKey": "flow-chart-fixture::fc-arrow-1",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-connectors (travel 224 units)",
+                  "confidence": 0.8,
+                  "order": 8
+                },
+                {
+                  "id": "op-9",
+                  "kind": "draw",
+                  "blockId": "blk-connectors",
+                  "strokeId": "fc-arrow-1-od",
+                  "sourcePathId": "fc-arrow-1-od",
+                  "claimKey": "flow-chart-fixture::fc-arrow-1-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-connectors (travel 83 units)",
+                  "confidence": 0.8,
+                  "order": 9
+                },
+                {
+                  "id": "op-10",
+                  "kind": "draw",
+                  "blockId": "blk-caption",
+                  "strokeId": "fc-label",
+                  "sourcePathId": "fc-label",
+                  "claimKey": "flow-chart-fixture::fc-label",
+                  "direction": "forward",
+                  "reason": "nearest-endpoint",
+                  "reasonDetail": "pen travels to the cheapest eligible entry of blk-caption (cost 0.347)",
+                  "confidence": 0.8,
+                  "order": 10
+                },
+                {
+                  "id": "op-11",
+                  "kind": "draw",
+                  "blockId": "blk-caption",
+                  "strokeId": "fc-label-od",
+                  "sourcePathId": "fc-label-od",
+                  "claimKey": "flow-chart-fixture::fc-label-od",
+                  "direction": "forward",
+                  "reason": "block-continuity",
+                  "reasonDetail": "nearest eligible endpoint continues blk-caption (travel 250 units)",
+                  "confidence": 0.8,
+                  "order": 11
+                }
+              ],
+              "blockCompletions": [
+                {
+                  "blockId": "blk-steps",
+                  "afterOperation": "op-5",
+                  "strokes": 6
+                },
+                {
+                  "blockId": "blk-connectors",
+                  "afterOperation": "op-9",
+                  "strokes": 4
+                },
+                {
+                  "blockId": "blk-caption",
+                  "afterOperation": "op-11",
+                  "strokes": 2
+                }
+              ],
+              "reversalCandidates": [
+                {
+                  "strokeId": "fc-box-1-od",
+                  "sourcePathId": "fc-box-1-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 2"
+                },
+                {
+                  "strokeId": "fc-box-2-od",
+                  "sourcePathId": "fc-box-2-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 4"
+                },
+                {
+                  "strokeId": "fc-box-3-od",
+                  "sourcePathId": "fc-box-3-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 6"
+                },
+                {
+                  "strokeId": "fc-arrow-2-od",
+                  "sourcePathId": "fc-arrow-2-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 8"
+                },
+                {
+                  "strokeId": "fc-arrow-1",
+                  "sourcePathId": "fc-arrow-1",
+                  "gain": 0.3721,
+                  "reason": "reverse entry saves 37% pen travel at position 9"
+                },
+                {
+                  "strokeId": "fc-arrow-1-od",
+                  "sourcePathId": "fc-arrow-1-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 10"
+                },
+                {
+                  "strokeId": "fc-label",
+                  "sourcePathId": "fc-label",
+                  "gain": 0.6428,
+                  "reason": "reverse entry saves 64% pen travel at position 11"
+                },
+                {
+                  "strokeId": "fc-label-od",
+                  "sourcePathId": "fc-label-od",
+                  "gain": 1,
+                  "reason": "reverse entry saves 100% pen travel at position 12"
+                }
+              ],
+              "diagnostics": {
+                "missingDependencies": [],
+                "cycles": [],
+                "deferredBlocks": [],
+                "warnings": [],
+                "coverage": {
+                  "strokes": 12,
+                  "operations": 12,
+                  "complete": true
+                }
+              },
+              "fingerprint": "b71ebb5367c0b9816007cf6836edab98f5d36a840af5d064e6ed405c54a753ea"
+            }
+          }
+        }
+      ],
+      "mp4": "validation/wb-p2b-benchmark/arm-B-choreography/final.mp4"
+    }
+  },
+  "equality": {
+    "claimKeyMultiset": true,
+    "firstStartInstant": true,
+    "drawSpanEnd": true,
+    "durationMultiset": true,
+    "framesEqual": true
+  },
+  "honesty": "Order differences on compiler-inferred structure are the planner's job; library art rides authored order by law. Algorithmic order is NOT a visual-quality verdict — the human review checklist judges feel.",
+  "provenance": {
+    "renderedAtCommit": "b1599346d283dd54f25d164a918fccc5c2fec832",
+    "treeClean": true,
+    "treeStatus": "clean",
+    "fixture": {
+      "rawSvgSha256": "cd4a500af287d6bf09a70d8509221b84578a22b5f7bed8ae3352361c21cfbc74",
+      "sanitizedSvgSha256": "cd4a500af287d6bf09a70d8509221b84578a22b5f7bed8ae3352361c21cfbc74",
+      "note": "the UNSORTED flow-chart fixture defined above; the sanitized form is what the library ingests"
+    },
+    "plan": {
+      "fingerprintSha256": "5a2e62e61d9188b239fec225629d001cff53390eff8446a07cf97c880a07a234",
+      "whatWasHashed": "per arm: durationMs + the drawOrder path-id sequence (the deterministic plan; wall-clock timings excluded by design)"
+    },
+    "outputs": {
+      "armA": {
+        "mp4Sha256": "9bf4d13f85b84943c00800f1383018d8c9f32da68418fa32088ba97941302335",
+        "ffprobe": {
+          "streams": [
+            {
+              "index": 0,
+              "codec_name": "h264",
+              "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+              "profile": "High",
+              "codec_type": "video",
+              "codec_tag_string": "avc1",
+              "codec_tag": "0x31637661",
+              "width": 1280,
+              "height": 720,
+              "coded_width": 1280,
+              "coded_height": 720,
+              "closed_captions": 0,
+              "film_grain": 0,
+              "has_b_frames": 2,
+              "sample_aspect_ratio": "1:1",
+              "display_aspect_ratio": "16:9",
+              "pix_fmt": "yuvj420p",
+              "level": 31,
+              "color_range": "pc",
+              "color_space": "bt470bg",
+              "chroma_location": "center",
+              "field_order": "progressive",
+              "refs": 1,
+              "is_avc": "true",
+              "nal_length_size": "4",
+              "id": "0x1",
+              "r_frame_rate": "24/1",
+              "avg_frame_rate": "24/1",
+              "time_base": "1/12288",
+              "start_pts": 0,
+              "start_time": "0.000000",
+              "duration_ts": 99328,
+              "duration": "8.083333",
+              "bit_rate": "1028488",
+              "bits_per_raw_sample": "8",
+              "nb_frames": "194",
+              "extradata_size": 50,
+              "disposition": {
+                "default": 1,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+              },
+              "tags": {
+                "language": "und",
+                "handler_name": "VideoHandler",
+                "vendor_id": "[0][0][0][0]",
+                "encoder": "Lavc61.19.101 libx264"
+              },
+              "side_data_list": [
+                {
+                  "side_data_type": "ICC Profile"
+                }
+              ]
+            }
+          ],
+          "format": {
+            "filename": "validation/wb-p2b-benchmark/arm-A-document-order/final.mp4",
+            "nb_streams": 1,
+            "nb_programs": 0,
+            "nb_stream_groups": 0,
+            "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+            "format_long_name": "QuickTime / MOV",
+            "start_time": "0.000000",
+            "duration": "8.083333",
+            "size": "1042348",
+            "bit_rate": "1031602",
+            "probe_score": 100,
+            "tags": {
+              "major_brand": "isom",
+              "minor_version": "512",
+              "compatible_brands": "isomiso2avc1mp41",
+              "encoder": "Lavf61.7.103"
+            }
+          }
+        },
+        "frames": [
+          {
+            "atSec": "2.021",
+            "file": "validation/wb-p2b-benchmark/frames-A/frame-25.png",
+            "sha256": "d9b1cf23ec065ceab3d7debd401cddfdf3871504c27d228de8974e036996306e"
+          },
+          {
+            "atSec": "4.042",
+            "file": "validation/wb-p2b-benchmark/frames-A/frame-50.png",
+            "sha256": "69b6891037b45d3bb30544d1bbbdaf3d9faa2e45fa3d9bdec3360e4e4830e087"
+          },
+          {
+            "atSec": "6.062",
+            "file": "validation/wb-p2b-benchmark/frames-A/frame-75.png",
+            "sha256": "7516d541b84b5bab20ba8df697854a0d7618c1f5e6b3a0ec3da68d2a4bc9e98c"
+          }
+        ]
+      },
+      "armB": {
+        "mp4Sha256": "1bb2860a6bec9957087e17dda49ff250fc54e2abc5203efad569c0f5cebd9f98",
+        "ffprobe": {
+          "streams": [
+            {
+              "index": 0,
+              "codec_name": "h264",
+              "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+              "profile": "High",
+              "codec_type": "video",
+              "codec_tag_string": "avc1",
+              "codec_tag": "0x31637661",
+              "width": 1280,
+              "height": 720,
+              "coded_width": 1280,
+              "coded_height": 720,
+              "closed_captions": 0,
+              "film_grain": 0,
+              "has_b_frames": 2,
+              "sample_aspect_ratio": "1:1",
+              "display_aspect_ratio": "16:9",
+              "pix_fmt": "yuvj420p",
+              "level": 31,
+              "color_range": "pc",
+              "color_space": "bt470bg",
+              "chroma_location": "center",
+              "field_order": "progressive",
+              "refs": 1,
+              "is_avc": "true",
+              "nal_length_size": "4",
+              "id": "0x1",
+              "r_frame_rate": "24/1",
+              "avg_frame_rate": "24/1",
+              "time_base": "1/12288",
+              "start_pts": 0,
+              "start_time": "0.000000",
+              "duration_ts": 99328,
+              "duration": "8.083333",
+              "bit_rate": "1029851",
+              "bits_per_raw_sample": "8",
+              "nb_frames": "194",
+              "extradata_size": 50,
+              "disposition": {
+                "default": 1,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+              },
+              "tags": {
+                "language": "und",
+                "handler_name": "VideoHandler",
+                "vendor_id": "[0][0][0][0]",
+                "encoder": "Lavc61.19.101 libx264"
+              },
+              "side_data_list": [
+                {
+                  "side_data_type": "ICC Profile"
+                }
+              ]
+            }
+          ],
+          "format": {
+            "filename": "validation/wb-p2b-benchmark/arm-B-choreography/final.mp4",
+            "nb_streams": 1,
+            "nb_programs": 0,
+            "nb_stream_groups": 0,
+            "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+            "format_long_name": "QuickTime / MOV",
+            "start_time": "0.000000",
+            "duration": "8.083333",
+            "size": "1043681",
+            "bit_rate": "1032921",
+            "probe_score": 100,
+            "tags": {
+              "major_brand": "isom",
+              "minor_version": "512",
+              "compatible_brands": "isomiso2avc1mp41",
+              "encoder": "Lavf61.7.103"
+            }
+          }
+        },
+        "frames": [
+          {
+            "atSec": "2.021",
+            "file": "validation/wb-p2b-benchmark/frames-B/frame-25.png",
+            "sha256": "2b250e8b1a581295f25b62897cbb664af76b9b1fe8e26ee8a2419dc1fc568a42"
+          },
+          {
+            "atSec": "4.042",
+            "file": "validation/wb-p2b-benchmark/frames-B/frame-50.png",
+            "sha256": "69d14f76b45a3aeb4c8cd9b78be14d918438fd9fef5534ae30067ad3828156e6"
+          },
+          {
+            "atSec": "6.062",
+            "file": "validation/wb-p2b-benchmark/frames-B/frame-75.png",
+            "sha256": "ba6c6ce3d201d7038bc76d482c4c8753ea9fd13e1c123fdd3ad9154ec09e0bbb"
+          }
+        ]
+      }
+    },
+    "toolchain": {
+      "node": "v24.23.0",
+      "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+      "playwrightCore": "1.65.2",
+      "chromiumRevision": "1255"
+    },
+    "reproduction": {
+      "checkout": "git checkout b1599346d283dd54f25d164a918fccc5c2fec832",
+      "install": "npm ci",
+      "command": "npm run bench:p2b-render",
+      "trackedReceipt": "docs/baselines/wb-p2b-render-benchmark-b159934.json"
+    }
+  }
+}
