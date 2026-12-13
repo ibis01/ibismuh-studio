@@ -143,3 +143,7 @@ prisma/dev.db*
 # generated dev state, same category as .next/ and tsconfig.tsbuildinfo. First
 # observed 2026-12-08 after the dependabot Next bump (Phase 0, T35-T40).
 AGENTS.md
+
+# P1 (mission M1) — rendered fixture PNGs stay out of git (the receipts-law:
+# binaries are referenced by hash, never committed; the /validation/ precedent)
+docs/whiteboard/benchmarks/**/*.png
