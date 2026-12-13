@@ -37,7 +37,7 @@ exists anywhere in the repo.
                 │ HTTPS (session cookie OR Bearer API token)
                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│ Next.js 16 standalone server (Node 20) + independent workers       │
+│ Next.js 16 standalone server (Node 24) + independent workers       │
 │   ├─ src/proxy.ts — DEFAULT-DENY gatekeeper                   │
 │   │     (6 public auth endpoints + YouTube OAuth callback)         │
 │   ├─ src/app/api/* — 116 route files, tenant-scoped via ALS        │
@@ -110,7 +110,7 @@ exists anywhere in the repo.
   `StorageUsage` counter.
 - **Binaries:** FFmpeg/ffprobe via the zombie-aware `runProcess` wrapper
   (Linux `/proc` watchdog); Playwright/Chromium for slide rendering;
-  Node 20 standalone server — not Vercel serverless.
+  Node 24 standalone server — not Vercel serverless.
 
 ### 1.6 Provider integrations
 
@@ -258,7 +258,7 @@ no parallel budget — the reconciliation's §11 law, held):
                 │ HTTPS (signed session cookie + CSRF token)
                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│ Next.js 16 standalone server (Node 20) — stateless                 │
+│ Next.js 16 standalone server (Node 24) — stateless                 │
 │   ├─ src/proxy.ts — required API gatekeeper                    │
 │   │     (auth required by default; public allow-list only)         │
 │   ├─ src/app/api/* — endpoints with zod validation + tenant scoping │
