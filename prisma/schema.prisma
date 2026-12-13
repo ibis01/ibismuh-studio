@@ -1818,6 +1818,23 @@ model WhiteboardWorkflow {
    * evidence receipts read).
    */
   revisionLog    Json?
+  /**
+   * Optimistic-concurrency guard (PR #97 stabilization): every mutating
+   * persist verifies this version inside its transaction and bumps it — a
+   * concurrent mutation loses the race with a stable wb_workflow_conflict
+   * instead of silently overwriting the other write's stage rows.
+   */
+  stateVersion   Int      @default(1)
+  /**
+   * Asynchronous stage-job bindings (PR #97 stabilization) —
+   * { [jobId]: { stage, revision, boundAt } }. The stage endpoints bind the
+   * enqueued job to the stage + the revision it was dispatched from; the
+   * job-completion hook resolves the binding server-side, so an async
+   * outcome can only ever record onto the stage+revision it actually
+   * belongs to (a late completion of a superseded revision is ignored with
+   * wb_workflow_stale_completion, never overwrites).
+   */
+  jobBindings    Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   stages         WhiteboardStageState[]

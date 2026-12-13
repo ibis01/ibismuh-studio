@@ -15,6 +15,7 @@ import {
   setWorkflowMode,
   type WbBriefFields,
 } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { runApprovalFreeStages } from "@/lib/ibismuh/whiteboard/workflow-coordinator";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -43,14 +44,18 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 /**
  * POST — the workflow actions. Every mutation re-derives its artifacts from
  * SERVER-SIDE truth (the video row); the body declares intent only:
- *   init            {mode?}                        — create the workflow (idempotent)
- *   set-mode        {mode}                         — guided ↔ automatic (work preserved)
- *   save-brief      {brief}                        — brief fields → Video + brief stage
- *   fallback-script {}                             — the declared deterministic draft
- *   record-run      {stage, fallback?, error?, extraArtifacts?} — record an outcome
- *   approve         {stage, note?}                 — explicit approval (guided gate)
- *   request-changes {stage, note}                  — REVISION_REQUIRED with a note
- *   guard           {stage}                        — preflight: can the stage run?
+ *   init              {mode?}           — create the workflow (idempotent)
+ *   set-mode          {mode}            — guided ↔ automatic (work preserved)
+ *   save-brief        {brief}           — brief fields → Video + brief stage
+ *   fallback-script   {}                — the declared deterministic draft
+ *   run-automatic     {}                — approval-free staged execution (the
+ *                                       honest subset; stops where async
+ *                                       renders are required)
+ *   record-run        {stage, fallback?, error?} — record an outcome (client
+ *                                       metadata/provenance rejected)
+ *   approve           {stage, note?}    — explicit approval (guided gate)
+ *   request-changes   {stage, note}     — REVISION_REQUIRED with a note
+ *   guard             {stage}           — preflight: can the stage run?
  */
 export async function POST(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req);
@@ -96,21 +101,42 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         result = { scriptPreview: applied.scriptPreview, sceneCount: applied.sceneCount, invalidations: applied.invalidations };
         break;
       }
+      case "run-automatic": {
+        const run = await runApprovalFreeStages(id, userId);
+        result = { automaticRun: run };
+        break;
+      }
       case "record-run": {
         if (typeof body.stage !== "string") {
           return NextResponse.json({ error: "record-run needs a stage" }, { status: 400 });
         }
-        const fallback =
-          typeof body.fallback === "object" && body.fallback !== null
-            ? {
-                note: String((body.fallback as Record<string, unknown>).note ?? ""),
-                providerUsed: (body.fallback as Record<string, unknown>).providerUsed != null
-                  ? String((body.fallback as Record<string, unknown>).providerUsed)
-                  : null,
-              }
-            : null;
-        if (fallback && !fallback.note.trim()) {
-          return NextResponse.json({ error: "A declared fallback needs a plain-language note" }, { status: 400 });
+        // PR #97 stabilization — the server-authoritative law. The artifacts
+        // are derived from the video row; the client declares intent only:
+        //   - extraArtifacts from a client is REJECTED outright (artifact
+        //     metadata + planner provenance are server-derived seams — the
+        //     scaffold route records them itself).
+        //   - a fallback is a REQUEST (true) — the note + provider claim come
+        //     from the stage's DECLARED contract; a client-supplied note must
+        //     match the contract exactly or the request is rejected.
+        //   - an error declaration records a FAILURE (the safe direction — it
+        //     can never manufacture success; L4 preserves the last output).
+        if (body.extraArtifacts !== undefined) {
+          return NextResponse.json(
+            { error: "Client-supplied artifact metadata is not accepted — stage artifacts are derived from the server-side project.", code: "wb_artifacts_client_rejected" },
+            { status: 400 }
+          );
+        }
+        const fallbackRequest =
+          body.fallback === true
+            ? true
+            : typeof body.fallback === "object" && body.fallback !== null
+              ? { note: typeof (body.fallback as Record<string, unknown>).note === "string" ? String((body.fallback as Record<string, unknown>).note) : undefined }
+              : null;
+        if (typeof body.fallback === "object" && body.fallback !== null && (body.fallback as Record<string, unknown>).providerUsed !== undefined) {
+          return NextResponse.json(
+            { error: "Client-supplied provider provenance is not accepted — the declared fallback contract pins the provider claim.", code: "wb_provider_client_rejected" },
+            { status: 400 }
+          );
         }
         const error =
           typeof body.error === "object" && body.error !== null
@@ -119,19 +145,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         if (error && !error.reason.trim()) {
           return NextResponse.json({ error: "A recorded failure needs a reason" }, { status: 400 });
         }
-        const extraArtifacts =
-          typeof body.extraArtifacts === "object" && body.extraArtifacts !== null
-            ? (Object.fromEntries(
-                Object.entries(body.extraArtifacts as Record<string, unknown>)
-                  .filter(([, v]) => typeof v === "string")
-                  .map(([k, v]) => [k, String(v)])
-              ) as Record<string, string>)
-            : null;
         const outcome = await recordStageOutcome(id, body.stage, {
           by: userId,
-          ...(fallback ? { fallback } : {}),
+          ...(fallbackRequest ? { fallback: fallbackRequest } : {}),
           ...(error ? { error: { reason: error.reason, blocked: body.errorBlocked === true } } : {}),
-          ...(extraArtifacts ? { extraArtifacts } : {}),
         });
         result = { invalidations: outcome.invalidations };
         break;

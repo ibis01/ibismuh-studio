@@ -7,7 +7,7 @@ import { validateWhiteboardProject, validWhiteboardId } from "@/lib/ibismuh/whit
 import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
 import { gateTierRequest, gateTierRenderQuota } from "@/lib/ibismuh/tier-limits";
-import { guardStageRun } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -131,6 +131,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     "whiteboard",
     () => runWhiteboardJob(jobKey, sceneId ? { sceneId } : {})
   );
+
+  // PR #97 — bind the enqueued render job to its workflow stage (a scene
+  // preview → editor, a full render → review) with the composite entityId,
+  // so the completion records the outcome SERVER-side (no-op without a
+  // workflow).
+  if (accepted) await bindLatestStageJob(id, sceneId ? "editor" : "review", "whiteboard", jobKey).catch(() => null);
 
   return NextResponse.json(
     { accepted, generating: true, scope: sceneId ? "preview" : "full", sceneId },

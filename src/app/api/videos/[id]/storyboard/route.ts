@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/ibismuh/tenant";
 import { serializeScenes, storyboardComplete, parseScenes } from "@/lib/ibismuh/story";
 import { startJob, isJobRunning, lastJobError, jobFleetStatus } from "@/lib/ibismuh/jobs";
 import { runStoryboardJob, runSceneJob } from "@/lib/ibismuh/video-jobs";
-import { guardStageRun } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -113,6 +113,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   // Full storyboard
   const accepted = await startJob(id, "storyboard", () => runStoryboardJob(id));
+
+  // PR #97 — bind the enqueued job to the storyboard stage (server-side
+  // completion recording; a no-op for videos without a workflow).
+  if (accepted) await bindLatestStageJob(id, "storyboard", "storyboard").catch(() => null);
 
   return NextResponse.json(
     { accepted, generating: true },

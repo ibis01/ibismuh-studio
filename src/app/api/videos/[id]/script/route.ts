@@ -13,7 +13,7 @@ import { commitSceneChanges } from "@/lib/ibismuh/scene-revisions";
 import { parseTimeline } from "@/lib/ibismuh/timeline";
 import { errorText } from "@/lib/ibismuh/redact";
 import { gateTierRequest } from "@/lib/ibismuh/tier-limits";
-import { guardStageRun } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -294,6 +294,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { error: "Script generation is already running for this video" },
       { status: 409 }
     );
+
+  // PR #97 — bind the enqueued job to the workflow's script stage + the
+  // revision it was dispatched from, so the job completion records the
+  // outcome SERVER-side (the client never reports success). Videos without a
+  // workflow no-op (the binding finds no row). Best-effort — never breaks the
+  // stage that just started.
+  await bindLatestStageJob(id, "script", "script").catch(() => null);
 
   // 202 Accepted — the job runs in-process; clients poll GET /api/videos/[id]
   // and watch the `generating.script` flag.

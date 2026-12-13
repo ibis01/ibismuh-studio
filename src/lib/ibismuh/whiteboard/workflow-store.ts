@@ -29,8 +29,10 @@ import {
   recordRun,
   requestChanges,
   setMode,
+  validateStageArtifacts,
   validateStageRuntime,
   validateWorkflowState,
+  wbFallbackContract,
   wbStageLabel,
   type WbOverview,
   type WbProductionMode,
@@ -41,6 +43,17 @@ import {
   type WbWorkflowState,
 } from "./workflow";
 import { buildFallbackNarrative } from "./workflow-fallback";
+
+/** Prisma transaction client (the tenant extension applies inside it too). */
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** A dispatch-time binding of an async job to a stage + the revision it started from. */
+export interface WbJobBinding {
+  stage: WbWorkflowStage;
+  /** The stage revision at dispatch — a completion for any other revision is STALE. */
+  revision: number;
+  boundAt: string;
+}
 
 // ---------- errors ----------
 
@@ -81,6 +94,8 @@ interface WorkflowRowShape {
   mode: string;
   schemaVersion: number;
   revisionLog: unknown;
+  stateVersion: number;
+  jobBindings: unknown;
 }
 
 export interface WorkflowHandle {
@@ -89,6 +104,29 @@ export interface WorkflowHandle {
   organizationId: string;
   state: WbWorkflowState;
   log: WbRevisionLogEntry[];
+  /** Optimistic-concurrency version — verified + bumped on every mutation. */
+  stateVersion: number;
+  /** Async stage-job bindings keyed by jobId (dispatch-time dispatch law). */
+  jobBindings: Record<string, WbJobBinding>;
+}
+
+/** Defense-in-depth: the workflow row and the video row must share the org. */
+function assertSameOrg(a: string, b: string, what: string): void {
+  if (a !== b) {
+    throw new WorkflowError("wb_workflow_forbidden", `The ${what} belongs to a different organization — the workflow was not touched.`, 403);
+  }
+}
+
+function parseBindings(raw: unknown): Record<string, WbJobBinding> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  const out: Record<string, WbJobBinding> = {};
+  for (const [jobId, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v !== "object" || v === null) continue;
+    const r = v as Record<string, unknown>;
+    if (!isWbStage(r.stage) || typeof r.revision !== "number") continue;
+    out[jobId] = { stage: r.stage, revision: r.revision, boundAt: typeof r.boundAt === "string" ? r.boundAt : "" };
+  }
+  return out;
 }
 
 function nowIso(): string {
@@ -164,24 +202,37 @@ export async function ensureWorkflow(
     outputArtifacts: {},
     fallbackUsed: false,
   }));
-  const created = await db.whiteboardWorkflow.create({
-    data: {
-      organizationId: video.organizationId,
-      videoId: video.id,
-      mode: initialMode,
-      schemaVersion: WB_WORKFLOW_SCHEMA_VERSION,
-      revisionLog: log,
-      stages: { create: stagesCreate },
-    },
-    include: { stages: true },
-  });
-  return {
-    workflowId: created.id,
-    videoId: created.videoId,
-    organizationId: created.organizationId,
-    state,
-    log,
-  };
+  try {
+    const created = await db.whiteboardWorkflow.create({
+      data: {
+        organizationId: video.organizationId,
+        videoId: video.id,
+        mode: initialMode,
+        schemaVersion: WB_WORKFLOW_SCHEMA_VERSION,
+        revisionLog: log,
+        stages: { create: stagesCreate },
+      },
+      include: { stages: true },
+    });
+    return {
+      workflowId: created.id,
+      videoId: created.videoId,
+      organizationId: created.organizationId,
+      state,
+      log,
+      stateVersion: created.stateVersion,
+      jobBindings: {},
+    };
+  } catch (e) {
+    // Two concurrent inits lose the race to the videoId unique constraint —
+    // the loser reloads the winner's row (init stays idempotent).
+    const code = (e as { code?: string }).code;
+    if (code === "P2002") {
+      const winner = await loadWorkflow(video.id);
+      if (winner) return winner;
+    }
+    throw e;
+  }
 }
 
 export async function loadWorkflow(videoId: string): Promise<WorkflowHandle | null> {
@@ -207,16 +258,52 @@ export async function loadWorkflow(videoId: string): Promise<WorkflowHandle | nu
     organizationId: row.organizationId,
     state: parsed.value,
     log: parseLog(row.revisionLog),
+    stateVersion: row.stateVersion,
+    jobBindings: parseBindings(row.jobBindings),
   };
 }
 
-async function persist(
+/**
+ * The stable conflict error — a concurrent mutation won the optimistic-
+ * concurrency race. NOTHING is half-written (the transaction rolled back);
+ * the caller re-loads and retries. Both writes' histories survive.
+ */
+function workflowConflict(): WorkflowError {
+  return new WorkflowError(
+    "wb_workflow_conflict",
+    "The project changed while you were working — reload the workflow and try again. Your change was not applied and nothing was half-written.",
+    409
+  );
+}
+
+/**
+ * The transactional persist core. Runs INSIDE the caller's transaction (or
+ * opens one when no tx is passed): re-reads the authoritative version + log,
+ * writes every stage row, then bumps the workflow row under the optimistic-
+ * concurrency guard. A version mismatch throws wb_workflow_conflict and the
+ * whole transaction rolls back — a request can never leave a partially
+ * updated workflow behind. The append-only log is merged with the CURRENT
+ * row log inside the transaction, so a concurrent writer's entries are never
+ * discarded by this one.
+ */
+async function persistIn(
   handle: WorkflowHandle,
-  result: { state: WbWorkflowState; log: WbRevisionLogEntry[] }
+  result: { state: WbWorkflowState; log: WbRevisionLogEntry[] },
+  tx: Tx
 ): Promise<void> {
+  const current = await tx.whiteboardWorkflow.findUnique({
+    where: { id: handle.workflowId },
+    select: { stateVersion: true, revisionLog: true },
+  });
+  if (!current) throw new WorkflowError("wb_workflow_missing", "The workflow row vanished — reload.", 409);
+  if (current.stateVersion !== handle.stateVersion) throw workflowConflict();
+
+  const mergedLog = result.log.length > 0 ? [...parseLog(current.revisionLog), ...result.log] : handle.log;
+  const nextVersion = current.stateVersion + 1;
+
   for (const stage of WB_WORKFLOW_STAGES) {
     const rt = result.state.stages[stage];
-    await db.whiteboardStageState.update({
+    await tx.whiteboardStageState.update({
       where: { workflowId_stageId: { workflowId: handle.workflowId, stageId: stage } },
       data: {
         organizationId: handle.organizationId,
@@ -236,16 +323,29 @@ async function persist(
       },
     });
   }
-  if (result.log.length > 0) {
-    await db.whiteboardWorkflow.update({
-      where: { id: handle.workflowId },
-      data: {
-        revisionLog: [...handle.log, ...result.log],
-        ...(result.state.mode !== handle.state.mode ? { mode: result.state.mode } : {}),
-      },
-    });
-    handle.log = [...handle.log, ...result.log];
-  }
+
+  // The commit point: the guarded update rides the version check itself —
+  // a racing writer between our read and this update makes count 0, which
+  // throws and rolls back every stage write above.
+  const bumped = await tx.whiteboardWorkflow.updateMany({
+    where: { id: handle.workflowId, organizationId: handle.organizationId, stateVersion: handle.stateVersion },
+    data: {
+      stateVersion: nextVersion,
+      revisionLog: mergedLog,
+      ...(result.state.mode !== handle.state.mode ? { mode: result.state.mode } : {}),
+    },
+  });
+  if (bumped.count !== 1) throw workflowConflict();
+
+  handle.log = mergedLog;
+  handle.stateVersion = nextVersion;
+}
+
+async function persist(
+  handle: WorkflowHandle,
+  result: { state: WbWorkflowState; log: WbRevisionLogEntry[] }
+): Promise<void> {
+  await db.$transaction((tx) => persistIn(handle, result, tx));
   handle.state = result.state;
 }
 
@@ -278,6 +378,7 @@ export async function guardStageRun(videoId: string, stage: string): Promise<Sta
 
 type VideoRowLike = {
   id: string;
+  organizationId: string;
   format: string;
   renderMode: string | null;
   topic: string;
@@ -403,16 +504,31 @@ async function runAndPersist(
 }
 
 /**
- * Record a stage outcome from SERVER-SIDE truth. The route derives the
- * artifacts from the video row itself; the body may only declare fallback /
- * error intent (L5 — a fallback is never presented as provider-backed).
+ * Record a stage outcome from SERVER-SIDE truth. The artifacts are derived
+ * from the video row itself — the body may only declare fallback/error
+ * intent, and even then only within the stage's DECLARED contract:
+ *
+ *   - `fallback: true` records the stage's pinned fallback contract
+ *     (WB_FALLBACK_CONTRACTS); an object form is validated against the exact
+ *     contract note — arbitrary notes and client-supplied provider claims are
+ *     rejected (wb_fallback_undeclared) or ignored (the contract wins).
+ *   - the derived artifacts must satisfy validateStageArtifacts BEFORE the
+ *     stage may become READY_FOR_REVIEW — a missing/invalid required artifact
+ *     refuses with wb_artifact_missing / wb_artifact_invalid; a QC-failed
+ *     final render records BLOCKED instead of success (never a fake READY).
+ *   - recording the identical outcome twice is IDEMPOTENT (the job-completion
+ *     hook and the client both record after a job lands — one wins, no double
+ *     revision bump, no duplicate invalidation).
+ *   - `extraArtifacts` is SERVER-caller-only (the scaffold seam, the
+ *     coordinator, the completion hook). The API route never forwards client
+ *     values into it.
  */
 export async function recordStageOutcome(
   videoId: string,
   stage: string,
   opts: {
     by?: string | null;
-    fallback?: { note: string; providerUsed?: string | null } | null;
+    fallback?: boolean | { note?: string; providerUsed?: string | null } | null;
     error?: { reason: string; blocked?: boolean } | null;
     extraArtifacts?: Record<string, string> | null;
   } = {}
@@ -432,6 +548,7 @@ export async function recordStageOutcome(
   if (!video) {
     throw new WorkflowError("wb_workflow_video_missing", "Video not found", 404);
   }
+  assertSameOrg(video.organizationId, handle.organizationId, "video");
 
   if (opts.error) {
     return runAndPersist(handle, stage, { ok: false, errorReason: opts.error.reason, blockedReason: opts.error.blocked ? opts.error.reason : null }, opts.by ?? null);
@@ -439,24 +556,44 @@ export async function recordStageOutcome(
 
   const derived = deriveStageArtifacts(video, stage);
   const extra = opts.extraArtifacts ?? {};
+  const merged = { ...derived, ...extra };
+
   if (opts.fallback) {
-    // Declared fallback (L5): the artifacts are whatever the deterministic
-    // path produced (may be empty for audio — the estimate note carries it).
+    // L5 — the DECLARED contracts: the caller picks the stage; the contract
+    // pins the note + the provider claim. A supplied note must MATCH the
+    // contract exactly; a supplied providerUsed is always ignored (the
+    // contract wins) — a client can never mint provenance.
+    const contract = wbFallbackContract(stage);
+    if (!contract) {
+      throw new WorkflowError("wb_fallback_undeclared", `"${wbStageLabel(stage)}" has no declared fallback — a fallback cannot be recorded for it.`, 400);
+    }
+    const note = typeof opts.fallback === "object" ? opts.fallback.note?.trim() : undefined;
+    if (note !== undefined && note !== contract.note) {
+      throw new WorkflowError("wb_fallback_undeclared", `The fallback note does not match the declared "${wbStageLabel(stage)}" fallback contract — the declared wording is the only one accepted.`, 400);
+    }
     return runAndPersist(
       handle,
       stage,
       {
         ok: true,
         inputArtifacts: {},
-        outputArtifacts: { ...derived, ...extra },
-        providerUsed: opts.fallback.providerUsed ?? null,
+        outputArtifacts: merged,
+        providerUsed: contract.providerUsed,
         fallbackUsed: true,
-        fallbackNote: opts.fallback.note,
+        fallbackNote: contract.note,
       },
       opts.by ?? null
     );
   }
-  const merged = { ...derived, ...extra };
+
+  // Idempotent double-record: the job-completion hook already recorded this
+  // exact outcome (READY + identical derived artifacts) — the client's
+  // record-run becomes a no-op instead of a phantom revision.
+  const rt = handle.state.stages[stage];
+  if (rt.status === "READY_FOR_REVIEW" && JSON.stringify(merged) === JSON.stringify(rt.outputArtifacts)) {
+    return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+  }
+
   if (Object.keys(merged).length === 0) {
     throw new WorkflowError(
       "wb_workflow_nothing_to_record",
@@ -464,6 +601,18 @@ export async function recordStageOutcome(
       409
     );
   }
+
+  // The completion law: no READY without the required, valid artifacts.
+  const validation = validateStageArtifacts(stage, merged);
+  if (!validation.ok) {
+    if (validation.code === "wb_render_qc_failed") {
+      // A QC-failed render is real work but NOT a validated render — record
+      // it honestly as BLOCKED (the last valid render stays available, L4).
+      return runAndPersist(handle, stage, { ok: false, blockedReason: validation.reason }, opts.by ?? null);
+    }
+    throw new WorkflowError(validation.code, validation.reason, 409);
+  }
+
   return runAndPersist(
     handle,
     stage,
@@ -503,7 +652,9 @@ function validateBrief(brief: WbBriefFields): void {
   }
 }
 
-/** Save the brief: projects onto the Video row + records the brief stage. */
+/** Save the brief: projects onto the Video row + records the brief stage.
+ *  BOTH writes land in ONE transaction — a brief save can never leave the
+ *  video row and the workflow row disagreeing. */
 export async function saveBrief(
   videoId: string,
   brief: WbBriefFields,
@@ -516,6 +667,7 @@ export async function saveBrief(
   }
   const video = (await db.video.findUnique({ where: { id: videoId } })) as VideoRowLike | null;
   if (!video) throw new WorkflowError("wb_workflow_video_missing", "Video not found", 404);
+  assertSameOrg(video.organizationId, handle.organizationId, "video");
 
   const briefJson = JSON.stringify({
     subject: brief.subject.trim(),
@@ -528,29 +680,31 @@ export async function saveBrief(
     format: brief.format?.trim() || null,
   });
   const briefHash = computeDependencyFingerprint("brief", { brief: briefJson });
-  await db.video.update({
-    where: { id: videoId },
-    data: {
-      topic: brief.subject.trim(),
-      ...(brief.tone?.trim() ? { tone: brief.tone.trim() } : {}),
-      ...(brief.audience?.trim() ? { niche: brief.audience.trim() } : {}),
-      // Video.length is an enum-ish string ("short"|"medium"|"long") — the
-      // brief's durationMinutes rides the briefJson artifact only, never the
-      // row's preset vocabulary.
-    },
+  const at = nowIso();
+  const result = recordRun(handle.state, "brief", {
+    ok: true,
+    inputArtifacts: {},
+    outputArtifacts: { briefHash, briefJson },
+    providerUsed: null,
+    fallbackUsed: false,
+  }, at, by);
+
+  await db.$transaction(async (tx) => {
+    await tx.video.update({
+      where: { id: videoId },
+      data: {
+        topic: brief.subject.trim(),
+        ...(brief.tone?.trim() ? { tone: brief.tone.trim() } : {}),
+        ...(brief.audience?.trim() ? { niche: brief.audience.trim() } : {}),
+        // Video.length is an enum-ish string ("short"|"medium"|"long") — the
+        // brief's durationMinutes rides the briefJson artifact only, never the
+        // row's preset vocabulary.
+      },
+    });
+    await persistIn(handle, result, tx);
   });
-  return runAndPersist(
-    handle,
-    "brief",
-    {
-      ok: true,
-      inputArtifacts: {},
-      outputArtifacts: { briefHash, briefJson },
-      providerUsed: null,
-      fallbackUsed: false,
-    },
-    by
-  );
+  handle.state = result.state;
+  return { handle, overview: deriveOverview(handle.state), invalidations: result.invalidations };
 }
 
 /**
@@ -571,51 +725,86 @@ export async function applyFallbackScript(
   if (!guard.ok) throw new WorkflowError(guard.code, guard.message, 409);
   const video = (await db.video.findUnique({ where: { id: videoId } })) as VideoRowLike | null;
   if (!video) throw new WorkflowError("wb_workflow_video_missing", "Video not found", 404);
+  assertSameOrg(video.organizationId, handle.organizationId, "video");
   if (video.format !== "story") {
     throw new WorkflowError("wb_fallback_not_story", "Whiteboard workflow applies to scene-format (story) videos", 400);
   }
   if (video.script && video.script.trim()) {
     throw new WorkflowError("wb_script_exists", "A script already exists — the deterministic draft never overwrites work. Clear the script first.", 409);
   }
+  const contract = wbFallbackContract("script");
+  if (!contract) throw new WorkflowError("wb_fallback_undeclared", "The script stage has no declared fallback", 400);
+  const storyboardContract = wbFallbackContract("storyboard");
+  if (!storyboardContract) throw new WorkflowError("wb_fallback_undeclared", "The storyboard stage has no declared fallback", 400);
+
   const narrative = buildFallbackNarrative({ subject: video.topic ?? "", audience: video.niche, tone: video.tone });
-  await db.video.update({
-    where: { id: videoId },
-    data: {
-      script: narrative.script,
-      scenes: JSON.stringify(narrative.scenes),
-      ...(video.status === "draft" ? { status: "scripted" } : {}),
-    },
-  });
-  const refreshed = (await db.video.findUnique({ where: { id: videoId } })) as VideoRowLike;
-  const scriptResult = await runAndPersist(
-    handle,
-    "script",
-    {
-      ok: true,
-      outputArtifacts: deriveStageArtifacts(refreshed, "script"),
-      providerUsed: null,
-      fallbackUsed: true,
-      fallbackNote: "Deterministic draft — no AI provider ran. Edit or regenerate before approving.",
-    },
-    by
-  );
-  const storyboardResult = await runAndPersist(
-    scriptResult.handle,
-    "storyboard",
-    {
+  const at = nowIso();
+
+  // ONE transaction: the video-row writes and BOTH stage outcomes commit
+  // together or not at all — a crash can never leave a script on the video
+  // row without its workflow record, or half of the two-stage record.
+  const scriptResult = recordRun(handle.state, "script", {
+    ok: true,
+    outputArtifacts: {},
+    providerUsed: contract.providerUsed,
+    fallbackUsed: true,
+    fallbackNote: contract.note,
+  }, at, by);
+
+  await db.$transaction(async (tx) => {
+    await tx.video.update({
+      where: { id: videoId },
+      data: {
+        script: narrative.script,
+        scenes: JSON.stringify(narrative.scenes),
+        ...(video.status === "draft" ? { status: "scripted" } : {}),
+      },
+    });
+    const refreshed = (await tx.video.findUnique({ where: { id: videoId } })) as VideoRowLike | null;
+    if (!refreshed) throw new WorkflowError("wb_workflow_video_missing", "Video not found", 404);
+    // The artifacts are derived INSIDE the transaction from the just-written
+    // row — the recorded outcome always describes the row truth.
+    scriptResult.state.stages.script.outputArtifacts = deriveStageArtifacts(refreshed, "script");
+    const scriptFingerprint = computeDependencyFingerprint("script", {
+      ...scriptResult.state.stages.script.outputArtifacts,
+      revision: String(scriptResult.state.stages.script.revision),
+    });
+    scriptResult.state.stages.script.dependencyFingerprint = scriptFingerprint;
+    for (const entry of scriptResult.log) {
+      if (entry.stage === "script") entry.fingerprint = scriptFingerprint;
+    }
+    await persistIn(handle, scriptResult, tx);
+
+    // The storyboard record builds on the SCRIPT record's resulting state
+    // (recordRun clones — the chain is script → storyboard, never two runs
+    // off the same base state).
+    const storyboardResult = recordRun(scriptResult.state, "storyboard", {
       ok: true,
       outputArtifacts: deriveStageArtifacts(refreshed, "storyboard"),
-      providerUsed: null,
+      providerUsed: storyboardContract.providerUsed,
       fallbackUsed: true,
-      fallbackNote: "Deterministic scene split from the fallback draft — no AI provider ran.",
-    },
-    by
-  );
+      fallbackNote: storyboardContract.note,
+    }, at, by);
+    await persistIn(handle, storyboardResult, tx);
+    handle.state = storyboardResult.state;
+  });
+
   return {
-    ...storyboardResult,
+    handle,
+    overview: deriveOverview(handle.state),
+    invalidations: [],
     scriptPreview: narrative.script.slice(0, 280),
     sceneCount: narrative.scenes.length,
   };
+}
+
+/** Map the pure machine's plain Errors (code-prefixed) onto typed WorkflowErrors —
+ *  the route's stable-error-code law: a client-facing refusal is never a 500. */
+function machineError(e: unknown): WorkflowError {
+  if (e instanceof WorkflowError) return e;
+  const message = e instanceof Error ? e.message : String(e);
+  const code = message.split(":")[0].trim().startsWith("wb_") ? message.split(":")[0].trim() : "wb_workflow_unexpected";
+  return new WorkflowError(code, message.replace(/^[a-z_]+:\s*/i, ""), code === "wb_workflow_unexpected" ? 500 : 409);
 }
 
 export async function approveStageById(
@@ -629,9 +818,13 @@ export async function approveStageById(
   }
   const handle = await loadWorkflow(videoId);
   if (!handle) throw new WorkflowError("wb_workflow_not_initialized", "No workflow exists for this video", 404);
-  const result = approveStage(handle.state, stage, by, nowIso(), note ?? null);
-  await persist(handle, result);
-  return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+  try {
+    const result = approveStage(handle.state, stage, by, nowIso(), note ?? null);
+    await persist(handle, result);
+    return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+  } catch (e) {
+    throw machineError(e);
+  }
 }
 
 export async function requestStageChanges(
@@ -647,9 +840,13 @@ export async function requestStageChanges(
   if (!trimmed) throw new WorkflowError("wb_revision_note_required", "A revision request needs a note (what should change?)");
   const handle = await loadWorkflow(videoId);
   if (!handle) throw new WorkflowError("wb_workflow_not_initialized", "No workflow exists for this video", 404);
-  const result = requestChanges(handle.state, stage, by, nowIso(), trimmed);
-  await persist(handle, result);
-  return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+  try {
+    const result = requestChanges(handle.state, stage, by, nowIso(), trimmed);
+    await persist(handle, result);
+    return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+  } catch (e) {
+    throw machineError(e);
+  }
 }
 
 export async function setWorkflowMode(
@@ -665,6 +862,165 @@ export async function setWorkflowMode(
   const result = setMode(handle.state, mode, by, nowIso());
   await persist(handle, result);
   return { handle, overview: deriveOverview(handle.state), invalidations: [] };
+}
+
+// ---------- async stage-job bindings (server-authoritative completions) ----------
+
+/**
+ * Bind an ALREADY-ENQUEUED job row to a workflow stage + the revision it was
+ * dispatched from. The stage endpoints call this right after startJob
+ * accepted the enqueue; the job-completion hook resolves the binding, so an
+ * asynchronous outcome can only ever record onto the stage + revision it
+ * actually belongs to. Best-effort: a lost binding race means the completion
+ * no-ops and the validated client record path still applies — it never
+ * breaks the stage that just started.
+ */
+export async function bindWorkflowStageJob(
+  videoId: string,
+  stage: WbWorkflowStage,
+  job: { id: string; organizationId: string }
+): Promise<WbJobBinding | null> {
+  const handle = await loadWorkflow(videoId);
+  if (!handle) return null;
+  assertSameOrg(job.organizationId, handle.organizationId, "job");
+  const binding: WbJobBinding = { stage, revision: handle.state.stages[stage].revision, boundAt: nowIso() };
+  const nextBindings = { ...handle.jobBindings, [job.id]: binding };
+  try {
+    await db.$transaction(async (tx) => {
+      const bumped = await tx.whiteboardWorkflow.updateMany({
+        where: { id: handle.workflowId, organizationId: handle.organizationId, stateVersion: handle.stateVersion },
+        data: { stateVersion: handle.stateVersion + 1, jobBindings: nextBindings },
+      });
+      if (bumped.count !== 1) throw workflowConflict();
+    });
+    handle.jobBindings = nextBindings;
+    handle.stateVersion += 1;
+    return binding;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Find the job row startJob just enqueued for (entityId, kind) and bind it.
+ * startJob dedupes per (entityId, kind), so the newest pending/running row
+ * IS the dispatch this call belongs to. Whiteboard previews carry the
+ * composite entityId "<videoId>#wb<sceneId>" — pass it explicitly.
+ */
+export async function bindLatestStageJob(
+  videoId: string,
+  stage: WbWorkflowStage,
+  kind: string,
+  entityId?: string
+): Promise<WbJobBinding | null> {
+  const jobRow = await db.job
+    .findFirst({
+      where: { entityId: entityId ?? videoId, kind, status: { in: ["pending", "running"] } },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, organizationId: true },
+    })
+    .catch(() => null);
+  if (!jobRow) return null;
+  return bindWorkflowStageJob(videoId, stage, { id: jobRow.id, organizationId: jobRow.organizationId });
+}
+
+export interface WbJobCompletionResult {
+  /** A binding existed and this job belonged to the workflow's stage law. */
+  considered: boolean;
+  /** A server-side outcome was recorded. */
+  recorded: boolean;
+  /** The completion was for a superseded revision — ignored, never overwritten. */
+  stale?: boolean;
+  stage?: WbWorkflowStage;
+}
+
+const JOB_KIND_STAGE: Record<string, WbWorkflowStage> = {
+  script: "script",
+  storyboard: "storyboard",
+  voiceover: "audio",
+};
+
+/**
+ * The job-completion hook's server-side outcome recorder (PR #97): when a
+ * bound stage job finishes, the SERVER derives the artifacts from the video
+ * row, validates them, and records the outcome — the client never has to
+ * report success. The binding law gives every rule the mandate asks for:
+ *
+ *   rule 2  bind to job + project + org + stage + revision — the binding row
+ *           carries exactly those; the org equality is re-verified here.
+ *   rule 3  a missing/invalid required artifact records a FAILURE, never a
+ *           success (validateStageArtifacts on server-derived truth).
+ *   rule 9  a late completion for a superseded revision is IGNORED with a
+ *           revision-log note — it can never overwrite a newer revision.
+ */
+export async function onWorkflowJobFinished(
+  videoId: string,
+  jobId: string,
+  kind: string,
+  entityId: string,
+  status: string,
+  errorMessage: string | null
+): Promise<WbJobCompletionResult> {
+  let stage = JOB_KIND_STAGE[kind];
+  if (kind === "whiteboard") stage = entityId === videoId ? "review" : "editor";
+  if (!stage) return { considered: false, recorded: false };
+
+  const handle = await loadWorkflow(videoId);
+  const jobRow = await db.job
+    .findUnique({ where: { id: jobId }, select: { organizationId: true } })
+    .catch(() => null);
+  if (!handle || !jobRow) return { considered: false, recorded: false };
+  assertSameOrg(jobRow.organizationId, handle.organizationId, "job");
+
+  const binding = handle.jobBindings[jobId];
+  if (!binding || binding.stage !== stage) return { considered: false, recorded: false };
+
+  const rt = handle.state.stages[stage];
+  if (rt.revision !== binding.revision) {
+    // Rule 9 — a late completion NEVER overwrites a newer revision. The
+    // append-only log notes it honestly; the newer revision survives.
+    await persist(handle, {
+      state: handle.state,
+      log: [
+        {
+          at: nowIso(),
+          stage,
+          action: "invalidate",
+          revision: rt.revision,
+          by: null,
+          note: `A late job completion for revision ${binding.revision} was ignored — "${wbStageLabel(stage)}" is at revision ${rt.revision}. Nothing was overwritten.`,
+          fingerprint: rt.dependencyFingerprint,
+        },
+      ],
+    });
+    return { considered: true, recorded: false, stale: true, stage };
+  }
+
+  if (status !== "done") {
+    const reason =
+      errorMessage?.trim() ||
+      `The ${wbStageLabel(stage)} job ended (${status}) without completing — the last valid output is preserved; retry from the stage.`;
+    await runAndPersist(handle, stage, { ok: false, errorReason: reason }, null);
+    return { considered: true, recorded: true, stage };
+  }
+
+  const video = (await db.video.findUnique({ where: { id: videoId } })) as VideoRowLike | null;
+  if (!video) return { considered: true, recorded: false, stage };
+  assertSameOrg(video.organizationId, handle.organizationId, "video");
+
+  const derived = deriveStageArtifacts(video, stage);
+  const validation = validateStageArtifacts(stage, derived);
+  if (validation.ok) {
+    await runAndPersist(handle, stage, { ok: true, outputArtifacts: derived, providerUsed: null, fallbackUsed: false }, null);
+    return { considered: true, recorded: true, stage };
+  }
+  if (validation.code === "wb_render_qc_failed") {
+    // A QC-failed render is BLOCKED — honest, and the last valid render stays.
+    await runAndPersist(handle, stage, { ok: false, blockedReason: validation.reason }, null);
+    return { considered: true, recorded: true, stage };
+  }
+  await runAndPersist(handle, stage, { ok: false, errorReason: validation.reason }, null);
+  return { considered: true, recorded: true, stage };
 }
 
 // ---------- the GET view ----------

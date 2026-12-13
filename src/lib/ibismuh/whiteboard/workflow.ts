@@ -201,6 +201,108 @@ export function computeDependencyFingerprint(stage: WbWorkflowStage, payload: Re
   return sha256Hex(canonicalStringify({ stage, payload }));
 }
 
+// ---------- declared fallback contracts (L5, stabilization hardening) ----------
+
+/**
+ * The DECLARED fallback contracts — the only fallbacks the workflow may ever
+ * record. Each contract pins the exact note and the provider claim; a caller
+ * may only say "use the fallback for this stage" and the contract fills the
+ * declaration. A client-supplied note or providerUsed can never enter the
+ * ledger (the store validates against these contracts; anything else is
+ * rejected with wb_fallback_undeclared). A stage with no contract has NO
+ * fallback — visuals' native rule-table planner is the default non-fallback
+ * path, not a fallback.
+ */
+export const WB_FALLBACK_CONTRACTS: Record<WbWorkflowStage, { note: string; providerUsed: string | null } | null> = {
+  brief: null,
+  script: {
+    note: "Deterministic draft — no AI provider ran. Edit or regenerate before approving.",
+    providerUsed: null,
+  },
+  storyboard: {
+    note: "Deterministic scene split from the fallback draft — no AI provider ran.",
+    providerUsed: null,
+  },
+  visuals: null,
+  audio: {
+    note: "No TTS provider ran — narration timing estimated from word anchors; the render works without voice audio.",
+    providerUsed: null,
+  },
+  editor: null,
+  review: null,
+};
+
+/** Resolve the declared contract for a stage's fallback (null = no fallback). */
+export function wbFallbackContract(stage: WbWorkflowStage): { note: string; providerUsed: string | null } | null {
+  return WB_FALLBACK_CONTRACTS[stage];
+}
+
+// ---------- required-artifact validation (server-side completion law) ----------
+
+export type WbArtifactValidation = { ok: true } | { ok: false; code: string; reason: string };
+
+/**
+ * Is this a COMPLETE, VALID output for the stage? The store derives the
+ * artifacts from server-side truth, then refuses to mark the stage
+ * READY_FOR_REVIEW unless the required artifact set is present and
+ * well-formed. The review stage carries the render-validation law: a final
+ * render that is missing, zero-length, or QC-failed can NEVER become
+ * READY_FOR_REVIEW — it records BLOCKED with the honest reason instead.
+ */
+export function validateStageArtifacts(stage: WbWorkflowStage, artifacts: Record<string, string>): WbArtifactValidation {
+  switch (stage) {
+    case "brief": {
+      if (!artifacts.briefHash || !artifacts.briefJson) {
+        return { ok: false, code: "wb_artifact_missing", reason: "The brief needs its saved content (subject/hash) before it can be recorded." };
+      }
+      return { ok: true };
+    }
+    case "script": {
+      if (artifacts.present !== "true" || Number(artifacts.words ?? "0") <= 0) {
+        return { ok: false, code: "wb_artifact_missing", reason: "The script stage needs a non-empty narration script on the video row." };
+      }
+      return { ok: true };
+    }
+    case "storyboard": {
+      if (Number(artifacts.scenes ?? "0") <= 0) {
+        return { ok: false, code: "wb_artifact_missing", reason: "The storyboard stage needs at least one scene on the video row." };
+      }
+      return { ok: true };
+    }
+    case "visuals": {
+      if (!artifacts.docRev || Number(artifacts.scenes ?? "0") <= 0) {
+        return { ok: false, code: "wb_artifact_missing", reason: "The visuals stage needs a whiteboard document (doc rev + scenes) on the video row." };
+      }
+      return { ok: true };
+    }
+    case "audio": {
+      // The audio stage is valid EITHER with a real voiceover OR through its
+      // declared fallback contract (estimated timing). The caller passes the
+      // fallback decision; here we only check the real-audio shape.
+      if (artifacts.hasVoiceover === "true") return { ok: true };
+      return { ok: false, code: "wb_artifact_missing", reason: "The audio stage needs a recorded voiceover (or its declared estimated-timing fallback)." };
+    }
+    case "editor": {
+      if (artifacts.hasPreview !== "true") {
+        return { ok: false, code: "wb_artifact_missing", reason: "The editor stage needs a rendered preview on the video row." };
+      }
+      return { ok: true };
+    }
+    case "review": {
+      if (artifacts.hasVideo !== "true") {
+        return { ok: false, code: "wb_artifact_missing", reason: "The review stage needs a final render on the video row." };
+      }
+      if (Number(artifacts.videoDurationSec ?? "0") <= 0) {
+        return { ok: false, code: "wb_artifact_invalid", reason: "The final render is present but reports no duration — it cannot be validated." };
+      }
+      if (artifacts.qcStatus === "fail") {
+        return { ok: false, code: "wb_render_qc_failed", reason: "The final render did not pass QC — fix the failing checks and re-render before review." };
+      }
+      return { ok: true };
+    }
+  }
+}
+
 // ---------- fail-closed validation (L1) ----------
 
 export type WbParseResult<T> = { ok: true; value: T } | { ok: false; code: string; message: string };
@@ -386,6 +488,11 @@ export function recordRun(
   rt.errorReason = null;
   rt.blockedReason = null;
   rt.revisionReason = null;
+  // A successful re-run clears the stage's OWN stale approval — that approval
+  // was given on the PREVIOUS revision; carrying it onto a new output would
+  // let a revised artifact masquerade as still-approved.
+  rt.approvedBy = null;
+  rt.approvedAt = null;
   if (outcome.inputArtifacts) rt.inputArtifacts = { ...outcome.inputArtifacts };
   if (outcome.outputArtifacts) rt.outputArtifacts = { ...outcome.outputArtifacts };
   if (outcome.providerUsed !== undefined) rt.providerUsed = outcome.providerUsed;
