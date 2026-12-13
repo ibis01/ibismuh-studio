@@ -190,7 +190,7 @@ All five repositories were inspected live (license files read, recent commits re
 
 ## 7. Benchmark results
 
-All runs executed locally on the audited SHA, Node v24.23.0, Chromium 159 (playwright v1255 headless shell), ffmpeg system build. Receipts: `validation/wb-p2b-benchmark/receipt.json`, `validation/wb-g/wb-g-receipt.json` (gitignored paths; numbers below are from those receipts).
+All runs executed locally on the audited SHA, Node v24.23.0, Chromium 159 (playwright v1255 headless shell), ffmpeg system build. Receipts: `validation/wb-p2b-benchmark/receipt.json`, `validation/wb-g/wb-g-receipt.json` (gitignored paths; numbers below are from those receipts). The 12-metric evaluation discipline and the per-scenario artifact manifest are consolidated in §7.7.
 
 ### 7.1 Unit / integration suites (`TEST_VERIFIED`)
 
@@ -269,6 +269,42 @@ Every MP4: h264 1920×1080@24, playable/av-sync/black/frozen/aspect/static/flick
 2. No equation fixture; no minutes-long narration fixture; no multi-language text fixture (glyph table is ASCII-only by construction).
 3. QC "cut-alignment" lens reports `unmeasured` in receipts (needs multi-scene ground truth).
 4. Benchmark artifacts live under `validation/` (gitignored); only receipts referenced. A committed manifest (report + hashes, no binaries) would make M0 evidence addressable from CI — proposed in §10 R5.
+
+### 7.7 The 12-metric evaluation discipline (no weighted averaging)
+
+Per the programme contract, engine quality is judged on 12 named metrics. **No weighted aggregate score is computed anywhere in this report**, and the two critical-gate metrics (M4, M8) **cannot be compensated** by any other result.
+
+| # | Metric | Gate / intent | Verdict at audited SHA | Evidence |
+| --- | --- | --- | --- | --- |
+| M1 | Progressive-drawing authenticity — share of ink revealed by genuine stroke drawing (no layer wipes) | ≥ 0.95 | **PASS** — `progressiveDrawingShare` = 1.0 on all five WB-G projects | RENDER_VERIFIED (receipts) |
+| M2 | Stroke-order plausibility — order violations / pen-travel cost | 0 violations mandatory | **PASS** — 0 violations in every benchmark arm; travel −15.8% (flow-chart), −9.0% (character, full mode) | TEST_VERIFIED + RENDER_VERIFIED |
+| M3 | Pen-tip lockstep — hand tip rides the active stroke | visual contact on sampled frames | **PASS** — nib on the circle being drawn (p3-f3), on the wheel/window stroke (p1-f1) | HUMAN_REVIEWED |
+| M4 | Hand scale & occlusion — full hand footprint at the draw point | ≤ ~22% of frame min-dimension | **FAIL (CRITICAL GATE)** — ≈55–65% of frame height (p4-f3, p5-f2); occludes completed ink | HUMAN_REVIEWED |
+| M5 | Handwriting text — glyph-outline draw + legibility | legible at output size | **PASS (ASCII only)** — Caveat glyph table draws as strokes; readability wall enforced; non-ASCII falls back to the wipe | SOURCE_VERIFIED + TEST_VERIFIED + RENDER_VERIFIED |
+| M6 | Narration sync — draw window inside the ASR spoken envelope | anchors sane ⇒ spoken window | **PASS** — anchors-parity battery; W4 law | TEST_VERIFIED |
+| M7 | Fill rendering — seeded hachure inside budget | deterministic, in-shape | **PASS** — polygon-clipped hachure, 512-command budget | SOURCE_VERIFIED + RENDER_VERIFIED |
+| M8 | Camera discipline — drift must not crop hero content | title fully in frame | **FAIL (CRITICAL GATE)** — first title line clipped in 4/6 inspected frames | HUMAN_REVIEWED |
+| M9 | Determinism & preview/export parity — same-clock plan arms; parity suites | claim keys + span identical | **PASS** — P2B arm equality; anchors-parity; suite pins (full byte-compare NOT_VERIFIED) | TEST_VERIFIED + RENDER_VERIFIED |
+| M10 | QC instrumentation completeness | lenses measured or honestly unmeasured | **PASS w/ caveats** — cut-alignment unmeasured; synthetic-voice tail-fade documented as fail | RENDER_VERIFIED |
+| M11 | Render throughput | acceptable for the job pipeline | **PASS** — 2.7–3.1× realtime on the 4-vCPU sandbox (p1 20.2 s wall / 6.96 s video; p4 55.4 / 18.8; p5 54.8 / 17.9) | RENDER_VERIFIED |
+| M12 | Workflow honesty — Guided complete, Automatic partial-by-design | no overstated claims | **PASS** — coordinator self-labels the safe subset | SOURCE_VERIFIED |
+
+**Discipline application:** two critical-gate metrics fail (M4, M8). Under the contract's rule — key-item failures cannot be offset by high scores elsewhere — the engine cannot be rated production-ready despite twelve green suites and five QC-green MP4s. This is the formal basis of the §12 verdict.
+
+**Per-scenario artifact manifest** (what exists per mandated fixture; ✓ = collected this milestone, — = absent):
+
+| Scenario | Source input | Plan/manifest | MP4 | Frames | ffprobe | Parity evidence | QC report | Known limits | Review checklist |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 simple object | WB-G p1 | WB-G receipt (fingerprinted) | `validation/wb-g/p1-simple-object/16x9/final.mp4` | 3 extracted | h264 1920×1080@24, 166 f | compose single-source + P2B arm equality | receipt: 13 pass / tail-fade fail | D1, D2 | Appendix B |
+| 2 complex illustration | WB-G p5 (13 placements) | receipt | p5 MP4 (428 f) | 3 extracted | ✓ | ✓ | pass | D1–D3 | Appendix B |
+| 3 handwritten text | WB-G p3 + glyph table | receipt | p3 MP4 (96 f) | 3 extracted | ✓ | ✓ | pass | ASCII-only glyphs | Appendix B |
+| 4 math equation | — no fixture | — | — | — | — | — | — | fixture gap (A5) | — |
+| 5 engineering diagram | P2B unsorted flow-chart | draw-order receipt, both arms | `validation/wb-p2b-benchmark/*.mp4` (194 f ×2) | receipt-cited order | ✓ | claim-key/span equality | receipts | single-scene fixture | Appendix B |
+| 6 flowchart | choreography bench flow fixtures | plan receipts | — (pure bench) | — | — | plan-level | bench output | no MP4 for pure bench | — |
+| 7 multi-object composition | WB-G p2 (8) / p5 (13) | receipts | p2 MP4 (250 f) | 3 extracted | ✓ | ✓ | pass | D1 | Appendix B |
+| 8 long narration | WB-G p4 (18.8 s) | receipts | p4 MP4 (450 f) | 3 extracted | ✓ | ✓ | pass | minutes-long NOT_VERIFIED | Appendix B |
+| 9 camera during drawing | p1/p4/p5 (drift) | camera policy suite | shared MP4s | drift visible | ✓ | ✓ | pass | D2 finding | Appendix B |
+| 10 multi-scene educational | WB-G p4 (2 scenes) + W1 battery | receipts | p4 MP4 | 3 extracted | ✓ | suite-level | pass | 9:16/1:1 not re-rendered | Appendix B |
 
 ---
 
