@@ -126,7 +126,7 @@ Findings:
 
 Full detail:
 
-- `FOUNDATION_AUDIT.md` — the complete audit report (route inventory, pipeline trace, build baseline, 30 recorded defects).
+- `docs/audits/FOUNDATION_AUDIT.md` — the complete audit report (route inventory, pipeline trace, build baseline, 30 recorded defects).
 - `RISK_REGISTER.md` — all 55 risks prioritized with the stage that fixes each.
 - `TASKS.md` — the Stage 1 implementation backlog (19 tasks).
 

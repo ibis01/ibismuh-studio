@@ -1,6 +1,6 @@
 # R2 — HOME, PROJECTS AND CREATE (Cinematic upgrade, release 2)
 
-**Programme:** `docs/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md` (baseline: main `a9b24e2`, CI run #36 green 8/8)
+**Programme:** `docs/archive/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md` (baseline: main `a9b24e2`, CI run #36 green 8/8)
 **Release:** R2 of 6 — the C2 surfaces: Home (dashboard), Projects (library), Create, plus their satellite panels (attention, plan card, production board, research, calendar).
 **Branch:** `r2-home-projects-create` (implementation approval per the plan's release gate).
 **Law:** evolve B1–B4 + R1; no architecture changes; every regression rule from the plan §6 stands; R1's no-churn law continues ("changes only if an inconsistency is proven").

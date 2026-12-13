@@ -1,5 +1,7 @@
 # Ibismuh Studio Foundation Audit — Stage 1
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Audited:** 2026-11-01
 **Codebase:** `/home/z/my-project/` (Next.js 16, Prisma, TypeScript)
 **Audit type:** Static read-only. No builds, tests, or modifications were run.

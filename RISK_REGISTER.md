@@ -2,7 +2,7 @@
 
 **Status:** Stage 1 audit complete; risks prioritized.
 **Last updated:** 2026-11-01
-**Source:** `FOUNDATION_AUDIT.md` §5 (defects D-01 through D-30)
+**Source:** `docs/audits/FOUNDATION_AUDIT.md` §5 (defects D-01 through D-30)
 
 ---
 

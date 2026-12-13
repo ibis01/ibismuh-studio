@@ -1,6 +1,6 @@
 # R1 — DESIGN SYSTEM AND SHELL (Cinematic upgrade, release 1)
 
-**Programme:** `docs/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md` (PROPOSED, baseline `b2fd3f3`)
+**Programme:** `docs/archive/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md` (PROPOSED, baseline `b2fd3f3`)
 **Release:** R1 of 6 — design tokens, shared panel grammar, navigation, header, loading/empty/error states, responsive shell.
 **Branch:** `r1-cinematic-shell` (implementation approval per the plan's release gate).
 **Law:** evolve B1–B4; no architecture changes; every regression rule from the plan §6 stands.

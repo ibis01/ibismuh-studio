@@ -1,5 +1,7 @@
 # AUDIO VALIDATION REPORT
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Run binding:** artifacts from `validation/render-evidence/2026-12-06T13-27-58/` at HEAD `8cb08599b9c9d2aec319dfbf3966c0a110934905`; TTS attempt logs `validation/audio-tts-attempt.log` (attempt 1) and `validation/audio-tts-attempt-2.log` (deferred retry).
 
 ## Status legend

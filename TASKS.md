@@ -2,7 +2,7 @@
 
 **Status:** Stage 1 audit complete; this is the implementation backlog.
 **Last updated:** 2026-11-01
-**Source:** `FOUNDATION_AUDIT.md` defects + `RISK_REGISTER.md` Stage 1 risks
+**Source:** `docs/audits/FOUNDATION_AUDIT.md` defects + `RISK_REGISTER.md` Stage 1 risks
 
 ---
 
@@ -932,7 +932,7 @@ export async function POST() {
 
 **Acceptance criteria:**
 - All 6 docs exist in the repo root.
-- A new dev can clone the repo and read `MASTER_PLAN.md` → `ARCHITECTURE.md` → `ROADMAP.md` → `TASKS.md` → `RISK_REGISTER.md` → `FOUNDATION_AUDIT.md` and understand the project state.
+- A new dev can clone the repo and read `MASTER_PLAN.md` → `ARCHITECTURE.md` → `ROADMAP.md` → `TASKS.md` → `RISK_REGISTER.md` → `docs/audits/FOUNDATION_AUDIT.md` and understand the project state.
 
 **Rollback strategy:** delete the copied docs from the repo root. The `download/` copies remain as the user-facing deliverable.
 
@@ -942,7 +942,7 @@ export async function POST() {
 
 ## T-1.19 — Update `SECURITY.md` with the audit findings section
 
-**Objective:** Append a new section to `SECURITY.md` summarizing the audit's security-relevant findings and pointing to `RISK_REGISTER.md` and `FOUNDATION_AUDIT.md` for full detail.
+**Objective:** Append a new section to `SECURITY.md` summarizing the audit's security-relevant findings and pointing to `RISK_REGISTER.md` and `docs/audits/FOUNDATION_AUDIT.md` for full detail.
 
 **Files / modules affected:**
 - `/home/z/my-project/SECURITY.md` — append a new section "## 2026-11 Foundation Audit findings"
@@ -960,7 +960,7 @@ A full security audit was run as part of Stage 1 of the product development plan
 - **15 MEDIUM findings:** orphan cleanup gap, in-memory security state (login lockouts, rate limits), memory-bound media streaming, missing security headers, build/packaging inconsistencies, cross-platform compatibility, side-effecting GET, path parameter validation.
 - **7 LOW findings:** cosmetic drift, missing docs, dead config.
 
-Full detail: `FOUNDATION_AUDIT.md` (audit report) and `RISK_REGISTER.md` (prioritized risks with stages to fix).
+Full detail: `docs/audits/FOUNDATION_AUDIT.md` (audit report) and `RISK_REGISTER.md` (prioritized risks with stages to fix).
 
 The next major security milestone is Stage 2: cross-tenant isolation tests in CI from Stage 2 onward (not as a Stage 7 QA item).
 ```
@@ -1017,7 +1017,7 @@ Stage 2 starts immediately after Stage 1 completion.
 
 **Status:** ✅ COMPLETE — all 11 tasks closed.
 **Last updated:** 2026-11-02
-**Source:** `ROADMAP.md` §Stage 6 + `FOUNDATION_AUDIT.md` defects D-06, D-07 (dead `uploadToYouTube` scaffolding) + the audit's "no separate QC re-run endpoint" gap.
+**Source:** `ROADMAP.md` §Stage 6 + `docs/audits/FOUNDATION_AUDIT.md` defects D-06, D-07 (dead `uploadToYouTube` scaffolding) + the audit's "no separate QC re-run endpoint" gap.
 
 | Task | Status | Notes |
 |---|---|---|
@@ -2362,7 +2362,7 @@ pure SVG geometry, deterministic frame plans, the path-following pen,
 keyframed camera under a permanent drift, the paper-dots surface —
 renders a 63.88s 1080p MP4 through chromium + FFmpeg with ZERO
 generation APIs, and the benchmark passes every applicable house QC
-lens. The plan's formal E0 deliverable (WHITEBOARD_ENGINE_AUDIT.md)
+lens. The plan's formal E0 deliverable (docs/audits/WHITEBOARD_ENGINE_AUDIT.md)
 lands in the follow-up docs commit; the next engineering milestone per
 the plan is E1 — the technical design doc that formalizes the
 product-integration phase (a `whiteboard-render` JobKind joining the

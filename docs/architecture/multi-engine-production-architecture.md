@@ -1,7 +1,7 @@
 # Multi-Engine Production Architecture — Target Design
 
 - **Date:** 2026-12-10
-- **Status:** PROPOSED — Phase 0 deliverable. Nothing in this document is implemented; it awaits approval per the master prompt §16.
+- **Status:** PROPOSED (Phase 0 deliverable — status line as written 2026-12-10). As of 2026-12-13 the programme has landed: §3 records the implemented shape, and the roadmap's own ledger tracks Phases 1–6 (S1–S8) as LANDED — read §3 and `multi-engine-production-roadmap.md` §progress for the current truth, not this header.
 - **Companion documents:** `multi-engine-production-audit.md` (current state, evidence), `multi-engine-production-roadmap.md` (sequence, acceptance criteria), `decisions/` (ADRs 0001–0006).
 
 ---

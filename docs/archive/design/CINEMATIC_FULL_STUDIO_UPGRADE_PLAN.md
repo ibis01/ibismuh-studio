@@ -1,5 +1,7 @@
 # CINEMATIC FULL-STUDIO UPGRADE
 
+> *Archived by the 2026-12-13 documentation audit — superseded by later work, preserved as engineering evidence. See `docs/archive/ARCHIVE.md` for the rationale.*
+
 **Repository:** `ibis01/ibismuh-studio`
 **Proposed document:** `docs/design/CINEMATIC_FULL_STUDIO_UPGRADE_PLAN.md`
 **Baseline:** `b2fd3f3`

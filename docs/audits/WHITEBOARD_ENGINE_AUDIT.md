@@ -1,5 +1,7 @@
 # Ibismuh Studio Whiteboard Engine — E0 Repository Audit
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 - **Date**: 2026-11-09 UTC
 - **Audited state**: `main` @ `83aa7d3` (CI run 42534021634, 6/6 green —
   gitleaks · postgres · Typecheck/Lint/Unit · coverage · build · e2e)

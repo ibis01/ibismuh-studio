@@ -1,5 +1,7 @@
 # Dashboard & Engineering Implementation — Phase 0 Audit
 
+> *Relocated from the repository root to `docs/audits/` by the 2026-12-13 documentation audit (see `docs/audits/documentation-audit-2026-12-13.md`) — content unchanged, git history preserved.*
+
 **Repo:** `ibis01/ibismuh-studio` · **Audited at HEAD:** `0989bff252208d91ea3a294da514a1904169a58a` (`main`, also `dashboard/phase1-vertical-slice` — same commit, zero unique commits) · **Date:** 2026-12-11 · **Working tree at audit time:** CLEAN (no uncommitted changes).
 
 Every claim below was verified first-hand against the clone at that commit. Prior audit docs in the repo (FOUNDATION_AUDIT, IMPLEMENTATION_STATUS, worklog) were treated as leads, not facts.
