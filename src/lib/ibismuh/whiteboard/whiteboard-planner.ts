@@ -1536,7 +1536,14 @@ export function scaffoldWhiteboardProject(input: {
       // 1.8 is the calibrated raise. A chosen profile's own hand recipe
       // still wins (applyWhiteboardProfile overwrites on apply), and an
       // authored project's hand.scale always rides its own value.
-      hand: { style: "marker", scale: WB_HAND_SCALE_DEFAULT },
+      // G3 — the scaffold's STYLE is "photo": the traced photoreal hand
+      // family (photo-hand-art.ts). The owner directive is explicit — the
+      // explainer reads with the scribe-genre's photo-real human hand, the
+      // one VideoScribe/Doodly composites. The vector families (marker /
+      // pencil / chalk) remain fully available via profiles, the studio
+      // picker and authored projects; every gate-calibrated law (scale,
+      // poses, tip anchor) rides unchanged.
+      hand: { style: "photo", scale: WB_HAND_SCALE_DEFAULT },
       scenes,
     },
     input.profileId ?? null

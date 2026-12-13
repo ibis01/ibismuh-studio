@@ -16,6 +16,7 @@ import { withSketchPasses } from "./sketch";
 import { validWhiteboardId } from "./storyboard";
 import { WB_COMPOUND_INDEX } from "./compounds";
 import { validateAsset } from "./asset-validate";
+import { PHOTO_HAND_ART } from "./photo-hand-art";
 import { LIBRARY_PACK, WB_SECONDARY_COLORS } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
@@ -524,19 +525,57 @@ export const HAND_TIP = { x: 70, y: 150 } as const;
  *  no agent performing it (the blind review's eraser-switch finding). */
 export type HandPose = "write" | "draw" | "point" | "circle" | "rest" | "erase";
 
+/** W7 — the hand-family style vocabulary. "photo" (G3) rides the traced
+ *  photoreal family (photo-hand-art.ts): original studio photographs
+ *  converted to validator-clean vector paths, the scribe-genre's photo-hand
+ *  look. Defined HERE (the type's one home) so the style map and the asset
+ *  ids stay in one file; the storyboard re-exports it for its readers. */
+export type HandStyle = "marker" | "pencil" | "chalk" | "photo";
+
 /** Which hand asset id a project's `hand.style` (and side) selects. */
-export const HAND_ASSET_BY_STYLE: Record<"marker" | "pencil" | "chalk", string> = {
+export const HAND_ASSET_BY_STYLE: Record<HandStyle, string> = {
   marker: "hand-marker",
   pencil: "hand-pencil",
   chalk: "hand-chalk",
+  photo: "hand-photo-marker",
 };
 
 /** W7 — the page's tool hand for a project's style + side: the LEFT
  *  variants are the mirrored per-asset clones (one art source), so the
  *  side resolves to a DIFFERENT asset id, never a transform hack. */
-export function handAssetIdFor(style: "marker" | "pencil" | "chalk", side?: "left" | "right"): string {
+export function handAssetIdFor(style: HandStyle, side?: "left" | "right"): string {
   const base = HAND_ASSET_BY_STYLE[style];
   return side === "left" ? `${base}-l` : base;
+}
+
+/** G3 — the POSE sub-assets per style: V1 ships the SINGLE-HAND register —
+ *  the photo style rides ONE traced write hand for every pose (the
+ *  VideoScribe default-hand pattern: the same photo hand draws, glides and
+ *  rests). The 4-pose traced family (point/rest/erase) is the follow-up
+ *  slice; the selector is the ONE seam it plugs into. Every other style
+ *  keeps the W7 vector pose assets byte-identically (the additive-absent
+ *  law). The W8 duster's ASSET id is "hand-eraser" (the pose is "erase" —
+ *  the id predates the pose vocabulary). */
+export function poseHandAssetIdFor(
+  pose: "point" | "rest" | "erase",
+  style: HandStyle
+): string {
+  if (style === "photo") return "hand-photo-marker";
+  const suffix = pose === "erase" ? "eraser" : pose;
+  return `hand-${suffix}`;
+}
+
+/** G3 — the hand's rotation-wobble scale per style: the applier breathes
+ *  the hand ±5° at ~4.8 Hz (the S139 wob law). On the SMALL vector art that
+ *  read as life; on the photoreal hand — a far larger, darker mass at the
+ *  same project scale — the same amplitude visibly jitters the photo AND
+ *  trips the S36 flicker lens (the hand's mean-luma footprint now swings
+ *  past the pumping floor on every direction reversal). The photo style
+ *  breathes at 0.35× — a steady scribe hand, the genre's own read; every
+ *  other style rides 1 (byte-identical). One law, two riders: the setup
+ *  pass stamps it on the hand element; the applier consumes it. */
+export function handTrembleScaleFor(style: HandStyle): number {
+  return style === "photo" ? 0.35 : 1;
 }
 
 /** Mirrored LEFT variant of a hand asset: the same art wrapped in a
@@ -588,6 +627,32 @@ const HAND_POSE_ERASER = A("hand-eraser", { w: 140, h: 170 }, ["hand", "erase"],
   <path id="he-plate" d="M 40 92 L 100 92 L 104 106 L 36 106 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
 ${HAND_GRIP_FIST_ART.replace(/hd-/g, "he-")}`);
 
+// G3 — the PHOTO-REAL hand family (style "photo"): original AI-generated
+// studio photographs of a right hand (marker grip / point / glide / eraser)
+// traced to fill-only vector paths — one closed subpath per blob, no stroke
+// attributes (the W3 hand contract), every contact point registered at
+// HAND_TIP. LEFT variants derive at module init by mirroring the RIGHT art
+// across the TIP COLUMN — x -> 2·HAND_TIP.x − x — which lands the contact
+// point identically for ANY box width (the W7 box-center mirror presumes
+// tip-at-center and would strand the anchor). The mirrored art extends
+// left of the nominal box — the applier clips at the BOARD, never at the
+// asset box.
+function tipMirroredPhotoHand(a: WhiteboardAsset): WhiteboardAsset {
+  return {
+    ...a,
+    id: `${a.id}-l`,
+    tags: [...a.tags, "left"],
+    svg: `<g transform="translate(${2 * HAND_TIP.x} 0) scale(-1 1)">${a.svg}</g>`,
+  };
+}
+const PHOTO_HAND_RIGHTS: WhiteboardAsset[] = Object.entries(PHOTO_HAND_ART).map(([id, art]) =>
+  A(id, art.viewBox, ["hand", "photo"], art.svg.trim())
+);
+const PHOTO_HAND_ASSETS: WhiteboardAsset[] = [
+  ...PHOTO_HAND_RIGHTS,
+  ...PHOTO_HAND_RIGHTS.map(tipMirroredPhotoHand),
+];
+
 /** The named tip points, extending HAND_TIP: hand-asset id → tip. Every
  *  current entry IS HAND_TIP (the family's shared anchor); the map exists
  *  so a future pose with its own contact point registers here instead of
@@ -602,6 +667,8 @@ export const HAND_TIPS: Record<string, { x: number; y: number }> = {
   "hand-point": { ...HAND_TIP },
   "hand-rest": { ...HAND_TIP },
   "hand-eraser": { ...HAND_TIP },
+  "hand-photo-marker": { ...HAND_TIP },
+  "hand-photo-marker-l": { ...HAND_TIP },
 };
 
 export const ASSETS: WhiteboardAsset[] = [
@@ -635,6 +702,10 @@ export const ASSETS: WhiteboardAsset[] = [
   HAND_POSE_POINT,
   HAND_POSE_REST,
   HAND_POSE_ERASER,
+  // G3 — the traced photoreal family rides the SAME registration path
+  // (sanitize at construction, the W3 validator at load — a traced hand
+  // failing its own validator throws like any built-in).
+  ...PHOTO_HAND_ASSETS,
 ];
 
 // ---------------------------------------------------------------------------

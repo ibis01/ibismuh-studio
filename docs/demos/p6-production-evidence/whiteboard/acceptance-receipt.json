@@ -1,11 +1,11 @@
 {
   "lane": "whiteboard",
-  "renderedAtCommit": "7898e3346cf8d2f618d750e29dbdec145a32209d",
-  "plannerRevision": "scaffoldWhiteboardProject (the deterministic scaffold, clock-fit at the planner seam \u2014 the live LLM planner is the provider-gated half)",
-  "rendererRevision": "renderWhiteboard@7898e3346cf8d2f618d750e29dbdec145a32209d",
+  "renderedAtCommit": "0989bff252208d91ea3a294da514a1904169a58a",
+  "plannerRevision": "scaffoldWhiteboardProject (the deterministic scaffold, clock-fit at the planner seam — the live LLM planner is the provider-gated half)",
+  "rendererRevision": "renderWhiteboard@0989bff252208d91ea3a294da514a1904169a58a",
   "productionBrief": {
     "title": "How a web request travels from a device to a website",
-    "subject": "The DNS \u2192 request \u2192 server \u2192 response \u2192 page round trip",
+    "subject": "The DNS → request → server → response → page round trip",
     "objective": "Teach the journey of one web request in under a minute",
     "durationTargetSec": 45
   },
@@ -14,7 +14,7 @@
     "S137 generated cards (buildGeneratedCards)",
     "S137 keyword chips (buildKeywordChips)",
     "glyph-note (W4 slice-2 glyph-mode handwriting)",
-    "wb-addr stamp (the RFC 5737 address \u2014 the deliberately-exercised browser-text wipe)"
+    "wb-addr stamp (the RFC 5737 address — the deliberately-exercised browser-text wipe)"
   ],
   "providerUsage": {
     "requested": [
@@ -29,12 +29,12 @@
       "dimension": "narration voice",
       "intended": "real TTS narration through the house budget seam (voice jam)",
       "actual": "receipted synthetic narration slots (the S76/E10 degradation path)",
-      "reason": "no TTS provider key configured in the evidence environment \u2014 re-run with --real-vo when a key exists"
+      "reason": "no TTS provider key configured in the evidence environment — re-run with --real-vo when a key exists"
     },
     {
       "dimension": "plan authorship",
       "intended": "the live LLM planner (planLane with a provider-backed model)",
-      "actual": "the deterministic scaffold (whiteboard-planner) \u2014 the SAME composition the payload admission and the runtime validate",
+      "actual": "the deterministic scaffold (whiteboard-planner) — the SAME composition the payload admission and the runtime validate",
       "reason": "no LLM provider key configured in the evidence environment; the zero-AI render path is the declared substrate"
     }
   ],
@@ -48,7 +48,7 @@
     "fps": 24,
     "videoCodec": "h264",
     "audioCodec": "aac",
-    "sha256": "54c874f3eedc2054773fa030ba3a70ee0853b903319ef4dd1e95234fb843d3cb"
+    "sha256": "c2ec0f45d3a68a61f5cafdf8e55a046696f0572260edbe78888f580de1023263"
   },
   "technicalQc": {
     "status": "MACHINE VERIFIED",
@@ -61,7 +61,7 @@
       {
         "id": "dimensions",
         "passed": true,
-        "detail": "measured 1920\u00d71080 vs expected 1920\u00d71080"
+        "detail": "measured 1920×1080 vs expected 1920×1080"
       },
       {
         "id": "frame-rate",
@@ -117,15 +117,8 @@
     "receiptPath": "validation/wb-parity/wb-preview-parity-2026-12-10.json"
   },
   "agentInspection": {
-    "status": "AGENT INSPECTED",
-    "findings": [
-      "frame sweep (13 stills + the package's 5 representative frames + contact sheet): the boards read as hand-drawn scribe scenes \u2014 the title, both scene chips, and the close card are WRITTEN by the hand; the hand rides the contours",
-      "scene compositions are collision-free: the chips seat above the icon union (the P6 measured-seat law), the address stamp and glyph note sit in the free left column; no caption crosses an icon",
-      "the closer now renders ALL its placements (close card + computer-screen + brush-paint + glyph note) \u2014 the dropped-content bug (compileBeats marching past the scene clock) is fixed by the completion law; verified at the final frames",
-      "the icons are on-subject: monitor (device), magnifier (DNS lookup), check (found), cloud-server, road-sign, envelope, brush-paint \u2014 the P6 web vocabulary rules",
-      "the pen pace is visibly brisker: the contour-gap law (44ms within an element, 130ms between elements); the opener's 81-stroke title completes in ~9s instead of ~15s of uniform 130ms lifts",
-      "agent limits, unchanged: stills cannot judge stroke feel, hand anatomy in motion, narration intelligibility, or the audio mix \u2014 those are the Phase 2C human checklist's items"
-    ],
+    "status": "NOT STARTED",
+    "findings": [],
     "framesDir": "docs/demos/p6-production-evidence/whiteboard/frames/"
   },
   "humanReview": {
@@ -138,10 +131,10 @@
     "the process-lane recipe was not applied: skipped deliberately at this scene set: the recipe's carried-ink composition measured past the 30-60s acceptance window at the pre-P6 pace law (the first render iteration's receipt); the acceptance rides the scaffold's own clock-fit",
     "6 non-critical layout warning(s) recorded by the lane's own audit",
     "the narration is a synthetic slot until a TTS key configures the intended voice (the declared fallback above)",
-    "human visual review has NOT happened \u2014 the checklist is the open gate (Phase 2C)"
+    "human visual review has NOT happened — the checklist is the open gate (Phase 2C)"
   ],
   "schema": "p6-evidence-receipt/1",
   "laneContractVersion": 3,
   "laneContractStamp": "fb3984cd962cfc476e83cb7eaec4f5c7cfad0b53d1bfc20d2234dffb7688b9c5",
-  "overallStatus": "AGENT INSPECTED"
+  "overallStatus": "MACHINE VERIFIED"
 }

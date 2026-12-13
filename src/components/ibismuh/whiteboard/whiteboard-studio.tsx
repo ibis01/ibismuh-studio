@@ -40,6 +40,7 @@ import {
   placementKey,
   type AnimationEvent,
   type CameraEvent,
+  type HandStyle,
   type WhiteboardProject,
 } from "@/lib/ibismuh/whiteboard/storyboard";
 import type { Placement } from "@/lib/ibismuh/whiteboard/svg";
@@ -2270,11 +2271,12 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
               <select
                 value={project.hand.style}
                 onChange={(e) =>
-                  mutateProject((p) => ({ ...p, hand: { ...p.hand, style: e.target.value as "marker" | "pencil" | "chalk" } }))
+                  mutateProject((p) => ({ ...p, hand: { ...p.hand, style: e.target.value as HandStyle } }))
                 }
                 className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs"
                 aria-label="Hand style"
               >
+                <option value="photo">Photo (real hand)</option>
                 <option value="marker">Marker</option>
                 <option value="pencil">Pencil</option>
                 <option value="chalk">Chalk</option>

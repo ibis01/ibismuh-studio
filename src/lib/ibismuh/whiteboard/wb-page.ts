@@ -472,7 +472,12 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     if (shadow) shadow.setAttribute("opacity", "0");
   } else {
     hand.style.display = "";
-    const wob = 5 * Math.sin(p.tMs / 210.0);
+    // G3 — the S139 rotation breathe (±5° at ~4.8 Hz) reads its scale off
+    // the hand element's data-tremble attribute (the setup pass stamps it
+    // per style; absent = 1 = the legacy byte-identical wob). The photoreal
+    // hand rides 0.35 — a large dark mass jittering ±5° at this rate both
+    // looks wrong and trips the S36 flicker lens's mean-luma floor.
+    const wob = (Number(hand.dataset.tremble) || 1) * 5 * Math.sin(p.tMs / 210.0);
     // G15 — SCREEN-SPACE HAND SIZE: the hand lives inside the camera group
     // (the pen-tip lockstep requires it), so the camera's zoom used to
     // resize it — three audit rounds read the same asset at three apparent
