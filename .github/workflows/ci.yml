@@ -505,6 +505,50 @@ jobs:
           npx playwright install chromium
           npm run test:whiteboard-runtime-p0
 
+      # M1 evidence closure (branch chore/m1-evidence-closure, 2026-12-12) —
+      # the P2B batteries were registered at 5659982 but CI never ran them:
+      # the workflow-file write had been refused for lack of the `workflow`
+      # scope (PR #92's honest note), and nothing failed as a result. The
+      # registration drift closes here — CI now runs the batteries, the
+      # rendered benchmark, and the drift assertion (test:ci-registration)
+      # that keeps registration honest from now on. The batteries also ride
+      # the local `npm run check` chain tail (package.json, M1 1/5), so the
+      # local/CI split cannot regrow silently on them.
+      - name: Compiled stroke IR battery (P2B)
+        run: npm run test:compiled-stroke-ir
+
+      - name: Stroke choreography battery (P2, 26 checks)
+        run: npm run test:stroke-choreography
+
+      - name: P2B integration battery (§A–§F, 24 checks)
+        run: npm run test:p2b-integration
+
+      # The rendered A/B benchmark — the REAL render lane: chromium (installed
+      # by the runtime-P0 step above) + ffmpeg (installed at job start). The
+      # engine's typed preflight REFUSES a missing toolchain with named
+      # remediation — a missing browser or ffmpeg fails this step, it can
+      # never silently skip. The strict step budget bounds the render; the
+      # full evidence (both MP4 arms + the receipt + extracted frames) rides
+      # out as an artifact. No `if` guard: the render is NOT silently optional.
+      - name: P2B rendered A/B benchmark (real render lane)
+        timeout-minutes: 10
+        run: npm run bench:p2b-render
+
+      - name: Upload P2B render evidence (both MP4 arms + receipt + frames)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: p2b-render-evidence
+          path: validation/wb-p2b-benchmark/
+          if-no-files-found: error
+
+      # The drift assertion: every registered test:*/bench:* script must run
+      # in ci.yml or sit on the runtime-verified exclusion table
+      # (scripts/check-ci-registration.mts). Exclusion claims that stop
+      # holding fail the run — exclusion reasons cannot rot silently.
+      - name: CI-registration drift assertion (M1)
+        run: npm run test:ci-registration
+
       # Slice A (multi-engine repair) — the import-direction law: a
       # non-whiteboard lane never imports a whiteboard implementation
       # module; compatible lanes share the neutral render kernel. Pure fs
