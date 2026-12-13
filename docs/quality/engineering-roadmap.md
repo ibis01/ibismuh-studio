@@ -1,6 +1,6 @@
 # Engineering Roadmap — order of work, standing laws, and forbidden moves
 
-- **Audited commit:** `5659982` · **Date:** 2026-12-12
+- **Audited commit:** `5659982` · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13 — ledger: `reconciliation-2026-12-13.md`)
 
 ## 1. Standing laws (unchanged by this program)
 
@@ -49,14 +49,14 @@ M0 — this audit (closed with the `docs/quality/` specification, no production 
 
 ## 4. Drift-repair backlog (mechanical, exact locations)
 
-| Item | Location | Action |
-| --- | --- | --- |
-| D-1 | `docs/whiteboard/p2b-integration-design.md:158,186` | reword CI-registration claims to match reality (or land M1 first and update to "wired as of run X") |
-| D-2 | both `docs/whiteboard/p2b-*.md` headers | add reconciliation note: merged at `5659982` (PR #92), CI run `48877945127` 9/9 |
-| D-3 | `ARCHITECTURE.md:40,113,261` | Node 20 → Node 24 (per `engines.node`) |
-| D-4 | `lane-contracts.ts` podcast overlay note | scope the note to the classic-lane direction profile; reference the engine lane |
-| D-5 | `docs/production-readiness.md` | add current-status pointer (P6 audit, scoreboard, `docs/quality/`) |
-| X-2 | `docs/baselines/mp7-lane-manifest-2026-11-28.json` | register the advertisement/podcast battery-rendered goldens; de-duplicate the character entry |
+| Item | Location | Action | Status (2026-12-13, `chore/m0-governance-reconciliation`) |
+| --- | --- | --- | --- |
+| D-1 | `docs/whiteboard/p2b-integration-design.md:158,186` | reword CI-registration claims to match reality (or land M1 first and update to "wired as of run X") | **closed** — reworded in place; the inaccurate "CI steps" claims now carry the correction |
+| D-2 | both `docs/whiteboard/p2b-*.md` headers | add reconciliation note: merged at `5659982` (PR #92), CI run `48877945127` 9/9 | **closed** — reconciliation notes added; the run was re-verified against the Actions API |
+| D-3 | `ARCHITECTURE.md:40,113,261` | Node 20 → Node 24 (per `engines.node`) | **labeled, in-place edit scheduled M1** — the Node law (`>=24`, `.nvmrc` 24, ci.yml `node-version: 24`) is recorded in `reconciliation-2026-12-13.md`; the three stale references remain until the M1 edit rides M1's battery run |
+| D-4 | `lane-contracts.ts` podcast overlay note | scope the note to the classic-lane direction profile; reference the engine lane | **deferred to M1** — a src edit; rides M1's full battery run per the docs-first law |
+| D-5 | `docs/production-readiness.md` | add current-status pointer (P6 audit, scoreboard, `docs/quality/`) | **labeled, in-place edit scheduled M1** — the current-status pointer lives in `reconciliation-2026-12-13.md` until the M1 edit |
+| X-2 | `docs/baselines/mp7-lane-manifest-2026-11-28.json` | register the advertisement/podcast battery-rendered goldens; de-duplicate the character entry | **deferred to M3** — a tracked receipt is not edited in a docs-only pass; consolidation rides the M3 sample receipts |
 
 ## 5. Decision points reserved to the operator
 

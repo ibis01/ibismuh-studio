@@ -1,6 +1,6 @@
 # Repository Capability Map — verified at `5659982`
 
-- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main) · **Date:** 2026-12-12
+- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main) · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13 — docs-only delta; §3's four "no" rows and §5's CI drift were re-grepped at the current tree and hold; ledger: `reconciliation-2026-12-13.md`)
 - **Method:** every claim below was verified against the source tree at the audited commit (registry, workflows, scripts, goldens). The per-lane seam table restates and re-verifies the P6 Phase 0 audit (`docs/audits/2026-12-11-p6-phase0-production-evidence-audit.md` §1), which was produced at `b3500fe8`; the P2B merge (`5659982`) changed only the whiteboard preparation seam (see §2 note).
 
 ## 1. Registry truth

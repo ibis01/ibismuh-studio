@@ -1,7 +1,8 @@
 # Quality Benchmark System — Eight-Lane Master Specification
 
 - **Program:** M0 — Eight-Lane Quality Benchmark Audit (docs-only, no production code)
-- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main, merge of P2B narration-aware choreography integration)
+- **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main, merge of P2B narration-aware choreography integration — PR #92)
+- **Re-verified at:** `de44cc3ecd675c846ad28f7e6a5b6e5ea3cf1023` (main, 2026-12-13) — the only main advance since the audit is this directory's own docs merge (PR #93, docs-only, 682 insertions across 7 files); every coverage/capability claim below was re-checked at that tree and holds. Ledger: [`reconciliation-2026-12-13.md`](./reconciliation-2026-12-13.md)
 - **Adopted:** 2026-12-12
 - **Governing precedent:** ADR 0006 (per-engine quality gates), `docs/demos/p6-production-evidence/SCOREBOARD.md` (evidence state machine), `docs/production-readiness.md` (governance roadmap)
 
@@ -34,6 +35,8 @@ provider-backed capability is production-ready.
 | [`ken-burns-k0-audit.md`](./ken-burns-k0-audit.md) | How does the Ken Burns camera system actually work, and what is verified vs missing? (K0 audit @ `de44cc3e`) |
 | [`ken-burns-baseline.md`](./ken-burns-baseline.md) | Which camera tests/benchmarks/goldens exist, what did they record, and how is it reproduced? |
 | [`ken-burns-improvement-roadmap.md`](./ken-burns-improvement-roadmap.md) | In which order do K1–K5 camera improvements land, and what gates each step? |
+| [`workflow-contracts.md`](./workflow-contracts.md) | How do the eight user-facing creative workflows compose lanes, disciplines, overlays, and delivery profiles — and what does each contract promise? |
+| [`reconciliation-2026-12-13.md`](./reconciliation-2026-12-13.md) | Which commit does each claim belong to, and what was re-checked at the current HEAD? |
 
 ## Relationship to existing programs
 
