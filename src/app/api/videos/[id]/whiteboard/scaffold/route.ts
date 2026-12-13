@@ -17,6 +17,10 @@ import { buildGeneratedCards, buildKeywordChips } from "@/lib/ibismuh/whiteboard
 import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
 import { directorRecordsForProject } from "@/lib/ibismuh/whiteboard/mark-director";
 import { buildGeometry } from "@/lib/ibismuh/whiteboard/timing";
+import { WorkflowError, guardStageRun, recordStageOutcome } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { log } from "@/lib/ibismuh/log";
+
+const routeLog = log.child({ mod: "whiteboard-scaffold" });
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -49,6 +53,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { error: "Not a scene-based video — whiteboard applies to scene-format videos" },
       { status: 400 }
     );
+
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: the
+  // visuals stage (the scaffold IS the visuals run) cannot execute until the
+  // storyboard is approved. Videos without a workflow are unaffected
+  // (workflowActive:false — additive state, not a new gate).
+  const wfGuard = await guardStageRun(id, "visuals");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
   const scenes = parseScenes(video.scenes);
   if (scenes.length === 0)
@@ -236,6 +248,25 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     where: { id },
     data: { hasVideo: false, videoDuration: null },
   });
+
+  // Whiteboard workflow (M1 slice) — best-effort outcome recording: when a
+  // workflow exists, this scaffold IS the visuals stage run. The native
+  // planner is the $0 deterministic rule-table planner (declared as such —
+  // no provider claimed); the LLM planner rides its own report. A recording
+  // failure never fails the scaffold — the workflow panel can record the
+  // stage explicitly afterwards.
+  try {
+    await recordStageOutcome(id, "visuals", {
+      by: auth.ctx.userId,
+      extraArtifacts: {
+        planner: plannerReport ? `llm (${plannerReport.planner})` : "native (deterministic rule-table planner)",
+      },
+    });
+  } catch (err) {
+    if (!(err instanceof WorkflowError) || err.code !== "wb_workflow_not_initialized") {
+      routeLog.error("workflow recording failed", err instanceof Error ? { message: err.message } : { detail: String(err) });
+    }
+  }
 
   return NextResponse.json({
     rev: 1,

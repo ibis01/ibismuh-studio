@@ -161,6 +161,33 @@ onJobFinished((jobId, kind, entityId, status, errorMessage) => {
   if ((status === "failed" || status === "cancelled" || status === "interrupted") && errorMessage) {
     state.lastErrors.set(k, errorMessage);
   }
+
+  // PR #97 stabilization — the workflow stage-job completion binding: a bound
+  // async job's outcome is recorded SERVER-SIDE (artifacts derived from the
+  // video row + validated), so the client never reports success. Unbound jobs
+  // (non-workflow videos, untracked dispatches, unrelated kinds) no-op. The
+  // hook must never throw into the queue loop, and the recorder is imported
+  // lazily to keep the module graph acyclic.
+  const videoId = baseEntityId(entityId);
+  if (videoId && ["script", "storyboard", "voiceover", "whiteboard"].includes(kind)) {
+    void (async () => {
+      try {
+        const { onWorkflowJobFinished } = await import("./whiteboard/workflow-store");
+        const outcome = await onWorkflowJobFinished(videoId, jobId, kind, entityId, status, errorMessage ?? null);
+        if (outcome.considered) {
+          jobsLog.info("workflow stage job completion recorded", { jobId, kind, entityId, status, ...outcome });
+        }
+      } catch (err) {
+        jobsLog.error("workflow stage-job completion hook failed (outcome not recorded — the client record path remains)", {
+          jobId,
+          kind,
+          entityId,
+          status,
+          err: err instanceof Error ? err.message : String(err),
+        });
+      }
+    })();
+  }
 });
 
 // ---------------------------------------------------------------------------

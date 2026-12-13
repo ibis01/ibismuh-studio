@@ -6,6 +6,14 @@ the repository state, the verified pipeline, the battery baselines, the
 reconciliation finding, and the gate ledger — all claims below were re-verified
 in THIS session against the live remote and the working tree, never assumed.
 
+> **Reconciliation (2026-12-13).** The audit below ran against main `a595444`
+> (the PR #91 merge). Since then the P2B integration merged at `5659982`
+> (PR #92; hosted CI run `48877945127`, green), and main advanced to `de44cc3e`
+> (PR #93, docs-only). The §1 "remote `main` HEAD" row is therefore a historical
+> snapshot, not current state; the §4 battery baselines remain the recorded
+> evidence for the merged content. Full ledger:
+> `docs/quality/reconciliation-2026-12-13.md`.
+
 Companion documents: `p2b-integration-design.md` (the M0 design record — its §1
 pipeline and §3 seam were re-verified line-by-line this session), and the
 integration battery `scripts/test-p2b-choreography-integration.mts` (the

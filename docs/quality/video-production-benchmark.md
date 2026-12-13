@@ -1,6 +1,6 @@
 # Video Production Benchmark — the Master Quality Specification
 
-- **Audited commit:** `5659982` · **Adopted:** 2026-12-12 · **Status:** M0 specification (gates are declared here; enforcing batteries and receipts land per the roadmap)
+- **Audited commit:** `5659982` · **Adopted:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13, docs-only delta — see `reconciliation-2026-12-13.md`) · **Status:** M0 specification (gates are declared here; enforcing batteries and receipts land per the roadmap)
 - **Constitutional basis:** ADR 0006 — criteria are per-engine, declared in the registry (`qualityCriteria[]`), enforced by batteries, and honestly marked `not-verified` where reality has not been measured. A universal weighted score across production types is forbidden.
 
 ## 1. Purpose
