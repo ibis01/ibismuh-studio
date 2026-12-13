@@ -168,7 +168,8 @@
     "test:lane-column-precedence": "node --import tsx scripts/test-lane-column-precedence.mts",
     "test:whiteboard-runtime-p0": "node --import tsx scripts/wb-runtime-p0.mts",
     "test:evidence-framework": "node --import tsx scripts/test-evidence-framework.mts",
-    "wb:web-request-explainer": "node --import tsx scripts/wb-web-request-explainer.mts"
+    "wb:web-request-explainer": "node --import tsx scripts/wb-web-request-explainer.mts",
+    "test:whiteboard-workflow": "node --import tsx scripts/test-whiteboard-workflow.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

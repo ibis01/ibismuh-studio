@@ -32,6 +32,7 @@ import { InlineCloneSetup } from "@/components/ibismuh/inline-clone-setup";
 import { BrandKitCard } from "@/components/ibismuh/brand-kit";
 import { SceneStudioPanel } from "@/components/ibismuh/scene-editor";
 import WhiteboardStudio from "@/components/ibismuh/whiteboard/whiteboard-studio";
+import WhiteboardWorkflowPanel from "@/components/ibismuh/whiteboard/workflow-panel";
 import GraphicsStudio from "@/components/ibismuh/graphics/graphics-studio";
 import { AdvertisementStudio } from "@/components/ibismuh/advertisement/advertisement-studio";
 import { PodcastStudio } from "@/components/ibismuh/podcast/podcast-studio";
@@ -4789,14 +4790,30 @@ export function ProductionWorkspace({
        mode: scaffold → scrub/play (the frame-plan seam) →
        render. The scene grid / Director card return for every
        other mode. */
-    <WhiteboardStudio
-      videoId={video.id}
-      hasVideo={video.hasVideo}
-      onRenderQueued={() => {
-        void refreshVideo(video.id);
-        bumpRefresh();
-      }}
-    />
+    /* M1 slice — the production workflow shell rides ABOVE the
+       studio: one panel, eight sections, additive state (videos
+       without a workflow see the same studio as before). */
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <WhiteboardWorkflowPanel
+        videoId={video.id}
+        initialScript={video.script ?? ""}
+        initialTopic={video.topic ?? ""}
+        onChanged={() => {
+          void refreshVideo(video.id);
+          bumpRefresh();
+        }}
+      />
+      <div className="min-h-0 flex-1">
+        <WhiteboardStudio
+          videoId={video.id}
+          hasVideo={video.hasVideo}
+          onRenderQueued={() => {
+            void refreshVideo(video.id);
+            bumpRefresh();
+          }}
+        />
+      </div>
+    </div>
   ) : renderMode === "graphics" ? (
     /* S123 (G1) — the Graphics Studio owns this area in
        graphics mode: scaffold → scrub/play the WHOLE doc

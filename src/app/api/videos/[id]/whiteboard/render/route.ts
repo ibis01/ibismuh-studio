@@ -7,6 +7,7 @@ import { validateWhiteboardProject, validWhiteboardId } from "@/lib/ibismuh/whit
 import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
 import { gateTierRequest, gateTierRenderQuota } from "@/lib/ibismuh/tier-limits";
+import { guardStageRun } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -98,6 +99,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       return NextResponse.json({ error: `Scene "${sceneId}" does not exist in this project` }, { status: 400 });
     jobKey = `${id}#wb${sceneId}`;
   }
+
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: a
+  // single-scene preview runs at the editor stage, a full render at the
+  // review stage. Videos without a workflow are unaffected
+  // (workflowActive:false — additive state, not a new gate).
+  const wfGuard = await guardStageRun(id, sceneId ? "editor" : "review");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
   // Phase 9 — the DAILY per-tier render quota (tier-limits.ts): the FULL
   // render IS an admitted render in the policy's sense (starter 3/day/org,

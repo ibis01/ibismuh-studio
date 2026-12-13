@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/ibismuh/tenant";
 import { serializeScenes, storyboardComplete, parseScenes } from "@/lib/ibismuh/story";
 import { startJob, isJobRunning, lastJobError, jobFleetStatus } from "@/lib/ibismuh/jobs";
 import { runStoryboardJob, runSceneJob } from "@/lib/ibismuh/video-jobs";
+import { guardStageRun } from "@/lib/ibismuh/whiteboard/workflow-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -60,6 +61,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { error: "Not a scene-based video — the storyboard applies to scene-format videos" },
       { status: 400 }
     );
+
+  // Whiteboard workflow (M1 slice) — guided-mode sequencing gate: the
+  // storyboard stage cannot run until the script is approved. Videos without
+  // a workflow are unaffected (workflowActive:false).
+  const wfGuard = await guardStageRun(id, "storyboard");
+  if (!wfGuard.ok)
+    return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
   const scenes = parseScenes(video.scenes);
   if (scenes.length === 0)

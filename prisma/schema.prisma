@@ -1788,3 +1788,69 @@ model ReviewReceipt {
   signedAt      DateTime      @default(now())
   session       ReviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
+
+// ---------------------------------------------------------------------------
+// Whiteboard production workflow (M1 slice) — the persisted stage state
+// machine. ADDITIVE: nothing existing is modified; videos without a workflow
+// row behave exactly as before. Implementation receipt:
+// docs/whiteboard/workflow-slice-m1.md. One workflow row per Video (the
+// project-level identity: production mode + the append-only revision log);
+// one stage row per (workflow, stage) with the mandated 7-status vocabulary.
+// Statuses are plain TEXT validated fail-closed in
+// src/lib/ibismuh/whiteboard/workflow.ts — never trusted from the client.
+// ---------------------------------------------------------------------------
+
+model WhiteboardWorkflow {
+  id             String   @id @default(cuid())
+  organizationId String
+  videoId        String   @unique
+  /**
+   * guided (default): a stage cannot run until its declared upstream stages
+   * are APPROVED. automatic: stages progress without individual approvals,
+   * but every output stays inspectable and the revision log records it all.
+   */
+  mode           String   @default("guided")
+  schemaVersion  Int      @default(1)
+  /**
+   * Append-only revision log — [{at, stage, action, revision, by, note,
+   * fingerprint}]. Run outcomes, approvals, revision requests, mode changes
+   * and invalidation events all land here (the history the UI and the
+   * evidence receipts read).
+   */
+  revisionLog    Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  stages         WhiteboardStageState[]
+
+  @@index([organizationId, videoId])
+}
+
+model WhiteboardStageState {
+  id                    String             @id @default(cuid())
+  organizationId        String
+  workflowId            String
+  workflow              WhiteboardWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stageId               String
+  status                String             @default("NOT_STARTED")
+  revision              Int                @default(0)
+  inputArtifacts        Json?
+  outputArtifacts       Json?
+  providerUsed          String?
+  fallbackUsed          Boolean            @default(false)
+  fallbackNote          String?
+  approvedBy            String?
+  approvedAt            DateTime?
+  errorReason           String?
+  blockedReason         String?
+  /**
+   * Plain-language reason the stage was marked REVISION_REQUIRED (the
+   * downstream-invalidation display reads this, not a diff).
+   */
+  revisionReason        String?
+  dependencyFingerprint String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@unique([workflowId, stageId])
+  @@index([organizationId, workflowId])
+}
