@@ -1,0 +1,198 @@
+{
+  "cursive-loops": {
+    "category": "connected cursive (continuous looping curve, self-crossing)",
+    "raster": {
+      "w": 400,
+      "h": 200,
+      "ink": 2709,
+      "components": 1
+    },
+    "zhangSuenSupport": 1,
+    "safeguardedSupport": 1,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 424,
+      "totalPoints": 1329
+    },
+    "trace": {
+      "strokes": 14,
+      "commands": 38,
+      "junctions": 351,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 7.471330000000307
+  },
+  "handwriting-caps": {
+    "category": "handwriting-like separate glyph strokes",
+    "raster": {
+      "w": 400,
+      "h": 120,
+      "ink": 2667,
+      "components": 6
+    },
+    "zhangSuenSupport": 0.9726284214473191,
+    "safeguardedSupport": 0.9726284214473191,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 367,
+      "totalPoints": 1129
+    },
+    "trace": {
+      "strokes": 18,
+      "commands": 26,
+      "junctions": 135,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 5.81960700000127
+  },
+  "math-notation": {
+    "category": "mathematical notation (sum, integral, fraction, equals)",
+    "raster": {
+      "w": 420,
+      "h": 160,
+      "ink": 2177,
+      "components": 8
+    },
+    "zhangSuenSupport": 0.8966467615985301,
+    "safeguardedSupport": 0.8966467615985301,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 117,
+      "totalPoints": 687
+    },
+    "trace": {
+      "strokes": 14,
+      "commands": 19,
+      "junctions": 97,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 6.372648000000481
+  },
+  "diagonals-multi-angle-2px": {
+    "category": "thin diagonals at 15/30/60/75 degrees (2px)",
+    "raster": {
+      "w": 360,
+      "h": 360,
+      "ink": 2553,
+      "components": 1
+    },
+    "zhangSuenSupport": 1,
+    "safeguardedSupport": 1,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 90,
+      "totalPoints": 1218
+    },
+    "trace": {
+      "strokes": 19,
+      "commands": 19,
+      "junctions": 94,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 9.480884000000515
+  },
+  "diagonals-multi-angle-6px": {
+    "category": "thick diagonals at 15/30/60/75 degrees (6px)",
+    "raster": {
+      "w": 360,
+      "h": 360,
+      "ink": 7850,
+      "components": 1
+    },
+    "zhangSuenSupport": 0.9077707006369427,
+    "safeguardedSupport": 0.9077707006369427,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 396,
+      "totalPoints": 1572
+    },
+    "trace": {
+      "strokes": 31,
+      "commands": 34,
+      "junctions": 432,
+      "quality": "line-art"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 12.644971999998234
+  },
+  "dense-diagram": {
+    "category": "dense diagram (6 boxes, 9 connectors, 2 labels)",
+    "raster": {
+      "w": 640,
+      "h": 480,
+      "ink": 14370,
+      "components": 3
+    },
+    "zhangSuenSupport": 0.8401530967292972,
+    "safeguardedSupport": 0.8401530967292972,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 105,
+      "totalPoints": 3679
+    },
+    "trace": {
+      "strokes": 38,
+      "commands": 58,
+      "junctions": 75,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 19.265488000000914
+  },
+  "intersecting-star": {
+    "category": "intersecting strokes (6-point star polygon, single component)",
+    "raster": {
+      "w": 320,
+      "h": 320,
+      "ink": 3944,
+      "components": 1
+    },
+    "zhangSuenSupport": 0.9997464503042597,
+    "safeguardedSupport": 0.9997464503042597,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 589,
+      "totalPoints": 1913
+    },
+    "trace": {
+      "strokes": 10,
+      "commands": 13,
+      "junctions": 575,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 9.475687000001926
+  },
+  "noisy-antialiased": {
+    "category": "line drawing with deterministic gray speckle noise",
+    "raster": {
+      "w": 400,
+      "h": 300,
+      "ink": 3998,
+      "components": 1
+    },
+    "zhangSuenSupport": 0.957728864432216,
+    "safeguardedSupport": 0.957728864432216,
+    "rethinned": 0,
+    "strokeIR": {
+      "strokes": 828,
+      "totalPoints": 1925
+    },
+    "trace": {
+      "strokes": 11,
+      "commands": 11,
+      "junctions": 851,
+      "quality": "icon"
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 9.973679999999149
+  },
+  "bilevel-degenerate": {
+    "category": "pure bilevel T (the recorded Otsu-degeneracy class)",
+    "error": "the trace produced 0 strokes (ink 0%, 0 components, classified \"blank\") — the image may be a solid photo or a blank canvas without line art; try a higher-contrast line-art source"
+  }
+}
