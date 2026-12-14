@@ -268,6 +268,74 @@ W1 frozen set untouched). No production behavior changes: zero
 run with rendered evidence and the human record — the flip itself is that
 path's deliberate act.
 
+**The 2026-12-14 independent review round (commit after the ancestry
+repair `db985145`):** the repair itself verified at the SHA level —
+`merge-base(#103-head, #104-head)` = `b032014a` (the M1 head exactly),
+`rev-list --left-right --count` = `0 ↔ 5`, and the M1→M2 diff touches
+exactly the five intended files (no M1 implementation lost; the backup
+branch `backup/m2-hand-mass-law-2026-12-14-03df2a77` preserved; PR #104
+open, unmerged). The review confirmed CI 6 success / 1 failure / 2 skip on
+run 49224130946 and raised three blockers + one recommendation; this
+round's commit addresses them WITHOUT moving the law:
+
+- **The 22%-gate interpretation discrepancy — DECLARED, not silently
+  fixed.** The audit's M4 gate language is the WHOLE-ASSET painted
+  footprint ≤ 22% of frame min-dimension; the law's formula divides the
+  cap by the calibrated 0.84 visible/unrotated factor, so the battery's
+  cap pin enforced only the CROP-ADJUSTED reading. Both readings are now
+  named measurable helpers (`wbHandFullFootprintRatio` /
+  `wbHandVisibleFootprintRatio`), both numbers are pinned at the house
+  board — full **25.82%** (OVER the literal gate) vs crop-adjusted
+  **21.69%** (under it) at 1080p @ 0.65 — and the discrepancy is carried
+  by `WB_HAND_GATE_INTERPRETATION` (status `"pending-decision"`,
+  including the ≈0.55 scale the literal reading requires). The formula,
+  the cap, and the scaffold are NOT moved: which reading the gate means
+  is the owner's recorded decision, and the rendered WB-G p4/p5 evidence
+  then runs against the decided gate. New pin 9 pins both numbers, the
+  declaration, and the no-silent-change invariant itself.
+- **The battery's `ok()` helper could never fail** (it took a message
+  string and printed the condition as `✓ true` without asserting — a
+  silent-pass defect in the slice's own deliverable, the exact failure
+  mode the M10 discipline forbids). Fixed to a real
+  `(condition, message)` assertion; the battery is 40 checks, all of
+  which can now fail.
+- **CI-widening of the battery (recorded decision, riding the operator
+  patch):** the review recommended the critical law's battery become
+  CI-enforced; the battery is arithmetic-only (seconds of runner time).
+  The workflow-file write is outside the assistant API's scope — the PR
+  #92 refusal, the R5 blocker, and the `b972e8be` precedent ("the
+  byte-frozen ci.yml patch applied by the operator") all record the same
+  wall — so the change is BYTE-FROZEN at
+  `docs/baselines/m2-ci-registration-hand-mass-law.patch`: the ci.yml
+  step "Whiteboard hand-mass law battery (M2 A1)" AND the
+  `check-chain-local` entry's prune, applied atomically by the operator
+  (the established M1 registration path). Until the patch lands the
+  entry stays and its claim still holds; `test:ci-registration` fails if
+  the step lands without the prune, so the pair cannot drift apart
+  silently. The decision is recorded in the registration table, this
+  roadmap, and PR #104.
+- **The lint failure + the evidence-upload "missing artifact":** the lint
+  failure was an unused `ROOT` variable in the battery (removed, with the
+  now-unused imports). The `validation/wb-p2b-benchmark/` upload error is
+  a CASCADE, not an independent defect: the P2B benchmark step that
+  GENERATES the gitignored evidence directory was skipped because lint
+  had already failed upstream, and the upload step runs `if: always()`
+  with `if-no-files-found: error` — i.e. the workflow failed loudly
+  rather than publishing success without evidence, which is the honest
+  behavior the review asked to keep. Fixing lint restores the full chain;
+  no workflow-logic change was needed.
+
+**Evidence after this round (Node v24.23.0):** battery 40/40 (real
+assertions); `tsc --noEmit` exit 0; `npm run lint` exit 0;
+`test:ci-registration` PASSED (130 registered / 80 ci.yml steps / 50
+exclusions: 8 bench-harness + 37 check-chain-local + 5 drill / 0
+unexplained / 0 dead steps — the hand-mass entry stays until the operator
+patch lands, as its own record requires). **Mission M2's exit gate stays
+unmet** — unchanged: the gate-interpretation decision, the occlusion-lens
+calibration, the rendered hand-size/occlusion evidence under real
+camera/rotation conditions, and the Appendix B human review are all
+outstanding; the flip remains gated on them.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
