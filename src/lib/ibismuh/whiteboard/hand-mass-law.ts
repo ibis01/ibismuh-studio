@@ -64,14 +64,17 @@
 // the designed follow-up lever if readability fails. The M4 gate is
 // uncompensable; readability is the measured question.
 //
-// THE OCCLUSION LENS (declared here, measured later): the whiteboard-scoped
-// QC lens measuring the hand-vs-ink intersection while the hand is at the
-// draw point. Ships UNMEASURED until calibrated (the cut-alignment
-// precedent; the M10 discipline: measured or honestly unmeasured, never a
-// silent pass). Its promotion into the central QC matrix + the qc.ts
-// contract-scoped emission rides the calibration slice — one deliberate
-// commit carrying all three surfaces, never a lens that claims a number it
-// cannot measure yet.
+// THE OCCLUSION LENS (declared here, MEASURED by the calibration slice):
+// the whiteboard-scoped QC lens measuring the hand-vs-ink intersection
+// while the hand is at the draw point. Its machinery is pure arithmetic
+// (below); its rendered numbers ride
+// docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/receipt.json —
+// measured on the WB-G acceptance fixtures (p1/p4/p5) through the
+// PRODUCTION applier, with paired baseline/candidate frames. Its promotion
+// into the central QC matrix + the qc.ts contract-scoped emission stays
+// PENDING — one deliberate commit, never a lens that claims a number it
+// cannot measure (the M10 discipline: measured or honestly unmeasured,
+// never a silent pass).
 //
 // PURE module: no fs, no DB, no network; the only input is the traced art
 // data (photo-hand-art.ts, string constants) parsed deterministically at
@@ -218,29 +221,264 @@ export const WB_HAND_GATE_INTERPRETATION: WbHandGateInterpretation = {
 };
 
 // ---------------------------------------------------------------------------
-// The occlusion lens — declared, honestly unmeasured until calibrated
+// The occlusion lens — MEASURED (the calibration slice's rendered receipt;
+// the promotion into the central QC matrix + qc.ts emission stays pending)
 // ---------------------------------------------------------------------------
 
 export interface WbQcLensDeclaration {
   id: string;
   /** The severity the lens will carry once calibrated (the M4 gate is
-   *  block-class). Until calibration the lens MEASURES NOTHING — the
-   *  status lives here so the promotion commit (central matrix + qc.ts
-   *  emission + the calibrated measurement) cites this declaration. */
+   *  block-class). The lens MEASURES only what its receipt actually
+   *  measured — the status and the measuredScope live here so the
+   *  promotion commit (central matrix + qc.ts emission) cites this
+   *  declaration. */
   severity: "block" | "report";
-  /** "unmeasured" until the calibration slice lands the measurement. */
-  status: "unmeasured";
+  /** "unmeasured" until the calibration slice lands the measurement;
+   *  "measured" once the fixture receipt carries real rendered numbers
+   *  (the M10 discipline: measured or honestly unmeasured, never a
+   *  silent pass — and a measured lens never claims more than its
+   *  measuredScope says). */
+  status: "unmeasured" | "measured";
   why: string;
   /** The audit's own acceptance path, verbatim commitments. */
   calibrationPath: string;
+  /** What has actually been measured (set when status is "measured") —
+   *  fixtures, board sizes, frames. Never broader than the receipt. */
+  measuredScope?: string;
+  /** The receipt that carries the measured numbers. */
+  receiptPath?: string;
+  /** The promotion state: the central QC matrix + the qc.ts
+   *  contract-scoped emission are STILL PENDING (one deliberate commit;
+   *  a measured-but-unpromoted lens never gates production). */
+  promotion?: string;
 }
 
 export const WB_HAND_INK_OCCLUSION_LENS: WbQcLensDeclaration = {
   id: "hand-ink-occlusion",
   severity: "block",
-  status: "unmeasured",
+  status: "measured",
   why:
     "the M4 critical gate (mission M2, audit R1/D1): the photo hand's FULL visible mass must stay ≤22% of frame min-dimension at the draw point and must not cover completed ink — BLOCK once calibrated",
   calibrationPath:
     "the audit's acceptance path, in order: calibrate the lens on p1 (simple) first, then measure all boards; re-render WB-G p4/p5 against the ≤22% gate; Appendix B checklist items 1 and 4 re-run by a human with extracted frames; goldens re-baselined through --write-golden only",
+  measuredScope:
+    "WB-G p1/p4/p5 (the acceptance fixtures) at the house 1920×1080 board, 18 measured draw-point frames (deterministic max-ink + mid-draw picks) × candidate scales {1.8 baseline, 0.65, 0.55}, production-applier frames, pixel-space masks (PNG, tolerance 12): baseline 1.8 spans 41.9–64.6% of min-dim and occludes up to 28.53% of completed ink; candidates 0.65/0.55 span 12.8–19.8% (every measured draw point UNDER the 22% gate, both readings) and occlude ≤5.77% (the residual is the tip's own active-stroke neighborhood)",
+  receiptPath: "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/receipt.json",
+  promotion:
+    "PENDING — the central QC matrix entry + the qc.ts contract-scoped emission ride the next deliberate commit (never a silent promotion); the Appendix B human review (readability at the new scale, checklist items 1 & 4) stays with the operator",
 };
+
+// ---------------------------------------------------------------------------
+// The occlusion lens — the measurement machinery (the calibration slice).
+// PURE: the applier's own transform chain mirrored as arithmetic, so the
+// battery can pin the pen-tip lockstep and the G15 camera-zoom cancellation
+// exactly. The RENDERED pixel measurement rides
+// scripts/wb-m2-hand-quality-fixture.mts — the production applier drives
+// those frames and the fixture reads the ACTUAL transform strings back off
+// the live page; nothing here re-derives the applier or adds a second
+// formula. Zero timing.ts / beat-plan.ts contact (the module's own law).
+// ---------------------------------------------------------------------------
+
+/** The family's shared contact-point anchor. The ONE source is assets.ts's
+ *  HAND_TIP; this module keeps its import graph timing-free (assets.ts
+ *  imports timing.ts), so the constant is declared here and the battery
+ *  pins the two against each other cross-module — the same one-formula,
+ *  two-riders, pinned-together pattern the D1 tilt mirror uses. */
+export const WB_HAND_TIP = { x: 70, y: 150 } as const;
+
+/** The painted polygon RUNS of a photo-hand pose — one vertex run per
+ *  path (the family is fill-only closed polygons, one `d` each). PURE and
+ *  deterministic; the footprint measure consumes these runs. */
+export function wbHandPosePaintedRuns(art: { viewBox: { w: number; h: number }; svg: string }): Array<Array<{ x: number; y: number }>> {
+  const runs: Array<Array<{ x: number; y: number }>> = [];
+  for (const m of art.svg.matchAll(/d="([^"]+)"/g)) {
+    const nums = m[1].match(/-?\d+/g);
+    if (!nums) continue;
+    const run: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      run.push({ x: Number(nums[i]), y: Number(nums[i + 1]) });
+    }
+    if (run.length >= 3) runs.push(run);
+  }
+  return runs;
+}
+
+/** The applier's frame inputs, exactly what wb-page.ts's frame applier
+ *  consumes (the harness reads every field off the live page or the
+ *  FrameState — never hand-computed). */
+export interface WbHandApplierFrame {
+  width: number;
+  height: number;
+  /** The frame's camera state (the #camera group's payload). */
+  camera: { cx: number; cy: number; scale: number };
+  /** The frame's hand state: the follow point (the scene-space pen tip)
+   *  and the pose's per-frame lift multiplier. */
+  hand: { x: number; y: number; poseScale: number };
+  /** The project hand scale (the setup pass stamps it on data-scale). */
+  handScale: number;
+  /** The applier's final wrist rotation in degrees (tiltDeg + wob, or the
+   *  legacy damped lean — the applier owns the formula; the callers pass
+   *  the RESULT, read back from the live page in the fixture). */
+  rotDeg: number;
+}
+
+export interface WbHandTransformedFootprint {
+  /** The G15 screen-space law: handScale × poseScale ÷ camera.scale — the
+   *  scale the applier's transform string carries. */
+  screenScale: number;
+  /** The pen tip's screen position. EXACTLY the camera projection of the
+   *  follow point, for ANY rotation and scale (the tip-anchoring law: the
+   *  inner translate puts HAND_TIP on the follow point, so the tip never
+   *  leaves the stroke). */
+  tipScreen: { x: number; y: number };
+  /** The transformed painted polygon vertices (screen pixels). */
+  screenPoints: Array<{ x: number; y: number }>;
+  /** The transformed axis-aligned painted bbox (screen pixels — may extend
+   *  past the frame edges; the hand hangs off the board at real draw
+   *  points, which is the crop the 0.84 factor calibrates). */
+  bbox: { minX: number; minY: number; maxX: number; maxY: number; w: number; h: number };
+  /** The bbox clamped to the frame — the VISIBLE span the audit measured
+   *  ("spans X% of frame height" is a within-frame reading). */
+  visibleBbox: { minX: number; minY: number; maxX: number; maxY: number; w: number; h: number };
+  /** The FULL transformed span (bbox.h ÷ frame min-dimension) — the
+   *  whole-asset reading of the M4 gate, rotation included. */
+  fullSpanRatio: number;
+  /** The frame-clipped span (visibleBbox.h ÷ min-dimension) — the
+   *  visible-mass reading the audit's 55–65% band measured. */
+  visibleSpanRatio: number;
+  /** The painted polygon area on screen ÷ frame area (shoelace over the
+   *  transformed polygons — the coverage reading; the pixel-mask occlusion
+   *  number rides the fixture). */
+  areaRatio: number;
+}
+
+/** The hand's ACTUAL transformed footprint under the applier's exact chain
+ *  (wb-page.ts): p_screen = CamT ∘ [T(hand.x,hand.y) · R(rotDeg) · S(s)] ∘
+ *  T(−HAND_TIP) (p_asset), where s = handScale × poseScale ÷ camera.scale
+ *  (G15) and CamT = translate(width/2 − cx·k, height/2 − cy·k) · scale(k).
+ *  PURE. The tip lands on the camera-projected follow point for ANY rot/s
+ *  — pin-able, and the fixture asserts it against the live page. */
+export function wbHandTransformedFootprint(frame: WbHandApplierFrame, art: { viewBox: { w: number; h: number }; svg: string }): WbHandTransformedFootprint {
+  const k = frame.camera.scale || 1;
+  const tx = frame.width / 2 - frame.camera.cx * k;
+  const ty = frame.height / 2 - frame.camera.cy * k;
+  const s = (frame.handScale * (frame.hand.poseScale || 1)) / k;
+  const rad = (frame.rotDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const toScreen = (px: number, py: number): { x: number; y: number } => {
+    // T(−HAND_TIP): the pose art rides the tip anchor.
+    let x = px - WB_HAND_TIP.x;
+    let y = py - WB_HAND_TIP.y;
+    // S(s) then R(rotDeg), then T(hand) — the hand group's transform list.
+    x *= s;
+    y *= s;
+    const rx = x * cos - y * sin;
+    const ry = x * sin + y * cos;
+    x = rx + frame.hand.x;
+    y = ry + frame.hand.y;
+    // The camera group (the hand lives INSIDE it — the tip lockstep needs
+    // it; G15 divides the scale back out).
+    return { x: x * k + tx, y: y * k + ty };
+  };
+  const runs = wbHandPosePaintedRuns(art);
+  const screenRuns = runs.map((run) => run.map((p) => toScreen(p.x, p.y)));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const run of screenRuns) {
+    for (const p of run) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  if (!Number.isFinite(minX)) {
+    minX = 0; minY = 0; maxX = 0; maxY = 0;
+  }
+  // Shoelace per run — the painted AREA of the transformed polygons.
+  let area = 0;
+  for (const run of screenRuns) {
+    let a = 0;
+    for (let j = 0; j < run.length; j++) {
+      const p = run[j];
+      const q = run[(j + 1) % run.length];
+      a += p.x * q.y - q.x * p.y;
+    }
+    area += Math.abs(a) / 2;
+  }
+  const screenPoints = screenRuns.flat();
+  const tipScreen = toScreen(WB_HAND_TIP.x, WB_HAND_TIP.y);
+  const clampBox = {
+    minX: Math.max(minX, 0),
+    minY: Math.max(minY, 0),
+    maxX: Math.min(maxX, frame.width),
+    maxY: Math.min(maxY, frame.height),
+  };
+  const minDim = Math.min(frame.width, frame.height);
+  const spanH = maxY - minY;
+  const visSpanH = clampBox.maxY - clampBox.minY;
+  return {
+    screenScale: s,
+    tipScreen,
+    screenPoints,
+    bbox: { minX, minY, maxX, maxY, w: maxX - minX, h: spanH },
+    visibleBbox: { ...clampBox, w: clampBox.maxX - clampBox.minX, h: visSpanH },
+    fullSpanRatio: spanH / minDim,
+    visibleSpanRatio: visSpanH / minDim,
+    areaRatio: area / (frame.width * frame.height),
+  };
+}
+
+/** The candidate-scale gate table at the house board: for each candidate
+ *  scale (the old default, the law's value, the literal reading's value,
+ *  the dense-reduced value), the MODEL footprint readings at rot 0 and a
+ *  centered camera — the same model the existing pins use. Two explicitly
+ *  named readings: the FULL transformed span (no crop, the literal gate
+ *  language) and the law's calibrated visible span (× the 0.84 factor —
+ *  the crop that actually happens at real draw points; the formula's own
+ *  semantics, pinned by pins 3/9). The RENDERED, frame-clipped measurement
+ *  at real draw points rides the fixture receipt — the pending
+ *  gate-interpretation decision owns which reading the ≤22% gate means,
+ *  so this table MEASURES both readings and adjudicates NOTHING. PURE. */
+export interface WbHandScaleGateRow {
+  scale: number;
+  role: "legacy-default" | "law-crop-adjusted" | "law-literal" | "law-dense";
+  /** The FULL transformed span ÷ min-dimension (rot 0, no crop). */
+  fullSpanRatio: number;
+  /** The law's calibrated visible span = fullSpan × the 0.84 factor. */
+  lawVisibleSpanRatio: number;
+  literalPass: boolean;
+  cropAdjustedPass: boolean;
+}
+
+export function wbHandScaleGateTable(minDim: number): WbHandScaleGateRow[] {
+  const width = minDim > 0 ? Math.round(minDim * (16 / 9)) : 1920;
+  const rows: Array<[number, WbHandScaleGateRow["role"]]> = [
+    [1.8, "legacy-default"],
+    [wbHandScaleForBoard(minDim), "law-crop-adjusted"],
+    [Math.floor(((WB_HAND_WHOLE_ASSET_CAP * minDim) / (PHOTO_HAND_PAINTED["hand-photo-marker"]?.h ?? 429)) * 100) / 100, "law-literal"],
+    [Math.floor(wbHandScaleForBoard(minDim) * WB_HAND_DENSE_FACTOR * 100) / 100, "law-dense"],
+  ];
+  return rows.map(([scale, role]) => {
+    const fp = wbHandTransformedFootprint(
+      {
+        width,
+        height: minDim,
+        camera: { cx: width / 2, cy: minDim / 2, scale: 1 },
+        hand: { x: width / 2, y: minDim / 2, poseScale: 1 },
+        handScale: scale,
+        rotDeg: 0,
+      },
+      PHOTO_HAND_ART["hand-photo-marker"],
+    );
+    const lawVisible = fp.fullSpanRatio * WB_HAND_VISIBLE_CROP_FACTOR;
+    return {
+      scale,
+      role,
+      fullSpanRatio: fp.fullSpanRatio,
+      lawVisibleSpanRatio: lawVisible,
+      literalPass: fp.fullSpanRatio <= WB_HAND_WHOLE_ASSET_CAP,
+      cropAdjustedPass: lawVisible <= WB_HAND_WHOLE_ASSET_CAP,
+    };
+  });
+}
