@@ -139,6 +139,76 @@ stays OFF until a quality-profile decision opts in with rendered evidence.
 and is classified blank — discovered while building the T fixture; the
 threshold-law decision rides a later milestone.
 
+**Slice 2 — the parallel-safe pair, R6 + R5 (landed on the mission branch
+2026-12-14, cited by remote hash per the register's law):**
+
+- **R6, the `e2/` disposition (audit §1.4 option (b)), landed in two
+  commits.** Part 1/2 `b98d8417` — the designation record
+  `src/lib/ibismuh/whiteboard/e2/README.md` (blob `024f0f0b`): `e2/` is
+  explicitly designated THE research harness — not a production renderer,
+  not abandoned — with the sanctioned importer allowlist (the three named
+  harness scripts), the four failure laws, and the mission provenance.
+  Part 2/2 `1c5c7f62` — `scripts/test-whiteboard-e2-boundary.mts` (blob
+  `72a88aa9`) pins four laws: (1) the production wall — zero
+  `whiteboard/e2` references across all 699 src/ code files (harness
+  excluded; static import, dynamic import, require, re-export, and comment
+  all count); (2) the importer allowlist is EXACTLY the three named
+  scripts plus the battery's own sanctioned self-reference (equality, not
+  subset); (3) the harness is alive — the three scripts exist and still
+  exercise `e2/`; (4) the designation record exists and names this
+  battery. Registration rides the same commit: `test:whiteboard-e2-boundary`
+  joins package.json (script + local check chain, right after
+  `test:whiteboard-trace`; blob `416a9e9d` after the byte-exactness fixes
+  below) and the ci-registration exclusion table as `check-chain-local`
+  (`scripts/check-ci-registration.mts`, blob `32097862` — the structural
+  claim is runtime-verified: in chain, out of ci.yml).
+- **The byte-exactness ledger for this slice (honest, per-push):** the
+  part-2/2 API push of package.json carried two mistranscribed dependency
+  lines (`@radix-ui/react-dialog` landed `^1.2.2` vs the tested `^1.1.14`;
+  `@radix-ui/react-menubar` landed `^2.2.2` vs the tested `^1.2.2`) —
+  caught by the per-push blob-sha verification (remote `28fe61b8` vs the
+  tested `416a9e9d`); `dec37290` restored the dependency lines but the
+  create-contents API dropped the trailing newline (blob `acc22b9b`,
+  20983 bytes); `62a5472c` restored the newline through the push path that
+  preserves bytes — the remote package.json is now blob `416a9e9d`, the
+  exact bytes every battery ran against. The `8b43303` pattern's third
+  occurrence: remote bytes must be the battery-verified bytes, checked per
+  push, restored when they are not. The battery, the drift assertion, and
+  the README all landed byte-exact on their first push.
+- **R5, the pixel-diff CI job (A7), attempted and refused — recorded, not
+  worked around.** The workflow-file write via the integration returned
+  403 "Resource not accessible by integration" (on
+  `.github/workflows/whiteboard-fixture-pixel-diff.yml`) — the same
+  refusal class PR #92 recorded and PR #96's item 3/5 recorded; this is
+  the third recording. The byte-frozen patch landed as `0ebb74c2` (the
+  patch file blob `6e0af417`): it applies onto ci.yml blob `30bc0512` and
+  yields blob `cd311ccb` — proven by `git apply` + `git hash-object` in a
+  scratch repo (apply-check clean; the applied result hashes to exactly
+  the predicted blob). The job the patch adds: checkout → `npm ci` (sharp
+  lockfile-pinned) → re-run `scripts/wb-p1-refinement-fixture.mts` (trace
+  + sharp, zero AI spend) → `git diff --exit-code` against the committed
+  fixture directory (the diff IS the pixel-diff; the receipt additionally
+  pins the two uncommitted PNGs' sha256) → the re-rendered evidence rides
+  out as an artifact. **The exit gate stays unmet until an operator
+  applies the patch with a workflow-scoped credential and CI runs the job
+  green** — the exact 3/5 → 6/6 precedent of PR #96. Local proof at this
+  tree: the generator re-run is byte-identical (counters 16/27 legacy,
+  13/18 refined, merged=9, smoothed=7, curveCmds=10 — receipt-identical).
+- **Evidence at this tree (Node v24.23.0):** the boundary battery 4/4;
+  `test:ci-registration` PASSED (129 registered / 80 ci.yml steps / 49
+  exclusions: 8 bench-harness + 36 check-chain-local + 5 drill / 0
+  unexplained / 0 dead steps); `test:whiteboard-trace` 31/31 unchanged;
+  `test:whiteboard-e2` 74/74 (the harness's own battery — its subject is
+  now designated, not abandoned). **A push-path note for the record:** the
+  sandbox holds no git-push credential, so this slice landed through the
+  contents API in five commits (`b98d8417` → `1c5c7f62` → `dec37290` →
+  `62a5472c` → `0ebb74c2`); the local working copy carries the same trees
+  under its own commit pair, and the remote branch is the evidence surface
+  the register cites. **Mission M1's exit gate stays unmet** (the
+  governance M2 human gate, Appendix B); R6 and R5 were the two
+  parallel-safe items riding this slice, and both are now either landed
+  (R6) or patch-frozen with the refusal recorded (R5).
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
