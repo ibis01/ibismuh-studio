@@ -1,0 +1,32 @@
+{
+  "probe": "m1c-cv2-arbitration",
+  "date": "2026-12-14",
+  "cv2Version": "5.1.0 (ximgproc.thinning, THINNING_ZHANGSUEN — a direct implementation of Zhang & Suen 1984)",
+  "decisionTable": {
+    "myCanonicalVsCv2ZS": "256/256 byte-equal",
+    "myProductionVsCv2ZS": "242/256 byte-equal",
+    "prodRealVsCv2ZS": "242/256 byte-equal",
+    "myCanonicalDiffs": [],
+    "myProductionDiffs": [
+      124,
+      125,
+      126,
+      127,
+      199,
+      207,
+      215,
+      223,
+      231,
+      239,
+      247,
+      252,
+      253,
+      254
+    ]
+  },
+  "xMask": {
+    "myCanonicalVsCv2ZSByteEqual": true,
+    "myCanonicalSkelPx": 15,
+    "cv2ZSSkelPx": 15
+  }
+}

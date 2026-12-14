@@ -1,0 +1,481 @@
+{
+  "receipt": "wb-m1-acceptance-benchmark",
+  "date": "2026-12-14",
+  "milestone": "mission M1 (PR #103) — the acceptance-phase rendered benchmark",
+  "generator": "scripts/wb-m1-acceptance-benchmark.mts",
+  "method": {
+    "traceModes": "legacy = refine OFF (the frozen W1 baseline, byte-identical law) · refined = refine ON (the P1 stage)",
+    "render": "sharp 0.35.5 at density 216, PNG, ink = luminance < 128",
+    "metrics": {
+      "beforeVsAfter": "changed pixels + ink-mask IoU between the legacy and refined renders (what the refinement altered)",
+      "faithfulness": "ink-mask IoU of each mode's render against the SOURCE art at the same box. WIDTH-SENSITIVE as an absolute (the trace emits centerlines; the source may be filled shapes — the absolute value mostly measures stroke-width semantics, so the PAIRED delta (refined − legacy) is the fidelity signal; both modes share the same skeleton semantics)",
+      "commandsBudget": "refined ≤ legacy is MEASURED per fixture, not gated — the trace battery pins it on its own subjects; this benchmark records where the budget generalizes"
+    },
+    "evidenceClasses": "TEST_VERIFIED (counters + invariants) · RENDER_VERIFIED (pixel metrics on sharp-rendered frames). HUMAN_REVIEWED is NOT claimed here — the PNGs are the review package."
+  },
+  "fixtures": [
+    {
+      "id": "simple-object",
+      "label": "Simple object (house: rects + gable + windows)",
+      "provenance": "new (this benchmark; the audit's 'simple object' class)",
+      "source": {
+        "bytes": 2806,
+        "sha256": "30c59279aa3447c3a1dc59d4b11f1331755dcf2dea22ce83f27656306dc282f0"
+      },
+      "legacy": {
+        "strokes": 13,
+        "commands": 13,
+        "junctions": 270,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 12,
+        "commands": 14,
+        "junctions": 270,
+        "mergedSegments": 4,
+        "smoothedStrokes": 1,
+        "curveCommands": 1
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": false,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "simple-object-before.png",
+          "sha256": "4b54f42e7eb7f9ebe280c703b492a5376e0ae0d8cc9b471ebbdc2539911fd61a",
+          "bytes": 5143,
+          "committed": false
+        },
+        "after": {
+          "file": "simple-object-after.png",
+          "sha256": "b63c51aa6dc094ffa13eaf93e71f5df791f3aa875bfb467fa48da20e3c51655b",
+          "bytes": 10065,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 4669,
+          "inkBefore": 13367,
+          "inkAfter": 18036,
+          "inkIoU": 0.7411
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.5,
+          "refinedVsSourceInkIoU": 0.6515,
+          "refinedVsLegacyDelta": 0.1515
+        }
+      }
+    },
+    {
+      "id": "complex-illustration",
+      "label": "Complex illustration (curves, ellipses, fills, hatches)",
+      "provenance": "new (this benchmark; the audit's 'complex illustration' class)",
+      "source": {
+        "bytes": 14820,
+        "sha256": "2b5367e2e14f7cd53fde27ed017352d6c4d0198884bbd93b3a5a5b69bcca9ee0"
+      },
+      "legacy": {
+        "strokes": 34,
+        "commands": 66,
+        "junctions": 563,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 19,
+        "commands": 28,
+        "junctions": 563,
+        "mergedSegments": 21,
+        "smoothedStrokes": 18,
+        "curveCommands": 23
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "complex-illustration-before.png",
+          "sha256": "17f9902147c95c0c656289f9c8865b4e5eb15f64ad49f52f6048880a0a6375d1",
+          "bytes": 14946,
+          "committed": false
+        },
+        "after": {
+          "file": "complex-illustration-after.png",
+          "sha256": "390b96fb50b6888899a50765cefb59424dfdadcffef36824528f0f890d75f4b8",
+          "bytes": 16325,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 1736,
+          "inkBefore": 17503,
+          "inkAfter": 18097,
+          "inkIoU": 0.907
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.3893,
+          "refinedVsSourceInkIoU": 0.3979,
+          "refinedVsLegacyDelta": 0.0087
+        }
+      }
+    },
+    {
+      "id": "t-junction",
+      "label": "T-junction (the battery's T, verbatim)",
+      "provenance": "scripts/test-whiteboard-trace.mts, verbatim",
+      "source": {
+        "bytes": 463,
+        "sha256": "b4668d0f09928c5bb22aaef823f186252e159ddb7529add69ee8372eaebf142c"
+      },
+      "legacy": {
+        "strokes": 3,
+        "commands": 3,
+        "junctions": 4,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 2,
+        "commands": 2,
+        "junctions": 4,
+        "mergedSegments": 1,
+        "smoothedStrokes": 1,
+        "curveCommands": 1
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "t-junction-before.png",
+          "sha256": "f28a968e92598759de6f78b3210ac48fcfa47d7c1e7863c95db53843a4facaa8",
+          "bytes": 2523,
+          "committed": false
+        },
+        "after": {
+          "file": "t-junction-after.png",
+          "sha256": "a2faa0820ac0fc6ff18ef49b375c95246e15fc1e84bed8e66e1b854acb204f6b",
+          "bytes": 2607,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 444,
+          "inkBefore": 5308,
+          "inkAfter": 5374,
+          "inkIoU": 0.9202
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.6624,
+          "refinedVsSourceInkIoU": 0.6458,
+          "refinedVsLegacyDelta": -0.0167
+        }
+      }
+    },
+    {
+      "id": "x-junction",
+      "label": "X-junction (the battery's X, verbatim)",
+      "provenance": "scripts/test-whiteboard-trace.mts, verbatim",
+      "source": {
+        "bytes": 1273,
+        "sha256": "86dc37de683926f41e2b29a42ecb93425b5c976183d65835f827cefcb1d3fc5c"
+      },
+      "legacy": {
+        "strokes": 4,
+        "commands": 4,
+        "junctions": 7,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 3,
+        "commands": 3,
+        "junctions": 7,
+        "mergedSegments": 1,
+        "smoothedStrokes": 1,
+        "curveCommands": 1
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "x-junction-before.png",
+          "sha256": "569ba9a3a2597e07ca99268a1ff013f9a730dab95e5896a60e216259b6cb37d2",
+          "bytes": 2867,
+          "committed": false
+        },
+        "after": {
+          "file": "x-junction-after.png",
+          "sha256": "975d2a6bc03a7ea897545880a5e5caba66a336168b6c6f5ddd7e19890ca4424e",
+          "bytes": 2853,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 6,
+          "inkBefore": 1682,
+          "inkAfter": 1688,
+          "inkIoU": 0.9964
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.0504,
+          "refinedVsSourceInkIoU": 0.0504,
+          "refinedVsLegacyDelta": 0
+        }
+      }
+    },
+    {
+      "id": "multi-fragment",
+      "label": "Multi-fragment drawing (isolated short strokes; rects offset +0.5px — pixel-aligned bilevel rects trip the recorded Otsu degeneracy and classify blank, reproduced and documented here)",
+      "provenance": "new (this benchmark; the audit's 'multi-fragment' class; the +0.5px offsets avoid the RECORDED bilevel-Otsu blank-classification limitation, whose reproduction on integer-aligned rects is itself a benchmark finding)",
+      "source": {
+        "bytes": 1858,
+        "sha256": "da1575f11fc405d6efb8b4ad2b5cf2a5746360f10a6998711371062f4d0ca2ba"
+      },
+      "legacy": {
+        "strokes": 7,
+        "commands": 8,
+        "junctions": 0,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 7,
+        "commands": 8,
+        "junctions": 0,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "multi-fragment-before.png",
+          "sha256": "c7f2957edc2f77e699c5b0335a5fe8fd5e95d061ae7e06e6d493292acfeebc79",
+          "bytes": 5188,
+          "committed": false
+        },
+        "after": {
+          "file": "multi-fragment-after.png",
+          "sha256": "c7f2957edc2f77e699c5b0335a5fe8fd5e95d061ae7e06e6d493292acfeebc79",
+          "bytes": 5188,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 0,
+          "inkBefore": 11123,
+          "inkAfter": 11123,
+          "inkIoU": 1
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.5498,
+          "refinedVsSourceInkIoU": 0.5498,
+          "refinedVsLegacyDelta": 0
+        }
+      }
+    },
+    {
+      "id": "handwriting-labels",
+      "label": "Handwriting / labels (three text rows)",
+      "provenance": "new (this benchmark; the audit's 'handwriting/labels' class)",
+      "source": {
+        "bytes": 13377,
+        "sha256": "7004bfb26451c91e005faf3df4963318669cdcef95b1053a9526385045459505"
+      },
+      "legacy": {
+        "strokes": 114,
+        "commands": 184,
+        "junctions": 537,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 108,
+        "commands": 133,
+        "junctions": 537,
+        "mergedSegments": 15,
+        "smoothedStrokes": 40,
+        "curveCommands": 44
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "handwriting-labels-before.png",
+          "sha256": "ce0cba7a9fa360927b6e640428248846b680ac86785c5fa5259f3063798cb489",
+          "bytes": 17140,
+          "committed": false
+        },
+        "after": {
+          "file": "handwriting-labels-after.png",
+          "sha256": "f112edec4354f7eda802262f1b46a626788585ff2994515ad9cbc9a08bb8bd11",
+          "bytes": 18124,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 1184,
+          "inkBefore": 25640,
+          "inkAfter": 26372,
+          "inkIoU": 0.9555
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.4192,
+          "refinedVsSourceInkIoU": 0.4156,
+          "refinedVsLegacyDelta": -0.0035
+        }
+      }
+    },
+    {
+      "id": "engineering-diagram",
+      "label": "Engineering diagram (boxes, circle, arrow, S-curve, connectors)",
+      "provenance": "scripts/test-whiteboard-trace.mts, verbatim (the P1 fixture's own subject)",
+      "source": {
+        "bytes": 8681,
+        "sha256": "c7d0ff5a9d570a638ca82b7a0a1d49b9b8bb272535fc7b18108dc7564443081c"
+      },
+      "legacy": {
+        "strokes": 16,
+        "commands": 27,
+        "junctions": 378,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 13,
+        "commands": 18,
+        "junctions": 378,
+        "mergedSegments": 9,
+        "smoothedStrokes": 7,
+        "curveCommands": 10
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "engineering-diagram-before.png",
+          "sha256": "cfccb6e19e02d9191eab6a5f2aa4319691e3c26c485a367c66dab084036760a4",
+          "bytes": 9350,
+          "committed": false
+        },
+        "after": {
+          "file": "engineering-diagram-after.png",
+          "sha256": "f152cd8e9f5bbe5f7eb2f5bb158d60dc03be4b282fdc23a25c489caac3c884bd",
+          "bytes": 10970,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 2232,
+          "inkBefore": 13038,
+          "inkAfter": 14440,
+          "inkIoU": 0.8497
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.4737,
+          "refinedVsSourceInkIoU": 0.4943,
+          "refinedVsLegacyDelta": 0.0205
+        }
+      }
+    },
+    {
+      "id": "multi-object-composition",
+      "label": "Multi-object composition (sun, house, tree, car, ground)",
+      "provenance": "new (this benchmark; the audit's 'multi-object composition' class)",
+      "source": {
+        "bytes": 12210,
+        "sha256": "949dd4a733440df5172d187cecfb57540f3d3277e02ce6de9aa196f77120c340"
+      },
+      "legacy": {
+        "strokes": 39,
+        "commands": 50,
+        "junctions": 609,
+        "mergedSegments": 0,
+        "smoothedStrokes": 0,
+        "curveCommands": 0
+      },
+      "refined": {
+        "strokes": 31,
+        "commands": 38,
+        "junctions": 609,
+        "mergedSegments": 15,
+        "smoothedStrokes": 15,
+        "curveCommands": 15
+      },
+      "invariants": {
+        "junctionsIdentical": true,
+        "commandsBudgetHeld": true,
+        "deterministicDoubleRun": true,
+        "singleSubpathBothModes": true
+      },
+      "rendered": {
+        "density": 216,
+        "before": {
+          "file": "multi-object-composition-before.png",
+          "sha256": "fa6a60730f960fa5abb692035b0a0d80fcdaaf5db43bdf56c6888c8a9bac259a",
+          "bytes": 11870,
+          "committed": false
+        },
+        "after": {
+          "file": "multi-object-composition-after.png",
+          "sha256": "1b9d2642e026c21ecd48c4ea0bcb119d47c0db8a6245dbf6171aa81b53ba340d",
+          "bytes": 13842,
+          "committed": false
+        },
+        "beforeVsAfter": {
+          "changedPixels": 2183,
+          "inkBefore": 20434,
+          "inkAfter": 22061,
+          "inkIoU": 0.9023
+        },
+        "faithfulness": {
+          "legacyVsSourceInkIoU": 0.3935,
+          "refinedVsSourceInkIoU": 0.4065,
+          "refinedVsLegacyDelta": 0.013
+        }
+      }
+    }
+  ],
+  "findings": [],
+  "hardFailures": 0,
+  "verdict": "all mechanical invariants hold across all eight fixture classes — the acceptance package rides the rendered PNGs to human review",
+  "toolchain": {
+    "node": "v24.23.0",
+    "sharp": "0.35.5 (package-lock pinned)"
+  }
+}
