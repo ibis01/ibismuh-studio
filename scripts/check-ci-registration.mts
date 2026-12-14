@@ -138,6 +138,7 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   // recorded HERE when made — never silently.
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
+  ["test:whiteboard-hand-mass-law", "check-chain-local", "rides the local check chain — the A1 hand visual-mass law battery (mission M2); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-render", "check-chain-local", "rides the local check chain"],
