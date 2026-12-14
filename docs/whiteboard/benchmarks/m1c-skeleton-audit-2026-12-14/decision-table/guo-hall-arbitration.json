@@ -1,0 +1,16 @@
+{
+  "probe": "m1c-guo-hall-arbitration",
+  "date": "2026-12-14",
+  "source": "Guo & Hall 1989 conditions as published in OpenCV ximgproc thinning.cpp (lut_guo_iter0/1 formulation)",
+  "decisionTable": {
+    "agreement": "256/256 byte-equal",
+    "diffs": []
+  },
+  "xMask": {
+    "byteEqual": true,
+    "mySkelPx": 182,
+    "cv2SkelPx": 182,
+    "iterations": 11,
+    "converged": true
+  }
+}
