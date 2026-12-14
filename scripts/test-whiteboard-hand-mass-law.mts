@@ -13,6 +13,21 @@
  * ~55–65% of frame height — the single highest-impact verified defect and
  * an UNCOMPENSABLE critical-gate failure.
  *
+ * THE GATE-INTERPRETATION DISCREPANCY (declared 2026-12-14, the independent
+ * review round; a RECORDED DECISION, never a silent fix): the audit's M4
+ * gate language says the WHOLE-ASSET painted footprint stays ≤ 22% of frame
+ * min-dimension, while the law's formula divides the cap by the calibrated
+ * 0.84 visible/unrotated factor — so the cap pin (pin 3) enforces the
+ * CROP-ADJUSTED reading. At the house board the two readings disagree: the
+ * full painted footprint at the law's 0.65 is 25.82% of min-dim (OVER the
+ * literal 22% gate); the crop-adjusted visible footprint is 21.69% (under
+ * it). Both readings are named helpers (wbHandFullFootprintRatio /
+ * wbHandVisibleFootprintRatio), both numbers are pinned (pin 9), and the
+ * interpretation is declared in the module (WB_HAND_GATE_INTERPRETATION,
+ * status "pending-decision", carrying the ≈0.55 scale the literal reading
+ * would require). Moving the formula, the cap, or the scale is a RECORDED
+ * DECISION — never a silent edit.
+ *
  * ADDITIVE-ABSENT (the slice's own law): the law and the lens land; the
  * scaffold FLIP does not. The scaffold default stays 1.8 — every existing
  * fixture, golden, and pin composes byte-identically — and the flip (the
@@ -51,6 +66,10 @@
  *      "unmeasured", carrying the audit's acceptance path verbatim; the
  *      promotion into the central QC matrix + the qc.ts contract-scoped
  *      emission rides the calibration slice as one deliberate commit.
+ *   9. GATE INTERPRETATION — the whole-asset vs crop-adjusted footprint
+ *      discrepancy (25.82% vs 21.69% at 1080p @ 0.65) is MEASURED and
+ *      DECLARED (WB_HAND_GATE_INTERPRETATION, status "pending-decision");
+ *      the formula, the cap, and the scale are NOT moved here.
  *
  * Evidence class: TEST_VERIFIED (this battery). Zero timing.ts /
  * beat-plan.ts diff; no renderer change (the applier already reads
@@ -60,28 +79,26 @@
  * hand pins all compose byte-identically under the additive-absent law.
  */
 
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import {
   PHOTO_HAND_PAINTED,
   WB_HAND_DENSE_FACTOR,
   WB_HAND_DENSE_PLACEMENTS,
+  WB_HAND_GATE_INTERPRETATION,
   WB_HAND_INK_OCCLUSION_LENS,
   WB_HAND_SCALE_DEFAULT,
   WB_HAND_VISIBLE_CROP_FACTOR,
   WB_HAND_WHOLE_ASSET_CAP,
+  wbHandFullFootprintRatio,
   wbHandScaleForBoard,
+  wbHandVisibleFootprintRatio,
   wbScaffoldHandScale,
 } from "../src/lib/ibismuh/whiteboard/hand-mass-law";
 import { scaffoldWhiteboardProject } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
 import { WHITEBOARD_PROFILES, applyWhiteboardProfile } from "../src/lib/ibismuh/whiteboard/profiles";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
 let passed = 0;
 const failures: string[] = [];
-function ok(msg: string): void {
+function pass(msg: string): void {
   passed += 1;
   console.log(`  ✓ ${msg}`);
 }
@@ -89,8 +106,17 @@ function fail(msg: string): void {
   failures.push(msg);
   console.error(`  ✗ ${msg}`);
 }
+/** A REAL assertion: every call site passes (condition, message); the
+ *  condition MUST hold or the pin fails. (The original helper took only a
+ *  message string and could never fail — a silent-pass defect found and
+ *  fixed in the 2026-12-14 review round, per the M10 discipline: a pin
+ *  that cannot fail is not a pin.) */
+function ok(condition: boolean, msg: string): void {
+  if (condition) pass(msg);
+  else fail(`${msg} — the pin's condition was false`);
+}
 function eq(actual: unknown, expected: unknown, msg: string): void {
-  if (actual === expected) ok(`${msg} (${String(actual)})`);
+  if (actual === expected) pass(`${msg} (${String(actual)})`);
   else fail(`${msg} — expected ${String(expected)}, got ${String(actual)}`);
 }
 
@@ -218,6 +244,34 @@ async function main(): Promise<void> {
     );
     // The default and the lens agree on the number the flip will enforce.
     eq(WB_HAND_SCALE_DEFAULT, 0.65, "the named default is the law's house-board value");
+  });
+
+  // ------------------------------------------------------------------
+  await pin("pin 9 — the gate interpretation is declared (both footprints measured, never silent)", () => {
+    // The independent review's 2026-12-14 finding: the M0 audit's M4 gate
+    // language says the WHOLE-ASSET painted footprint stays ≤ 22% of frame
+    // min-dimension, while the law's formula divides the cap by the
+    // calibrated 0.84 visible/unrotated factor — so pin 3 enforces the
+    // CROP-ADJUSTED reading, and at the law's own 0.65 scale the literal
+    // whole-asset footprint is OVER the gate. Both measurements are named
+    // helpers, both numbers are pinned here, and the interpretation is an
+    // explicit pending decision — the formula, the cap, and the scale are
+    // NOT moved by this battery (the no-silent-change rule).
+    const full = wbHandFullFootprintRatio(1080);
+    const visible = wbHandVisibleFootprintRatio(1080);
+    ok(Math.round(full * 10000) / 10000 === 0.2582, `the FULL painted footprint at 1080p @ the law's scale = ${(full * 100).toFixed(2)}% (pinned 25.82%)`);
+    ok(Math.round(visible * 10000) / 10000 === 0.2169, `the CROP-ADJUSTED visible footprint at 1080p = ${(visible * 100).toFixed(2)}% (pinned 21.69%)`);
+    ok(
+      full > WB_HAND_WHOLE_ASSET_CAP,
+      `the full footprint EXCEEDS the literal gate — ${(full * 100).toFixed(2)}% > ${(WB_HAND_WHOLE_ASSET_CAP * 100).toFixed(0)}%: the discrepancy is real and CI-visible`,
+    );
+    ok(
+      visible <= WB_HAND_WHOLE_ASSET_CAP,
+      `the visible footprint holds the crop-adjusted reading — ${(visible * 100).toFixed(2)}% ≤ ${(WB_HAND_WHOLE_ASSET_CAP * 100).toFixed(0)}%`,
+    );
+    eq(WB_HAND_GATE_INTERPRETATION.status, "pending-decision", "the gate interpretation is an EXPLICIT pending decision, not a silent choice");
+    ok(WB_HAND_GATE_INTERPRETATION.requiredScaleIfLiteral.includes("0.55"), "the declaration carries the literal-gate scale (≈0.55 at the house 1080p board)");
+    eq(WB_HAND_SCALE_DEFAULT, 0.65, "the law's value is NOT moved by the declaration (no silent formula change)");
   });
 
   // ------------------------------------------------------------------

@@ -24,6 +24,22 @@
 //                    the board-edge crop that actually happens at draw
 //                    points are both inside that measured factor)
 //
+// THE GATE-INTERPRETATION DISCREPANCY (declared 2026-12-14, the
+// independent review round; a RECORDED DECISION, never a silent fix):
+// the audit's M4 gate language is the WHOLE-ASSET painted footprint
+// ≤ 22% of frame min-dimension; this law's formula divides the cap by
+// the calibrated 0.84 visible/unrotated factor, so what the battery's
+// cap pin enforces is the CROP-ADJUSTED visible footprint. At the house
+// board the two readings disagree: the full painted footprint at the
+// law's 0.65 is 25.82% of min-dim (OVER the literal 22% gate); the
+// crop-adjusted visible footprint is 21.69% (under it). Both readings
+// are named, measurable helpers below (wbHandFullFootprintRatio /
+// wbHandVisibleFootprintRatio), the discrepancy is carried by
+// WB_HAND_GATE_INTERPRETATION (status "pending-decision", including the
+// ≈0.55 scale the literal reading would require at 1080p), and NEITHER
+// the formula NOR the cap NOR the scale is moved until the owner
+// decides the interpretation and the rendered evidence lands.
+//
 // ADDITIVE-ABSENT (the standing law: "new behaviors ship behind
 // quality-profile laws so legacy documents compose byte-identically until a
 // profile opts in"): THIS SLICE LANDS THE LAW, NOT THE FLIP. The scaffold
@@ -144,6 +160,62 @@ export function wbScaffoldHandScale(width: number, height: number, totalPlacemen
  *  gate script and the batteries pin, and the number the flip will cite.
  *  0.65 at the measured 429-unit model. */
 export const WB_HAND_SCALE_DEFAULT = wbHandScaleForBoard(1080);
+
+// ---------------------------------------------------------------------------
+// The two footprints, named — the declared gate-interpretation discrepancy
+// ---------------------------------------------------------------------------
+
+/** A1 — the FULL painted footprint (fist + wrist + forearm at the law's
+ *  scale, NO crop factor) as a ratio of the frame's min dimension. This is
+ *  the audit's LITERAL gate language. PURE. */
+export function wbHandFullFootprintRatio(minDim: number): number {
+  const painted = PHOTO_HAND_PAINTED["hand-photo-marker"] ?? { w: 0, h: 0 };
+  return (painted.h * wbHandScaleForBoard(minDim)) / minDim;
+}
+
+/** A1 — the CROP-ADJUSTED visible footprint (carrying the calibrated 0.84
+ *  visible/unrotated factor at real draw points) as a ratio of the frame's
+ *  min dimension. This is what the law's formula enforces today. PURE. */
+export function wbHandVisibleFootprintRatio(minDim: number): number {
+  return wbHandFullFootprintRatio(minDim) * WB_HAND_VISIBLE_CROP_FACTOR;
+}
+
+export interface WbHandGateInterpretation {
+  id: string;
+  /** "pending-decision" until the owner decides which reading the M4 gate
+   *  means — moving the formula or the cap before that is a silent fix. */
+  status: "pending-decision";
+  /** The audit's literal gate language (the whole-asset reading). */
+  gateLanguage: string;
+  /** What the law's formula actually enforces today (the crop-adjusted
+   *  reading). */
+  lawEnforcement: string;
+  /** The two measurements at the house board, verbatim. */
+  measuredDiscrepancy: string;
+  /** The scale the literal whole-asset reading would require at 1080p. */
+  requiredScaleIfLiteral: string;
+  /** What must happen before the law moves — the recorded decision path. */
+  decisionPath: string;
+}
+
+/** A1 — the declared 22%-gate interpretation discrepancy (the 2026-12-14
+ *  independent review). DECLARATION ONLY: the formula, the cap, and the
+ *  scaffold are untouched by it (additive-absent); the battery pins both
+ *  footprints and this declaration so the decision cannot land silently. */
+export const WB_HAND_GATE_INTERPRETATION: WbHandGateInterpretation = {
+  id: "hand-mass-gate-interpretation",
+  status: "pending-decision",
+  gateLanguage:
+    "the M0 audit's M4 gate: the FULL painted hand footprint (fist + wrist + forearm) stays ≤ 22% of frame min-dimension",
+  lawEnforcement:
+    "the law's formula (scale = 0.22 × minDim / (paintedHeight × 0.84)) enforces the CROP-ADJUSTED visible footprint ≤ 22% — the 0.84 factor carrying the measured visible/unrotated gap at real draw points",
+  measuredDiscrepancy:
+    "at the house 1080p board @ the law's 0.65: full painted footprint 25.82% of min-dim (OVER the literal 22% gate); crop-adjusted visible footprint 21.69% (under it)",
+  requiredScaleIfLiteral:
+    "0.55 at 1080p (floor(0.22 × 1080 / 429 × 100)/100) — the scale the literal whole-asset reading requires",
+  decisionPath:
+    "the owner decides the interpretation (literal whole-asset vs crop-adjusted visible); the rendered WB-G p4/p5 evidence and the occlusion-lens calibration then run against the decided gate; the formula/cap move ONLY in that recorded decision commit — never silently",
+};
 
 // ---------------------------------------------------------------------------
 // The occlusion lens — declared, honestly unmeasured until calibrated
