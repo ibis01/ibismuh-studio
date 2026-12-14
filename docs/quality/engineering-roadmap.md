@@ -209,6 +209,57 @@ threshold-law decision rides a later milestone.
   parallel-safe items riding this slice, and both are now either landed
   (R6) or patch-frozen with the refusal recorded (R5).
 
+- **The 2026-12-14 acceptance-phase rendered benchmark (the exit gate's
+  machine-checkable items, closed with rendered evidence):** the audit's
+  own acceptance requirement — M1 is not decidable from source inspection
+  or unit tests alone — is now served by
+  `scripts/wb-m1-acceptance-benchmark.mts` + the artifacts under
+  `docs/whiteboard/benchmarks/m1-acceptance-2026-12-14/` +
+  `docs/whiteboard/m1-acceptance-2026-12-14.md` (the full report). Eight
+  fixture classes (three battery subjects VERBATIM, five new), traced
+  legacy vs refined and MEASURED on sharp-rendered pixels: junctions
+  identical across modes on all eight (270/563/4/7/0/537/378/609);
+  double-run determinism exact on all eight; every emitted path
+  single-subpath in both modes; no fixture regresses — three show clear
+  rendered improvements (ΔIoU vs source +0.1515 simple-object,
+  +0.0205 engineering-diagram, +0.0130 multi-object). **The headline
+  finding (M1-A): the refinement RESCUES strokes legacy silently drops**
+  — on two independent fixtures the legacy trace loses the house's
+  entire gable roof (each thin-diagonal fragment dying individually at
+  the 6-px length floor; 240 dropped-short strokes, zero strokes above
+  the roofline) and the P1 merge stage — running BEFORE the floor,
+  exactly as designed — chains the fragments through their shared
+  junction clusters into one surviving stroke (240 → 237 dropped; the
+  full gable emitted; the skeleton untouched, junctions 270 = 270). The
+  audit's "no missing strokes" verify item: legacy FAILS on ordinary
+  line-art; the P1 stage is the fix, with rendered proof. **M1-B (the
+  command budget, measured not gated):** refined ≤ legacy holds on 7/8
+  fixtures and is exceeded by exactly +1 command on simple-object — the
+  arithmetic cost of emitting the rescued gable; the battery's pin stays
+  true on its own subjects and the invariant's domain is now measured.
+  **M1-C (pre-existing, recorded for a later milestone):** the battery's
+  X fixture traces to near-nothing in BOTH modes (ink-IoU vs source
+  0.0504 — the ~140-px arms are gone; the skeleton's spur junctions
+  fragment the arms below the floor) and the battery's stroke-count pins
+  are structurally blind to it; the acceptance benchmark's ink-IoU
+  metric catches it. Not a P1 regression (4 → 3 strokes, ΔIoU ±0.0000);
+  deliberately not fixed inside M1's slice. **M1-D:** the pixel-aligned
+  bilevel Otsu degeneracy reproduced a second time (integer-aligned
+  rects classify blank; the committed fixture offsets +0.5 px). **R5
+  status: the block is now a one-command operator act** — the patch is
+  verified applicable TODAY (the M1 branch's ci.yml is still blob
+  `30bc0512`; apply-check clean; predicted result `cd311ccb`), and the
+  job's exact logic re-executed in the sandbox is byte-identical to the
+  committed fixture (the two PNGs' sha256 match the receipt; the 403's
+  cause is the integration token's missing `workflow` scope — the job
+  itself needs no special permissions once landed). Evidence classes:
+  `RENDER_VERIFIED` + `TEST_VERIFIED` + `INDEPENDENTLY_REVIEWED` (the
+  machine review of the rendered PNGs); **`HUMAN_REVIEWED` remains
+  deliberately outstanding** — the review package (regenerate the PNGs,
+  verify hashes, judge at playback speed) is ready for the operator, and
+  the exit gate's remaining items are exactly that review plus the R5
+  green run.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
