@@ -1,0 +1,340 @@
+{
+  "receipt": "m1c-remediation",
+  "date": "2026-12-14",
+  "rasterizationRobustness": [
+    {
+      "offset": "10",
+      "density": 72,
+      "threshold": 129,
+      "id": "bar@10/d72",
+      "skelInk": 2,
+      "comps8": 1,
+      "endpoints": 2,
+      "junctionPixels": 0,
+      "junctionClusters": 0,
+      "extentRatio": 0.019,
+      "support": 0.015,
+      "tracedStrokes": 1
+    },
+    {
+      "offset": "10.25",
+      "density": 72,
+      "threshold": 86,
+      "id": "bar@10.25/d72",
+      "skelInk": 2,
+      "comps8": 1,
+      "endpoints": 2,
+      "junctionPixels": 0,
+      "junctionClusters": 0,
+      "extentRatio": 0.019,
+      "support": 0.015,
+      "tracedStrokes": 1
+    },
+    {
+      "offset": "10.5",
+      "density": 72,
+      "threshold": 114,
+      "id": "bar@10.5/d72",
+      "skelInk": 1,
+      "comps8": 1,
+      "endpoints": 0,
+      "junctionPixels": 0,
+      "junctionClusters": 0,
+      "extentRatio": 0.009,
+      "support": 0.013,
+      "tracedStrokes": 0
+    },
+    {
+      "offset": "10.75",
+      "density": 72,
+      "threshold": 113,
+      "id": "bar@10.75/d72",
+      "skelInk": 1,
+      "comps8": 1,
+      "endpoints": 0,
+      "junctionPixels": 0,
+      "junctionClusters": 0,
+      "extentRatio": 0.009,
+      "support": 0.013,
+      "tracedStrokes": 0
+    },
+    {
+      "offset": "10",
+      "density": 144,
+      "threshold": 17,
+      "id": "bar@10/d144",
+      "skelInk": 189,
+      "comps8": 1,
+      "endpoints": 2,
+      "junctionPixels": 21,
+      "junctionClusters": 1,
+      "extentRatio": 0.825,
+      "support": 0.213,
+      "tracedStrokes": 22
+    },
+    {
+      "offset": "10.5",
+      "density": 144,
+      "threshold": 63,
+      "id": "bar@10.5/d144",
+      "skelInk": 179,
+      "comps8": 1,
+      "endpoints": 2,
+      "junctionPixels": 0,
+      "junctionClusters": 0,
+      "extentRatio": 0.825,
+      "support": 0.211,
+      "tracedStrokes": 1
+    }
+  ],
+  "subjects": [
+    {
+      "id": "x-junction",
+      "prod": {
+        "id": "prod",
+        "skelInk": 54,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 7,
+        "junctionClusters": 1,
+        "extentRatio": 0.2,
+        "support": 0.082,
+        "tracedStrokes": 10
+      },
+      "hybrid": {
+        "id": "hybrid",
+        "skelInk": 182,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 1,
+        "junctionClusters": 1,
+        "extentRatio": 0.845,
+        "support": 0.432,
+        "tracedStrokes": 4,
+        "rethinnedComponents": 1,
+        "identicalWhenHealthy": null
+      },
+      "guoHall": {
+        "id": "guo-hall(R6)",
+        "skelInk": 182,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 1,
+        "junctionClusters": 1,
+        "extentRatio": 0.845,
+        "support": 0.432,
+        "tracedStrokes": 4
+      },
+      "geodesic": {
+        "id": "geodesic(R5)",
+        "skelInk": 163,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 13,
+        "junctionClusters": 3,
+        "extentRatio": 1,
+        "support": 0.227,
+        "tracedStrokes": 19,
+        "addedPaths": 4,
+        "addedPx": 109
+      }
+    },
+    {
+      "id": "thin-diagonal",
+      "prod": {
+        "id": "prod",
+        "skelInk": 11,
+        "comps8": 1,
+        "endpoints": 3,
+        "junctionPixels": 5,
+        "junctionClusters": 1,
+        "extentRatio": 0.042,
+        "support": 0.068,
+        "tracedStrokes": 7
+      },
+      "hybrid": {
+        "id": "hybrid",
+        "skelInk": 241,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 3,
+        "junctionClusters": 1,
+        "extentRatio": 1,
+        "support": 1,
+        "tracedStrokes": 6,
+        "rethinnedComponents": 1,
+        "identicalWhenHealthy": null
+      },
+      "guoHall": {
+        "id": "guo-hall(R6)",
+        "skelInk": 241,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 3,
+        "junctionClusters": 1,
+        "extentRatio": 1,
+        "support": 1,
+        "tracedStrokes": 6
+      },
+      "geodesic": {
+        "id": "geodesic(R5)",
+        "skelInk": 129,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 8,
+        "junctionClusters": 1,
+        "extentRatio": 1,
+        "support": 0.535,
+        "tracedStrokes": 10,
+        "addedPaths": 3,
+        "addedPx": 118
+      }
+    },
+    {
+      "id": "t-junction",
+      "prod": {
+        "id": "prod",
+        "skelInk": 205,
+        "comps8": 1,
+        "endpoints": 3,
+        "junctionPixels": 4,
+        "junctionClusters": 1,
+        "extentRatio": 0.97,
+        "support": 0.626,
+        "tracedStrokes": 6
+      },
+      "hybrid": {
+        "id": "hybrid",
+        "skelInk": 205,
+        "comps8": 1,
+        "endpoints": 3,
+        "junctionPixels": 4,
+        "junctionClusters": 1,
+        "extentRatio": 0.97,
+        "support": 0.626,
+        "tracedStrokes": 6,
+        "rethinnedComponents": 0,
+        "identicalWhenHealthy": true
+      },
+      "guoHall": {
+        "id": "guo-hall(R6)",
+        "skelInk": 206,
+        "comps8": 1,
+        "endpoints": 3,
+        "junctionPixels": 4,
+        "junctionClusters": 1,
+        "extentRatio": 0.98,
+        "support": 0.993,
+        "tracedStrokes": 6
+      },
+      "geodesic": {
+        "id": "geodesic(R5)",
+        "skelInk": 404,
+        "comps8": 1,
+        "endpoints": 5,
+        "junctionPixels": 9,
+        "junctionClusters": 2,
+        "extentRatio": 1,
+        "support": 0.987,
+        "tracedStrokes": 13,
+        "addedPaths": 3,
+        "addedPx": 199
+      }
+    },
+    {
+      "id": "circle-thin",
+      "prod": {
+        "id": "prod",
+        "skelInk": 361,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 128,
+        "junctionClusters": 5,
+        "extentRatio": 0.965,
+        "support": 0.998,
+        "tracedStrokes": 133
+      },
+      "hybrid": {
+        "id": "hybrid",
+        "skelInk": 361,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 128,
+        "junctionClusters": 5,
+        "extentRatio": 0.965,
+        "support": 0.998,
+        "tracedStrokes": 133,
+        "rethinnedComponents": 0,
+        "identicalWhenHealthy": true
+      },
+      "guoHall": {
+        "id": "guo-hall(R6)",
+        "skelInk": 310,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 0,
+        "junctionClusters": 0,
+        "extentRatio": 0.974,
+        "support": 1,
+        "tracedStrokes": 1
+      },
+      "geodesic": {
+        "id": "geodesic(R5)",
+        "skelInk": 361,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 128,
+        "junctionClusters": 5,
+        "extentRatio": 0.965,
+        "support": 0.998,
+        "tracedStrokes": 133,
+        "addedPaths": 0,
+        "addedPx": 0
+      }
+    }
+  ],
+  "blastRadius": [
+    {
+      "id": "x-junction",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": false,
+      "hybridRethinned": 1
+    },
+    {
+      "id": "t-junction",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": true,
+      "hybridRethinned": 0
+    },
+    {
+      "id": "circle-thin",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": true,
+      "hybridRethinned": 0
+    },
+    {
+      "id": "thin-diagonal",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": false,
+      "hybridRethinned": 1
+    },
+    {
+      "id": "engineering-diagram",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": true,
+      "hybridRethinned": 0
+    },
+    {
+      "id": "multi-object",
+      "prodVsCanonical": false,
+      "prodVsGuoHall": false,
+      "prodVsHybrid": true,
+      "hybridRethinned": 0
+    }
+  ]
+}
