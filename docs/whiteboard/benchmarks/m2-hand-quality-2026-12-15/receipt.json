@@ -1070,7 +1070,7 @@
                 "handAreaRatio": 0.013256655092592592,
                 "inkPixels": 159118,
                 "occludedInkPixels": 1,
-                "occlusionShareOfInk": 6.284644100604583e-06
+                "occlusionShareOfInk": 0.000006284644100604583
               },
               "gateReadings": {
                 "literalFullSpan": {
