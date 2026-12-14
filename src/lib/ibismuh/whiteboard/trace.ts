@@ -30,6 +30,11 @@
 import sharp from "sharp";
 import type { Metadata as SharpMetadata } from "sharp";
 import { WB_TRACED_PATH_BUDGET, WB_TRACED_TOTAL_BUDGET } from "./trace-budget";
+import { safeguardSkeleton } from "./skeleton-safeguard";
+
+// The M1-C safeguard thresholds ride the safeguard module; re-exported here
+// so the battery calibration pins keep their import path.
+export { TRACE_SAFEGUARD_THRESHOLDS } from "./skeleton-safeguard";
 
 // ---------------------------------------------------------------------------
 // Public shapes
@@ -82,6 +87,10 @@ export interface TraceReceipt {
   quality: TraceQualityClass;
   junctions: number;
   skeletonIterations: number;
+  /** M1-C safeguard: components whose skeleton collapsed below the support
+   *  floor and were re-thinned with the published Guo-Hall conditions. 0
+   *  = every component's skeleton is the production Zhang-Suen result. */
+  safeguardRethinned: number;
   strokesRaw: number;
   strokesKept: number;
   droppedShortStrokes: number;
@@ -1012,7 +1021,14 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
   ms.threshold = Date.now() - t0;
 
   t0 = Date.now();
-  const { skel, iterations } = skeletonize(mask, img.w, img.h);
+  const zsResult = skeletonize(mask, img.w, img.h);
+  // Stage 3.5 — the M1-C safeguard: re-thin collapsed components with the
+  // published Guo-Hall conditions (byte-identical no-op on healthy linework;
+  // the defect-class forensics and calibration table live in the M1-C
+  // report and the Stage 3.5 block comment).
+  const guarded = safeguardSkeleton(mask, zsResult.skel, img.w, img.h);
+  const skel = guarded.skel;
+  const iterations = zsResult.iterations;
   ms.skeleton = Date.now() - t0;
 
   t0 = Date.now();
@@ -1151,6 +1167,7 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
     quality,
     junctions,
     skeletonIterations: iterations,
+    safeguardRethinned: guarded.rethinned,
     strokesRaw: rawStrokes.length,
     strokesKept: ordered.length,
     droppedShortStrokes,
