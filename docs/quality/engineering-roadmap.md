@@ -1,6 +1,7 @@
 # Engineering Roadmap — order of work, standing laws, and forbidden moves
 
 - **Audited commit:** `5659982` · **Date:** 2026-12-12 · **Re-verified at:** `de44cc3e` (2026-12-13 — ledger: `reconciliation-2026-12-13.md`)
+- **Re-verified at:** `7788394b` (2026-12-14 — ledger: `reconciliation-2026-12-14.md`; PRs #94/#96/#98/#99/#100 landed since the previous anchor)
 
 ## 1. Standing laws (unchanged by this program)
 
@@ -15,7 +16,7 @@
 
 M0 — this audit (closed with the `docs/quality/` specification, no production code touched).
 
-### M1 — Evidence closure (P0 items R-1, R-2, R-6) — IN FLIGHT on `chore/m1-evidence-closure` (2026-12-12/13)
+### M1 — Evidence closure (P0 items R-1, R-2, R-6) — CLOSED 2026-12-13 (PR #96 merged; exit gate MET)
 
 Landed, commit-addressable, on branch `chore/m1-evidence-closure` (base `de44cc3e` = main):
 
@@ -27,7 +28,7 @@ Landed, commit-addressable, on branch `chore/m1-evidence-closure` (base `de44cc3
 - **5/5b `00f34f44`** — the tracked receipt `docs/baselines/wb-p2b-render-benchmark-b159934.json`: rendered at `b1599346` on a CLEAN tree (194/194 frames, every equality invariant IDENTICAL, plan fingerprint `5a2e62e6…` byte-stable across runs), full provenance embedded. Independently re-verified after landing: recomputed arm-A/arm-B MP4 sha256 (`9bf4d13f…` / `1bb2860a…`), all six frame hashes, and the full ffprobe JSON all match; a fresh `bench:p2b-render` run reproduced the receipt byte-for-byte, including both MP4 files.
 - **6/6 (this commit) — the CI half lands.** The byte-frozen 3/5 patch is applied by the operator with a workflow-scoped PAT, overcoming the integration 403 that blocked 3/5. ci.yml blob `bcbd7445` → `370e0bc0`, exactly the patch's byte-frozen prediction (verified by `git hash-object` after apply). The check job now runs the three P2B batteries, the rendered A/B benchmark (no `if` guard, strict 10-minute step budget, evidence uploaded as the `p2b-render-evidence` artifact with `if-no-files-found: error`), and the `test:ci-registration` drift assertion. Local proof at this tree: batteries 22/0, 26/0, 24/0; drift assertion PASSED (125 registered / 77 CI steps / 48 exclusions / 0 unexplained / 0 dead steps); workflow YAML parses with 9 jobs.
 
-**Exit gate: pending the CI run.** Both halves are landed — a clean clone carries the tracked receipt, and the workflow carries the batteries, the rendered benchmark, and the drift assertion. The gate is met when the PR's CI run comes back green (check job incl. the three batteries + the rendered benchmark + the drift assertion, plus build and e2e). Until that run is green, this row stays open, honestly.
+**Exit gate: MET.** PR #96 merged 2026-12-13T12:16:09Z (merge commit `20b8b06f`) carrying the title-recorded verdict "CI GREEN at b972e8be, exit gate MET" (verified against the GitHub PR API on 2026-12-14). The corrections in this heading and this paragraph are the only edits to the historical record above, which is preserved verbatim.
 
 ### M2 — Whiteboard human gate + A/B verdict (P0/P1 items R-3, R-4)
 - Complete `docs/whiteboard/p5-human-visual-review-checklist.md` on the 44.7 s acceptance sample → first `HUMAN REVIEWED` status.
@@ -48,22 +49,52 @@ Landed, commit-addressable, on branch `chore/m1-evidence-closure` (base `de44cc3
 - Configure provider keys (the §13.8 cost decision), measure the four `not-verified` criteria with live runs, record receipts labeled provider-run.
 - **Exit gate:** each criterion becomes measured, or the deferral is recorded with the decision that caused it.
 
+### The whiteboard production-quality track (added 2026-12-14 — reconciled with PR #100 and the operator's directive)
+
+Three milestone vocabularies now coexist; cite them by full name, never by
+number alone:
+
+1. **The governance ladder (this section, M0–M5)** — the evidence and
+   acceptance programme for all lanes. Its M1 (evidence closure) is CLOSED
+   via PR #96. Its M2 human gate (the blind vote + the M0 audit's Appendix B
+   checklist) is the standing acceptance instrument for any whiteboard
+   re-render.
+2. **The audit's defect queue (R1–R7)** — evidence-backed, from
+   [`../whiteboard/m0-production-quality-audit-2026-12-14.md`](../whiteboard/m0-production-quality-audit-2026-12-14.md)
+   §10, with two uncompensable critical-gate failures (§7.7: M4 hand
+   scale/occlusion, M8 camera title crop).
+3. **The operator's mission ladder (directive of 2026-12-14, M0–M7)** — the
+   operative ORDER of engineering work for the whiteboard lane: M0 research
+   and baseline (docs-only, no production-code changes) → M1 drawing
+   authenticity → M2 hand and pen choreography → M3 composition and camera →
+   M4 typography and illustration → M5 production workflow → M6 audio and
+   export → M7 professional acceptance.
+
+Mapping — one source of truth for "what is next": the mission ladder orders
+the work, the audit's R-items name the defects, the governance ladder
+enforces the evidence. R1 (hand visual-mass law + occlusion QC lens) lands
+in mission M2; R2 (title-crop guard) in mission M3. Mission M0 is
+docs-only by law; every later milestone exits with rendered evidence (MP4 +
+QC receipts + human/blind review), per §6's forbidden moves, which still
+govern: no engine rewrite, no second renderer, no `timing.ts` behavior
+edits.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
-- **P2B whiteboard program:** M1 + M2 are exactly its outstanding closure items (evidence governance + CI + human review), executed before any further whiteboard feature work.
+- **P2B whiteboard program:** M1 (evidence closure) is closed — PR #96 merged 2026-12-13 with the exit gate MET; M2 (human gate + A/B verdict) is the outstanding governance item and stands as the acceptance instrument for every whiteboard re-render, including the mission ladder's defect fixes (see the 2026-12-14 addendum in §2).
 - **`docs/production-readiness.md` (P0.x):** closed; its governance job (`release-gate.mts`) continues enforcing honest statuses and will also police the new tracked receipts.
 - **Stock-footage asset pipeline (the prior review's P3):** remains **additive and deferred** — it starts only after M2, because no rendering feature outranks evidence closure, and it must reuse `asset-intelligence.ts` decisions, the media ledger, and the declared-source manifest law (stock/generated/uploaded/fallback, no silent replacement).
 
 ## 4. Drift-repair backlog (mechanical, exact locations)
 
-| Item | Location | Action | Status (2026-12-13, `chore/m0-governance-reconciliation`) |
+| Item | Location | Action | Status (re-verified 2026-12-14 at `7788394b`) |
 | --- | --- | --- | --- |
 | D-1 | `docs/whiteboard/p2b-integration-design.md:158,186` | reword CI-registration claims to match reality (or land M1 first and update to "wired as of run X") | **closed** — reworded in place; the inaccurate "CI steps" claims now carry the correction |
 | D-2 | both `docs/whiteboard/p2b-*.md` headers | add reconciliation note: merged at `5659982` (PR #92), CI run `48877945127` 9/9 | **closed** — reconciliation notes added; the run was re-verified against the Actions API |
-| D-3 | `ARCHITECTURE.md:40,113,261` | Node 20 → Node 24 (per `engines.node`) | **labeled, in-place edit scheduled M1** — the Node law (`>=24`, `.nvmrc` 24, ci.yml `node-version: 24`) is recorded in `reconciliation-2026-12-13.md`; the three stale references remain until the M1 edit rides M1's battery run |
-| D-4 | `lane-contracts.ts` podcast overlay note | scope the note to the classic-lane direction profile; reference the engine lane | **deferred to M1** — a src edit; rides M1's full battery run per the docs-first law |
-| D-5 | `docs/production-readiness.md` | add current-status pointer (P6 audit, scoreboard, `docs/quality/`) | **labeled, in-place edit scheduled M1** — the current-status pointer lives in `reconciliation-2026-12-13.md` until the M1 edit |
+| D-3 | `ARCHITECTURE.md:40,113,261` | Node 20 → Node 24 (per `engines.node`) | **closed** — in-place edit landed by PR #96 (M1 item 4/5, commit `d5fa5655`: "ARCHITECTURE.md Node 24 ×3 → blob `2c6381a5`"); per the evidence law the merged commit is the receipt |
+| D-4 | `lane-contracts.ts` podcast overlay note | scope the note to the classic-lane direction profile; reference the engine lane | **still open** — M1 closed without it (PR #96's item 4/5 covered D-1/D-2/D-3/D-5 only); it is a src edit and rides the next src-touching milestone's battery run (mission M2's R1 work per the operator directive) |
+| D-5 | `docs/production-readiness.md` | add current-status pointer (P6 audit, scoreboard, `docs/quality/`) | **closed** — current-status pointer landed by PR #96 (M1 item 4/5, commit `d5fa5655`); the pointer text recorded in `reconciliation-2026-12-13.md` §4 is now the historical label |
 | X-2 | `docs/baselines/mp7-lane-manifest-2026-11-28.json` | register the advertisement/podcast battery-rendered goldens; de-duplicate the character entry | **deferred to M3** — a tracked receipt is not edited in a docs-only pass; consolidation rides the M3 sample receipts |
 
 ## 5. Decision points reserved to the operator
