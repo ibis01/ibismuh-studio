@@ -15,20 +15,21 @@
       "scaffoldHandScale": 1.8,
       "lawScale": 0.65,
       "scenes": 1,
-      "committedFrames": [
+      "pairedFrames": [
         {
           "scale": "baseline-1.8",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-baseline-1.8-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-baseline-1.8-scene1-max-ink.svg",
             "sha256": "811b0bd8f3e8cb43da933f639acd9995440057fe4f6df013e8827840f6b5b1c7",
             "bytes": 155552,
             "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-baseline-1.8-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-baseline-1.8-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "e67ffaf83205db5f7222bd010a24816c60c3a361d4ada46a4f767d0329752d3c",
             "bytes": 187712
           }
@@ -36,16 +37,17 @@
         {
           "scale": "candidate-0.55",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-candidate-0.55-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.55-scene1-max-ink.svg",
             "sha256": "2bb6fa36bdb86f18e753df9feedc27b08bf35b888fb1d2e76f3ae563d5d9579d",
             "bytes": 155554,
             "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-candidate-0.55-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.55-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "049a029386c6b7d802ccc3f706e4c9b761e4eb33213ab3e0ceb2dd393a8cb3e1",
             "bytes": 147229
           }
@@ -53,16 +55,17 @@
         {
           "scale": "candidate-0.65",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-candidate-0.65-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.65-scene1-max-ink.svg",
             "sha256": "afb6c089177e41e75c457e34401fa2dc9ac38153cbfb3f59b66dabc303fc81c7",
             "bytes": 155554,
             "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p1-simple-object-candidate-0.65-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.65-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "1a80babdf1b23d1b1a272c9afcdae843481f13e77a467540940405ba5867ce13",
             "bytes": 151326
           }
@@ -504,20 +507,21 @@
       "scaffoldHandScale": 1.8,
       "lawScale": 0.55,
       "scenes": 2,
-      "committedFrames": [
+      "pairedFrames": [
         {
           "scale": "baseline-1.8",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.svg",
             "sha256": "e289ddcc9275a0bb017ae1176e5370ee4e563fadf2b306c25c63986cbe03bcf5",
             "bytes": 172932,
             "sourcePng": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "9762ca76af23f57beb4f605451bfde3d9aabb83816a1b1046d12528adb4b5677",
             "bytes": 150181
           }
@@ -525,16 +529,17 @@
         {
           "scale": "candidate-0.55",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.svg",
             "sha256": "827473700f1ae395ec0c9afe6c36e498cc954cf87677ff7a4eda4596b94b0f5b",
             "bytes": 172934,
             "sourcePng": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "5d4059350fcb65cceb4202fcaf948887d492190d9b46a29b1b5caab57e1594a0",
             "bytes": 142652
           }
@@ -1106,20 +1111,21 @@
       "scaffoldHandScale": 1.8,
       "lawScale": 0.55,
       "scenes": 1,
-      "committedFrames": [
+      "pairedFrames": [
         {
           "scale": "baseline-1.8",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.svg",
             "sha256": "9972ccaddabb332e52c4c91f21209a600ac8e3bf0307be526e614767f8ea9a67",
             "bytes": 195691,
             "sourcePng": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "e6f434110cdee313256a2d1a817aff3d33ab966d3a9c6c1f7a16fecac2709475",
             "bytes": 208441
           }
@@ -1127,16 +1133,17 @@
         {
           "scale": "candidate-0.55",
           "svg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.svg",
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.svg",
             "sha256": "03507f8705bb4b144520db8d5b744fcbe381660091325a90975bd0bf08279f4e",
             "bytes": 195693,
             "sourcePng": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-frame.svg",
-            "committed": true
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
           },
           "jpeg": {
-            "file": "docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.jpg",
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.jpg",
             "committed": false,
-            "why": "binary evidence stays session-local (validation/); the committed surface is the serialized SVG",
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
             "sha256": "c0cba718d2de7d504bb8d9c793bee41ade2f4d7868d1cd4af218a19cdf98ec81",
             "bytes": 165415
           }
