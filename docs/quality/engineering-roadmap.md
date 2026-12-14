@@ -169,12 +169,12 @@ threshold-law decision rides a later milestone.
   caught by the per-push blob-sha verification (remote `28fe61b8` vs the
   tested `416a9e9d`); `dec37290` restored the dependency lines but the
   create-contents API dropped the trailing newline (blob `acc22b9b`,
-  20983 bytes); `62a5472c` restored it through the newline-preserving
-  path — the remote package.json is now blob `416a9e9d`, the exact bytes
-  every battery ran against. The `8b43303` pattern's third occurrence:
-  remote bytes must be the battery-verified bytes, checked per push,
-  restored when they are not. The battery, the drift assertion, and the
-  README all landed byte-exact on their first push.
+  20983 bytes); `62a5472c` restored the newline through the push path that
+  preserves bytes — the remote package.json is now blob `416a9e9d`, the
+  exact bytes every battery ran against. The `8b43303` pattern's third
+  occurrence: remote bytes must be the battery-verified bytes, checked per
+  push, restored when they are not. The battery, the drift assertion, and
+  the README all landed byte-exact on their first push.
 - **R5, the pixel-diff CI job (A7), attempted and refused — recorded, not
   worked around.** The workflow-file write via the integration returned
   403 "Resource not accessible by integration" (on
