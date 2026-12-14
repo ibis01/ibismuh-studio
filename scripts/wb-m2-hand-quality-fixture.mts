@@ -531,7 +531,7 @@ async function main(): Promise<void> {
         fs.copyFileSync(svgSrc, svgDst);
         committed.push({
           scale: label,
-          svg: { file: svgDst, committed: true, sha256: sha256(fs.readFileSync(svgDst)), bytes: fs.statSync(svgDst).size },
+          svg: { file: svgDst, sha256: sha256(fs.readFileSync(svgDst)), bytes: fs.statSync(svgDst).size, sourcePng: svgSrc, committed: true },
           jpeg: { file: dst, committed: false, why: "binary evidence stays session-local (validation/); the committed surface is the serialized SVG", sha256: sha256(jpeg), bytes: jpeg.length },
         });
       }
