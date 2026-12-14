@@ -209,6 +209,65 @@ threshold-law decision rides a later milestone.
   parallel-safe items riding this slice, and both are now either landed
   (R6) or patch-frozen with the refusal recorded (R5).
 
+### Mission M2 — hand and pen choreography (opened 2026-12-14, IN FLIGHT)
+
+Branch `feat/m2-hand-mass-law-2026-12-14` (stacked on the M1 branch,
+base `b032014a`), single target per the M0 research package's proposal
+**P2 = audit R1** (the hand visual-mass law + the occlusion QC lens — the
+audit's "single highest-impact verified defect" and an UNCOMPENSABLE
+critical-gate failure, §7.7 M4). Slice 1:
+
+- **1/2 — the A1 law, additive-absent** (the law commit `ebdf8202` on the
+  branch, pushed through the contents API in one commit with its battery
+  and registration): the whole-asset law lands in
+  `src/lib/ibismuh/whiteboard/hand-mass-law.ts` (NEW, pure):
+  `scale = 0.22 × minDim / (PAINTED_HEIGHT × 0.84)`, floored to 2 decimals
+  (the ≤ gate is never crossed by rounding), where PAINTED_HEIGHT is
+  MEASURED from the traced art itself — the marker pose's painted path
+  bbox, 429 asset units, fist + wrist + forearm (never the fist alone the
+  G3 receipt measured) — and 0.84 is the audit-calibrated
+  visible/unrotated ratio at real draw points (the audit's own measured
+  55–65% band is the calibration of record; the battery reproduces it as
+  a consistency pin). Dense boards (≥ 8 total placements) auto-reduce
+  ×0.85. **ADDITIVE-ABSENT (the standing law: new behaviors ship behind
+  quality-profile decisions until the evidence opts in): this slice lands
+  the LAW, NOT THE FLIP — the scaffold default stays 1.8**, every existing
+  fixture/golden/pin composes byte-identically, and the flip (the scaffold
+  riding `wbScaffoldHandScale`, one reviewable line) is gated on the
+  audit's own acceptance path: the occlusion lens calibrated on p1 first,
+  the re-rendered WB-G p4/p5 against the ≤22% gate, Appendix B items 1 &
+  4 re-run by a human, goldens re-baselined through `--write-golden` only.
+  The G2 tension is carried honestly in the module receipt: the law's
+  scale puts the fist below the old vector-art readability wall — the
+  readability re-measure at the new scale is what the human review exists
+  to answer, with the P3 pose-family slice as the designed follow-up
+  lever. The occlusion lens is DECLARED in the same module
+  (`WB_HAND_INK_OCCLUSION_LENS`: block-class, status "unmeasured", the
+  acceptance path verbatim); its promotion into the central QC matrix +
+  the qc.ts contract-scoped emission rides the calibration slice as one
+  deliberate commit (the M10 discipline: measured or honestly unmeasured,
+  never a silent pass).
+- **2/2 (this commit) — the battery + the register row.**
+  `scripts/test-whiteboard-hand-mass-law.mts` (NEW, registered
+  `test:whiteboard-hand-mass-law`, check-chain-local): 33 checks pinning
+  BOTH sides — the measured model (500×429, deterministic, box-bounded),
+  the law arithmetic (0.65 @1080, 0.21 @360, 1.31 @2160, monotone,
+  floor-not-round), the cap recomputed at four board sizes, the
+  calibration band reproduction, the dense boundary (7 → base, 8 → 0.55,
+  saturated), **ADDITIVE-ABSENT (the scaffold still rides 1.8 sparse AND
+  dense, with the flip's ready values computed per fixture)**, the
+  profile-recipe precedence seam, and the lens declaration.
+
+**Evidence at this tree (Node v24.23.0):** the battery 33/33;
+`tsc --noEmit` clean; `test:ci-registration` PASSED (130 registered / 80
+ci.yml steps / 50 exclusions: 8 bench-harness + 37 check-chain-local + 5
+drill / 0 unexplained / 0 dead steps); `test:whiteboard-trace` 31/31 (the
+W1 frozen set untouched). No production behavior changes: zero
+`timing.ts`/`beat-plan.ts` diff, no renderer change, no scaffold change.
+**Mission M2's exit gate stays unmet** until the acceptance path above has
+run with rendered evidence and the human record — the flip itself is that
+path's deliberate act.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
