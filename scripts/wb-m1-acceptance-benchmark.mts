@@ -170,14 +170,6 @@ interface InkStats {
   height: number;
 }
 
-async function inkMask(svg: string, density: number): Promise<{ data: Uint8Array; width: number; height: number }> {
-  const png = await sharp(Buffer.from(svg), { density }).png().toBuffer();
-  const { data, info } = await sharp(png).greyscale().raw().toBuffer({ resolveWithObject: true });
-  const mask = new Uint8Array(info.width * info.height);
-  for (let i = 0; i < mask.length; i++) mask[i] = data[i] < 128 ? 1 : 0;
-  return { data: mask, width: info.width, height: info.height };
-}
-
 function compareMasks(a: { data: Uint8Array; width: number; height: number }, b: { data: Uint8Array; width: number; height: number }): InkStats {
   if (a.width !== b.width || a.height !== b.height) {
     throw new Error(`mask size mismatch: ${a.width}x${a.height} vs ${b.width}x${b.height}`);

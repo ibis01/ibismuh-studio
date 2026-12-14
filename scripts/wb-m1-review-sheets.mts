@@ -65,14 +65,13 @@ function labelSvg(text: string, w: number): string {
 async function main(): Promise<void> {
   for (let sheet = 0; sheet < 4; sheet++) {
     const pair = [FIXTURES[sheet * 2], FIXTURES[sheet * 2 + 1]];
-    const rows: sharp.Sharp[] = [];
-    let rowHeights: number[] = [];
+    const rowHeights: number[] = [];
     const rowImages: Buffer[] = [];
     for (const id of pair) {
       const panels = await fixtureRow(id);
       const metas = await Promise.all(panels.map((p) => p.metadata()));
       const rowH = Math.max(...metas.map((m) => m.height ?? 0));
-      const resized = await Promise.all(panels.map((p, i) =>
+      const resized = await Promise.all(panels.map((p) =>
         p.resize(PANEL_W, rowH, { fit: "contain", background: "#ffffff" }).png().toBuffer()
       ));
       const labels: Buffer[] = [];
@@ -97,7 +96,7 @@ async function main(): Promise<void> {
       rowHeights.push(LABEL_H + rowH + 8);
     }
     const totalH = rowHeights[0] + rowHeights[1] + 10;
-    const composite = await sharp({
+    await sharp({
       create: { width: PANEL_W * 3 + 20, height: totalH, channels: 3, background: { r: 220, g: 220, b: 220 } },
     })
       .composite([
