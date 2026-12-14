@@ -29,8 +29,13 @@
  *
  * Evidence class: RENDER_VERIFIED + TEST_VERIFIED (the assertions below).
  * The receipt lands in docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/;
- * the frames land in validation/wb-m2-hand-quality/ (the W convention —
- * gitignored); the committed paired frames ride the receipt's hashes.
+ * ALL paired frames (SVG + JPEG) land in validation/wb-m2-hand-quality/
+ * (the W convention — gitignored), each pinned by sha256 in the receipt:
+ * the contents-API transport cannot carry the rendered byte-stream
+ * faithfully (the 2026-12-15 binary probe), so NO frame file is claimed
+ * committed — the pinned hashes + the recorded command reproduce the
+ * bytes exactly on every re-run (verified 2026-12-15 on a fresh clone at
+ * head 2b273141: receipt byte-identical, 7/7 SVG hashes matched).
  */
 
 import fs from "node:fs";
@@ -512,11 +517,15 @@ async function main(): Promise<void> {
       }
 
       // The PAIRED RENDER: the max-ink draw frame at baseline vs candidate.
-      // The serialized SVG is the COMMITTED evidence (text — the repo's
-      // convention); the production JPEG is hash-recorded, session-local.
-      const framesDir = path.join(RECEIPT_DIR, "frames");
+      // BOTH frames are session-local evidence (validation/, the W
+      // convention — gitignored): the 2026-12-15 binary probe recorded that
+      // the contents-API transport cannot carry the rendered byte-stream
+      // faithfully, so NOTHING here claims committed — every frame rides
+      // the receipt's sha256 pin, and the recorded command reproduces the
+      // bytes exactly (verified on a fresh clone at head 2b273141).
+      const framesDir = path.join(RAW_DIR, "frames");
       fs.mkdirSync(framesDir, { recursive: true });
-      const committed: Array<Record<string, unknown>> = [];
+      const paired: Array<Record<string, unknown>> = [];
       for (const { label } of scales) {
         const scaleRec = perScale[label] as { measuredFrames: Array<Record<string, unknown>> };
         const maxInk = scaleRec.measuredFrames.filter((m) => m.frameLabel === "max-ink")[0];
@@ -529,13 +538,13 @@ async function main(): Promise<void> {
         fs.writeFileSync(dst, jpeg);
         const svgDst = path.join(framesDir, `${stem}.svg`);
         fs.copyFileSync(svgSrc, svgDst);
-        committed.push({
+        paired.push({
           scale: label,
-          svg: { file: svgDst, sha256: sha256(fs.readFileSync(svgDst)), bytes: fs.statSync(svgDst).size, sourcePng: svgSrc, committed: true },
-          jpeg: { file: dst, committed: false, why: "binary evidence stays session-local (validation/); the committed surface is the serialized SVG", sha256: sha256(jpeg), bytes: jpeg.length },
+          svg: { file: svgDst, sha256: sha256(fs.readFileSync(svgDst)), bytes: fs.statSync(svgDst).size, sourcePng: svgSrc, committed: false, why: "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)" },
+          jpeg: { file: dst, committed: false, why: "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt", sha256: sha256(jpeg), bytes: jpeg.length },
         });
       }
-      fixtureRecord.committedFrames = committed;
+      fixtureRecord.pairedFrames = paired;
       fixtureRecord.scales = perScale;
       perFixture[fx.id] = fixtureRecord;
       console.log(`  ◆ ${fx.id}: ${scales.map((s) => s.label).join(" / ")}`);
