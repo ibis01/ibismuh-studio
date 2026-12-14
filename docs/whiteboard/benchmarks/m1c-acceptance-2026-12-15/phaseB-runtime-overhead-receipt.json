@@ -1,0 +1,62 @@
+{
+  "x-160": {
+    "raster": {
+      "w": 160,
+      "h": 160
+    },
+    "productionWorkingSize": {
+      "w": 160,
+      "h": 160
+    },
+    "maskInkRaw": 3564,
+    "safeguardMsOnRawMaskMedian5": 1.587,
+    "fullTraceMsMedian5": 11.2,
+    "safeguardShareOnRawMask": "14.17%",
+    "note": "the production pipeline downscales to receipt.workingSize before tracing; the raw-mask safeguard cost above bounds (not equals) the production cost — at the 1024 working-size cap the representative cost is the x-1024 row"
+  },
+  "x-512": {
+    "raster": {
+      "w": 512,
+      "h": 512
+    },
+    "productionWorkingSize": {
+      "w": 512,
+      "h": 512
+    },
+    "maskInkRaw": 37896,
+    "safeguardMsOnRawMaskMedian5": 42.482,
+    "fullTraceMsMedian5": 148.89,
+    "safeguardShareOnRawMask": "28.53%",
+    "note": "the production pipeline downscales to receipt.workingSize before tracing; the raw-mask safeguard cost above bounds (not equals) the production cost — at the 1024 working-size cap the representative cost is the x-1024 row"
+  },
+  "x-1024": {
+    "raster": {
+      "w": 1024,
+      "h": 1024
+    },
+    "productionWorkingSize": {
+      "w": 1024,
+      "h": 1024
+    },
+    "maskInkRaw": 150564,
+    "safeguardMsOnRawMaskMedian5": 319.345,
+    "fullTraceMsMedian5": 742.59,
+    "safeguardShareOnRawMask": "43%",
+    "note": "the production pipeline downscales to receipt.workingSize before tracing; the raw-mask safeguard cost above bounds (not equals) the production cost — at the 1024 working-size cap the representative cost is the x-1024 row"
+  },
+  "x-2048": {
+    "raster": {
+      "w": 2048,
+      "h": 2048
+    },
+    "productionWorkingSize": {
+      "w": 1024,
+      "h": 1024
+    },
+    "maskInkRaw": 600216,
+    "safeguardMsOnRawMaskMedian5": 2492.658,
+    "fullTraceMsMedian5": 932.08,
+    "safeguardShareOnRawMask": "267.43%",
+    "note": "the production pipeline downscales to receipt.workingSize before tracing; the raw-mask safeguard cost above bounds (not equals) the production cost — at the 1024 working-size cap the representative cost is the x-1024 row"
+  }
+}
