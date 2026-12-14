@@ -10,8 +10,12 @@
 // validator would refuse) → deterministic stroke ordering (reading-order
 // bands, long structural strokes before short details) → a sanitized
 // single-subpath `<path id d>` fragment that enters the EXISTING upload
-// gates. Preview ≡ export is preserved by construction — traced strokes are
-// ordinary geometry; frameAt and APPLY_FRAME_FN are untouched.
+// gates. An OPTIONAL P1 refinement stage (opts.refine — DEFAULT OFF, the
+// additive-absent law) then merges collinear / short-orphan fragments
+// through shared junction pixels and fits budgeted quadratic curves through
+// the retained samples; every emitted path stays single-subpath and
+// fixed-precision. Preview ≡ export is preserved by construction — traced
+// strokes are ordinary geometry; frameAt and APPLY_FRAME_FN are untouched.
 //
 // PURE module law (the audit's words): no fs, no DB, no network. `sharp`
 // decodes an IN-MEMORY Buffer only — it is the plan's named preprocessing
@@ -58,6 +62,12 @@ export interface TraceOptions {
   minStrokeLenPx?: number;
   /** Stroke-count ceiling — the longest strokes win. Default 400. */
   maxStrokes?: number;
+  /** P1 refinement (mission M1, proposal P1): after simplification, merge
+   *  collinear / short-orphan fragments through a shared junction pixel and
+   *  fit budgeted quadratic curves through the retained samples. DEFAULT
+   *  OFF — the additive-absent law: legacy traces (and every document that
+   *  embeds them) compose byte-identically until a caller opts in. */
+  refine?: boolean;
 }
 
 export interface TraceReceipt {
@@ -78,6 +88,11 @@ export interface TraceReceipt {
   droppedForCap: number;
   droppedOverBudget: number;
   resimplifiedSelfCross: number;
+  /** P1 refinement counters (all zero / false when `refine` is off). */
+  refined: boolean;
+  mergedSegments: number;
+  smoothedStrokes: number;
+  curveCommands: number;
   commands: number;
   viewBox: { w: number; h: number };
   ms: { decode: number; normalize: number; threshold: number; skeleton: number; trace: number; simplify: number; emit: number };
@@ -421,8 +436,15 @@ export function skeletonize(mask: Uint8Array, w: number, h: number): { skel: Uin
 // ---------------------------------------------------------------------------
 
 export interface TracedStroke {
-  /** Working-px points, in pen order. */
+  /** Working-px points, in pen order. With refinement these are the
+   *  retained ANCHOR samples (window endpoints); without, the polyline. */
   points: { x: number; y: number }[];
+  /** P1 refinement (opts.refine): per-step quadratic controls, parallel to
+   *  `points` minus one. quad[i] curves points[i] → points[i+1]; undefined
+   *  = that step stays a straight L (its fit missed the budget). Absent
+   *  entirely = the stroke kept its polyline verbatim (no fit inside the
+   *  budget, a self-crossing fit, or refinement is off). */
+  quad?: ({ x: number; y: number } | undefined)[];
 }
 
 export interface CenterlineResult {
@@ -589,6 +611,310 @@ function firstSelfCross(pts: { x: number; y: number }[]): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// Stage 5.5 — the P1 refinement stage (mission M1, proposal P1)
+//
+// TWO sub-passes, both deterministic and both OFF unless opts.refine:
+//
+//   (a) mergeStrokeFragments — collinear / short-orphan merge. Two arms of
+//       the SAME junction cluster (skeleton junctions can be 1–2px clusters,
+//       so endpoints within a 2px Chebyshev tolerance group together) join
+//       into one pen stroke when the turn angle at the join is
+//       near-straight (≤ 0.35 rad) — or when one arm is a SHORT orphan
+//       (≤ 16 working px) and the turn is still gentle (≤ 0.79 rad). The
+//       merged path must pass the same firstSelfCross guard as stage 5, and
+//       the merge never edits a pixel: the skeleton graph — and with it the
+//       receipt's `junctions` count — is invariant (the junction-topology
+//       law). A human draws a T's crossbar as ONE stroke through the
+//       junction and an X as TWO; the legacy walk must lift at every
+//       junction pixel — this stage restores the pen's own physics, behind
+//       the profile opt-in.
+//
+//   (b) smoothStrokeToQuads — budgeted quadratic fitting through the
+//       RETAINED samples (the pipeline's own deviation budget,
+//       max(epsilon·s, 0.5) — the same number the per-path re-simplify
+//       enforces). Each window keeps its Q only when the fitted curve stays
+//       inside the budget at every sample AND every chord midpoint, and
+//       the flattened result (fixed 8 subdivisions per Q) passes the
+//       self-crossing guard — otherwise the window stays an L, and a
+//       stroke with no surviving Q keeps its polyline verbatim ("otherwise
+//       keep the polyline"). Fixed-precision least squares over
+//       chord-parameter positions; no randomness anywhere.
+//
+// BOTH passes are single-pipeline stages over retained samples — the
+// re-run path for any input is re-tracing the source bytes, which the
+// determinism pin covers; the merge pass is additionally a verified
+// fixpoint (re-merging its output finds nothing).
+// ---------------------------------------------------------------------------
+
+/** The refinement tolerances (working-px space; exported for the battery). */
+export const TRACE_REFINE_DEFAULTS = {
+  /** Turn (radians) two arms may deviate from straight-through at a shared
+   *  junction to count as collinear. 0.35 rad ≈ 20°. */
+  collinearTolRad: 0.35,
+  /** Turn (radians) allowed when one side is a short orphan. 0.79 ≈ 45°. */
+  orphanTolRad: 0.79,
+  /** Working-px arc length under which an arm counts as a short orphan. */
+  orphanMaxLenPx: 16,
+  /** A quadratic window spans at least this many polyline segments (a
+   *  single segment stays an L — a curve cannot straighten a straight). */
+  minCurveSpan: 2,
+  /** Fixed flatten subdivisions per Q for the crossing guard. */
+  curveGuardSubdivisions: 8,
+} as const;
+
+const quadPoint = (
+  p0: { x: number; y: number },
+  c: { x: number; y: number },
+  p2: { x: number; y: number },
+  t: number
+): { x: number; y: number } => ({
+  x: (1 - t) * (1 - t) * p0.x + 2 * t * (1 - t) * c.x + t * t * p2.x,
+  y: (1 - t) * (1 - t) * p0.y + 2 * t * (1 - t) * c.y + t * t * p2.y,
+});
+
+const unitVec = (a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number } | null => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l = Math.hypot(dx, dy);
+  return l === 0 ? null : { x: dx / l, y: dy / l };
+};
+
+interface ArmEndpoint {
+  si: number;
+  /** true = the cluster pixel is points[0]; false = points[points.length-1]. */
+  head: boolean;
+  x: number;
+  y: number;
+  group: number;
+}
+
+/** Junction clusters: a skeleton junction can be a 1–2px cluster, so arm
+ *  endpoints within CHEBYSHEV_MATCH px group together. Union-find over
+ *  endpoints in row-major order — deterministic groups regardless of pair
+ *  visit order. */
+const CHEBYSHEV_MATCH = 3;
+
+function endpointGroups(strokes: TracedStroke[]): Map<number, ArmEndpoint[]> {
+  const eps: ArmEndpoint[] = [];
+  strokes.forEach((s, si) => {
+    if (s.points.length < 2) return;
+    eps.push({ si, head: true, x: s.points[0].x, y: s.points[0].y, group: -1 });
+    const last = s.points[s.points.length - 1];
+    eps.push({ si, head: false, x: last.x, y: last.y, group: -1 });
+  });
+  eps.sort((a, b) => a.y - b.y || a.x - b.x);
+  const parent = eps.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < eps.length; i++) {
+    for (let j = i + 1; j < eps.length; j++) {
+      if (Math.abs(eps[i].x - eps[j].x) <= CHEBYSHEV_MATCH && Math.abs(eps[i].y - eps[j].y) <= CHEBYSHEV_MATCH) {
+        const ri = find(i);
+        const rj = find(j);
+        if (ri !== rj) parent[Math.max(ri, rj)] = Math.min(ri, rj);
+      }
+    }
+  }
+  const groups = new Map<number, ArmEndpoint[]>();
+  eps.forEach((e, i) => {
+    e.group = find(i);
+    const g = groups.get(e.group);
+    if (g) g.push(e);
+    else groups.set(e.group, [e]);
+  });
+  return groups;
+}
+
+/** P1 stage (a): merge collinear / short-orphan arm pairs through their
+ *  shared junction cluster. Pure, deterministic (row-major groups, best
+ *  pair by turn then length, scan restarts after every merge), and a
+ *  verified fixpoint: re-running on the output finds nothing (a merged
+ *  stroke no longer ENDS at the junction it passes through). */
+export function mergeStrokeFragments(
+  strokes: TracedStroke[],
+  cfg: Pick<(typeof TRACE_REFINE_DEFAULTS), "collinearTolRad" | "orphanTolRad" | "orphanMaxLenPx">
+): { strokes: TracedStroke[]; merged: number } {
+  let cur: TracedStroke[] = strokes.map((s) => ({ points: s.points }));
+  let merged = 0;
+  const passGuard = Math.min(cur.length + 1, 256);
+  for (let pass = 0; pass < passGuard; pass++) {
+    const groups = endpointGroups(cur);
+    let applied = false;
+    for (const arms of groups.values()) {
+      if (arms.length < 2) continue;
+      let best: { turn: number; lenSum: number; a: ArmEndpoint; b: ArmEndpoint; joined: { x: number; y: number }[] } | null = null;
+      for (let ai = 0; ai < arms.length; ai++) {
+        for (let bi = ai + 1; bi < arms.length; bi++) {
+          const ea = arms[ai];
+          const eb = arms[bi];
+          if (ea.si === eb.si) continue;
+          // A stroke that both starts and ends inside this cluster is a
+          // closed loop — its arms never merge (the pen lifts there).
+          if (arms.some((e) => e.si === ea.si && e.head !== ea.head)) continue;
+          if (arms.some((e) => e.si === eb.si && e.head !== eb.head)) continue;
+          // Orient: A runs INTO the cluster (cluster last), B runs OUT of
+          // it (cluster first).
+          const A = ea.head ? cur[ea.si].points.slice().reverse() : cur[ea.si].points;
+          const B = eb.head ? cur[eb.si].points : cur[eb.si].points.slice().reverse();
+          if (A.length < 2 || B.length < 2) continue;
+          const u = unitVec(A[A.length - 2], A[A.length - 1]);
+          const v = unitVec(B[0], B[1]);
+          if (!u || !v) continue;
+          const dot = Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y));
+          const turn = Math.acos(dot);
+          const lenA = polylineLength(A);
+          const lenB = polylineLength(B);
+          const collinear = turn <= cfg.collinearTolRad;
+          const orphan =
+            (lenA <= cfg.orphanMaxLenPx || lenB <= cfg.orphanMaxLenPx) && turn <= cfg.orphanTolRad;
+          if (!collinear && !orphan) continue;
+          // Direct join: the cluster endpoints sit within the 2px matching
+          // tolerance, so A's end hops straight to B's start — a sub-stroke-
+          // width step, single-subpath preserved, no inserted point.
+          const joined = [...A, ...B.slice(1)];
+          if (firstSelfCross(joined)) continue;
+          const cand = { turn, lenSum: lenA + lenB, a: ea, b: eb, joined };
+          if (
+            !best ||
+            cand.turn < best.turn - 1e-12 ||
+            (cand.turn <= best.turn + 1e-12 && cand.lenSum < best.lenSum)
+          )
+            best = cand;
+        }
+      }
+      if (best) {
+        const aIdx = best.a.si;
+        const bIdx = best.b.si;
+        const joined = best.joined;
+        cur = cur.flatMap((s, si) => {
+          if (si === aIdx) return [{ points: joined }];
+          if (si === bIdx) return [];
+          return [s];
+        });
+        merged++;
+        applied = true;
+        break; // rebuild the groups from the new list — deterministic restart
+      }
+    }
+    if (!applied) break;
+  }
+  return { strokes: cur, merged };
+}
+
+interface SmoothResult {
+  points: { x: number; y: number }[];
+  quad: ({ x: number; y: number } | undefined)[] | undefined;
+}
+
+/** One budgeted quadratic fit over window [i..j] of the polyline: control
+ *  point by fixed-precision least squares over chord-parameter positions;
+ *  feasible only when the curve stays inside `budget` of the retained
+ *  polyline at every sample AND every chord midpoint. */
+function fitQuadraticWindow(
+  pts: { x: number; y: number }[],
+  i: number,
+  j: number,
+  budget: number
+): { x: number; y: number } | null {
+  const P0 = pts[i];
+  const P2 = pts[j];
+  let total = 0;
+  const cum: number[] = [0];
+  for (let k = i + 1; k <= j; k++) {
+    total += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+    cum.push(total);
+  }
+  if (!(total > 0)) return null;
+  let sw = 0;
+  let nx = 0;
+  let ny = 0;
+  for (let k = i; k <= j; k++) {
+    const t = cum[k - i] / total;
+    const w = 2 * t * (1 - t);
+    const bx = (1 - t) * (1 - t) * P0.x + t * t * P2.x;
+    const by = (1 - t) * (1 - t) * P0.y + t * t * P2.y;
+    sw += w * w;
+    nx += w * (pts[k].x - bx);
+    ny += w * (pts[k].y - by);
+  }
+  if (!(sw > 1e-9)) return null;
+  const c = { x: nx / sw, y: ny / sw };
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
+  let maxDev = 0;
+  for (let k = i; k <= j; k++) {
+    const t = cum[k - i] / total;
+    const q = quadPoint(P0, c, P2, t);
+    const d = Math.hypot(q.x - pts[k].x, q.y - pts[k].y);
+    if (d > maxDev) maxDev = d;
+  }
+  for (let k = i; k < j; k++) {
+    const tm = (cum[k - i] + cum[k - i + 1]) / (2 * total);
+    const q = quadPoint(P0, c, P2, tm);
+    const mx = (pts[k].x + pts[k + 1].x) / 2;
+    const my = (pts[k].y + pts[k + 1].y) / 2;
+    const d = Math.hypot(q.x - mx, q.y - my);
+    if (d > maxDev) maxDev = d;
+  }
+  return maxDev <= budget ? c : null;
+}
+
+/** P1 stage (b): greedy longest-window quadratic smoothing through the
+ *  retained samples. Windows that miss the budget (or whose flattened
+ *  curve self-crosses) stay straight L steps; a stroke with no surviving Q
+ *  keeps its polyline verbatim. The anchors are a SUBSET of the input
+ *  samples — every anchor is an original sample point. */
+export function smoothStrokeToQuads(
+  points: { x: number; y: number }[],
+  budget: number,
+  cfg: Pick<(typeof TRACE_REFINE_DEFAULTS), "minCurveSpan" | "curveGuardSubdivisions">
+): SmoothResult {
+  if (points.length < 3) return { points, quad: undefined };
+  const anchors: { x: number; y: number }[] = [points[0]];
+  const quad: ({ x: number; y: number } | undefined)[] = [];
+  let i = 0;
+  let qSegs = 0;
+  const MAX_WINDOW = 24; // points per Q window ceiling — fits stay local
+  while (i < points.length - 1) {
+    const jMax = Math.min(points.length - 1, i + MAX_WINDOW);
+    let bestJ = -1;
+    let bestC: { x: number; y: number } | null = null;
+    for (let j = i + cfg.minCurveSpan; j <= jMax; j++) {
+      const fit = fitQuadraticWindow(points, i, j, budget);
+      if (fit) {
+        bestJ = j; // greedy longest feasible window
+        bestC = fit;
+      }
+    }
+    if (bestJ > 0 && bestC) {
+      anchors.push(points[bestJ]);
+      quad.push(bestC);
+      i = bestJ;
+      qSegs++;
+    } else {
+      anchors.push(points[i + 1]);
+      quad.push(undefined);
+      i++;
+    }
+  }
+  if (qSegs === 0) return { points, quad: undefined };
+  // The crossing guard: flatten the mixed L/Q path (fixed subdivisions per
+  // Q) and apply the same firstSelfCross law as stage 5.
+  const flat: { x: number; y: number }[] = [anchors[0]];
+  for (let s = 1; s < anchors.length; s++) {
+    const c = quad[s - 1];
+    const prev = anchors[s - 1];
+    if (!c) {
+      flat.push(anchors[s]);
+      continue;
+    }
+    for (let q = 1; q <= cfg.curveGuardSubdivisions; q++) {
+      flat.push(quadPoint(prev, c, anchors[s], q / cfg.curveGuardSubdivisions));
+    }
+  }
+  if (firstSelfCross(flat)) return { points, quad: undefined };
+  return { points: anchors, quad };
+}
+
+// ---------------------------------------------------------------------------
 // Stage 6 — ordering, budget enforcement, emission
 // ---------------------------------------------------------------------------
 
@@ -636,7 +962,14 @@ export function emitStrokeSvg(strokes: TracedStroke[]): { svgFragment: string; c
     if (s.points.length < 2) continue;
     n++;
     const seg = [`M ${fmt(s.points[0].x)} ${fmt(s.points[0].y)}`];
-    for (let i = 1; i < s.points.length; i++) seg.push(`L ${fmt(s.points[i].x)} ${fmt(s.points[i].y)}`);
+    for (let i = 1; i < s.points.length; i++) {
+      const c = s.quad?.[i - 1];
+      seg.push(
+        c
+          ? `Q ${fmt(c.x)} ${fmt(c.y)} ${fmt(s.points[i].x)} ${fmt(s.points[i].y)}`
+          : `L ${fmt(s.points[i].x)} ${fmt(s.points[i].y)}`
+      );
+    }
     commands += s.points.length - 1;
     parts.push(
       `<path id="tr-${n}" d="${seg.join(" ")}" fill="none" stroke="${TRACED_INK}" stroke-width="${TRACED_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -662,6 +995,7 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
   const epsilon = opts.simplifyEpsilon ?? 1.2;
   const minStrokeLenPx = opts.minStrokeLenPx ?? 6;
   const maxStrokes = opts.maxStrokes ?? 400;
+  const refine = opts.refine ?? false;
 
   const ms = { decode: 0, normalize: 0, threshold: 0, skeleton: 0, trace: 0, simplify: 0, emit: 0 };
   let t0 = Date.now();
@@ -706,11 +1040,27 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
     return pts;
   });
 
+  // P1 stage (a) — the collinear / short-orphan merge (mission M1). OFF =
+  // untouched: the additive-absent law keeps legacy traces byte-identical.
+  let mergedSegments = 0;
+  let refinedStrokes = simplified;
+  if (refine) {
+    // `simplified` is a point-array per stroke — wrap into TracedStrokes
+    // for the merge, then unwrap so the downstream pipeline shape is
+    // byte-identical in both modes.
+    const m = mergeStrokeFragments(
+      simplified.map((pts) => ({ points: pts })),
+      TRACE_REFINE_DEFAULTS
+    );
+    refinedStrokes = m.strokes.map((st) => st.points);
+    mergedSegments = m.merged;
+  }
+
   // Length floor + cap: the shortest detail specks drop first (recorded).
-  const withLen = simplified
+  const withLen = refinedStrokes
     .map((pts) => ({ pts, len: polylineLength(pts) }))
     .filter((s) => s.len >= minStrokeLenPx && s.pts.length >= 2);
-  const droppedShortStrokes = simplified.length - withLen.length;
+  const droppedShortStrokes = refinedStrokes.length - withLen.length;
   // The structural verdict (post-trace, post-length-floor): a mask of
   // hundreds of specks whose skeletons merge into a couple of scribbles is
   // photo grain, not linework — strokes ≪ components after the honest
@@ -742,8 +1092,29 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
       pts = simplifyPolyline(pts, eps);
       guard++;
     }
-    return { points: pts, len: polylineLength(pts) };
+    return { points: pts, len: polylineLength(pts), quad: undefined as TracedStroke["quad"] };
   });
+
+  // P1 stage (b) — budgeted quadratic smoothing through the retained
+  // samples (mission M1). OFF = untouched. The fit budget is the SAME
+  // number the per-path re-simplify enforces: max(epsilon·s, 0.5).
+  let smoothedStrokes = 0;
+  let curveCommands = 0;
+  if (refine) {
+    const fitBudget = Math.max(epsilon * s, 0.5);
+    for (const st of perPath) {
+      const sm = smoothStrokeToQuads(st.points, fitBudget, TRACE_REFINE_DEFAULTS);
+      if (sm.quad) {
+        st.points = sm.points;
+        st.quad = sm.quad;
+        smoothedStrokes++;
+      }
+    }
+    curveCommands = perPath.reduce(
+      (a, st) => a + (st.quad ? st.quad.filter((q) => q).length : 0),
+      0
+    );
+  }
 
   // Total budget: drop the shortest strokes first, recorded (never silent).
   const totalCommands = () => perPath.reduce((a, st) => a + Math.max(1, st.points.length - 1), 0);
@@ -761,7 +1132,10 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
   const kept = [...keptSet];
 
   // The reading-order law, THEN emission (document order = draw order).
-  const ordered = orderStrokes(kept.map((st) => ({ points: st.points })), viewBox.h);
+  const ordered = orderStrokes(
+    kept.map((st) => ({ points: st.points, quad: st.quad })),
+    viewBox.h
+  );
   const { svgFragment, commands } = emitStrokeSvg(ordered);
   ms.emit = Date.now() - t0;
 
@@ -783,6 +1157,10 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
     droppedForCap,
     droppedOverBudget,
     resimplifiedSelfCross,
+    refined: refine,
+    mergedSegments,
+    smoothedStrokes,
+    curveCommands,
     commands,
     viewBox,
     ms,

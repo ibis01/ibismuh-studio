@@ -1,0 +1,74 @@
+{
+  "receipt": "wb-p1-refinement-fixture",
+  "date": "2026-12-14",
+  "milestone": "mission M1 (drawing authenticity) — proposal P1, audit A-item T06/matrix",
+  "generator": "scripts/wb-p1-refinement-fixture.mts",
+  "fixture": {
+    "source": "the trace battery's diagram subject, verbatim (scripts/test-whiteboard-trace.mts)",
+    "bytes": 8681,
+    "sha256": "c7d0ff5a9d570a638ca82b7a0a1d49b9b8bb272535fc7b18108dc7564443081c"
+  },
+  "traces": {
+    "legacy": {
+      "options": "{ refine: off } (the byte-identical law)",
+      "strokes": 16,
+      "commands": 27,
+      "mergedSegments": 0,
+      "smoothedStrokes": 0,
+      "curveCommands": 0,
+      "junctions": 378
+    },
+    "refined": {
+      "options": "{ refine: true }",
+      "strokes": 13,
+      "commands": 18,
+      "mergedSegments": 9,
+      "smoothedStrokes": 7,
+      "curveCommands": 10,
+      "junctions": 378,
+      "determinism": "double-run fragment equality: exact"
+    },
+    "invariants": [
+      "junctions identical across modes (the skeleton is untouched)",
+      "refined.commands ≤ legacy.commands (smoothing never costs more)",
+      "every path single-subpath, W3 validator clean (battery pin)"
+    ]
+  },
+  "artifacts": {
+    "before.svg": {
+      "sha256": "3906a694123af3c5f92ae7651dcb7cbea2e84771df0aba9f4e225ba477348b02",
+      "bytes": 2547,
+      "committed": true
+    },
+    "after.svg": {
+      "sha256": "0c7cf2e2870b19af5337ac58c23f50c7c5094fb8e8c64aefa43832d7e05de7f1",
+      "bytes": 2157,
+      "committed": true
+    },
+    "before.png": {
+      "bytes": 9350,
+      "sha256": "cfccb6e19e02d9191eab6a5f2aa4319691e3c26c485a367c66dab084036760a4",
+      "width": 600,
+      "height": 399,
+      "committed": false
+    },
+    "after.png": {
+      "bytes": 10970,
+      "sha256": "f152cd8e9f5bbe5f7eb2f5bb158d60dc03be4b282fdc23a25c489caac3c884bd",
+      "width": 600,
+      "height": 399,
+      "committed": false
+    }
+  },
+  "evidence": {
+    "battery": "TEST_VERIFIED — npm run test:whiteboard-trace: 31 passed, 0 failed (25 legacy pins byte-identical + 6 P1 pins) at this tree",
+    "fixtureRender": "RENDER_VERIFIED — both PNGs rendered by this script through sharp (the pipeline's named preprocessing dependency)",
+    "scope": "zero timing.ts / beat-plan.ts diff in the mission branch (register-recorded); default remains refine OFF everywhere in production"
+  },
+  "toolchain": {
+    "node": "v24.23.0",
+    "sharp": "0.35.5 (package-lock pinned)",
+    "renderDensity": 216
+  },
+  "observedLimitation": "a bilevel (pixel-aligned pure black/white) raster degenerates Otsu to threshold 0 and is classified blank — pre-existing pipeline property, discovered while building the T fixture; the refinement does not touch the threshold law and the fix rides a later threshold-law decision"
+}

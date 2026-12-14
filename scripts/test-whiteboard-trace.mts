@@ -27,6 +27,12 @@
  *   7. BENCHMARK SEED — buildTracedBenchmarkProject is deterministic and
  *      in-canvas; the five subject slots exist with their policy ids; the
  *      frozen W1 set is untouched.
+ *   8. P1 REFINEMENT PINS (mission M1, proposal P1) — refine OFF is byte-
+ *      identical legacy (additive-absent); the T's crossbar merges through
+ *      the junction (segment-count delta, junction topology invariant); an
+ *      X never becomes one stroke; the merge is a fixpoint; budgeted Q
+ *      curves ride the validator and both command budgets; the upload wall
+ *      stays default-OFF (opt-in belongs to the caller).
  */
 
 import assert from "node:assert/strict";
@@ -37,9 +43,11 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 import {
+  TRACE_REFINE_DEFAULTS,
   TRACE_VIEWBOX_MAX,
   classifyQuality,
   followCenterlines,
+  mergeStrokeFragments,
   orderStrokes,
   skeletonize,
   simplifyPolyline,
@@ -101,6 +109,14 @@ async function svgToPng(svg: string, density = 72): Promise<Buffer> {
 const svgBar = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="80"><rect width="220" height="80" fill="white"/><rect x="30" y="20" width="160" height="16" fill="black"/></svg>`;
 
 const svgX = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="white"/><rect x="10" y="72" width="140" height="14" fill="black" transform="rotate(45 80 80)"/><rect x="10" y="72" width="140" height="14" fill="black" transform="rotate(-45 80 80)"/></svg>`;
+
+/** The P1 merge fixture: a crossbar + a short hair. The rects sit on half-
+ *  pixels so the raster carries antialiased gray bins — a bilevel (pure
+ *  black/white) image degenerates Otsu to threshold 0 and classifies blank
+ *  (a PRE-EXISTING pipeline property, observed while building this
+ *  fixture; recorded in the mission M1 register, fix rides a later
+ *  threshold-law decision). */
+const svgT = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="white"/><rect x="20" y="40.5" width="200" height="6" fill="black"/><rect x="102.5" y="30" width="6" height="16.5" fill="black"/></svg>`;
 
 const svgDiagram = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="white"/>
 <rect x="40" y="60" width="120" height="80" fill="none" stroke="black" stroke-width="4"/>
@@ -465,6 +481,105 @@ async function main(): Promise<void> {
     assert.equal(W1_SCENE_IDS.length, 5);
     assert.deepEqual(buildBenchmarkProject("16:9"), buildBenchmarkProject("16:9"));
     assert.deepEqual(buildBenchmarkProject("9:16"), buildBenchmarkProject("9:16"));
+  });
+
+  // ------------------------------------------------------------------
+  // 8. P1 refinement pins (mission M1, proposal P1 — default OFF)
+  // ------------------------------------------------------------------
+
+  await pin("refine: OFF is byte-identical legacy (the additive-absent law)", async () => {
+    const a = await traceRasterToStrokes(fixtureBytes as Buffer);
+    const b = await traceRasterToStrokes(fixtureBytes as Buffer, { refine: false });
+    assert.equal(a.svgFragment, b.svgFragment);
+    assert.deepEqual(receiptWithoutMs(a), receiptWithoutMs(b));
+    assert.equal(b.receipt.refined, false);
+    assert.equal(b.receipt.mergedSegments, 0);
+    assert.equal(b.receipt.smoothedStrokes, 0);
+    assert.equal(b.receipt.curveCommands, 0);
+  });
+
+  await pin("refine: a T's crossbar merges through the junction (segment-count delta)", async () => {
+    const png = await svgToPng(svgT);
+    const legacy = await traceRasterToStrokes(png);
+    const refined = await traceRasterToStrokes(png, { refine: true });
+    const again = await traceRasterToStrokes(png, { refine: true });
+    assert.equal(legacy.strokes, 3, `legacy keeps the three arms (got ${legacy.strokes})`);
+    assert.equal(refined.strokes, 2, `refinement merges the crossbar (got ${refined.strokes})`);
+    assert.equal(refined.receipt.mergedSegments, 1, "the receipt records the merge");
+    assert.equal(refined.receipt.junctions, legacy.receipt.junctions, "junction topology invariant (the skeleton is untouched)");
+    assert.equal(refined.svgFragment, again.svgFragment, "the refined trace is deterministic");
+    assert.deepEqual(receiptWithoutMs(refined), receiptWithoutMs(again));
+    const report = validateAsset({
+      id: "t-refined",
+      viewBox: refined.viewBox,
+      tags: ["upload", "traced"],
+      svg: refined.svgFragment,
+    });
+    assert.ok(report.ok, `validator findings: ${report.findings.map((f) => `${f.check}:${f.reason}`).join(" · ")}`);
+  });
+
+  await pin("refine: an X under refinement stays ≥2 strokes, beats legacy, keeps its junctions", async () => {
+    const png = await svgToPng(svgX);
+    const legacy = await traceRasterToStrokes(png);
+    const refined = await traceRasterToStrokes(png, { refine: true });
+    const again = await traceRasterToStrokes(png, { refine: true });
+    assert.ok(legacy.strokes >= 3, `legacy splits the X (got ${legacy.strokes})`);
+    assert.ok(refined.strokes >= 2, `an X never traces as ONE stroke (got ${refined.strokes})`);
+    assert.ok(refined.strokes < legacy.strokes, "refinement absorbs the fragment strokes");
+    assert.equal(refined.receipt.junctions, legacy.receipt.junctions, "junction topology invariant");
+    assert.equal(refined.svgFragment, again.svgFragment);
+    for (const m of refined.svgFragment.matchAll(/<path id="tr-\d+" d="([^"]+)"/g)) {
+      assert.equal((m[1].match(/M /g) ?? []).length, 1, `path has one M: ${m[1].slice(0, 40)}`);
+    }
+  });
+
+  await pin("refine: the merge stage is a fixpoint (re-merge finds nothing)", () => {
+    const strokes = [
+      { points: [{ x: 0, y: 10 }, { x: 25, y: 10 }] },
+      { points: [{ x: 25, y: 10 }, { x: 50, y: 10 }] },
+      { points: [{ x: 25, y: 10 }, { x: 25, y: 20 }] },
+    ];
+    const once = mergeStrokeFragments(strokes, TRACE_REFINE_DEFAULTS);
+    assert.equal(once.merged, 1, "the collinear pair merges once");
+    assert.equal(once.strokes.length, 2, "the hair stays (90° > the orphan tolerance)");
+    const twice = mergeStrokeFragments(once.strokes, TRACE_REFINE_DEFAULTS);
+    assert.equal(twice.merged, 0, "the merged stroke no longer ENDS at the junction");
+    assert.deepEqual(twice.strokes, once.strokes);
+  });
+
+  await pin("refine: budgeted curves ride the validator and both command budgets", async () => {
+    const png = await svgToPng(svgDiagram);
+    const legacy = await traceRasterToStrokes(png);
+    const refined = await traceRasterToStrokes(png, { refine: true });
+    assert.ok(refined.receipt.refined);
+    assert.ok(refined.receipt.smoothedStrokes >= 1, `the diagram's curved centerlines earn Q windows (got ${refined.receipt.smoothedStrokes})`);
+    assert.ok(refined.receipt.curveCommands >= 1);
+    assert.ok(refined.svgFragment.includes("Q "), "the fragment carries quadratic commands");
+    assert.ok(refined.commands <= legacy.commands, "smoothing never increases the command cost");
+    for (const m of refined.svgFragment.matchAll(/<path id="tr-\d+" d="([^"]+)"/g)) {
+      assert.equal((m[1].match(/M /g) ?? []).length, 1);
+      const cmds = countPathCommands(m[1]);
+      assert.ok(cmds <= WB_TRACED_PATH_BUDGET, `path budget: ${cmds} ≤ ${WB_TRACED_PATH_BUDGET}`);
+    }
+    assert.ok(refined.commands <= 4096, `traced total budget: ${refined.commands} ≤ 4096`);
+    const report = validateAsset({
+      id: "diagram-refined",
+      viewBox: refined.viewBox,
+      tags: ["upload", "traced"],
+      svg: refined.svgFragment,
+    });
+    assert.ok(report.ok, `validator findings: ${report.findings.map((f) => `${f.check}:${f.reason}`).join(" · ")}`);
+  });
+
+  await pin("refine: the upload wall stays default-OFF (opt-in belongs to the caller)", async () => {
+    const png = await svgToPng(svgDiagram);
+    const v = await validateUpload(png, "diagram.png", new Set());
+    assert.ok(v.ok, v.ok ? "" : v.errors.join(" · "));
+    if (v.ok) {
+      assert.ok(v.trace, "the receipt rides the ok branch");
+      assert.equal(v.trace.refined, false, "the wall never turns refinement on implicitly");
+      assert.equal(v.trace.mergedSegments, 0);
+    }
   });
 
   // ------------------------------------------------------------------
