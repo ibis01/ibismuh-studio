@@ -137,6 +137,7 @@
     "bench:whiteboard-recon-provider": "node --import tsx scripts/wb-recon-provider-experiment.mts",
     "wb:voice-whiteboard-proof": "node --import tsx scripts/wb-f-voice-whiteboard-proof.mts",
     "wb:product-benchmark": "node --import tsx scripts/wb-g-product-benchmark.mts",
+    "wb:m2-hand-quality": "node --import tsx scripts/wb-m2-hand-quality-fixture.mts",
     "test:query-benchmark": "node --import tsx scripts/test-query-benchmark.mts",
     "bench:lanes": "node --import tsx scripts/phase7-lane-manifest.mts",
     "bench:stroke-choreography": "node --import tsx scripts/wb-choreography-benchmark.mts",
