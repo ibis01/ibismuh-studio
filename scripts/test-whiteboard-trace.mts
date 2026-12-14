@@ -159,6 +159,62 @@ const receiptWithoutMs = (r: TraceResult) => {
   return { fragment: r.svgFragment, viewBox: r.viewBox, strokes: r.strokes, commands: r.commands, receipt: rest };
 };
 
+/** AUDIT 2026-12-15 (post-merge acceptance, Finding 2): the four-arm geometry
+ *  law. Bounding-box span + stroke count cannot distinguish a four-armed X
+ *  from two surviving arms with a large box. These checks verify, scale-free
+ *  (relative to the trace's OWN viewBox):
+ *  1. per-quadrant arm survival — each of the four quadrants holds a point at
+ *     radial distance >= 0.35*minDim from the box center (measured margins on
+ *     the 160px X: the four arms reach 61.6-64.0px; the pre-safeguard
+ *     collapse's tips stay within 11.7px);
+ *  2. the four quadrant arms are FOUR DISTINCT strokes (never one crossing
+ *     stroke, never two strokes covering four arms);
+ *  3. every arm stroke connects to the common junction (an endpoint within
+ *     0.12*minDim of the box center; the measured junction sits ~2px off);
+ *  4. every non-arm stroke stays junction-local (<= 0.15*minDim from the
+ *     center) — no unintended branches away from the junction. */
+function assertFourArmGeometry(r: TraceResult): void {
+  const strokes = [...r.svgFragment.matchAll(/<path id="tr-\d+" d="([^"]+)"/g)].map((m) =>
+    [...m[1].matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((c) => ({ x: parseFloat(c[1]), y: parseFloat(c[2]) }))
+  );
+  assert.ok(strokes.length >= 1, "the fragment carries parseable stroke paths");
+  const cx = r.viewBox.w / 2;
+  const cy = r.viewBox.h / 2;
+  const minDim = Math.min(r.viewBox.w, r.viewBox.h);
+  const armReach = 0.35 * minDim;
+  const junctionEps = 0.12 * minDim;
+  const localEps = 0.15 * minDim;
+  const quadrantOf = (p: { x: number; y: number }): string | null => {
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    if (Math.abs(dx) < 2 || Math.abs(dy) < 2) return null;
+    return (dx < 0 ? "W" : "E") + (dy < 0 ? "N" : "S");
+  };
+  const armOwner = new Map<string, number>();
+  for (let s = 0; s < strokes.length; s++) {
+    for (const p of strokes[s]) {
+      const q = quadrantOf(p);
+      if (!q) continue;
+      if (Math.hypot(p.x - cx, p.y - cy) >= armReach && !armOwner.has(q)) armOwner.set(q, s);
+    }
+  }
+  for (const q of ["WN", "EN", "WS", "ES"]) {
+    assert.ok(armOwner.has(q), `an arm reaches the ${q} quadrant (reach >= ${armReach.toFixed(1)}px on a ${minDim}px box; two surviving arms still pass a bounding-box check)`);
+  }
+  assert.equal(new Set(armOwner.values()).size, 4, "the four quadrant arms are FOUR DISTINCT strokes (never one crossing stroke)");
+  for (let s = 0; s < strokes.length; s++) {
+    if ([...armOwner.values()].includes(s)) {
+      const ends = [strokes[s][0], strokes[s][strokes[s].length - 1]];
+      const attached = ends.some((p) => Math.hypot(p.x - cx, p.y - cy) <= junctionEps);
+      assert.ok(attached, `arm stroke #${s} connects to the common junction (an endpoint within ${junctionEps.toFixed(1)}px of the box center)`);
+    } else {
+      for (const p of strokes[s]) {
+        assert.ok(Math.hypot(p.x - cx, p.y - cy) <= localEps, `non-arm stroke #${s} stays junction-local (no unintended branches)`);
+      }
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
@@ -260,11 +316,13 @@ async function main(): Promise<void> {
     assert.ok(spanX >= 85 && spanY >= 85, `the X's arms span the fixture (got ${spanX}x${spanY}; the collapse spans ~22)`);
     assert.ok(r.strokes >= 3, `the armed X traces as >=3 strokes (got ${r.strokes})`);
     assert.equal(r.svgFragment, again.svgFragment, "the safeguarded trace is deterministic");
+    assertFourArmGeometry(r);
   });
 
   await pin("M1-C: thin 45-degree diagonals survive (the roof-diagonal class)", async () => {
     const png = await svgToPng(svgThinDiagonal);
     const r = await traceRasterToStrokes(png);
+    const again = await traceRasterToStrokes(png);
     assert.ok(r.receipt.safeguardRethinned >= 1, "the collapsed diagonal component is re-thinned");
     const coords = [...r.svgFragment.matchAll(/([\d.]+) ([\d.]+)/g)].map((m) => [parseFloat(m[1]), parseFloat(m[2])]);
     const xs = coords.map((c) => c[0]);
@@ -272,6 +330,8 @@ async function main(): Promise<void> {
     const spanX = Math.max(...xs) - Math.min(...xs);
     const spanY = Math.max(...ys) - Math.min(...ys);
     assert.ok(spanX >= 100 && spanY >= 100, `the diagonals span the fixture (got ${spanX}x${spanY}; the collapse spans ~7)`);
+    assert.equal(r.svgFragment, again.svgFragment, "the safeguarded trace is deterministic");
+    assertFourArmGeometry(r);
   });
 
   await pin("M1-C: the safeguard is a byte-identity no-op on healthy fixtures", async () => {
