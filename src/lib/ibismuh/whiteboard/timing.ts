@@ -106,6 +106,242 @@ export function handTrembleOffset(u: number, ordinal: number): number {
  *  pinned together). */
 export const PEN_WIDTH_BREATHE = { base: 0.78, amp: 0.22 } as const;
 
+// ---------------------------------------------------------------------------
+// WB-03B §5 — the NATURAL DRAWING VELOCITY law (qualityProfile law
+// `naturalVelocity`). The S139 sine easing is ONE shape for every stroke —
+// a 40-unit tick and a 900-unit structural contour accelerate identically,
+// and curvature is invisible to it. The natural law re-times WITHIN each
+// stroke's scheduled window (the windows themselves never move — the ONE
+// scheduler's clock is untouched) with a deterministic, curvature-aware,
+// acceleration-constrained distance-to-time LUT:
+//
+//   v(s)  = clamp(BASE · roleMult · 1/(1 + W·|κ(s)|), MIN, MAX)
+//   v(s)  accel-constrained forward AND backward (v² = v₀² + 2·a·ds)
+//   t(s)  = ∫ ds / v   (trapezoid over the resampled arc)
+//   s(u)  = the normalized inverse, quantized 4dp, endpoints exact.
+//
+// THE LOCKSTEP LAW SURVIVES: the ink front (dashoffset / the WB-03A reveal
+// masks), the reveal and the hand tip ALL consume this ONE mapping — the
+// hand may still never lead or trail the ink it lays down. The LUT is pure
+// arithmetic over the stroke's own geometry; a memo (bounded, keyed by a
+// geometric fingerprint) only saves the recomputation and can never change
+// a result. Off ⇒ penProgress, byte-identical.
+// ---------------------------------------------------------------------------
+
+export type StrokeVelocityRole = "outline" | "detail" | "fine" | "fill" | "hatch" | "od";
+
+/** The §5 law's constants — scene units, deterministic, pinned by the
+ *  WB-03B battery. */
+export const NATURAL_VELOCITY = {
+  /** Cruise speed for a straight outline stroke (scene units / second). */
+  baseUnitsPerSec: 340,
+  /** Curvature damping weight (κ in 1/units — a 90° turn over 20 units
+   *  reads κ ≈ 0.079 and damps to ~0.93 of cruise). */
+  curvatureWeight: 0.9,
+  minUnitsPerSec: 60,
+  maxUnitsPerSec: 900,
+  /** Forward/backward acceleration ceiling (units/s²) — the v² = v₀² + 2as
+   *  constraint that builds the launch and settle ramps. */
+  accelUnitsPerSec2: 2600,
+  /** Endpoint speed fraction: the pen enters and settles at ~30% of the
+   *  local target (the LUT's own launch/brake — never a hard v=0). */
+  launchFrac: 0.3,
+  /** Arc resample step (scene units) — the LUT's table resolution. */
+  sampleStep: 8,
+} as const;
+
+/** §5's role multipliers: broad fill sweeps run steadier and faster; fine
+ *  detail slows down; overdraw shadows ride their base's pace. */
+export const VELOCITY_ROLE_MULTIPLIER: Record<StrokeVelocityRole, number> = {
+  outline: 1,
+  detail: 0.88,
+  fine: 0.72,
+  fill: 1.18,
+  hatch: 0.85,
+  od: 0.9,
+};
+
+/** The stroke's velocity role from its own id + the asset role. Fill
+ *  guides are the WB-03A fixture's `g-fx*` family (the scribble sweeps);
+ *  `-h`/`-od` are the sketch pass's derived strokes. PURE. */
+export function strokeVelocityRoleOf(pathId: string, assetRole?: string): StrokeVelocityRole {
+  if (/-h$/.test(pathId)) return "hatch";
+  if (/-od$/.test(pathId)) return "od";
+  if (/(^|-)fx/.test(pathId)) return "fill";
+  if (assetRole === "label" || assetRole === "annotation") return "detail";
+  return "outline";
+}
+
+interface VelocityLut {
+  /** u (normalized time) → s/L (normalized distance) — sorted by u. */
+  us: number[];
+  ss: number[];
+}
+
+const VELOCITY_LUT_MEMO = new Map<string, VelocityLut>();
+const VELOCITY_LUT_MEMO_MAX = 1024;
+
+function pathFingerprint(segs: PathSegment[], role: StrokeVelocityRole): string {
+  const L = totalLength(segs);
+  const first = segs[0]?.points[0];
+  const lastSeg = segs[segs.length - 1];
+  const last = lastSeg?.points[lastSeg.points.length - 1];
+  const mid = sampleAtLength(segs, L / 2).point;
+  const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+  return [
+    role,
+    segs.length,
+    r3(L),
+    first ? `${r3(first.x)},${r3(first.y)}` : "-",
+    last ? `${r3(last.x)},${r3(last.y)}` : "-",
+    `${r3(mid.x)},${r3(mid.y)}`,
+  ].join("|");
+}
+
+/** THE distance-to-time LUT (§5). Pure over (segs, role); memoized by a
+ *  geometric fingerprint — the memo is a cache, never a behavior change. */
+export function strokeVelocityLut(segs: PathSegment[], role: StrokeVelocityRole): VelocityLut {
+  const key = pathFingerprint(segs, role);
+  const hit = VELOCITY_LUT_MEMO.get(key);
+  if (hit) return hit;
+  const L = totalLength(segs);
+  if (!(L > 0)) return { us: [0, 1], ss: [0, 1] };
+  const cfg = NATURAL_VELOCITY;
+  // 1. Resample the arc.
+  const n = Math.max(8, Math.min(720, Math.ceil(L / cfg.sampleStep) + 1));
+  const ss: number[] = [];
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const s = (L * i) / (n - 1);
+    ss.push(s);
+    pts.push(sampleAtLength(segs, s).point);
+  }
+  // 2. Local curvature: the turn rate over the resampled arc, smoothed
+  //    over a ±2 neighborhood (a corner spreads across ~3 samples — the
+  //    pen slows INTO and OUT of the turn, not at one sample).
+  const ds = L / (n - 1);
+  const kappa = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const a1 = Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x);
+    const a2 = Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
+    let d = a2 - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    kappa[i] = Math.abs(d) / ds;
+  }
+  const smooth = kappa.map((_, i) => {
+    const a = Math.max(0, i - 2);
+    const b = Math.min(n - 1, i + 2);
+    let sum = 0;
+    for (let k = a; k <= b; k++) sum += kappa[k];
+    return sum / (b - a + 1);
+  });
+  // 3. The target speed law.
+  const roleMult = VELOCITY_ROLE_MULTIPLIER[role];
+  const target = smooth.map((k) => {
+    const v = (cfg.baseUnitsPerSec * roleMult) / (1 + cfg.curvatureWeight * k);
+    return Math.max(cfg.minUnitsPerSec, Math.min(cfg.maxUnitsPerSec, v));
+  });
+  // 4. Launch / settle: the pen enters and leaves each stroke slower than
+  //    it cruises (the launch and brake ramps grow out of these endpoints).
+  target[0] = target[0] * cfg.launchFrac;
+  target[n - 1] = target[n - 1] * cfg.launchFrac;
+  // 5. Acceleration constraints — v² ≤ v₀² + 2·a·ds, forward then backward.
+  const v = [...target];
+  for (let i = 1; i < n; i++) {
+    const reach = Math.sqrt(v[i - 1] * v[i - 1] + 2 * cfg.accelUnitsPerSec2 * ds);
+    if (v[i] > reach) v[i] = reach;
+  }
+  for (let i = n - 2; i >= 0; i--) {
+    const reach = Math.sqrt(v[i + 1] * v[i + 1] + 2 * cfg.accelUnitsPerSec2 * ds);
+    if (v[i] > reach) v[i] = reach;
+  }
+  // 6. Integrate time (trapezoid over speed) and normalize.
+  const ts = new Array<number>(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    const vMid = Math.max(1e-6, (v[i - 1] + v[i]) / 2);
+    ts[i] = ts[i - 1] + ds / vMid;
+  }
+  const T = ts[n - 1];
+  const us = ts.map((t) => t / T);
+  const lut: VelocityLut = { us, ss: ss.map((s) => s / L) };
+  if (VELOCITY_LUT_MEMO.size >= VELOCITY_LUT_MEMO_MAX) VELOCITY_LUT_MEMO.clear();
+  VELOCITY_LUT_MEMO.set(key, lut);
+  return lut;
+}
+
+/** The §5 progress mapping: normalized time fraction u → normalized
+ *  distance fraction. Linear interpolation over the LUT; 4dp quantized
+ *  (the penProgress discipline — byte-stable, endpoints exact). Off-law
+ *  callers never reach this; `penProgress` remains THE legacy mapping. */
+export function naturalStrokeProgress(segs: PathSegment[], u: number, role: StrokeVelocityRole): number {
+  const p = Number.isFinite(u) ? Math.max(0, Math.min(1, u)) : 0;
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  const { us, ss } = strokeVelocityLut(segs, role);
+  // Binary search for the bracketing table row (us is non-decreasing).
+  let lo = 0;
+  let hi = us.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (us[mid] <= p) lo = mid;
+    else hi = mid;
+  }
+  const span = us[hi] - us[lo];
+  const f = span > 0 ? (p - us[lo]) / span : 0;
+  return Math.round((ss[lo] + (ss[hi] - ss[lo]) * f) * 10000) / 10000;
+}
+
+/** The velocity + acceleration TRACE over one stroke (the §14 evidence):
+ *  sampled (distanceFraction, speed units/s, acceleration units/s²) rows
+ *  in TIME order. Pure — rebuilds the LUT arithmetic without the memo. */
+export function naturalVelocityTrace(segs: PathSegment[], role: StrokeVelocityRole): Array<{ s: number; u: number; v: number; a: number }> {
+  const L = totalLength(segs);
+  if (!(L > 0)) return [];
+  const cfg = NATURAL_VELOCITY;
+  const n = Math.max(8, Math.min(720, Math.ceil(L / cfg.sampleStep) + 1));
+  const ds = L / (n - 1);
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) pts.push(sampleAtLength(segs, (L * i) / (n - 1)).point);
+  const kappa = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const a1 = Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x);
+    const a2 = Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
+    let d = a2 - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    kappa[i] = Math.abs(d) / ds;
+  }
+  const target = kappa.map((_, i) => {
+    const a = Math.max(0, i - 2);
+    const b = Math.min(n - 1, i + 2);
+    let sum = 0;
+    for (let k = a; k <= b; k++) sum += kappa[k];
+    const v = (cfg.baseUnitsPerSec * VELOCITY_ROLE_MULTIPLIER[role]) / (1 + cfg.curvatureWeight * (sum / (b - a + 1)));
+    return Math.max(cfg.minUnitsPerSec, Math.min(cfg.maxUnitsPerSec, v));
+  });
+  target[0] = target[0] * cfg.launchFrac;
+  target[n - 1] = target[n - 1] * cfg.launchFrac;
+  const v = [...target];
+  for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * cfg.accelUnitsPerSec2 * ds));
+  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * cfg.accelUnitsPerSec2 * ds));
+  const ts = new Array<number>(n).fill(0);
+  for (let i = 1; i < n; i++) ts[i] = ts[i - 1] + ds / Math.max(1e-6, (v[i - 1] + v[i]) / 2);
+  const T = ts[n - 1];
+  const rows: Array<{ s: number; u: number; v: number; a: number }> = [];
+  for (let i = 0; i < n; i++) {
+    // dv/dt = (dv/ds)·v_mid — the trapezoid mean keeps the reported
+    // acceleration consistent with the v² build constraint (≤ a + slack).
+    const vMid = i === 0 ? v[0] : (v[i] + v[i - 1]) / 2;
+    const a = i === 0 ? 0 : ((v[i] - v[i - 1]) / ds) * vMid;
+    rows.push({ s: Math.round((ss0(i) / L) * 10000) / 10000, u: Math.round((ts[i] / T) * 10000) / 10000, v: Math.round(v[i] * 1000) / 1000, a: Math.round(a * 1000) / 1000 });
+  }
+  function ss0(i: number): number {
+    return (L * i) / (n - 1);
+  }
+  return rows;
+}
+
 export interface AssetGeometry {
   /** Flattened segments per drawable path id. */
   paths: Map<string, PathSegment[]>;
@@ -719,6 +955,13 @@ export const ASSET_SIZES_BY_ID = new Map<string, { w: number; h: number }>();
 // The frame plan
 // ---------------------------------------------------------------------------
 
+/** WB-03B §6 — the hand's MEASURABLE phase (the state machine the spec
+ *  names). Shipped in the payload ONLY when the `connectedPenFlow` law is
+ *  on (additive: JSON.stringify drops the absent key — legacy payloads are
+ *  byte-identical). The vocabulary: ENTER APPROACH CONTACT DRAW LIFT
+ *  TRAVEL CONTACT DRAW LIFT EXIT HIDDEN. */
+export type HandPhase = "enter" | "approach" | "contact" | "draw" | "lift" | "travel" | "exit" | "hidden";
+
 export interface FrameHandState {
   visible: boolean;
   /** Scene-space point of the pen tip. */
@@ -738,6 +981,9 @@ export interface FrameHandState {
    *  falls back to its own damped-lean arithmetic when absent (and
    *  JSON.stringify drops the key, so the legacy payload is byte-identical). */
   tiltDeg?: number;
+  /** WB-03B §6 — the measurable hand phase. Present only when the
+   *  connectedPenFlow law is on (the same additive-absent discipline). */
+  phase?: HandPhase;
 }
 
 export interface FrameCameraState {
@@ -1218,10 +1464,21 @@ export function handPoseFamily(angleDeg: number, curvatureDeg: number): HandPose
  *  Parked/eraser hands keep the aesthetic base — a parked hand does not
  *  lean into a stroke it is not making. PURE + exported for the unit pins. */
 export function premiumHandTilt(angleRad: number, curvatureDeg: number, pose: HandPose): number {
-  const deg = (Number.isFinite(angleRad) ? angleRad : 0) * (180 / Math.PI);
+  const rad = Number.isFinite(angleRad) ? angleRad : 0;
   if (pose === "rest" || pose === "erase") return HAND_TILT_BASE_DEG;
+  // WB-03B §7 — the WRAP-SAFE sway. The raw-heading lean (deg · gain) spun
+  // the wrist 2·maxDeg at every ±180° tangent wrap — a circular guide read
+  // as a wrist spin, exactly the §7 defect ("a human hand does not rotate
+  // through 360 degrees because the marker follows a circular path"). The
+  // sway rides the stroke's DIAGONAL TENDENCY instead: a smooth 2θ
+  // sinusoid — continuous around the full circle, zero on both axes, ±90
+  // on the diagonals — so the wrist sways with the direction's slant and
+  // NEVER rotates past the family clamp. The family table still selects
+  // gain/clamp (horizontal strokes lean further than tight arcs).
+  const deg = rad * (180 / Math.PI);
+  const swayDeg = 90 * Math.sin(2 * rad);
   const f = HAND_POSE_FAMILIES[handPoseFamily(deg, curvatureDeg)];
-  return HAND_TILT_BASE_DEG + Math.max(-f.maxDeg, Math.min(f.maxDeg, deg * f.gain));
+  return HAND_TILT_BASE_DEG + Math.max(-f.maxDeg, Math.min(f.maxDeg, swayDeg * f.gain));
 }
 
 /** The phased pen-up travel law (spec P0): anticipation lift → eased arc
@@ -1462,8 +1719,25 @@ export function handAt(
   const ordinalOf = new Map<PenEvent, number>();
   ordered.forEach((e, i) => ordinalOf.set(e, i));
 
-  // ---- The premium helpers (spec P0) — every one is a no-op when its law
+  // The premium helpers (spec P0) — every one is a no-op when its law
   // ---- is off; callers that omit `laws` never reach them.
+  // WB-03B §5 — THE one progress mapping every consumer shares: the ink
+  // front (frameAt's draws → dashoffset/reveal masks) and this hand ride
+  // the same (stroke, role, law) → the lockstep law holds by construction.
+  const velocityRoleFor = (e: PenEvent): StrokeVelocityRole => {
+    const r = strokeVelocityRoleOf(e.pathId, roles?.get(e.assetId));
+    return r === "fill" && !laws?.fillSweeps ? "outline" : r;
+  };
+  const progressOf = (e: PenEvent, rawP: number): number => {
+    const p = Number.isFinite(rawP) ? Math.max(0, Math.min(1, rawP)) : 0;
+    if (!laws?.naturalVelocity) return penProgress(p);
+    const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
+    if (!segs) return penProgress(p);
+    return naturalStrokeProgress(segs, p, velocityRoleFor(e));
+  };
+  const phaseKey = (p: HandPhase): { phase: HandPhase } | Record<string, never> =>
+    laws?.connectedPenFlow ? { phase: p } : {};
+  const hiddenState = (): FrameHandState => ({ ...hidden, ...phaseKey("hidden") });
   const pathBBox = (segs: PathSegment[], base: Placement): WbRect | null => {
     let x0 = Infinity;
     let y0 = Infinity;
@@ -1571,17 +1845,19 @@ export function handAt(
   const last = pen.reduce((a, b) => (a.startMs + a.durationMs >= b.startMs + b.durationMs ? a : b));
 
   if (active) {
-    // S139 — the hand rides the EASED progress (the same penProgress the
-    // ink front consumes): the lockstep law survives the naturalist speed
-    // law — the tip can never lead or trail the ink it lays down.
-    const s = strokePoint(active, penProgress((tMs - active.startMs) / active.durationMs));
-    return s ?? hidden;
+    // S139 — the hand rides the EASED progress (the same mapping the ink
+    // front consumes — penProgress, or the WB-03B natural velocity LUT
+    // when the law is on): the lockstep law survives every speed law —
+    // the tip can never lead or trail the ink it lays down.
+    const s = strokePoint(active, progressOf(active, (tMs - active.startMs) / active.durationMs));
+    if (!s) return hiddenState();
+    return { ...s, ...phaseKey("draw") };
   }
 
   // P5 — the NON-PEN OCCLUSION: no pen stroke is active and a fill reveal
   // or object move IS — the hand stands down (the mission's law: the hand
   // is absent during fill reveals and other non-pen events).
-  if (nonPenActiveAt(tMs)) return hidden;
+  if (nonPenActiveAt(tMs)) return hiddenState();
 
   // W7 — PEN-UP TRAVEL: the window between a stroke's end and the next
   // stroke's start (where the old plan hid the pen — the vanish-reappear
@@ -1597,8 +1873,33 @@ export function handAt(
     if (gapEnd <= gapStart || tMs < gapStart || tMs >= gapEnd) continue;
     const from = strokePoint(a, 1);
     const to = strokePoint(b, 0);
-    if (!from || !to) return hidden; // degenerate geometry keeps the old mask
+    if (!from || !to) return hiddenState(); // degenerate geometry keeps the old mask
     const u = (tMs - gapStart) / (gapEnd - gapStart);
+    // WB-03B §6 — CONNECTED-PEN FLOW: strokes that share a tip (the
+    // junction within CONNECTED_TIP_EPS — the contours of one letterform,
+    // the outline/fill seams of one shape) keep CONTACT: the pen never
+    // lifts, the position holds the junction, the wrist eases from the
+    // finished tangent to the next stroke's entry tangent. No
+    // re-acceleration, no unnecessary hand movement between connected
+    // strokes; the junction time still exists (the scheduler's gap) but
+    // the hand spends it in contact, not in a hop.
+    if (laws?.connectedPenFlow && Math.hypot(to.x - from.x, to.y - from.y) <= CONNECTED_TIP_EPS) {
+      const g = easeInOut(Math.max(0, Math.min(1, u)));
+      let dA = (to.angle - from.angle) % (Math.PI * 2);
+      if (dA > Math.PI) dA -= Math.PI * 2;
+      if (dA < -Math.PI) dA += Math.PI * 2;
+      const pose = poseOf(b);
+      return {
+        visible: true,
+        x: to.x,
+        y: to.y,
+        angle: from.angle + dA * g,
+        pose,
+        scale: 1,
+        ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(to.angle, 0, pose) } : {}),
+        ...phaseKey("contact"),
+      };
+    }
     // Premium travel (spec P0 — eased pen-up travel + payload-safe
     // occlusion): anticipation lift → eased arc → braking → settle, with
     // a lateral detour when the straight route would cross a freshly
@@ -1616,6 +1917,7 @@ export function handAt(
         pose,
         scale: 1 + t.scaleBump,
         ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, pose) } : {}),
+        ...phaseKey(u < 0.5 ? "lift" : "travel"),
       };
     }
     const g = easeInOut(Math.max(0, Math.min(1, u)));
@@ -1631,12 +1933,13 @@ export function handAt(
       angle: from.angle + dAngle * g,
       pose: poseOf(b), // the hand arrives holding the next stroke's tool
       scale: 1 + HAND_TRAVEL_SCALE_BUMP * lift,
+      ...phaseKey(u < 0.5 ? "lift" : "travel"),
     };
   }
 
   if (tMs <= first.startMs) {
     const rest = strokePoint(first, 0);
-    if (!rest) return hidden;
+    if (!rest) return hiddenState();
     if (first.startMs > 0) {
       // The pen ENTERS the frame fast and decelerates into the first
       // stroke (ease-out) — the scene-open receipt: a resting pen on an
@@ -1648,16 +1951,43 @@ export function handAt(
       const u = 1 - Math.pow(1 - Math.max(0, Math.min(1, tMs / first.startMs)), 2);
       const entryX = Math.min(boardW - 60, rest.x + 420);
       const entryY = Math.max(60, rest.y - 240);
-      return { visible: true, x: entryX + (rest.x - entryX) * u, y: entryY + (rest.y - entryY) * u, angle: rest.angle, pose: rest.pose, scale: 1 };
+      return { visible: true, x: entryX + (rest.x - entryX) * u, y: entryY + (rest.y - entryY) * u, angle: rest.angle, pose: rest.pose, scale: 1, ...phaseKey(u < 0.45 ? "enter" : "approach") };
     }
-    return rest;
+    return { ...rest, ...phaseKey("contact") };
   }
   const tail = strokePoint(last, 1);
-  if (!tail) return hidden;
+  if (!tail) return hiddenState();
   const lastEnd = last.startMs + last.durationMs;
   const boardW = dims?.width ?? 1920;
   const boardH = dims?.height ?? 1080;
   const u = Math.max(0, Math.min(1, (tMs - lastEnd) / HAND_TAIL_GLIDE_MS));
+  // WB-03B §11 — THE HAND EXIT: after the final authorized stroke the
+  // marker lifts, glides OFF the board (down-right, the arm's own side),
+  // and HIDES once the tip has cleared the board edge by the body extent
+  // (the art never paints left of the tip column unrotated; the clear
+  // covers the rotated lean). The finished artwork then holds with NO
+  // stationary drawing hand — the presentation the P0-A on-board park
+  // could not give (its park point is clamped INSIDE the board and the
+  // hand stays visible through every hold frame — intentional parking,
+  // a policy WB-03B §11 replaces for directed productions). Off = the
+  // park laws verbatim (byte-identical).
+  if (laws?.handExit) {
+    const target = handExitPoint(tail, boardW, boardH);
+    const t = premiumTravelState(tail, { x: target.x, y: target.y, angle: tail.angle }, u);
+    if (t.x >= boardW + HAND_EXIT_TIP_CLEAR || t.y >= boardH + HAND_EXIT_TIP_CLEAR) {
+      return { ...hidden, ...phaseKey("hidden") };
+    }
+    return {
+      visible: true,
+      x: t.x,
+      y: t.y - t.lift,
+      angle: t.angle,
+      pose: "rest",
+      scale: 1 + t.scaleBump,
+      ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, "rest") } : {}),
+      ...phaseKey("exit"),
+    };
+  }
   // Premium tail (spec P0 — eased travel + ink-aware parking + payload
   // occlusion): the glide rides the phased travel law and the park point
   // clears the finished ink bounds AND the payload rectangles. Legacy
@@ -1677,6 +2007,7 @@ export function handAt(
       pose: "rest",
       scale: 1 + t.scaleBump,
       ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, "rest") } : {}),
+      ...phaseKey("travel"),
     };
   }
   const g = easeInOut(u);
@@ -1689,6 +2020,7 @@ export function handAt(
     angle: tail.angle,
     pose: "rest",
     scale: 1 + HAND_TRAVEL_SCALE_BUMP * lift,
+    ...phaseKey("travel"),
   };
 }
 
@@ -1708,6 +2040,38 @@ export const HAND_TRAVEL_SCALE_BUMP = 0.05;
 export const HAND_TAIL_GLIDE_MS = 800;
 export const HAND_PARK_OFFSET = { dx: 190, dy: 120 } as const;
 export const HAND_PARK_MARGIN = 130;
+
+// WB-03B §6/§11 — the connected-flow and hand-exit constants.
+/** Two tips within this distance read as ONE junction — the pen stays in
+ *  contact (no lift, no travel) across the gap. Contours of one shape
+ *  share endpoints by construction; 2.5 scene units is sub-perceptual at
+ *  every board scale and never swallows a REAL repositioning (the shortest
+ *  deliberate pen hop in the corpus is ≥ 12 units). */
+export const CONNECTED_TIP_EPS = 2.5;
+/** The exit hide rule: the hand hides once the TIP is this far past the
+ *  board edge — the painted body extends right/down of the tip column, so
+ *  the tip clearing the edge by the rotated body extent leaves ZERO hand
+ *  pixels on the board (the WB-03B battery verifies the zero pixel-wise). */
+export const HAND_EXIT_TIP_CLEAR = 560;
+/** The exit glide target beyond the tail end (down-right — the right
+ *  hand's own side); x is additionally pushed past the hide line so the
+ *  glide always crosses it inside the tail window. */
+export const HAND_EXIT_TARGET = { dx: 620, dy: 420 } as const;
+
+/** The §11 exit target for a tail hand at `end`: off the board's
+ *  bottom-right, far enough that the hide rule fires inside the glide.
+ *  `height` names the board's edge for the diagonal's intent — the glide's
+ *  y grows past it via HAND_EXIT_TARGET.dy. PURE + deterministic. */
+export function handExitPoint(
+  end: { x: number; y: number },
+  width: number,
+  _height: number
+): { x: number; y: number } {
+  return {
+    x: Math.max(end.x + HAND_EXIT_TARGET.dx, width + HAND_EXIT_TIP_CLEAR + 160),
+    y: end.y + HAND_EXIT_TARGET.dy,
+  };
+}
 
 /** The neutral park point for a tail hand whose last stroke ended at
  *  `end`: offset below-right, clamped inside the [width × height] board
@@ -1773,6 +2137,12 @@ export function frameAt(
   roles?: Map<string, AssetRole>,
   cameraKeys?: CameraEvent[]
 ): FrameState {
+  // The quality laws (spec step 1): resolved from the project's stamp —
+  // absent/unknown = every law off (byte-identical legacy). One resolver,
+  // consumed by the reveal mapping below AND handed to handAt (WB-03B §5:
+  // the ink front and the hand share the law object, so they cannot
+  // disagree about which speed law is on).
+  const laws = resolveQualityLaws(project.qualityProfile);
   const draws = new Map<string, number>();
   const texts = new Map<string, number>();
   const colors = new Map<string, number>();
@@ -1780,9 +2150,23 @@ export function frameAt(
     const p = Math.max(0, Math.min(1, (tMs - e.startMs) / e.durationMs));
     // S139 — every reveal rides the eased pen progress (one speed law for
     // ink, text wipes and the hand); carried ink pins p=1 which penProgress
-    // preserves exactly. Phase B — the keys are placement-scoped (the
-    // legacy key IS the assetId; repeated instances own separate keys).
-    const pe = penProgress(p);
+    // preserves exactly. WB-03B §5 — when the natural-velocity law is on,
+    // draw strokes ride the curvature-aware distance-to-time LUT instead
+    // (texts keep penProgress — a browser-text wipe is a mask reveal, not
+    // a pen move). Phase B — the keys are placement-scoped (the legacy key
+    // IS the assetId; repeated instances own separate keys).
+    let pe: number;
+    if (e.type === "draw_path" && laws.naturalVelocity) {
+      const segs = geometry.get(e.assetId)?.paths.get(e.pathId);
+      if (segs) {
+        const role = strokeVelocityRoleOf(e.pathId, roles?.get(e.assetId));
+        pe = naturalStrokeProgress(segs, p, role === "fill" && !laws.fillSweeps ? "outline" : role);
+      } else {
+        pe = penProgress(p);
+      }
+    } else {
+      pe = penProgress(p);
+    }
     const k = eventPlacementKey(e);
     if (e.type === "draw_path") draws.set(`${k}::${e.pathId}`, pe);
     else if (e.type === "write_text") texts.set(`${k}::text:${e.textId}`, pe);
@@ -1830,10 +2214,8 @@ export function frameAt(
   // keeps its clock (the information is the ink, not the hand's journey).
   // Default (absent/"full") = byte-identical.
   const reducedMotion = (project as { motion?: "full" | "reduced" }).motion === "reduced";
-  // The quality laws (spec step 1): resolved from the project's stamp —
-  // absent/unknown = every law off (byte-identical legacy). One resolver,
-  // consumed here and handed to handAt.
-  const laws = resolveQualityLaws(project.qualityProfile);
+  // (The quality laws were resolved at the TOP of frameAt — WB-03B §5: the
+  // reveal mapping and the hand share the ONE law object.)
   const baseHand = handAt(events, scene, geometry, tMs, roles, { width: project.width, height: project.height }, laws);
   let hand: FrameHandState = baseHand;
   if (carriedLayer && carriedLayer.exit.erase > 0 && carriedPlan?.exit === "erase") {

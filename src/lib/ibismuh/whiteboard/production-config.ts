@@ -50,6 +50,7 @@ import {
   type WhiteboardQualityLawName,
 } from "./quality-profile";
 import type { AnimationEvent, CameraEvent, WhiteboardProject, WhiteboardScene } from "./storyboard";
+import { strokeVelocityRoleOf } from "./timing";
 
 // ---------------------------------------------------------------------------
 // The closed vocabularies (spec §5).
@@ -418,6 +419,8 @@ export function capabilityEvidenceForScene(
   const penCount = penEvents.length;
   const travelWindows = penCount > 1 ? penCount - 1 : 0;
   const textEvents = events.filter((e) => e.type === "write_text");
+  const drawEvents = events.filter((e) => e.type === "draw_path");
+  const fillEvents = drawEvents.filter((e) => strokeVelocityRoleOf(e.pathId) === "fill");
   const fxAccents = events.filter((e) => e.assetId.startsWith(WB_RHETORICAL_ACCENT_PREFIX));
   const hasInk = penCount > 0;
   const cameraTravels = Math.max(0, camKeys.length - 1);
@@ -533,6 +536,41 @@ export function capabilityEvidenceForScene(
       ...(scene.narration.trim().length > 0
         ? {}
         : { reason: "no narration — no rhetorical lens to classify" }),
+    }),
+    // ---- WB-03B — the drawing-performance capabilities (§5/§6/§9/§11).
+    // Per-stroke: the velocity LUT gate runs for every draw_path event
+    // (timing.ts — the ONE mapping the ink front and the hand share).
+    row("naturalVelocity", {
+      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.naturalVelocity ? drawEvents.length : 0,
+      ...(drawEvents.length > 0
+        ? {}
+        : { reason: "no draw strokes — text wipes keep penProgress (a wipe is a mask reveal, not a pen move)" }),
+    }),
+    // Per-travel: the connected-junction gate runs for every pen-up window.
+    row("connectedPenFlow", {
+      applicability: travelWindows > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.connectedPenFlow ? travelWindows : 0,
+      ...(travelWindows > 0
+        ? {}
+        : { reason: "no pen-up transitions — nothing for the junction gate to classify" }),
+    }),
+    // Per-fill-guide: the sweep profile classifies the fill family.
+    row("fillSweeps", {
+      applicability: fillEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.fillSweeps ? fillEvents.length : 0,
+      ...(fillEvents.length > 0
+        ? {}
+        : { reason: "no fill-guide strokes in this scene" }),
+    }),
+    // The exit decision: once per scene with ink (the tail law). BLOCKED
+    // when the scene carries authored camera keys? No — the exit is a
+    // TAIL law, orthogonal to the camera; blocked only when the scene has
+    // no ink (nothing to exit from).
+    row("handExit", {
+      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.handExit && drawEvents.length > 0 ? 1 : 0,
+      ...(drawEvents.length > 0 ? {} : { reason: "no ink — no hand journey to end" }),
     }),
   ];
 }

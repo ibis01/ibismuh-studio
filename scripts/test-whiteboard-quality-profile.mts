@@ -50,6 +50,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 
 import {
+  WB03B_LAW_NAMES,
   WHITEBOARD_QUALITY_PROFILES,
   WHITEBOARD_QUALITY_PROFILE_IDS,
   buildWhiteboardQualityRecord,
@@ -160,20 +161,48 @@ function frameStrings(qualityProfile: string | undefined, scene: WhiteboardScene
 // ---------------------------------------------------------------------------
 
 console.log("\n◆ quality profiles — the registry (spec step 1)");
-pin("the roster is the closed three-tier set", () => {
-  assert.deepEqual([...WHITEBOARD_QUALITY_PROFILE_IDS].sort(), ["whiteboard-legacy-v1", "whiteboard-premium-v1", "whiteboard-standard-v1"]);
+pin("the roster is the closed tier set (3 P0 tiers + the 2 WB-03B drawing-performance tiers)", () => {
+  assert.deepEqual([...WHITEBOARD_QUALITY_PROFILE_IDS].sort(), [
+    "whiteboard-legacy-v1",
+    "whiteboard-premium-v1",
+    "whiteboard-standard-v1",
+    "whiteboard-wb03b-directed-v1",
+    "whiteboard-wb03b-performance-v1",
+  ]);
   for (const id of WHITEBOARD_QUALITY_PROFILE_IDS) {
     assert.ok(WHITEBOARD_QUALITY_PROFILES[id], `${id} resolves`);
     assert.equal(WHITEBOARD_QUALITY_PROFILES[id].id, id);
   }
 });
-pin("legacy rides every law off; premium rides every law on", () => {
+pin("legacy rides every law off; premium rides every P0 law on (the WB-03B additive laws stay OFF in premium — the tier's meaning is frozen)", () => {
   const legacy = WHITEBOARD_QUALITY_PROFILES["whiteboard-legacy-v1"].laws;
   const premium = WHITEBOARD_QUALITY_PROFILES["whiteboard-premium-v1"].laws;
   for (const k of Object.keys(legacy) as (keyof WhiteboardQualityLaws)[]) {
     assert.equal(legacy[k], false, `legacy ${k} off`);
-    assert.equal(premium[k], true, `premium ${k} on`);
+    if (!(WB03B_LAW_NAMES as readonly string[]).includes(k)) {
+      assert.equal(premium[k], true, `premium ${k} on`);
+    } else {
+      assert.equal(premium[k], false, `premium ${k} stays OFF (the WB-03B law set is the new tiers', not premium's)`);
+    }
   }
+});
+pin("the WB-03B tiers carry their own law sets (C = natural motion; D = C + presentation + exit)", () => {
+  const perf = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-performance-v1"].laws;
+  assert.equal(perf.naturalVelocity, true);
+  assert.equal(perf.connectedPenFlow, true);
+  assert.equal(perf.fillSweeps, true);
+  assert.equal(perf.tangentOrientation, true);
+  assert.equal(perf.poseFamilies, true);
+  assert.equal(perf.easedTravel, true);
+  assert.equal(perf.handExit, false, "arm C keeps the parked hand (exit is the directed arm's)");
+  assert.equal(perf.contactShadow, false);
+  const dir = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-directed-v1"].laws;
+  for (const k of Object.keys(perf) as (keyof WhiteboardQualityLaws)[]) {
+    if (perf[k]) assert.equal(dir[k], true, `directed ${k} is a superset of performance`);
+  }
+  assert.equal(dir.handExit, true, "arm D exits the hand (the final presentation law)");
+  assert.equal(dir.cameraArrivalHold, true);
+  assert.equal(dir.cameraDistanceTravel, true);
 });
 pin("standard adopts only the low-risk subset (no geometry/glyph/timing change)", () => {
   const std = WHITEBOARD_QUALITY_PROFILES["whiteboard-standard-v1"].laws;
