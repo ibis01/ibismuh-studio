@@ -106,7 +106,7 @@
       "endpoints": 17,
       "components": 5,
       "holes": 0,
-      "selectionReason": "topology preserved, worst certified arm 1.000, mean deviation 0.33 px, 10 junction clusters"
+      "selectionReason": "topology preserved, worst certified arm 1.000, mean deviation 0.05 px, 10 junction clusters"
     }
   ]
 }
