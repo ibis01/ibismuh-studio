@@ -172,6 +172,8 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["test:playbooks-graphics-workspace", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-compositor", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-row-workspace", "check-chain-local", "rides the local check chain"],
+  ["test:whiteboard-wb02a-thinning", "check-chain-local", "rides the local check chain — the WB-02A canonical-thinning acceptance battery (36 pins, reproduction.md's recorded registration follow-up); CI-widening is a per-suite decision recorded HERE when made"],
+  ["test:whiteboard-wb01-production-contract", "bench-harness", "the WB-01 production-contract battery (113 checks) — registered by the WB-01 merge (PR #111) into main without a ci.yml entry or exclusion row (main @ 00b19bb6 carries 1 unexplained script); this branch registers the battery with main's exact line so the row's subject exists on these bytes and the PR merge-ref CI is self-consistent; on-demand, the operator should reclassify (chain-local or CI-widening)"],
   // five individually-noted drills
   ["test:import-wall", "drill", "the S140 serialized-admission race drill — fires concurrent imports against a live DB lane to prove the atomic wall; a fault-injection drill, not a per-push gate"],
   ["test:voicestudio", "drill", "drives a VoiceStudio-shaped loopback HTTP service over the real providerFetch path (live-shape adapter test with a local server), on demand"],
