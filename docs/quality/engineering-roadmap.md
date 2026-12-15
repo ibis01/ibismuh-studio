@@ -420,6 +420,42 @@ new scale, items 1 & 4) remain with the owner. **Mission M2's exit gate
 stays unmet** — the rendered evidence now exists, the human record does
 not; the flip remains gated on it.
 
+**The 2026-12-14 recorded decision commit (the 22%-gate interpretation —
+Option A implemented; the law's arithmetic moved once, citably):** the
+independent review round's declared `WB_HAND_GATE_INTERPRETATION`
+discrepancy was DECIDED by the owner the same day (the PR #104
+engineering-decision record, "Option A adopted per owner directive"): the
+FULL painted footprint is the hard limit; visible footprint and
+completed-ink occlusion are measured separately by the occlusion lens;
+rotation and camera movement ride the rendered measurements. This slice
+is the recorded decision commit that declaration's decisionPath required:
+the 0.84 divisor left the cap enforcement (`wbHandScaleForBoard` =
+floor(0.22 × minDim / 429 × 100)/100 → **0.55 @1080p, 0.18 @360p,
+1.10 @2160p** — the decision record's illustrative "0.21 @360p" was the
+OLD formula's value; the record's own "recomputed, re-pinned" protocol
+governs), the dense auto-reduce rides it (0.55 × 0.85 floored →
+**0.46**), `WB_HAND_SCALE_DEFAULT` moves 0.65 → **0.55**,
+`WB_HAND_VISIBLE_CROP_FACTOR` (0.84) STAYS — re-purposed as the occlusion
+lens's visible-footprint measurement definition (at the decided 0.55:
+full 21.85% ≤ 22% ✓, visible 18.35%), `WB_HAND_GATE_INTERPRETATION` moves
+to **`"decided-whole-asset"`** citing the owner directive and the PR
+record verbatim, and the battery re-pins every affected number and grows
+pin 12 (the DECISION CITATION itself — a future arithmetic move without
+the record fails CI). **ADDITIVE-ABSENT preserved: the FLIP stays gated
+exactly as before** — the production scaffold still rides 1.8, the
+calibration receipt is untouched (it measured the pre-decision candidates
+0.65/0.55 and remains the lens's measured record), and the acceptance
+path (the QC-matrix/qc.ts promotion, the goldens re-baseline, the
+Appendix B human review) is unchanged. Landed as the law commit
+`863ba11a`, the battery commit `a9158f6e`, and the byte-exactness repair
+`5b12e663` (the 8b43303 pattern's recurrence: the first pushes dropped
+the final newlines; the per-push blob verification caught them; the
+tested bytes — law `6411d12a`, battery `249bd65f` — were restored and
+verified). **Evidence, re-verified on a FRESH CLONE at `5b12e663` (Node
+v24.23.0):** battery **80/80**, `tsc --noEmit` exit 0, scoped lint exit
+0, `test:whiteboard-trace` 35/35 (the W1 frozen set untouched).
+**Mission M2's exit gate stays unmet** — unchanged: the human record.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
