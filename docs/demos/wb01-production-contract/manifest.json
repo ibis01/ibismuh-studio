@@ -1,0 +1,204 @@
+{
+  "milestone": "WB-01",
+  "sourceSha": "bf250583a25869329284b7da55596578adbf2dd8",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+  "fingerprintVersion": "wb-prod-fp-v1 (production-identity.ts)",
+  "benchmark": {
+    "narration": {
+      "text": "A house begins with a strong structural outline. The roof protects the building, while the walls define its interior space. Doors provide access, and windows bring light and ventilation. Together, these components form a functional home.",
+      "wavSha256": "eb4aeb57444a5df2efa549bf9905cab6601b012152eee8e185bab86855832a49",
+      "durationSec": 14.945397,
+      "synth": "espeak-ng 1.52.0 voice en-us+f3 s165 p48 a180 → 44.1kHz 16-bit mono PCM"
+    },
+    "artwork": {
+      "provenance": "in-repo original library assets (home-house, tree-oak, sun-nature, sprout) + one glyph-text label built with the planner's keyword-chip behavior — no external images",
+      "labelAssetSha256": "8a302d82c3bbaefb08325d8836b3f0a5a5cc526747a038571bbf052271a02145"
+    },
+    "scene": {
+      "id": "wb01-house",
+      "durationMs": 24000,
+      "holdMs": 2500,
+      "camera": "content-directed (no authored keys — the premium arrival hold executes in B/C; the legacy cap runs in A — that difference IS the treatment)",
+      "fps": 24,
+      "output": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "variants": {
+    "a": {
+      "intent": "legacy",
+      "origin": "legacy-compatibility",
+      "qualityProfileId": null,
+      "artisticProfileId": null,
+      "strokeChoreography": [
+        false
+      ],
+      "lawsOn": [],
+      "productionHash": "df2b410988775709258feb63230dbb2769840dfdecaab5b194a358a76adec91a",
+      "mp4Sha256": "7ae9079fc7f5d1d0260b75de07e263b023a61c87a7afe1d375588c812696320c",
+      "frames": 576,
+      "containerDurationSec": 24.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "b": {
+      "intent": "professional",
+      "origin": "authored",
+      "qualityProfileId": "whiteboard-premium-v1",
+      "artisticProfileId": null,
+      "strokeChoreography": [
+        false
+      ],
+      "lawsOn": [
+        "tangentOrientation",
+        "poseFamilies",
+        "easedTravel",
+        "inkAwarePark",
+        "contactShadow",
+        "payloadOcclusion",
+        "pressureProfiles",
+        "glyphVariants",
+        "microPauses",
+        "minorPropFastReveal",
+        "cameraArrivalHold",
+        "cameraDistanceTravel",
+        "rhetoricalAccents"
+      ],
+      "productionHash": "6a4f90c6677b8e82796e62a73415d3c5f6bde0211332ce4738c0107d2115fab3",
+      "mp4Sha256": "4c1d47a27b3a3646bec260cbe9c4b8917d787cfb3054cd38b0a6669f898ed847",
+      "frames": 576,
+      "containerDurationSec": 24.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "c": {
+      "intent": "professional",
+      "origin": "authored",
+      "qualityProfileId": "whiteboard-premium-v1",
+      "artisticProfileId": null,
+      "strokeChoreography": [
+        true
+      ],
+      "lawsOn": [
+        "tangentOrientation",
+        "poseFamilies",
+        "easedTravel",
+        "inkAwarePark",
+        "contactShadow",
+        "payloadOcclusion",
+        "pressureProfiles",
+        "glyphVariants",
+        "microPauses",
+        "minorPropFastReveal",
+        "cameraArrivalHold",
+        "cameraDistanceTravel",
+        "rhetoricalAccents"
+      ],
+      "productionHash": "23da872ad9730ccf69f9d2fdcb84abc20c567f9019bc7403de871d25f18e2fb1",
+      "mp4Sha256": "4c1d47a27b3a3646bec260cbe9c4b8917d787cfb3054cd38b0a6669f898ed847",
+      "frames": 576,
+      "containerDurationSec": 24.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    }
+  },
+  "tests": {
+    "battery": "npm run test:whiteboard-wb01-production-contract",
+    "status": "113 passed / 0 failed (2026-12-15, this tree)",
+    "unitBattery": "npm run test — 1150 passed / 0 failed (2026-12-15, this tree)"
+  },
+  "knownLimitations": [
+    "Narration audio is synthesized locally (espeak-ng) — no TTS provider key exists in the render environment; the SAME wav rides all three variants, so the comparison is unaffected.",
+    "ASR word anchors were not computed (no provider key) — the draw windows ride the estimator fallback, identically across variants.",
+    "The variants were rendered from a working tree (the branch is uncommitted at render time) — the receipts bind the production identity + artifact hashes; commit SHA + clean-tree status ride manifest.sourceSha and must be re-verified at review time.",
+    "CI status is NOT_REEXECUTED in this environment — the battery results are local test runs, not remote CI verification."
+  ],
+  "treatmentDeltas": {
+    "aVsB": {
+      "configDelta": {
+        "a": {
+          "qualityProfileId": null,
+          "strokeChoreography": [
+            false
+          ],
+          "lawsOn": 0
+        },
+        "b": {
+          "qualityProfileId": "whiteboard-premium-v1",
+          "strokeChoreography": [
+            false
+          ],
+          "lawsOn": 13
+        },
+        "identicalArtworkAndNarration": true
+      },
+      "mp4BytesDiffer": true,
+      "sampledFrameDeltas": [
+        {
+          "tSec": 3,
+          "arm": "A-vs-B",
+          "meanAbsDelta": 9.057,
+          "fracOverTolerance": 14.18,
+          "worstTileOverFrac": 91.4,
+          "note": "the arms are DIFFERENT TREATMENTS, not parity twins — the delta measures the premium contribution (hand pose/travel/shadow + camera holds)"
+        },
+        {
+          "tSec": 9.5,
+          "arm": "A-vs-B",
+          "meanAbsDelta": 6.497,
+          "fracOverTolerance": 8.29,
+          "worstTileOverFrac": 95.7,
+          "note": "the arms are DIFFERENT TREATMENTS, not parity twins — the delta measures the premium contribution (hand pose/travel/shadow + camera holds)"
+        },
+        {
+          "tSec": 13,
+          "arm": "A-vs-B",
+          "meanAbsDelta": 2.639,
+          "fracOverTolerance": 4.3,
+          "worstTileOverFrac": 69.9,
+          "note": "the arms are DIFFERENT TREATMENTS, not parity twins — the delta measures the premium contribution (hand pose/travel/shadow + camera holds)"
+        },
+        {
+          "tSec": 21,
+          "arm": "A-vs-B",
+          "meanAbsDelta": 4.222,
+          "fracOverTolerance": 6.8,
+          "worstTileOverFrac": 89,
+          "note": "the arms are DIFFERENT TREATMENTS, not parity twins — the delta measures the premium contribution (hand pose/travel/shadow + camera holds)"
+        }
+      ]
+    },
+    "bVsC": {
+      "configDelta": {
+        "b": {
+          "qualityProfileId": "whiteboard-premium-v1",
+          "strokeChoreography": [
+            false
+          ],
+          "lawsOn": 13
+        },
+        "c": {
+          "qualityProfileId": "whiteboard-premium-v1",
+          "strokeChoreography": [
+            true
+          ],
+          "lawsOn": 13
+        },
+        "identicalArtworkAndNarration": true
+      },
+      "mp4ByteIdentical": true,
+      "finding": "The choreography compile RAN (variant-c/receipt.json: active=true, 5 planned placements, plan fingerprints recorded) but its compiled draw order EQUALS the fill law's document order for this workload's single-block library assets — B and C are byte-identical. The honest §10.2 outcome: choreography adds nothing visible on THIS frozen benchmark; its visible contribution needs multi-block or compound-group assets (recorded as the next-benchmark recommendation)."
+    }
+  }
+}

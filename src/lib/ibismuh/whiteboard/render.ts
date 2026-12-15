@@ -79,7 +79,24 @@ import {
 // preview ≡ final). Author keys stay senior inside the seam.
 import { carryRectFor, effectiveCameraKeys } from "./camera-director";
 import type { AssetGeometry } from "./timing";
-import { resolveQualityLaws } from "./quality-profile";
+import { resolveQualityLaws, type WhiteboardQualityLaws } from "./quality-profile";
+// WB-01 — the canonical production configuration + identity (the one
+// resolver + the content-sensitive digest). The admission, the evidence
+// and the receipt all read THIS resolution — never a second one.
+import {
+  admitWhiteboardProductionConfig,
+  aggregateWhiteboardCapabilityEvidence,
+  capabilityEvidenceForScene,
+  resolveWhiteboardProductionConfig,
+  type ResolvedWhiteboardProductionConfig,
+  type WhiteboardCapabilityExecutionEvidence,
+} from "./production-config";
+import {
+  computeWhiteboardProductionIdentity,
+  whiteboardProductionHash,
+  whiteboardRendererIdentity,
+  type WhiteboardProductionIdentity,
+} from "./production-identity";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
 // frame-quantized clock the tracks carry (one derivation, pinned equal —
@@ -348,6 +365,22 @@ export interface WhiteboardRenderResult {
    *  that did not opt in reports an empty inactive entry — the manifest
    *  shows the scene was considered, not skipped silently. */
   choreography?: ChoreographyScenePrepReport[] | null;
+  /** WB-01 — THE PRODUCTION RECEIPT: the resolved configuration the render
+   *  admission approved, the capabilities' configured-vs-executed
+   *  accounting, and the content-sensitive production identity the artifact
+   *  binds to (spec §6 + §8). Additive — a legacy consumer reads the result
+   *  exactly as before. */
+  production: WhiteboardProductionReceipt;
+}
+
+/** WB-01 — the receipt bundle (see WhiteboardRenderResult.production). */
+export interface WhiteboardProductionReceipt {
+  config: ResolvedWhiteboardProductionConfig;
+  capabilityEvidence: WhiteboardCapabilityExecutionEvidence[];
+  identity: WhiteboardProductionIdentity;
+  /** SHA-256 over the canonical identity — ONE digest the artifact binds
+   *  to (spec §8.3's construction). */
+  productionHash: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -662,6 +695,30 @@ export async function renderWhiteboard(
   // the estimator, which needs the geometry (WB-P3). The load is pure over
   // the uploads; the loop below reads the SAME instance.
   const lib = loadLibrary(opts.uploadedAssets ?? []);
+  // WB-01 — THE RENDER ADMISSION (spec §7.9): the canonical resolver runs
+  // ONCE here; a config whose diagnostics carry an ERROR refuses the
+  // render before any launch (invalid professional configuration cannot
+  // silently degrade — spec §5.3). Legacy projects resolve clean by
+  // construction (absent stamps → legacy-compatibility, byte-identical).
+  // Everything downstream reads the ADMISSION's resolution — the laws the
+  // render executes are the laws the receipt records (one source).
+  const productionConfig: ResolvedWhiteboardProductionConfig = resolveWhiteboardProductionConfig(project);
+  const productionAdmission = admitWhiteboardProductionConfig(productionConfig);
+  if (!productionAdmission.ok) {
+    throw new Error(
+      `whiteboard render admission refused the production configuration — ${productionAdmission.errors.join(" · ")} (production-config.ts is the contract; fix the project in the Studio)`
+    );
+  }
+  const productionLaws: WhiteboardQualityLaws = productionConfig.effectiveQualityLaws;
+  // WB-01 — the asset-content rows for the production identity: the FULL
+  // path `d` content of every extracted asset (built-ins + uploads + the
+  // hand family), document order preserved (spec §8.2 — geometry,
+  // draw order and hand artwork all bind). The renderer never mutates the
+  // library; the rows are a pure read.
+  const productionAssetRows = [...lib.extracted.entries()].map(([id, ex]) => ({
+    assetId: id,
+    paths: ex.paths.map((p) => ({ pathId: p.id, d: p.d })),
+  }));
   const preflightGeometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
   );
@@ -785,6 +842,9 @@ export async function renderWhiteboard(
   const eventsByScene: AnimationEvent[][] = [];
   // D6 — the per-scene genuineness receipts, collected in scene order.
   const genuinenessByScene: DrawingGenuineness[] = [];
+  // WB-01 — the per-scene capability evidence rows (folded into the
+  // render receipt below — the configured-vs-executed accounting).
+  const capabilityRowsByScene: WhiteboardCapabilityExecutionEvidence[][] = [];
   // P2B — the per-scene choreography receipts, collected in scene order.
   let anyChoreography = false;
   const choreographyByScene: ChoreographyScenePrepReport[] = [];
@@ -843,6 +903,11 @@ export async function renderWhiteboard(
       // W4 slice 3 — voiced scenes with sane anchors ride the SPOKEN
       // window (the strokes land on the words that introduce them);
       // anchorless scenes keep the estimator byte-for-byte.
+      // WB-01 — the beat compiler's laws: the project's OWN stamp resolution
+      // (resolveQualityLaws — the registry's one resolver) rides the compile,
+      // byte-identical to the pre-WB-01 call. The ADMISSION's resolution is
+      // pinned equal to this set (battery D2) and feeds the camera seam +
+      // the evidence + the receipt below — one arithmetic, two consumers.
       const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile));
       // G14 — the carry rect: the accumulated board this scene inherits
       // (resolved BEFORE the camera so the director can open on it). One
@@ -854,7 +919,19 @@ export async function renderWhiteboard(
       // keys (the same resolution the editor preview runs — preview ≡ final).
       // The keys ride frameAt's override; declined scenes stay cameraless
       // and keep the drift fallback byte-for-byte.
-      const camKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect });
+      // WB-01 — the resolved laws ride the seam NOW: the director
+      // implements cameraArrivalHold/cameraDistanceTravel but NO production
+      // call site ever passed them — the Phase 0 audit's configured-but-
+      // never-executed finding. The SAME wiring lands in wb-canvas.
+      const camKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect, laws: productionLaws });
+      // WB-01 — the scene's capability evidence: derived PURELY from the
+      // data this scene's execution already produced (the events, the
+      // camera keys, the placements) — no second execution, no per-frame
+      // logging (spec §6). The receipt states what RAN, not what was
+      // merely configured.
+      capabilityRowsByScene.push(
+        capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig)
+      );
       eventsByScene.push(events);
       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
       // derivation the scheduler just used (one source) — the setup pass
@@ -926,7 +1003,7 @@ export async function renderWhiteboard(
             // The premium pressure registry (spec P1): built from the SAME
             // assetRoles the plan's hand poses ride — one role source, two
             // consumers. Empty unless the project's laws enable pressure.
-            ...(resolveQualityLaws(project.qualityProfile).pressureProfiles
+            ...(productionLaws.pressureProfiles
               ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
                   const r = assetRoles?.get(assetId);
                   return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
@@ -1136,6 +1213,15 @@ export async function renderWhiteboard(
       }));
     });
     const captionValidation = validateCaptionCues(captionCues, { durationSec: totalSec });
+    // WB-01 — THE PRODUCTION RECEIPT (spec §6 + §8): the resolved
+    // configuration, the folded capability evidence, and the content-
+    // sensitive production identity bound to THIS render.
+    const productionIdentity: WhiteboardProductionIdentity = computeWhiteboardProductionIdentity({
+      project,
+      resolvedConfig: productionConfig,
+      assetRows: productionAssetRows,
+      rendererIdentity: whiteboardRendererIdentity(),
+    });
     return {
       scenes: sceneFiles,
       file: finalFile,
@@ -1152,6 +1238,15 @@ export async function renderWhiteboard(
       // P2B — the choreography receipts: present ONLY when a scene opted in
       // (the additive law — a legacy project's result shape is unchanged).
       choreography: anyChoreography ? choreographyByScene : null,
+      // WB-01 — the production receipt: the config that RAN, the laws'
+      // configured-vs-executed accounting, and the artifact's production
+      // identity (the mp4 binds to this digest — reproduction.md pins it).
+      production: {
+        config: productionConfig,
+        capabilityEvidence: aggregateWhiteboardCapabilityEvidence(capabilityRowsByScene.flat()),
+        identity: productionIdentity,
+        productionHash: whiteboardProductionHash(productionIdentity),
+      },
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the

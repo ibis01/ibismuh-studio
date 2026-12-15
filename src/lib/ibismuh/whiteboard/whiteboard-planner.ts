@@ -14,7 +14,7 @@ import crypto from "node:crypto";
 import type { WhiteboardAsset } from "./assets";
 import { WB_COMPOUND_INDEX, expandCompound, type WhiteboardCompoundSpec } from "./compounds";
 import { applyWhiteboardProfile } from "./profiles";
-import type { WhiteboardAssetPlacement, WhiteboardProject, WhiteboardScene } from "./storyboard";
+import type { WhiteboardAssetPlacement, WhiteboardProject, WhiteboardScene, WhiteboardProductionIntent } from "./storyboard";
 import { WB_BUDGETS, derivePlacementId, placementKey } from "./storyboard";
 import type { Placement } from "./svg";
 import { measureGlyphWidth, wrapGlyphLines } from "./text-draw";
@@ -996,6 +996,18 @@ export function scaffoldWhiteboardProject(input: {
    *  chip never collides with the art; absent (legacy callers) → the
    *  legacy fixed slot, byte-identical. */
   viewBoxByAsset?: ReadonlyMap<string, { w: number; h: number }>;
+  /** WB-01 — the EXPLICIT production intent for this creation (spec §5.2
+   *  + §5.5): ABSENT (the default for every existing caller) builds the
+   *  byte-identical legacy scaffold — no quality profile, no choreography
+   *  stamps. "professional" activates the EXPERIMENTAL professional
+   *  creation policy: the premium quality profile is stamped at CREATION
+   *  (never inferred at render), every scene carries an EXPLICIT
+   *  strokeChoreography: true, and the project records its intent so the
+   *  resolver, the receipts and the admission all read the same contract.
+   *  The renderer never repairs a missing creation setting — the creation
+   *  contract owns it (spec §7.3). "draft"/"legacy" stamp the intent only
+   *  (an explicit non-professional choice records itself too). */
+  productionIntent?: WhiteboardProductionIntent;
 }): WhiteboardProject {
   if (input.scenes.length === 0) {
     throw new Error("whiteboard scaffold needs at least one story scene");
@@ -1521,6 +1533,38 @@ export function scaffoldWhiteboardProject(input: {
     };
   });
 
+  // WB-01 — THE CREATION CONTRACT (spec §7.3): the native creation
+  // boundary establishes the EXPLICIT production configuration before the
+  // artistic recipe rides. ABSENT intent → the project object below is
+  // byte-identical to the pre-WB-01 scaffold (the additive law). The
+  // EXPERIMENTAL professional policy (spec §5.5 — an explicit caller
+  // request, never a global default) stamps:
+  //   qualityProfile "whiteboard-premium-v1" — the execution tier is a
+  //     CREATION DECISION recorded in the stored project, never inferred
+  //     downstream (spec §5.2);
+  //   strokeChoreography: true per scene — explicit, not absent-implicit
+  //     (spec §5.4: "resolve explicitly at creation");
+  //   productionIntent "professional" — the stamp the resolver, the
+  //     validator's professional pairing and the receipts read.
+  // applyWhiteboardProfile LAST preserves these stamps untouched (it only
+  // writes the artistic recipe fields — hand/sfx/paper/board/accent — and
+  // its scene spreads carry the choreography flags through; the profiles
+  // battery pins the non-erasure).
+  const production: Pick<WhiteboardProject, "productionIntent" | "qualityProfile"> & {
+    scenes: WhiteboardScene[];
+  } = { scenes };
+  const professional = input.productionIntent === "professional";
+  if (input.productionIntent !== undefined) {
+    production.productionIntent = input.productionIntent;
+  }
+  if (professional) {
+    production.qualityProfile = "whiteboard-premium-v1";
+    production.scenes = scenes.map((s) => ({
+      ...s,
+      ...(s.strokeChoreography === undefined ? { strokeChoreography: true } : {}),
+    }));
+  }
+
   return applyWhiteboardProfile(
     {
       title: input.topic ? `Whiteboard — ${input.topic}`.slice(0, 120) : "Whiteboard",
@@ -1544,7 +1588,10 @@ export function scaffoldWhiteboardProject(input: {
       // picker and authored projects; every gate-calibrated law (scale,
       // poses, tip anchor) rides unchanged.
       hand: { style: "photo", scale: WB_HAND_SCALE_DEFAULT },
-      scenes,
+      ...(input.productionIntent !== undefined
+        ? { qualityProfile: production.qualityProfile, productionIntent: production.productionIntent }
+        : {}),
+      scenes: production.scenes,
     },
     input.profileId ?? null
   ).project;

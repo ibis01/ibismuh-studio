@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseScenes } from "@/lib/ibismuh/story";
-import { validateWhiteboardProject, WB_BUDGETS } from "@/lib/ibismuh/whiteboard/storyboard";
+import { validateWhiteboardProject, WB_BUDGETS, WB_PRODUCTION_INTENTS, type WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
 import { scaffoldWhiteboardProject } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { parseWhiteboardDoc, serializeWhiteboardDoc, type WhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import {
@@ -78,6 +78,23 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const b = (body ?? {}) as Record<string, unknown>;
   const force = b.force === true;
   const planner = b.planner === "llm" ? "llm" : "native";
+  // WB-01 — the EXPLICIT production intent (spec §5.5): an experimental
+  // professional scaffold happens ONLY when the caller requests it. Any
+  // other string is refused (authored intent is honored or refused —
+  // never coerced to a default the caller did not choose).
+  let productionIntent: WhiteboardProductionIntent | undefined;
+  if (b.productionIntent !== undefined) {
+    if (
+      typeof b.productionIntent !== "string" ||
+      !WB_PRODUCTION_INTENTS.includes(b.productionIntent as WhiteboardProductionIntent)
+    ) {
+      return NextResponse.json(
+        { error: `productionIntent must be one of ${WB_PRODUCTION_INTENTS.join(" | ")}` },
+        { status: 400 }
+      );
+    }
+    productionIntent = b.productionIntent as WhiteboardProductionIntent;
+  }
   const existing = parseWhiteboardDoc(video.whiteboardProject);
   if (existing && !force)
     return NextResponse.json(
@@ -134,6 +151,9 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       generatedAssets: scaffoldAssets,
       profileId: typeof b.profileId === "string" ? b.profileId : undefined,
       compounds: WB_COMPOUNDS,
+      // WB-01 — the same explicit creation contract both planners ride
+      // (spec §7.4: equivalent admission semantics).
+      ...(productionIntent !== undefined ? { productionIntent } : {}),
     });
     project = llm.project;
     plannerReport = llm.report;
@@ -154,6 +174,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       // mid-draw (the delivered-frame receipt that caught it).
       fitSceneClockToInk: true,
       geometry: buildGeometry([...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))),
+      // WB-01 — the explicit experimental creation policy (spec §5.5).
+      ...(productionIntent !== undefined ? { productionIntent } : {}),
     });
   }
 

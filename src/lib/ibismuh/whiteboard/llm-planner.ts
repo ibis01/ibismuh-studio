@@ -41,6 +41,7 @@ import {
   type WhiteboardAssetPlacement,
   type WhiteboardProject,
   type WhiteboardScene,
+  type WhiteboardProductionIntent,
 } from "./storyboard";
 
 // ---------------------------------------------------------------------------
@@ -699,6 +700,15 @@ export async function scaffoldWhiteboardProjectLlm(
     /** P5 — flows through to the native scaffold (composeLlmScaffold
      *  spreads the native base, so the recipe survives the LLM pass). */
     profileId?: string;
+    /** WB-01 — the EXPLICIT production intent, flowed through to the same
+     *  native creation contract the native planner rides (spec §7.4: the
+     *  native and LLM routes use EQUIVALENT creation semantics).
+     *  THE TRUST LAW: the model NEVER controls execution configuration —
+     *  its reply schema (LlmScenePlan) carries placements/beats only, so
+     *  there is no field through which a hallucinated quality-profile id
+     *  or choreography flag could enter the project. The professional
+     *  tier activates only when the CALLER declares this intent. */
+    productionIntent?: WhiteboardProductionIntent;
     /** Phase B slice 3 — the compound compositions the catalog carries;
      *  their ids join the normalize law (one composition per scene) and
      *  compose expands their picks into named parts. */
@@ -708,6 +718,11 @@ export async function scaffoldWhiteboardProjectLlm(
 ): Promise<{ project: WhiteboardProject; report: WhiteboardLlmPlannerReport }> {
   // The deterministic base — geometry clamps live here, so the prompt and
   // the normalization both use the CLAMPED board the project will carry.
+  // WB-01 — the production intent rides the SAME native creation contract
+  // (one contract, both planners — spec §11 group B); composeLlmScaffold
+  // spreads the native base project, so the qualityProfile stamp, the
+  // per-scene strokeChoreography flags and the productionIntent survive
+  // the LLM composition (the battery pins the survival).
   const native = scaffoldWhiteboardProject(input);
   const allFallback = input.scenes.map((s) => s.index);
   const degrade = (reason: string): { project: WhiteboardProject; report: WhiteboardLlmPlannerReport } => ({

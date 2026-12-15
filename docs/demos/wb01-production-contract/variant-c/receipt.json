@@ -1,0 +1,1124 @@
+{
+  "variant": "c",
+  "config": {
+    "schemaVersion": 1,
+    "intent": "professional",
+    "artisticProfileId": null,
+    "qualityProfileId": "whiteboard-premium-v1",
+    "effectiveQualityLaws": {
+      "tangentOrientation": true,
+      "poseFamilies": true,
+      "easedTravel": true,
+      "inkAwarePark": true,
+      "contactShadow": true,
+      "payloadOcclusion": true,
+      "pressureProfiles": true,
+      "glyphVariants": true,
+      "microPauses": true,
+      "minorPropFastReveal": true,
+      "cameraArrivalHold": true,
+      "cameraDistanceTravel": true,
+      "rhetoricalAccents": true
+    },
+    "sceneConfigurations": [
+      {
+        "sceneId": "wb01-house",
+        "strokeChoreography": true
+      }
+    ],
+    "origin": "authored",
+    "diagnostics": []
+  },
+  "configSummary": "intent=professional quality=whiteboard-premium-v1 artistic=none lawsOn=13 choreoScenes=1/1 origin=authored schema=v1",
+  "capabilityEvidence": [
+    {
+      "capabilityId": "tangentOrientation",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 50
+    },
+    {
+      "capabilityId": "poseFamilies",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 50
+    },
+    {
+      "capabilityId": "easedTravel",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 49
+    },
+    {
+      "capabilityId": "inkAwarePark",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1
+    },
+    {
+      "capabilityId": "contactShadow",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1
+    },
+    {
+      "capabilityId": "payloadOcclusion",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 49
+    },
+    {
+      "capabilityId": "pressureProfiles",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 50
+    },
+    {
+      "capabilityId": "glyphVariants",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no supported glyph/text events in this scene"
+    },
+    {
+      "capabilityId": "microPauses",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1
+    },
+    {
+      "capabilityId": "minorPropFastReveal",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1
+    },
+    {
+      "capabilityId": "cameraArrivalHold",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 2
+    },
+    {
+      "capabilityId": "cameraDistanceTravel",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 2
+    },
+    {
+      "capabilityId": "rhetoricalAccents",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 0
+    }
+  ],
+  "identity": {
+    "fingerprintVersion": 1,
+    "projectContentHash": "f6b5287f6ba63462959e86efa828490a21e66f0223bbcfaca6e5aaa179698337",
+    "resolvedConfigurationHash": "4edbc2ad1775a1bbdc1d51292f427d08391efb3de6ca2c92b0d1393d81f5dc5d",
+    "assetContentHash": "fb37d3be982b8e24e67558e936a8dab0f4585cff7e9a6672f4af713deb861e82",
+    "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+    "output": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 24
+    }
+  },
+  "productionHash": "23da872ad9730ccf69f9d2fdcb84abc20c567f9019bc7403de871d25f18e2fb1",
+  "artifact": {
+    "file": "final.mp4",
+    "sha256": "4c1d47a27b3a3646bec260cbe9c4b8917d787cfb3054cd38b0a6669f898ed847",
+    "durationSec": 24.02322,
+    "frames": 576
+  },
+  "audio": {
+    "mixed": false,
+    "integratedLUFS": null,
+    "truePeakDBTP": null
+  },
+  "expectedCuts": {
+    "cuts": [],
+    "windows": []
+  },
+  "genuineness": [
+    {
+      "progressiveStrokes": 50,
+      "handwrittenStrokes": 14,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0,
+      "tracedRemainderFades": 0,
+      "progressiveShare": 1
+    }
+  ],
+  "choreography": [
+    {
+      "sceneId": "wb01-house",
+      "active": true,
+      "placements": [
+        {
+          "key": "home-house",
+          "assetId": "home-house",
+          "strokes": 10,
+          "ordered": true,
+          "planFingerprint": "e634ec23b5671666490d71400b26bd831f36c42a9310b80b8afa2d6d06724553"
+        },
+        {
+          "key": "tree-oak",
+          "assetId": "tree-oak",
+          "strokes": 8,
+          "ordered": true,
+          "planFingerprint": "5ce1718317715967a189c5a6f7a5589efcdc8d22281bae964964b05a26924900"
+        },
+        {
+          "key": "sun-nature",
+          "assetId": "sun-nature",
+          "strokes": 10,
+          "ordered": true,
+          "planFingerprint": "e13a17f4f601901eecabf3504f23c324f632ddd397b7675646b69d3c0b03d35c"
+        },
+        {
+          "key": "sprout",
+          "assetId": "sprout",
+          "strokes": 8,
+          "ordered": true,
+          "planFingerprint": "9dc38a3d17eaa22ae57948098e9e613bec4887e176a020c4a33cbb227b605568"
+        },
+        {
+          "key": "wb01-label-home",
+          "assetId": "wb01-label-home",
+          "strokes": 14,
+          "ordered": true,
+          "planFingerprint": "2fb65b557a70d0d1512916536d7e0b0ed7609a3c4b82660b855a69dc6936bad3"
+        }
+      ],
+      "workOrder": [
+        "home-house::hh-roof",
+        "home-house::hh-roof-od",
+        "home-house::hh-wall",
+        "home-house::hh-wall-od",
+        "home-house::hh-door",
+        "home-house::hh-door-od",
+        "home-house::hh-window",
+        "home-house::hh-window-od",
+        "home-house::hh-chimney",
+        "home-house::hh-chimney-od",
+        "tree-oak::to-crown",
+        "tree-oak::to-crown-od",
+        "tree-oak::to-trunk",
+        "tree-oak::to-trunk-od",
+        "tree-oak::to-branch-l",
+        "tree-oak::to-branch-r",
+        "tree-oak::to-ground",
+        "tree-oak::to-ground-od",
+        "sun-nature::sn-disc",
+        "sun-nature::sn-disc-od",
+        "sun-nature::sn-ray1",
+        "sun-nature::sn-ray2",
+        "sun-nature::sn-ray3",
+        "sun-nature::sn-ray4",
+        "sun-nature::sn-ray5",
+        "sun-nature::sn-ray6",
+        "sun-nature::sn-ray7",
+        "sun-nature::sn-ray8",
+        "sprout::sp-stem",
+        "sprout::sp-stem-od",
+        "sprout::sp-leaf-l",
+        "sprout::sp-leaf-l-od",
+        "sprout::sp-leaf-r",
+        "sprout::sp-leaf-r-od",
+        "sprout::sp-soil",
+        "sprout::sp-soil-od",
+        "wb01-label-home::kw-line-g0-0",
+        "wb01-label-home::kw-line-g0-1",
+        "wb01-label-home::kw-line-g1-0",
+        "wb01-label-home::kw-line-g2-0",
+        "wb01-label-home::kw-line-g3-0",
+        "wb01-label-home::kw-line-g4-0",
+        "wb01-label-home::kw-line-g4-1",
+        "wb01-label-home::kw-line-g5-0",
+        "wb01-label-home::kw-line-g6-0",
+        "wb01-label-home::kw-line-g7-0",
+        "wb01-label-home::kw-line-g7-1",
+        "wb01-label-home::kw-line-g8-0",
+        "wb01-label-home::kw-line-g9-0",
+        "wb01-label-home::kw-line-g9-1"
+      ],
+      "fallbackKeys": [],
+      "warnings": [],
+      "plans": {
+        "home-house": {
+          "version": 1,
+          "planVersion": "stroke-choreography/1",
+          "assetId": "home-house",
+          "sourceFingerprint": "e634ec23b5671666490d71400b26bd831f36c42a9310b80b8afa2d6d06724553",
+          "placementKey": "home-house",
+          "mode": "authored-respect",
+          "operations": [
+            {
+              "id": "op-0",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-roof",
+              "sourcePathId": "hh-roof",
+              "claimKey": "home-house::hh-roof",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 0)",
+              "confidence": 1,
+              "order": 0
+            },
+            {
+              "id": "op-1",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-roof-od",
+              "sourcePathId": "hh-roof-od",
+              "claimKey": "home-house::hh-roof-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 1)",
+              "confidence": 1,
+              "order": 1
+            },
+            {
+              "id": "op-2",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-wall",
+              "sourcePathId": "hh-wall",
+              "claimKey": "home-house::hh-wall",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 2)",
+              "confidence": 1,
+              "order": 2
+            },
+            {
+              "id": "op-3",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-wall-od",
+              "sourcePathId": "hh-wall-od",
+              "claimKey": "home-house::hh-wall-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 3)",
+              "confidence": 1,
+              "order": 3
+            },
+            {
+              "id": "op-4",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-door",
+              "sourcePathId": "hh-door",
+              "claimKey": "home-house::hh-door",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 4)",
+              "confidence": 1,
+              "order": 4
+            },
+            {
+              "id": "op-5",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-door-od",
+              "sourcePathId": "hh-door-od",
+              "claimKey": "home-house::hh-door-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 5)",
+              "confidence": 1,
+              "order": 5
+            },
+            {
+              "id": "op-6",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-window",
+              "sourcePathId": "hh-window",
+              "claimKey": "home-house::hh-window",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 6)",
+              "confidence": 1,
+              "order": 6
+            },
+            {
+              "id": "op-7",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-window-od",
+              "sourcePathId": "hh-window-od",
+              "claimKey": "home-house::hh-window-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 7)",
+              "confidence": 1,
+              "order": 7
+            },
+            {
+              "id": "op-8",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-chimney",
+              "sourcePathId": "hh-chimney",
+              "claimKey": "home-house::hh-chimney",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 8)",
+              "confidence": 1,
+              "order": 8
+            },
+            {
+              "id": "op-9",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "hh-chimney-od",
+              "sourcePathId": "hh-chimney-od",
+              "claimKey": "home-house::hh-chimney-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 9)",
+              "confidence": 1,
+              "order": 9
+            }
+          ],
+          "blockCompletions": [
+            {
+              "blockId": "blk-main",
+              "afterOperation": "op-9",
+              "strokes": 10
+            }
+          ],
+          "reversalCandidates": [
+            {
+              "strokeId": "hh-roof-od",
+              "sourcePathId": "hh-roof-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 2"
+            },
+            {
+              "strokeId": "hh-wall",
+              "sourcePathId": "hh-wall",
+              "gain": 0.8958,
+              "reason": "reverse entry saves 90% pen travel at position 3"
+            },
+            {
+              "strokeId": "hh-wall-od",
+              "sourcePathId": "hh-wall-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 4"
+            },
+            {
+              "strokeId": "hh-door-od",
+              "sourcePathId": "hh-door-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 6"
+            },
+            {
+              "strokeId": "hh-chimney-od",
+              "sourcePathId": "hh-chimney-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 10"
+            }
+          ],
+          "diagnostics": {
+            "missingDependencies": [],
+            "cycles": [],
+            "deferredBlocks": [],
+            "warnings": [],
+            "coverage": {
+              "strokes": 10,
+              "operations": 10,
+              "complete": true
+            }
+          },
+          "fingerprint": "6703dc85d4379d5862989ba2ab536e8e9ffa63aca1fde2b28b7f7c61e9e1bd9c"
+        },
+        "tree-oak": {
+          "version": 1,
+          "planVersion": "stroke-choreography/1",
+          "assetId": "tree-oak",
+          "sourceFingerprint": "5ce1718317715967a189c5a6f7a5589efcdc8d22281bae964964b05a26924900",
+          "placementKey": "tree-oak",
+          "mode": "authored-respect",
+          "operations": [
+            {
+              "id": "op-0",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-crown",
+              "sourcePathId": "to-crown",
+              "claimKey": "tree-oak::to-crown",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 0)",
+              "confidence": 1,
+              "order": 0
+            },
+            {
+              "id": "op-1",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-crown-od",
+              "sourcePathId": "to-crown-od",
+              "claimKey": "tree-oak::to-crown-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 1)",
+              "confidence": 1,
+              "order": 1
+            },
+            {
+              "id": "op-2",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-trunk",
+              "sourcePathId": "to-trunk",
+              "claimKey": "tree-oak::to-trunk",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 2)",
+              "confidence": 1,
+              "order": 2
+            },
+            {
+              "id": "op-3",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-trunk-od",
+              "sourcePathId": "to-trunk-od",
+              "claimKey": "tree-oak::to-trunk-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 3)",
+              "confidence": 1,
+              "order": 3
+            },
+            {
+              "id": "op-4",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-branch-l",
+              "sourcePathId": "to-branch-l",
+              "claimKey": "tree-oak::to-branch-l",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 4)",
+              "confidence": 1,
+              "order": 4
+            },
+            {
+              "id": "op-5",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-branch-r",
+              "sourcePathId": "to-branch-r",
+              "claimKey": "tree-oak::to-branch-r",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 5)",
+              "confidence": 1,
+              "order": 5
+            },
+            {
+              "id": "op-6",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-ground",
+              "sourcePathId": "to-ground",
+              "claimKey": "tree-oak::to-ground",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 6)",
+              "confidence": 1,
+              "order": 6
+            },
+            {
+              "id": "op-7",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "to-ground-od",
+              "sourcePathId": "to-ground-od",
+              "claimKey": "tree-oak::to-ground-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 7)",
+              "confidence": 1,
+              "order": 7
+            }
+          ],
+          "blockCompletions": [
+            {
+              "blockId": "blk-main",
+              "afterOperation": "op-7",
+              "strokes": 8
+            }
+          ],
+          "reversalCandidates": [
+            {
+              "strokeId": "to-trunk-od",
+              "sourcePathId": "to-trunk-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 4"
+            },
+            {
+              "strokeId": "to-ground",
+              "sourcePathId": "to-ground",
+              "gain": 0.3752,
+              "reason": "reverse entry saves 38% pen travel at position 7"
+            },
+            {
+              "strokeId": "to-ground-od",
+              "sourcePathId": "to-ground-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 8"
+            }
+          ],
+          "diagnostics": {
+            "missingDependencies": [],
+            "cycles": [],
+            "deferredBlocks": [],
+            "warnings": [],
+            "coverage": {
+              "strokes": 8,
+              "operations": 8,
+              "complete": true
+            }
+          },
+          "fingerprint": "c0e1af23d62ad33a2ca20a6da1cf1ae53fb6991c52864830d569ab879de2ab0e"
+        },
+        "sun-nature": {
+          "version": 1,
+          "planVersion": "stroke-choreography/1",
+          "assetId": "sun-nature",
+          "sourceFingerprint": "e13a17f4f601901eecabf3504f23c324f632ddd397b7675646b69d3c0b03d35c",
+          "placementKey": "sun-nature",
+          "mode": "authored-respect",
+          "operations": [
+            {
+              "id": "op-0",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-disc",
+              "sourcePathId": "sn-disc",
+              "claimKey": "sun-nature::sn-disc",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 0)",
+              "confidence": 1,
+              "order": 0
+            },
+            {
+              "id": "op-1",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-disc-od",
+              "sourcePathId": "sn-disc-od",
+              "claimKey": "sun-nature::sn-disc-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 1)",
+              "confidence": 1,
+              "order": 1
+            },
+            {
+              "id": "op-2",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray1",
+              "sourcePathId": "sn-ray1",
+              "claimKey": "sun-nature::sn-ray1",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 2)",
+              "confidence": 1,
+              "order": 2
+            },
+            {
+              "id": "op-3",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray2",
+              "sourcePathId": "sn-ray2",
+              "claimKey": "sun-nature::sn-ray2",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 3)",
+              "confidence": 1,
+              "order": 3
+            },
+            {
+              "id": "op-4",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray3",
+              "sourcePathId": "sn-ray3",
+              "claimKey": "sun-nature::sn-ray3",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 4)",
+              "confidence": 1,
+              "order": 4
+            },
+            {
+              "id": "op-5",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray4",
+              "sourcePathId": "sn-ray4",
+              "claimKey": "sun-nature::sn-ray4",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 5)",
+              "confidence": 1,
+              "order": 5
+            },
+            {
+              "id": "op-6",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray5",
+              "sourcePathId": "sn-ray5",
+              "claimKey": "sun-nature::sn-ray5",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 6)",
+              "confidence": 1,
+              "order": 6
+            },
+            {
+              "id": "op-7",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray6",
+              "sourcePathId": "sn-ray6",
+              "claimKey": "sun-nature::sn-ray6",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 7)",
+              "confidence": 1,
+              "order": 7
+            },
+            {
+              "id": "op-8",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray7",
+              "sourcePathId": "sn-ray7",
+              "claimKey": "sun-nature::sn-ray7",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 8)",
+              "confidence": 1,
+              "order": 8
+            },
+            {
+              "id": "op-9",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sn-ray8",
+              "sourcePathId": "sn-ray8",
+              "claimKey": "sun-nature::sn-ray8",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 9)",
+              "confidence": 1,
+              "order": 9
+            }
+          ],
+          "blockCompletions": [
+            {
+              "blockId": "blk-main",
+              "afterOperation": "op-9",
+              "strokes": 10
+            }
+          ],
+          "reversalCandidates": [],
+          "diagnostics": {
+            "missingDependencies": [],
+            "cycles": [],
+            "deferredBlocks": [],
+            "warnings": [],
+            "coverage": {
+              "strokes": 10,
+              "operations": 10,
+              "complete": true
+            }
+          },
+          "fingerprint": "657feefa98f6c212b744b87ad2e1b1c07d2abf798af07f8708fbb54a27c89f36"
+        },
+        "sprout": {
+          "version": 1,
+          "planVersion": "stroke-choreography/1",
+          "assetId": "sprout",
+          "sourceFingerprint": "9dc38a3d17eaa22ae57948098e9e613bec4887e176a020c4a33cbb227b605568",
+          "placementKey": "sprout",
+          "mode": "authored-respect",
+          "operations": [
+            {
+              "id": "op-0",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-stem",
+              "sourcePathId": "sp-stem",
+              "claimKey": "sprout::sp-stem",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 0)",
+              "confidence": 1,
+              "order": 0
+            },
+            {
+              "id": "op-1",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-stem-od",
+              "sourcePathId": "sp-stem-od",
+              "claimKey": "sprout::sp-stem-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 1)",
+              "confidence": 1,
+              "order": 1
+            },
+            {
+              "id": "op-2",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-leaf-l",
+              "sourcePathId": "sp-leaf-l",
+              "claimKey": "sprout::sp-leaf-l",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 2)",
+              "confidence": 1,
+              "order": 2
+            },
+            {
+              "id": "op-3",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-leaf-l-od",
+              "sourcePathId": "sp-leaf-l-od",
+              "claimKey": "sprout::sp-leaf-l-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 3)",
+              "confidence": 1,
+              "order": 3
+            },
+            {
+              "id": "op-4",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-leaf-r",
+              "sourcePathId": "sp-leaf-r",
+              "claimKey": "sprout::sp-leaf-r",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 4)",
+              "confidence": 1,
+              "order": 4
+            },
+            {
+              "id": "op-5",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-leaf-r-od",
+              "sourcePathId": "sp-leaf-r-od",
+              "claimKey": "sprout::sp-leaf-r-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 5)",
+              "confidence": 1,
+              "order": 5
+            },
+            {
+              "id": "op-6",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-soil",
+              "sourcePathId": "sp-soil",
+              "claimKey": "sprout::sp-soil",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 6)",
+              "confidence": 1,
+              "order": 6
+            },
+            {
+              "id": "op-7",
+              "kind": "draw",
+              "blockId": "blk-main",
+              "strokeId": "sp-soil-od",
+              "sourcePathId": "sp-soil-od",
+              "claimKey": "sprout::sp-soil-od",
+              "direction": "forward",
+              "reason": "authored-art",
+              "reasonDetail": "library art rides its authored document order (compiled order 7)",
+              "confidence": 1,
+              "order": 7
+            }
+          ],
+          "blockCompletions": [
+            {
+              "blockId": "blk-main",
+              "afterOperation": "op-7",
+              "strokes": 8
+            }
+          ],
+          "reversalCandidates": [
+            {
+              "strokeId": "sp-stem",
+              "sourcePathId": "sp-stem",
+              "gain": 0.2866,
+              "reason": "reverse entry saves 29% pen travel at position 1"
+            },
+            {
+              "strokeId": "sp-stem-od",
+              "sourcePathId": "sp-stem-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 2"
+            },
+            {
+              "strokeId": "sp-soil-od",
+              "sourcePathId": "sp-soil-od",
+              "gain": 1,
+              "reason": "reverse entry saves 100% pen travel at position 8"
+            }
+          ],
+          "diagnostics": {
+            "missingDependencies": [],
+            "cycles": [],
+            "deferredBlocks": [],
+            "warnings": [],
+            "coverage": {
+              "strokes": 8,
+              "operations": 8,
+              "complete": true
+            }
+          },
+          "fingerprint": "0891415991adc8d31a83c3e0c07428ae427a8294d181105a04725bcdeeb7701f"
+        },
+        "wb01-label-home": {
+          "version": 1,
+          "planVersion": "stroke-choreography/1",
+          "assetId": "wb01-label-home",
+          "sourceFingerprint": "2fb65b557a70d0d1512916536d7e0b0ed7609a3c4b82660b855a69dc6936bad3",
+          "placementKey": "wb01-label-home",
+          "mode": "authored-respect",
+          "operations": [
+            {
+              "id": "op-0",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g0-0",
+              "sourcePathId": "kw-line-g0-0",
+              "claimKey": "wb01-label-home::kw-line-g0-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 0)",
+              "confidence": 0.95,
+              "order": 0
+            },
+            {
+              "id": "op-1",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g0-1",
+              "sourcePathId": "kw-line-g0-1",
+              "claimKey": "wb01-label-home::kw-line-g0-1",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 1)",
+              "confidence": 0.95,
+              "order": 1
+            },
+            {
+              "id": "op-2",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g1-0",
+              "sourcePathId": "kw-line-g1-0",
+              "claimKey": "wb01-label-home::kw-line-g1-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 2)",
+              "confidence": 0.95,
+              "order": 2
+            },
+            {
+              "id": "op-3",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g2-0",
+              "sourcePathId": "kw-line-g2-0",
+              "claimKey": "wb01-label-home::kw-line-g2-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 3)",
+              "confidence": 0.95,
+              "order": 3
+            },
+            {
+              "id": "op-4",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g3-0",
+              "sourcePathId": "kw-line-g3-0",
+              "claimKey": "wb01-label-home::kw-line-g3-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 4)",
+              "confidence": 0.95,
+              "order": 4
+            },
+            {
+              "id": "op-5",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g4-0",
+              "sourcePathId": "kw-line-g4-0",
+              "claimKey": "wb01-label-home::kw-line-g4-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 5)",
+              "confidence": 0.95,
+              "order": 5
+            },
+            {
+              "id": "op-6",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g4-1",
+              "sourcePathId": "kw-line-g4-1",
+              "claimKey": "wb01-label-home::kw-line-g4-1",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 6)",
+              "confidence": 0.95,
+              "order": 6
+            },
+            {
+              "id": "op-7",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g5-0",
+              "sourcePathId": "kw-line-g5-0",
+              "claimKey": "wb01-label-home::kw-line-g5-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 7)",
+              "confidence": 0.95,
+              "order": 7
+            },
+            {
+              "id": "op-8",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g6-0",
+              "sourcePathId": "kw-line-g6-0",
+              "claimKey": "wb01-label-home::kw-line-g6-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 8)",
+              "confidence": 0.95,
+              "order": 8
+            },
+            {
+              "id": "op-9",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g7-0",
+              "sourcePathId": "kw-line-g7-0",
+              "claimKey": "wb01-label-home::kw-line-g7-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 9)",
+              "confidence": 0.95,
+              "order": 9
+            },
+            {
+              "id": "op-10",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g7-1",
+              "sourcePathId": "kw-line-g7-1",
+              "claimKey": "wb01-label-home::kw-line-g7-1",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 10)",
+              "confidence": 0.95,
+              "order": 10
+            },
+            {
+              "id": "op-11",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g8-0",
+              "sourcePathId": "kw-line-g8-0",
+              "claimKey": "wb01-label-home::kw-line-g8-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 11)",
+              "confidence": 0.95,
+              "order": 11
+            },
+            {
+              "id": "op-12",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g9-0",
+              "sourcePathId": "kw-line-g9-0",
+              "claimKey": "wb01-label-home::kw-line-g9-0",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 12)",
+              "confidence": 0.95,
+              "order": 12
+            },
+            {
+              "id": "op-13",
+              "kind": "draw",
+              "blockId": "blk-glyph",
+              "strokeId": "kw-line-g9-1",
+              "sourcePathId": "kw-line-g9-1",
+              "claimKey": "wb01-label-home::kw-line-g9-1",
+              "direction": "forward",
+              "reason": "authored-chain",
+              "reasonDetail": "text strokes keep their authored sequence (compiled order 13)",
+              "confidence": 0.95,
+              "order": 13
+            }
+          ],
+          "blockCompletions": [
+            {
+              "blockId": "blk-glyph",
+              "afterOperation": "op-13",
+              "strokes": 14
+            }
+          ],
+          "reversalCandidates": [],
+          "diagnostics": {
+            "missingDependencies": [],
+            "cycles": [],
+            "deferredBlocks": [
+              "blk-glyph"
+            ],
+            "warnings": [],
+            "coverage": {
+              "strokes": 14,
+              "operations": 14,
+              "complete": true
+            }
+          },
+          "fingerprint": "bd3bee2a65cc8a366ee3688fa546b32a7c8dd41951149168e863796ffe91deb5"
+        }
+      }
+    }
+  ],
+  "deliveryProfile": "web-1080p",
+  "renderedAtTree": "feat/whiteboard-wb01-production-contract (see manifest.sourceSha; the receipts bind the production identity + artifact hashes)"
+}
