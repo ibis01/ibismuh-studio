@@ -1,0 +1,33 @@
+{
+  "probe": "wb02a-artifacts-ledger",
+  "note": "SHA-256 of every evidence artifact at execution time; regenerable artifacts re-emit byte-identically from the committed scripts (see reproduction.md)",
+  "artifacts": {
+    "arm-coverage-battery.json": "ab3ebfa34bba2acd5889eb5dda27de1842370e9d51c716e066612db1a305f5e9",
+    "fixture-manifest.json": "5d4d30e5d10f2875a8bbbd2ce5ac1cbabf5572ccd9f1a620098dc9beeb1af78d",
+    "neighborhood-results-summary.json": "6b1fccf9f93acb8381c3d6a14257f62da3548c10d9c91601893271b7042eab73",
+    "neighborhood-results.json": "acf4e9992a2af4154541b72a5af7616e46202ea4908f75689129443da3744331",
+    "oracle-fixture-comparisons.json": "71696d3014da18e8e7238b5bd25e51f6b0a25fc1b4fd6463ee8a090bdde5b01d",
+    "oracle-manifest.json": "4bc94e8712dfb7e25146cc165ffb5d77b824ee1e8498d1bf890026e7c3d80d80",
+    "performance-results.json": "30d71399ceebeb01f31727c88671073fd8cd1f7683e7aaeda14c3f7332027e62",
+    "topology-results.json": "1b4eaed79241cc2b5a69f701feeb94d5ef1c9af0a49593f0fe08868e9690a8a2",
+    "variant-summary.json": "5a995bcc34e79a1e44e27fbddca82fef5f4593b62b7c16e26fa194ee5be2f317",
+    "variant-overlays/architecture-house-overlay.svg": "f838ab21c12089ed7cf3e078b85fa5a4808f415e1bb927c9cbb2a49a22590612",
+    "variant-overlays/architecture-house-variant-A-drawable-paths.svg": "4cfa276363fe3fe03b97b2d52d60b92d8eb348538ab72c7ee5410514670de85b",
+    "variant-overlays/architecture-house-variant-A-graph-extraction.svg": "f6174d9c9a436581bad8865127f56383f65e0e704cd37fe1531a34d6cce80f9d",
+    "variant-overlays/architecture-house-variant-B-drawable-paths.svg": "1722f7f07f55e9286ba839d29d16acd84123a192c06dcbd9f9bb4ce616fc4dd5",
+    "variant-overlays/architecture-house-variant-B-graph-extraction.svg": "4cd7731f31d254e9b2e7b0e86aa064fd00295544b5e4f193d563072301c537ef",
+    "variant-overlays/architecture-house-variant-C-drawable-paths.svg": "855973c7943cd1590e5e5e2e0a131bfda386205dbe4c008bc2a0be03adf23cb8",
+    "variant-overlays/architecture-house-variant-C-graph-extraction.svg": "b87fd8a6c679b8bab1fc1452b63c6e6c5eb2e93ef5b4c25bfe85905594597381",
+    "variant-overlays/architecture-house-variant-D-drawable-paths.svg": "1d8f7f2350bda47749b42757478e178ea5265966058c6b9353eca184bb2a09fd",
+    "variant-overlays/architecture-house-variant-D-graph-extraction.svg": "e2c171d75a780cb052fc45eecdf619d0294c6b9107f0cf89dd6218bee496a7f9",
+    "variant-overlays/engineering-circuit-overlay.svg": "4e89d69ceeea10c238e5153325e01cc660ee3b05d4a696e42911119c374d236f",
+    "variant-overlays/engineering-circuit-variant-A-drawable-paths.svg": "3ff62745f1f8ce7acdd00b21976ef9087dc349416547872c88826c5960dc4cfa",
+    "variant-overlays/engineering-circuit-variant-A-graph-extraction.svg": "be1c9f9afe8b90fc637d80c75bc4fb6d83dbcf875281e77d21bc33e3986110e1",
+    "variant-overlays/engineering-circuit-variant-B-drawable-paths.svg": "507a523beb75ce65016b0f68177e260be6d81ac94ab7a4c4522305a518d5bee8",
+    "variant-overlays/engineering-circuit-variant-B-graph-extraction.svg": "c0e16ff394310dfcabe56d8d1f5523c7d0ef07eb0a80487a503a865c32beee7c",
+    "variant-overlays/engineering-circuit-variant-C-drawable-paths.svg": "1be3129b98f9c9e661936c6e67d9825929d6c6e9d39847c52180a998a8ec1134",
+    "variant-overlays/engineering-circuit-variant-C-graph-extraction.svg": "dc4071004541639297a974f5a6c3db5cf194b5a1deaa65394a6ab5116e644afc",
+    "variant-overlays/engineering-circuit-variant-D-drawable-paths.svg": "f4dccec1ac4fcfc6fa64792f8dda032859dfe2e16e9ec05fdf5f6af1fddeb20c",
+    "variant-overlays/engineering-circuit-variant-D-graph-extraction.svg": "7546d54bebe079bd2c3ba1619fd9bfde2714426cdc8ca656a50e6fa02d684843"
+  }
+}
