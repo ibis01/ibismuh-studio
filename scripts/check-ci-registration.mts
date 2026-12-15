@@ -138,6 +138,18 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   // recorded HERE when made — never silently.
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
+  // 2026-12-14: CI-widening of test:whiteboard-hand-mass-law is DECIDED
+  // (the review's recommendation for the uncompensable critical gate; the
+  // battery is arithmetic-only) and byte-frozen at
+  // docs/baselines/m2-ci-registration-hand-mass-law.patch — the ci.yml step
+  // AND this entry's prune, applied atomically by the operator (the
+  // workflow-file write is outside the API's scope: the PR #92 refusal,
+  // the R5 blocker, the b972e8be precedent). Until the patch lands the
+  // entry below stays and its claim still holds; this battery fails the
+  // moment the step lands without the prune, so the pair cannot drift
+  // apart silently. The record also lives in the M2 roadmap section and
+  // PR #104.
+  ["test:whiteboard-hand-mass-law", "check-chain-local", "rides the local check chain — the A1 hand visual-mass law battery (mission M2); CI-widening DECIDED 2026-12-14, rides the operator's application of docs/baselines/m2-ci-registration-hand-mass-law.patch (workflow scope), whose second hunk prunes this entry"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-render", "check-chain-local", "rides the local check chain"],

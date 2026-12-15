@@ -1,0 +1,1443 @@
+{
+  "fixture": "m2 hand-quality — the occlusion lens measured on the WB-G acceptance fixtures (paired baseline/candidate renders)",
+  "node": "v24.23.0",
+  "fps": 24,
+  "diffTolerance": 12,
+  "cap": 0.22,
+  "renderEngine": "the production applier (composeScene → setupScenePage → frameAt → APPLY_FRAME_FN) on chromium — the same seam render.ts drives",
+  "scaleSeam": "an authored project's hand.scale wins per project (profiles.ts / the applier's data-scale) — the production default is NOT changed",
+  "artSource": "PHOTO_HAND_ART (photo-hand-art.ts) via wbHandTransformedFootprint — the transform inputs are read back off the live page",
+  "fixtures": {
+    "p1-simple-object": {
+      "title": "P1 — the delivery van (genuine progressive drawing) — the lens' calibration fixture",
+      "board": "1920x1080",
+      "placements": 2,
+      "scaffoldHandScale": 1.8,
+      "lawScale": 0.65,
+      "scenes": 1,
+      "pairedFrames": [
+        {
+          "scale": "baseline-1.8",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-baseline-1.8-scene1-max-ink.svg",
+            "sha256": "811b0bd8f3e8cb43da933f639acd9995440057fe4f6df013e8827840f6b5b1c7",
+            "bytes": 155552,
+            "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-baseline-1.8-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "e67ffaf83205db5f7222bd010a24816c60c3a361d4ada46a4f767d0329752d3c",
+            "bytes": 187712
+          }
+        },
+        {
+          "scale": "candidate-0.55",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.55-scene1-max-ink.svg",
+            "sha256": "2bb6fa36bdb86f18e753df9feedc27b08bf35b888fb1d2e76f3ae563d5d9579d",
+            "bytes": 155554,
+            "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.55-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "049a029386c6b7d802ccc3f706e4c9b761e4eb33213ab3e0ceb2dd393a8cb3e1",
+            "bytes": 147229
+          }
+        },
+        {
+          "scale": "candidate-0.65",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.65-scene1-max-ink.svg",
+            "sha256": "afb6c089177e41e75c457e34401fa2dc9ac38153cbfb3f59b66dabc303fc81c7",
+            "bytes": 155554,
+            "sourcePng": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p1-simple-object-candidate-0.65-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "1a80babdf1b23d1b1a272c9afcdae843481f13e77a467540940405ba5867ce13",
+            "bytes": 151326
+          }
+        }
+      ],
+      "scales": {
+        "baseline-1.8": {
+          "scale": 1.8,
+          "handSource": "the production scaffold default (untouched)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 1917,
+              "completedInk": 13,
+              "dom": {
+                "handTransform": "translate(1078.3909761602592 649.0380754620728) rotate(-25.805563422011872) scale(1.266486119437709)",
+                "cameraTransform": "translate(-212.11746092434373 -146.96797443496325) scale(1.4212552134398118)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.266486119437709,
+                "fullSpanRatio": 0.47460264303373484,
+                "visibleSpanRatio": 0.47460264303373484,
+                "areaRatio": 0.15043437500000034,
+                "bbox": {
+                  "minX": 1318.360669206888,
+                  "minY": 501.6235311760438,
+                  "maxX": 2414.5070892245158,
+                  "maxY": 1014.1943856524774,
+                  "w": 1096.1464200176279,
+                  "h": 512.5708544764336
+                },
+                "visibleBbox": {
+                  "minX": 1318.360669206888,
+                  "minY": 501.6235311760438,
+                  "maxX": 1920,
+                  "maxY": 1014.1943856524774,
+                  "w": 601.6393307931121,
+                  "h": 512.5708544764336
+                },
+                "tipScreen": {
+                  "x": 1320.5513360698724,
+                  "y": 775.4807740364497
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 153496,
+                "handAreaRatio": 0.07402391975308642,
+                "inkPixels": 100956,
+                "occludedInkPixels": 1760,
+                "occlusionShareOfInk": 0.017433337295455445
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.47460264303373484,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.39866622014833725,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.47460264303373484,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 1417,
+              "completedInk": 7,
+              "dom": {
+                "handTransform": "translate(1160.0359836095008 611.0549971427133) rotate(-55.21863048855343) scale(1.267605633802817)",
+                "cameraTransform": "translate(-302.98481481481485 -186.32790404842046) scale(1.42)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.267605633802817,
+                "fullSpanRatio": 0.5033860692414313,
+                "visibleSpanRatio": 0.5033860692414313,
+                "areaRatio": 0.15043437500000012,
+                "bbox": {
+                  "minX": 1334.04107037,
+                  "minY": 144.4492646101553,
+                  "maxX": 2390.919874633977,
+                  "maxY": 688.1062193909011,
+                  "w": 1056.8788042639771,
+                  "h": 543.6569547807458
+                },
+                "visibleBbox": {
+                  "minX": 1334.04107037,
+                  "minY": 144.4492646101553,
+                  "maxX": 1920,
+                  "maxY": 688.1062193909011,
+                  "w": 585.9589296300001,
+                  "h": 543.6569547807458
+                },
+                "tipScreen": {
+                  "x": 1344.2662819106763,
+                  "y": 681.3701918942324
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 170532,
+                "handAreaRatio": 0.08223958333333334,
+                "inkPixels": 94174,
+                "occludedInkPixels": 402,
+                "occlusionShareOfInk": 0.004268694119396011
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.5033860692414313,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.4228442981628022,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.5033860692414313,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/baseline-1.8/scene-1-mid-draw-frame.svg"
+              }
+            }
+          ]
+        },
+        "candidate-0.55": {
+          "scale": 0.55,
+          "handSource": "the authored-override seam (the flip's ready value)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 1917,
+              "completedInk": 13,
+              "dom": {
+                "handTransform": "translate(1078.3909761602592 649.0380754620728) rotate(-25.805563422011872) scale(0.3869818698281889)",
+                "cameraTransform": "translate(-212.11746092434373 -146.96797443496325) scale(1.4212552134398118)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.3869818698281889,
+                "fullSpanRatio": 0.14501747426030775,
+                "visibleSpanRatio": 0.14501747426030775,
+                "areaRatio": 0.014045184702932142,
+                "bbox": {
+                  "minX": 1319.881965639516,
+                  "minY": 691.8021720513258,
+                  "maxX": 1654.815593978236,
+                  "maxY": 848.4210442524582,
+                  "w": 334.9336283387199,
+                  "h": 156.61887220113238
+                },
+                "visibleBbox": {
+                  "minX": 1319.881965639516,
+                  "minY": 691.8021720513258,
+                  "maxX": 1654.815593978236,
+                  "maxY": 848.4210442524582,
+                  "w": 334.9336283387199,
+                  "h": 156.61887220113238
+                },
+                "tipScreen": {
+                  "x": 1320.5513360698724,
+                  "y": 775.4807740364497
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 26927,
+                "handAreaRatio": 0.012985628858024692,
+                "inkPixels": 100956,
+                "occludedInkPixels": 1394,
+                "occlusionShareOfInk": 0.013807995562423235
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.14501747426030775,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.1218146783786585,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.14501747426030775,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 1417,
+              "completedInk": 7,
+              "dom": {
+                "handTransform": "translate(1160.0359836095008 611.0549971427133) rotate(-55.21863048855343) scale(0.38732394366197187)",
+                "cameraTransform": "translate(-302.98481481481485 -186.32790404842046) scale(1.42)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.38732394366197187,
+                "fullSpanRatio": 0.153812410045993,
+                "visibleSpanRatio": 0.153812410045993,
+                "areaRatio": 0.014045184702931776,
+                "bbox": {
+                  "minX": 1341.1419117176918,
+                  "minY": 517.3110196685421,
+                  "maxX": 1664.0771019094625,
+                  "maxY": 683.4284225182146,
+                  "w": 322.93519019177074,
+                  "h": 166.11740284967243
+                },
+                "visibleBbox": {
+                  "minX": 1341.1419117176918,
+                  "minY": 517.3110196685421,
+                  "maxX": 1664.0771019094625,
+                  "maxY": 683.4284225182146,
+                  "w": 322.93519019177074,
+                  "h": 166.11740284967243
+                },
+                "tipScreen": {
+                  "x": 1344.2662819106763,
+                  "y": 681.3701918942324
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 26906,
+                "handAreaRatio": 0.012975501543209877,
+                "inkPixels": 94174,
+                "occludedInkPixels": 231,
+                "occlusionShareOfInk": 0.002452906322339499
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.153812410045993,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.1292024244386341,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.153812410045993,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.55/scene-1-mid-draw-frame.svg"
+              }
+            }
+          ]
+        },
+        "candidate-0.65": {
+          "scale": 0.65,
+          "handSource": "the authored-override seam (the flip's ready value)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 1917,
+              "completedInk": 13,
+              "dom": {
+                "handTransform": "translate(1078.3909761602592 649.0380754620728) rotate(-25.805563422011872) scale(0.4573422097969505)",
+                "cameraTransform": "translate(-212.11746092434373 -146.96797443496325) scale(1.4212552134398118)",
+                "dataScale": 0.65,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.4573422097969505,
+                "fullSpanRatio": 0.17138428776218206,
+                "visibleSpanRatio": 0.17138428776218206,
+                "areaRatio": 0.019616828221450906,
+                "bbox": {
+                  "minX": 1319.7602619249058,
+                  "minY": 676.5878807813032,
+                  "maxX": 1715.5909135979382,
+                  "maxY": 861.6829115644598,
+                  "w": 395.83065167303243,
+                  "h": 185.09503078315663
+                },
+                "visibleBbox": {
+                  "minX": 1319.7602619249058,
+                  "minY": 676.5878807813032,
+                  "maxX": 1715.5909135979382,
+                  "maxY": 861.6829115644598,
+                  "w": 395.83065167303243,
+                  "h": 185.09503078315663
+                },
+                "tipScreen": {
+                  "x": 1320.5513360698724,
+                  "y": 775.4807740364497
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 37308,
+                "handAreaRatio": 0.01799189814814815,
+                "inkPixels": 100956,
+                "occludedInkPixels": 1435,
+                "occlusionShareOfInk": 0.014214113078965094
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.17138428776218206,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.14396280172023293,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.17138428776218206,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 1417,
+              "completedInk": 7,
+              "dom": {
+                "handTransform": "translate(1160.0359836095008 611.0549971427133) rotate(-55.21863048855343) scale(0.4577464788732395)",
+                "cameraTransform": "translate(-302.98481481481485 -186.32790404842046) scale(1.42)",
+                "dataScale": 0.65,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.4577464788732395,
+                "fullSpanRatio": 0.18177830278162807,
+                "visibleSpanRatio": 0.18177830278162807,
+                "areaRatio": 0.019616828221449924,
+                "bbox": {
+                  "minX": 1340.5738444098765,
+                  "minY": 487.4820792638711,
+                  "maxX": 1722.2245237274237,
+                  "maxY": 683.8026462680294,
+                  "w": 381.6506793175472,
+                  "h": 196.3205670041583
+                },
+                "visibleBbox": {
+                  "minX": 1340.5738444098765,
+                  "minY": 487.4820792638711,
+                  "maxX": 1722.2245237274237,
+                  "maxY": 683.8026462680294,
+                  "w": 381.6506793175472,
+                  "h": 196.3205670041583
+                },
+                "tipScreen": {
+                  "x": 1344.2662819106763,
+                  "y": 681.3701918942324
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 37312,
+                "handAreaRatio": 0.017993827160493827,
+                "inkPixels": 94174,
+                "occludedInkPixels": 262,
+                "occlusionShareOfInk": 0.0027820842270690426
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.18177830278162807,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.15269377433656758,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.18177830278162807,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p1-simple-object/candidate-0.65/scene-1-mid-draw-frame.svg"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "p4-educational-scene": {
+      "title": "P4 — the process lane (labels, arrows, carry, emphasis)",
+      "board": "1920x1080",
+      "placements": 8,
+      "scaffoldHandScale": 1.8,
+      "lawScale": 0.55,
+      "scenes": 2,
+      "pairedFrames": [
+        {
+          "scale": "baseline-1.8",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.svg",
+            "sha256": "e289ddcc9275a0bb017ae1176e5370ee4e563fadf2b306c25c63986cbe03bcf5",
+            "bytes": 172932,
+            "sourcePng": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-baseline-1.8-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "9762ca76af23f57beb4f605451bfde3d9aabb83816a1b1046d12528adb4b5677",
+            "bytes": 150181
+          }
+        },
+        {
+          "scale": "candidate-0.55",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.svg",
+            "sha256": "827473700f1ae395ec0c9afe6c36e498cc954cf87677ff7a4eda4596b94b0f5b",
+            "bytes": 172934,
+            "sourcePng": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p4-educational-scene-candidate-0.55-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "5d4059350fcb65cceb4202fcaf948887d492190d9b46a29b1b5caab57e1594a0",
+            "bytes": 142652
+          }
+        }
+      ],
+      "scales": {
+        "baseline-1.8": {
+          "scale": 1.8,
+          "handSource": "the production scaffold default (untouched)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 5917,
+              "completedInk": 66,
+              "dom": {
+                "handTransform": "translate(1479.756444444455 854.1424307204235) rotate(-31.49943354277775) scale(1.3830109800095918)",
+                "cameraTransform": "translate(-405.3535826916989 -364.7984696727192) scale(1.3662270205331595)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.3830109800095918,
+                "fullSpanRatio": 0.45528295211891445,
+                "visibleSpanRatio": 0.45528295211891445,
+                "areaRatio": 0.16576737972282193,
+                "bbox": {
+                  "minX": 1612.2776546301614,
+                  "minY": 455.320668909269,
+                  "maxX": 2778.889932851781,
+                  "maxY": 947.0262571976966,
+                  "w": 1166.6122782216196,
+                  "h": 491.70558828842763
+                },
+                "visibleBbox": {
+                  "minX": 1612.2776546301614,
+                  "minY": 455.320668909269,
+                  "maxX": 1920,
+                  "maxY": 947.0262571976966,
+                  "w": 307.72234536983865,
+                  "h": 491.70558828842763
+                },
+                "tipScreen": {
+                  "x": 1616.3296555163904,
+                  "y": 802.1539985613956
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 54305,
+                "handAreaRatio": 0.02618875385802469,
+                "inkPixels": 57499,
+                "occludedInkPixels": 252,
+                "occlusionShareOfInk": 0.004382684916259413
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.45528295211891445,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.38243767977988813,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.45528295211891445,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 3500,
+              "completedInk": 34,
+              "dom": {
+                "handTransform": "translate(624.88192 514.9915399408247) rotate(-33.43228269302641) scale(1.468456937639904)",
+                "cameraTransform": "translate(-314.5542016985594 -205.16382310516587) scale(1.2257764963083972)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.468456937639904,
+                "fullSpanRatio": 0.41936263430365145,
+                "visibleSpanRatio": 0.41936263430365145,
+                "areaRatio": 0.15043437499999984,
+                "bbox": {
+                  "minX": 446.99246484628236,
+                  "minY": 76.6536666203965,
+                  "maxX": 1561.0136210071482,
+                  "maxY": 529.5653116683401,
+                  "w": 1114.0211561608658,
+                  "h": 452.9116450479436
+                },
+                "visibleBbox": {
+                  "minX": 446.99246484628236,
+                  "minY": 76.6536666203965,
+                  "maxX": 1561.0136210071482,
+                  "maxY": 529.5653116683401,
+                  "w": 1114.0211561608658,
+                  "h": 452.9116450479436
+                },
+                "tipScreen": {
+                  "x": 451.4113688055048,
+                  "y": 426.1007023519643
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 277422,
+                "handAreaRatio": 0.13378761574074075,
+                "inkPixels": 78808,
+                "occludedInkPixels": 15919,
+                "occlusionShareOfInk": 0.20199725916150646
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.41936263430365145,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.3522646128150672,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.41936263430365145,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-1-mid-draw-frame.svg"
+              }
+            },
+            {
+              "scene": 2,
+              "frameLabel": "max-ink",
+              "tMs": 5833,
+              "completedInk": 15,
+              "dom": {
+                "handTransform": "translate(1000.8309715613451 619.4744629917266) rotate(-42.21853326184587) scale(1.1495781288207656)",
+                "cameraTransform": "translate(-414.39496613070855 -468.7284560686453) scale(1.6)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.1495781288207656,
+                "fullSpanRatio": 0.43717118045144593,
+                "visibleSpanRatio": 0.43717118045144593,
+                "areaRatio": 0.15707932498061472,
+                "bbox": {
+                  "minX": 1179.8975520158156,
+                  "minY": 82.33145392940423,
+                  "maxX": 2314.3302574393992,
+                  "maxY": 554.4763288169659,
+                  "w": 1134.4327054235837,
+                  "h": 472.1448748875616
+                },
+                "visibleBbox": {
+                  "minX": 1179.8975520158156,
+                  "minY": 82.33145392940423,
+                  "maxX": 1920,
+                  "maxY": 554.4763288169659,
+                  "w": 740.1024479841844,
+                  "h": 472.1448748875616
+                },
+                "tipScreen": {
+                  "x": 1186.9345883674437,
+                  "y": 522.4306847181173
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 204108,
+                "handAreaRatio": 0.09843171296296296,
+                "inkPixels": 164751,
+                "occludedInkPixels": 9586,
+                "occlusionShareOfInk": 0.058184775813196886
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.43717118045144593,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.3672237915792146,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.43717118045144593,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 2,
+              "frameLabel": "mid-draw",
+              "tMs": 4250,
+              "completedInk": 7,
+              "dom": {
+                "handTransform": "translate(1071.7337528174298 792.4733024716177) rotate(-30.279544119931874) scale(1.1425973007368773)",
+                "cameraTransform": "translate(-521.3507205462656 -434.99554567879375) scale(1.5921014997030027)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.1425973007368773,
+                "fullSpanRatio": 0.4472250496574921,
+                "visibleSpanRatio": 0.4472250496574921,
+                "areaRatio": 0.15364908071593675,
+                "bbox": {
+                  "minX": 1181.4158971086356,
+                  "minY": 505.13080642842203,
+                  "maxX": 2302.2144408620716,
+                  "maxY": 988.1338600585135,
+                  "w": 1120.798543753436,
+                  "h": 483.0030536300915
+                },
+                "visibleBbox": {
+                  "minX": 1181.4158971086356,
+                  "minY": 505.13080642842203,
+                  "maxX": 1920,
+                  "maxY": 988.1338600585135,
+                  "w": 738.5841028913644,
+                  "h": 483.0030536300915
+                },
+                "tipScreen": {
+                  "x": 1184.9581945966916,
+                  "y": 826.7023876608602
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 197780,
+                "handAreaRatio": 0.09538001543209877,
+                "inkPixels": 159118,
+                "occludedInkPixels": 2231,
+                "occlusionShareOfInk": 0.014021040988448825
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.4472250496574921,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.3756690417122934,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.4472250496574921,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/baseline-1.8/scene-2-mid-draw-frame.svg"
+              }
+            }
+          ]
+        },
+        "candidate-0.55": {
+          "scale": 0.55,
+          "handSource": "the authored-override seam (the flip's ready value)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 5917,
+              "completedInk": 66,
+              "dom": {
+                "handTransform": "translate(1479.756444444455 854.1424307204235) rotate(-31.49943354277775) scale(0.42258668833626417)",
+                "cameraTransform": "translate(-405.3535826916989 -364.7984696727192) scale(1.3662270205331595)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.42258668833626417,
+                "fullSpanRatio": 0.1391142353696683,
+                "visibleSpanRatio": 0.1391142353696683,
+                "areaRatio": 0.015476738384614063,
+                "bbox": {
+                  "minX": 1615.091544134487,
+                  "minY": 696.1771478343569,
+                  "maxX": 1971.5564069244267,
+                  "maxY": 846.4205220335987,
+                  "w": 356.4648627899396,
+                  "h": 150.24337419924177
+                },
+                "visibleBbox": {
+                  "minX": 1615.091544134487,
+                  "minY": 696.1771478343569,
+                  "maxX": 1920,
+                  "maxY": 846.4205220335987,
+                  "w": 304.9084558655129,
+                  "h": 150.24337419924177
+                },
+                "tipScreen": {
+                  "x": 1616.3296555163904,
+                  "y": 802.1539985613956
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 26770,
+                "handAreaRatio": 0.012909915123456791,
+                "inkPixels": 57499,
+                "occludedInkPixels": 219,
+                "occlusionShareOfInk": 0.003808761891511157
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.1391142353696683,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.11685595771052136,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.1391142353696683,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 3500,
+              "completedInk": 34,
+              "dom": {
+                "handTransform": "translate(624.88192 514.9915399408247) rotate(-33.43228269302641) scale(0.44869517538997067)",
+                "cameraTransform": "translate(-314.5542016985594 -205.16382310516587) scale(1.2257764963083972)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.44869517538997067,
+                "fullSpanRatio": 0.12813858270389356,
+                "visibleSpanRatio": 0.12813858270389356,
+                "areaRatio": 0.014045184702932317,
+                "bbox": {
+                  "minX": 450.06114815129797,
+                  "minY": 319.32521921176306,
+                  "maxX": 790.4565014226737,
+                  "maxY": 457.7148885319681,
+                  "w": 340.3953532713757,
+                  "h": 138.38966932020503
+                },
+                "visibleBbox": {
+                  "minX": 450.06114815129797,
+                  "minY": 319.32521921176306,
+                  "maxX": 790.4565014226737,
+                  "maxY": 457.7148885319681,
+                  "w": 340.3953532713757,
+                  "h": 138.38966932020503
+                },
+                "tipScreen": {
+                  "x": 451.4113688055048,
+                  "y": 426.1007023519643
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 26926,
+                "handAreaRatio": 0.01298514660493827,
+                "inkPixels": 78808,
+                "occludedInkPixels": 1496,
+                "occlusionShareOfInk": 0.01898284438128109
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.12813858270389356,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.10763640947127058,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.12813858270389356,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-1-mid-draw-frame.svg"
+              }
+            },
+            {
+              "scene": 2,
+              "frameLabel": "max-ink",
+              "tMs": 5833,
+              "completedInk": 15,
+              "dom": {
+                "handTransform": "translate(1000.8309715613451 619.4744629917266) rotate(-42.21853326184587) scale(0.35125998380634504)",
+                "cameraTransform": "translate(-414.39496613070855 -468.7284560686453) scale(1.6)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.35125998380634504,
+                "fullSpanRatio": 0.13358008291571966,
+                "visibleSpanRatio": 0.13358008291571966,
+                "areaRatio": 0.014665585125504019,
+                "bbox": {
+                  "minX": 1184.7843828155574,
+                  "minY": 387.95591975489924,
+                  "maxX": 1531.4165983616524,
+                  "maxY": 532.2224093038765,
+                  "w": 346.63221554609504,
+                  "h": 144.26648954897723
+                },
+                "visibleBbox": {
+                  "minX": 1184.7843828155574,
+                  "minY": 387.95591975489924,
+                  "maxX": 1531.4165983616524,
+                  "maxY": 532.2224093038765,
+                  "w": 346.63221554609504,
+                  "h": 144.26648954897723
+                },
+                "tipScreen": {
+                  "x": 1186.9345883674437,
+                  "y": 522.4306847181173
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 28015,
+                "handAreaRatio": 0.013510320216049383,
+                "inkPixels": 164751,
+                "occludedInkPixels": 4495,
+                "occlusionShareOfInk": 0.027283597671637804
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.13358008291571966,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.11220726964920451,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.13358008291571966,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 2,
+              "frameLabel": "mid-draw",
+              "tMs": 4250,
+              "completedInk": 7,
+              "dom": {
+                "handTransform": "translate(1071.7337528174298 792.4733024716177) rotate(-30.279544119931874) scale(0.3491269530029347)",
+                "cameraTransform": "translate(-521.3507205462656 -434.99554567879375) scale(1.5921014997030027)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.3491269530029347,
+                "fullSpanRatio": 0.13665209850645585,
+                "visibleSpanRatio": 0.13665209850645585,
+                "areaRatio": 0.014345323122398486,
+                "bbox": {
+                  "minX": 1183.8758259197857,
+                  "minY": 728.4444045065039,
+                  "maxX": 1526.3420476222245,
+                  "maxY": 876.0286708934763,
+                  "w": 342.4662217024388,
+                  "h": 147.58426638697233
+                },
+                "visibleBbox": {
+                  "minX": 1183.8758259197857,
+                  "minY": 728.4444045065039,
+                  "maxX": 1526.3420476222245,
+                  "maxY": 876.0286708934763,
+                  "w": 342.4662217024388,
+                  "h": 147.58426638697233
+                },
+                "tipScreen": {
+                  "x": 1184.9581945966916,
+                  "y": 826.7023876608602
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 27489,
+                "handAreaRatio": 0.013256655092592592,
+                "inkPixels": 159118,
+                "occludedInkPixels": 1,
+                "occlusionShareOfInk": 0.000006284644100604583
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.13665209850645585,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.1147877627454229,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.13665209850645585,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p4-educational-scene/candidate-0.55/scene-2-mid-draw-frame.svg"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "p5-complex-infographic": {
+      "title": "P5 — the transport system board (the reference compound, red accent)",
+      "board": "1920x1080",
+      "placements": 13,
+      "scaffoldHandScale": 1.8,
+      "lawScale": 0.55,
+      "scenes": 1,
+      "pairedFrames": [
+        {
+          "scale": "baseline-1.8",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.svg",
+            "sha256": "9972ccaddabb332e52c4c91f21209a600ac8e3bf0307be526e614767f8ea9a67",
+            "bytes": 195691,
+            "sourcePng": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-baseline-1.8-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "e6f434110cdee313256a2d1a817aff3d33ab966d3a9c6c1f7a16fecac2709475",
+            "bytes": 208441
+          }
+        },
+        {
+          "scale": "candidate-0.55",
+          "svg": {
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.svg",
+            "sha256": "03507f8705bb4b144520db8d5b744fcbe381660091325a90975bd0bf08279f4e",
+            "bytes": 195693,
+            "sourcePng": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-frame.svg",
+            "committed": false,
+            "why": "the rendered byte-stream cannot traverse the contents-API transport faithfully (the 2026-12-15 binary probe) — session-local evidence (validation/); the pinned sha256 + the recorded command reproduce it exactly (verified 2026-12-15 on a fresh clone at head 2b273141)"
+          },
+          "jpeg": {
+            "file": "validation/wb-m2-hand-quality/frames/p5-complex-infographic-candidate-0.55-scene1-max-ink.jpg",
+            "committed": false,
+            "why": "binary evidence stays session-local (validation/); the pinned sha256 rides the receipt",
+            "sha256": "c0cba718d2de7d504bb8d9c793bee41ade2f4d7868d1cd4af218a19cdf98ec81",
+            "bytes": 165415
+          }
+        }
+      ],
+      "scales": {
+        "baseline-1.8": {
+          "scale": 1.8,
+          "handSource": "the production scaffold default (untouched)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 16833,
+              "completedInk": 104,
+              "dom": {
+                "handTransform": "translate(580.4 344.84257390232295) rotate(-13.3780319864214) scale(1.143080969922859)",
+                "cameraTransform": "translate(-682.0833830854162 -333.3437951782788) scale(1.6)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.143080969922859,
+                "fullSpanRatio": 0.6037285250520152,
+                "visibleSpanRatio": 0.6037285250520152,
+                "areaRatio": 0.15530878795757486,
+                "bbox": {
+                  "minX": 247.91274943391534,
+                  "minY": 22.597678287020358,
+                  "maxX": 1290.327011162339,
+                  "maxY": 674.6244853431969,
+                  "w": 1042.4142617284238,
+                  "h": 652.0268070561765
+                },
+                "visibleBbox": {
+                  "minX": 247.91274943391534,
+                  "minY": 22.597678287020358,
+                  "maxX": 1290.327011162339,
+                  "maxY": 674.6244853431969,
+                  "w": 1042.4142617284238,
+                  "h": 652.0268070561765
+                },
+                "tipScreen": {
+                  "x": 246.55661691458374,
+                  "y": 218.4043230654379
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 286205,
+                "handAreaRatio": 0.13802324459876544,
+                "inkPixels": 114451,
+                "occludedInkPixels": 32656,
+                "occlusionShareOfInk": 0.2853273453268211
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.6037285250520152,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.5071319610436927,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.6037285250520152,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 9083,
+              "completedInk": 53,
+              "dom": {
+                "handTransform": "translate(1337.3 623.2538124678891) rotate(-9.164841021274635) scale(1.1451183210523315)",
+                "cameraTransform": "translate(-650.0739062793618 -291.6698507331039) scale(1.597595709600906)",
+                "dataScale": 1.8,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 1.1451183210523315,
+                "fullSpanRatio": 0.6464584117702826,
+                "visibleSpanRatio": 0.5089909799433838,
+                "areaRatio": 0.1553948326756448,
+                "bbox": {
+                  "minX": 1487.9055338602693,
+                  "minY": 530.2897416611455,
+                  "maxX": 2496.1361667038127,
+                  "maxY": 1228.4648263730508,
+                  "w": 1008.2306328435434,
+                  "h": 698.1750847119052
+                },
+                "visibleBbox": {
+                  "minX": 1487.9055338602693,
+                  "minY": 530.2897416611455,
+                  "maxX": 1920,
+                  "maxY": 1080,
+                  "w": 432.0944661397307,
+                  "h": 549.7102583388545
+                },
+                "tipScreen": {
+                  "x": 1486.3908361699296,
+                  "y": 704.0377660580034
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 90734,
+                "handAreaRatio": 0.043756751543209876,
+                "inkPixels": 122361,
+                "occludedInkPixels": 253,
+                "occlusionShareOfInk": 0.0020676522748261294
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.6464584117702826,
+                  "pass": false
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.5430250658870374,
+                  "pass": false
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.5089909799433838,
+                  "pass": false
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p5-complex-infographic/baseline-1.8/scene-1-mid-draw-frame.svg"
+              }
+            }
+          ]
+        },
+        "candidate-0.55": {
+          "scale": 0.55,
+          "handSource": "the authored-override seam (the flip's ready value)",
+          "measuredFrames": [
+            {
+              "scene": 1,
+              "frameLabel": "max-ink",
+              "tMs": 16833,
+              "completedInk": 104,
+              "dom": {
+                "handTransform": "translate(580.4 344.84257390232295) rotate(-13.3780319864214) scale(0.3492747408097625)",
+                "cameraTransform": "translate(-682.0833830854162 -333.3437951782788) scale(1.6)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.3492747408097625,
+                "fullSpanRatio": 0.18447260487700462,
+                "visibleSpanRatio": 0.18447260487700462,
+                "areaRatio": 0.014500280357150005,
+                "bbox": {
+                  "minX": 246.97099073993513,
+                  "minY": 158.57451493869928,
+                  "maxX": 565.4864596013979,
+                  "maxY": 357.80492820586426,
+                  "w": 318.51546886146275,
+                  "h": 199.23041326716498
+                },
+                "visibleBbox": {
+                  "minX": 246.97099073993513,
+                  "minY": 158.57451493869928,
+                  "maxX": 565.4864596013979,
+                  "maxY": 357.80492820586426,
+                  "w": 318.51546886146275,
+                  "h": 199.23041326716498
+                },
+                "tipScreen": {
+                  "x": 246.55661691458374,
+                  "y": 218.4043230654379
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 27727,
+                "handAreaRatio": 0.013371431327160494,
+                "inkPixels": 114451,
+                "occludedInkPixels": 6602,
+                "occlusionShareOfInk": 0.05768407440738831
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.18447260487700462,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.15495698809668387,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.18447260487700462,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-max-ink-frame.svg"
+              }
+            },
+            {
+              "scene": 1,
+              "frameLabel": "mid-draw",
+              "tMs": 9083,
+              "completedInk": 53,
+              "dom": {
+                "handTransform": "translate(1337.3 623.2538124678891) rotate(-9.164841021274635) scale(0.34989726476599015)",
+                "cameraTransform": "translate(-650.0739062793618 -291.6698507331039) scale(1.597595709600906)",
+                "dataScale": 0.55,
+                "tremble": 0.35,
+                "shadowPresent": false
+              },
+              "arithmeticFootprint": {
+                "screenScale": 0.34989726476599015,
+                "fullSpanRatio": 0.1975289591520309,
+                "visibleSpanRatio": 0.1975289591520309,
+                "areaRatio": 0.014508313853204644,
+                "bbox": {
+                  "minX": 1486.8536604642,
+                  "minY": 650.9480919367412,
+                  "maxX": 1794.9241316108382,
+                  "maxY": 864.2793678209346,
+                  "w": 308.0704711466383,
+                  "h": 213.33127588419336
+                },
+                "visibleBbox": {
+                  "minX": 1486.8536604642,
+                  "minY": 650.9480919367412,
+                  "maxX": 1794.9241316108382,
+                  "maxY": 864.2793678209346,
+                  "w": 308.0704711466383,
+                  "h": 213.33127588419336
+                },
+                "tipScreen": {
+                  "x": 1486.3908361699296,
+                  "y": 704.0377660580034
+                }
+              },
+              "pixelMeasurement": {
+                "handPixels": 27793,
+                "handAreaRatio": 0.013403260030864197,
+                "inkPixels": 122361,
+                "occludedInkPixels": 102,
+                "occlusionShareOfInk": 0.0008335989408389928
+              },
+              "gateReadings": {
+                "literalFullSpan": {
+                  "ratio": 0.1975289591520309,
+                  "pass": true
+                },
+                "cropAdjustedModel": {
+                  "ratio": 0.16592432568770593,
+                  "pass": true
+                },
+                "measuredVisibleSpan": {
+                  "ratio": 0.1975289591520309,
+                  "pass": true
+                }
+              },
+              "files": {
+                "withHand": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-with-hand.png",
+                "noHand": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-no-hand.png",
+                "board": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-board.png",
+                "handMask": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-hand-mask.png",
+                "inkMask": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-ink-mask.png",
+                "frameSvg": "validation/wb-m2-hand-quality/p5-complex-infographic/candidate-0.55/scene-1-mid-draw-frame.svg"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "measurements": 18,
+  "assertions": 72,
+  "assertionFailures": []
+}

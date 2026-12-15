@@ -260,6 +260,202 @@ threshold-law decision rides a later milestone.
   the exit gate's remaining items are exactly that review plus the R5
   green run.
 
+### Mission M2 — hand and pen choreography (opened 2026-12-14, IN FLIGHT)
+
+Branch `feat/m2-hand-mass-law-2026-12-14` (stacked on the M1 branch,
+base `b032014a`), single target per the M0 research package's proposal
+**P2 = audit R1** (the hand visual-mass law + the occlusion QC lens — the
+audit's "single highest-impact verified defect" and an UNCOMPENSABLE
+critical-gate failure, §7.7 M4). Slice 1:
+
+- **1/2 — the A1 law, additive-absent** (the law commit `ebdf8202` on the
+  branch, pushed through the contents API in one commit with its battery
+  and registration): the whole-asset law lands in
+  `src/lib/ibismuh/whiteboard/hand-mass-law.ts` (NEW, pure):
+  `scale = 0.22 × minDim / (PAINTED_HEIGHT × 0.84)`, floored to 2 decimals
+  (the ≤ gate is never crossed by rounding), where PAINTED_HEIGHT is
+  MEASURED from the traced art itself — the marker pose's painted path
+  bbox, 429 asset units, fist + wrist + forearm (never the fist alone the
+  G3 receipt measured) — and 0.84 is the audit-calibrated
+  visible/unrotated ratio at real draw points (the audit's own measured
+  55–65% band is the calibration of record; the battery reproduces it as
+  a consistency pin). Dense boards (≥ 8 total placements) auto-reduce
+  ×0.85. **ADDITIVE-ABSENT (the standing law: new behaviors ship behind
+  quality-profile decisions until the evidence opts in): this slice lands
+  the LAW, NOT THE FLIP — the scaffold default stays 1.8**, every existing
+  fixture/golden/pin composes byte-identically, and the flip (the scaffold
+  riding `wbScaffoldHandScale`, one reviewable line) is gated on the
+  audit's own acceptance path: the occlusion lens calibrated on p1 first,
+  the re-rendered WB-G p4/p5 against the ≤22% gate, Appendix B items 1 &
+  4 re-run by a human, goldens re-baselined through `--write-golden` only.
+  The G2 tension is carried honestly in the module receipt: the law's
+  scale puts the fist below the old vector-art readability wall — the
+  readability re-measure at the new scale is what the human review exists
+  to answer, with the P3 pose-family slice as the designed follow-up
+  lever. The occlusion lens is DECLARED in the same module
+  (`WB_HAND_INK_OCCLUSION_LENS`: block-class, status "unmeasured", the
+  acceptance path verbatim); its promotion into the central QC matrix +
+  the qc.ts contract-scoped emission rides the calibration slice as one
+  deliberate commit (the M10 discipline: measured or honestly unmeasured,
+  never a silent pass).
+- **2/2 (this commit) — the battery + the register row.**
+  `scripts/test-whiteboard-hand-mass-law.mts` (NEW, registered
+  `test:whiteboard-hand-mass-law`, check-chain-local): 33 checks pinning
+  BOTH sides — the measured model (500×429, deterministic, box-bounded),
+  the law arithmetic (0.65 @1080, 0.21 @360, 1.31 @2160, monotone,
+  floor-not-round), the cap recomputed at four board sizes, the
+  calibration band reproduction, the dense boundary (7 → base, 8 → 0.55,
+  saturated), **ADDITIVE-ABSENT (the scaffold still rides 1.8 sparse AND
+  dense, with the flip's ready values computed per fixture)**, the
+  profile-recipe precedence seam, and the lens declaration.
+
+**Evidence at this tree (Node v24.23.0):** the battery 33/33;
+`tsc --noEmit` clean; `test:ci-registration` PASSED (130 registered / 80
+ci.yml steps / 50 exclusions: 8 bench-harness + 37 check-chain-local + 5
+drill / 0 unexplained / 0 dead steps); `test:whiteboard-trace` 31/31 (the
+W1 frozen set untouched). No production behavior changes: zero
+`timing.ts`/`beat-plan.ts` diff, no renderer change, no scaffold change.
+**Mission M2's exit gate stays unmet** until the acceptance path above has
+run with rendered evidence and the human record — the flip itself is that
+path's deliberate act.
+
+**The 2026-12-14 independent review round (commit after the ancestry
+repair `db985145`):** the repair itself verified at the SHA level —
+`merge-base(#103-head, #104-head)` = `b032014a` (the M1 head exactly),
+`rev-list --left-right --count` = `0 ↔ 5`, and the M1→M2 diff touches
+exactly the five intended files (no M1 implementation lost; the backup
+branch `backup/m2-hand-mass-law-2026-12-14-03df2a77` preserved; PR #104
+open, unmerged). The review confirmed CI 6 success / 1 failure / 2 skip on
+run 49224130946 and raised three blockers + one recommendation; this
+round's commit addresses them WITHOUT moving the law:
+
+- **The 22%-gate interpretation discrepancy — DECLARED, not silently
+  fixed.** The audit's M4 gate language is the WHOLE-ASSET painted
+  footprint ≤ 22% of frame min-dimension; the law's formula divides the
+  cap by the calibrated 0.84 visible/unrotated factor, so the battery's
+  cap pin enforced only the CROP-ADJUSTED reading. Both readings are now
+  named measurable helpers (`wbHandFullFootprintRatio` /
+  `wbHandVisibleFootprintRatio`), both numbers are pinned at the house
+  board — full **25.82%** (OVER the literal gate) vs crop-adjusted
+  **21.69%** (under it) at 1080p @ 0.65 — and the discrepancy is carried
+  by `WB_HAND_GATE_INTERPRETATION` (status `"pending-decision"`,
+  including the ≈0.55 scale the literal reading requires). The formula,
+  the cap, and the scaffold are NOT moved: which reading the gate means
+  is the owner's recorded decision, and the rendered WB-G p4/p5 evidence
+  then runs against the decided gate. New pin 9 pins both numbers, the
+  declaration, and the no-silent-change invariant itself.
+- **The battery's `ok()` helper could never fail** (it took a message
+  string and printed the condition as `✓ true` without asserting — a
+  silent-pass defect in the slice's own deliverable, the exact failure
+  mode the M10 discipline forbids). Fixed to a real
+  `(condition, message)` assertion; the battery is 40 checks, all of
+  which can now fail.
+- **CI-widening of the battery (recorded decision, riding the operator
+  patch):** the review recommended the critical law's battery become
+  CI-enforced; the battery is arithmetic-only (seconds of runner time).
+  The workflow-file write is outside the assistant API's scope — the PR
+  #92 refusal, the R5 blocker, and the `b972e8be` precedent ("the
+  byte-frozen ci.yml patch applied by the operator") all record the same
+  wall — so the change is BYTE-FROZEN at
+  `docs/baselines/m2-ci-registration-hand-mass-law.patch`: the ci.yml
+  step "Whiteboard hand-mass law battery (M2 A1)" AND the
+  `check-chain-local` entry's prune, applied atomically by the operator
+  (the established M1 registration path). Until the patch lands the
+  entry stays and its claim still holds; `test:ci-registration` fails if
+  the step lands without the prune, so the pair cannot drift apart
+  silently. The decision is recorded in the registration table, this
+  roadmap, and PR #104.
+- **The lint failure + the evidence-upload "missing artifact":** the lint
+  failure was an unused `ROOT` variable in the battery (removed, with the
+  now-unused imports). The `validation/wb-p2b-benchmark/` upload error is
+  a CASCADE, not an independent defect: the P2B benchmark step that
+  GENERATES the gitignored evidence directory was skipped because lint
+  had already failed upstream, and the upload step runs `if: always()`
+  with `if-no-files-found: error` — i.e. the workflow failed loudly
+  rather than publishing success without evidence, which is the honest
+  behavior the review asked to keep. Fixing lint restores the full chain;
+  no workflow-logic change was needed.
+
+**Evidence after this round (Node v24.23.0):** battery 40/40 (real
+assertions); `tsc --noEmit` exit 0; `npm run lint` exit 0;
+`test:ci-registration` PASSED (130 registered / 80 ci.yml steps / 50
+exclusions: 8 bench-harness + 37 check-chain-local + 5 drill / 0
+unexplained / 0 dead steps — the hand-mass entry stays until the operator
+patch lands, as its own record requires). **Mission M2's exit gate stays
+unmet** — unchanged: the gate-interpretation decision, the occlusion-lens
+calibration, the rendered hand-size/occlusion evidence under real
+camera/rotation conditions, and the Appendix B human review are all
+outstanding; the flip remains gated on them.
+
+**The 2026-12-15 calibration slice (the occlusion lens MEASURED — the
+acceptance path's first two items, closed with rendered evidence):**
+`scripts/wb-m2-hand-quality-fixture.mts` (registered `wb:m2-hand-quality`,
+an on-demand fixture outside the test/bench registration law) drives the
+PRODUCTION applier (composeScene → setupScenePage → frameAt →
+APPLY_FRAME_FN on chromium) over the WB-G acceptance fixtures (p1 the
+calibration-first fixture, then p4 with its continuous carry and p5 the
+transport compound), reads the actual transform strings back off the live
+page, and measures pixel-space on lossless PNGs (hand = A−B, ink = B−C).
+The lens machinery is pure arithmetic in `hand-mass-law.ts`
+(`wbHandTransformedFootprint`, `wbHandScaleGateTable`, `WB_HAND_TIP` pinned
+cross-module against assets.ts's HAND_TIP). **The measured result (receipt:
+`docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/receipt.json`, 18
+draw-point frames, 72 assertions, 0 failures; paired frames pinned beside
+it — session-local evidence under the recorded 2026-12-15 transport wall,
+the pinned hashes + the fixture command reproduce the bytes exactly):**
+the baseline 1.8 spans 41.9–64.6% of frame min-dimension at
+real draw points and occludes up to **28.53% of completed ink** (p5, 104
+elements) — the audit's D1 defect reproduced in production pixels; the
+candidates 0.65/0.55 (riding the authored-override seam, NOT a default
+change) span **12.8–19.8% — every measured draw point under the 22% gate
+under BOTH readings** — and occlude ≤5.77% (the residual is the tip's own
+active-stroke neighborhood). Pen-tip synchronization and the G15
+camera-zoom cancellation are asserted at every candidate scale, both pure
+(battery pin 10) and against the live page (the fixture's assertions). The
+lens declaration moves to status "measured" with the receipt cited; **the
+QC-matrix/qc.ts promotion stays PENDING** (one deliberate commit, provably
+absent from qc.ts by pin 8), and the gate-interpretation decision, the
+goldens re-baseline, and the Appendix B human review (readability at the
+new scale, items 1 & 4) remain with the owner. **Mission M2's exit gate
+stays unmet** — the rendered evidence now exists, the human record does
+not; the flip remains gated on it.
+
+**The 2026-12-14 recorded decision commit (the 22%-gate interpretation —
+Option A implemented; the law's arithmetic moved once, citably):** the
+independent review round's declared `WB_HAND_GATE_INTERPRETATION`
+discrepancy was DECIDED by the owner the same day (the PR #104
+engineering-decision record, "Option A adopted per owner directive"): the
+FULL painted footprint is the hard limit; visible footprint and
+completed-ink occlusion are measured separately by the occlusion lens;
+rotation and camera movement ride the rendered measurements. This slice
+is the recorded decision commit that declaration's decisionPath required:
+the 0.84 divisor left the cap enforcement (`wbHandScaleForBoard` =
+floor(0.22 × minDim / 429 × 100)/100 → **0.55 @1080p, 0.18 @360p,
+1.10 @2160p** — the decision record's illustrative "0.21 @360p" was the
+OLD formula's value; the record's own "recomputed, re-pinned" protocol
+governs), the dense auto-reduce rides it (0.55 × 0.85 floored →
+**0.46**), `WB_HAND_SCALE_DEFAULT` moves 0.65 → **0.55**,
+`WB_HAND_VISIBLE_CROP_FACTOR` (0.84) STAYS — re-purposed as the occlusion
+lens's visible-footprint measurement definition (at the decided 0.55:
+full 21.85% ≤ 22% ✓, visible 18.35%), `WB_HAND_GATE_INTERPRETATION` moves
+to **`"decided-whole-asset"`** citing the owner directive and the PR
+record verbatim, and the battery re-pins every affected number and grows
+pin 12 (the DECISION CITATION itself — a future arithmetic move without
+the record fails CI). **ADDITIVE-ABSENT preserved: the FLIP stays gated
+exactly as before** — the production scaffold still rides 1.8, the
+calibration receipt is untouched (it measured the pre-decision candidates
+0.65/0.55 and remains the lens's measured record), and the acceptance
+path (the QC-matrix/qc.ts promotion, the goldens re-baseline, the
+Appendix B human review) is unchanged. Landed as the law commit
+`863ba11a`, the battery commit `a9158f6e`, and the byte-exactness repair
+`5b12e663` (the 8b43303 pattern's recurrence: the first pushes dropped
+the final newlines; the per-push blob verification caught them; the
+tested bytes — law `6411d12a`, battery `249bd65f` — were restored and
+verified). **Evidence, re-verified on a FRESH CLONE at `5b12e663` (Node
+v24.23.0):** battery **80/80**, `tsc --noEmit` exit 0, scoped lint exit
+0, `test:whiteboard-trace` 35/35 (the W1 frozen set untouched).
+**Mission M2's exit gate stays unmet** — unchanged: the human record.
+
 ## 3. Relationship to existing programs
 
 - **P6 Production-Evidence program:** its Phase 3 (per-lane samples) and Phase 4 (parity + manifest consolidation) are absorbed as M3 and M4 here; the scoreboard stays the verdict surface.
