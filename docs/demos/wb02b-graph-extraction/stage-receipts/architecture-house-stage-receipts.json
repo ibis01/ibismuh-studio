@@ -1,0 +1,168 @@
+{
+  "probe": "wb02b-stage-receipts",
+  "fixture": "architecture-house",
+  "receipts": [
+    {
+      "stage": "A-skeletonization",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 15,
+        "requiredJunctionArms": 5,
+        "cycleCount": 28,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "algorithm zhang-suen, 3 cycles, converged=true",
+        "source-mask topology 3 components / 5 holes → skeleton 3 / 5 (the WB-02A battery's preservation law, re-measured here)"
+      ]
+    },
+    {
+      "stage": "B-graph-construction",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 15,
+        "requiredJunctionArms": 5,
+        "cycleCount": 5,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "vertices 267 = skeleton pixels; edges 269 (45 diagonal, 224 orthogonal)",
+        "23 redundant diagonals suppressed by the orthogonal-bridge law (spec §7.2)",
+        "cycle rank E−V+C = 5 (raw 8-adjacency rank 28)"
+      ]
+    },
+    {
+      "stage": "C-junction-contraction",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 8,
+        "requiredJunctionArms": 25,
+        "cycleCount": 5,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "8 junction regions contracted from 15 raw degree-≥3 clusters; 0 region-internal edges owned by the regions",
+        "ports per region: jn-1198:3, jn-2325:3, jn-2640:3, jn-2645:4, jn-2650:3, jn-2965:3, jn-3358:3, jn-3364:3"
+      ]
+    },
+    {
+      "stage": "D-chain-extraction",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 15,
+        "requiredJunctionArms": 5,
+        "cycleCount": 5,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 15,
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "chains: 5 endpoint-originating, 10 junction-originating, 0 loops, 0 isolated",
+        "5 junction continuations accepted, 12 candidates rejected"
+      ]
+    },
+    {
+      "stage": "E-simplification",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 15,
+        "requiredJunctionArms": 5,
+        "cycleCount": 5,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 11,
+        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ],
+        "sourceMaskSupport": 1,
+        "pathLength": { "total": 283.0098249290865, "mean": 25.72816590264423 },
+        "penUpTravelDistance": 127.74448088082274
+      },
+      "losses": [],
+      "notes": [
+        "anchor-protected DP between protected anchors: structural endpoints, junction ports, sharp corners and loop closures survive EXACTLY",
+        "1 closed cycles among 11 paths"
+      ]
+    },
+    {
+      "stage": "F-refinement",
+      "metrics": {
+        "skeletonPixels": 267,
+        "connectedComponents": 3,
+        "endpoints": 5,
+        "junctionClusters": 15,
+        "requiredJunctionArms": 5,
+        "cycleCount": 5,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 8,
+        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "perArmCoverage": [
+          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
+          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+        ],
+        "sourceMaskSupport": 1,
+        "pathLength": { "total": 283.0098249290865, "mean": 35.37622811613581 },
+        "penUpTravelDistance": 101.64310575149618
+      },
+      "losses": [],
+      "notes": [
+        "merges attempted/accepted/rejected 5/3/0; smoothing accepted/rejected 3/0",
+        "2 closed cycles among 8 paths",
+        "endpoint displacement vs skeleton endpoints: mean 0.00px, max 0.00px",
+        "source-mask support 100.0%",
+        "pen-up travel 101.6px across 8 paths"
+      ]
+    }
+  ]
+}

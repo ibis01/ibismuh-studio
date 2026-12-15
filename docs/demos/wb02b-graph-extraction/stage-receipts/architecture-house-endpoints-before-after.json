@@ -1,0 +1,15 @@
+{
+  "probe": "wb02b-endpoint-comparison",
+  "fixture": "architecture-house",
+  "methodology": "each refined guide's start vs the nearest raw chain endpoint (merges re-index strokes); the protected-anchor law predicts 0.00",
+  "rows": [
+    { "guide": "sg-0001", "refinedStart": { "x": 50, "y": 14 }, "nearestRawChainEndpoint": { "x": 50, "y": 14 }, "displacementPx": 0 },
+    { "guide": "sg-0002", "refinedStart": { "x": 57, "y": 29 }, "nearestRawChainEndpoint": { "x": 57, "y": 29 }, "displacementPx": 0 },
+    { "guide": "sg-0003", "refinedStart": { "x": 30, "y": 37 }, "nearestRawChainEndpoint": { "x": 30, "y": 37 }, "displacementPx": 0 },
+    { "guide": "sg-0004", "refinedStart": { "x": 36, "y": 37 }, "nearestRawChainEndpoint": { "x": 36, "y": 37 }, "displacementPx": 0 },
+    { "guide": "sg-0005", "refinedStart": { "x": 21, "y": 46 }, "nearestRawChainEndpoint": { "x": 21, "y": 46 }, "displacementPx": 0 },
+    { "guide": "sg-0006", "refinedStart": { "x": 21, "y": 36 }, "nearestRawChainEndpoint": { "x": 21, "y": 36 }, "displacementPx": 0 },
+    { "guide": "sg-0007", "refinedStart": { "x": 16, "y": 41 }, "nearestRawChainEndpoint": { "x": 16, "y": 41 }, "displacementPx": 0 },
+    { "guide": "sg-0008", "refinedStart": { "x": 30, "y": 52 }, "nearestRawChainEndpoint": { "x": 30, "y": 52 }, "displacementPx": 0 }
+  ]
+}

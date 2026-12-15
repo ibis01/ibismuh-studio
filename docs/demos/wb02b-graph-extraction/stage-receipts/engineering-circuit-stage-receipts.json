@@ -1,0 +1,168 @@
+{
+  "probe": "wb02b-stage-receipts",
+  "fixture": "engineering-circuit",
+  "receipts": [
+    {
+      "stage": "A-skeletonization",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 10,
+        "requiredJunctionArms": 5,
+        "cycleCount": 32,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "algorithm zhang-suen, 4 cycles, converged=true",
+        "source-mask topology 5 components / 0 holes → skeleton 5 / 0 (the WB-02A battery's preservation law, re-measured here)"
+      ]
+    },
+    {
+      "stage": "B-graph-construction",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 10,
+        "requiredJunctionArms": 5,
+        "cycleCount": 0,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "vertices 247 = skeleton pixels; edges 242 (6 diagonal, 236 orthogonal)",
+        "32 redundant diagonals suppressed by the orthogonal-bridge law (spec §7.2)",
+        "cycle rank E−V+C = 0 (raw 8-adjacency rank 32)"
+      ]
+    },
+    {
+      "stage": "C-junction-contraction",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 5,
+        "requiredJunctionArms": 17,
+        "cycleCount": 0,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 0,
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "5 junction regions contracted from 10 raw degree-≥3 clusters; 0 region-internal edges owned by the regions",
+        "ports per region: jn-672:3, jn-2244:4, jn-2404:3, jn-2454:4, jn-2472:3"
+      ]
+    },
+    {
+      "stage": "D-chain-extraction",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 10,
+        "requiredJunctionArms": 5,
+        "cycleCount": 0,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 17,
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ]
+      },
+      "losses": [],
+      "notes": [
+        "chains: 14 endpoint-originating, 3 junction-originating, 0 loops, 0 isolated",
+        "5 junction continuations accepted, 0 candidates rejected"
+      ]
+    },
+    {
+      "stage": "E-simplification",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 10,
+        "requiredJunctionArms": 5,
+        "cycleCount": 0,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 12,
+        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ],
+        "sourceMaskSupport": 1,
+        "pathLength": { "total": 240.50306568668626, "mean": 20.041922140557187 },
+        "penUpTravelDistance": 273.127890747747
+      },
+      "losses": [],
+      "notes": [
+        "anchor-protected DP between protected anchors: structural endpoints, junction ports, sharp corners and loop closures survive EXACTLY",
+        "0 closed cycles among 12 paths"
+      ]
+    },
+    {
+      "stage": "F-refinement",
+      "metrics": {
+        "skeletonPixels": 247,
+        "connectedComponents": 5,
+        "endpoints": 17,
+        "junctionClusters": 10,
+        "requiredJunctionArms": 5,
+        "cycleCount": 0,
+        "unvisitedGraphEdges": 0,
+        "extractedPathCount": 11,
+        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "perArmCoverage": [
+          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
+          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
+          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
+          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
+          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+        ],
+        "sourceMaskSupport": 1,
+        "pathLength": { "total": 240.79807469390508, "mean": 21.89073406308228 },
+        "penUpTravelDistance": 270.2709140193461
+      },
+      "losses": [],
+      "notes": [
+        "merges attempted/accepted/rejected 4/1/0; smoothing accepted/rejected 4/0",
+        "0 closed cycles among 11 paths",
+        "endpoint displacement vs skeleton endpoints: mean 0.00px, max 0.00px",
+        "source-mask support 100.0%",
+        "pen-up travel 270.3px across 11 paths"
+      ]
+    }
+  ]
+}
