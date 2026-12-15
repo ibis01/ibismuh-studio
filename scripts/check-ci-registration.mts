@@ -132,11 +132,14 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["bench:story", "bench-harness", "the story-lane benchmark harness (benchmark-story.mts) — on-demand measurement"],
   ["bench:character", "bench-harness", "the character-lane benchmark harness (benchmark-character.mts) — on-demand measurement"],
   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
+  ["test:whiteboard-wb01-production-contract", "bench-harness", "the WB-01 production-contract battery (113 checks) — registered by the WB-01 merge (PR #111) without a ci.yml entry or exclusion row; on-demand, the operator should reclassify (chain-local or CI-widening)"],
   // check-chain suites awaiting a deliberate CI-widening decision — each rides
   // the local `npm run check` chain; CI runs its own step list and has never
   // run these as steps. Widening CI is a per-suite decision (runner minutes),
   // recorded HERE when made — never silently.
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
+  ["test:whiteboard-wb02a-thinning", "check-chain-local", "rides the local check chain — the WB-02A canonical-thinning battery (36 pins, registered by the WB-02B milestone per the spec §2 authorization; CI-widening is a per-suite decision recorded HERE when made)"],
+  ["test:whiteboard-wb02b-graph-extraction", "check-chain-local", "rides the local check chain — the WB-02B junction-aware graph-extraction battery (25 pins); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],

@@ -1,0 +1,78 @@
+{
+  "probe": "wb02a-canonical-thinning",
+  "milestone": "WB-02A — canonical skeletonization, topology-preserving reconstruction and OpenCV differential verification",
+  "assignedAgent": "Agent B — Drawing Geometry",
+  "date": "2026-12-15",
+  "baseCommit": "aa67f2e28fb60d03ae8777c1972bb132d273b9fa",
+  "baseBranch": "main",
+  "implementationBranch": "feat/whiteboard-wb02a-canonical-thinning",
+  "productionActivation": "NOT AUTHORIZED — experimental only, opt-in via trace-experimental.ts; the global default is unchanged",
+  "reconciliation": {
+    "pr103": {
+      "head": "19faa6fa584d304c67fe38dca53561df49c63491",
+      "reportedStatus": "merged",
+      "ancestryVerified": "git merge-base --is-ancestor 19faa6fa… origin/main → IS an ancestor of main (aa67f2e2)",
+      "classification": "Present and verified — the M1 post-skeleton refinement (mergeStrokeFragments + smoothStrokeToQuads) is on main at trace.ts blob ee5bd5d8"
+    },
+    "pr106": {
+      "head": "822b5a8492867271ef6ed0b4b129ef664370c49c",
+      "reportedStatus": "merged",
+      "ancestryVerified": "git merge-base --is-ancestor 822b5a84… origin/main → NOT an ancestor of main",
+      "classification": "Present ONLY on its feature-branch base (fix/m1c-skeleton-safeguard-2026-12-14) — GitHub's 'merged' reflects the merge into feat/m1-p1-stroke-refinement-2026-12-14, NOT into main. main carries NO skeleton-safeguard.ts and the trace.ts:415 condition bug is UNTOUCHED on main, exactly as PR #106's Decision A recorded",
+      "reusedCorrectImplementations": [
+        "the M1-C branch's published Guo-Hall convergence schedule (both subiterations per pass, full-cycle stop) informed this milestone's Guo-Hall contract; the table-driven implementation here is independently generated from the published predicates and verified byte-identical against OpenCV",
+        "the M1-C audit's frozen cv2-arbitration list (myProductionDiffs, 14/256) is reproduced byte-for-byte by this milestone's independent enumeration (see neighborhood-results-summary.json + the battery pin)"
+      ]
+    }
+  },
+  "mathematicalCorrections": {
+    "firstSubiterationPredicate": "trace.ts:415 carries P2·P4·P6 || P2·P4·P8 in sub-iteration 1 where canonical Zhang–Suen (CACM 27(3) 1984) requires P2·P4·P6 || P4·P6·P8 — CONFIRMED present on main",
+    "prematureConvergence": "trace.ts:426 carries an inner `if (deleted === 0) break` that skips sub-iteration 2 whenever sub-iteration 1 deletes nothing — CONFIRMED present; a frozen 6×6 seeded fixture demonstrates the divergence (legacy stops at pass 2 with 25 px; canonical runs the second subiteration and converges to 22 px)",
+    "iterationLimit": "the legacy 64-pass guard reports no convergence state — the canonical module reports converged / terminationReason explicitly"
+  },
+  "integrationDesign": {
+    "productionSurface": "trace.ts is BYTE-UNTOUCHED (blob ee5bd5d8 on this branch = the main blob) — the additive-absent law holds trivially",
+    "experimentalSurface": "trace-experimental.ts — the spec §9-sanctioned ISOLATED BENCHMARK ENTRY POINT: traceRasterToStrokesExperimental re-drives the production pipeline's exported stages with Stage 3 routed through canonicalThinning on opt-in; the battery pins wrapper-default AND wrapper-legacy BYTE-IDENTICAL to production traceRasterToStrokes (svgFragment + receipt minus ms), so the port cannot drift",
+    "selection": "ExperimentalTraceOptions.thinningAlgorithm: absent/\"legacy\" = production behavior; \"zhang-suen\"/\"guo-hall\" = canonical, with receipt.thinning evidence (convergence reported explicitly)",
+    "registration": "the battery is NOT registered in package.json (the shared registration files stay untouched in this milestone); it runs via node --import tsx per reproduction.md — registration (check-chain-local row) is a one-line follow-up recorded for the operator"
+  },
+  "verification": {
+    "battery": "scripts/test-whiteboard-wb02a-thinning.mts — 36/36 PASS (1,024/1,024 exhaustive predicate comparisons; legacy discrepancy 6 + 14 config sets; §14 convergence regression; §16 property pins; corpus + held-out; integration byte-identity)",
+    "oracle": {
+      "implementation": "OpenCV Contrib ximgproc.thinning (cv2.ximgproc)",
+      "version": "5.1.0 (pinned — same version as the M1-C audit's arbitration)",
+      "decisionTable": "512/512 byte-equal (256 neighborhoods × {zhang-suen, guo-hall}, run to convergence, identical zero-padding)",
+      "fixtures": "94/94 byte-equal (corpus + held-out + §14 fixture × both algorithms)",
+      "productionDependency": false,
+      "classification": "SHA_VERIFIED"
+    },
+    "legacyCompatibility": {
+      "traceBattery": "npm run test:whiteboard-trace — 31/31 PASS on this branch (trace.ts byte-untouched)",
+      "adjacentSuites": "compiled-stroke-ir 22/22, drawable-ir 21/21, quality-assessment 17/17, reconstruction-fixtures + reconstruction-pipeline green, ci-registration PASSED (0 unexplained)",
+      "tsc": "clean",
+      "classification": "TEST_VERIFIED"
+    }
+  },
+  "artifacts": {
+    "committed": [
+      "manifest.json",
+      "comparison.md",
+      "reproduction.md",
+      "oracle-manifest.json",
+      "neighborhood-results-summary.json",
+      "arm-coverage-battery.json",
+      "variant-summary.json",
+      "artifacts-ledger.json"
+    ],
+    "regenerable": [
+      "fixture-manifest.json, topology-results.json, performance-results.json, variant-overlays/*.svg — node --import tsx scripts/wb02a-benchmark.mts (pure deterministic TypeScript)",
+      "neighborhood-results.json (full 512-row record), oracle-fixture-comparisons.json — node --import tsx scripts/wb02a-oracle-diff.mts (needs the pinned cv2 5.1.0)"
+    ],
+    "ledger": "artifacts-ledger.json — SHA-256 of every evidence artifact at execution time"
+  },
+  "knownBlockers": [
+    "RENDERED BENCHMARK VIDEOS (spec §19.2): the four comparison videos through the native Whiteboard renderer + real Chromium are NOT produced in this environment — the blocker is recorded in comparison.md (BLOCKED, not fabricated)"
+  ],
+  "evidenceClassesUsed": ["SHA_VERIFIED", "TEST_VERIFIED", "PROPOSED", "BLOCKED"],
+  "agentAScopeConfirmation": "Agent A's files were not modified — trace.ts is byte-untouched (blob ee5bd5d8 verified on this branch); the milestone adds ONLY new modules (canonical-thinning.ts, topology-evaluation.ts, trace-experimental.ts), new scripts and evidence artifacts"
+}
