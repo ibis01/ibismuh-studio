@@ -498,6 +498,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     },
     [sceneIndex]
   );
+
   // W7 — whole-doc mutations (the hand + SFX controls): same immutable,
   // all-mark-dirty discipline as mutateScene, at the project level.
   const mutateProject = useCallback((fn: (p: WhiteboardProject) => WhiteboardProject) => {
@@ -820,7 +821,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
       const placements = [...s.placements];
       const [moved] = placements.splice(idx, 1);
       placements.splice(to, 0, moved);
-      return { ...s, placements: placements.map((pl, i) => ({ ...pl, order: i })) };
+      return { ...s, placements: placements.map((pl) => ({ ...pl, order: i })) };
     });
   };
 
