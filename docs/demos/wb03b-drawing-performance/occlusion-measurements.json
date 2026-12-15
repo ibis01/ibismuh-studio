@@ -1,0 +1,166 @@
+{
+  "method": "pixel diff of the rendered frame WITH the hand vs WITHOUT (the compose+applier pair, hand suppressed) — footprint = changed pixels / frame area; completed-artwork occlusion = changed pixels over ink that exists with the ACTIVE stroke suppressed (§7 measures completed-artwork and active drawing-region occlusion separately)",
+  "targets": {
+    "footprint": "≤ 22% (the spec proposal, subject to the existing policy decision)",
+    "occlusionP95": "≤ 10% (the spec proposal — UNMET at the calibrated photo-hand scale 1.8; shrinking the hand to chase it is what §7 forbids; recorded as a documented gap)",
+    "occlusionMax": "≤ 20% excluding approved transitions"
+  },
+  "arms": {
+    "a": {
+      "hand": {
+        "style": "marker",
+        "scale": 1,
+        "side": "right"
+      },
+      "probes": 5,
+      "footprintWorst": 0.004,
+      "occlusionP95": 0.008,
+      "occlusionMax": 0.008,
+      "inkPixels": 94364,
+      "rows": [
+        {
+          "tMs": 1903,
+          "footprint": 0.004,
+          "occlusion": 0.003
+        },
+        {
+          "tMs": 4975,
+          "footprint": 0.004,
+          "occlusion": 0.006
+        },
+        {
+          "tMs": 8047,
+          "footprint": 0.004,
+          "occlusion": 0.008
+        },
+        {
+          "tMs": 11119,
+          "footprint": 0.004,
+          "occlusion": 0.004
+        },
+        {
+          "tMs": 14191,
+          "footprint": 0.004,
+          "occlusion": 0.003
+        }
+      ]
+    },
+    "b": {
+      "hand": {
+        "style": "photo",
+        "scale": 1.8,
+        "side": "right"
+      },
+      "probes": 5,
+      "footprintWorst": 0.129,
+      "occlusionP95": 0.182,
+      "occlusionMax": 0.182,
+      "inkPixels": 94364,
+      "rows": [
+        {
+          "tMs": 1903,
+          "footprint": 0.043,
+          "occlusion": 0.003
+        },
+        {
+          "tMs": 4975,
+          "footprint": 0.09,
+          "occlusion": 0.012
+        },
+        {
+          "tMs": 8047,
+          "footprint": 0.108,
+          "occlusion": 0.049
+        },
+        {
+          "tMs": 11119,
+          "footprint": 0.046,
+          "occlusion": 0.025
+        },
+        {
+          "tMs": 14191,
+          "footprint": 0.129,
+          "occlusion": 0.182
+        }
+      ]
+    },
+    "c": {
+      "hand": {
+        "style": "photo",
+        "scale": 1.8,
+        "side": "right"
+      },
+      "probes": 5,
+      "footprintWorst": 0.133,
+      "occlusionP95": 0.205,
+      "occlusionMax": 0.205,
+      "inkPixels": 94364,
+      "rows": [
+        {
+          "tMs": 1903,
+          "footprint": 0.042,
+          "occlusion": 0.002
+        },
+        {
+          "tMs": 4975,
+          "footprint": 0.095,
+          "occlusion": 0.029
+        },
+        {
+          "tMs": 8047,
+          "footprint": 0.1,
+          "occlusion": 0.067
+        },
+        {
+          "tMs": 11119,
+          "footprint": 0.133,
+          "occlusion": 0.151
+        },
+        {
+          "tMs": 14191,
+          "footprint": 0.133,
+          "occlusion": 0.205
+        }
+      ]
+    },
+    "d": {
+      "hand": {
+        "style": "photo",
+        "scale": 1.8,
+        "side": "right"
+      },
+      "probes": 5,
+      "footprintWorst": 0.136,
+      "occlusionP95": 0.215,
+      "occlusionMax": 0.215,
+      "inkPixels": 94364,
+      "rows": [
+        {
+          "tMs": 1903,
+          "footprint": 0.045,
+          "occlusion": 0.003
+        },
+        {
+          "tMs": 4975,
+          "footprint": 0.105,
+          "occlusion": 0.054
+        },
+        {
+          "tMs": 8047,
+          "footprint": 0.112,
+          "occlusion": 0.099
+        },
+        {
+          "tMs": 11119,
+          "footprint": 0.136,
+          "occlusion": 0.151
+        },
+        {
+          "tMs": 14191,
+          "footprint": 0.136,
+          "occlusion": 0.215
+        }
+      ]
+    }
+  }
+}

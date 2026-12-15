@@ -1,0 +1,60 @@
+{
+  "milestone": "WB-03B",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+  "qualityPolicyVersion": "wbq-v1",
+  "benchmark": {
+    "narration": {
+      "text": "Every great building begins as a drawing. Watch the outline rise first, then the roof and its shingles. The door and windows follow, each frame drawn line by line. Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves. Registered ink reveals the finished illustration exactly as it was authored.",
+      "wavSha256": "05cb9de58e41e484c37efb0248e02885bad6dfdc69bc7c6d5e8c93263e5a4671",
+      "durationSec": 20.737642,
+      "synth": "espeak-ng voice en-us+f3 s165 p48 a180 \u2192 44.1kHz 16-bit mono PCM (the WB-03A synth parameters)"
+    },
+    "artwork": {
+      "generator": "scripts/wb03a-house-fixture.mts (deterministic, unchanged)",
+      "svgSha256": "53c9eafde3327aa890eb0e2d631f924527d3e0cb04029b9eeea945cbe10f471e",
+      "viewBox": {
+        "w": 1600,
+        "h": 1000
+      },
+      "objects": [
+        "walls",
+        "roof",
+        "door",
+        "windows",
+        "chimney",
+        "brick",
+        "land",
+        "shade"
+      ]
+    },
+    "scene": {
+      "id": "wb03b-house",
+      "durationMs": 30000,
+      "fps": 24,
+      "expectedFrames": 720,
+      "output": {
+        "width": 1920,
+        "height": 1080
+      },
+      "placement": {
+        "x": 140,
+        "y": 40,
+        "scale": 1.02,
+        "rotateDeg": 0
+      }
+    },
+    "handPolicy": {
+      "photoScale": 1.8,
+      "provenance": "photo-hand-art.ts \u2014 traced from ORIGINAL AI-generated studio photographs (scripts/hand-vectorize.py receipt); no VideoScribe/Doodly assets; vector art (4K-safe); tip anchor HAND_TIP(70,150)"
+    }
+  },
+  "variants": {},
+  "knownLimitations": [
+    "Narration audio is synthesized locally (espeak-ng) \u2014 no TTS provider key exists in the render environment; the SAME wav rides every arm.",
+    "The \u00a77 occlusion proposal (P95 \u2264 10%) is UNMET at the calibrated photo-hand scale 1.8 \u2014 the measured envelope is recorded in occlusion-measurements.json; shrinking the hand to chase the number is what \u00a77 forbids (the G2 scribe-presence wall).",
+    "CI status is NOT re-executed in this environment \u2014 the batteries are local runs (WB-03B 50/0, WB-03A 70/0, WB-01 113/0).",
+    "Arms A/B/C keep the parked hand through the final hold (the frozen-baseline behavior + variable isolation); only arm D carries the hand exit."
+  ],
+  "sourceSha": "see the delivery bundle (the branch feat/whiteboard-wb03b-drawing-performance)",
+  "notes": "Variant A is the unchanged WB-03A variant C baseline (pixel-identical to the WB-03A delivery \u2014 see baseline-identity.json); B/C/D layer hand realism, the natural-motion laws and the directed presentation on top. All four arms share ONE narration wav and the frozen artwork; frames = 720 each."
+}

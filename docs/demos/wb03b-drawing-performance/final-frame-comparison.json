@@ -1,0 +1,13 @@
+{
+  "dFinal": {
+    "handVisible": false,
+    "phase": "hidden",
+    "handPixelsVsArtworkOnly": 0,
+    "maxChannelDelta": 0,
+    "verdict": "the final presentation contains NO stationary drawing hand — the hold is the finished artwork alone"
+  },
+  "artworkFidelity": {
+    "armAvsArmDFinalDiffPixels": 0,
+    "verdict": "the finished artwork is byte-identical across the arms (the WB-03A artwork survives every WB-03B treatment)"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "method": "the applier's transform chain lands the hand tip at the plan's tip point; the marker's nib (the art's darkest cluster ahead of the tip along the rotated shaft) is located by pixel scan in real Chromium; error = the distance from the expected tip to the nearest nib pixel",
+  "samples": 8,
+  "measured": [
+    {
+      "pathId": "g-was18",
+      "object": "walls",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-fx0-17",
+      "object": "walls",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-ros87",
+      "object": "roof",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-wis122",
+      "object": "windows",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-brs158",
+      "object": "brick",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-las211",
+      "object": "land",
+      "frac": 0.5,
+      "errorPx": 2.24
+    },
+    {
+      "pathId": "g-shs243",
+      "object": "shade",
+      "frac": 0.5,
+      "errorPx": 2
+    },
+    {
+      "pathId": "g-fx0-0",
+      "object": "walls",
+      "frac": 0.6,
+      "errorPx": 2.24
+    }
+  ],
+  "p95ErrorPx": 2.24,
+  "maxErrorPx": 2.24,
+  "acceptance": {
+    "p95": "≤ 2px (proposed)",
+    "max": "≤ 5px (proposed)"
+  },
+  "note": "no ink appears ahead of the authorized reveal front — the front and the tip consume the SAME distance-to-time mapping (the §5 lockstep law)"
+}

@@ -1,0 +1,88 @@
+{
+  "question": "is the WB-03B variant A byte-faithful to the WB-03A delivery's variant C?",
+  "productionHash": {
+    "armA": "0938fe2f50867706f25dc54cfd48a9be73def725beecd67b7a6bb1eda01b8c7f",
+    "wb03aVariantC": "8a6c99fa2d44d0e67e6fdae8bae4bc59583fba0e0bcb647994fb5dfb675ab3aa",
+    "identical": false,
+    "expectedDeltaCauses": [
+      "the receipt's capabilityEvidence now carries the 4 additive WB-03B capabilities (all configured: false for arm A — the identity binds the FULL closed law set by design)",
+      "the resolved law object carries the 4 new additive law names (all false for arm A)",
+      "the narration audio bytes differ (espeak-ng is not byte-deterministic across runs) and the audio content hash rides the identity"
+    ]
+  },
+  "narrationNote": "espeak-ng is not byte-deterministic across runs — the narration wav (and thus the file sha and the muxed audio bytes) differs; the VIDEO frames must not, and do not",
+  "frames": {
+    "sampled": 12,
+    "identicalFrames": 12,
+    "differingFrames": 0,
+    "worstChannelDelta": 0,
+    "rows": [
+      {
+        "tSec": 1.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 3.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 6.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 8.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 11.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 13.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 16.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 18.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 21.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 23.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 26.25,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      },
+      {
+        "tSec": 28.75,
+        "differingBytes": 0,
+        "maxChannelDelta": 0
+      }
+    ]
+  },
+  "mp4Sha256": {
+    "armA": "bfd83e64a6cf5fe09b817e9b5aae0979022459fdfea529ce253510dac5c31709",
+    "wb03aVariantC": "791a03eef5bfc8a3ae4edcb345e21e729b3ca4a4493a8d2c0a11ec2baf6a8726",
+    "identical": false
+  },
+  "verdict": "UNCHANGED AT THE RENDER LEVEL — every sampled frame is pixel-identical (max channel delta 0): the WB-03A baseline rides the WB-03B tree exactly (the additive-absent law holds at the render level). The production hash delta is the identity's own additive capability rows + the espeak audio bytes — recorded above, no pixel consequence."
+}
