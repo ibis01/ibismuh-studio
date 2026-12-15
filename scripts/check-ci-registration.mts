@@ -132,6 +132,7 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["bench:story", "bench-harness", "the story-lane benchmark harness (benchmark-story.mts) — on-demand measurement"],
   ["bench:character", "bench-harness", "the character-lane benchmark harness (benchmark-character.mts) — on-demand measurement"],
   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
+  ["test:whiteboard-wb01-production-contract", "bench-harness", "the WB-01 production-contract battery (113 checks) — registered by the WB-01 merge (PR #111) without a ci.yml entry or exclusion row; on-demand, the operator should reclassify (chain-local or CI-widening)"],
   // check-chain suites awaiting a deliberate CI-widening decision — each rides
   // the local `npm run check` chain; CI runs its own step list and has never
   // run these as steps. Widening CI is a per-suite decision (runner minutes),
