@@ -14,11 +14,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -39,11 +69,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -65,11 +125,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -90,11 +180,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 15,
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -114,16 +234,52 @@
         "cycleCount": 5,
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 11,
-        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "endpointDisplacement": {
+          "mean": 0,
+          "max": 0
+        },
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ],
         "sourceMaskSupport": 1,
-        "pathLength": { "total": 283.0098249290865, "mean": 25.72816590264423 },
+        "pathLength": {
+          "total": 283.0098249290865,
+          "mean": 25.72816590264423
+        },
         "penUpTravelDistance": 127.74448088082274
       },
       "losses": [],
@@ -143,16 +299,52 @@
         "cycleCount": 5,
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 8,
-        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "endpointDisplacement": {
+          "mean": 0,
+          "max": 0
+        },
         "perArmCoverage": [
-          { "armId": "roof-left", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "roof-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "wall-left", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "wall-right", "coverage": 1, "hit": 13, "total": 13, "anchored": true },
-          { "armId": "window-cross-v", "coverage": 1, "hit": 6, "total": 6, "anchored": true }
+          {
+            "armId": "roof-left",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "roof-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "wall-left",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "wall-right",
+            "coverage": 1,
+            "hit": 13,
+            "total": 13,
+            "anchored": true
+          },
+          {
+            "armId": "window-cross-v",
+            "coverage": 1,
+            "hit": 6,
+            "total": 6,
+            "anchored": true
+          }
         ],
         "sourceMaskSupport": 1,
-        "pathLength": { "total": 283.0098249290865, "mean": 35.37622811613581 },
+        "pathLength": {
+          "total": 283.0098249290865,
+          "mean": 35.37622811613581
+        },
         "penUpTravelDistance": 101.64310575149618
       },
       "losses": [],

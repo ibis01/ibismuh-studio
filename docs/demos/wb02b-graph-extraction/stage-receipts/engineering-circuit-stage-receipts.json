@@ -14,11 +14,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -39,11 +69,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -65,11 +125,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 0,
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -90,11 +180,41 @@
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 17,
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ]
       },
       "losses": [],
@@ -114,16 +234,52 @@
         "cycleCount": 0,
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 12,
-        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "endpointDisplacement": {
+          "mean": 0,
+          "max": 0
+        },
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ],
         "sourceMaskSupport": 1,
-        "pathLength": { "total": 240.50306568668626, "mean": 20.041922140557187 },
+        "pathLength": {
+          "total": 240.50306568668626,
+          "mean": 20.041922140557187
+        },
         "penUpTravelDistance": 273.127890747747
       },
       "losses": [],
@@ -143,16 +299,52 @@
         "cycleCount": 0,
         "unvisitedGraphEdges": 0,
         "extractedPathCount": 11,
-        "endpointDisplacement": { "mean": 0, "max": 0 },
+        "endpointDisplacement": {
+          "mean": 0,
+          "max": 0
+        },
         "perArmCoverage": [
-          { "armId": "wire-left", "coverage": 1, "hit": 14, "total": 14, "anchored": true },
-          { "armId": "wire-right", "coverage": 1, "hit": 18, "total": 18, "anchored": true },
-          { "armId": "ground-drop", "coverage": 1, "hit": 11, "total": 11, "anchored": true },
-          { "armId": "resistor-drop", "coverage": 1, "hit": 8, "total": 8, "anchored": true },
-          { "armId": "crossing-v", "coverage": 1, "hit": 10, "total": 10, "anchored": true }
+          {
+            "armId": "wire-left",
+            "coverage": 1,
+            "hit": 14,
+            "total": 14,
+            "anchored": true
+          },
+          {
+            "armId": "wire-right",
+            "coverage": 1,
+            "hit": 18,
+            "total": 18,
+            "anchored": true
+          },
+          {
+            "armId": "ground-drop",
+            "coverage": 1,
+            "hit": 11,
+            "total": 11,
+            "anchored": true
+          },
+          {
+            "armId": "resistor-drop",
+            "coverage": 1,
+            "hit": 8,
+            "total": 8,
+            "anchored": true
+          },
+          {
+            "armId": "crossing-v",
+            "coverage": 1,
+            "hit": 10,
+            "total": 10,
+            "anchored": true
+          }
         ],
         "sourceMaskSupport": 1,
-        "pathLength": { "total": 240.79807469390508, "mean": 21.89073406308228 },
+        "pathLength": {
+          "total": 240.79807469390508,
+          "mean": 21.89073406308228
+        },
         "penUpTravelDistance": 270.2709140193461
       },
       "losses": [],
