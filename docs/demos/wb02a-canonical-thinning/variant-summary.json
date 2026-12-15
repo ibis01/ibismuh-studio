@@ -1,0 +1,112 @@
+{
+  "probe": "wb02a-variant-summary",
+  "note": "variants A–C are algorithms; variant D is the §11 lexicographic candidate selection over B/C",
+  "variants": [
+    {
+      "fixture": "architecture-house",
+      "variant": "A",
+      "algorithm": "legacy",
+      "cycles": 3,
+      "converged": true,
+      "skeletonPx": 271,
+      "strokes": 58,
+      "junctionClusters": 15,
+      "endpoints": 5,
+      "components": 3,
+      "holes": 5
+    },
+    {
+      "fixture": "architecture-house",
+      "variant": "B",
+      "algorithm": "zhang-suen",
+      "cycles": 3,
+      "converged": true,
+      "skeletonPx": 267,
+      "strokes": 48,
+      "junctionClusters": 15,
+      "endpoints": 5,
+      "components": 3,
+      "holes": 5
+    },
+    {
+      "fixture": "architecture-house",
+      "variant": "C",
+      "algorithm": "guo-hall",
+      "cycles": 3,
+      "converged": true,
+      "skeletonPx": 257,
+      "strokes": 33,
+      "junctionClusters": 8,
+      "endpoints": 5,
+      "components": 3,
+      "holes": 5
+    },
+    {
+      "fixture": "architecture-house",
+      "variant": "D",
+      "algorithm": "zhang-suen",
+      "cycles": 3,
+      "converged": true,
+      "skeletonPx": 267,
+      "strokes": 48,
+      "junctionClusters": 15,
+      "endpoints": 5,
+      "components": 3,
+      "holes": 5,
+      "selectionReason": "topology preserved, worst certified arm 1.000, mean deviation 0.37 px, 15 junction clusters"
+    },
+    {
+      "fixture": "engineering-circuit",
+      "variant": "A",
+      "algorithm": "legacy",
+      "cycles": 4,
+      "converged": true,
+      "skeletonPx": 247,
+      "strokes": 56,
+      "junctionClusters": 10,
+      "endpoints": 18,
+      "components": 5,
+      "holes": 0
+    },
+    {
+      "fixture": "engineering-circuit",
+      "variant": "B",
+      "algorithm": "zhang-suen",
+      "cycles": 4,
+      "converged": true,
+      "skeletonPx": 247,
+      "strokes": 57,
+      "junctionClusters": 10,
+      "endpoints": 17,
+      "components": 5,
+      "holes": 0
+    },
+    {
+      "fixture": "engineering-circuit",
+      "variant": "C",
+      "algorithm": "guo-hall",
+      "cycles": 5,
+      "converged": true,
+      "skeletonPx": 237,
+      "strokes": 26,
+      "junctionClusters": 4,
+      "endpoints": 17,
+      "components": 5,
+      "holes": 0
+    },
+    {
+      "fixture": "engineering-circuit",
+      "variant": "D",
+      "algorithm": "zhang-suen",
+      "cycles": 4,
+      "converged": true,
+      "skeletonPx": 247,
+      "strokes": 57,
+      "junctionClusters": 10,
+      "endpoints": 17,
+      "components": 5,
+      "holes": 0,
+      "selectionReason": "topology preserved, worst certified arm 1.000, mean deviation 0.33 px, 10 junction clusters"
+    }
+  ]
+}
