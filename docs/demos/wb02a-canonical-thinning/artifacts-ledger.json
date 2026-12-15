@@ -28,6 +28,18 @@
     "variant-overlays/engineering-circuit-variant-C-drawable-paths.svg": "1be3129b98f9c9e661936c6e67d9825929d6c6e9d39847c52180a998a8ec1134",
     "variant-overlays/engineering-circuit-variant-C-graph-extraction.svg": "dc4071004541639297a974f5a6c3db5cf194b5a1deaa65394a6ab5116e644afc",
     "variant-overlays/engineering-circuit-variant-D-drawable-paths.svg": "f4dccec1ac4fcfc6fa64792f8dda032859dfe2e16e9ec05fdf5f6af1fddeb20c",
-    "variant-overlays/engineering-circuit-variant-D-graph-extraction.svg": "7546d54bebe079bd2c3ba1619fd9bfde2714426cdc8ca656a50e6fa02d684843"
+    "variant-overlays/engineering-circuit-variant-D-graph-extraction.svg": "7546d54bebe079bd2c3ba1619fd9bfde2714426cdc8ca656a50e6fa02d684843",
+    "videos/contact-sheet-A.png": "6fcec8ae21989efd7944cf2fe930171704e65891b02ee24775f92463a6157dc7",
+    "videos/contact-sheet-B.png": "3c8949126c7dfe7ebc7bc75935ab89daf4c251d063ff21efcfc06d98f838ed30",
+    "videos/contact-sheet-C.png": "56527a685f46a22fc2bec46e07960ebd767bc891c5e17e86758cd1cdf9dc96b5",
+    "videos/contact-sheet-D.png": "85981087a31d1bb99bef068bf7718224fa270fd7b9ab8f002fac9ff8fe631999",
+    "videos/contact-sheet-all-variants.png": "4e0d66c30cc3a37db1d94decbf41b00fa5c2ee644dbafc41316351df5c5cbd6b",
+    "videos/render-summary.json": "0be9bb3f543792abf87ac456e5dd8f7fbdf1740182eadd38145c33a0b7644a0f",
+    "videos/rendering-log.txt": "09367915afcf312a76a2fa5be4ca59513546be81dbc468e84ef5aa3a54f4a872",
+    "videos/stage-analysis.json": "5703d0b45382acc1cae5290ac41d5c68880a5c21dede3e573957216b912ee4dd",
+    "videos/variant-A.mp4": "c9c8c8b7d2d6da9c99982880189de0f5b7eddd77318742c78e959e21973a75d0",
+    "videos/variant-B.mp4": "696a7afedbf3ccf952e563ecdad9a877a6b1efb30ab284a97bd3c780ccbcc1ec",
+    "videos/variant-C.mp4": "0c422e6713042dd19f5efc956c65d0ec2e2342c17b1f68fe2dd78d7f4bd477cc",
+    "videos/variant-D.mp4": "8c87a752142e1661216c6d76dc881a093afeae55ac2d8d31b491dace2e84d7e8"
   }
 }

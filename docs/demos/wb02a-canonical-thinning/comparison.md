@@ -158,21 +158,43 @@ encoding). Working memory: 4 padded buffers ≈ 4·(w+2)(h+2) bytes (≈ 4.2 MB 
 1024²) — within the existing resource walls. Full data:
 `performance-results.json` (regenerable via the committed benchmark script).
 
-## 8. Rendered comparison videos — BLOCKED (explicitly, not fabricated)
+## 8. Rendered comparison videos — PRODUCED (WB-02A-CLOSE, 2026-12-15)
 
-The four §19.2 comparison videos (native Whiteboard renderer, real Chromium,
-1920×1080/24fps, 12–20 s per clip, identical hand/camera/profile, two
-sequential benchmark illustrations per video) were NOT produced in this
-environment: the renderer rig (the studio app + headless Chromium + the
-frame/video pipeline) is not executable here, and this program does not
-fabricate rendered evidence or label locally generated frames as renderer
-output (spec §12.2, §22 discipline). What IS delivered as §19.3 intermediate
-evidence: source masks, raw skeletons, three-variant overlays with endpoint/
-junction visualization, the EXISTING graph-extraction output and final
-drawable paths per variant (`variant-overlays/`, regenerable via the
-committed benchmark script). The rendered benchmark remains an operator-rig
-step and is the primary outstanding item between this milestone and human
-visual acceptance.
+The four §19.2 comparison videos were produced in the closure session
+through the EXISTING native renderer (`render.ts` — real Playwright Chromium
+rasterization + FFmpeg encode, the production lane), at the branch bytes:
+1920×1080 @ 24fps (web-1080p), identical hand/placements/narration/scene
+order across variants; the ONLY difference is the traced stroke geometry
+each variant's thinning feeds the pipeline. The committed generator
+(`scripts/wb02a-render-videos.mts`) verifies the ledger-pinned overlay
+digests, gates every variant's strokes against the pinned
+`variant-overlays/*-drawable-paths.svg` BEFORE rendering, and re-renders
+BYTE-IDENTICALLY (determinism receipt):
+
+| Variant | Algorithm | Duration | Frames | Bytes | SHA-256 (first 16) |
+|---|---|---|---|---|---|
+| A | legacy | 19.13 s | 459 | 4,431,009 | `c9c8c8b7d2d6da9c` |
+| B | canonical Zhang–Suen | 17.79 s | 427 | 4,053,158 | `696a7afedbf3ccf9` |
+| C | canonical Guo–Hall | 13.46 s | 323 | 3,113,348 | `0c422e6713042dd1` |
+| D | §11 selection → Zhang–Suen | 17.79 s | 427 | 4,098,452 | `8c87a752142e1661` |
+
+Each video draws BOTH benchmark illustrations sequentially (house, then the
+engineering circuit). Contact sheets (per variant + combined), the render
+receipts and the stage analysis are ledger-pinned under `videos/` — full
+digests, reproduction commands, environment receipts and the blocker
+diagnosis in `videos/README.md`. The MP4/PNG bytes ride the channel-limited
+replay (the PR #104 ledger precedent): digests pinned, regeneration from the
+committed scripts verified byte-identical on the execution toolchain.
+
+Stage attribution measured at closure (`scripts/wb02a-stage-analysis.mts`):
+thinning preserves topology and ALL certified arms on BOTH benchmarks for
+every variant — no structural loss at the thinning stage. The
+extraction/refinement stage shows small arm-extent trims (house
+`wall-right@0.92` under B/D; circuit `resistor-drop@0.88` + `wire-right@0.94`
+under legacy, `wire-left@0.93` + `ground-drop@0.91` under Guo–Hall; NONE
+under Zhang–Suen on the circuit) — consistent with DP ε=1.2 endpoint
+trimming downstream of thinning: a WB-02B concern, not a WB-02A defect.
+The antialiased-diagonal class remains upstream in binarization (§6).
 
 ## 9. Final decision report (spec §25)
 
@@ -210,33 +232,45 @@ visual acceptance.
    mask level, no remaining defect was measured on this corpus. The
    antialiased-diagonal collapse class lives in BINARIZATION (upstream of
    thinning — M1-C's finding, outside WB-02A scope). Downstream attribution
-   (arm loss between skeleton and drawable paths) is measurable with the
-   delivered per-stage evidence, and the instrument shows the legacy
-   junction-cluster splitting (15 vs 8 on the house) as the dominant
-   downstream variance — a WB-02B/C matter.
-8. **Does corrected geometry visibly improve actual drawing?** NOT CLAIMED
-   yet — that verdict requires the blocked rendered benchmark (§8). What is
-   proven: the canonical engines are mathematically correct, byte-identical
-   to the pinned oracle, and behaviorally different from legacy exactly where
-   the audit said they would be.
+   (arm loss between skeleton and drawable paths) is now MEASURED per stage
+   (§8, `videos/stage-analysis.json`): thinning loses nothing on the
+   benchmarks; the extraction/refinement trims (DP ε=1.2 endpoint effects,
+   WB-02B scope) are itemized there; the legacy junction-cluster splitting
+   (15 vs 8 on the house) remains the dominant downstream variance.
+8. **Does corrected geometry visibly improve actual drawing?** The rendered
+   benchmark now EXISTS (§8): on the two benchmark illustrations all three
+   engines draw the complete artwork — the visible differences are the
+   measured ones (Guo–Hall's junction consolidation draws the same board
+   with fewer, cleaner strokes; legacy/Zhang–Suen keep more splits), not
+   fidelity losses. What is proven: the canonical engines are mathematically
+   correct, byte-identical to the pinned oracle, behaviorally different from
+   legacy exactly where the audit said, and now demonstrated in the actual
+   progressive-drawing render.
 9. **Measured performance cost?** None — parity or faster than legacy
    (§7); ≈ 4·(w+2)(h+2) bytes working memory.
-10. **Is WB-02A ready for independent technical review?** YES for the
-    mathematical/topological scope (all acceptance criteria except §19.2's
-    rendered videos are met with SHA_VERIFIED/TEST_VERIFIED evidence); the
-    rendered comparison videos remain explicitly BLOCKED on the operator's
-    Chromium renderer rig. Follow-ups recorded for the operator: (a) the
-    rendered benchmark, (b) the optional +10-line production wiring of the
-    canonical route into `trace.ts` itself (this milestone ships it as the
-    isolated entry point to keep the production file byte-untouched; the
-    battery's byte-identity pins make that wiring a mechanical step), (c)
-    the battery's package.json registration (check-chain-local row) at merge
-    decision time.
+10. **Is WB-02A ready for independent technical review?** YES — the
+    mathematical/topological scope AND the §19.2 rendered comparisons are
+    delivered with SHA_VERIFIED/TEST_VERIFIED evidence (1,024/1,024
+    scalar-versus-LUT, 512/512 + 94/94 oracle byte-equality, 36/36 + 31/31
+    batteries, ledger digest verification from a fresh environment, four
+    deterministic geometry-gated renders, per-stage attribution, and the CI
+    receipts recorded in the PR description — the repo's established
+    pattern: the operator's CI run at the PR head remains the standing
+    gate). Follow-ups recorded for the operator (none are acceptance
+    blockers): (a) the battery's package.json registration +
+    check-chain-local row (shared registration file — needs the owner's
+    authorization; the exact change is recorded in videos/README.md),
+    (b) the optional +10-line production wiring of the canonical route into
+    `trace.ts` (mechanical — the byte-identity pins gate it), (c) the merge
+    decision. The rendered evidence rides the channel-limited replay (PR
+    #104 precedent): digests pinned in artifacts-ledger.json, regeneration
+    verified byte-identical.
 
-**Outcome: PARTIAL — SPECIFIC BLOCKERS REMAIN** (one blocker, precisely
-scoped: the four rendered comparison videos). Everything else in §21 is
-delivered and verified. Production activation is NOT authorized; the
-experimental selection must not become a global default without the rendered
-evidence and the human gate.
+**Outcome: READY FOR INDEPENDENT REVIEW** — the PARTIAL blocker (the four
+§19.2 rendered comparison videos) is closed with measured, deterministic,
+geometry-gated renders through the native renderer; no §21 acceptance
+criterion remains unmet. Production activation remains NOT authorized
+without the human review gate: the videos are the review INPUT, not a
+release approval.
 
 Stop after WB-02A. No WB-02B work was started.
