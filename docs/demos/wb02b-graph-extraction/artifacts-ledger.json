@@ -1,0 +1,36 @@
+{
+  "probe": "wb02b-artifacts-ledger",
+  "note": "SHA-256 of every evidence artifact at execution time; regenerable artifacts re-emit byte-identically from the committed scripts (see reproduction.md); the four MP4s + contact sheets ride the channel-limited replay (PR #104/#109 precedent)",
+  "artifacts": {
+    "overlays/architecture-house-junction-graph.svg": "697015490c4341de9cf99ba02b6c458c0392920a4466d5ef696e9dd811ea8cf4",
+    "overlays/architecture-house-variant-A-extracted-paths.svg": "812c56cc6a9689db85a01ff6e79f09f908b5b99970789c716507872141932e63",
+    "overlays/architecture-house-variant-B-extracted-paths.svg": "d847b66e03509881c188a2a47b288fa433268de3b7fd4e762419e2335d58ac36",
+    "overlays/architecture-house-variant-C-extracted-paths.svg": "3ff29ff1022fced5a049a54be7260ce5a5011b0b5a0d5e4374ddf94299b66956",
+    "overlays/architecture-house-variant-D-extracted-paths.svg": "52968e412824bfcf7c996a5eec029354ce376c3ede72077f4a81432d1d2567b8",
+    "overlays/engineering-circuit-junction-graph.svg": "16cbc9660efc367b3bbf1609720e011e13c2cf330c2afe7d5b4d5817e2fa921f",
+    "overlays/engineering-circuit-variant-A-extracted-paths.svg": "94beb0a8c5db724877e34878b66f5604a5e325fd95e19699918f1a930525c3f7",
+    "overlays/engineering-circuit-variant-B-extracted-paths.svg": "762dcbea13c13ff32c72232f80e0761448e176ec7632b87243de44f1846ffc7b",
+    "overlays/engineering-circuit-variant-C-extracted-paths.svg": "e4877d45001a498880daff5b7967a99f31d4653d2e5edaf1c98aa0decd35ae2b",
+    "overlays/engineering-circuit-variant-D-extracted-paths.svg": "7e493c59909c2e43bc96e481c38c265a994e0562d2fb844117c5b3b586e83eae",
+    "performance-results.json": "79a9f69a7438da26fe3449daabe3b6a1792ec77be4198f562543aded38eefa63",
+    "stage-receipts/architecture-house-endpoints-before-after.json": "77884db44e6ae5c648a42ecee868f1514d79f61f82a30f01e9d16c5c63eeef52",
+    "stage-receipts/architecture-house-stage-receipts.json": "5f8b9af5d8e3c2e309375836ca975945dcc61819e80894c2e58859ddd49c2f01",
+    "stage-receipts/benchmark-stage-coverage.json": "19c130e9874d1b0c57b0806e6110ebbf475e7b4cfe1dcdf533be85d76635f067",
+    "stage-receipts/engineering-circuit-endpoints-before-after.json": "1aabb223fbac053d180346d0e59b2848d777d2d26fb8648ebc68716a1c0a3a08",
+    "stage-receipts/engineering-circuit-stage-receipts.json": "5e0c2fce7edddf7c5702a366ebbba00e38e1e81052749c66425056d27598ca29",
+    "test-results.json": "03df61527b3a8427fa558db98b8b1e14d32dd19cec06c8b3dd45867c14261e91",
+    "variant-comparison.json": "8e6ecf3b08470c80cb57f3f6fcf692bdba214ba64ccc433b5e7ae11ed966e839",
+    "videos/variant-A.mp4": "c4963025715f4690d0c99bd1e63a3348bd275a4ea81f974920cf3fe964f5796e",
+    "videos/variant-B.mp4": "51a5279eef032c3d6d1a214099530ac0b3ad9819543b0cd0a3a08240aa0dbc82",
+    "videos/variant-C.mp4": "c7939402c7ab50d0d49aa2e428aeac721d69e34c50610610cbaf180e251515a0",
+    "videos/variant-D.mp4": "a8f2b916ee231611b891d2e0b242c318a3e7f5519814f9c04ff9580e3f20702f",
+    "videos/contact-sheet-A.png": "602d344685061ec602527feb035a48d1bdf4c43c27d5b3495fd5dd74b1aafc0e",
+    "videos/contact-sheet-B.png": "0ce6705db9ac745948e5f29d037e6fbdc4da7dbd02cdf0da8386712c1eea5134",
+    "videos/contact-sheet-C.png": "72b605aebe618ae0f8ac55eaa62229d45fa186ca8f892a0983fd4f39408cf497",
+    "videos/contact-sheet-D.png": "86669e6e35af484c59c73085760d220ecb38efceb3582d7ee8123131977d65c9",
+    "videos/contact-sheet-all-variants.png": "25d8418753ed27abed4a6d4e46482503bc0e9e4e08a9a8e3c810f7262f64b889"
+  },
+  "volatile": {
+    "videos/render-summary.json": "a24a0c87f7bb209dc45cb81bd5c11949cb0ef3dde05ceddaebd336d58b3f19ae"
+  }
+}

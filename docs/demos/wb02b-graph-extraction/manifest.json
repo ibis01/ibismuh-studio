@@ -1,0 +1,70 @@
+{
+  "probe": "wb02b-graph-extraction",
+  "milestone": "WB-02B — unified reconstruction policy and junction-aware graph extraction",
+  "assignedAgent": "Agent B — Drawing Geometry",
+  "date": "2026-12-15",
+  "baseCommit": "2b24700d8ef2295f2deccc62b13c748c3dbf9668",
+  "baseBranch": "feat/whiteboard-wb02a-canonical-thinning (PR #109 — the WB-02A candidate foundation)",
+  "implementationBranch": "feat/whiteboard-wb02b-graph-extraction-rebased",
+  "branchNote": "The dependency branch is created FROM the WB-02A closure head 2b24700d (spec §2: a dependent feature branch; spec §3: WB-02A is the candidate canonical foundation). An earlier false-start branch feat/whiteboard-wb02b-graph-extraction @ a3ae7df8 (main-based, one file) is SUPERSEDED by this branch — the operator may delete it; this branch carries the complete implementation.",
+  "productionActivation": "NOT AUTHORIZED — the junction-aware pipeline is a new opt-in module family (src/lib/ibismuh/whiteboard/skeleton-graph/); trace.ts stays byte-untouched (blob ee5bd5d8); no production call site changes",
+  "prerequisiteCompletion": {
+    "wb02aAcceptance": "READY FOR INDEPENDENT REVIEW (PR #109 §12) — re-verified in this session at the branch bytes",
+    "ci": "run 49468126270 at head 2b24700d — 8 success + 1 by-design skip (Docker smoke, ci.yml push-to-main condition), verified via the checks API",
+    "battery": "36/36 re-executed in THIS session (incl. the 1,024/1,024 scalar-vs-LUT gate) and NOW REGISTERED in package.json as test:whiteboard-wb02a-thinning (rides the local check chain; CI-widening remains an operator decision — the check-ci-registration exclusion row records it)",
+    "videos": "the four A/B/C/D benchmark videos were produced through the native renderer in the WB-02B session (digests pinned in artifacts-ledger.json + videos/README.md); the WB-02A §12 digests remain the standing record on PR #109",
+    "reproductionOrdering": "the committed command order verified by execution (checkout → npm ci → playwright install chromium → benchmark (overlays) → render → contact sheets → math gates)",
+    "oracleEvidence": "oracle-manifest.json + scripts preserved verbatim on this branch (descended from 2b24700d)"
+  },
+  "reconciliation": {
+    "pr109": "OPEN — head 2b24700d, base main, mergeable_state clean; this branch DESCENDS from it",
+    "pr106": "merged into feat/m1-p1-stroke-refinement-2026-12-14 (branch-only relative to main) — its safeguard is VENDORED as scripts/wb02b-m1c-safeguard.reference.mts for the §17 measurement ONLY (not a second policy, not registered)",
+    "pr108": "OPEN — the M1-C acceptance audit (four-arm geometry pins, Phase A/B/C receipts); its four-arm LAW is ported into the WB-02B battery against the new pipeline",
+    "pr111": "main moved ahead (wb01-complete merged) — PR #109 remains mergeable_state clean; no WB-02B file touches main-only surfaces",
+    "policy": "WB-02A is the single candidate canonical mathematical foundation; no second skeletonization policy is created (spec §3)"
+  },
+  "whatShips": {
+    "modules": [
+      "src/lib/ibismuh/whiteboard/skeleton-graph/graph.ts — §7 graph construction: 8-neighbor vertices, canonical a:b edge identities, the orthogonal-bridge diagonal-suppression law, degree classification (0/1/2/≥3), components, cycle rank",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/junction.ts — §8 junction contraction: SkeletonJunction {pixels, representative, ports, componentId}, JunctionPort {point, tangent, connectedEdgeId}",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/traversal.ts — §9 undirected edge visitation: endpoint chains → junction residual chains → loops → isolated (never deleted); zero-unaccounted-edges accounting",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/continuation.ts — §10 junction continuation: arc-length tangents (2px boundary skip + 6px window), continuity = dot(u,v), ambiguity margin, §10 gates, deterministic stroke assembly with representative crossings",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/anchors.ts — §11 protected anchors (endpoints, junction ports, sharp corners, loop closures, semantic) + Douglas–Peucker BETWEEN anchors, exact anchor survival, self-crossing guard ladder",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/refine.ts — §12 guarded refinement: per-pair merge (production laws + hop-length + segment-sampled support gates), anchor-segment quadratic smoothing with deviation/support/crossing evaluation",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/receipts.ts — §13 stage metrics + the six A–F receipts with exact-stage loss attribution (Chebyshev-2 frozen arm law)",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/extract.ts — the §7–§14 pipeline orchestrator + DrawingGuide (§18)",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/adapter.ts — §18 Agent A adapter: guidesToAssetFragment (stable ids, WB_ID_RE, single-subpath), attachCoverageEvidence",
+      "src/lib/ibismuh/whiteboard/skeleton-graph/index.ts — public surface"
+    ],
+    "scripts": [
+      "scripts/wb02b-fixtures.mts — §15 corpus: the WB-02A corpus VERBATIM + roof-junction, dense-illustration, heldout-roof-junction, heldout-dense-illustration, heldout-y-4px, heldout-closed-rect",
+      "scripts/test-whiteboard-wb02b-graph-extraction.mts — the 25-pin acceptance battery (REGISTERED as test:whiteboard-wb02b-graph-extraction)",
+      "scripts/wb02b-benchmark.mts — staged perf (256/512/1024 sparse+dense incl. the M1-C safeguard reference) + variant comparison A–D + overlays",
+      "scripts/wb02b-render-videos.mts — the four §16 videos through the native renderer with FROZEN EQUAL durations (12 s/scene) + the exact geometry gate",
+      "scripts/wb02b-m1c-safeguard.reference.mts — the vendored M1-C safeguard (measurement-only; provenance header)",
+      "scripts/wb02b-ledger.mts — the artifacts ledger builder (SHA-256 at execution time)"
+    ],
+    "registration": [
+      "package.json — test:whiteboard-wb02a-thinning + test:whiteboard-wb02b-graph-extraction registered, both riding the local check chain",
+      "scripts/check-ci-registration.mts — the two check-chain-local exclusion rows (CI-widening remains an operator decision, recorded where it would be made)"
+    ],
+    "evidence": {
+      "committed": [
+        "manifest.json, comparison.md, reproduction.md, videos/README.md",
+        "artifacts-ledger.json (SHA-256 of every artifact at execution time)",
+        "test-results.json, variant-comparison.json",
+        "stage-receipts/architecture-house-stage-receipts.json, stage-receipts/engineering-circuit-stage-receipts.json (the six §13 receipts)",
+        "stage-receipts/architecture-house-endpoints-before-after.json, stage-receipts/engineering-circuit-endpoints-before-after.json (the protected-anchor endpoint law, displacement 0.00)"
+      ],
+      "ledgerPinnedRegenerable": [
+        "stage-receipts/benchmark-stage-coverage.json (the §4 per-stage per-arm attribution — regenerates via the battery)",
+        "performance-results.json (staged §17 perf incl. the M1-C safeguard reference — regenerates via the benchmark)",
+        "overlays/*.svg — deterministic §19.3 evidence; regenerate with node --import tsx scripts/wb02b-benchmark.mts; digests ledger-pinned",
+        "videos/variant-{A,B,C,D}/final.mp4 + contact sheets — regenerate with scripts/wb02b-render-videos.mts + contact-sheet.mts; digests ledger-pinned (channel-limited replay, PR #104/#109 precedent)"
+      ]
+    }
+  },
+  "knownBlockers": [],
+  "evidenceClassesUsed": ["SHA_VERIFIED", "TEST_VERIFIED", "PROPOSED"],
+  "agentAScopeConfirmation": "Agent A's production files were not modified — trace.ts byte-untouched (blob ee5bd5d8), renderer/timing/camera untouched; the milestone adds ONLY new modules, scripts and evidence"
+}
