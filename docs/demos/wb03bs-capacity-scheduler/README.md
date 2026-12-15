@@ -27,7 +27,9 @@ current remote main; the lineage
 | `baseline-identity.json` | The arm-A recovery proof (byte-identical MP4) |
 | `coverage-receipt.json` | The registered-ink §9 certification (essential 99.99%, cross-object 0) |
 | `regression-results.json` | The battery results |
+| `wb03bs-commit.bundle` | The verified git bundle — the full milestone lineage `00b19bb6(main) → … → a50e4023 → 719ab357` + the delivery-pass stamp; prerequisite `00b19bb6` = remote main. Import: `git fetch wb03bs-commit.bundle feat/whiteboard-wb03b-drawing-performance:wb03bs` |
 | `manifest.json` + `SHA256SUMS.txt` | The full provenance |
+| — | The bundle cannot contain its own hash: the DELIVERED `SHA256SUMS.txt` (next to the bundle) is the authoritative provenance stamp; the copy in this directory covers the artifacts |
 
 ## The four §7 fixtures (original artwork, no third-party rights)
 
@@ -70,6 +72,9 @@ registeredInk document — the direct-stroke lane, as the spec orders).
 ## Verification
 
 ```bash
+git bundle verify wb03bs-commit.bundle   # in a clone whose main is 00b19bb6 (current remote main)
+git fetch wb03bs-commit.bundle feat/whiteboard-wb03b-drawing-performance:wb03bs
+git log --oneline -3 wb03bs   # → the delivery-pass stamp, 719ab357, a50e4023
 sha256sum -c SHA256SUMS.txt
 # the milestone's own battery (25 pins):
 node --import tsx --test scripts/test-whiteboard-wb03bs-capacity.mts

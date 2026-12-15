@@ -4,7 +4,7 @@
   "qualityPolicyVersion": "wbq-v1",
   "baseline": {
     "recoveredFrom": "download/wb03b-r-acceptance-closure/wb03br-commit.bundle",
-    "head": "a50e40233f153e4c36ca6624067a75ff5cac87ab",
+    "head": "719ab3571029c90e28697bb9961ccc1ddf02c45c",
     "preserved": "registered-ink coverage · object isolation · the photographic raster hand · pen-tip calibration · deterministic rendering · preview/export parity · hand exit · mid-scene browser recycling · legacy compatibility"
   },
   "capacity": {
