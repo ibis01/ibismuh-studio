@@ -12,6 +12,8 @@
 // saturates the over-tolerance fraction. Both bands are named constants —
 // never vibes.
 
+import type { ResolvedWhiteboardProductionConfig } from "./production-config";
+
 /** The per-channel |Δ| band that codec quantization (JPEG q92 → H.264
  *  crf19 yuv420p) may produce on identical input pixels. Measured, not
  *  guessed: chroma subsampling + DCT rounding keep identical-content
@@ -189,4 +191,109 @@ export function parityVerdict(
     );
   }
   return { pass: reasons.length === 0, reasons };
+}
+
+// ---------------------------------------------------------------------------
+// WB-01 — THE CONFIGURATION PARITY GATE (spec §7.10): a pixel comparison
+// between surfaces that never ran the SAME resolved production
+// configuration is not parity evidence — it is the measurement of an
+// experiment nobody designed. The gate answers ONE question with the
+// resolved configs themselves: did preview and export consume equivalent
+// execution configuration? Semantic-state parity (the events, the clock,
+// the choreography receipts) is DISTINCT from pixel-level parity (the
+// buffers above) — a claim of one never implies the other; the bundle
+// below keeps them separate so a receipt names exactly what it proved.
+// ---------------------------------------------------------------------------
+
+/** The configuration parity diff: which resolved fields differ between the
+ *  two surfaces. PURE + deterministic. */
+export interface WhiteboardConfigurationParityDiff {
+  /** True when the two surfaces' resolved configs are semantically
+   *  equivalent (same intent, quality profile, effective laws, scene
+   *  choreography, origin). */
+  equivalent: boolean;
+  /** The named divergences (empty when equivalent). */
+  divergences: string[];
+}
+
+/** Compare the two surfaces' RESOLVED production configurations. The
+ *  comparison is SEMANTIC: the schemaVersion and diagnostics are
+ *  meta-state (a diagnostic about implicit choreography does not change
+ *  what executed); intent, the effective quality profile + laws, the
+ *  per-scene choreography and the origin are the EXECUTION truth. */
+export function compareWhiteboardProductionConfigurations(
+  preview: ResolvedWhiteboardProductionConfig,
+  exportConfig: ResolvedWhiteboardProductionConfig
+): WhiteboardConfigurationParityDiff {
+  const divergences: string[] = [];
+  if (preview.qualityProfileId !== exportConfig.qualityProfileId) {
+    divergences.push(
+      `quality profile: preview "${preview.qualityProfileId ?? "legacy-off"}" vs export "${exportConfig.qualityProfileId ?? "legacy-off"}"`
+    );
+  }
+  const previewLaws = Object.entries(preview.effectiveQualityLaws);
+  for (const [law, on] of previewLaws) {
+    if (Boolean(on) !== Boolean(exportConfig.effectiveQualityLaws[law as keyof typeof exportConfig.effectiveQualityLaws])) {
+      divergences.push(`quality law "${law}": preview ${on ? "ON" : "off"} vs export ${exportConfig.effectiveQualityLaws[law as keyof typeof exportConfig.effectiveQualityLaws] ? "ON" : "off"}`);
+    }
+  }
+  if (preview.sceneConfigurations.length !== exportConfig.sceneConfigurations.length) {
+    divergences.push(
+      `scene count: preview ${preview.sceneConfigurations.length} vs export ${exportConfig.sceneConfigurations.length}`
+    );
+  } else {
+    for (let i = 0; i < preview.sceneConfigurations.length; i++) {
+      const p = preview.sceneConfigurations[i];
+      const e = exportConfig.sceneConfigurations[i];
+      if (p.sceneId !== e.sceneId || p.strokeChoreography !== e.strokeChoreography) {
+        divergences.push(
+          `scene "${p.sceneId}" choreography: preview ${p.strokeChoreography ? "ON" : "off"} vs export "${e.sceneId}" ${e.strokeChoreography ? "ON" : "off"}`
+        );
+      }
+    }
+  }
+  if (preview.intent !== exportConfig.intent) {
+    divergences.push(`intent: preview "${preview.intent}" vs export "${exportConfig.intent}"`);
+  }
+  if (preview.origin !== exportConfig.origin) {
+    divergences.push(`origin: preview "${preview.origin}" vs export "${exportConfig.origin}"`);
+  }
+  return { equivalent: divergences.length === 0, divergences };
+}
+
+/** The bundled parity evidence (spec §7.10's two distinct claims). A
+ *  parity CLAIM is rejected when the configurations differ — regardless
+ *  of what the pixels did (spec §7.10: reject a parity claim when preview
+ *  and export use different effective configurations). */
+export interface WhiteboardParityEvidence {
+  /** The configuration gate's verdict (semantic-state parity). */
+  configuration: WhiteboardConfigurationParityDiff;
+  /** The pixel gate's verdict (pixel-level parity) — present only when a
+   *  frame comparison actually ran. */
+  pixels?: { pass: boolean; reasons: string[] } | null;
+  /** The overall claim: configuration equivalent AND (when a pixel
+   *  comparison ran) pixels inside budget. */
+  claim: "pass" | "fail";
+  reasons: string[];
+}
+
+export function whiteboardParityEvidence(
+  configuration: WhiteboardConfigurationParityDiff,
+  pixels?: { pass: boolean; reasons: string[] } | null
+): WhiteboardParityEvidence {
+  const reasons: string[] = [];
+  if (!configuration.equivalent) {
+    reasons.push(`configuration parity rejected — ${configuration.divergences.join("; ")}`);
+  }
+  if (pixels && !pixels.pass) {
+    reasons.push(...pixels.reasons);
+  }
+  const configPass = configuration.equivalent;
+  const pixelPass = pixels ? pixels.pass : true;
+  return {
+    configuration,
+    ...(pixels !== undefined ? { pixels } : {}),
+    claim: configPass && pixelPass ? "pass" : "fail",
+    reasons,
+  };
 }

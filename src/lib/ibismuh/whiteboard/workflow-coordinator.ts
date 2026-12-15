@@ -31,6 +31,7 @@
 
 import { db } from "@/lib/ibismuh/tenant-db";
 import { scaffoldWhiteboardProject, serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import type { WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
 import { parseScenes } from "@/lib/ibismuh/story";
 import {
   WorkflowError,
@@ -78,9 +79,22 @@ export const WB_COORDINATOR_ORDER: WbWorkflowStage[] = WB_WORKFLOW_STAGES.filter
 /** One-line honest label for the receipts and the UI. */
 export const WB_COORDINATOR_LABEL = "approval-free staged execution (safe subset — not complete Automatic production)";
 
+/**
+ * Run the approval-free stages for one video. WB-01 — the OPTIONAL
+ * `productionIntent` rides the visuals stage's scaffold call (the SAME
+ * native creation contract the scaffold route rides — one contract, every
+ * creation boundary). DEFAULT (absent) builds the byte-identical legacy
+ * scaffold, exactly as before this milestone. "professional" is the
+ * EXPERIMENTAL policy (spec §5.5): it must be requested explicitly by the
+ * caller — the coordinator never upgrades an existing doc and never
+ * re-scaffolds over one (a doc that already exists is recorded, its
+ * stored configuration preserved — regeneration never silently resets
+ * the quality configuration, spec §7.5).
+ */
 export async function runApprovalFreeStages(
   videoId: string,
-  by: string | null
+  by: string | null,
+  opts: { productionIntent?: WhiteboardProductionIntent } = {}
 ): Promise<WbAutomaticRunResult> {
   const ran: WbAutomaticRunResult["ran"] = [];
   const skipped: WbAutomaticRunResult["skipped"] = [];
@@ -187,6 +201,9 @@ export async function runApprovalFreeStages(
             scenes: scenes.map((s) => ({ index: s.index, title: s.title, narration: s.narration })),
             topic: video.topic,
             fitSceneClockToInk: true,
+            // WB-01 — the explicit experimental intent (absent = the
+            // byte-identical legacy scaffold; never a silent upgrade).
+            ...(opts.productionIntent !== undefined ? { productionIntent: opts.productionIntent } : {}),
           });
           await db.video.update({
             where: { id: videoId },

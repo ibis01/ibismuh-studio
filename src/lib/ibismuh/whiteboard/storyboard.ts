@@ -40,7 +40,7 @@ export interface WhiteboardAssetPlacement {
    *  instance identity IS the assetId — byte-identical keys, wire format,
    *  and rendered output for every stored doc (the additive-parse law).
    *  Charset = validWhiteboardId (it becomes part of DOM ids and frame keys
-   *  through the same `${key}--${pathId}` / `${key}::${pathId}` seams). */
+   *  through the same `${assetId}--${pathId}` / `${key}::${pathId}` seams). */
   placementId?: string;
   /** The compound INSTANCE this placement belongs to (the re-audit's P0:
    *  the group member mark). Present ONLY on compound-expanded parts — the
@@ -401,8 +401,29 @@ export interface WhiteboardProject {
    *  is a validation error (authored intent is honored or refused, never
    *  silently degraded). */
   qualityProfile?: string;
+  /** WB-01 — the PRODUCTION INTENT stamp (production-config.ts is the one
+   *  resolver): what the project MEANS to be — "legacy" (the historical
+   *  shape), "draft" (a deliberately non-professional tier) or
+   *  "professional" (the experimental professional configuration: premium
+   *  quality + explicit scene choreography). Written by the CREATION
+   *  boundary (the experimental professional scaffold) or an authored
+   *  edit; ABSENT = the legacy parse, byte-identical (the additive law).
+   *  The validator refuses a junk value and REFUSES the invalid pairing
+   *  (professional intent without the premium stamp — spec §5.4's
+   *  no-silent-degrade law). */
+  productionIntent?: WhiteboardProductionIntent;
   scenes: WhiteboardScene[];
 }
+
+/** WB-01 — the closed production-intent vocabulary (see
+ *  WhiteboardProject.productionIntent). Defined HERE (the schema owner)
+ *  so the validator and production-config.ts cite one union. */
+export type WhiteboardProductionIntent = "legacy" | "draft" | "professional";
+export const WB_PRODUCTION_INTENTS: readonly WhiteboardProductionIntent[] = [
+  "legacy",
+  "draft",
+  "professional",
+];
 
 // ---------------------------------------------------------------------------
 // Validation — tolerant of field order, strict about integrity.
@@ -1260,6 +1281,32 @@ export function validateWhiteboardProject(
     }
   }
 
+  // WB-01 — the production-intent stamp: a closed vocabulary, refused
+  // (never clamped) when junk — the same law as the motion mode. The
+  // INVALID PAIRING refuses too (spec §5.4's no-silent-degrade law): a
+  // project that declares intent "professional" must ride the premium
+  // quality profile — a professional label over a non-premium body would
+  // be exactly the silent degradation the milestone exists to close.
+  // Absent = absent (byte-identical; historical projects never carry it).
+  if (p.productionIntent !== undefined) {
+    if (
+      typeof p.productionIntent !== "string" ||
+      !WB_PRODUCTION_INTENTS.includes(p.productionIntent as WhiteboardProductionIntent)
+    ) {
+      errors.push(
+        `productionIntent: "${String(p.productionIntent).slice(0, 40)}" must be one of ${WB_PRODUCTION_INTENTS.join(" | ")}`
+      );
+      return { project: null, errors };
+    }
+    const productionIntent = p.productionIntent as WhiteboardProductionIntent;
+    if (productionIntent === "professional" && p.qualityProfile !== "whiteboard-premium-v1") {
+      errors.push(
+        `productionIntent: "professional" requires qualityProfile "whiteboard-premium-v1" (authored "${String(p.qualityProfile).slice(0, 40)}" — a professional configuration cannot silently degrade)`
+      );
+      return { project: null, errors };
+    }
+  }
+
   return {
     project: {
       title: typeof p.title === "string" && p.title ? p.title : "Untitled whiteboard",
@@ -1278,6 +1325,12 @@ export function validateWhiteboardProject(
       // The quality-profile stamp: absent = absent (byte-identical);
       // present = a validated roster id (see the refusal above).
       ...(p.qualityProfile !== undefined ? { qualityProfile: p.qualityProfile } : {}),
+      // WB-01 — the production-intent stamp: absent = absent (byte-
+      // identical); present = a validated closed-vocabulary value whose
+      // professional pairing the refusal above already pinned.
+      ...(p.productionIntent !== undefined
+        ? { productionIntent: p.productionIntent as WhiteboardProductionIntent }
+        : {}),
       scenes,
     },
     errors: [],
