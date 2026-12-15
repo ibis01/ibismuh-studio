@@ -3,16 +3,137 @@
   "fixture": "engineering-circuit",
   "methodology": "each refined guide's start vs the nearest raw chain endpoint (merges re-index strokes); the protected-anchor law predicts 0.00",
   "rows": [
-    { "guide": "sg-0001", "refinedStart": { "x": 32, "y": 4 }, "nearestRawChainEndpoint": { "x": 32, "y": 4 }, "displacementPx": 0 },
-    { "guide": "sg-0002", "refinedStart": { "x": 39, "y": 8 }, "nearestRawChainEndpoint": { "x": 39, "y": 8 }, "displacementPx": 0 },
-    { "guide": "sg-0003", "refinedStart": { "x": 54, "y": 23 }, "nearestRawChainEndpoint": { "x": 54, "y": 23 }, "displacementPx": 0 },
-    { "guide": "sg-0004", "refinedStart": { "x": 0, "y": 28 }, "nearestRawChainEndpoint": { "x": 0, "y": 28 }, "displacementPx": 0 },
-    { "guide": "sg-0005", "refinedStart": { "x": 20, "y": 29 }, "nearestRawChainEndpoint": { "x": 20, "y": 29 }, "displacementPx": 0 },
-    { "guide": "sg-0006", "refinedStart": { "x": 51, "y": 30 }, "nearestRawChainEndpoint": { "x": 51, "y": 30 }, "displacementPx": 0 },
-    { "guide": "sg-0007", "refinedStart": { "x": 6, "y": 31 }, "nearestRawChainEndpoint": { "x": 6, "y": 31 }, "displacementPx": 0 },
-    { "guide": "sg-0008", "refinedStart": { "x": 2, "y": 34 }, "nearestRawChainEndpoint": { "x": 2, "y": 34 }, "displacementPx": 0 },
-    { "guide": "sg-0009", "refinedStart": { "x": 5, "y": 40 }, "nearestRawChainEndpoint": { "x": 5, "y": 40 }, "displacementPx": 0 },
-    { "guide": "sg-0010", "refinedStart": { "x": 32, "y": 8 }, "nearestRawChainEndpoint": { "x": 32, "y": 8 }, "displacementPx": 0 },
-    { "guide": "sg-0011", "refinedStart": { "x": 4, "y": 28 }, "nearestRawChainEndpoint": { "x": 4, "y": 28 }, "displacementPx": 0 }
+    {
+      "guide": "sg-0001",
+      "refinedStart": {
+        "x": 32,
+        "y": 4
+      },
+      "nearestRawChainEndpoint": {
+        "x": 32,
+        "y": 4
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0002",
+      "refinedStart": {
+        "x": 39,
+        "y": 8
+      },
+      "nearestRawChainEndpoint": {
+        "x": 39,
+        "y": 8
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0003",
+      "refinedStart": {
+        "x": 54,
+        "y": 23
+      },
+      "nearestRawChainEndpoint": {
+        "x": 54,
+        "y": 23
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0004",
+      "refinedStart": {
+        "x": 0,
+        "y": 28
+      },
+      "nearestRawChainEndpoint": {
+        "x": 0,
+        "y": 28
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0005",
+      "refinedStart": {
+        "x": 20,
+        "y": 29
+      },
+      "nearestRawChainEndpoint": {
+        "x": 20,
+        "y": 29
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0006",
+      "refinedStart": {
+        "x": 51,
+        "y": 30
+      },
+      "nearestRawChainEndpoint": {
+        "x": 51,
+        "y": 30
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0007",
+      "refinedStart": {
+        "x": 6,
+        "y": 31
+      },
+      "nearestRawChainEndpoint": {
+        "x": 6,
+        "y": 31
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0008",
+      "refinedStart": {
+        "x": 2,
+        "y": 34
+      },
+      "nearestRawChainEndpoint": {
+        "x": 2,
+        "y": 34
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0009",
+      "refinedStart": {
+        "x": 5,
+        "y": 40
+      },
+      "nearestRawChainEndpoint": {
+        "x": 5,
+        "y": 40
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0010",
+      "refinedStart": {
+        "x": 32,
+        "y": 8
+      },
+      "nearestRawChainEndpoint": {
+        "x": 32,
+        "y": 8
+      },
+      "displacementPx": 0
+    },
+    {
+      "guide": "sg-0011",
+      "refinedStart": {
+        "x": 4,
+        "y": 28
+      },
+      "nearestRawChainEndpoint": {
+        "x": 4,
+        "y": 28
+      },
+      "displacementPx": 0
+    }
   ]
 }
