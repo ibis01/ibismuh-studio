@@ -400,8 +400,10 @@ The lens machinery is pure arithmetic in `hand-mass-law.ts`
 (`wbHandTransformedFootprint`, `wbHandScaleGateTable`, `WB_HAND_TIP` pinned
 cross-module against assets.ts's HAND_TIP). **The measured result (receipt:
 `docs/whiteboard/benchmarks/m2-hand-quality-2026-12-15/receipt.json`, 18
-draw-point frames, 72 assertions, 0 failures; paired frames committed
-beside it):** the baseline 1.8 spans 41.9–64.6% of frame min-dimension at
+draw-point frames, 72 assertions, 0 failures; paired frames pinned beside
+it — session-local evidence under the recorded 2026-12-15 transport wall,
+the pinned hashes + the fixture command reproduce the bytes exactly):**
+the baseline 1.8 spans 41.9–64.6% of frame min-dimension at
 real draw points and occludes up to **28.53% of completed ink** (p5, 104
 elements) — the audit's D1 defect reproduced in production pixels; the
 candidates 0.65/0.55 (riding the authored-override seam, NOT a default
