@@ -17,6 +17,7 @@ import { validWhiteboardId } from "./storyboard";
 import { WB_COMPOUND_INDEX } from "./compounds";
 import { validateAsset } from "./asset-validate";
 import { PHOTO_HAND_ART } from "./photo-hand-art";
+import { WB_REGISTERED_INK_VERSION, registeredInkDrawablePaths, registeredInkOf, validateRegisteredInkAsset, type RegisteredInkAsset } from "./registered-ink";
 import { LIBRARY_PACK, WB_SECONDARY_COLORS } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
@@ -74,6 +75,14 @@ export interface WhiteboardAsset {
    *  additive-absent law). Arrows should be AUTHORED head-last instead of
    *  reversed — the W3 orientation law judges the pre-transform markup. */
   reversePaths?: string[];
+  /** WB-03A — the REGISTERED-INK document (registered-ink.ts is the
+   *  contract): the experimental capability where the engine reveals the
+   *  ORIGINAL artwork through authored guide geometry + authorized object
+   *  masks instead of stroking its paths. ABSENT = the direct-stroke lane
+   *  owns the asset, byte-identical everywhere (the additive-absent law).
+   *  PRODUCTION ACTIVATION: NOT AUTHORIZED — an asset must carry the
+   *  document explicitly; nothing auto-converts legacy art. */
+  registeredInk?: RegisteredInkAsset;
   /** D3 (genuine-stroke directive) — glyph-mode text gains a GENERATED
    *  underline stroke drawn after the letterforms (one path per text, from
    *  the MEASURED run width — never an estimate). Glyph-mode-only: marker
@@ -907,7 +916,14 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
     // scheduler's work items and re-sketch camera-derived contours — the
     // hand would redraw a photograph's contours twice). Every other asset
     // rides the pass byte-for-byte (the fallback law).
+    // WB-03A — registered-ink assets SKIP the sketch pass too: the artwork
+    // is REVEALED, never stroked (the original RGB must survive verbatim —
+    // a seeded retrace would multiply the ink the certification counts and
+    // alter what the viewer ultimately sees). The asset rides sanitize
+    // (below, the load-time gate) and its own registration validator.
+    const isRegisteredInk = a.registeredInk !== undefined;
     if (
+      !isRegisteredInk &&
       !(a.id.startsWith("hand-") || a.tags.includes("hand")) &&
       !a.tags.includes("traced")
     ) {
@@ -919,6 +935,25 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
       effective = { ...effective, svg: sk.svg };
     }
     const ex = extractAsset(effective);
+    // WB-03A — THE DRAWABLE-UNIT LAW: a registered-ink asset's drawable
+    // unit is the GUIDE, not the artwork path (the artwork is revealed
+    // through guide-driven masks; the scheduler schedules guides, the hand
+    // follows guides, the dash machinery drives the MASK strokes). The
+    // extracted rows are overridden to the guide list (objects in authored
+    // order, guides in authored order within the object) — the same rows
+    // the geometry build, the fill law, the carry law and the identity
+    // digest read. Absent document → byte-identical extraction (the
+    // additive-absent law).
+    if (isRegisteredInk) {
+      const ri = registeredInkOf(effective);
+      if (!ri) throw new Error(`registered-ink asset "${a.id}" carries an invalid document (refused at registration)`);
+      const guideRows = registeredInkDrawablePaths(effective);
+      if (guideRows.length === 0) {
+        throw new Error(`registered-ink asset "${a.id}" carries no drawable guides — nothing to schedule, refusing`);
+      }
+      ex.paths = guideRows;
+      ex.rejected = [];
+    }
     // The PAGE seam rides the effective svg too: composeScene (the render
     // engine AND the editor canvas — one source) embeds asset.svg verbatim,
     // so storing the raw markup here would put the glyph contours in the
@@ -956,6 +991,25 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
     // the gate is a property of the pipeline (they were sanitized at upload
     // as well; this is defense in depth, not a second vocabulary).
     const sanitized: WhiteboardAsset = { ...u, svg: sanitizeSvg(u.svg) };
+    // WB-03A — the REGISTRATION gate runs BEFORE the W3 stroke validator
+    // for registered-ink uploads: the document's own laws (coordinate
+    // registration, guide geometry, resource bounds) are the asset's
+    // validator — the W3 stroke laws judge STROKES, and a registered-ink
+    // artwork is never stroked. A refused document is a LOUD throw (the
+    // no-silent-degrade law): warn-and-exclude would leave the placement
+    // referencing an asset that can never render, and a silent fallback to
+    // direct stroke would erase the milestone's separation guarantees.
+    if (sanitized.registeredInk !== undefined) {
+      const riCheck = validateRegisteredInkAsset(sanitized);
+      if (!riCheck.ok) {
+        throw new Error(
+          `registered-ink upload "${sanitized.id}" failed registration (renderer v${WB_REGISTERED_INK_VERSION}): ` +
+            riCheck.refusals.map((r) => `${r.code}: ${r.detail}`).join(" · ")
+        );
+      }
+      register(sanitized, "registered-ink upload");
+      continue;
+    }
     // W3 — warn-and-exclude (the risk register's over-rejection answer):
     // an upload the validator refuses never reaches the drawable index;
     // the caller learns why through `warnings` and decides (the studio

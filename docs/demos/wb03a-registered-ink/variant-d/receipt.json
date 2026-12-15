@@ -1,0 +1,163 @@
+{
+  "variant": "d",
+  "label": "diagnostic: the guide map as the ink (C's schedule)",
+  "asset": {
+    "id": "wb03a-house-guides",
+    "registeredInk": null
+  },
+  "production": {
+    "config": {
+      "schemaVersion": 1,
+      "intent": "legacy",
+      "artisticProfileId": null,
+      "qualityProfileId": null,
+      "effectiveQualityLaws": {
+        "tangentOrientation": false,
+        "poseFamilies": false,
+        "easedTravel": false,
+        "inkAwarePark": false,
+        "contactShadow": false,
+        "payloadOcclusion": false,
+        "pressureProfiles": false,
+        "glyphVariants": false,
+        "microPauses": false,
+        "minorPropFastReveal": false,
+        "cameraArrivalHold": false,
+        "cameraDistanceTravel": false,
+        "rhetoricalAccents": false
+      },
+      "sceneConfigurations": [
+        {
+          "sceneId": "wb03a-house",
+          "strokeChoreography": false
+        }
+      ],
+      "origin": "legacy-compatibility",
+      "diagnostics": [
+        {
+          "code": "wb-production-quality-absent",
+          "severity": "info",
+          "message": "No qualityProfile stamp — every premium law OFF (the legacy frame plan, byte for byte)."
+        }
+      ]
+    },
+    "capabilityEvidence": [
+      {
+        "capabilityId": "tangentOrientation",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "poseFamilies",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "easedTravel",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "inkAwarePark",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "contactShadow",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "payloadOcclusion",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "pressureProfiles",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "glyphVariants",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no supported glyph/text events in this scene"
+      },
+      {
+        "capabilityId": "microPauses",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "minorPropFastReveal",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "cameraArrivalHold",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no camera travel in this scene"
+      },
+      {
+        "capabilityId": "cameraDistanceTravel",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no camera travel in this scene"
+      },
+      {
+        "capabilityId": "rhetoricalAccents",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      }
+    ],
+    "identity": {
+      "fingerprintVersion": 1,
+      "projectContentHash": "23d83ba0ecfec496a4034dfe76786572da97a3a9874df11cad1de130eea02104",
+      "resolvedConfigurationHash": "7502e0a892df7c84d8f019d37ed51ee45b9ea664b603cdaf632bc973d23e3bb9",
+      "assetContentHash": "ef950911a130ee06d35475b2e8cbbc89049e383d9c7e3842a768a5b5dbfbb83d",
+      "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "productionHash": "41dae5caff292a71c31628b2f996d2f93dc8755e549e07f207a23f526e9c5233"
+  },
+  "artifact": {
+    "file": "final.mp4",
+    "sha256": "4cba0ce34179444f05d517af24144f81e14f6e4c2fa2ec17113ce9a22a0e8ae7",
+    "durationSec": 30.02322,
+    "frames": 720
+  },
+  "audio": {
+    "mixed": false,
+    "integratedLUFS": null,
+    "truePeakDBTP": null
+  },
+  "genuineness": [
+    {
+      "progressiveStrokes": 319,
+      "handwrittenStrokes": 0,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0,
+      "tracedRemainderFades": 0,
+      "progressiveShare": 1
+    }
+  ],
+  "deliveryProfile": "web-1080p"
+}

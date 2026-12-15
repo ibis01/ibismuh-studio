@@ -97,6 +97,9 @@ import {
   whiteboardRendererIdentity,
   type WhiteboardProductionIdentity,
 } from "./production-identity";
+// WB-03A — the registered-ink identity row (the asset-content digest binds
+// the source artwork, masks and guides — spec §13).
+import { registeredInkIdentityRow } from "./registered-ink";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
 // frame-quantized clock the tracks carry (one derivation, pinned equal —
@@ -715,10 +718,19 @@ export async function renderWhiteboard(
   // hand family), document order preserved (spec §8.2 — geometry,
   // draw order and hand artwork all bind). The renderer never mutates the
   // library; the rows are a pure read.
-  const productionAssetRows = [...lib.extracted.entries()].map(([id, ex]) => ({
-    assetId: id,
-    paths: ex.paths.map((p) => ({ pathId: p.id, d: p.d })),
-  }));
+  // WB-03A — for a registered-ink asset the extracted paths ARE the guide
+  // geometry (the drawable-unit law), and the row additionally binds the
+  // FULL registered-ink document (source artwork hash + masks + guides +
+  // the renderer version — spec §13: changing the artwork or the guides
+  // invalidates the production hash).
+  const productionAssetRows = [...lib.extracted.entries()].map(([id, ex]) => {
+    const ri = lib.assets.get(id)?.registeredInk;
+    return {
+      assetId: id,
+      paths: ex.paths.map((p) => ({ pathId: p.id, d: p.d })),
+      ...(ri ? { registeredInk: registeredInkIdentityRow(ri) } : {}),
+    };
+  });
   const preflightGeometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
   );

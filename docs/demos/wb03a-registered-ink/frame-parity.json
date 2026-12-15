@@ -1,0 +1,23 @@
+{
+  "frames": [
+    {
+      "tMs": 3000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "appliedFrom": "sceneRuntime (the editor's own runtime)"
+    },
+    {
+      "tMs": 14000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "appliedFrom": "sceneRuntime (the editor's own runtime)"
+    },
+    {
+      "tMs": 26000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "appliedFrom": "sceneRuntime (the editor's own runtime)"
+    }
+  ],
+  "note": "the editor runtime's schedule and the export loop's beat schedule are the same derivation (beatSceneEvents); the applied preview frames render through the ONE compose+applier pair"
+}

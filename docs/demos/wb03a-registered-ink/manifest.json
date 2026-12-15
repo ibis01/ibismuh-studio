@@ -1,0 +1,127 @@
+{
+  "milestone": "WB-03A",
+  "sourceSha": "see the delivery bundle (the branch feat/whiteboard-wb03a-registered-ink)",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+  "registeredInkVersion": 1,
+  "benchmark": {
+    "narration": {
+      "text": "Every great building begins as a drawing. Watch the outline rise first, then the roof and its shingles. The door and windows follow, each frame drawn line by line. Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves. Registered ink reveals the finished illustration exactly as it was authored.",
+      "wavSha256": "54a2e1d022fe1435d3d6a2c0a1a49db56cec13a090b5e71efff2ffd739a9595e",
+      "durationSec": 20.737642,
+      "synth": "espeak-ng voice en-us+f3 s165 p48 a180 → 44.1kHz 16-bit mono PCM"
+    },
+    "artwork": {
+      "generator": "scripts/wb03a-house-fixture.mts (deterministic)",
+      "svgSha256": "53c9eafde3327aa890eb0e2d631f924527d3e0cb04029b9eeea945cbe10f471e",
+      "viewBox": {
+        "w": 1600,
+        "h": 1000
+      },
+      "objects": [
+        "walls",
+        "roof",
+        "door",
+        "windows",
+        "chimney",
+        "brick",
+        "land",
+        "shade"
+      ],
+      "guides": 319,
+      "revealRadius": 9,
+      "maskPad": 3
+    },
+    "scene": {
+      "id": "wb03a-house",
+      "durationMs": 30000,
+      "camera": "cameraless (the same fallback drift for every arm — frozen)",
+      "hand": "marker right scale 1",
+      "placement": {
+        "x": 140,
+        "y": 40,
+        "scale": 1.02,
+        "rotateDeg": 0
+      },
+      "fps": 24,
+      "expectedFrames": 720,
+      "output": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "coverage": {
+    "objectIsolatedOk": true,
+    "sharedArmOk": true,
+    "essentialCoverage": 0.9999056069473287,
+    "minObjectCoverage": 0.9996224277893148,
+    "unreachableInkRatio": 0.000022769188733805414,
+    "sharedArmCrossObjectReach": 368,
+    "objectArmShownCrossObjectReveal": 0
+  },
+  "variants": {
+    "a": {
+      "label": "direct stroke (the existing representation)",
+      "assetId": "wb03a-house-direct",
+      "isolation": "direct-stroke",
+      "productionHash": "678cb840d16d079667d608ac5630fc4befdd2b3764c4187a43162854bb90b605",
+      "mp4Sha256": "0780a6526fe55a5b3cd05c2211fe04c67891dfc584ceb54cd122242cb2ebaf3f",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "b": {
+      "label": "registered ink, shared reveal domain (V = A·R)",
+      "assetId": "wb03a-house-registered",
+      "isolation": "shared",
+      "productionHash": "70f64a7376cee47b0749f563111f9a0ff48f541478fbd8bec4ffed0e1512da0d",
+      "mp4Sha256": "6c0d28b3da483e0196d0e4fcfc5a47f659613800f387ef5a944ba1fffa3f3302",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "c": {
+      "label": "registered ink, object-isolated masks (V = A·O·R)",
+      "assetId": "wb03a-house-registered",
+      "isolation": "object",
+      "productionHash": "8a6c99fa2d44d0e67e6fdae8bae4bc59583fba0e0bcb647994fb5dfb675ab3aa",
+      "mp4Sha256": "791a03eef5bfc8a3ae4edcb345e21e729b3ca4a4493a8d2c0a11ec2baf6a8726",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "d": {
+      "label": "diagnostic: the guide map as the ink (C's schedule)",
+      "assetId": "wb03a-house-guides",
+      "isolation": "direct-stroke",
+      "productionHash": "41dae5caff292a71c31628b2f996d2f93dc8755e549e07f207a23f526e9c5233",
+      "mp4Sha256": "4cba0ce34179444f05d517af24144f81e14f6e4c2fa2ec17113ce9a22a0e8ae7",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    }
+  },
+  "knownLimitations": [
+    "Narration audio is synthesized locally (espeak-ng) — no TTS provider key exists in the render environment; the SAME wav rides every arm, so the comparison is unaffected.",
+    "ASR word anchors were not computed (no provider key) — the draw windows ride the estimator fallback, identically across arms.",
+    "The scene rides the cameraless fallback drift (the same function of time for every arm) — the spec's frozen camera configuration.",
+    "Variant A's direct-stroke arm carries the sketch pass's own retrace/hatch derivations — that IS the existing representation's treatment of an uploaded illustration.",
+    "CI status is NOT RE-EXECUTED in this environment — the battery results are local runs (test:whiteboard-wb03a-registered-ink: 70 passed / 0 failed)."
+  ]
+}

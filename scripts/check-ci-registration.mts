@@ -137,6 +137,8 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   // run these as steps. Widening CI is a per-suite decision (runner minutes),
   // recorded HERE when made — never silently.
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
+  ["test:whiteboard-wb01-production-contract", "check-chain-local", "rides the local check chain (the WB-01 milestone battery: pure, no DB/DOM; CI-widening is a per-suite decision recorded HERE when made)"],
+  ["test:whiteboard-wb03a-registered-ink", "check-chain-local", "rides the local check chain (the WB-03A milestone battery: real Chromium + ffmpeg pixel gates; CI-widening is a per-suite decision recorded HERE when made)"],
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
