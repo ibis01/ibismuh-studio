@@ -33,6 +33,9 @@ import {
 // Type-only: erased at runtime, so the timing ← assets cycle cannot exist
 // (assets.ts imports this module's text registries at init).
 import type { AssetRole, HandPose } from "./assets";
+// WB-03B-S — the guide-metadata vocabulary (type-only: no runtime edge —
+// the engine's import graph stays acyclic).
+import type { GeometryGuideMeta } from "./registered-ink";
 // P0 — the traced-placement budgets (pure constants; no cycle: trace-budget
 // imports nothing).
 import { WB_TRACED_FADE_MS, tracedCapForWindow } from "./trace-budget";
@@ -347,6 +350,12 @@ export interface AssetGeometry {
   paths: Map<string, PathSegment[]>;
   /** Total path length per asset. */
   totalLen: number;
+  /** WB-03B-S — the registered-ink guide metadata (objectId/essential/
+   *  dependencies) when the asset carries a registered document; both
+   *  scheduling surfaces build it through the SAME loadLibrary path (the
+   *  parity law). Absent for plain drawing assets — additive, tolerant
+   *  (every legacy consumer reads paths/totalLen only). */
+  guides?: Map<string, GeometryGuideMeta>;
 }
 
 /** Estimated scene duration from narration (ms) — moved to
@@ -2323,9 +2332,12 @@ export function estimateProjectFrames(
   return { totalFrames, sceneMs, scenePauseMs: scenePause };
 }
 
-/** Build the asset geometry map from raw path data (renderer-agnostic). */
+/** Build the asset geometry map from raw path data (renderer-agnostic).
+ *  WB-03B-S — the rows MAY carry the registered-ink guide metadata (the
+ *  capacity scheduler's semantic vocabulary); absent meta schedules
+ *  byte-identically (the additive-absent law). */
 export function buildGeometry(
-  assets: { id: string; paths: { id: string; d: string }[] }[]
+  assets: { id: string; paths: { id: string; d: string }[]; guides?: Map<string, GeometryGuideMeta> }[]
 ): Map<string, AssetGeometry> {
   const geo = new Map<string, AssetGeometry>();
   for (const a of assets) {
@@ -2336,7 +2348,7 @@ export function buildGeometry(
       paths.set(p.id, segs);
       totalLen += totalLength(segs);
     }
-    geo.set(a.id, { paths, totalLen });
+    geo.set(a.id, a.guides ? { paths, totalLen, guides: a.guides } : { paths, totalLen });
   }
   return geo;
 }

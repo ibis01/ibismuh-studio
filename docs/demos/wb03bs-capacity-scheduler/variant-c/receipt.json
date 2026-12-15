@@ -1,0 +1,199 @@
+{
+  "variant": "c",
+  "label": "the capacity-aware house, natural duration (the required clock)",
+  "hand": {
+    "style": "photo",
+    "scale": 1.8,
+    "side": "right"
+  },
+  "qualityProfile": "whiteboard-wb03bs-capacity-v1",
+  "cameraKeys": 6,
+  "production": {
+    "config": {
+      "schemaVersion": 1,
+      "intent": "draft",
+      "artisticProfileId": null,
+      "qualityProfileId": "whiteboard-wb03bs-capacity-v1",
+      "effectiveQualityLaws": {
+        "tangentOrientation": true,
+        "poseFamilies": true,
+        "easedTravel": true,
+        "inkAwarePark": true,
+        "contactShadow": true,
+        "payloadOcclusion": true,
+        "pressureProfiles": true,
+        "glyphVariants": false,
+        "microPauses": false,
+        "minorPropFastReveal": false,
+        "cameraArrivalHold": true,
+        "cameraDistanceTravel": true,
+        "rhetoricalAccents": false,
+        "naturalVelocity": true,
+        "connectedPenFlow": true,
+        "fillSweeps": true,
+        "handExit": true,
+        "capacityAwareScheduling": true
+      },
+      "sceneConfigurations": [
+        {
+          "sceneId": "wb03b-house",
+          "strokeChoreography": false
+        }
+      ],
+      "origin": "authored",
+      "diagnostics": []
+    },
+    "capabilityEvidence": [
+      {
+        "capabilityId": "tangentOrientation",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 319
+      },
+      {
+        "capabilityId": "poseFamilies",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 319
+      },
+      {
+        "capabilityId": "easedTravel",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 318
+      },
+      {
+        "capabilityId": "inkAwarePark",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 1
+      },
+      {
+        "capabilityId": "contactShadow",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 1
+      },
+      {
+        "capabilityId": "payloadOcclusion",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 318
+      },
+      {
+        "capabilityId": "pressureProfiles",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 319
+      },
+      {
+        "capabilityId": "glyphVariants",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no supported glyph/text events in this scene"
+      },
+      {
+        "capabilityId": "microPauses",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "minorPropFastReveal",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "cameraArrivalHold",
+        "configured": true,
+        "applicability": "blocked",
+        "executionCount": 0,
+        "reason": "authored camera keys are senior — the content-directed lane that consumes this law did not run"
+      },
+      {
+        "capabilityId": "cameraDistanceTravel",
+        "configured": true,
+        "applicability": "blocked",
+        "executionCount": 0,
+        "reason": "authored camera keys are senior — the content-directed lane that consumes this law did not run"
+      },
+      {
+        "capabilityId": "rhetoricalAccents",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "naturalVelocity",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 319
+      },
+      {
+        "capabilityId": "connectedPenFlow",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 318
+      },
+      {
+        "capabilityId": "fillSweeps",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 74
+      },
+      {
+        "capabilityId": "handExit",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 1
+      },
+      {
+        "capabilityId": "capacityAwareScheduling",
+        "configured": true,
+        "applicability": "applicable",
+        "executionCount": 1
+      }
+    ],
+    "identity": {
+      "fingerprintVersion": 1,
+      "projectContentHash": "ea3122110cdeee1cb26fccc30d4c8bdc9e0f10c56635741a9df225559eee70c5",
+      "resolvedConfigurationHash": "2bc4508176fc2de77480abe8351b51d431dffc0ba8adc9a432d0274928b13607",
+      "assetContentHash": "72ed632a2af5d56546707d8cbb348c11175c93309000de0e2f07adb89ffd4bdd",
+      "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "productionHash": "5d537fb1c33bf40b3903db7a022dbdb42dcdf40df7e42cd23eeeb3f0144d023f"
+  },
+  "artifact": {
+    "file": "final.mp4",
+    "sha256": "2db73dba623f2df4144f6ed42150095e21513a0bedefdf8e8f8739ab44cd0bbc",
+    "durationSec": 154.231364,
+    "frames": 3701
+  },
+  "audio": {
+    "mixed": false,
+    "integratedLUFS": null,
+    "truePeakDBTP": null
+  },
+  "genuineness": [
+    {
+      "progressiveStrokes": 319,
+      "handwrittenStrokes": 0,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0,
+      "tracedRemainderFades": 0,
+      "progressiveShare": 1
+    }
+  ],
+  "deliveryProfile": "web-1080p",
+  "render": {
+    "wallSeconds": 1121.2,
+    "peakRssMb": 552
+  }
+}

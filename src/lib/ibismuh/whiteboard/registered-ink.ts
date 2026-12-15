@@ -538,6 +538,40 @@ export function registeredInkGuideLength(guidePathData: string): number {
   return totalLength(registeredInkGuideSegments(guidePathData));
 }
 
+// ---------- the guide metadata (WB-03B-S — the capacity scheduler's ----------
+// ---------- semantic vocabulary) ---------------------------------------------
+
+/** The per-guide metadata the capacity-aware scheduler reads for the
+ *  observability floors, the semantic anchors and the feasibility rows.
+ *  Rides the geometry map (both scheduling surfaces build it through the
+ *  SAME loadLibrary path — preview ≡ export by construction). */
+export interface GeometryGuideMeta {
+  /** The registered-ink object the guide belongs to (the semantic anchor
+   *  vocabulary). Null when the guide carries no object. */
+  objectId: string | null;
+  /** The object's essential flag (the WB-03A certification's vocabulary) —
+   *  the observability floor's subject. */
+  essential: boolean;
+  /** The guide's semantic dependencies (the registered doc's authored list). */
+  dependencies: string[];
+}
+
+/** The guide-metadata map for ONE asset (pathId → meta), derived from the
+ *  asset's registered document. Undefined when the asset carries none —
+ *  the additive-absent law (plain drawing assets schedule without it).
+ *  PURE. */
+export function guideMetaFromAsset(asset: { registeredInk?: RegisteredInkAsset }): Map<string, GeometryGuideMeta> | undefined {
+  const ri = asset.registeredInk;
+  if (!ri) return undefined;
+  const meta = new Map<string, GeometryGuideMeta>();
+  for (const o of ri.objects) {
+    for (const g of o.guides) {
+      meta.set(g.id, { objectId: o.id, essential: o.essential === true, dependencies: [...g.dependencies] });
+    }
+  }
+  return meta;
+}
+
 // ---------- the production-identity row (spec §13) ----------
 
 /**

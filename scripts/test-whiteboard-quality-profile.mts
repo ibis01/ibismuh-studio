@@ -161,13 +161,14 @@ function frameStrings(qualityProfile: string | undefined, scene: WhiteboardScene
 // ---------------------------------------------------------------------------
 
 console.log("\n◆ quality profiles — the registry (spec step 1)");
-pin("the roster is the closed tier set (3 P0 tiers + the 2 WB-03B drawing-performance tiers)", () => {
+pin("the roster is the closed tier set (3 P0 tiers + the 2 WB-03B drawing-performance tiers + the WB-03B-S capacity tier)", () => {
   assert.deepEqual([...WHITEBOARD_QUALITY_PROFILE_IDS].sort(), [
     "whiteboard-legacy-v1",
     "whiteboard-premium-v1",
     "whiteboard-standard-v1",
     "whiteboard-wb03b-directed-v1",
     "whiteboard-wb03b-performance-v1",
+    "whiteboard-wb03bs-capacity-v1",
   ]);
   for (const id of WHITEBOARD_QUALITY_PROFILE_IDS) {
     assert.ok(WHITEBOARD_QUALITY_PROFILES[id], `${id} resolves`);
@@ -203,6 +204,17 @@ pin("the WB-03B tiers carry their own law sets (C = natural motion; D = C + pres
   assert.equal(dir.handExit, true, "arm D exits the hand (the final presentation law)");
   assert.equal(dir.cameraArrivalHold, true);
   assert.equal(dir.cameraDistanceTravel, true);
+});
+pin("the WB-03B-S capacity tier = directed + the capacity scheduler law (and premium never adopts it)", () => {
+  const cap = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03bs-capacity-v1"].laws;
+  assert.equal(cap.capacityAwareScheduling, true, "the capacity negotiation rides");
+  assert.equal(cap.naturalVelocity, true, "the ONE LUT rides (the capacity law's precondition)");
+  assert.equal(cap.handExit, true, "the presentation hold + exit ride");
+  const dir = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-directed-v1"].laws;
+  for (const k of Object.keys(dir) as (keyof WhiteboardQualityLaws)[]) {
+    if (dir[k]) assert.equal(cap[k], true, `capacity ${k} is a superset of directed`);
+  }
+  assert.equal(WHITEBOARD_QUALITY_PROFILES["whiteboard-premium-v1"].laws.capacityAwareScheduling, false, "premium's meaning stays frozen");
 });
 pin("standard adopts only the low-risk subset (no geometry/glyph/timing change)", () => {
   const std = WHITEBOARD_QUALITY_PROFILES["whiteboard-standard-v1"].laws;

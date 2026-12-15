@@ -111,6 +111,15 @@ export interface WhiteboardQualityLaws {
    *  artwork holds with no stationary hand. Off = the P0-A on-board park
    *  (byte-identical). */
   handExit: boolean;
+  /** Capacity-aware semantic scheduling (WB-03B-S): the beat compiler's
+   *  fill rides the §3 capacity estimate + the §4 ordered negotiation
+   *  (merge continuous guides → eliminate pen-ups → redistribute across
+   *  windows → scene slack → pauses → authorized clock extension → typed
+   *  conflict) instead of the weight-fit + 30 ms floor compression. The
+   *  schedule emits the §6 feasibility contract alongside the events.
+   *  Requires naturalVelocity (the ONE LUT). Off = the legacy fit
+   *  arithmetic byte-for-byte. */
+  capacityAwareScheduling: boolean;
 }
 
 export type WhiteboardQualityLawName = keyof WhiteboardQualityLaws;
@@ -126,6 +135,9 @@ export const WHITEBOARD_QUALITY_PROFILE_IDS = [
   // the professional-creation lane and every frozen baseline stay put).
   "whiteboard-wb03b-performance-v1",
   "whiteboard-wb03b-directed-v1",
+  // WB-03B-S — the capacity-aware semantic scheduler tier (the directed
+  // production laws + the §3/§4/§6 capacity negotiation).
+  "whiteboard-wb03bs-capacity-v1",
 ] as const;
 
 export type WhiteboardQualityProfileId = (typeof WHITEBOARD_QUALITY_PROFILE_IDS)[number];
@@ -163,6 +175,7 @@ const OFF: WhiteboardQualityLaws = {
   connectedPenFlow: false,
   fillSweeps: false,
   handExit: false,
+  capacityAwareScheduling: false,
 };
 
 function laws(on: Partial<WhiteboardQualityLaws>): WhiteboardQualityLaws {
@@ -264,16 +277,42 @@ export const WHITEBOARD_QUALITY_PROFILES: Record<
     }),
     versions: VERSIONS,
   },
+  "whiteboard-wb03bs-capacity-v1": {
+    id: "whiteboard-wb03bs-capacity-v1",
+    version: WB_QUALITY_POLICY_VERSION,
+    description:
+      "WB-03B-S — the capacity-aware semantic scheduler: the directed production laws plus the schedule-capacity negotiation (per-guide capacity estimate, ordered timing options, frame observability classification, the typed feasibility contract).",
+    laws: laws({
+      tangentOrientation: true,
+      poseFamilies: true,
+      easedTravel: true,
+      pressureProfiles: true,
+      naturalVelocity: true,
+      connectedPenFlow: true,
+      fillSweeps: true,
+      inkAwarePark: true,
+      contactShadow: true,
+      payloadOcclusion: true,
+      cameraArrivalHold: true,
+      cameraDistanceTravel: true,
+      handExit: true,
+      capacityAwareScheduling: true,
+    }),
+    versions: VERSIONS,
+  },
 };
 
-/** The WB-03B law names — the additive §5/§6/§9/§11 set. Exported so the
- *  registries' own battery pins the premium tier against THESE only (the
- *  P0 law set) without silently adopting the WB-03B laws. */
+/** The WB-03B-era law names — the additive §5/§6/§9/§11 set (WB-03B) plus
+ *  the WB-03B-S capacity scheduler. Exported so the registries' own battery
+ *  pins the premium tier against THESE only (the P0 law set) without
+ *  silently adopting the drawing-performance laws: premium's meaning stays
+ *  frozen — these laws ride the dedicated tiers, never premium. */
 export const WB03B_LAW_NAMES = [
   "naturalVelocity",
   "connectedPenFlow",
   "fillSweeps",
   "handExit",
+  "capacityAwareScheduling",
 ] as const satisfies readonly (keyof WhiteboardQualityLaws)[];
 
 /** Resolve a profile id → meta, or null when unknown (the caller decides:

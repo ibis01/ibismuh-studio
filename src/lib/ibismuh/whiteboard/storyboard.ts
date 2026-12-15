@@ -468,8 +468,15 @@ export const WB_BUDGETS = {
   animationsPerScene: 256,
   /** Max camera keyframes per scene. */
   cameraKeysPerScene: 32,
-  /** Max EXPLICIT scene duration (narration estimates clamp lower). */
-  sceneDurationMsMax: 120_000,
+  /** Max EXPLICIT scene duration (narration estimates clamp lower).
+   *  WB-03B-S — the wall now ALIGNS WITH THE PROJECT's own explicit-duration
+   *  budget (projectExplicitDurationMsMax): ONE scene may ride the whole
+   *  project's wall. The capacity scheduler's authorized natural durations
+   *  (the §4 option-6 extension — a heavy certified board can need minutes
+   *  at the §5 law's own speeds) ride THIS wall; the old 120 s wall
+   *  predated any natural-duration schedule and refused what the renderer
+   *  itself could produce (the render frame budget allows 18 min). */
+  sceneDurationMsMax: 900_000,
   /** A-contract — max AUTHORED readability hold (the closing read pause).
    *  A hold beyond 8s is a pacing smell the validator refuses. */
   sceneHoldMsMax: 8_000,

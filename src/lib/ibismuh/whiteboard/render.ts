@@ -100,7 +100,7 @@ import {
 } from "./production-identity";
 // WB-03A — the registered-ink identity row (the asset-content digest binds
 // the source artwork, masks and guides — spec §13).
-import { registeredInkIdentityRow } from "./registered-ink";
+import { registeredInkIdentityRow, guideMetaFromAsset } from "./registered-ink";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
 // frame-quantized clock the tracks carry (one derivation, pinned equal —
@@ -747,7 +747,10 @@ export async function renderWhiteboard(
     };
   });
   const preflightGeometry = buildGeometry(
-    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
+    // WB-03B-S — the registered-ink guide metadata rides the geometry (the
+    // capacity scheduler's semantic vocabulary) — the SAME enrichment the
+    // editor preview builds (the parity law).
+    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths, guides: guideMetaFromAsset(ex.asset) }))
   );
   const { totalFrames, sceneMs, scenePauseMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
   if (totalFrames > WB_RENDER_FRAME_BUDGET) {
@@ -938,7 +941,7 @@ export async function renderWhiteboard(
       // byte-identical to the pre-WB-01 call. The ADMISSION's resolution is
       // pinned equal to this set (battery D2) and feeds the camera seam +
       // the evidence + the receipt below — one arithmetic, two consumers.
-      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile));
+      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile), { fps: project.fps });
       // G14 — the carry rect: the accumulated board this scene inherits
       // (resolved BEFORE the camera so the director can open on it). One
       // source with the editor preview (carryRectFor) — preview ≡ final.

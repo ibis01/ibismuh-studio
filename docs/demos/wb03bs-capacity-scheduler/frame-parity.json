@@ -1,0 +1,34 @@
+{
+  "arm": "c",
+  "frames": [
+    {
+      "tMs": 3000,
+      "scheduleIdentical": true,
+      "drawRowCount": 319,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 61681,
+      "scheduleIdentical": true,
+      "drawRowCount": 319,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 107941,
+      "scheduleIdentical": true,
+      "drawRowCount": 319,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 151202,
+      "scheduleIdentical": true,
+      "drawRowCount": 319,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    }
+  ],
+  "note": "the editor runtime's schedule and the export loop's derivation are the same functions (beatSceneEvents + frameAt over the SAME effective-camera resolution) — one compose + one applier render both surfaces; the capacity law rides BOTH (the same fps + guide metadata). The draws serialize the FULL maps (sorted row pairs) — a Map stringifies as {} under JSON, so the raw-field comparison would be vacuous."
+}

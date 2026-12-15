@@ -572,5 +572,13 @@ export function capabilityEvidenceForScene(
       executionCount: laws.handExit && drawEvents.length > 0 ? 1 : 0,
       ...(drawEvents.length > 0 ? {} : { reason: "no ink — no hand journey to end" }),
     }),
+    // WB-03B-S — the capacity negotiation: once per compile (the beat
+    // compiler's ordered §4 options over the scene's draw demand; the
+    // §6 feasibility contract rides the same compile).
+    row("capacityAwareScheduling", {
+      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.capacityAwareScheduling && drawEvents.length > 0 ? 1 : 0,
+      ...(drawEvents.length > 0 ? {} : { reason: "no draw strokes — nothing for the capacity negotiation to schedule" }),
+    }),
   ];
 }
