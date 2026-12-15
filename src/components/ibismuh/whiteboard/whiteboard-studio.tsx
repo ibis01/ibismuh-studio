@@ -498,7 +498,6 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
     },
     [sceneIndex]
   );
-
   // W7 — whole-doc mutations (the hand + SFX controls): same immutable,
   // all-mark-dirty discipline as mutateScene, at the project level.
   const mutateProject = useCallback((fn: (p: WhiteboardProject) => WhiteboardProject) => {
@@ -1283,7 +1282,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
           title="The resolved production configuration — the same resolution the preview and the render admission run (WB-01 contract)"
         >
           <span className="font-semibold">Production config</span>
-          <span className="font-mono text-[11px] tracking-tight opacity-90">{productionSummary.summary}</span>
+          <span className="font-mono text-xs tracking-tight opacity-90">{productionSummary.summary}</span>
           {productionSummary.blocking && (
             <span className="font-semibold">
               Renders will refuse this configuration — {productionSummary.config.diagnostics.find((d) => d.severity === "error")?.message}
