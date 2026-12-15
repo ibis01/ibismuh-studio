@@ -1,0 +1,17 @@
+{
+  "variant": "a",
+  "frames": 576,
+  "frameQuantizedClockSec": 24,
+  "containerDurationSec": 24.02322,
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "mp4Sha256": "7ae9079fc7f5d1d0260b75de07e263b023a61c87a7afe1d375588c812696320c",
+  "mp4Bytes": 12226766,
+  "renderWallSeconds": 45.6,
+  "lawsOn": [],
+  "sceneStrokeChoreography": [
+    false
+  ],
+  "narrationSec": 14.945397
+}

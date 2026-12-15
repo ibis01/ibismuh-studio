@@ -1,0 +1,31 @@
+{
+  "variant": "c",
+  "frames": 576,
+  "frameQuantizedClockSec": 24,
+  "containerDurationSec": 24.02322,
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "mp4Sha256": "4c1d47a27b3a3646bec260cbe9c4b8917d787cfb3054cd38b0a6669f898ed847",
+  "mp4Bytes": 12204871,
+  "renderWallSeconds": 46.5,
+  "lawsOn": [
+    "tangentOrientation",
+    "poseFamilies",
+    "easedTravel",
+    "inkAwarePark",
+    "contactShadow",
+    "payloadOcclusion",
+    "pressureProfiles",
+    "glyphVariants",
+    "microPauses",
+    "minorPropFastReveal",
+    "cameraArrivalHold",
+    "cameraDistanceTravel",
+    "rhetoricalAccents"
+  ],
+  "sceneStrokeChoreography": [
+    true
+  ],
+  "narrationSec": 14.945397
+}

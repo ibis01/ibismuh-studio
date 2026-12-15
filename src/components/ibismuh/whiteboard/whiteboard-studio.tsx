@@ -35,6 +35,14 @@ import {
   ungroupCompoundGroup,
 } from "@/lib/ibismuh/whiteboard/groups";
 import { COMPOUND_CHOREOGRAPHY_IDS } from "@/lib/ibismuh/whiteboard/choreography";
+// WB-01 — the production-config inspector strip resolves the stored project
+// through the SAME canonical resolver the render admission runs (one
+// contract; the editor SURFACES it, it never re-derives it — spec §7.7).
+import {
+  describeWhiteboardProductionConfig,
+  hasBlockingDiagnostic,
+  resolveWhiteboardProductionConfig,
+} from "@/lib/ibismuh/whiteboard/production-config";
 import {
   derivePlacementId,
   placementKey,
@@ -416,6 +424,19 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   // the report lands (and the A4 preview fix rides the same derivation in
   // the canvas — the render's own estimateProjectFrames law).
   const runtimeForScene = runtimeInfo && scene && runtimeInfo.sceneId === scene.id ? runtimeInfo : null;
+
+  // WB-01 — the effective production configuration of the doc the canvas is
+  // playing (the buffer when dirty, else the saved doc — exactly what a
+  // render of THIS state would resolve). Degraded/legacy behavior is
+  // EXPLICIT: a legacy-compatibility project says so; an invalid
+  // professional configuration reads as a blocking strip (the render
+  // admission will refuse it — the editor shows why before the click).
+  const productionSummary = useMemo(() => {
+    const p = previewProject ?? project;
+    if (!p) return null;
+    const config = resolveWhiteboardProductionConfig(p);
+    return { config, summary: describeWhiteboardProductionConfig(config), blocking: hasBlockingDiagnostic(config) };
+  }, [previewProject, project]);
   const sceneMs = scene
     ? (runtimeForScene?.durationMs ?? sceneDurationMs(scene, data?.voMs?.[scene.id] ?? null))
     : 0;
@@ -1245,6 +1266,29 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
             The canvas is previewing the reviewed direction. Nothing is saved until you press
             &ldquo;Apply direction&rdquo; in the Direction panel.
           </span>
+        </div>
+      )}
+      {/* WB-01 — the PRODUCTION CONFIG INSPECTOR: the resolved configuration
+          the render admission would approve, in one honest line (spec §7.7:
+          display the effective configuration; make degraded or legacy
+          behavior explicit). A blocking diagnostic paints the strip red —
+          the render will refuse this doc until the configuration is fixed. */}
+      {productionSummary && (
+        <div
+          className={`flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+            productionSummary.blocking
+              ? "border-red-400/40 bg-red-400/10 text-red-100"
+              : "border-sky-400/25 bg-sky-400/5 text-sky-100"
+          }`}
+          title="The resolved production configuration — the same resolution the preview and the render admission run (WB-01 contract)"
+        >
+          <span className="font-semibold">Production config</span>
+          <span className="font-mono text-[11px] tracking-tight opacity-90">{productionSummary.summary}</span>
+          {productionSummary.blocking && (
+            <span className="font-semibold">
+              Renders will refuse this configuration — {productionSummary.config.diagnostics.find((d) => d.severity === "error")?.message}
+            </span>
+          )}
         </div>
       )}
       <WbCanvas

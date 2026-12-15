@@ -1,0 +1,91 @@
+{
+  "project": {
+    "title": "WB-01 frozen benchmark — the house",
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "hand": {
+      "style": "photo",
+      "scale": 1.8
+    },
+    "scenes": [
+      {
+        "id": "wb01-house",
+        "narration": "A house begins with a strong structural outline. The roof protects the building, while the walls define its interior space. Doors provide access, and windows bring light and ventilation. Together, these components form a functional home.",
+        "durationMs": 24000,
+        "holdMs": 2500,
+        "background": "#ffffff",
+        "placements": [
+          {
+            "assetId": "home-house",
+            "placement": {
+              "x": 820,
+              "y": 380,
+              "scale": 5.2,
+              "rotateDeg": 0
+            },
+            "order": 0
+          },
+          {
+            "assetId": "tree-oak",
+            "placement": {
+              "x": 420,
+              "y": 470,
+              "scale": 3.4,
+              "rotateDeg": 0
+            },
+            "order": 1
+          },
+          {
+            "assetId": "sun-nature",
+            "placement": {
+              "x": 1480,
+              "y": 200,
+              "scale": 2.6,
+              "rotateDeg": 0
+            },
+            "order": 2
+          },
+          {
+            "assetId": "sprout",
+            "placement": {
+              "x": 1420,
+              "y": 640,
+              "scale": 2.2,
+              "rotateDeg": 0
+            },
+            "order": 3
+          },
+          {
+            "assetId": "wb01-label-home",
+            "placement": {
+              "x": 700,
+              "y": 880,
+              "scale": 2.2,
+              "rotateDeg": 0
+            },
+            "order": 4
+          }
+        ],
+        "animations": [],
+        "camera": [],
+        "strokeChoreography": true
+      }
+    ],
+    "qualityProfile": "whiteboard-premium-v1"
+  },
+  "labelAsset": {
+    "id": "wb01-label-home",
+    "viewBox": {
+      "w": 343,
+      "h": 84
+    },
+    "tags": [
+      "generic",
+      "keyword"
+    ],
+    "textMode": "glyph",
+    "svg": "<text id=\"kw-line\" x=\"12\" y=\"60\" font-size=\"64\" fill=\"#1d3557\" font-weight=\"bold\">Our New Home</text>"
+  },
+  "notes": "Variant C is the canonical authored project; A strips the production stamps; B strips only the choreography flag (see manifest.json)."
+}

@@ -50,7 +50,14 @@ import {
 // W2 — the semantic beat compiler: the preview schedules through the same
 // beatSceneEvents the renderer runs (the one-source law — preview ≡ final).
 import { beatSceneEvents } from "@/lib/ibismuh/whiteboard/beat-plan";
+// WB-01 — the preview resolves the production configuration through the
+// SAME canonical resolver the render admission runs (one contract, both
+// surfaces) and passes the resolved laws to the camera seam (the Phase 0
+// fix). The beat compiler keeps the project's own stamp resolution
+// (resolveQualityLaws — byte-identical to the pre-WB-01 call; the equality
+// with the admission's set is pinned by the WB-01 battery).
 import { resolveQualityLaws } from "@/lib/ibismuh/whiteboard/quality-profile";
+import { resolveWhiteboardProductionConfig } from "@/lib/ibismuh/whiteboard/production-config";
 // P2B — the narration-aware choreography integration: the preview runs the
 // ONE shared preparation seam the render path runs (same IR, same plan, same
 // receipts — preview ≡ final by construction). The prepared geometry binds
@@ -142,6 +149,14 @@ export function sceneRuntime(
   anchorsBySceneId: Record<string, WordAnchors> | undefined
 ) {
   const lib = loadLibrary(uploadedAssets ?? []);
+  // WB-01 — the preview resolves the production configuration through the
+  // SAME canonical resolver the render admission runs (one contract, both
+  // surfaces — spec §7.8). The admission would refuse an invalid
+  // professional config at render time; the preview resolves leniently
+  // (the editor must stay open on a broken doc so the user can fix it —
+  // the diagnostics ride the runtime info instead of a refusal).
+  const productionConfig = resolveWhiteboardProductionConfig(project);
+  const productionLaws = productionConfig.effectiveQualityLaws;
   const builtGeometry = buildGeometry(
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
   );
@@ -231,9 +246,18 @@ export function sceneRuntime(
   // Slice 4 — the events schedule INSIDE the spoken window when the scene's
   // anchors exist (the same anchors the render passes — the one-source
   // law, preview ≡ final); absent anchors keep the estimator schedule.
+  // WB-01 — the beat compiler's laws ride the project's OWN stamp resolution
+  // (resolveQualityLaws — byte-identical to the pre-WB-01 call); the
+  // ADMISSION-resolution equality is pinned by the WB-01 battery (D2), and
+  // the camera seam below passes the admission-resolved laws (one
+  // arithmetic, both surfaces — preview ≡ final).
   const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile));
   const carryRect = carryRectFor(scene, prevScene, geometry);
-  const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect });
+  // WB-01 — the resolved laws ride the camera seam NOW, exactly like the
+  // render path (the Phase 0 audit's configured-but-never-executed
+  // finding): the premium camera laws act in the preview the same frame
+  // they act in the MP4 — one seam, both surfaces (the parity law).
+  const cameraKeys = effectiveCameraKeys(scene, project.width, project.height, durationMs, geometry, events, { assetTags, carryRect, laws: productionLaws });
   return {
     lib,
     geometry,

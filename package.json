@@ -38,6 +38,7 @@
     "test:whiteboard-reconstruction-pipeline": "node --import tsx scripts/test-whiteboard-reconstruction-pipeline.mts",
     "test:whiteboard-profiles": "node --import tsx scripts/test-whiteboard-profiles.mts",
     "test:whiteboard-quality-profile": "node --import tsx scripts/test-whiteboard-quality-profile.mts",
+    "test:whiteboard-wb01-production-contract": "node --import tsx scripts/test-whiteboard-wb01-production-contract.mts",
     "test:playbooks": "node --import tsx scripts/test-playbooks-contract.mts",
     "test:playbooks-workspace": "node --import tsx scripts/test-playbooks-workspace.mts",
     "test:playbooks-render": "node --import tsx scripts/test-playbooks-render.mts",
