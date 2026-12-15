@@ -1,0 +1,8 @@
+{
+  "probe": "wb02b-battery",
+  "passed": 25,
+  "failed": 0,
+  "generator": "wb02b-fixtures-1.0.0",
+  "corpusSize": 38,
+  "heldOutSize": 15
+}
