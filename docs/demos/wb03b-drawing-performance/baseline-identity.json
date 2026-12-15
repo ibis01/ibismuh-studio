@@ -1,7 +1,7 @@
 {
   "question": "is the WB-03B variant A byte-faithful to the WB-03A delivery's variant C?",
   "productionHash": {
-    "armA": "0938fe2f50867706f25dc54cfd48a9be73def725beecd67b7a6bb1eda01b8c7f",
+    "armA": "93136055d07164b91ebf88fbc264854588d065d8d4574eaa10c9d45944a095c7",
     "wb03aVariantC": "8a6c99fa2d44d0e67e6fdae8bae4bc59583fba0e0bcb647994fb5dfb675ab3aa",
     "identical": false,
     "expectedDeltaCauses": [

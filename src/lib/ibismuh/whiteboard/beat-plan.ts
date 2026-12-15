@@ -44,9 +44,11 @@ import {
   PATH_GAP_MS,
   TEXT_CHARS_BY_ID,
   TEXT_IDS_BY_ASSET,
+  WB03B_PRESENTATION_HOLD_MS,
   anchorEnvelope,
   boundTextLeadIn,
   eventClaimKey,
+  sceneHoldMs,
   scheduleScene,
   tracedSplitForScene,
   type AssetGeometry,
@@ -727,7 +729,8 @@ export function compileBeats(
   const events: AnimationEvent[] = [...scene.animations];
   const claimed = claimedKeys(scene);
 
-  for (const beat of beats) {
+  for (let bi = 0; bi < beats.length; bi++) {
+    const beat = beats[bi];
     interface Item {
       kind: "path" | "text";
       assetId: string;
@@ -895,7 +898,36 @@ export function compileBeats(
     // later event past the final frame and the renderer dropped it (the
     // acceptance render's closer lost its icons while its close card was
     // still "writing" at the cut). Completeness outranks feel.
-    const windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+    let windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+    // WB-03B-R WP4/WP5 — the CAPACITY REDISTRIBUTION (existing policies only).
+    // A registered-ink placement carries hundreds of certified guides; riding
+    // ONE sentence window, the completion law crushed every stroke to its
+    // 30 ms floor — sub-frame at 24 fps (the §5 velocity law became invisible:
+    // the effective velocity ran ~100× past its own ceiling) — and stranded
+    // ~48% of the scene as an inactive tail (the §11 complaint). The window
+    // now borrows the FREE draw span up to the next beat's start (or the
+    // presentation hold's edge), so the strokes ride the largest window the
+    // floor policy allows. The narration anchor is the beat's START (the
+    // sync law — untouched); captions ride sentenceWindows directly (their
+    // own derivation — untouched); later beats' windows bound the borrow, so
+    // no overlap can occur. Gated on the naturalVelocity law: schedules
+    // without the WB-03B tiers stay byte-identical (the additive-absent law).
+    if (laws?.naturalVelocity) {
+      const effectiveHold = laws.handExit
+        ? Math.max(sceneHoldMs(scene), WB03B_PRESENTATION_HOLD_MS)
+        : sceneHoldMs(scene);
+      const drawEnd = Math.max(beat.startMs + 120, durationMs - effectiveHold);
+      const floorSpan =
+        items.reduce((a, w) => a + (w.kind === "path" ? MIN_PATH_MS : 500), 0) +
+        baseGapAfter.reduce((a, g) => a + g, 0);
+      if (floorSpan > windowMs) {
+        const nextStart = beats
+          .slice(bi + 1)
+          .map((b2) => b2.startMs)
+          .find((s) => s > beat.startMs);
+        windowMs = Math.max(windowMs, Math.min(nextStart ?? drawEnd, drawEnd) - beat.startMs);
+      }
+    }
     const fitDurs = [...durs];
     let span = fitDurs.reduce((a, d) => a + d, 0) + gapAfter.reduce((a, g) => a + g, 0);
     if (span > windowMs) {

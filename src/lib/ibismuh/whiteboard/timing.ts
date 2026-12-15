@@ -2058,6 +2058,14 @@ export const HAND_EXIT_TIP_CLEAR = 560;
  *  glide always crosses it inside the tail window. */
 export const HAND_EXIT_TARGET = { dx: 620, dy: 420 } as const;
 
+/** WB-03B-R WP5 — the DIRECTED presentation hold: when the handExit law is
+ *  on, the draw window reserves this much tail so the finishing sequence
+ *  (complete → lift → exit → hide) lands with the finished artwork held
+ *  alone for ~2.5 s — the §11 presentation — instead of the 900 ms house
+ *  default that left the hand parked (or the board idle) through the final
+ *  seconds. An existing policy knob (the hold), law-gated. */
+export const WB03B_PRESENTATION_HOLD_MS = 2800;
+
 /** The §11 exit target for a tail hand at `end`: off the board's
  *  bottom-right, far enough that the hide rule fires inside the glide.
  *  `height` names the board's edge for the diagonal's intent — the glide's

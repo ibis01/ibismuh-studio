@@ -36,6 +36,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
+import { handPoseSvgFor } from "@/lib/ibismuh/whiteboard/photo-hand-raster";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "@/lib/ibismuh/whiteboard/wb-page";
 import {
   buildGeometry,
@@ -458,13 +459,15 @@ export default function WbCanvas({
       const pointHand = rt.lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
       const restHand = rt.lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
       const eraserHand = rt.lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
+      // WB-03B-R WP1 — the pose-art swap rides THE ONE selector (the same
+      // function the renderer's setup pass stamps — preview ≡ export).
       const hands: Record<string, string> = {
-        write: toolHand?.svg ?? "",
-        draw: toolHand?.svg ?? "",
-        point: pointHand?.svg ?? "",
-        circle: pointHand?.svg ?? "",
-        rest: restHand?.svg ?? "",
-        erase: eraserHand?.svg ?? "",
+        write: toolHand ? handPoseSvgFor(toolHand, toolHand.svg) : "",
+        draw: toolHand ? handPoseSvgFor(toolHand, toolHand.svg) : "",
+        point: pointHand ? handPoseSvgFor(toolHand ?? pointHand, pointHand.svg) : "",
+        circle: pointHand ? handPoseSvgFor(toolHand ?? pointHand, pointHand.svg) : "",
+        rest: restHand ? handPoseSvgFor(toolHand ?? restHand, restHand.svg) : "",
+        erase: eraserHand ? handPoseSvgFor(toolHand ?? eraserHand, eraserHand.svg) : "",
       };
       for (const [pose, svg] of Object.entries(hands)) {
         const el = hand.querySelector(`[data-pose="${pose}"]`);

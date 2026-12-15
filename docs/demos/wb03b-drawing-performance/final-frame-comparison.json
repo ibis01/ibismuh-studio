@@ -9,5 +9,51 @@
   "artworkFidelity": {
     "armAvsArmDFinalDiffPixels": 0,
     "verdict": "the finished artwork is byte-identical across the arms (the WB-03A artwork survives every WB-03B treatment)"
+  },
+  "armTails": {
+    "a": {
+      "lastStrokeEndMs": 15676,
+      "inactiveTailMs": 14324,
+      "inactiveTailShare": 0.477,
+      "tailFrames": 344,
+      "tailFramesHandVisible": 344,
+      "handHiddenFromMs": null,
+      "finalFrameHandVisible": true,
+      "finalFrameHandPixels": 7650,
+      "verdict": "THE HAND REMAINS ON THE FINAL FRAME (the frozen-baseline park law)"
+    },
+    "b": {
+      "lastStrokeEndMs": 15676,
+      "inactiveTailMs": 14324,
+      "inactiveTailShare": 0.477,
+      "tailFrames": 344,
+      "tailFramesHandVisible": 344,
+      "handHiddenFromMs": null,
+      "finalFrameHandVisible": true,
+      "finalFrameHandPixels": 146517,
+      "verdict": "THE HAND REMAINS ON THE FINAL FRAME (the frozen-baseline park law)"
+    },
+    "c": {
+      "lastStrokeEndMs": 29082,
+      "inactiveTailMs": 918,
+      "inactiveTailShare": 0.031,
+      "tailFrames": 23,
+      "tailFramesHandVisible": 23,
+      "handHiddenFromMs": null,
+      "finalFrameHandVisible": true,
+      "finalFrameHandPixels": 147094,
+      "verdict": "THE HAND REMAINS ON THE FINAL FRAME (the frozen-baseline park law)"
+    },
+    "d": {
+      "lastStrokeEndMs": 27170,
+      "inactiveTailMs": 2830,
+      "inactiveTailShare": 0.094,
+      "tailFrames": 68,
+      "tailFramesHandVisible": 13,
+      "handHiddenFromMs": 27711.666666666682,
+      "finalFrameHandVisible": false,
+      "finalFrameHandPixels": 0,
+      "verdict": "the hand exits and the finished artwork holds alone ≥ 2s"
+    }
   }
 }

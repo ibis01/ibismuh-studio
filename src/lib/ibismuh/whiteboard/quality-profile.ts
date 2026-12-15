@@ -38,7 +38,11 @@ export const WB_QUALITY_POLICY_VERSION = "wbq-v1";
 /** Sub-law versions — pinned so a frame change is attributable to the layer
  *  that moved (the spec's profile-record fields). */
 export const WB_TIMING_LAW_VERSION = "timing-naturalist-v1";
-export const WB_HAND_LIBRARY_VERSION = "hand-library-g2-v1";
+/** WB-03B-R WP1 — the photo style's ART swapped to the photographic raster
+ *  (photo-hand-raster.ts, sha-pinned there); the follow math, poses, tremble
+ *  and scale laws are untouched. A frame-moving change → the version moves
+ *  → every production identity moves with it. */
+export const WB_HAND_LIBRARY_VERSION = "hand-library-g3-photo-v1";
 export const WB_CAMERA_POLICY_VERSION = "camera-policy-g8-v1";
 
 /** The closed law set. Every field defaults to false (legacy) — a profile

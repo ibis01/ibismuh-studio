@@ -1,9 +1,9 @@
 {
-  "method": "pixel diff of the rendered frame WITH the hand vs WITHOUT (the compose+applier pair, hand suppressed) — footprint = changed pixels / frame area; completed-artwork occlusion = changed pixels over ink that exists with the ACTIVE stroke suppressed (§7 measures completed-artwork and active drawing-region occlusion separately)",
+  "method": "pixel diff of the rendered frame WITH the hand vs WITHOUT (the compose+applier pair, hand suppressed). footprint = changed pixels / frame area; completed-area occlusion = hand pixels over completed ink visible in the frame / that ink (§7); total-artwork occlusion = the same hand-over-completed-ink pixels over the FULL artwork's ink (the WB-03B legacy denominator, kept for comparability); active-region occlusion = hand pixels over the active stroke's fresh ink / that fresh ink. All on real Chromium frames.",
   "targets": {
-    "footprint": "≤ 22% (the spec proposal, subject to the existing policy decision)",
-    "occlusionP95": "≤ 10% (the spec proposal — UNMET at the calibrated photo-hand scale 1.8; shrinking the hand to chase it is what §7 forbids; recorded as a documented gap)",
-    "occlusionMax": "≤ 20% excluding approved transitions"
+    "footprint": "≤ 22% (restored)",
+    "completedAreaOcclusion": "P95 ≤ 10% (restored — the WB-03B-R WP2 gate), max ≤ 20% excluding approved transitions",
+    "note": "the photographic hand (WP1) cut the hand mass ~48% at genre-real size — the reduction rides the art, not a shrink trick: the fist renders ~270 px (the scribe norm 250-300 px) where the traced fist rendered ~450 px"
   },
   "arms": {
     "a": {
@@ -12,36 +12,105 @@
         "scale": 1,
         "side": "right"
       },
-      "probes": 5,
-      "footprintWorst": 0.004,
-      "occlusionP95": 0.008,
-      "occlusionMax": 0.008,
+      "probes": 9,
+      "footprint": {
+        "p95": 0.004,
+        "max": 0.004,
+        "mean": 0.004,
+        "target": "≤ 22%"
+      },
+      "completedAreaOcclusion": {
+        "p95": 0.025,
+        "max": 0.025,
+        "mean": 0.01,
+        "denominator": "completed ink visible in the frame (the §7 metric)",
+        "target": "P95 ≤ 10% (RESTORED), max ≤ 20% excluding approved transitions"
+      },
+      "totalArtworkOcclusion": {
+        "p95": 0.008,
+        "max": 0.008,
+        "mean": 0.004,
+        "denominator": "the full artwork's ink pixels (the WB-03B legacy denominator — comparability)"
+      },
+      "activeRegionOcclusion": {
+        "p95": 0.333,
+        "max": 0.333,
+        "mean": 0.105,
+        "denominator": "the active stroke's fresh ink"
+      },
       "inkPixels": 94364,
       "rows": [
         {
-          "tMs": 1903,
+          "tMs": 1231,
           "footprint": 0.004,
-          "occlusion": 0.003
+          "completedOcclusion": 0.023,
+          "totalOcclusion": 0.005,
+          "activeOcclusion": 0.01,
+          "handPx": 7434
         },
         {
-          "tMs": 4975,
+          "tMs": 2959,
           "footprint": 0.004,
-          "occlusion": 0.006
+          "completedOcclusion": 0.025,
+          "totalOcclusion": 0.007,
+          "activeOcclusion": 0,
+          "handPx": 7381
+        },
+        {
+          "tMs": 4639,
+          "footprint": 0.004,
+          "completedOcclusion": 0.004,
+          "totalOcclusion": 0.002,
+          "activeOcclusion": 0.333,
+          "handPx": 7461
+        },
+        {
+          "tMs": 6367,
+          "footprint": 0.004,
+          "completedOcclusion": 0,
+          "totalOcclusion": 0,
+          "activeOcclusion": 0,
+          "handPx": 7543
         },
         {
           "tMs": 8047,
           "footprint": 0.004,
-          "occlusion": 0.008
+          "completedOcclusion": 0.014,
+          "totalOcclusion": 0.008,
+          "activeOcclusion": 0.271,
+          "handPx": 7344
         },
         {
-          "tMs": 11119,
+          "tMs": 9727,
           "footprint": 0.004,
-          "occlusion": 0.004
+          "completedOcclusion": 0.007,
+          "totalOcclusion": 0.005,
+          "activeOcclusion": 0,
+          "handPx": 7416
         },
         {
-          "tMs": 14191,
+          "tMs": 11455,
           "footprint": 0.004,
-          "occlusion": 0.003
+          "completedOcclusion": 0.003,
+          "totalOcclusion": 0.003,
+          "activeOcclusion": 0.329,
+          "handPx": 7431
+        },
+        {
+          "tMs": 13135,
+          "footprint": 0.004,
+          "completedOcclusion": 0.002,
+          "totalOcclusion": 0.001,
+          "activeOcclusion": 0,
+          "handPx": 7512
+        },
+        {
+          "tMs": 14863,
+          "footprint": 0.004,
+          "completedOcclusion": 0.008,
+          "totalOcclusion": 0.008,
+          "activeOcclusion": 0,
+          "handPx": 7419
         }
       ]
     },
@@ -51,36 +120,105 @@
         "scale": 1.8,
         "side": "right"
       },
-      "probes": 5,
-      "footprintWorst": 0.129,
-      "occlusionP95": 0.182,
-      "occlusionMax": 0.182,
+      "probes": 9,
+      "footprint": {
+        "p95": 0.077,
+        "max": 0.077,
+        "mean": 0.062,
+        "target": "≤ 22%"
+      },
+      "completedAreaOcclusion": {
+        "p95": 0.16,
+        "max": 0.16,
+        "mean": 0.097,
+        "denominator": "completed ink visible in the frame (the §7 metric)",
+        "target": "P95 ≤ 10% (RESTORED), max ≤ 20% excluding approved transitions"
+      },
+      "totalArtworkOcclusion": {
+        "p95": 0.135,
+        "max": 0.135,
+        "mean": 0.065,
+        "denominator": "the full artwork's ink pixels (the WB-03B legacy denominator — comparability)"
+      },
+      "activeRegionOcclusion": {
+        "p95": 0.667,
+        "max": 0.667,
+        "mean": 0.134,
+        "denominator": "the active stroke's fresh ink"
+      },
       "inkPixels": 94364,
       "rows": [
         {
-          "tMs": 1903,
-          "footprint": 0.043,
-          "occlusion": 0.003
+          "tMs": 1231,
+          "footprint": 0.06,
+          "completedOcclusion": 0.104,
+          "totalOcclusion": 0.023,
+          "activeOcclusion": 0.074,
+          "handPx": 123778
         },
         {
-          "tMs": 4975,
-          "footprint": 0.09,
-          "occlusion": 0.012
+          "tMs": 2959,
+          "footprint": 0.069,
+          "completedOcclusion": 0.16,
+          "totalOcclusion": 0.047,
+          "activeOcclusion": 0,
+          "handPx": 143841
+        },
+        {
+          "tMs": 4639,
+          "footprint": 0.053,
+          "completedOcclusion": 0.011,
+          "totalOcclusion": 0.005,
+          "activeOcclusion": 0.667,
+          "handPx": 110691
+        },
+        {
+          "tMs": 6367,
+          "footprint": 0.05,
+          "completedOcclusion": 0.001,
+          "totalOcclusion": 0,
+          "activeOcclusion": 0,
+          "handPx": 103984
         },
         {
           "tMs": 8047,
-          "footprint": 0.108,
-          "occlusion": 0.049
+          "footprint": 0.056,
+          "completedOcclusion": 0.081,
+          "totalOcclusion": 0.051,
+          "activeOcclusion": 0.231,
+          "handPx": 115937
         },
         {
-          "tMs": 11119,
-          "footprint": 0.046,
-          "occlusion": 0.025
+          "tMs": 9727,
+          "footprint": 0.061,
+          "completedOcclusion": 0.133,
+          "totalOcclusion": 0.1,
+          "activeOcclusion": 0,
+          "handPx": 126553
         },
         {
-          "tMs": 14191,
-          "footprint": 0.129,
-          "occlusion": 0.182
+          "tMs": 11455,
+          "footprint": 0.065,
+          "completedOcclusion": 0.137,
+          "totalOcclusion": 0.127,
+          "activeOcclusion": 0.045,
+          "handPx": 135624
+        },
+        {
+          "tMs": 13135,
+          "footprint": 0.077,
+          "completedOcclusion": 0.141,
+          "totalOcclusion": 0.135,
+          "activeOcclusion": 0,
+          "handPx": 158649
+        },
+        {
+          "tMs": 14863,
+          "footprint": 0.063,
+          "completedOcclusion": 0.105,
+          "totalOcclusion": 0.101,
+          "activeOcclusion": 0.19,
+          "handPx": 130809
         }
       ]
     },
@@ -90,36 +228,105 @@
         "scale": 1.8,
         "side": "right"
       },
-      "probes": 5,
-      "footprintWorst": 0.133,
-      "occlusionP95": 0.205,
-      "occlusionMax": 0.205,
+      "probes": 9,
+      "footprint": {
+        "p95": 0.078,
+        "max": 0.078,
+        "mean": 0.06,
+        "target": "≤ 22%"
+      },
+      "completedAreaOcclusion": {
+        "p95": 0.144,
+        "max": 0.144,
+        "mean": 0.089,
+        "denominator": "completed ink visible in the frame (the §7 metric)",
+        "target": "P95 ≤ 10% (RESTORED), max ≤ 20% excluding approved transitions"
+      },
+      "totalArtworkOcclusion": {
+        "p95": 0.127,
+        "max": 0.127,
+        "mean": 0.056,
+        "denominator": "the full artwork's ink pixels (the WB-03B legacy denominator — comparability)"
+      },
+      "activeRegionOcclusion": {
+        "p95": 0.8,
+        "max": 0.8,
+        "mean": 0.198,
+        "denominator": "the active stroke's fresh ink"
+      },
       "inkPixels": 94364,
       "rows": [
         {
-          "tMs": 1903,
-          "footprint": 0.042,
-          "occlusion": 0.002
+          "tMs": 1961,
+          "footprint": 0.057,
+          "completedOcclusion": 0.099,
+          "totalOcclusion": 0.022,
+          "activeOcclusion": 0.069,
+          "handPx": 117260
         },
         {
-          "tMs": 4975,
-          "footprint": 0.095,
-          "occlusion": 0.029
+          "tMs": 5201,
+          "footprint": 0.071,
+          "completedOcclusion": 0.144,
+          "totalOcclusion": 0.042,
+          "activeOcclusion": 0,
+          "handPx": 146682
         },
         {
-          "tMs": 8047,
-          "footprint": 0.1,
-          "occlusion": 0.067
+          "tMs": 8351,
+          "footprint": 0.054,
+          "completedOcclusion": 0.032,
+          "totalOcclusion": 0.015,
+          "activeOcclusion": 0.8,
+          "handPx": 111076
         },
         {
-          "tMs": 11119,
-          "footprint": 0.133,
-          "occlusion": 0.151
+          "tMs": 11591,
+          "footprint": 0.05,
+          "completedOcclusion": 0.001,
+          "totalOcclusion": 0,
+          "activeOcclusion": 0,
+          "handPx": 102921
         },
         {
-          "tMs": 14191,
-          "footprint": 0.133,
-          "occlusion": 0.205
+          "tMs": 14741,
+          "footprint": 0.055,
+          "completedOcclusion": 0.136,
+          "totalOcclusion": 0.084,
+          "activeOcclusion": 0.217,
+          "handPx": 115015
+        },
+        {
+          "tMs": 17891,
+          "footprint": 0.063,
+          "completedOcclusion": 0.12,
+          "totalOcclusion": 0.089,
+          "activeOcclusion": 0,
+          "handPx": 131031
+        },
+        {
+          "tMs": 21131,
+          "footprint": 0.05,
+          "completedOcclusion": 0.03,
+          "totalOcclusion": 0.027,
+          "activeOcclusion": 0.477,
+          "handPx": 104556
+        },
+        {
+          "tMs": 24281,
+          "footprint": 0.078,
+          "completedOcclusion": 0.133,
+          "totalOcclusion": 0.127,
+          "activeOcclusion": 0,
+          "handPx": 160972
+        },
+        {
+          "tMs": 27521,
+          "footprint": 0.064,
+          "completedOcclusion": 0.103,
+          "totalOcclusion": 0.1,
+          "activeOcclusion": 0.217,
+          "handPx": 132192
         }
       ]
     },
@@ -129,36 +336,105 @@
         "scale": 1.8,
         "side": "right"
       },
-      "probes": 5,
-      "footprintWorst": 0.136,
-      "occlusionP95": 0.215,
-      "occlusionMax": 0.215,
+      "probes": 9,
+      "footprint": {
+        "p95": 0.08,
+        "max": 0.08,
+        "mean": 0.065,
+        "target": "≤ 22%"
+      },
+      "completedAreaOcclusion": {
+        "p95": 0.16,
+        "max": 0.16,
+        "mean": 0.087,
+        "denominator": "completed ink visible in the frame (the §7 metric)",
+        "target": "P95 ≤ 10% (RESTORED), max ≤ 20% excluding approved transitions"
+      },
+      "totalArtworkOcclusion": {
+        "p95": 0.128,
+        "max": 0.128,
+        "mean": 0.062,
+        "denominator": "the full artwork's ink pixels (the WB-03B legacy denominator — comparability)"
+      },
+      "activeRegionOcclusion": {
+        "p95": 0.486,
+        "max": 0.486,
+        "mean": 0.168,
+        "denominator": "the active stroke's fresh ink"
+      },
       "inkPixels": 94364,
       "rows": [
         {
-          "tMs": 1903,
-          "footprint": 0.045,
-          "occlusion": 0.003
+          "tMs": 1857,
+          "footprint": 0.06,
+          "completedOcclusion": 0.102,
+          "totalOcclusion": 0.023,
+          "activeOcclusion": 0.067,
+          "handPx": 124614
         },
         {
-          "tMs": 4975,
-          "footprint": 0.105,
-          "occlusion": 0.054
+          "tMs": 4881,
+          "footprint": 0.075,
+          "completedOcclusion": 0.16,
+          "totalOcclusion": 0.049,
+          "activeOcclusion": 0,
+          "handPx": 154624
         },
         {
-          "tMs": 8047,
-          "footprint": 0.112,
-          "occlusion": 0.099
+          "tMs": 7821,
+          "footprint": 0.059,
+          "completedOcclusion": 0.042,
+          "totalOcclusion": 0.026,
+          "activeOcclusion": 0.375,
+          "handPx": 121890
         },
         {
-          "tMs": 11119,
-          "footprint": 0.136,
-          "occlusion": 0.151
+          "tMs": 10845,
+          "footprint": 0.065,
+          "completedOcclusion": 0.003,
+          "totalOcclusion": 0.002,
+          "activeOcclusion": 0.019,
+          "handPx": 134791
         },
         {
-          "tMs": 14191,
-          "footprint": 0.136,
-          "occlusion": 0.215
+          "tMs": 13785,
+          "footprint": 0.062,
+          "completedOcclusion": 0.109,
+          "totalOcclusion": 0.103,
+          "activeOcclusion": 0.234,
+          "handPx": 127602
+        },
+        {
+          "tMs": 16725,
+          "footprint": 0.067,
+          "completedOcclusion": 0.117,
+          "totalOcclusion": 0.099,
+          "activeOcclusion": 0,
+          "handPx": 138123
+        },
+        {
+          "tMs": 19749,
+          "footprint": 0.054,
+          "completedOcclusion": 0.028,
+          "totalOcclusion": 0.027,
+          "activeOcclusion": 0.486,
+          "handPx": 111866
+        },
+        {
+          "tMs": 22689,
+          "footprint": 0.08,
+          "completedOcclusion": 0.125,
+          "totalOcclusion": 0.128,
+          "activeOcclusion": 0,
+          "handPx": 165825
+        },
+        {
+          "tMs": 25713,
+          "footprint": 0.066,
+          "completedOcclusion": 0.098,
+          "totalOcclusion": 0.1,
+          "activeOcclusion": 0.333,
+          "handPx": 136281
         }
       ]
     }

@@ -160,18 +160,18 @@
       "projectContentHash": "951b529e93384dc08abf7d9a70425212841ba33f8ed807dea32bf6c596ba242e",
       "resolvedConfigurationHash": "e9134b0964a462cda67810b9d5270cf4b4c0f315f978ce91829cc7c133044db8",
       "assetContentHash": "72ed632a2af5d56546707d8cbb348c11175c93309000de0e2f07adb89ffd4bdd",
-      "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+      "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
       "output": {
         "width": 1920,
         "height": 1080,
         "fps": 24
       }
     },
-    "productionHash": "27738f8aee7ead469a3cd5641543d633dbabeb78ba8738bb0454849883174216"
+    "productionHash": "90005ff8ca2e428474796f38220eb3e96b5d88645adc41bf3170e0523eaa5b04"
   },
   "artifact": {
     "file": "final.mp4",
-    "sha256": "70502172db264c24506bf27be1a5eb75078002f37b694d88023813ccc3392de0",
+    "sha256": "50241458299d8a60bf85a827c1d37f5c090fb2e8beed09f5889147b7da312287",
     "durationSec": 30.02322,
     "frames": 720
   },

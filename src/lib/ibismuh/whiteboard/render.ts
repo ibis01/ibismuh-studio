@@ -16,6 +16,7 @@ import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole } from "./assets";
+import { handPoseSvgFor } from "./photo-hand-raster";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, type NormalizationTargets } from "../audiomix";
 // F-contract — the named delivery profiles: the render mixes to THE
 // PROFILE's own loudness target (the plan's §F law: never one universal
@@ -339,6 +340,9 @@ export interface WhiteboardRenderResult {
   /** W6 — each scene's board mode in scene order (the S117 manifest
    *  records it; additive observability). */
   boardModes: BoardMode[];
+  /** WB-03B-R WP6 — per-scene browser-lifecycle receipts (page recycles +
+   *  sampled node RSS peak). Additive observability. */
+  lifecycle: Array<{ sceneId: string; pageRecycles: number; peakRssMb: number }>;
   /** D6 (genuine-stroke directive) — each scene's drawing-genuineness
    *  receipt in scene order: what was genuinely drawn progressively vs
    *  revealed by other means (mask wipes, fades, traced remainders). A
@@ -538,6 +542,12 @@ export interface ScenePageSetupArgs {
   roleRows?: [string, string][];
 }
 
+/** WB-03B-R WP6 — the intra-scene page-recycle period (frames). A 720-frame
+ *  1080p scene held ONE page until the reported chromium crash at frame 684;
+ *  every N frames the context is rebuilt and the (pure) compose+setup passes
+ *  re-stamp an identical page — byte-identical frames, bounded memory. */
+export const WB_RENDER_RECYCLE_FRAMES = 240;
+
 /** Set up one composed scene page: defs root + the hand pose groups +
  *  dasharrays from OUR geometry (the pure module owns the truth about
  *  every stroke length) + the index maps the applier resolves through.
@@ -573,13 +583,18 @@ export async function setupScenePage(
       }
     },
     {
+      // WB-03B-R WP1 — the pose-art swap rides THE ONE selector: style
+      // "photo" stamps the photographic raster (photo-hand-raster.ts); every
+      // other style stamps its asset svg verbatim. The style/side resolve
+      // from the side-resolved tool hand itself (tags "photo"; the id's
+      // "-l" suffix is the left mirror) — no caller changes anywhere.
       hands: {
-        write: toolHand.svg,
-        draw: toolHand.svg,
-        point: pointHand.svg,
-        circle: pointHand.svg,
-        rest: restHand.svg,
-        erase: eraserHand.svg,
+        write: handPoseSvgFor(toolHand, toolHand.svg),
+        draw: handPoseSvgFor(toolHand, toolHand.svg),
+        point: handPoseSvgFor(toolHand, pointHand.svg),
+        circle: handPoseSvgFor(toolHand, pointHand.svg),
+        rest: handPoseSvgFor(toolHand, restHand.svg),
+        erase: handPoseSvgFor(toolHand, eraserHand.svg),
       },
       handScale,
       roleRows,
@@ -860,6 +875,9 @@ export async function renderWhiteboard(
   // P2B — the per-scene choreography receipts, collected in scene order.
   let anyChoreography = false;
   const choreographyByScene: ChoreographyScenePrepReport[] = [];
+  // WP6 — per-scene browser-lifecycle receipt: the intra-scene page
+  // recycles + the sampled node RSS peak (MB). Additive observability.
+  const lifecycleByScene: Array<{ sceneId: string; pageRecycles: number; peakRssMb: number }> = [];
   try {
     for (let si = 0; si < project.scenes.length; si++) {
       const scene = project.scenes[si];
@@ -973,60 +991,86 @@ export async function renderWhiteboard(
       // scene 4 frame 1/332) with no JS trace. A fresh context per scene
       // hands chromium's memory back at every scene boundary; the browser
       // itself (the expensive launch) is reused.
-      const context = await browser.newContext({
+      //
+      // WB-03B-R WP6 — INTRA-SCENE recycling: a single long scene (720
+      // frames at 1080p) still OOMs the page — the reported crash was at
+      // frame 684 of 720. Every WB_RENDER_RECYCLE_FRAMES the context is
+      // rebuilt and the compose+setup passes re-run. DETERMINISM: both
+      // passes are pure over (scene, project, geometry) — the re-stamped
+      // page is pixel-identical to the one it replaces (the same law the
+      // preview≡export parity harness pins), so the recycled frames are
+      // byte-identical to a no-recycle run; the batteries pin it.
+      let context = await browser.newContext({
         viewport: { width: project.width, height: project.height },
         deviceScaleFactor: 1,
       });
       // Security line 2: the page has no network, period.
       await context.route("**/*", (route) => route.abort());
-      const page = await context.newPage();
+      let page = await context.newPage();
+      let pageRecycles = 0;
+      let peakRss = process.memoryUsage().rss;
       const apply = async (frame: FrameState): Promise<void> => {
         await page.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frame, project.width, project.height))})`);
       };
       try {
         opts.onProgress?.(`scene ${si + 1}/${project.scenes.length} ("${scene.id}"): composing`, si / project.scenes.length);
       const sceneTag = `scene ${si + 1} ("${scene.id}")`;
-      const composed = composeScene(scene, project, lib.assets, carryPlan);
-      // The page-load gate: the composed SVG must actually land in the
-      // page (a wedged load names the scene instead of hanging silently).
-      await withRenderGate(
-        { engine: "whiteboard", gate: "page-load", detail: sceneTag },
-        () => page.setContent(composed.html, { waitUntil: "load" }),
-      );
       // The compose gate: the setup pass (defs root + the hand pose groups
       // + dasharrays from OUR geometry + the index maps the applier
       // resolves through) must finish before frame 0 applies — the ONE
-      // shared setup the P1-F parity harness also drives.
-      await withRenderGate(
-        { engine: "whiteboard", gate: "compose", detail: `${sceneTag} setup pass` },
-        () =>
-          setupScenePage(page, {
-            composed,
-            fadeKeys,
-            geometry,
-            toolHand,
-            pointHand,
-            restHand,
-            eraserHand,
-            handScale: project.hand.scale,
-            // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
-            // scribe hand; every other style = 1 = the legacy breathe).
-            handTrembleScale: handTrembleScaleFor(project.hand.style),
-            // The premium pressure registry (spec P1): built from the SAME
-            // assetRoles the plan's hand poses ride — one role source, two
-            // consumers. Empty unless the project's laws enable pressure.
-            ...(productionLaws.pressureProfiles
-              ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
-                  const r = assetRoles?.get(assetId);
-                  return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
-                }) }
-              : {}),
-          }),
-      ); // — the compose gate closes here
+      // shared setup the P1-F parity harness also drives. PURE over
+      // (scene, project, geometry) — the recycle re-runs it verbatim.
+      const stampPage = async (): Promise<void> => {
+        const composed = composeScene(scene, project, lib.assets, carryPlan);
+        await withRenderGate(
+          { engine: "whiteboard", gate: "page-load", detail: `${sceneTag} (page ${pageRecycles + 1})` },
+          () => page.setContent(composed.html, { waitUntil: "load" }),
+        );
+        await withRenderGate(
+          { engine: "whiteboard", gate: "compose", detail: `${sceneTag} setup pass` },
+          () =>
+            setupScenePage(page, {
+              composed,
+              fadeKeys,
+              geometry,
+              toolHand,
+              pointHand,
+              restHand,
+              eraserHand,
+              handScale: project.hand.scale,
+              // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
+              // scribe hand; every other style = 1 = the legacy breathe).
+              handTrembleScale: handTrembleScaleFor(project.hand.style),
+              // The premium pressure registry (spec P1): built from the SAME
+              // assetRoles the plan's hand poses ride — one role source, two
+              // consumers. Empty unless the project's laws enable pressure.
+              ...(productionLaws.pressureProfiles
+                ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
+                    const r = assetRoles?.get(assetId);
+                    return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
+                  }) }
+                : {}),
+            }),
+        ); // — the compose gate closes here
+      };
+      await stampPage();
 
       const framesDir = path.join(opts.outDir, `scene-${si + 1}-frames`);
       fs.mkdirSync(framesDir, { recursive: true });
       for (let f = 0; f < frames; f++) {
+        if (f > 0 && f % WB_RENDER_RECYCLE_FRAMES === 0) {
+          // WP6 — hand the page's chromium memory back mid-scene, then
+          // re-stamp an identical page (pure compose+setup — byte-identical).
+          await context.close().catch(() => {});
+          pageRecycles++;
+          context = await browser.newContext({
+            viewport: { width: project.width, height: project.height },
+            deviceScaleFactor: 1,
+          });
+          await context.route("**/*", (route) => route.abort());
+          page = await context.newPage();
+          await stampPage();
+        }
         const tMs = (f / project.fps) * 1000;
         const frameDetail = `${sceneTag} frame ${f}`;
         await withRenderGate(
@@ -1044,12 +1088,20 @@ export async function renderWhiteboard(
             }),
         );
         if (f % 24 === 0) {
+          const rss = process.memoryUsage().rss;
+          if (rss > peakRss) peakRss = rss;
           opts.onProgress?.(
             `${sceneTag}: frame ${f + 1}/${frames}`,
             (si + (f + 1) / frames) / project.scenes.length,
           );
         }
       }
+
+      lifecycleByScene.push({
+        sceneId: scene.id,
+        pageRecycles,
+        peakRssMb: Math.round((peakRss / (1024 * 1024)) * 10) / 10,
+      });
 
       // Encode the scene: frames (+ VO when present). Music joins at assembly.
       // voResolved carries the LOUDNESS-CONTRACT slots — see normalizeVoSlot.
@@ -1259,6 +1311,8 @@ export async function renderWhiteboard(
         identity: productionIdentity,
         productionHash: whiteboardProductionHash(productionIdentity),
       },
+      // WP6 — the browser-lifecycle receipt (additive observability).
+      lifecycle: lifecycleByScene,
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the
