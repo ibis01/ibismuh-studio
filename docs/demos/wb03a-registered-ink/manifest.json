@@ -1,6 +1,6 @@
 {
   "milestone": "WB-03A",
-  "sourceSha": "see the delivery bundle (the branch feat/whiteboard-wb03a-registered-ink)",
+  "sourceSha": "60bc5557ce06ce225b9adf756c5a29833cd5a77f (the implementation pass; this manifest + the checksums ride the delivery pass commit on top)",
   "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
   "registeredInkVersion": 1,
   "benchmark": {
@@ -8,7 +8,7 @@
       "text": "Every great building begins as a drawing. Watch the outline rise first, then the roof and its shingles. The door and windows follow, each frame drawn line by line. Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves. Registered ink reveals the finished illustration exactly as it was authored.",
       "wavSha256": "54a2e1d022fe1435d3d6a2c0a1a49db56cec13a090b5e71efff2ffd739a9595e",
       "durationSec": 20.737642,
-      "synth": "espeak-ng voice en-us+f3 s165 p48 a180 → 44.1kHz 16-bit mono PCM"
+      "synth": "espeak-ng voice en-us+f3 s165 p48 a180 \u2192 44.1kHz 16-bit mono PCM"
     },
     "artwork": {
       "generator": "scripts/wb03a-house-fixture.mts (deterministic)",
@@ -34,7 +34,7 @@
     "scene": {
       "id": "wb03a-house",
       "durationMs": 30000,
-      "camera": "cameraless (the same fallback drift for every arm — frozen)",
+      "camera": "cameraless (the same fallback drift for every arm \u2014 frozen)",
       "hand": "marker right scale 1",
       "placement": {
         "x": 140,
@@ -55,7 +55,7 @@
     "sharedArmOk": true,
     "essentialCoverage": 0.9999056069473287,
     "minObjectCoverage": 0.9996224277893148,
-    "unreachableInkRatio": 0.000022769188733805414,
+    "unreachableInkRatio": 2.2769188733805414e-05,
     "sharedArmCrossObjectReach": 368,
     "objectArmShownCrossObjectReveal": 0
   },
@@ -75,7 +75,7 @@
       }
     },
     "b": {
-      "label": "registered ink, shared reveal domain (V = A·R)",
+      "label": "registered ink, shared reveal domain (V = A\u00b7R)",
       "assetId": "wb03a-house-registered",
       "isolation": "shared",
       "productionHash": "70f64a7376cee47b0749f563111f9a0ff48f541478fbd8bec4ffed0e1512da0d",
@@ -89,7 +89,7 @@
       }
     },
     "c": {
-      "label": "registered ink, object-isolated masks (V = A·O·R)",
+      "label": "registered ink, object-isolated masks (V = A\u00b7O\u00b7R)",
       "assetId": "wb03a-house-registered",
       "isolation": "object",
       "productionHash": "8a6c99fa2d44d0e67e6fdae8bae4bc59583fba0e0bcb647994fb5dfb675ab3aa",
@@ -118,10 +118,11 @@
     }
   },
   "knownLimitations": [
-    "Narration audio is synthesized locally (espeak-ng) — no TTS provider key exists in the render environment; the SAME wav rides every arm, so the comparison is unaffected.",
-    "ASR word anchors were not computed (no provider key) — the draw windows ride the estimator fallback, identically across arms.",
-    "The scene rides the cameraless fallback drift (the same function of time for every arm) — the spec's frozen camera configuration.",
-    "Variant A's direct-stroke arm carries the sketch pass's own retrace/hatch derivations — that IS the existing representation's treatment of an uploaded illustration.",
-    "CI status is NOT RE-EXECUTED in this environment — the battery results are local runs (test:whiteboard-wb03a-registered-ink: 70 passed / 0 failed)."
-  ]
+    "Narration audio is synthesized locally (espeak-ng) \u2014 no TTS provider key exists in the render environment; the SAME wav rides every arm, so the comparison is unaffected.",
+    "ASR word anchors were not computed (no provider key) \u2014 the draw windows ride the estimator fallback, identically across arms.",
+    "The scene rides the cameraless fallback drift (the same function of time for every arm) \u2014 the spec's frozen camera configuration.",
+    "Variant A's direct-stroke arm carries the sketch pass's own retrace/hatch derivations \u2014 that IS the existing representation's treatment of an uploaded illustration.",
+    "CI status is NOT RE-EXECUTED in this environment \u2014 the battery results are local runs (test:whiteboard-wb03a-registered-ink: 70 passed / 0 failed)."
+  ],
+  "deliveryPass": "the manifest + SHA256SUMS.txt are re-stamped on the delivery commit; the mp4 artifacts and every other receipt are byte-identical to the implementation pass"
 }
