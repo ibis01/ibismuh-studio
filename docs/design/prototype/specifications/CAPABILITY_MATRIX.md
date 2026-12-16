@@ -5,6 +5,7 @@
 > **Inspection mode:** read-only. No production source, schemas, APIs or dependencies were modified.
 > **Prototype branch:** `design/ux-01-cinematic-studio`
 > **Replaces:** the prior capability matrix dated 2026-12-16 against `6c9c986` that conflated module presence with production activation. This version distinguishes **module presence · integration · production activation · executed validation · independent acceptance**.
+> **Amended (UX-02-FI-A, 2026-12-16):** appended §7 — the canonical EIGHT-lane production registry (adds `advertisement` and `podcast`), with explicit production-source vs prototype-registry provenance. §1–§6 are unchanged and remain pinned to `6c9c986`.
 
 ## 1. The five-way distinction (correction of the prior matrix)
 
@@ -237,3 +238,47 @@ These controls in the prototype map to the engine capabilities inspected above. 
 - The "executed validation" column reflects in-file references to test scripts. A "no in-file test path" entry does NOT mean the module is untested — it means the file itself does not name a test path. The WB-01 module, for example, is exercised by `scripts/test-whiteboard-wb01-production-contract.mts` (113 checks, named in the WB-01 commit message); that path is not referenced inside `production-config.ts` itself.
 - The "independent acceptance" column is uniformly "not verified by this audit". This audit is read-only source inspection; it does not constitute owner sign-off.
 - This matrix is grounded in the actual source at commit `6c9c98651fbc74874ba64cd3d143133d8cde8781`. Any later commit on `integration/wb-complete-engine` may invalidate specific line references; the blob SHAs in §2 are immutable.
+
+## 7. The eight-lane production registry (added by UX-02-FI-A, 2026-12-16)
+
+### 7.1 Source provenance — the two registries and their roles
+
+| Registry | File | Role | Access mode |
+|---|---|---|---|
+| Production contract | `src/lib/ibismuh/lane-contracts.ts` (`LANE_ORDER`, `LANE_UI_META_BASE`, `LANE_CONTRACTS`, `LANE_CONTRACT_VERSION = 3`) | THE authoritative registry. Defines exactly EIGHT lanes. Inspected read-only at design-branch blob `a75e435e1a54611d0a77ada49121c73e09655934`. | read-only — never modified by this prototype |
+| Prototype registry | `docs/design/prototype/js/ux-02-state.js` (`UxState.LANE_REGISTRY`) | The prototype's single source of truth, synchronized from the production contract (documented field-by-field in `LANE_REGISTRY.provenance`). | prototype-only, `docs/design/` |
+
+**Correction of record:** the PR #129 description and earlier prototype copy stated SIX lanes (`classic, story, whiteboard, graphics2d, character, slides`). The production contract defines EIGHT. `advertisement` and `podcast` are REAL lanes with dedicated grammars, planners, studios (`advertisement-studio`, `podcast-studio`), planning routes and declared test batteries — NOT placeholders. Content purposes (tutorial, explainer, kinetic typography…) are NOT lanes; the prototype carries them as a separate `contentPurpose` field.
+
+### 7.2 The eight lanes (from the production contract)
+
+| # | Lane id | Label | renderMode | Workspace | Aspects | FPS | Prototype availability |
+|---|---------|-------|------------|-----------|---------|-----|------------------------|
+| 1 | `classic` | Narration | kenburns | scene-editor | 16:9, 9:16, 1:1 | 30 | Entry state |
+| 2 | `story` | Scene Story | kenburns | scene-editor | 16:9, 9:16, 1:1 | 30 | Entry state |
+| 3 | `whiteboard` | Whiteboard | whiteboard | whiteboard-studio | 16:9, 9:16, 1:1 | 24, 30 | **Full prototype** |
+| 4 | `graphics2d` | 2D Motion Graphics | graphics | graphics-studio | 16:9, 9:16, 1:1 | 30 | Entry state |
+| 5 | `character` | Character Animation | kenburns | scene-editor | 16:9, 9:16, 1:1 | 30 | Entry state |
+| 6 | `slides` | Keynote Slides | slides | production-workspace | 9:16 only | 30 | Entry state |
+| 7 | `advertisement` | Advertisement | graphics | advertisement-studio | 16:9, 9:16, 1:1 | 30 | Entry state |
+| 8 | `podcast` | Podcast | graphics | podcast-studio | 16:9, 9:16, 1:1 | 30 | Entry state |
+
+### 7.3 The two new lanes under this matrix's five-way distinction
+
+Applying the §1 vocabulary, sourced from the contract's DECLARED quality criteria (this audit did not execute those batteries — see the caveat below):
+
+| Question | `advertisement` | `podcast` |
+|---|---|---|
+| Module presence | YES — `LANE_CONTRACTS.advertisement` in the contract | YES — `LANE_CONTRACTS.podcast` |
+| Integration | YES — rides the graphics substrate (`renderMode: graphics`), `WORKSPACE_COMPONENTS` maps `advertisement-studio` to a real component file | YES — same shared-substrate law, `podcast-studio` mapped |
+| Production activation | YES — dedicated planner (`advertisement-engine`), own QC profile (`advertisement-engine-v1`), workspace | YES — dedicated planner (`podcast-engine`), own QC profile (`podcast-engine-v1`), workspace |
+| Executed validation | DECLARED — contract pins four enforced battery criteria via `scripts/test-advertisement-engine.mts` (hook-strength, cta-lands, pacing, substrate-parity) | DECLARED — contract pins three enforced battery criteria via `scripts/test-podcast-engine.mts` (speaker-turn-structure, waveform-alignment, substrate-parity) |
+| Independent acceptance | NOT VERIFIED by this audit | NOT VERIFIED by this audit |
+
+**Honesty note (the §1 law applies to lanes too):** the contract DECLARING an enforced battery is evidence of wiring intent, not a measurement. This matrix documents the declaration; it does not certify the output quality of either lane. Module presence does not by itself establish professional production quality.
+
+### 7.4 Routing law implemented in the prototype (UX-02-FI-A)
+
+- `whiteboard` → its dedicated production brief (`production-brief.html?lane=whiteboard&project=<id>`).
+- All seven other lanes → the shared lane-overview entry state (`lane-overview.html?lane=<id>&project=<id>`), which renders the lane's real identity, purpose, engine facts and honestly marks the full specialized workflow as deferred (UX-07).
+- No non-Whiteboard lane routes into the Whiteboard editor. Project ids are stable and unique (`p_` + UUID), never array-length-derived.
