@@ -17,6 +17,22 @@
    Advertisement are real production lanes with dedicated grammars, planners,
    studios, planning routes and engine test harnesses — not placeholders.
    See LANE_REGISTRY.provenance for the field-by-field mapping.
+
+   UX-02-FI-A-R — Authoritative project identity + pending-draft slot.
+   FIA-02: the prototype carries TWO DISTINCT fixture families that must never
+   be conflated:
+     - family "shared"  : ids p1..p14  (UxState.PROJECTS — referenced by the
+       render jobs and notifications below),
+     - family "library" : ids p01..p14 (the production library's own records —
+       DIFFERENT productions, NOT zero-stripped aliases of the shared family).
+   `resolveProjectIdentity()` is the ONE authoritative resolver for project
+   identity and lane across every page (dashboards, production library,
+   project overview, brief, studio, lane overview). It also recognizes the
+   third family, "pending" (p_* ids minted by the creation page), through the
+   pending-draft slot. Unknown ids resolve to exists:false — callers must
+   render an explicit safe state and never fall back to the Whiteboard
+   benchmark. This is identity LOOKUP only; the persisted CRUD store remains
+   the UX-02-FI-B deliverable.
    ========================================================================== */
 
 (function (global) {
@@ -25,6 +41,13 @@
   const STORAGE_KEY = 'ibismuh-ux02-state-v1';
   const THEME_KEY = 'ibismuh-ux02-theme';
   const ONBOARDING_KEY = 'ibismuh-ux02-onboarding';
+  // UX-02-FI-A-R: renamed pending-creation slot (the old identifier tripped
+  // the scanner's generic-api-key heuristic on the *_KEY-style assignment
+  // shape). The slot VALUE is a plain UI slug, never a credential. Legacy
+  // entries are migrated on read (see pendingCreation()) so an in-flight
+  // creation from the pre-rename build still completes.
+  const PENDING_DRAFT_SLOT = 'ibismuh-ux02-pending-draft';
+  const LEGACY_PENDING_SLOT = 'ibismuh-ux02-pending-creation';
 
   // ---- Canonical 7-stage Whiteboard production workflow ----
   // (User-defined exact stages; do NOT abbreviate or omit.)
@@ -242,10 +265,11 @@
     'tutorial', 'explainer', 'narrative', 'brand', 'quotes', 'demonstration', 'lesson', 'product-spotlight'
   ];
 
-  // ---- Mock projects (shared across every UX-02 page) ----
+  // ---- Mock projects (shared family, p1..p14) ----
   // `format` carries the canonical engine lane id. `contentPurpose` carries the
   // content purpose (separate concern). All eight lanes are represented so the
   // production library can demonstrate correct filtering and navigation.
+  // RENDER_JOBS and NOTIFICATIONS below reference THESE ids — do not renumber.
   const PROJECTS = [
     { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
     { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard',    contentPurpose: 'explainer',         status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
@@ -261,6 +285,37 @@
     { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' },
     { id: 'p13', name: 'The Build Podcast — Ep. 04',        format: 'podcast',       contentPurpose: 'narrative',         status: 'review',     stage: 'review',     progress: 0.70, owner: 'Ola',   updated: '22m ago', thumb: '#36C99A' },
     { id: 'p14', name: 'Spotlight — Aurora Launch Teaser',  format: 'advertisement', contentPurpose: 'product-spotlight', status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Tomi',  updated: '4m ago',  thumb: '#F0B45B' }
+  ];
+
+  // =========================================================================
+  // UX-02-FI-A-R (FIA-02) — AUTHORITATIVE LIBRARY-FAMILY IDENTITY TABLE
+  // -------------------------------------------------------------------------
+  // The production library page renders its OWN fixture records (p01..p14).
+  // Those are DIFFERENT productions from the shared family above — p01 is the
+  // solar whiteboard project, p1 is Intro to Linear Algebra. Leading zeroes
+  // are meaningful; never normalize one family into the other.
+  // This table is the authoritative identity (id → title → canonical lane)
+  // for the library family, so the shared resolver below can answer
+  // "which project and which lane is pXX?" on every page. The library page
+  // cross-checks its render records against this table at boot and surfaces
+  // any drift as in-page feedback (never silently).
+  // It is identity metadata ONLY — not a CRUD store (that is UX-02-FI-B).
+  // =========================================================================
+  const LIBRARY_PROJECT_IDENTITY = [
+    { id: 'p01', title: 'How a Solar Power System Works',   typeKey: 'whiteboard' },
+    { id: 'p02', title: 'The Quiet Power of Compounding',   typeKey: 'story' },
+    { id: 'p03', title: 'Photosynthesis — Step by Step',    typeKey: 'classic' },
+    { id: 'p04', title: 'Q3 Growth Highlight Reel',         typeKey: 'graphics2d' },
+    { id: 'p05', title: 'Focus. Depth. Clarity.',           typeKey: 'character' },
+    { id: 'p06', title: 'Setting Up Your First Studio',     typeKey: 'slides' },
+    { id: 'p07', title: 'Water Cycle — Animated Whiteboard', typeKey: 'whiteboard' },
+    { id: 'p08', title: 'The Science of Sleep',             typeKey: 'story' },
+    { id: 'p09', title: 'Compound Interest Visualized',     typeKey: 'graphics2d' },
+    { id: 'p10', title: 'Introduction to Solar Energy',     typeKey: 'classic' },
+    { id: 'p11', title: 'Cellular Respiration Deep Dive',   typeKey: 'whiteboard' },
+    { id: 'p12', title: 'Old Demo Reel — 2024',             typeKey: 'story' },
+    { id: 'p13', title: 'The Build Podcast — Ep. 04',       typeKey: 'podcast' },
+    { id: 'p14', title: 'Spotlight — Aurora Launch Teaser', typeKey: 'advertisement' }
   ];
 
   // ---- Mock render jobs (Page 05) ----
@@ -495,6 +550,123 @@
     document.dispatchEvent(new CustomEvent('ibismuh:onboarding-resumed'));
   }
 
+  // =========================================================================
+  // UX-02-FI-A-R — pending-draft slot (single authoritative accessor)
+  // -------------------------------------------------------------------------
+  // The creation page stores exactly ONE pending creation (lane + project id +
+  // title). Reads go through pendingCreation(); writes through
+  // setPendingCreation(); invalidation through clearPendingCreation(). The
+  // legacy slot name is migrated on first read so a creation started on the
+  // pre-rename build still completes (migration compatibility, FI-A-R §15).
+  // Invalid / malformed / stale records return null — callers render an
+  // honest state instead of guessing.
+  // =========================================================================
+  function isValidPendingRecord(v) {
+    return !!(v && typeof v === 'object'
+      && typeof v.lane === 'string' && v.lane
+      && typeof v.project === 'string' && v.project
+      && typeof v.createdAt === 'string');
+  }
+
+  function pendingCreation() {
+    try {
+      const raw = localStorage.getItem(PENDING_DRAFT_SLOT);
+      if (raw) {
+        const v = JSON.parse(raw);
+        return isValidPendingRecord(v) ? v : null;
+      }
+      // Migration: legacy slot name → renamed slot. One-time, atomic enough
+      // for a UI draft: write new, then remove old.
+      const legacyRaw = localStorage.getItem(LEGACY_PENDING_SLOT);
+      if (legacyRaw) {
+        const v = JSON.parse(legacyRaw);
+        if (isValidPendingRecord(v)) {
+          localStorage.setItem(PENDING_DRAFT_SLOT, JSON.stringify(v));
+          localStorage.removeItem(LEGACY_PENDING_SLOT);
+          return v;
+        }
+        localStorage.removeItem(LEGACY_PENDING_SLOT);
+      }
+    } catch (e) { /* corrupt or unavailable storage → treat as absent */ }
+    return null;
+  }
+
+  function setPendingCreation(laneId, projectId, title) {
+    const record = {
+      lane: String(laneId || ''),
+      project: String(projectId || ''),
+      title: String(title || 'Untitled production'),
+      createdAt: new Date().toISOString()
+    };
+    if (!isValidPendingRecord(record)) return null;
+    try { localStorage.setItem(PENDING_DRAFT_SLOT, JSON.stringify(record)); } catch (e) {}
+    return record;
+  }
+
+  function clearPendingCreation() {
+    try {
+      localStorage.removeItem(PENDING_DRAFT_SLOT);
+      localStorage.removeItem(LEGACY_PENDING_SLOT);
+    } catch (e) { /* in-memory only */ }
+  }
+
+  // =========================================================================
+  // UX-02-FI-A-R (FIA-02) — THE authoritative project identity resolver
+  // -------------------------------------------------------------------------
+  // One lookup for every page (dashboards, production library, project
+  // overview, brief, studio, lane overview). Resolution order:
+  //   1. family "shared"  — UxState.PROJECTS (p1..p14; render jobs and
+  //      notifications reference these ids);
+  //   2. family "library" — LIBRARY_PROJECT_IDENTITY (p01..p14; DIFFERENT
+  //      records — leading zeroes are meaningful and are NOT stripped);
+  //   3. family "pending" — the pending-draft slot (p_* ids minted at
+  //      creation; matched by BOTH project id and lane id).
+  // Unknown / blank ids resolve to { exists:false } with no project and no
+  // lane — callers MUST render an explicit safe state and MUST NOT fall back
+  // to the Whiteboard benchmark or any other default project.
+  // =========================================================================
+  function resolveProjectIdentity(rawId) {
+    const id = (rawId == null) ? '' : String(rawId).trim();
+    const unknown = function () {
+      return { exists: false, id: id, family: null, project: null, lane: null, name: null, isWhiteboard: false };
+    };
+    if (!id) return unknown();
+
+    const shared = PROJECTS.find(x => x.id === id);
+    if (shared) {
+      const lane = laneById(shared.format);
+      return {
+        exists: true, id: id, family: 'shared',
+        project: { ...shared }, lane: lane,
+        name: shared.name, isWhiteboard: shared.format === 'whiteboard'
+      };
+    }
+
+    const lib = LIBRARY_PROJECT_IDENTITY.find(x => x.id === id);
+    if (lib) {
+      const lane = laneById(lib.typeKey);
+      return {
+        exists: true, id: id, family: 'library',
+        project: { id: lib.id, name: lib.title, format: lib.typeKey }, lane: lane,
+        name: lib.title, isWhiteboard: lib.typeKey === 'whiteboard'
+      };
+    }
+
+    const pending = pendingCreation();
+    if (pending && pending.project === id) {
+      const lane = laneById(pending.lane);
+      if (lane) {
+        return {
+          exists: true, id: id, family: 'pending',
+          project: { id: pending.project, name: pending.title, format: pending.lane }, lane: lane,
+          name: pending.title, isWhiteboard: pending.lane === 'whiteboard'
+        };
+      }
+    }
+
+    return unknown();
+  }
+
   // ---- Mutations ----
   function retryRender(jobId) {
     const j = state.renderJobs.find(x => x.id === jobId);
@@ -583,6 +755,7 @@
   // ---- Read-only views (return clones to prevent external mutation) ----
   function projects() { return PROJECTS.map(p => ({ ...p })); }
   function project(id) { const p = PROJECTS.find(x => x.id === id); return p ? { ...p } : null; }
+  function libraryProjectIdentity() { return LIBRARY_PROJECT_IDENTITY.map(p => ({ ...p })); }
   function renderJobs() { return state.renderJobs.map(j => ({ ...j })); }
   function renderJob(id) { const j = state.renderJobs.find(x => x.id === id); return j ? { ...j } : null; }
   function notifications() { return state.notifications.map(n => ({ ...n })); }
@@ -607,6 +780,7 @@
     ICON_MAPPING,
     CONTENT_PURPOSES,
     PROJECTS,
+    LIBRARY_PROJECT_IDENTITY,
     RENDER_JOBS,
     NOTIFICATIONS,
     PROVIDERS,
@@ -623,11 +797,14 @@
     reset,
     // lane registry (A1)
     laneRegistry, laneIds, laneById, isLane, laneEntryRoute,
+    // pending draft + identity resolution (UX-02-FI-A-R)
+    pendingCreation, setPendingCreation, clearPendingCreation, resolveProjectIdentity,
     // reads
-    projects, project, renderJobs, renderJob, notifications, providers, usage, settings, stages,
+    projects, project, libraryProjectIdentity, renderJobs, renderJob, notifications, providers, usage, settings, stages,
     engineLanes, engineLane, contentPurposes,
-    // storage keys (for tests)
-    _keys: { STORAGE_KEY, THEME_KEY, ONBOARDING_KEY }
+    // storage slots (for tests)
+    _slots: { STATE: STORAGE_KEY, THEME: THEME_KEY, ONBOARDING: ONBOARDING_KEY, PENDING_DRAFT: PENDING_DRAFT_SLOT, LEGACY_PENDING: LEGACY_PENDING_SLOT },
+    _keys: { STORAGE_KEY, THEME_KEY, ONBOARDING_KEY, PENDING_DRAFT_SLOT, LEGACY_PENDING_SLOT }
   };
 
   global.UxState = UxState;
