@@ -215,7 +215,6 @@ const journeySvg = [
   `<path id="jr-gear-arrow-head-b" d="M 704 622 L 720 630" fill="none" stroke="#457b9d" stroke-width="6" stroke-linecap="round"/>`,
 ].join("\n");
 const journeyAsset = uploadAsset("journey-connectors", journeySvg, width, height, ["upload", "generated", "diagram"]);
-const journeyBox: Box = { id: "journey-connectors", x: 0, y: 0, w: width, h: height };
 const eduUploaded = [journeyAsset];
 
 const eduProject: WhiteboardProject = {

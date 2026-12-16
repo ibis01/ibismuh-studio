@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One-frame probe: the CURRENT (traced) hand's rendered bbox + pixel count,
 // measured with the applier's own visible/hidden pair at a mid-stroke instant.
-import { launchRenderBrowser } from "../src/lib/ibismuh/render-kernel/chromium";
+import { launchRenderBrowser, type RenderBrowserHandle } from "../src/lib/ibismuh/render-kernel/chromium";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "../src/lib/ibismuh/whiteboard/wb-page";
 import { setupScenePage, type AssetGeometry } from "../src/lib/ibismuh/whiteboard/render";
 import { loadLibrary, handAssetIdFor, poseHandAssetIdFor, handTrembleScaleFor } from "../src/lib/ibismuh/whiteboard/assets";
@@ -11,7 +11,16 @@ import { resolveQualityLaws } from "../src/lib/ibismuh/whiteboard/quality-profil
 import { buildHouseFixtures } from "./wb03a-house-fixture.mts";
 import sharp from "sharp";
 
-async function renderFrame(browser: any, project: any, derived: any, lib: any, tMs: number, hideHand: boolean): Promise<Buffer> {
+type ProbeDerived = { scene: WhiteboardScene; events: AnimationEvent[]; geometry: Map<string, AssetGeometry> };
+
+async function renderFrame(
+  browser: RenderBrowserHandle["browser"],
+  project: WhiteboardProject,
+  derived: ProbeDerived,
+  lib: ReturnType<typeof loadLibrary>,
+  tMs: number,
+  hideHand: boolean,
+): Promise<Buffer> {
   const composed = composeScene(derived.scene, project, lib.assets, null);
   const context = await browser.newContext({ viewport: { width: project.width, height: project.height }, deviceScaleFactor: 1 });
   await context.route("**/*", (route) => route.abort());
