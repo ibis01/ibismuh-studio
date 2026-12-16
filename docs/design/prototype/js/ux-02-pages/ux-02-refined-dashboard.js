@@ -1,5 +1,12 @@
-/* Page-specific behavior for ux-02-refined-dashboard */
-// === Segmented filter for recent activity ===
+/* Page-specific behavior for ux-02-refined-dashboard — UX-02-FI-A (A6)
+   Lane filters use the CANONICAL eight-lane registry keys
+   (whiteboard, story, classic, graphics2d, character, slides, podcast,
+   advertisement). The legacy keys cinematic/explainer/tutorial/graphics/
+   kinetic conflated content purposes with production lanes and are retired.
+   Cards carry data-type="<canonical lane id>"; the filter matches it exactly.
+   As a dev-time observable, any card whose data-type is not a canonical
+   lane logs a warning via console.warn so taxonomy regressions surface. */
+// === Segmented lane filter (canonical keys) ===
     const seg = document.getElementById('filterSegmented');
     if (seg) {
       seg.addEventListener('click', (e) => {
@@ -7,21 +14,30 @@
         if (!btn) return;
         seg.querySelectorAll('.segmented__btn').forEach(b => b.classList.remove('is-active'));
         btn.classList.add('is-active');
-        const filter = btn.dataset.filter;
+        const filter = btn.dataset.filter; // '' / 'all' or a canonical lane id
         const cards = document.querySelectorAll('#projectGrid .project-card');
         let visible = 0;
         cards.forEach(card => {
           const type = card.dataset.type;
-          const match = (filter === 'all')
-            || (filter === 'whiteboard' && type === 'whiteboard')
-            || (filter === 'cinematic' && type === 'cinematic')
-            || (filter === 'graphics' && (type === 'graphics' || type === 'explainer' || type === 'tutorial'));
+          const match = (filter === 'all' || filter === '') || (filter === type);
           card.style.display = match ? '' : 'none';
           if (match) visible++;
         });
         App.toast(`Showing ${visible} of ${cards.length} projects`, 'neutral');
       });
     }
+
+    // === Canonical-lane audit (observable taxonomy check) ===
+    // Warns if any recent-activity card uses a non-canonical lane key.
+    (function auditLaneKeys() {
+      if (!window.UxState || typeof UxState.isLane !== 'function') return;
+      document.querySelectorAll('#projectGrid .project-card').forEach(card => {
+        const t = card.dataset.type;
+        if (t && !UxState.isLane(t)) {
+          console.warn('[UX-02-FI-A] non-canonical lane key on project card:', t);
+        }
+      });
+    })();
 
     // === Retry failed render ===
     function retryRender(btn) {
