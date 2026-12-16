@@ -1,0 +1,791 @@
+{
+  "suite": "UX-02-FI-A-R browser tests (FIA-07..FIA-12 rebuild)",
+  "success": true,
+  "revision": "5d0028f2d14abcffdc12c78b2de8c194e918ab90",
+  "runner_checksum_sha256": "d6ee5b1717b8c1c602a3bf5f765b56880d255f172dd79e7b456a166e195eff50",
+  "browser": {
+    "name": "chromium",
+    "version": "143.0.7499.4"
+  },
+  "playwright_version": "1.57.0",
+  "python_version": "3.12.16",
+  "platform": "Linux-5.10.134-013.15.kangaroo.al8.x86_64-x86_64-with-glibc2.41",
+  "base_url": "http://localhost:8099",
+  "viewports": [
+    "1920x1080",
+    "1440x900",
+    "1024x768",
+    "390x844"
+  ],
+  "assertions_total": 109,
+  "assertions_passed": 109,
+  "assertions_failed": 0,
+  "unexpected_errors": [],
+  "results": [
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "registry exposes exactly the eight canonical lanes in order",
+      "pass": true,
+      "detail": "got ['classic', 'story', 'whiteboard', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "creation page renders exactly eight canonical lane cards",
+      "pass": true,
+      "detail": "got ['classic', 'story', 'whiteboard', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "continue button has NO inline navigation onclick",
+      "pass": true,
+      "detail": "onclick=None"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "valid ?lane=podcast deep link preselects the podcast card",
+      "pass": true,
+      "detail": "selected=['podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "invalid ?lane deep link preselects NOTHING",
+      "pass": true,
+      "detail": "selected=[]"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "invalid ?lane deep link reports in-page (no console) message",
+      "pass": true,
+      "detail": "hint='\"not-a-lane\" is not a valid production type \u2014 pick one below'"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "keyboard Enter selects a card (aria-pressed=true)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=classic&project=p_f47695be-00bb-4029-99b4-c7c31975c92b"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'classic', 'project': 'p_f47695be-00bb-4029-99b4-c7c31975c92b', 'title': 'Narration', 'createdAt': '2026-12-16T23:33:08.764Z'} url_id=p_f47695be-00bb-4029-99b4-c7c31975c92b"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=story&project=p_910bccf0-84c5-4920-aa5e-5039ca0b7fee"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'story', 'project': 'p_910bccf0-84c5-4920-aa5e-5039ca0b7fee', 'title': 'Scene Story', 'createdAt': '2026-12-16T23:33:09.546Z'} url_id=p_910bccf0-84c5-4920-aa5e-5039ca0b7fee"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard journey lands on its dedicated brief carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/production-brief.html?lane=whiteboard&project=p_9a3e221d-e1cb-4858-8d7f-79d9055f42c1"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'whiteboard', 'project': 'p_9a3e221d-e1cb-4858-8d7f-79d9055f42c1', 'title': 'Whiteboard', 'createdAt': '2026-12-16T23:33:10.330Z'} url_id=p_9a3e221d-e1cb-4858-8d7f-79d9055f42c1"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief displays the resolved Whiteboard identity badge",
+      "pass": true,
+      "detail": "badge='Project: Whiteboard \u00b7 p_9a3e221d-e1cb-4858-8d7f-79d9055f42c1'"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief Generate enabled for a verified Whiteboard project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief Generate carries SAME identity into drawing-studio",
+      "pass": true,
+      "detail": "url=http://localhost:8099/drawing-studio.html?lane=whiteboard&project=p_9a3e221d-e1cb-4858-8d7f-79d9055f42c1"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=graphics2d&project=p_8d13e3e7-e9bc-4186-8e92-fba25e6a6bf8"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'graphics2d', 'project': 'p_8d13e3e7-e9bc-4186-8e92-fba25e6a6bf8', 'title': '2D Motion Graphics', 'createdAt': '2026-12-16T23:33:11.563Z'} url_id=p_8d13e3e7-e9bc-4186-8e92-fba25e6a6bf8"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=character&project=p_1bb9932b-d776-49ed-bfe1-3d60c89d8122"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'character', 'project': 'p_1bb9932b-d776-49ed-bfe1-3d60c89d8122', 'title': 'Character Animation', 'createdAt': '2026-12-16T23:33:12.347Z'} url_id=p_1bb9932b-d776-49ed-bfe1-3d60c89d8122"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=slides&project=p_e41d3439-d556-483d-bd6f-ceffac3afa15"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'slides', 'project': 'p_e41d3439-d556-483d-bd6f-ceffac3afa15', 'title': 'Keynote Slides', 'createdAt': '2026-12-16T23:33:13.113Z'} url_id=p_e41d3439-d556-483d-bd6f-ceffac3afa15"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=advertisement&project=p_f253892f-1dfa-46d8-b5bc-e4faef5249d0"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'advertisement', 'project': 'p_f253892f-1dfa-46d8-b5bc-e4faef5249d0', 'title': 'Advertisement', 'createdAt': '2026-12-16T23:33:13.846Z'} url_id=p_f253892f-1dfa-46d8-b5bc-e4faef5249d0"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast journey lands on lane-overview carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=podcast&project=p_d87e1365-a4c1-439b-a97a-b534f7b4d961"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'podcast', 'project': 'p_d87e1365-a4c1-439b-a97a-b534f7b4d961', 'title': 'Podcast', 'createdAt': '2026-12-16T23:33:14.563Z'} url_id=p_d87e1365-a4c1-439b-a97a-b534f7b4d961"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "p01 (library, leading zero) resolves as whiteboard \u2014 no zero-stripping to p1",
+      "pass": true,
+      "detail": "data-lane='whiteboard'"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "p1 and p01 resolve to DIFFERENT records (families kept apart)",
+      "pass": true,
+      "detail": "p1='Intro to Linear Algebra' p01='How a Solar Power System Works'"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "unknown ?project=p99 renders an explicit safe state",
+      "pass": true,
+      "detail": "safe-state present=True"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "unknown project never falls back to the solar benchmark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "invalid ?lane on project-overview renders a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "brief with ?lane=story redirects to the story lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=story&project=p02"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "classic project p03 at the Whiteboard brief is redirected to its own lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "studio with ?lane=classic redirects to the classic lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "studio blocks an unknown project id with an explicit state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "p01 (library, leading zero) resolves as whiteboard \u2014 no zero-stripping to p1",
+      "pass": true,
+      "detail": "data-lane='whiteboard'"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "p1 and p01 resolve to DIFFERENT records (families kept apart)",
+      "pass": true,
+      "detail": "p1='Intro to Linear Algebra' p01='How a Solar Power System Works'"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "unknown ?project=p99 renders an explicit safe state",
+      "pass": true,
+      "detail": "safe-state present=True"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "unknown project never falls back to the solar benchmark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "invalid ?lane on project-overview renders a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "brief with ?lane=story redirects to the story lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=story&project=p02"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "classic project p03 at the Whiteboard brief is redirected to its own lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "studio with ?lane=classic redirects to the classic lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8099/lane-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "studio blocks an unknown project id with an explicit state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "pending title shows when lane AND project both match",
+      "pass": true,
+      "detail": "state='matched' title='Story Pending Draft'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "wrong-lane pending data is never displayed (unmatched)",
+      "pass": true,
+      "detail": "state='unmatched' title='No matching production for this project id on this lane \u2014 missing, stale, or wro'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "unknown project id renders the unmatched pending state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "dashboard cards expose canonical data-lane attributes",
+      "pass": true,
+      "detail": "cards=8 lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "dashboard empty state element exists (honest-state wiring)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "whiteboard filter hides every non-whiteboard record",
+      "pass": true,
+      "detail": "visible=['whiteboard']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "non-empty filter keeps the empty state hidden",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "character filter shows exactly the character record",
+      "pass": true,
+      "detail": "visible=['character']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "All resets the filter (all records visible again)",
+      "pass": true,
+      "detail": "visible=8"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "classic dashboard card routes to its lane-aware overview",
+      "pass": true,
+      "detail": "onclick=\"App.navigate('ux-02/project-overview.html?lane=classic&project=p03')\""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "continue card carries lane=whiteboard + project into the studio",
+      "pass": true,
+      "detail": "onclick=\"App.navigate('drawing-studio.html?lane=whiteboard&project=p01')\""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "dashboard cards expose canonical data-lane attributes",
+      "pass": true,
+      "detail": "cards=8 lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "dashboard empty state element exists (honest-state wiring)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "whiteboard filter hides every non-whiteboard record",
+      "pass": true,
+      "detail": "visible=['whiteboard']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "non-empty filter keeps the empty state hidden",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "character filter shows exactly the character record",
+      "pass": true,
+      "detail": "visible=['character']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "All resets the filter (all records visible again)",
+      "pass": true,
+      "detail": "visible=8"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "classic dashboard card routes to its lane-aware overview",
+      "pass": true,
+      "detail": "onclick=\"App.navigate('ux-02/project-overview.html?lane=classic&project=p03')\""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "continue card carries lane=whiteboard + project into the studio",
+      "pass": true,
+      "detail": "onclick=\"App.navigate('drawing-studio.html?lane=whiteboard&project=p01')\""
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile start-new shortcuts cover exactly the eight canonical lanes",
+      "pass": true,
+      "detail": "lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile recent items expose data-lane + data-project records",
+      "pass": true,
+      "detail": "items=3"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile podcast filter hides non-podcast records",
+      "pass": true,
+      "detail": "visible=['podcast']"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile character filter (0 records) shows the honest empty state",
+      "pass": true,
+      "detail": "empty={'hidden': False, 'label': 'Character Animation'}"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile empty-state reset restores all records",
+      "pass": true,
+      "detail": "visible=3"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile whiteboard item opens the studio carrying lane+project",
+      "pass": true,
+      "detail": "url=http://localhost:8099/drawing-studio.html?lane=whiteboard&project=p01"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile classic item opens its lane-aware overview",
+      "pass": true,
+      "detail": "url=http://localhost:8099/ux-02/project-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile unknown identity: no navigation, explicit error toast",
+      "pass": true,
+      "detail": "url=http://localhost:8099/mobile-dashboard.html toast='Unknown project identity \"p_missing\" \u2014 nothing opened'"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library type filter offers exactly the eight canonical options",
+      "pass": true,
+      "detail": "got ['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library whiteboard filter leaves only whiteboard cards",
+      "pass": true,
+      "detail": "lanes=['whiteboard', 'whiteboard', 'whiteboard']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library p01 card opens the studio carrying lane=whiteboard&project=p01",
+      "pass": true,
+      "detail": "url=http://localhost:8099/drawing-studio.html?lane=whiteboard&project=p01"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library p03 card opens the classic lane-aware overview",
+      "pass": true,
+      "detail": "url=http://localhost:8099/ux-02/project-overview.html?lane=classic&project=p03"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library unknown identity: explicit error toast, no navigation",
+      "pass": true,
+      "detail": "toast='Unknown project identity \"p_ghost\" \u2014 nothing opened'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "lane-overview renders the Podcast identity (registry-driven)",
+      "pass": true,
+      "detail": "hero='Podcast'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "lane-overview invalid lane renders the safe error state",
+      "pass": true,
+      "detail": "hero='No production type selectedOpen the Create page and pick one'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "non-Whiteboard lane shows deferred note and no studio link",
+      "pass": true,
+      "detail": "links=['#main', 'dashboard.html', 'create-production.html', 'ux-02/production-library.html', '#', '#']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors or failed resources",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-12-16T23:33:31+0000",
+  "note": "Every result line was produced by a real browser assertion in this run. If this receipt is absent, the suite did not run."
+}
