@@ -2,7 +2,145 @@
    Drawing Studio — interactions
    Implements every interaction required by spec §6.
    All data is mock. No real generation or rendering.
+
+   UX-02-FI-A-R (FIA-04) — identity gate. The Whiteboard workspace validates
+   the project identity BEFORE the editor boots:
+   - a non-Whiteboard lane or project param never opens this workspace — it
+     is redirected to the lane's own entry state;
+   - an unresolvable project id gets an explicit unknown-identity state (the
+     benchmark content is never presented as a real project);
+   - a valid Whiteboard identity (shared p1..p14, library p01..p14, or a
+     pending p_* creation) boots the editor with a visible identity chip;
+   - no params at all stays the labelled benchmark demo.
+   Resolution rides the ONE authoritative resolver (UxState), so the identity
+   minted at creation and carried through the brief arrives intact here.
    ========================================================================== */
+
+/* ---------- Identity gate (FIA-04) — runs before Studio.init() ---------- */
+(function () {
+  'use strict';
+
+  function qsGet(name) {
+    return new URLSearchParams(window.location.search).get(name);
+  }
+  function navigate(url) {
+    if (window.App && typeof App.navigate === 'function') { App.navigate(url); return true; }
+    return false;
+  }
+  function laneEntryRoute(laneId, projectId) {
+    return 'lane-overview.html?lane=' + encodeURIComponent(laneId) + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
+  }
+
+  function setIdentityChip(text, isError) {
+    const header = document.querySelector('.header');
+    if (!header) return;
+    let chip = document.getElementById('studioIdentityChip');
+    if (!chip) {
+      chip = document.createElement('span');
+      chip.id = 'studioIdentityChip';
+      const spacer = header.querySelector('.header__spacer');
+      if (spacer && spacer.nextSibling) header.insertBefore(chip, spacer.nextSibling);
+      else header.appendChild(chip);
+    }
+    chip.className = 'badge ' + (isError ? 'badge--error' : 'badge--neutral');
+    chip.textContent = text;
+    chip.setAttribute('data-studio-identity', isError ? 'error' : 'ok');
+  }
+
+  // Explicit safe state for an unresolvable project id. The editor content is
+  // NOT initialized — the benchmark must never masquerade as a real project.
+  function renderUnknownIdentityState(projectId) {
+    const main = document.getElementById('main') || document.body;
+    if (main) {
+      while (main.firstChild) main.removeChild(main.firstChild);
+      const page = document.createElement('div');
+      page.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:70vh;padding:32px';
+      const panel = document.createElement('div');
+      panel.setAttribute('data-studio-safe-state', 'unknown-project');
+      panel.style.cssText = 'max-width:560px;display:flex;flex-direction:column;gap:12px;padding:32px;border:1px solid rgba(239,107,115,0.4);background:var(--surface,#151821);border-radius:14px';
+      const h = document.createElement('h2');
+      h.textContent = 'Unknown project identity';
+      h.style.color = 'var(--text)';
+      const p = document.createElement('p');
+      p.textContent = 'No project with the identity "' + projectId + '" exists in this workspace, so the Whiteboard workspace was not opened. It never falls back to another project.';
+      p.style.color = 'var(--text-secondary)';
+      const hint = document.createElement('p');
+      hint.textContent = 'Reopen the project from the production library, or start a new production from the Create page.';
+      hint.style.color = 'var(--text-tertiary)';
+      const row = document.createElement('div');
+      row.className = 'row row--gap-2';
+      const toLibrary = document.createElement('a');
+      toLibrary.className = 'btn btn--primary';
+      toLibrary.textContent = 'Open the library';
+      toLibrary.href = 'ux-02/production-library.html';
+      const toCreate = document.createElement('a');
+      toCreate.className = 'btn btn--secondary';
+      toCreate.textContent = 'Create a production';
+      toCreate.href = 'create-production.html';
+      row.appendChild(toLibrary);
+      row.appendChild(toCreate);
+      panel.appendChild(h);
+      panel.appendChild(p);
+      panel.appendChild(hint);
+      panel.appendChild(row);
+      page.appendChild(panel);
+      main.appendChild(page);
+    }
+    setIdentityChip('Unknown project "' + projectId + '" — workspace blocked', true);
+    if (window.App && typeof App.toast === 'function') App.toast('Unknown project identity "' + projectId + '"', 'error');
+  }
+
+  function validateStudioIdentity() {
+    if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') {
+      // Shared state module missing — cannot verify identity. Demo mode with
+      // an explicit chip; no project claim is made.
+      setIdentityChip('Workspace state unavailable — benchmark demo', true);
+      return true;
+    }
+    const laneParam = qsGet('lane');
+    const projectParam = (qsGet('project') || '').trim();
+
+    // Direct non-Whiteboard attempts never open the Whiteboard workspace.
+    if (laneParam && laneParam !== 'whiteboard') {
+      if (UxState.isLane(laneParam)) {
+        setIdentityChip('Redirecting — ' + laneParam + ' does not use this workspace', true);
+        navigate(laneEntryRoute(laneParam, projectParam));
+        return false;
+      }
+      renderUnknownIdentityState(laneParam);
+      return false;
+    }
+
+    if (!projectParam) {
+      setIdentityChip('Benchmark demo — no project identity', false);
+      return true;
+    }
+
+    const identity = UxState.resolveProjectIdentity(projectParam);
+    if (!identity.exists) {
+      renderUnknownIdentityState(projectParam);
+      return false;
+    }
+    if (!identity.isWhiteboard) {
+      setIdentityChip('Redirecting — "' + identity.name + '" is a ' + identity.lane.label + ' project', true);
+      navigate(laneEntryRoute(identity.lane.id, identity.id));
+      return false;
+    }
+    setIdentityChip('Project: ' + identity.name + ' · ' + identity.id + ' · ' + identity.lane.label, false);
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // FIA-04: identity FIRST, editor second. When the gate fails (or the page
+    // is redirecting) the studio is never initialized.
+    const allowed = validateStudioIdentity();
+    if (!allowed) return;
+    Studio.init();
+  });
+
+  // Explicit module interface for tests / HTML handlers.
+  globalThis.validateStudioIdentity = validateStudioIdentity;
+})();
 
 const Studio = {
   state: {
@@ -155,7 +293,7 @@ const Studio = {
         const target = tab.getAttribute('data-insp-tab');
         this.state.inspectorTab = target;
         document.querySelectorAll('.insp-pane').forEach(p => {
-          p.hidden = p.getAttribute('data-insp-pane') !== target;
+          p.hidden = p.getAttribute('data-insp-tab') !== target;
         });
       });
     });
@@ -446,5 +584,3 @@ const Studio = {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(f).padStart(2, '0')}`;
   },
 };
-
-document.addEventListener('DOMContentLoaded', () => Studio.init());
