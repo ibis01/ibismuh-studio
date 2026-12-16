@@ -199,7 +199,7 @@
       btn.addEventListener('click', () => {
         btn.textContent = 'Applied';
         btn.classList.remove('btn--ghost');
-       .classList.add('btn--secondary');
+        btn.classList.add('btn--secondary');
         btn.disabled = true;
         App.toast('Suggestion applied to brief', 'success');
       });

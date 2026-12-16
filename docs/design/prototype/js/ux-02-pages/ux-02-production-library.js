@@ -1,10 +1,16 @@
 /* Page-specific behavior for ux-02-production-library — UX-02-FI-A (task A6)
+   + UX-02-FI-A-R (FIA-02): project routing now goes through the ONE
+   authoritative resolver (UxState.resolveProjectIdentity) — shared family
+   (p1..p14), library family (p01..p14; leading zeroes are significant and
+   are NOT stripped) and pending creations (p_*). Routes carry BOTH the lane
+   and the project id; unknown identities get an explicit toast and NO
+   navigation — never a benchmark default.
    Lane identities are normalized against the canonical eight-lane registry
    (UxState.LANE_REGISTRY): whiteboard, story, classic, graphics2d, character,
    slides, advertisement, podcast. The previous typeKeys (cinematic, explainer,
    tutorial, graphics, kinetic) conflated content purposes with production
    lanes and are corrected here; content purpose is carried separately in
-   contentPurpose. Project routing now carries the actual project identity.
+   contentPurpose.
    NOTE (UX-02-FI-B): this page still uses a page-local mock array. The
    canonical persisted CRUD store is the UX-02-FI-B deliverable; this page is
    aligned to the registry so the migration is a data swap, not a taxonomy
@@ -199,17 +205,36 @@
       renderAll();
     });
 
-    // === Open project (lane-aware, carries the actual project identity) ===
+    // === Open project (FIA-02: THE authoritative resolver decides) ===
+    // Resolution order — UxState.resolveProjectIdentity first (shared,
+    // library, pending families). The page-local working set is consulted
+    // ONLY for freshly created in-page copies (duplicates) that cannot
+    // exist in any resolver family yet, and even then ONLY with that
+    // record's own declared canonical lane — never a benchmark default.
+    // Unknown ids: honest toast, NO navigation.
     function openProject(id) {
-      const p = PROJECTS.find(x => x.id === id);
-      if (!p) return;
-      if (p.typeKey === 'whiteboard') {
-        // Whiteboard opens its dedicated drawing studio with the project id.
-        App.navigate('../drawing-studio.html?project=' + encodeURIComponent(id));
+      let laneKey = null;
+      const identity = (window.UxState && typeof UxState.resolveProjectIdentity === 'function')
+        ? UxState.resolveProjectIdentity(id)
+        : null;
+      if (identity && identity.exists) {
+        laneKey = identity.lane ? identity.lane.id : null;
+      } else if (window.UxState && typeof UxState.isLane === 'function') {
+        const local = PROJECTS.find(x => x.id === id);
+        if (local && UxState.isLane(local.typeKey)) laneKey = local.typeKey; // page-local draft only
+      }
+      if (!laneKey) {
+        App.toast('Unknown project identity "' + id + '" — nothing opened', 'error');
+        return;
+      }
+      if (laneKey === 'whiteboard') {
+        // Whiteboard opens its dedicated drawing studio, carrying BOTH the
+        // lane and the project id (identity continuity, FIA-04 contract).
+        App.navigate('../drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(id));
       } else {
-        // Every other lane opens the shared project overview carrying the
-        // actual identity — never the Whiteboard editor by accident.
-        App.navigate('project-overview.html?project=' + encodeURIComponent(id));
+        // Every other lane opens the lane-aware project overview carrying
+        // BOTH parameters — never the Whiteboard editor by accident.
+        App.navigate('project-overview.html?lane=' + encodeURIComponent(laneKey) + '&project=' + encodeURIComponent(id));
       }
     }
 
