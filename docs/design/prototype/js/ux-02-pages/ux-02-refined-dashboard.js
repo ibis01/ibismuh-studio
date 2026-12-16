@@ -1,11 +1,14 @@
 /* Page-specific behavior for ux-02-refined-dashboard — UX-02-FI-A (A6)
+   + UX-02-FI-A-R (CI lint remediation).
    Lane filters use the CANONICAL eight-lane registry keys
    (whiteboard, story, classic, graphics2d, character, slides, podcast,
    advertisement). The legacy keys cinematic/explainer/tutorial/graphics/
    kinetic conflated content purposes with production lanes and are retired.
    Cards carry data-type="<canonical lane id>"; the filter matches it exactly.
-   As a dev-time observable, any card whose data-type is not a canonical
-   lane logs a warning via console.warn so taxonomy regressions surface. */
+   The dev-time canonical-lane audit previously used console.warn (a CI lint
+   no-console violation). It now reports through PROTOTYPE feedback: offending
+   cards are outlined and marked, and one toast names them — observable in the
+   product itself, no console required. */
 // === Segmented lane filter (canonical keys) ===
     const seg = document.getElementById('filterSegmented');
     if (seg) {
@@ -28,15 +31,23 @@
     }
 
     // === Canonical-lane audit (observable taxonomy check) ===
-    // Warns if any recent-activity card uses a non-canonical lane key.
+    // Any recent-activity card using a non-canonical lane id is outlined and
+    // named via an in-page toast — the regression surfaces in the product,
+    // never silently and never through the console (CI lint: no-console).
     (function auditLaneKeys() {
       if (!window.UxState || typeof UxState.isLane !== 'function') return;
+      const offenders = [];
       document.querySelectorAll('#projectGrid .project-card').forEach(card => {
         const t = card.dataset.type;
         if (t && !UxState.isLane(t)) {
-          console.warn('[UX-02-FI-A] non-canonical lane key on project card:', t);
+          offenders.push(t);
+          card.setAttribute('data-lane-audit', 'non-canonical');
+          card.style.outline = '2px solid var(--warning)';
         }
       });
+      if (offenders.length && window.App && typeof App.toast === 'function') {
+        App.toast('Taxonomy audit: ' + offenders.length + ' card(s) carry non-canonical lane ids (' + offenders.join(', ') + ')', 'error');
+      }
     })();
 
     // === Retry failed render ===
