@@ -175,8 +175,10 @@ function uncoveredRegions(
 
 /**
  * THE COVERAGE METRICS over rasterized planes (pure). `registrationError`
- * rides in as the probe's measured deviation of the rasterized artwork's
- * dimensions from the declared source rectangle (0 = exact registration).
+ * rides in as the probe's MEASURED deviation of the rasterized artwork's
+ * dimensions from the declared source rectangle — |Δw| + |Δh| pixels,
+ * 0 = exact registration (Issue #121 F-4a: the real measurement, not the
+ * binary mismatch flag the probe used to reduce it to).
  */
 export function certifyCoverage(
   ri: RegisteredInkAsset,
@@ -328,6 +330,13 @@ interface ProbeResult {
   height: number;
   naturalWidth: number;
   naturalHeight: number;
+  /** Issue #121 F-4a — the MEASURED px deviation of the rasterized
+   *  artwork's natural dimensions from the declared source rectangle
+   *  (|Δw| + |Δh|; 0 = exact registration). The probe computed this
+   *  number all along and discarded it with `void registrationError;` —
+   *  the receipt then reported a binary 1/0 flag under a
+   *  "measured px deviation" docstring. Now it travels. */
+  registrationErrorPx: number;
   /** Binary planes, base64 — 1 byte per pixel (0/1). Compact over CDP. */
   inkB64: string;
   objectMasks: Array<{ id: string; b64: string }>;
@@ -395,7 +404,9 @@ export async function probeRegisteredInkPlanes(
         img.src = req.artworkDataUri;
       });
       const registrationError = Math.abs(img.naturalWidth - req.sourceW) + Math.abs(img.naturalHeight - req.sourceH);
-      void registrationError;
+      // Issue #121 F-4a — the deviation is MEASURED here and reported
+      // through ProbeResult.registrationErrorPx (the `void` discard that
+      // reduced the measurement to a binary flag is gone).
       const artC = document.createElement("canvas");
       artC.width = W;
       artC.height = H;
@@ -474,6 +485,7 @@ export async function probeRegisteredInkPlanes(
         height: H,
         naturalWidth: img.naturalWidth,
         naturalHeight: img.naturalHeight,
+        registrationErrorPx: registrationError,
         inkB64,
         objectMasks,
         fullReveals,
@@ -488,7 +500,11 @@ export async function probeRegisteredInkPlanes(
       objectMasks: new Map(result.objectMasks.map((m) => [m.id, decode(m.b64)])),
       fullReveals: new Map(result.fullReveals.map((m) => [m.id, decode(m.b64)])),
     };
-    const regErr = result.naturalWidth !== ri.source.width || result.naturalHeight !== ri.source.height ? 1 : 0;
+    // Issue #121 F-4a — the receipt carries the probe's MEASURED px
+    // deviation (|Δw| + |Δh|, 0 = exact registration), not a binary
+    // mismatch flag: "registration error 1px" now means one pixel of real
+    // deviation, and a 3px skew reports 3 — the docstring's contract.
+    const regErr = result.registrationErrorPx;
     return { planes, registrationError: regErr };
   } finally {
     await browser.close();
