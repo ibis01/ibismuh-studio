@@ -1,4 +1,6 @@
-/* Create production page */
+/* Create production page — UX-02-FI-A
+   Eight-lane responsive selection grid. Layout adapts to available space
+   rather than forcing a fixed 1440px design width. */
 
 .page--create { padding: var(--sp-6) var(--sp-6) 120px; max-width: 1280px; margin: 0 auto; }
 
@@ -18,9 +20,10 @@
   line-height: var(--leading-relaxed);
 }
 
+/* Eight-card grid — 4 / 3 / 2 / 1 columns. */
 .create-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--sp-4);
 }
 
@@ -44,12 +47,21 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 .action-bar__info strong { color: var(--text); font-weight: var(--weight-semibold); font-size: var(--text-base); }
 
-@media (max-width: 1100px) {
+/* Responsive reflow — no unintended horizontal overflow, no clipped cards. */
+@media (max-width: 1280px) {
+  .create-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 980px) {
   .create-grid { grid-template-columns: repeat(2, 1fr); }
 }
-@media (max-width: 720px) {
-  .create-grid { grid-template-columns: 1fr; }
+@media (max-width: 620px) {
+  .page--create { padding: var(--sp-4) var(--sp-4) 110px; }
+  .create-grid { grid-template-columns: 1fr; gap: var(--sp-3); }
+  .page__head { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  .action-bar { flex-direction: column; align-items: stretch; }
+  .action-bar .row { justify-content: flex-end; }
 }
