@@ -21,7 +21,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
 import { launchRenderBrowser } from "../src/lib/ibismuh/render-kernel/chromium";
@@ -43,8 +42,6 @@ const SCALES = (() => {
     ? process.argv[i + 1].split(",").map(Number)
     : [1.8, 1.6, 1.4, 1.0, 0.65];
 })();
-
-type FrameHandState = { visible: boolean; x: number; y: number; tiltDeg?: number };
 
 function pngToRgb(png: Buffer): Buffer {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wbs1b-png-"));
@@ -172,7 +169,6 @@ async function main(): Promise<void> {
         const frame = frameAt(project, scene, events, geometry, tMs, null, undefined, undefined);
         const withText = framePayload(frame, project.width, project.height);
         const withRgb = pngToRgb(await renderPayloadShot(probe, project, composed, { geometry, lib }, scale, withText));
-        const withPayload = JSON.parse(withText) as { hand: FrameHandState; draws: [string, number][] };
         // hand suppressed
         const withoutPayload = JSON.parse(withText) as { hand: { visible: boolean } };
         withoutPayload.hand.visible = false;
