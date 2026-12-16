@@ -7,6 +7,16 @@
    - notification read/unread state
    - render job retry / cancel
    No real network, no real account mutations.
+
+   UX-02-FI-A — Canonical eight-lane taxonomy.
+   The prototype lane registry below is SYNCHRONIZED with the authoritative
+   production contract `src/lib/ibismuh/lane-contracts.ts` (read-only source),
+   which defines exactly EIGHT lanes in LANE_ORDER:
+     classic, story, whiteboard, graphics2d, character, slides, advertisement, podcast
+   The previous "six core lanes" assumption was incorrect. Podcast and
+   Advertisement are real production lanes with dedicated grammars, planners,
+   studios, planning routes and engine test harnesses — not placeholders.
+   See LANE_REGISTRY.provenance for the field-by-field mapping.
    ========================================================================== */
 
 (function (global) {
@@ -18,6 +28,8 @@
 
   // ---- Canonical 7-stage Whiteboard production workflow ----
   // (User-defined exact stages; do NOT abbreviate or omit.)
+  // These stages belong to the WHITEBOARD lane only. They are NOT imposed on
+  // Podcast, Advertisement or any other lane.
   const STAGES = [
     { id: 'brief',      label: 'Production brief',            icon: 'clipboard-list' },
     { id: 'script',     label: 'Script and teaching plan',    icon: 'file' },
@@ -28,43 +40,227 @@
     { id: 'render',     label: 'Render and delivery',         icon: 'youtube' }
   ];
 
-  // ---- Canonical engine lanes (from lane-contracts.ts @ 6c9c986) ----
-  // Six core lanes per the registry. Internal identifiers are the
-  // VideoType values from lane-contracts.ts; labels are from
-  // LANE_UI_META_BASE. Engine lane, content purpose and visual style
-  // are distinct concerns.
-  const ENGINE_LANES = [
-    { id: 'classic',    label: 'Narration',           renderMode: 'kenburns',  icon: 'file',         bestFor: 'Narration-led pieces — essays, explainers and listicles with a cover image.' },
-    { id: 'story',      label: 'Ken Burns',           renderMode: 'kenburns',  icon: 'film',         bestFor: 'Visual stories told scene by scene, with AI-painted art and camera moves.' },
-    { id: 'whiteboard', label: 'Whiteboard',          renderMode: 'whiteboard',icon: 'pen-tool',     bestFor: 'Teaching something step by step — tutorials and explainers that build on screen.' },
-    { id: 'graphics2d', label: '2D Motion Graphics',  renderMode: 'graphics',  icon: 'bar-chart-3',  bestFor: 'Data and punchy headlines — charts, counters and stats, rendered free of image costs.' },
-    { id: 'character',  label: 'Character Animation', renderMode: 'kenburns',  icon: 'users',        bestFor: 'A recurring host or mascot — pick a cast character and it presents your story.' },
-    { id: 'slides',     label: 'Keynote Slides',      renderMode: 'slides',    icon: 'presentation', bestFor: 'Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.' }
+  // =========================================================================
+  // A1 — CANONICAL PROTOTYPE LANE REGISTRY (eight lanes)
+  // -------------------------------------------------------------------------
+  // Single source of truth for the prototype's production taxonomy. Derived
+  // from the production contract `src/lib/ibismuh/lane-contracts.ts`:
+  //   - id            <- VideoType (LANE_ORDER member)
+  //   - title         <- LANE_UI_META_BASE[id].title
+  //   - description   <- LANE_UI_META_BASE[id].desc (abridged for card layout)
+  //   - bestFor       <- LANE_UI_META_BASE[id].bestFor
+  //   - renderMode    <- LANE_CONTRACTS[id].renderMode
+  //   - workspace     <- LANE_CONTRACTS[id].workspace (WORKSPACE_COMPONENTS)
+  //   - supportedAspects <- LANE_CONTRACTS[id].supportedAspects
+  //   - supportedFps  <- LANE_CONTRACTS[id].supportedFps
+  //   - icon          <- mapped from LANE_UI_META_BASE[id].icon to a Lucide
+  //                     name that exists in the prototype's js/icons.js set
+  //                     (the production icon names FileText/Clapperboard/
+  //                     Presentation/Megaphone/PersonStanding are not bundled
+  //                     in the prototype icon set, so the closest available
+  //                     glyph is used — see ICON_MAPPING below).
+  //   - entryRoute    <- the prototype route this lane opens on creation
+  //   - prototypeAvailability <- honest prototype state for this assignment
+  //   - engineStatus  <- honest engine-integration classification
+  // DO NOT maintain competing page-local lane arrays. All consumers read this.
+  // =========================================================================
+
+  // Documented icon mapping (production LANE_UI_META_BASE.icon -> prototype icon).
+  // Each production icon name maps to the closest glyph present in icons.js.
+  const ICON_MAPPING = {
+    FileText: 'file',          // classic — narration document
+    Clapperboard: 'film',      // story — scene/film
+    PenTool: 'pen-tool',       // whiteboard
+    BarChart3: 'bar-chart-3',  // graphics2d
+    PersonStanding: 'users',   // character — cast/performer
+    Presentation: 'layers',    // slides — deck of slides (production 'Presentation' not bundled)
+    Megaphone: 'rocket',       // advertisement — launch/spotlight (production 'Megaphone' not bundled)
+    Mic: 'mic'                 // podcast
+  };
+
+  const LANE_REGISTRY = [
+    {
+      id: 'classic',
+      label: 'Narration',
+      title: 'Classic narration',
+      description: 'Narration-led production — AI writes a flowing narration with a cover image and metadata, rendered through the classic compositor.',
+      bestFor: 'Narration-led pieces — essays, explainers and listicles with a cover image.',
+      icon: ICON_MAPPING.FileText,
+      renderMode: 'kenburns',
+      workspace: 'scene-editor',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=classic',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Production contract registered; golden-parity battery enforced; AI narration half is provider-gated (not verified live).'
+    },
+    {
+      id: 'story',
+      label: 'Scene Story',
+      title: 'Scene story',
+      description: 'Scene-by-scene storytelling with AI-painted art, director-planned shots (Ken Burns pans & zooms), voiceover and music.',
+      bestFor: 'Visual stories told scene by scene, with AI-painted art and camera moves.',
+      icon: ICON_MAPPING.Clapperboard,
+      renderMode: 'kenburns',
+      workspace: 'scene-editor',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=story',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Production contract registered; continuity + genre batteries enforced; painted art quality is provider-gated.'
+    },
+    {
+      id: 'whiteboard',
+      label: 'Whiteboard',
+      title: 'Whiteboard explainer',
+      description: 'A hand draws every scene in real time — narrated whiteboard animation with semantic drawing order, hand behavior and camera direction.',
+      bestFor: 'Teaching something step by step — tutorials and explainers that build on screen.',
+      icon: ICON_MAPPING.PenTool,
+      renderMode: 'whiteboard',
+      workspace: 'whiteboard-studio',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [24, 30],
+      entryRoute: 'production-brief.html?lane=whiteboard',
+      prototypeAvailability: 'full-prototype',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Current production-quality priority. Full seven-stage prototype workflow. Six enforced batteries + blinded human-eval gate.'
+    },
+    {
+      id: 'graphics2d',
+      label: '2D Motion Graphics',
+      title: 'Motion graphics (2D)',
+      description: 'A native 2D engine animates headlines, counters, bar charts and icons from a declarative doc — renders natively at $0 (no image generation).',
+      bestFor: 'Data and punchy headlines — charts, counters and stats, rendered free of image costs.',
+      icon: ICON_MAPPING.BarChart3,
+      renderMode: 'graphics',
+      workspace: 'graphics-studio',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=graphics2d',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Production contract registered; 685-pin motion-proof battery + design-system battery enforced.'
+    },
+    {
+      id: 'character',
+      label: 'Character Animation',
+      title: 'Character animation',
+      description: 'A Cast character performs the story — attach a rigged character and the native rig channel draws it pose-by-pose; without one, storyboard art carries the scene.',
+      bestFor: 'A recurring host or mascot — pick a cast character and it presents your story.',
+      icon: ICON_MAPPING.PersonStanding,
+      renderMode: 'kenburns',
+      workspace: 'scene-editor',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=character',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Production contract registered; rig-movement + K1 smoke batteries enforced; lip-sync is provider-gated (5-shape art swap today).'
+    },
+    {
+      id: 'slides',
+      label: 'Keynote Slides',
+      title: 'Keynote slides',
+      description: 'A kinetic-typography slide deck — one designed slide per beat, vertical 9:16 geometry, no image generation.',
+      bestFor: 'Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.',
+      icon: ICON_MAPPING.Presentation,
+      renderMode: 'slides',
+      workspace: 'production-workspace',
+      supportedAspects: ['9:16'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=slides',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Production contract registered; golden slide-render parity (PSNR >= 30dB) battery enforced; LLM deck planner is provider-gated.'
+    },
+    {
+      id: 'advertisement',
+      label: 'Advertisement',
+      title: 'Advertisement',
+      description: 'The spotlight-ad engine — hook, value and proof shots push through to a call to action, rendered natively at $0 on the graphics substrate.',
+      bestFor: 'Product spotlights, offers and launch announcements that must land a call to action.',
+      icon: ICON_MAPPING.Megaphone,
+      renderMode: 'graphics',
+      workspace: 'advertisement-studio',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=advertisement',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Dedicated grammar, planner, studio, planning route and test harness exist. Hook/CTA/pacing/substrate batteries enforced.'
+    },
+    {
+      id: 'podcast',
+      label: 'Podcast',
+      title: 'Podcast',
+      description: 'The podcast engine — your conversation becomes speaker turns, spoken through the shared TTS stack, with a waveform visualizer compiled from the real audio.',
+      bestFor: 'Two-host conversations and interview-style shows, with the audio drawn on screen.',
+      icon: ICON_MAPPING.Mic,
+      renderMode: 'graphics',
+      workspace: 'podcast-studio',
+      supportedAspects: ['16:9', '9:16', '1:1'],
+      supportedFps: [30],
+      entryRoute: 'lane-overview.html?lane=podcast',
+      prototypeAvailability: 'entry-state',
+      engineStatus: 'engine-integrated',
+      verificationNote: 'Dedicated grammar, planner, studio, planning route and test harness exist. Speaker-turn/waveform-alignment/substrate batteries enforced.'
+    }
   ];
 
-  // Content purposes (distinct from engine lanes)
-  // Tutorial, explainer, kinetic typography are CONTENT PURPOSES or VISUAL
-  // STYLES, not independent engines. They ride on top of the six engine lanes.
+  LANE_REGISTRY.provenance = {
+    source: 'src/lib/ibismuh/lane-contracts.ts',
+    accessMode: 'read-only production source (not modified by the prototype)',
+    fields: {
+      id: 'VideoType — LANE_ORDER member',
+      label: 'brief user-facing name (brief canonical table; aligned to LANE_UI_META_BASE.title)',
+      title: 'LANE_UI_META_BASE[id].title',
+      description: 'abridged from LANE_UI_META_BASE[id].desc',
+      bestFor: 'LANE_UI_META_BASE[id].bestFor',
+      renderMode: 'LANE_CONTRACTS[id].renderMode',
+      workspace: 'LANE_CONTRACTS[id].workspace (mapped via WORKSPACE_COMPONENTS)',
+      supportedAspects: 'LANE_CONTRACTS[id].supportedAspects',
+      supportedFps: 'LANE_CONTRACTS[id].supportedFps',
+      icon: 'mapped from LANE_UI_META_BASE[id].icon via ICON_MAPPING (closest glyph in js/icons.js)',
+      entryRoute: 'prototype route — Whiteboard opens its dedicated brief; other lanes open the shared lane overview entry state',
+      prototypeAvailability: 'honest prototype state for UX-02-FI-A (full-prototype vs entry-state)',
+      engineStatus: 'honest engine-integration classification'
+    },
+    laneCount: 8,
+    note: 'Podcast and Advertisement are real production lanes (dedicated grammars, planners, studios, planning routes and engine test harnesses), not placeholders. Module existence does not by itself establish professional production quality — see verificationNote per lane.'
+  };
+
+  // The closed lane id vocabulary (mirrors LANE_ORDER).
+  const LANE_IDS = LANE_REGISTRY.map(function (l) { return l.id; });
+
+  // Content purposes (distinct from engine lanes).
+  // Tutorial, explainer, kinetic typography etc. are CONTENT PURPOSES or VISUAL
+  // STYLES, not independent engines. They ride on top of the eight engine lanes
+  // and must never be used as lane identifiers.
   const CONTENT_PURPOSES = [
     'tutorial', 'explainer', 'narrative', 'brand', 'quotes', 'demonstration', 'lesson', 'product-spotlight'
   ];
 
   // ---- Mock projects (shared across every UX-02 page) ----
-  // format field now carries the canonical engine lane id.
-  // contentPurpose field carries the content purpose (separate concern).
+  // `format` carries the canonical engine lane id. `contentPurpose` carries the
+  // content purpose (separate concern). All eight lanes are represented so the
+  // production library can demonstrate correct filtering and navigation.
   const PROJECTS = [
-    { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard', contentPurpose: 'tutorial',     status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
-    { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard', contentPurpose: 'explainer',    status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
-    { id: 'p3',  name: 'Newton’s Third Law — Live Demo',    format: 'story',      contentPurpose: 'demonstration',status: 'rendering',  stage: 'render',     progress: 0.31, owner: 'Ola',   updated: '3m ago',  thumb: '#F0B45B' },
-    { id: 'p4',  name: 'The French Revolution (1789)',      format: 'story',      contentPurpose: 'narrative',    status: 'failed',     stage: 'render',     progress: 0.08, owner: 'Ade',   updated: '1h ago',  thumb: '#EF6B73' },
-    { id: 'p5',  name: 'Quick Sort Visualized',             format: 'graphics2d', contentPurpose: 'tutorial',     status: 'completed',  stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '5h ago',  thumb: '#7568F5' },
-    { id: 'p6',  name: 'Brand Motion Pack — Q4',            format: 'graphics2d', contentPurpose: 'brand',        status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Ola',   updated: '8m ago',  thumb: '#9B8AFF' },
-    { id: 'p7',  name: 'Top 10 Quotes — Vertical Deck',     format: 'slides',     contentPurpose: 'quotes',       status: 'rendering',  stage: 'render',     progress: 0.74, owner: 'Ade',   updated: '6m ago',  thumb: '#F0B45B' },
-    { id: 'p8',  name: 'Photosynthesis for Grade 9',        format: 'whiteboard', contentPurpose: 'explainer',    status: 'review',     stage: 'review',     progress: 0.88, owner: 'Tomi',  updated: '20m ago', thumb: '#36C99A' },
-    { id: 'p9',  name: 'How Compounding Works',             format: 'classic',    contentPurpose: 'explainer',    status: 'drawing',    stage: 'drawing',    progress: 0.42, owner: 'Ade',   updated: '1m ago',  thumb: '#7568F5' },
-    { id: 'p10', name: 'Spanish Subjunctive Mood',          format: 'whiteboard', contentPurpose: 'tutorial',     status: 'script',     stage: 'script',     progress: 0.18, owner: 'Ola',   updated: '32m ago', thumb: '#9B8AFF' },
-    { id: 'p11', name: 'Stoichiometry — Limiting Reactant', format: 'whiteboard', contentPurpose: 'tutorial',     status: 'archived',   stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '3d ago',  thumb: '#6B7180' },
-    { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard', contentPurpose: 'tutorial',     status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' }
+    { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
+    { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard',    contentPurpose: 'explainer',         status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
+    { id: 'p3',  name: 'Newton’s Third Law — Live Demo',    format: 'story',         contentPurpose: 'demonstration',     status: 'rendering',  stage: 'render',     progress: 0.31, owner: 'Ola',   updated: '3m ago',  thumb: '#F0B45B' },
+    { id: 'p4',  name: 'The French Revolution (1789)',      format: 'story',         contentPurpose: 'narrative',         status: 'failed',     stage: 'render',     progress: 0.08, owner: 'Ade',   updated: '1h ago',  thumb: '#EF6B73' },
+    { id: 'p5',  name: 'Quick Sort Visualized',             format: 'graphics2d',    contentPurpose: 'tutorial',          status: 'completed',  stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '5h ago',  thumb: '#7568F5' },
+    { id: 'p6',  name: 'Brand Motion Pack — Q4',            format: 'graphics2d',    contentPurpose: 'brand',             status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Ola',   updated: '8m ago',  thumb: '#9B8AFF' },
+    { id: 'p7',  name: 'Top 10 Quotes — Vertical Deck',     format: 'slides',        contentPurpose: 'quotes',            status: 'rendering',  stage: 'render',     progress: 0.74, owner: 'Ade',   updated: '6m ago',  thumb: '#F0B45B' },
+    { id: 'p8',  name: 'Photosynthesis for Grade 9',        format: 'whiteboard',    contentPurpose: 'explainer',         status: 'review',     stage: 'review',     progress: 0.88, owner: 'Tomi',  updated: '20m ago', thumb: '#36C99A' },
+    { id: 'p9',  name: 'How Compounding Works',             format: 'classic',       contentPurpose: 'explainer',         status: 'drawing',    stage: 'drawing',    progress: 0.42, owner: 'Ade',   updated: '1m ago',  thumb: '#7568F5' },
+    { id: 'p10', name: 'Spanish Subjunctive Mood',          format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'script',     stage: 'script',     progress: 0.18, owner: 'Ola',   updated: '32m ago', thumb: '#9B8AFF' },
+    { id: 'p11', name: 'Stoichiometry — Limiting Reactant', format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'archived',   stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '3d ago',  thumb: '#6B7180' },
+    { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard',    contentPurpose: 'tutorial',          status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' },
+    { id: 'p13', name: 'The Build Podcast — Ep. 04',        format: 'podcast',       contentPurpose: 'narrative',         status: 'review',     stage: 'review',     progress: 0.70, owner: 'Ola',   updated: '22m ago', thumb: '#36C99A' },
+    { id: 'p14', name: 'Spotlight — Aurora Launch Teaser',  format: 'advertisement', contentPurpose: 'product-spotlight', status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Tomi',  updated: '4m ago',  thumb: '#F0B45B' }
   ];
 
   // ---- Mock render jobs (Page 05) ----
@@ -78,7 +274,9 @@
     { id: 'r7',  projectId: 'p11', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'completed', progress: 1.00, stage: 'Finalized',                     startedAt: 'yesterday',eta: 'done',    size: '78 MB', completedAt: 'yesterday', output: 'stoichiometry-v1.mp4' },
     { id: 'r8',  projectId: 'p2',  revision: 'v5',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'cancelled', progress: 0.45, stage: 'Cancelled by owner',            startedAt: '11:02:18', eta: '—',       size: '—'      },
     { id: 'r9',  projectId: 'p8',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      },
-    { id: 'r10', projectId: 'p9',  revision: 'v1',  resolution: '1280×720',  aspect: '16:9',   fps: 24, format: 'webm',  state: 'failed',    progress: 0.22, stage: 'Voice anchor resolution',      startedAt: '10:21:54', eta: '—',       size: '—',     failure: 'TTS provider returned 503 after 3 retries (rate limited). Render aborted at voice anchor step.' }
+    { id: 'r10', projectId: 'p9',  revision: 'v1',  resolution: '1280×720',  aspect: '16:9',   fps: 24, format: 'webm',  state: 'failed',    progress: 0.22, stage: 'Voice anchor resolution',      startedAt: '10:21:54', eta: '—',       size: '—',     failure: 'TTS provider returned 503 after 3 retries (rate limited). Render aborted at voice anchor step.' },
+    { id: 'r11', projectId: 'p13', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.40, stage: 'Compiling waveform for turn 03/05', startedAt: '12:40:02', eta: '3m 10s', size: '58 MB' },
+    { id: 'r12', projectId: 'p14', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      }
   ];
 
   // ---- Mock notifications (Page 06) ----
@@ -359,6 +557,29 @@
     return JSON.stringify(state.settings[group]) !== JSON.stringify(DEFAULT_SETTINGS[group]);
   }
 
+  // ---- Lane registry helpers (A1) ----
+  // Return clones so external code cannot mutate the canonical registry.
+  function laneRegistry() { return LANE_REGISTRY.map(l => ({ ...l, supportedAspects: [...l.supportedAspects], supportedFps: [...l.supportedFps] })); }
+  function laneIds() { return [...LANE_IDS]; }
+  function laneById(id) {
+    const l = LANE_REGISTRY.find(x => x.id === id);
+    return l ? { ...l, supportedAspects: [...l.supportedAspects], supportedFps: [...l.supportedFps] } : null;
+  }
+  function isLane(id) { return LANE_IDS.includes(id); }
+  // Lane-aware entry route for a newly created project. Whiteboard opens its
+  // dedicated brief; every other lane opens the shared lane overview entry
+  // state. Never routes a non-Whiteboard lane into the Whiteboard editor.
+  function laneEntryRoute(id, projectId) {
+    const l = laneById(id);
+    if (!l) return null;
+    const qs = projectId ? ('?lane=' + encodeURIComponent(id) + '&project=' + encodeURIComponent(projectId)) : ('?lane=' + encodeURIComponent(id));
+    return l.entryRoute.split('?')[0] + qs;
+  }
+  // Back-compat: keep the old engineLanes()/engineLane() names working for any
+  // page that still calls them, now backed by the canonical registry.
+  function engineLanes() { return laneRegistry(); }
+  function engineLane(id) { return laneById(id); }
+
   // ---- Read-only views (return clones to prevent external mutation) ----
   function projects() { return PROJECTS.map(p => ({ ...p })); }
   function project(id) { const p = PROJECTS.find(x => x.id === id); return p ? { ...p } : null; }
@@ -369,8 +590,6 @@
   function usage() { return deepClone(USAGE); }
   function settings() { return deepClone(state.settings); }
   function stages() { return STAGES.map(s => ({ ...s })); }
-  function engineLanes() { return ENGINE_LANES.map(l => ({ ...l })); }
-  function engineLane(id) { const l = ENGINE_LANES.find(x => x.id === id); return l ? { ...l } : null; }
   function contentPurposes() { return [...CONTENT_PURPOSES]; }
 
   // ---- Boot ----
@@ -383,7 +602,9 @@
 
   const UxState = {
     STAGES,
-    ENGINE_LANES,
+    LANE_REGISTRY,
+    LANE_IDS,
+    ICON_MAPPING,
     CONTENT_PURPOSES,
     PROJECTS,
     RENDER_JOBS,
@@ -400,6 +621,8 @@
     markNotificationRead, markAllNotificationsRead, unreadNotificationCount,
     updateSettings, restoreDefaults, settingsDirty,
     reset,
+    // lane registry (A1)
+    laneRegistry, laneIds, laneById, isLane, laneEntryRoute,
     // reads
     projects, project, renderJobs, renderJob, notifications, providers, usage, settings, stages,
     engineLanes, engineLane, contentPurposes,
