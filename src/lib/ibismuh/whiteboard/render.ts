@@ -65,7 +65,7 @@ import {
 import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, type CaptionValidationReport } from "./captions";
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
-import { beatSceneEvents } from "./beat-plan";
+import { beatSceneEvents, choreographyReportOf } from "./beat-plan";
 // P2B — the narration-aware choreography integration: the ONE shared
 // preparation seam. The render and the editor preview run the SAME function
 // (same IR, same plan, same fingerprint, same receipts — preview ≡ export by
@@ -941,7 +941,13 @@ export async function renderWhiteboard(
       // byte-identical to the pre-WB-01 call. The ADMISSION's resolution is
       // pinned equal to this set (battery D2) and feeds the camera seam +
       // the evidence + the receipt below — one arithmetic, two consumers.
+      // WP5 (Issue #120 defect 1) — the §6 feasibility verdict rides the
+      // receipt's capability row (a refused window is never counted as
+      // "executed"): the report travels with the events array through the
+      // parallel choreography report map (the issue's own suggested shape —
+      // the literal one-source call shape the W2/W4 source pins hold).
       const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile), { fps: project.fps });
+      const capacityFeasibility = choreographyReportOf(events);
       // G14 — the carry rect: the accumulated board this scene inherits
       // (resolved BEFORE the camera so the director can open on it). One
       // source with the editor preview (carryRectFor) — preview ≡ final.
@@ -963,7 +969,7 @@ export async function renderWhiteboard(
       // logging (spec §6). The receipt states what RAN, not what was
       // merely configured.
       capabilityRowsByScene.push(
-        capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig)
+        capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig, capacityFeasibility)
       );
       eventsByScene.push(events);
       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
