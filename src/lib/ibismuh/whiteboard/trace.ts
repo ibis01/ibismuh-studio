@@ -30,6 +30,11 @@
 import sharp from "sharp";
 import type { Metadata as SharpMetadata } from "sharp";
 import { WB_TRACED_PATH_BUDGET, WB_TRACED_TOTAL_BUDGET } from "./trace-budget";
+import { safeguardSkeleton } from "./skeleton-safeguard";
+
+// The M1-C safeguard thresholds ride the safeguard module; re-exported here
+// so the battery calibration pins keep their import path.
+export { TRACE_SAFEGUARD_THRESHOLDS } from "./skeleton-safeguard";
 
 // ---------------------------------------------------------------------------
 // Public shapes
@@ -82,6 +87,10 @@ export interface TraceReceipt {
   quality: TraceQualityClass;
   junctions: number;
   skeletonIterations: number;
+  /** M1-C safeguard: components whose skeleton collapsed below the support
+   *  floor and were re-thinned with the published Guo-Hall conditions. 0
+   *  = every component's skeleton is the production Zhang-Suen result. */
+  safeguardRethinned: number;
   strokesRaw: number;
   strokesKept: number;
   droppedShortStrokes: number;
@@ -412,7 +421,11 @@ export function skeletonize(mask: Uint8Array, w: number, h: number): { skel: Uin
           const p6 = seq[4];
           const p8 = seq[6];
           if (step === 0) {
-            if (p2 * p4 * p6 !== 0 || p8 * p2 * p4 !== 0) continue;
+            // Issue #118 (canonical Zhang-Suen, CACM 1984): sub-1's second
+            // conjunct is P4·P6·P8. The legacy P8·P2·P4 diverged on 6/256
+            // single-decision configurations (the frozen set 124, 126,
+            // 199, 207, 231, 252 — WB-02A PR #109 §3).
+            if (p2 * p4 * p6 !== 0 || p4 * p6 * p8 !== 0) continue;
           } else {
             if (p2 * p4 * p8 !== 0 || p2 * p6 * p8 !== 0) continue;
           }
@@ -423,7 +436,12 @@ export function skeletonize(mask: Uint8Array, w: number, h: number): { skel: Uin
       const swap = cur;
       cur = nxt;
       nxt = swap;
-      if (deleted === 0) break;
+      // Issue #118 (canonical Zhang-Suen): both sub-iterations always
+      // execute per cycle. The legacy inner convergence break ended the
+      // whole cycle when sub-1 alone deleted nothing, skipping a sub-2
+      // that could still delete (premature convergence).
+      // Convergence is evaluated only after a COMPLETE cycle, by the
+      // break after `iterations = pass + 1` below.
     }
     iterations = pass + 1;
     if (deleted === 0) break;
@@ -1012,7 +1030,16 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
   ms.threshold = Date.now() - t0;
 
   t0 = Date.now();
-  const { skel, iterations } = skeletonize(mask, img.w, img.h);
+  const zsResult = skeletonize(mask, img.w, img.h);
+  // Stage 3.5 — the M1-C safeguard: re-thin collapsed components with the
+  // published Guo-Hall conditions (byte-identical no-op on healthy linework;
+  // the defect-class forensics and calibration table live in the M1-C
+  // report and the Stage 3.5 block comment). Byte-frozen patch
+  // docs/baselines/m1c-trace-safeguard.patch, extracted from 822b5a84 —
+  // Issue #118's corrective sequence (canonical predicate + safeguard).
+  const guarded = safeguardSkeleton(mask, zsResult.skel, img.w, img.h);
+  const skel = guarded.skel;
+  const iterations = zsResult.iterations;
   ms.skeleton = Date.now() - t0;
 
   t0 = Date.now();
@@ -1151,6 +1178,7 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
     quality,
     junctions,
     skeletonIterations: iterations,
+    safeguardRethinned: guarded.rethinned,
     strokesRaw: rawStrokes.length,
     strokesKept: ordered.length,
     droppedShortStrokes,
