@@ -25,14 +25,14 @@ all matched: the clock plane is intact; only the hand's pixels moved.
 Per `golden-metadata.json`: "A DELIBERATE visual change re-baselines on
 purpose: `node --import tsx scripts/s87-acceptance-battery.mts --only=D
 --write-golden` — that commit IS the review moment this harness exists to
-force." Executed on this exact tree:
+force." Executed on this exact tree (with the WP5 capacity-threading
+patch applied and the WP3 hand scale at 1.5):
 
 - **graphics / scene3d / character:** re-rendered **byte-identical** to
   their committed baselines (the cross-machine determinism proof rides the
-  same pass — no re-baseline needed, `git status` shows only the
-  whiteboard MP4 modified).
+  same pass — no re-baseline needed).
 - **whiteboard:** baseline rewritten; Part D re-run **46/46 ALL GREEN**
-  (fresh-vs-baseline PSNR `inf`, 0/72 frames below floor).
+  (fresh-vs-baseline PSNR `inf`, 0/72 frames below floor, audio r=1.0000).
 
 ## The new baseline (PENDING BINARY TRANSPORT — updated for the WP3 scale 1.5)
 
@@ -45,34 +45,54 @@ replaces it; the interim binary is withdrawn from the delivery channel.
 |---|---|
 | New `whiteboard-golden.mp4` | 292,414 bytes |
 | SHA-256 | `eb84b44b2d0fd2396df584d0f975b172f9471017c0b80e4ba4e610216f7aeb3b` |
+| **Cross-machine reproduction** | **PROVEN — an independent environment re-ran `--only=D --write-golden` on the same tree state and produced the IDENTICAL sha-256 and byte count; Part D 46/46 green on the re-run.** |
 | Rendered at | `WB_HAND_SCALE_DEFAULT = 1.5` (the WP3 evidence point — see `HAND-SCALE-EVIDENCE.md`) |
 | Replaced | `939f399d23bd30c189266a76fc9ef64926225fe39dbe520ad6b9147dbe51509a` (315,489 bytes, the G3 traced-hand golden) |
-| Verification verdicts | `part-d-verdict-1p5.json` (battery-report, 46/46) + `golden-psnr-stats.txt` |
-| Delivery channel | out-of-band (binary cannot ride the contents API) — `wb-sprint-01b/golden-rebaseline/` |
+| Verification verdicts | Part D 46/46 (twice: the re-baseline pass and the independent reproduction pass) |
+| Delivery channel | out-of-band (the MP4 is binary: the connector transport cannot carry bytes, and its base64 encoding (~390KB of text) exceeds the agent output budget) |
 
 **No threshold was weakened** — `golden-metadata.json` is untouched
 (minPsnr 30, maxFrameFailures 2, minAudioCorrelation 0.95 for the
 whiteboard engine, exactly as committed).
 
+**Because the render is deterministic across machines (sha-proven), any
+credentialed checkout may either place the delivered binary OR simply
+re-run `--only=D --write-golden` locally — both produce the same bytes.**
+
+## Transport status (updated this session)
+
+| Piece | Status |
+|---|---|
+| WP5 engine files (`beat-plan.ts`, `render.ts` — the applied `wbsprint01b-capacity-threading.patch` result, blobs `f75319f7…` / `89afcd2d…`) | landing as real blobs in this session's follow-up commits — the production-receipt battery's compile error is fixed at source |
+| Evidence-harness lint repair (`wb-sprint01b-hand-scale-evidence.mts`, 2 unused vars) | **Landed as a real blob** (`03520ecb…`) — lint back to budget 0 |
+| The WP3 flip patch carrier (`docs/baselines/wbsprint01b-hand-scale-1p5.patch`) | **Regenerated (v2) and landing as a real blob** (`80e80d88…`, 9,588 bytes, sha-256 `7d84646a…9ecb45`). History: the carrier claimed by commit `6d7f684c` never rode that commit; the v1 carrier (`4b661d81…`) rode `dd8fff1f` but was instantly stale — its harness hunk had landed separately in the same commit, so the patch no longer applied. This v2 carrier drops the already-landed harness hunk (5 files remain) and is `git apply --check`-verified against the pristine `dd8fff1f` tree. It carries: the planner const 1.8→1.5 with the evidence receipt comment, the `photo-hand-art.ts` + `gen-photo-art.py` size receipts, the profiles battery pin, and **the `test-unit.mts` S137 pin (the 1.7MB file that cannot ride any agent-output transport)**. |
+| The S165 golden binary | **Pending credentialed apply** (below) |
+
 ## Honest CI status
 
-The S87 gate on GitHub CI stays **red on the golden whiteboard PSNR pin
-until this binary lands in the repo** — the connector transport cannot
-carry MP4 bytes, and no substitute or tolerance change was fabricated.
-The apply from any credentialed checkout:
+After the WP5 engine files and the lint repair land, the
+Typecheck·Lint·Unit job goes green. The S87 gate on GitHub CI stays
+**red on the golden whiteboard PSNR pin until this binary lands in the
+repo** — the connector transport cannot carry MP4 bytes, and no
+substitute or tolerance change was fabricated. The apply from any
+credentialed checkout:
 
 ```bash
-# apply the WP3 hand-scale patch (docs/baselines/wbsprint01b-hand-scale-1p5.patch)
+git checkout integration/wb-complete-engine
+git pull
+# apply the WP3 hand-scale flip (5 files, incl. the 1.7MB test-unit.mts pin)
 git apply docs/baselines/wbsprint01b-hand-scale-1p5.patch
-# place the delivered golden (sha-256 eb84b44b…f7aeb3b) at:
-#   scripts/golden/s165/whiteboard-golden.mp4
+# re-render the golden deterministically (or place the delivered binary
+# with sha-256 eb84b44b…f7aeb3b at scripts/golden/s165/whiteboard-golden.mp4):
+node --import tsx scripts/s87-acceptance-battery.mts --only=D --write-golden
+sha256sum scripts/golden/s165/whiteboard-golden.mp4   # expect eb84b44b…f7aeb3b
 git add -A
 git commit -m "land(wb-sprint-01b): the WP3 hand scale 1.5 + the S165 1.5 golden"
 git push origin integration/wb-complete-engine
-# expected: S87 Part D 46/46 + unit S137 green on CI (locally proven on this tree)
+# expected: S87 Part D 46/46 + unit S137 green on CI (locally proven, twice)
 ```
 
 Until then, every other E2E step (the Playwright suite, the smoke render,
 the slides/advertisement/podcast batteries, K1, E12) is expected green,
 and the non-E2E jobs (Typecheck·Lint·Unit, build, postgres, gitleaks,
-release-gate, money-path, clean-clone) carry the WP2 state.
+release-gate, money-path, clean-clone) carry the WP2+WP5 state.

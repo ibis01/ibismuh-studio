@@ -1,5 +1,5 @@
 diff --git a/scripts/gen-photo-art.py b/scripts/gen-photo-art.py
-index 7b0bd383..400a1ed8 100644
+index 7b0bd38..400a1ed 100644
 --- a/scripts/gen-photo-art.py
 +++ b/scripts/gen-photo-art.py
 @@ -20,12 +20,16 @@ header = """// photo-hand-art.ts - the PHOTO-REAL hand family (style "photo", G3
@@ -24,7 +24,7 @@ index 7b0bd383..400a1ed8 100644
  // traced text small enough to ride the repo; at render size the facets
  // stay sub-perceptual.
 diff --git a/scripts/test-unit.mts b/scripts/test-unit.mts
-index afc0d80d..aefa1f45 100644
+index afc0d80..aefa1f4 100644
 --- a/scripts/test-unit.mts
 +++ b/scripts/test-unit.mts
 @@ -9133,13 +9133,16 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
@@ -52,7 +52,7 @@ index afc0d80d..aefa1f45 100644
    const lib = loadLibrary(cards);
    ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);
 diff --git a/scripts/test-whiteboard-profiles.mts b/scripts/test-whiteboard-profiles.mts
-index 2edb3644..b2c6de9c 100755
+index 2edb364..b2c6de9 100755
 --- a/scripts/test-whiteboard-profiles.mts
 +++ b/scripts/test-whiteboard-profiles.mts
 @@ -230,14 +230,15 @@ check("absent profileId = the house-default scaffold (no stamp, house defaults 
@@ -77,37 +77,8 @@ index 2edb3644..b2c6de9c 100755
    assert.equal(p.sfxOn, undefined);
    assert.equal(p.scenes.every((s) => s.board === undefined), true);
  });
-diff --git a/scripts/wb-sprint01b-hand-scale-evidence.mts b/scripts/wb-sprint01b-hand-scale-evidence.mts
-index 1086d6e0..03520ecb 100644
---- a/scripts/wb-sprint01b-hand-scale-evidence.mts
-+++ b/scripts/wb-sprint01b-hand-scale-evidence.mts
-@@ -21,7 +21,6 @@ import fs from "node:fs";
- import os from "node:os";
- import path from "node:path";
- import { execFileSync } from "node:child_process";
--import { fileURLToPath } from "node:url";
- 
- import sharp from "sharp";
- import { launchRenderBrowser } from "../src/lib/ibismuh/render-kernel/chromium";
-@@ -44,8 +43,6 @@ const SCALES = (() => {
-     : [1.8, 1.6, 1.4, 1.0, 0.65];
- })();
- 
--type FrameHandState = { visible: boolean; x: number; y: number; tiltDeg?: number };
--
- function pngToRgb(png: Buffer): Buffer {
-   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wbs1b-png-"));
-   const pngPath = path.join(tmp, "f.png");
-@@ -172,7 +169,6 @@ async function main(): Promise<void> {
-         const frame = frameAt(project, scene, events, geometry, tMs, null, undefined, undefined);
-         const withText = framePayload(frame, project.width, project.height);
-         const withRgb = pngToRgb(await renderPayloadShot(probe, project, composed, { geometry, lib }, scale, withText));
--        const withPayload = JSON.parse(withText) as { hand: FrameHandState; draws: [string, number][] };
-         // hand suppressed
-         const withoutPayload = JSON.parse(withText) as { hand: { visible: boolean } };
-         withoutPayload.hand.visible = false;
 diff --git a/src/lib/ibismuh/whiteboard/photo-hand-art.ts b/src/lib/ibismuh/whiteboard/photo-hand-art.ts
-index cf9f5634..2d6e18eb 100644
+index cf9f563..2d6e18e 100644
 --- a/src/lib/ibismuh/whiteboard/photo-hand-art.ts
 +++ b/src/lib/ibismuh/whiteboard/photo-hand-art.ts
 @@ -11,12 +11,16 @@
@@ -131,7 +102,7 @@ index cf9f5634..2d6e18eb 100644
  // traced text small enough to ride the repo; at render size the facets
  // stay sub-perceptual.
 diff --git a/src/lib/ibismuh/whiteboard/whiteboard-planner.ts b/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
-index f63c1914..000dee26 100755
+index f63c191..000dee2 100755
 --- a/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
 +++ b/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
 @@ -924,21 +924,29 @@ function accentForScene(narration: string, position: number, exclude: ReadonlySe
