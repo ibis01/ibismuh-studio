@@ -1,13 +1,22 @@
-/* Page-specific behavior for ux-02-project-overview — UX-02-FI-A (A6)
-   NEW: lane-aware project identity. The page now reads ?project= and ?lane=
-   query params and reflects the ACTUAL selected project (name + canonical
-   production lane from UxState) in the document title, the page title and
-   any lane badge present in the markup. When the target project is NOT a
-   Whiteboard production, the Whiteboard-only stage chrome is explicitly
-   labelled as the Whiteboard benchmark instead of pretending every lane
-   shares it. The deep stage-level content remains the Whiteboard benchmark
-   until UX-02-FI-B introduces the canonical per-project store — that
-   limitation is stated in-page, not hidden. */
+/* Page-specific behavior for ux-02-project-overview — UX-02-FI-A-R (FIA-01)
+   Lane isolation is ENFORCED here, not merely disclosed:
+   - The page reads ?project= / ?lane= and resolves identity through the ONE
+     authoritative resolver (UxState.resolveProjectIdentity, FIA-02) — shared
+     family (p1..p14), library family (p01..p14) and pending creations (p_*).
+   - Whiteboard project  → the Whiteboard stage chrome stays, and every
+     studio/brief entry point carries the real project + lane (continuity).
+   - Non-Whiteboard      → Whiteboard-specific controls and stage content are
+     HIDDEN (hero play, resume buttons, stage list, Whiteboard AI sections)
+     and replaced by an honest lane entry panel. Nothing here can route a
+     non-Whiteboard project into drawing-studio.html.
+   - Unknown identity    → an explicit safe state replaces the page. The page
+     NEVER defaults an unknown project to the Whiteboard benchmark (the old
+     `|| 'p01'` fallback is gone; the scene-pill handler is identity-aware).
+   - No project param    → explicit benchmark-demo notice; the static solar
+     content is labelled as the demo, never presented as a real project.
+   The old console.warn diagnostics were replaced by in-page safe states and
+   toasts (CI lint: no-console). Deep stage-level content remains the
+   Whiteboard benchmark until UX-02-FI-B delivers the per-project store. */
 const STAGE_INFO = {
       script: {
         title: 'Script editor',
@@ -72,6 +81,9 @@ const STAGE_INFO = {
     };
 
     function openStageModal(stage) {
+      // Stage modals are Whiteboard chrome (FIA-01): never open for a
+      // non-Whiteboard context even if markup changes later.
+      if (PAGE_CTX && PAGE_CTX.status !== 'whiteboard' && PAGE_CTX.status !== 'benchmark-demo' && PAGE_CTX.status !== 'whiteboard-demo-lane') return;
       const info = STAGE_INFO[stage];
       if (!info) return;
       document.getElementById('stageModalTitle').textContent = info.title;
@@ -90,53 +102,295 @@ const STAGE_INFO = {
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('stageModal'); });
 
-    // === Lane-aware project identity (UX-02-FI-A / A6) ===
-    // The Whiteboard stage chrome below is the Whiteboard benchmark. For any
-    // other lane, the page labels itself honestly instead of implying the
-    // same seven-stage pipeline applies.
-    function applyProjectIdentity() {
-      const params = new URLSearchParams(window.location.search);
-      const projectId = params.get('project');
-      const laneParam = params.get('lane');
-      if (!window.UxState) return;
-      const laneOf = (id) => (typeof UxState.laneById === 'function') ? UxState.laneById(id) : null;
-      let lane = null;
-      if (projectId && typeof UxState.project === 'function') {
-        const p = UxState.project(projectId);
-        if (p) {
-          lane = laneOf(p.format);
-          document.title = 'Ibismuh Cinematic Studio — ' + p.name;
-          const t = document.querySelector('.page__title') || document.querySelector('h1');
-          if (t) t.textContent = p.name;
-          const badge = document.querySelector('[data-project-lane]');
-          if (badge) {
-            badge.textContent = lane ? lane.label : (p.format || 'Unknown');
-            badge.setAttribute('data-lane', p.format || '');
-          }
-        } else {
-          console.warn('[UX-02-FI-A] project-overview: unknown project id "' + projectId + '"');
-        }
-      } else if (laneParam) {
-        lane = laneOf(laneParam);
-        const badge = document.querySelector('[data-project-lane]');
-        if (badge) {
-          badge.textContent = lane ? lane.label : laneParam;
-          badge.setAttribute('data-lane', laneParam);
-        }
+    // =====================================================================
+    // Page context — resolved ONCE via the authoritative identity resolver.
+    // status:
+    //   whiteboard          — a real project (any family) whose lane IS
+    //                         whiteboard: full stage chrome + identity routes
+    //   whiteboard-demo-lane— ?lane=whiteboard with no project: benchmark
+    //                         chrome, routes carry lane but no project id
+    //   lane-project        — a real non-Whiteboard project: Whiteboard
+    //                         chrome hidden, lane entry panel shown
+    //   lane-only           — ?lane=<non-whiteboard> with no project
+    //   unknown-project     — ?project=<unresolvable id>: safe state
+    //   unknown-lane        — ?lane=<invalid id>: safe state
+    //   benchmark-demo      — no params at all: labelled benchmark demo
+    //   no-state            — UxState missing: safe state
+    // =====================================================================
+    let PAGE_CTX = null;
+
+    function qsGet(name) {
+      return new URLSearchParams(window.location.search).get(name);
+    }
+
+    function computePageContext() {
+      const projectId = qsGet('project');
+      const laneParam = qsGet('lane');
+      if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') {
+        return { status: 'no-state', projectId: projectId || '', laneParam: laneParam || '' };
       }
-      if (lane && lane.id !== 'whiteboard') {
-        const note = document.createElement('div');
-        note.className = 'lane-note';
-        note.style.cssText = 'display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin:0 0 16px;border:1px solid rgba(240,180,91,0.35);background:rgba(240,180,91,0.08);border-radius:12px;font-size:13px;color:var(--text-secondary)';
-        note.innerHTML = '<i data-lucide="clock" data-size="16" style="color:var(--warning);flex:0 0 auto"></i><span><strong style="color:var(--text)">' + lane.label + ' project.</strong> The stage chrome below is the Whiteboard benchmark — the dedicated ' + lane.label + ' workspace arrives in a later milestone (UX-07). This page never routes a non-Whiteboard project into the Whiteboard editor.</span>';
-        const main = document.getElementById('main') || document.body;
-        main.insertBefore(note, main.firstChild);
-        if (typeof renderIcons === 'function') renderIcons(note);
+      if (projectId !== null && String(projectId).trim() !== '') {
+        const identity = UxState.resolveProjectIdentity(projectId);
+        if (!identity.exists) return { status: 'unknown-project', projectId: projectId, identity: identity };
+        return identity.isWhiteboard
+          ? { status: 'whiteboard', identity: identity }
+          : { status: 'lane-project', identity: identity };
+      }
+      if (laneParam) {
+        if (!UxState.isLane(laneParam)) return { status: 'unknown-lane', laneParam: laneParam };
+        const lane = UxState.laneById(laneParam);
+        return lane.id === 'whiteboard'
+          ? { status: 'whiteboard-demo-lane', lane: lane }
+          : { status: 'lane-only', lane: lane };
+      }
+      return { status: 'benchmark-demo' };
+    }
+
+    // ---- Relative routes (this page lives in ux-02/) ----
+    function studioRoute(projectId) {
+      return '../drawing-studio.html?lane=whiteboard' + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
+    }
+    function briefRoute(projectId) {
+      return '../production-brief.html?lane=whiteboard' + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
+    }
+    function laneEntryRouteFor(laneId, projectId) {
+      return '../lane-overview.html?lane=' + encodeURIComponent(laneId) + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
+    }
+
+    function navigate(url) {
+      if (window.App && typeof App.navigate === 'function') { App.navigate(url); return; }
+      // Honest in-page failure — no silent behavior, no direct assignment here
+      // (the page must remain usable even if the shared shell failed to load).
+      if (typeof App !== 'undefined' && typeof App.toast === 'function') {
+        App.toast('Navigation shell unavailable — open the link from the library', 'error');
       }
     }
 
-    // === Approve storyboard revision ===
+    // ---- Identity-aware studio/brief navigation (FIA-01 hard guard) ----
+    function goStudio() {
+      if (!PAGE_CTX) return;
+      if (PAGE_CTX.status === 'whiteboard') { navigate(studioRoute(PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'whiteboard-demo-lane') { navigate(studioRoute('')); return; }
+      // Hard guard: a non-Whiteboard or unknown context can NEVER open the
+      // Whiteboard workspace — route to the lane's own entry state instead.
+      if (PAGE_CTX.status === 'lane-project') { goLaneEntry(); return; }
+      if (PAGE_CTX.status === 'lane-only') { goLaneEntry(); return; }
+      if (typeof App !== 'undefined' && App.toast) App.toast('Select a project in the library first', 'neutral');
+    }
+    function goBrief() {
+      if (!PAGE_CTX) return;
+      if (PAGE_CTX.status === 'whiteboard') { navigate(briefRoute(PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'whiteboard-demo-lane') { navigate(briefRoute('')); return; }
+      if (PAGE_CTX.status === 'lane-project' || PAGE_CTX.status === 'lane-only') { goLaneEntry(); return; }
+      if (typeof App !== 'undefined' && App.toast) App.toast('Select a project in the library first', 'neutral');
+    }
+    function goLaneEntry() {
+      if (!PAGE_CTX) return;
+      if (PAGE_CTX.status === 'lane-project') { navigate(laneEntryRouteFor(PAGE_CTX.identity.lane.id, PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'lane-only') { navigate(laneEntryRouteFor(PAGE_CTX.lane.id, '')); return; }
+      navigate('production-library.html');
+    }
+
+    // ---- Identity reflection (titles, crumbs, badges) ----
+    function setIdentityTexts(identity, lane) {
+      const name = identity ? identity.name : null;
+      const laneLabel = lane ? lane.label : (identity && identity.project ? identity.project.format : '');
+      if (name) {
+        document.title = 'Ibismuh Cinematic Studio — ' + name;
+        const t = document.querySelector('h1');
+        if (t) t.textContent = name;
+        const crumb = document.querySelector('[data-project-crumb]');
+        if (crumb) crumb.textContent = name;
+      }
+      const badge = document.querySelector('[data-project-lane]');
+      if (badge && laneLabel) {
+        badge.textContent = laneLabel;
+        badge.setAttribute('data-lane', lane ? lane.id : String(laneLabel).toLowerCase());
+      }
+      const fmt = document.querySelector('[data-project-format]');
+      if (fmt && laneLabel) fmt.textContent = laneLabel;
+      const res = document.querySelector('[data-project-resolution]');
+      const fps = document.querySelector('[data-project-fps]');
+      if (lane) {
+        if (res) res.textContent = (lane.supportedAspects[0] === '9:16') ? '1080 × 1920' : '1920 × 1080';
+        if (fps) fps.textContent = lane.supportedFps[0] + ' fps';
+      }
+    }
+
+    // ---- Safe-state builders (explicit, honest, no benchmark default) ----
+    function clearNode(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+
+    function buildSafePanel(title, message, extraHint) {
+      const wrap = document.createElement('div');
+      wrap.className = 'lane-note';
+      wrap.setAttribute('data-safe-state', 'true');
+      wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:28px 32px;margin:24px 0;border:1px solid rgba(239,107,115,0.4);background:rgba(239,107,115,0.07);border-radius:14px';
+      const h = document.createElement('h2');
+      h.textContent = title;
+      h.style.cssText = 'font-size:var(--text-xl,20px);color:var(--text)';
+      const p = document.createElement('p');
+      p.textContent = message;
+      p.style.cssText = 'color:var(--text-secondary);line-height:1.6';
+      wrap.appendChild(h);
+      wrap.appendChild(p);
+      if (extraHint) {
+        const hint = document.createElement('p');
+        hint.textContent = extraHint;
+        hint.style.cssText = 'color:var(--text-tertiary);font-size:var(--text-xs)';
+        wrap.appendChild(hint);
+      }
+      const row = document.createElement('div');
+      row.className = 'row row--gap-2';
+      row.style.marginTop = '6px';
+      function actionBtn(label, href, cls) {
+        const a = document.createElement('a');
+        a.className = 'btn ' + cls;
+        a.textContent = label;
+        a.href = href;
+        return a;
+      }
+      row.appendChild(actionBtn('Back to projects', 'production-library.html', 'btn--primary'));
+      row.appendChild(actionBtn('Go to dashboard', 'refined-dashboard.html', 'btn--secondary'));
+      row.appendChild(actionBtn('Create a production', '../create-production.html', 'btn--ghost'));
+      wrap.appendChild(row);
+      return wrap;
+    }
+
+    function renderUnknownProjectState(projectId) {
+      const page = document.querySelector('.page') || document.getElementById('main') || document.body;
+      clearNode(page);
+      page.appendChild(buildSafePanel(
+        'Unknown project',
+        'No project with the identity "' + projectId + '" exists in this workspace. Nothing was opened — this page never falls back to another project.',
+        'Every project card in the library and on the dashboards carries its real identity. If you followed a stale link, reopen the project from the library.'
+      ));
+      if (typeof App !== 'undefined' && App.toast) App.toast('Unknown project identity "' + projectId + '"', 'error');
+    }
+
+    function renderUnknownLaneState(laneParam) {
+      const page = document.querySelector('.page') || document.getElementById('main') || document.body;
+      clearNode(page);
+      page.appendChild(buildSafePanel(
+        'Unknown production type',
+        '"' + laneParam + '" is not one of the eight canonical production lanes, so no project view can be rendered.',
+        'Valid lanes: classic, story, whiteboard, graphics2d, character, slides, advertisement, podcast.'
+      ));
+      if (typeof App !== 'undefined' && App.toast) App.toast('Unknown production type "' + laneParam + '"', 'error');
+    }
+
+    function renderNoStateSafe() {
+      const page = document.querySelector('.page') || document.getElementById('main') || document.body;
+      clearNode(page);
+      page.appendChild(buildSafePanel(
+        'Workspace state unavailable',
+        'The shared workspace state module failed to load, so project identity cannot be verified. No project content was opened.',
+        'Reload the page, or reopen the project from the production library.'
+      ));
+    }
+
+    // ---- Lane entry panel (non-Whiteboard projects) ----
+    function hideWhiteboardChrome() {
+      document.querySelectorAll('[data-whiteboard-chrome]').forEach(el => { el.hidden = true; el.style.display = 'none'; });
+      document.querySelectorAll('[data-studio-nav], [data-studio-nav-child], [data-brief-nav], [data-brief-nav-child]').forEach(el => {
+        el.hidden = true;
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('[data-ai-whiteboard-section]').forEach(el => { el.hidden = true; el.style.display = 'none'; });
+      const stageBadge = document.getElementById('stageBadge');
+      if (stageBadge) { stageBadge.hidden = true; stageBadge.style.display = 'none'; }
+    }
+
+    function buildLaneEntryPanel(lane, identity) {
+      const panel = document.createElement('div');
+      panel.className = 'lane-note';
+      panel.setAttribute('data-lane-entry-panel', 'true');
+      panel.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:24px 28px;border:1px solid rgba(118,104,245,0.35);background:rgba(118,104,245,0.06);border-radius:14px';
+
+      const head = document.createElement('h2');
+      head.textContent = (identity ? identity.name + ' — ' : '') + lane.label + ' workspace';
+      head.style.cssText = 'font-size:var(--text-xl,20px);color:var(--text)';
+      panel.appendChild(head);
+
+      const desc = document.createElement('p');
+      desc.textContent = lane.description;
+      desc.style.cssText = 'color:var(--text-secondary);line-height:1.6';
+      panel.appendChild(desc);
+
+      const facts = document.createElement('ul');
+      facts.style.cssText = 'list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;color:var(--text-secondary);font-size:var(--text-xs)';
+      function fact(k, v) {
+        const li = document.createElement('li');
+        const kEl = document.createElement('strong');
+        kEl.textContent = k + ': ';
+        kEl.style.color = 'var(--text)';
+        li.appendChild(kEl);
+        li.appendChild(document.createTextNode(v));
+        facts.appendChild(li);
+      }
+      fact('Production lane', lane.label + ' (' + lane.id + ')');
+      fact('Render mode', lane.renderMode);
+      fact('Native workspace', lane.workspace);
+      fact('Aspect ratios', lane.supportedAspects.join(', '));
+      fact('Frame rates', lane.supportedFps.join(', ') + ' fps');
+      panel.appendChild(facts);
+
+      const note = document.createElement('p');
+      note.textContent = 'The dedicated ' + lane.label + ' editor arrives in a later milestone (UX-07). This page shows no Whiteboard stage content for this project — its stage list is the Whiteboard benchmark only.';
+      note.style.cssText = 'color:var(--text-tertiary);font-size:var(--text-xs);line-height:1.5';
+      panel.appendChild(note);
+
+      const row = document.createElement('div');
+      row.className = 'row row--gap-2';
+      const cta = document.createElement('button');
+      cta.className = 'btn btn--primary';
+      cta.textContent = 'Open ' + lane.label + ' entry state';
+      cta.addEventListener('click', () => goLaneEntry());
+      const back = document.createElement('a');
+      back.className = 'btn btn--secondary';
+      back.textContent = 'Back to projects';
+      back.href = 'production-library.html';
+      row.appendChild(cta);
+      row.appendChild(back);
+      panel.appendChild(row);
+      return panel;
+    }
+
+    function renderLaneProjectState(lane, identity) {
+      hideWhiteboardChrome();
+      setIdentityTexts(identity, lane);
+      const panelHost = document.getElementById('laneEntryPanel');
+      if (panelHost) {
+        panelHost.hidden = false;
+        clearNode(panelHost);
+        panelHost.appendChild(buildLaneEntryPanel(lane, identity));
+      }
+      // Hero actions: replace the hidden Resume button with the lane CTA.
+      const actions = document.querySelector('.project-hero__actions');
+      if (actions) {
+        const laneCta = document.createElement('button');
+        laneCta.className = 'btn btn--primary btn--lg';
+        laneCta.setAttribute('data-lane-cta', 'true');
+        laneCta.textContent = 'Open ' + lane.label + ' entry state';
+        laneCta.addEventListener('click', () => goLaneEntry());
+        actions.insertBefore(laneCta, actions.firstChild);
+      }
+    }
+
+    function renderBenchmarkDemoNotice() {
+      const page = document.querySelector('.page');
+      if (!page) return;
+      const note = document.createElement('div');
+      note.className = 'lane-note';
+      note.setAttribute('data-demo-notice', 'true');
+      note.style.cssText = 'display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin:0 0 16px;border:1px solid rgba(150,156,171,0.35);background:rgba(150,156,171,0.08);border-radius:12px;font-size:13px;color:var(--text-secondary)';
+      note.innerHTML = '<i data-lucide="info" data-size="16" style="color:var(--text-tertiary);flex:0 0 auto"></i><span><strong style="color:var(--text)">Benchmark demo.</strong> No project identity was passed — the content below is the static Whiteboard benchmark, not a live project. Open a project from the library or the dashboards to see its real identity.</span>';
+      page.insertBefore(note, page.firstChild);
+      if (typeof renderIcons === 'function') renderIcons(note);
+    }
+
+    // ---- Approve storyboard revision (Whiteboard context only) ----
     function approveRevision() {
+      if (PAGE_CTX && PAGE_CTX.status !== 'whiteboard' && PAGE_CTX.status !== 'benchmark-demo' && PAGE_CTX.status !== 'whiteboard-demo-lane') return;
       App.toast('Storyboard revision approved — Scene 3 unblocked', 'success');
       const card = document.querySelector('[data-stage="storyboard"]');
       if (card) {
@@ -154,7 +408,7 @@ const STAGE_INFO = {
         // Update next-action chip
         card.querySelector('.stage-card__next').innerHTML = '<i data-lucide="check" data-size="13"></i> Approved and synced downstream.';
       }
-      // Update the next-action card
+      // Update the next-action card — resume carries the REAL project id.
       const na = document.querySelector('.next-action');
       if (na) {
         na.innerHTML = `
@@ -162,9 +416,11 @@ const STAGE_INFO = {
           <div class="next-action__title">Continue drawing Scene 3 — Charge controller</div>
           <div class="next-action__desc">Scene 2 storyboard is approved. Open the drawing studio to continue Scene 3 illustrations.</div>
           <div class="row row--gap-2" style="margin-top:6px">
-            <button class="btn btn--primary btn--sm" onclick="App.navigate('../drawing-studio.html')"><i data-lucide="play" data-size="12"></i> Resume drawing</button>
+            <button class="btn btn--primary btn--sm" id="resumeDrawingBtn"><i data-lucide="play" data-size="12"></i> Resume drawing</button>
           </div>`;
         renderIcons(na);
+        const btn = na.querySelector('#resumeDrawingBtn');
+        if (btn) btn.addEventListener('click', () => goStudio());
       }
     }
 
@@ -182,20 +438,63 @@ const STAGE_INFO = {
       if (errBadge) errBadge.remove();
     }
 
-    // === Scene pill click → navigate to studio ===
+    // === Scene pills — identity-aware (capture phase beats card handlers) ===
+    // The old handler defaulted an unknown project to 'p01' (the solar
+    // benchmark) — that fallback is GONE. Unknown identities get an explicit
+    // refusal, non-Whiteboard contexts go to their own lane entry state.
     document.addEventListener('click', e => {
       const pill = e.target.closest('.scene-pill');
       if (!pill) return;
       e.stopPropagation();
-      const card = pill.closest('.stage-card');
-      if (!card) return;
-      // Prevent the card's own onclick by stopping propagation already done
-      const params = new URLSearchParams(window.location.search);
-      const pid = params.get('project') || 'p01';
-      App.navigate('../drawing-studio.html?project=' + encodeURIComponent(pid));
+      if (!PAGE_CTX) return;
+      if (PAGE_CTX.status === 'whiteboard') { goStudio(); return; }
+      if (PAGE_CTX.status === 'lane-project' || PAGE_CTX.status === 'lane-only') { goLaneEntry(); return; }
+      if (PAGE_CTX.status === 'benchmark-demo' || PAGE_CTX.status === 'whiteboard-demo-lane') {
+        if (typeof App !== 'undefined' && App.toast) App.toast('Benchmark demo — open a real project to continue', 'neutral');
+      }
+    }, true);
+
+    // === Studio / brief entry points — identity-aware (FIA-01) ===
+    // Markup carries data attributes only; the destination is computed from
+    // the resolved context so navigation can never outrun identity.
+    document.addEventListener('click', e => {
+      if (e.target.closest('[data-studio-nav-child]')) { e.preventDefault(); goStudio(); return; }
+      if (e.target.closest('[data-studio-nav]')) { e.preventDefault(); goStudio(); return; }
+      if (e.target.closest('[data-brief-nav-child]')) { e.preventDefault(); goBrief(); return; }
+      if (e.target.closest('[data-brief-nav]')) { e.preventDefault(); goBrief(); return; }
     });
 
     // === Boot ===
+    function applyProjectIdentity() {
+      PAGE_CTX = computePageContext();
+      switch (PAGE_CTX.status) {
+        case 'no-state':
+          renderNoStateSafe();
+          break;
+        case 'unknown-project':
+          renderUnknownProjectState(PAGE_CTX.projectId);
+          break;
+        case 'unknown-lane':
+          renderUnknownLaneState(PAGE_CTX.laneParam);
+          break;
+        case 'whiteboard':
+          setIdentityTexts(PAGE_CTX.identity, PAGE_CTX.identity.lane);
+          break;
+        case 'whiteboard-demo-lane':
+          setIdentityTexts(null, PAGE_CTX.lane);
+          renderBenchmarkDemoNotice();
+          break;
+        case 'lane-project':
+          renderLaneProjectState(PAGE_CTX.identity.lane, PAGE_CTX.identity);
+          break;
+        case 'lane-only':
+          renderLaneProjectState(PAGE_CTX.lane, null);
+          break;
+        default: // benchmark-demo
+          renderBenchmarkDemoNotice();
+          break;
+      }
+    }
     applyProjectIdentity();
 
     // Export functions called via HTML onclick handlers
@@ -204,3 +503,6 @@ const STAGE_INFO = {
     globalThis.approveRevision = approveRevision;
     globalThis.retryFailedRender = retryFailedRender;
     globalThis.applyProjectIdentity = applyProjectIdentity;
+    globalThis.goStudio = goStudio;
+    globalThis.goBrief = goBrief;
+    globalThis.goLaneEntry = goLaneEntry;

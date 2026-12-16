@@ -50,7 +50,7 @@
       <div class="header__crumb">
         <a href="production-library.html" style="color:var(--text-secondary)">Projects</a>
         <span class="header__sep">/</span>
-        <strong>Solar Power System</strong>
+        <strong data-project-crumb>Solar Power System</strong>
       </div>
       <div class="header__spacer"></div>
       <div class="header__search">
@@ -70,7 +70,7 @@
 
         <!-- Project hero -->
         <section class="project-hero">
-          <div class="project-hero__preview">
+          <div class="project-hero__preview" data-whiteboard-chrome>
             <svg class="scene-art" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
               <rect width="480" height="270" fill="#0B0D12"/>
               <circle cx="370" cy="62" r="26" fill="#F0B45B" opacity="0.9"/>
@@ -91,10 +91,15 @@
               <text x="240" y="255" fill="#6B7180" font-family="JetBrains Mono" font-size="11">SCENE 02 / 06 — DRAWING</text>
             </svg>
             <div class="project-hero__overlay-top">
-              <span class="badge badge--primary"><span class="badge__dot is-pulsing"></span> Drawing stage</span>
-              <span class="badge badge--neutral">Whiteboard</span>
+              <span class="badge badge--primary" id="stageBadge"><span class="badge__dot is-pulsing"></span> Drawing stage</span>
+              <span class="badge badge--neutral" data-project-lane>Whiteboard</span>
             </div>
-            <button class="project-hero__play" onclick="App.navigate('../drawing-studio.html')" aria-label="Resume production"><i data-lucide="play" data-size="22"></i></button>
+            <!-- UX-02-FI-A-R (FIA-01): no unconditional Whiteboard navigation in
+                 markup. Every studio/brief entry point carries a data attribute
+                 and is wired identity-aware by ux-02-project-overview.js — a
+                 non-Whiteboard project gets these controls hidden or replaced,
+                 and an unknown identity gets an explicit safe state. -->
+            <button class="project-hero__play" data-studio-nav aria-label="Resume production"><i data-lucide="play" data-size="22"></i></button>
             <div class="project-hero__overlay-bottom">
               <span>1920 × 1080 · 24 fps</span>
               <span>00:42 / 01:18</span>
@@ -105,19 +110,19 @@
               <h1 class="project-hero__title">How a Solar Power System Works</h1>
               <div class="save-state"><span class="status-dot status-dot--success"></span> All changes saved · 14s ago</div>
             </div>
-            <div class="project-hero__chips">
+            <div class="project-hero__chips" data-whiteboard-chrome>
               <span class="badge badge--neutral">6 scenes</span>
               <span class="badge badge--neutral">Beginner audience</span>
               <span class="badge badge--neutral">Target 60–90 s</span>
               <span class="badge badge--warning"><i data-lucide="alert-triangle" data-size="12"></i> 2 stages outdated</span>
             </div>
             <div class="project-hero__meta">
-              <div class="meta-item"><span class="meta-item__label">Format</span><span class="meta-item__value">Whiteboard</span></div>
-              <div class="meta-item"><span class="meta-item__label">Resolution</span><span class="meta-item__value mono">1920 × 1080</span></div>
-              <div class="meta-item"><span class="meta-item__label">Frame rate</span><span class="meta-item__value mono">24 fps</span></div>
+              <div class="meta-item"><span class="meta-item__label">Format</span><span class="meta-item__value" data-project-format>Whiteboard</span></div>
+              <div class="meta-item"><span class="meta-item__label">Resolution</span><span class="meta-item__value mono" data-project-resolution>1920 × 1080</span></div>
+              <div class="meta-item"><span class="meta-item__label">Frame rate</span><span class="meta-item__value mono" data-project-fps>24 fps</span></div>
               <div class="meta-item"><span class="meta-item__label">Created</span><span class="meta-item__value">3 days ago</span></div>
             </div>
-            <div class="project-hero__progress">
+            <div class="project-hero__progress" data-whiteboard-chrome>
               <div class="project-hero__progress-meta">
                 <span><strong style="color:var(--text)">54%</strong> complete · Scene 2 of 6</span>
                 <span class="mono text-xs text-tertiary">~28 min remaining</span>
@@ -125,7 +130,7 @@
               <div class="progress"><div class="progress__fill" style="width:54%"></div></div>
             </div>
             <div class="project-hero__actions">
-              <button class="btn btn--primary btn--lg" onclick="App.navigate('../drawing-studio.html')"><i data-lucide="play" data-size="14"></i> Resume production</button>
+              <button class="btn btn--primary btn--lg" data-studio-nav><i data-lucide="play" data-size="14"></i> Resume production</button>
               <button class="btn btn--secondary" onclick="App.toast('Preview rendering 720p…','neutral')"><i data-lucide="eye" data-size="14"></i> Preview</button>
               <button class="btn btn--secondary" onclick="App.toast('Share link copied','success')"><i data-lucide="share" data-size="14"></i> Share</button>
               <button class="btn btn--ghost" onclick="App.toast('Project settings','neutral')"><i data-lucide="settings" data-size="14"></i></button>
@@ -138,16 +143,22 @@
 
           <!-- Main column: stages -->
           <div class="overview-main">
-            <div class="section-head">
+            <div class="section-head" data-whiteboard-chrome>
               <h2 class="section-head__title">Production stages</h2>
               <span class="section-head__meta">7 stages · 3 done · 1 active · 2 outdated</span>
               <a class="section-head__link" href="#" onclick="App.toast('Opening full timeline view','neutral');return false;">Timeline <i data-lucide="arrow-right" data-size="14"></i></a>
             </div>
 
-            <div class="stage-list">
+            <!-- UX-02-FI-A-R (FIA-01): non-Whiteboard projects render their own
+                 lane entry panel here and the Whiteboard stage list below is
+                 hidden; unknown identities replace the whole page with a safe
+                 state. -->
+            <div id="laneEntryPanel" hidden></div>
+
+            <div class="stage-list" data-whiteboard-chrome>
 
               <!-- 1. Brief -->
-              <article class="stage-card is-done" data-stage="brief" onclick="App.navigate('../production-brief.html')">
+              <article class="stage-card is-done" data-stage="brief" data-brief-nav>
                 <div class="stage-card__icon"><i data-lucide="clipboard-list" data-size="18"></i></div>
                 <div class="stage-card__body">
                   <div class="stage-card__head">
@@ -159,7 +170,7 @@
                   <div class="stage-card__next"><i data-lucide="info" data-size="13"></i> Brief was revised 4h ago — downstream stages need refresh.</div>
                 </div>
                 <div class="stage-card__cta">
-                  <button class="btn btn--ghost btn--sm" onclick="event.stopPropagation();App.navigate('../production-brief.html')"><i data-lucide="eye" data-size="12"></i> View</button>
+                  <button class="btn btn--ghost btn--sm" data-brief-nav-child><i data-lucide="eye" data-size="12"></i> View</button>
                   <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
                 </div>
               </article>
@@ -210,7 +221,7 @@
               </article>
 
               <!-- 4. Assets (ACTIVE) -->
-              <article class="stage-card is-active" data-stage="assets" onclick="App.navigate('../drawing-studio.html')">
+              <article class="stage-card is-active" data-stage="assets" data-studio-nav>
                 <div class="stage-card__icon"><i data-lucide="pen-tool" data-size="18"></i></div>
                 <div class="stage-card__body">
                   <div class="stage-card__head">
@@ -230,7 +241,7 @@
                   </div>
                 </div>
                 <div class="stage-card__cta">
-                  <button class="btn btn--primary btn--sm" onclick="event.stopPropagation();App.navigate('../drawing-studio.html')"><i data-lucide="play" data-size="12"></i> Resume</button>
+                  <button class="btn btn--primary btn--sm" data-studio-nav-child><i data-lucide="play" data-size="12"></i> Resume</button>
                   <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
                 </div>
               </article>
@@ -304,7 +315,7 @@
 
           <!-- Side column: AI Production Director -->
           <aside class="overview-side">
-            <div class="ai-panel">
+            <div class="ai-panel" data-ai_panel>
               <div class="ai-panel__header">
                 <div class="ai-panel__avatar"><i data-lucide="sparkles" data-size="18"></i></div>
                 <div style="flex:1">
@@ -319,7 +330,7 @@
               </div>
 
               <!-- Recommended next action -->
-              <div class="ai-panel__section">
+              <div class="ai-panel__section" data-ai-whiteboard-section>
                 <div class="ai-panel__section-title">Recommended next action</div>
                 <div class="next-action">
                   <div class="next-action__label">Highest impact</div>
@@ -333,7 +344,7 @@
               </div>
 
               <!-- Suggestions -->
-              <div class="ai-panel__section">
+              <div class="ai-panel__section" data-ai-whiteboard-section>
                 <div class="ai-panel__section-title">Suggestions</div>
                 <div class="suggestion">
                   <div class="suggestion__head"><i data-lucide="zap" data-size="14" style="color:var(--warning)"></i><span class="suggestion__title">Tighten Scene 2 transition</span></div>
@@ -354,7 +365,7 @@
               </div>
 
               <!-- Outstanding issues -->
-              <div class="ai-panel__section">
+              <div class="ai-panel__section" data-ai-whiteboard-section>
                 <div class="ai-panel__section-title">Outstanding issues <span class="badge badge--warning" style="margin-left:6px">3</span></div>
                 <div class="issue-row">
                   <i data-lucide="alert-triangle" data-size="14" class="issue-row__icon" style="color:var(--warning)"></i>
@@ -383,7 +394,7 @@
               </div>
 
               <!-- Recent revisions -->
-              <div class="ai-panel__section">
+              <div class="ai-panel__section" data-ai-whiteboard-section>
                 <div class="ai-panel__section-title">Recent revisions</div>
                 <div class="revision-row">
                   <span class="revision-row__time">14:32</span>
