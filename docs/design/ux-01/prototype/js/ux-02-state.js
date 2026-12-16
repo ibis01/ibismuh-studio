@@ -28,20 +28,43 @@
     { id: 'render',     label: 'Render and delivery',         icon: 'youtube' }
   ];
 
+  // ---- Canonical engine lanes (from lane-contracts.ts @ 6c9c986) ----
+  // Six core lanes per the registry. Internal identifiers are the
+  // VideoType values from lane-contracts.ts; labels are from
+  // LANE_UI_META_BASE. Engine lane, content purpose and visual style
+  // are distinct concerns.
+  const ENGINE_LANES = [
+    { id: 'classic',    label: 'Narration',           renderMode: 'kenburns',  icon: 'file',         bestFor: 'Narration-led pieces — essays, explainers and listicles with a cover image.' },
+    { id: 'story',      label: 'Ken Burns',           renderMode: 'kenburns',  icon: 'film',         bestFor: 'Visual stories told scene by scene, with AI-painted art and camera moves.' },
+    { id: 'whiteboard', label: 'Whiteboard',          renderMode: 'whiteboard',icon: 'pen-tool',     bestFor: 'Teaching something step by step — tutorials and explainers that build on screen.' },
+    { id: 'graphics2d', label: '2D Motion Graphics',  renderMode: 'graphics',  icon: 'bar-chart-3',  bestFor: 'Data and punchy headlines — charts, counters and stats, rendered free of image costs.' },
+    { id: 'character',  label: 'Character Animation', renderMode: 'kenburns',  icon: 'users',        bestFor: 'A recurring host or mascot — pick a cast character and it presents your story.' },
+    { id: 'slides',     label: 'Keynote Slides',      renderMode: 'slides',    icon: 'presentation', bestFor: 'Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.' }
+  ];
+
+  // Content purposes (distinct from engine lanes)
+  // Tutorial, explainer, kinetic typography are CONTENT PURPOSES or VISUAL
+  // STYLES, not independent engines. They ride on top of the six engine lanes.
+  const CONTENT_PURPOSES = [
+    'tutorial', 'explainer', 'narrative', 'brand', 'quotes', 'demonstration', 'lesson', 'product-spotlight'
+  ];
+
   // ---- Mock projects (shared across every UX-02 page) ----
+  // format field now carries the canonical engine lane id.
+  // contentPurpose field carries the content purpose (separate concern).
   const PROJECTS = [
-    { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard',     status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
-    { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard',     status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
-    { id: 'p3',  name: 'Newton’s Third Law — Live Demo',    format: 'cinematic',      status: 'rendering',  stage: 'render',     progress: 0.31, owner: 'Ola',   updated: '3m ago',  thumb: '#F0B45B' },
-    { id: 'p4',  name: 'The French Revolution (1789)',      format: 'explainer',      status: 'failed',     stage: 'render',     progress: 0.08, owner: 'Ade',   updated: '1h ago',  thumb: '#EF6B73' },
-    { id: 'p5',  name: 'Quick Sort Visualized',             format: 'tutorial',       status: 'completed',  stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '5h ago',  thumb: '#7568F5' },
-    { id: 'p6',  name: 'Brand Motion Pack — Q4',            format: 'motion-graphics',status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Ola',   updated: '8m ago',  thumb: '#9B8AFF' },
-    { id: 'p7',  name: 'Kinetic Type — Top 10 Quotes',      format: 'kinetic',        status: 'rendering',  stage: 'render',     progress: 0.74, owner: 'Ade',   updated: '6m ago',  thumb: '#F0B45B' },
-    { id: 'p8',  name: 'Photosynthesis for Grade 9',        format: 'whiteboard',     status: 'review',     stage: 'review',     progress: 0.88, owner: 'Tomi',  updated: '20m ago', thumb: '#36C99A' },
-    { id: 'p9',  name: 'How Compounding Works',             format: 'explainer',      status: 'drawing',    stage: 'drawing',    progress: 0.42, owner: 'Ade',   updated: '1m ago',  thumb: '#7568F5' },
-    { id: 'p10', name: 'Spanish Subjunctive Mood',          format: 'tutorial',       status: 'script',     stage: 'script',     progress: 0.18, owner: 'Ola',   updated: '32m ago', thumb: '#9B8AFF' },
-    { id: 'p11', name: 'Stoichiometry — Limiting Reactant', format: 'whiteboard',     status: 'archived',   stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '3d ago',  thumb: '#6B7180' },
-    { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard',     status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' }
+    { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard', contentPurpose: 'tutorial',     status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
+    { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard', contentPurpose: 'explainer',    status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
+    { id: 'p3',  name: 'Newton’s Third Law — Live Demo',    format: 'story',      contentPurpose: 'demonstration',status: 'rendering',  stage: 'render',     progress: 0.31, owner: 'Ola',   updated: '3m ago',  thumb: '#F0B45B' },
+    { id: 'p4',  name: 'The French Revolution (1789)',      format: 'story',      contentPurpose: 'narrative',    status: 'failed',     stage: 'render',     progress: 0.08, owner: 'Ade',   updated: '1h ago',  thumb: '#EF6B73' },
+    { id: 'p5',  name: 'Quick Sort Visualized',             format: 'graphics2d', contentPurpose: 'tutorial',     status: 'completed',  stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '5h ago',  thumb: '#7568F5' },
+    { id: 'p6',  name: 'Brand Motion Pack — Q4',            format: 'graphics2d', contentPurpose: 'brand',        status: 'queued',     stage: 'render',     progress: 0.00, owner: 'Ola',   updated: '8m ago',  thumb: '#9B8AFF' },
+    { id: 'p7',  name: 'Top 10 Quotes — Vertical Deck',     format: 'slides',     contentPurpose: 'quotes',       status: 'rendering',  stage: 'render',     progress: 0.74, owner: 'Ade',   updated: '6m ago',  thumb: '#F0B45B' },
+    { id: 'p8',  name: 'Photosynthesis for Grade 9',        format: 'whiteboard', contentPurpose: 'explainer',    status: 'review',     stage: 'review',     progress: 0.88, owner: 'Tomi',  updated: '20m ago', thumb: '#36C99A' },
+    { id: 'p9',  name: 'How Compounding Works',             format: 'classic',    contentPurpose: 'explainer',    status: 'drawing',    stage: 'drawing',    progress: 0.42, owner: 'Ade',   updated: '1m ago',  thumb: '#7568F5' },
+    { id: 'p10', name: 'Spanish Subjunctive Mood',          format: 'whiteboard', contentPurpose: 'tutorial',     status: 'script',     stage: 'script',     progress: 0.18, owner: 'Ola',   updated: '32m ago', thumb: '#9B8AFF' },
+    { id: 'p11', name: 'Stoichiometry — Limiting Reactant', format: 'whiteboard', contentPurpose: 'tutorial',     status: 'archived',   stage: 'render',     progress: 1.00, owner: 'Tomi',  updated: '3d ago',  thumb: '#6B7180' },
+    { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard', contentPurpose: 'tutorial',     status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' }
   ];
 
   // ---- Mock render jobs (Page 05) ----
@@ -189,7 +212,8 @@
   };
 
   // ---- In-memory state mirror ----
-  let state = {
+  // prefer-const: the binding is never reassigned (only properties mutated)
+  const state = {
     renderJobs: RENDER_JOBS.map(j => ({ ...j })),
     notifications: NOTIFICATIONS.map(n => ({ ...n })),
     settings: deepClone(DEFAULT_SETTINGS)
@@ -345,6 +369,9 @@
   function usage() { return deepClone(USAGE); }
   function settings() { return deepClone(state.settings); }
   function stages() { return STAGES.map(s => ({ ...s })); }
+  function engineLanes() { return ENGINE_LANES.map(l => ({ ...l })); }
+  function engineLane(id) { const l = ENGINE_LANES.find(x => x.id === id); return l ? { ...l } : null; }
+  function contentPurposes() { return [...CONTENT_PURPOSES]; }
 
   // ---- Boot ----
   load();
@@ -356,6 +383,8 @@
 
   const UxState = {
     STAGES,
+    ENGINE_LANES,
+    CONTENT_PURPOSES,
     PROJECTS,
     RENDER_JOBS,
     NOTIFICATIONS,
@@ -373,6 +402,7 @@
     reset,
     // reads
     projects, project, renderJobs, renderJob, notifications, providers, usage, settings, stages,
+    engineLanes, engineLane, contentPurposes,
     // storage keys (for tests)
     _keys: { STORAGE_KEY, THEME_KEY, ONBOARDING_KEY }
   };
