@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lane overview behavior — UX-02-FI-A (task A4)
+   Lane overview behavior — UX-02-FI-A (task A4) + UX-02-FI-A-R (FIA-05)
    Reads ?lane= and ?project=, validates the lane against the canonical
    registry, and renders an honest lane-specific entry state:
      - lane identity (icon, title, label, description, bestFor)
@@ -10,6 +10,11 @@
    dedicated brief; the other seven lanes render their entry state without
    entering the Whiteboard editor. No non-Whiteboard lane routes into
    drawing-studio.html.
+   FIA-05: the Project identity card shows a title ONLY when the stored
+   pending draft matches BOTH the requested project id AND the requested
+   lane. Missing, stale, invalid or mismatched pending data renders an
+   explicit honest line — another project's title is never displayed (the
+   two-consecutive-creations case is covered by the FI-A-R test suite).
    All dynamic text is written via textContent / safe element construction —
    no innerHTML interpolation of untrusted values (safe rendering, UX-A08).
    ========================================================================== */
@@ -114,6 +119,23 @@
   function iconSvg(name, size) {
     if (typeof window.lucide === 'function') return window.lucide(name, size || 24);
     return '';
+  }
+
+  // ---- FIA-05: project-scoped pending title ----
+  // Returns the display title ONLY when the requested project id resolves AND
+  // its lane matches the requested lane id. Covers every shape of bad data:
+  //   - missing pending draft            → null (honest placeholder)
+  //   - corrupt / invalid draft          → null
+  //   - draft for a DIFFERENT project    → null (never show it)
+  //   - draft whose lane ≠ requested lane → null (never show it)
+  //   - fixture identity (shared/library) → the fixture's real name
+  function pendingTitleFor(projectId, laneId) {
+    if (!projectId || !laneId) return null;
+    if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') return null;
+    const identity = UxState.resolveProjectIdentity(projectId);
+    if (!identity.exists) return null;
+    if (!identity.lane || identity.lane.id !== laneId) return null;
+    return identity.name || null;
   }
 
   function renderUnknown() {
@@ -226,15 +248,24 @@
     note.style.lineHeight = '1.5';
     factsCard.appendChild(note);
 
-    // ---- Project identity ----
+    // ---- Project identity (FIA-05: scoped, honest) ----
     const projCard = document.getElementById('laneProject');
     clear(projCard);
     projCard.appendChild(el('div', { className: 'card__title', text: 'Project identity' }));
     if (projectId) {
       const pFacts = el('ul', { className: 'fact-list' });
-      const pTitle = el('span', { className: 'fact-val', text: pendingTitle() || 'Untitled production' });
+      const scopedTitle = pendingTitleFor(projectId, lane.id);
       const liT = el('li');
       liT.appendChild(el('span', { className: 'fact-key', text: 'Title' }));
+      const pTitle = el('span', { className: 'fact-val' });
+      if (scopedTitle) {
+        pTitle.textContent = scopedTitle;
+        pTitle.setAttribute('data-pending-title-state', 'matched');
+      } else {
+        pTitle.textContent = 'No matching production for this project id on this lane — missing, stale, or wrong-lane pending data is never displayed';
+        pTitle.style.color = 'var(--text-tertiary)';
+        pTitle.setAttribute('data-pending-title-state', 'unmatched');
+      }
       liT.appendChild(pTitle);
       pFacts.appendChild(liT);
       const liP = el('li');
@@ -286,14 +317,6 @@
     b.appendChild(el('span', { text: body }));
     row.appendChild(b);
     return row;
-  }
-
-  function pendingTitle() {
-    try {
-      const raw = localStorage.getItem(globalThis.IBISMUH_PENDING_KEY || 'ibismuh-ux02-pending-creation');
-      if (raw) { const p = JSON.parse(raw); return p.title || null; }
-    } catch (e) {}
-    return null;
   }
 
   function boot() {
