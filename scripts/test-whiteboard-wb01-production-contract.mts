@@ -50,7 +50,7 @@ import {
   WB_PRODUCTION_FINGERPRINT_VERSION,
 } from "../src/lib/ibismuh/whiteboard/production-identity";
 import { applyWhiteboardProfile } from "../src/lib/ibismuh/whiteboard/profiles";
-import { resolveQualityLaws, WHITEBOARD_QUALITY_PROFILE_IDS } from "../src/lib/ibismuh/whiteboard/quality-profile";
+import { resolveQualityLaws, WB03B_LAW_NAMES, WHITEBOARD_QUALITY_PROFILE_IDS } from "../src/lib/ibismuh/whiteboard/quality-profile";
 import { compareFrameRgb, compareWhiteboardProductionConfigurations, whiteboardParityEvidence } from "../src/lib/ibismuh/whiteboard/parity";
 import {
   scaffoldWhiteboardProject,
@@ -154,8 +154,10 @@ section("A — resolver correctness");
   ok(config.intent === "professional", "A2 professional creation stamps intent professional");
   ok(config.qualityProfileId === "whiteboard-premium-v1", "A2 professional creation stamps the premium profile");
   ok(
-    Object.values(config.effectiveQualityLaws).every((v) => v === true),
-    "A2 the premium law set is fully ON"
+    Object.entries(config.effectiveQualityLaws).every(([k, v]) =>
+      (WB03B_LAW_NAMES as readonly string[]).includes(k) ? v === false : v === true
+    ),
+    "A2 the premium law set is fully ON (the WB-03B additive laws stay OFF — the tier's meaning is frozen)"
   );
   ok(
     p.scenes.every((s) => s.strokeChoreography === true),

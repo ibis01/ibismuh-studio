@@ -44,9 +44,11 @@ import {
   PATH_GAP_MS,
   TEXT_CHARS_BY_ID,
   TEXT_IDS_BY_ASSET,
+  WB03B_PRESENTATION_HOLD_MS,
   anchorEnvelope,
   boundTextLeadIn,
   eventClaimKey,
+  sceneHoldMs,
   scheduleScene,
   tracedSplitForScene,
   type AssetGeometry,
@@ -70,6 +72,23 @@ import { placementKey } from "./storyboard";
 import type { AnimationEvent, WhiteboardAssetPlacement, WhiteboardScene } from "./storyboard";
 // The quality-law layer (spec step 5) — type-only import (no runtime cycle).
 import type { WhiteboardQualityLaws } from "./quality-profile";
+// WB-03B-S — the CAPACITY-AWARE SEMANTIC SCHEDULER (the planning-stage
+// extension of THIS compiler: the §3 per-guide capacity estimate, the §4
+// ordered timing negotiation, the §5 frame observability classes and the
+// §6 typed feasibility contract). ONE LUT (the §5 law's own), ONE clock —
+// this module only widens the window arithmetic it already owns; schedules
+// without the capacityAwareScheduling law compile byte-for-byte below.
+import {
+  auditSchedule,
+  estimateGuideCapacity,
+  negotiateWindow,
+  requiredClockMs as requiredClockFromDemand,
+  type CapacityItem,
+  type NegotiationStep,
+  type ScheduleFeasibilityReport,
+  type SchedulingConflict,
+} from "./schedule-capacity";
+import { strokeVelocityRoleOf, type StrokeVelocityRole } from "./timing";
 
 
 // ---------------------------------------------------------------------------
@@ -693,8 +712,15 @@ export function planBeats(
 // compileBeats — beats → AnimationEvent[] (the doc's existing grammar)
 // ---------------------------------------------------------------------------
 
-/**
- * Compile a beat plan into the scene's event list: the author's explicit
+/** The next work-carrying beat's window start (the borrow's right edge). */
+function nextStartOf(beats: WhiteboardBeat[], bi: number, afterMs: number): number | undefined {
+  return beats
+    .slice(bi + 1)
+    .map((b2) => b2.startMs)
+    .find((s) => s > afterMs);
+}
+
+/** Compile a beat plan into the scene's event list: the author's explicit
  * events pass through untouched (senior — the precedence law), every beat
  * fills its window with the unclaimed drawables of its placements, using
  * the fill law's own arithmetic (weight = scaled stroke length / text
@@ -724,10 +750,60 @@ export function compileBeats(
   // else reads. Absent ⇒ no compression ⇒ byte-identical compile.
   minorAssets?: ReadonlySet<string>
 ): AnimationEvent[] {
+  return compileBeatsWithReport(beats, scene, durationMs, geometry, traced, durWeights, accentAssets, laws, minorAssets).events;
+}
+/** WB-03B-S — the capacity scheduler's options (the beat compiler's
+ *  additive tail parameters). Absent ⇒ the house defaults (fps 24, no
+ *  clock-extension authorization). */
+export interface CapacityScheduleOptions {
+  /** The production fps — the §5 observability floors are frame-derived
+   *  (at 24 fps one frame ≈ 41.67 ms). The renderer and the preview pass
+   *  project.fps; omitted rides the house production default. */
+  fps?: number;
+  /** §4 option 6's authorization: the caller MAY extend the scene clock to
+   *  `sceneRequiredClockMs`'s number and re-plan. When true, an
+   *  over-capacity window rides the REQUIRED (natural) span — the caller
+   *  re-derives the clock and re-plans. When false, the window's fill
+   *  compresses to complete the artwork and EVERY stroke past its declared
+   *  limits is typed into the feasibility report (never silent). */
+  clockExtensionAuthorized?: boolean;
+}
+
+/** The same compile, returning the §6 feasibility report alongside the
+ *  events when the capacityAwareScheduling law rides (null otherwise —
+ *  the legacy schedules keep their own audit paths). PURE. */
+export function compileBeatsWithReport(
+  beats: WhiteboardBeat[],
+  scene: WhiteboardScene,
+  durationMs: number,
+  geometry: Map<string, AssetGeometry>,
+  traced?: { allowed?: ReadonlyMap<string, ReadonlySet<string>>; remainder?: readonly string[] },
+  durWeights?: ReadonlyMap<string, number>,
+  accentAssets?: ReadonlySet<string>,
+  laws?: WhiteboardQualityLaws,
+  minorAssets?: ReadonlySet<string>,
+  capacityOptions?: CapacityScheduleOptions,
+  anchors?: WordAnchors,
+  // WB-03B-S — the asset metadata map (the velocity role reads the asset's
+  // own role — the SAME derivation the ink front rides, the lockstep law).
+  assetMeta?: ReadonlyMap<string, AssetBeatMeta>
+): { events: AnimationEvent[]; feasibility: ScheduleFeasibilityReport | null } {
   const events: AnimationEvent[] = [...scene.animations];
   const claimed = claimedKeys(scene);
+  // WB-03B-S — the capacity branch's per-compile state (the §6 report's
+  // per-beat negotiation receipts + the guide→sentence anchors).
+  const capacityState: {
+    beats: Array<{ sentence: number; beatId: string; phrase: string; windowStartMs: number; negotiation: NegotiationStep[]; conflicts: SchedulingConflict[]; requiredMs: number; scheduledMs: number }>;
+    guideSentences: Map<string, number>;
+  } = { beats: [], guideSentences: new Map() };
+  // The placement scale per instance key (the §3 screen-space rows; the
+  // camera transform is per-frame and measured in the render receipts).
+  const scaleByKey = new Map<string, number>();
+  // The capacity branch's previous beat end (the one-hand overlap guard).
+  let prevCapacityBeatEnd = 0;
 
-  for (const beat of beats) {
+  for (let bi = 0; bi < beats.length; bi++) {
+    const beat = beats[bi];
     interface Item {
       kind: "path" | "text";
       assetId: string;
@@ -744,6 +820,7 @@ export function compileBeats(
       const pl = scene.placements.find((p2) => placementKey(p2) === key);
       const assetId = pl?.assetId ?? key;
       const scale = pl?.placement.scale ?? 1;
+      scaleByKey.set(key, scale);
       const geo = geometry.get(assetId);
       if (geo) {
         // P0 — the traced cap: over-cap paths never enter any beat's fill
@@ -794,6 +871,111 @@ export function compileBeats(
           : 0;
     if (beat.markAssetId || (beat.emphasis === "high" && scene.accent !== undefined && accentAssets !== undefined)) {
       items.sort((a, b) => sinkRank(a.assetId) - sinkRank(b.assetId));
+    }
+
+    // ------------------------------------------------------------------
+    // WB-03B-S — THE CAPACITY-AWARE SEMANTIC SCHEDULER (law-gated; the
+    // additive branch). Runs AFTER the S147/WB-P2-E sink sort so the mark
+    // ordering law holds on both paths. The beat window's fill comes from
+    // the guides' CAPACITY — the §5 LUT's own natural times + the §4
+    // negotiation's pen-up economics — instead of the weight-fit + 30 ms
+    // floor compression, and the beat's outcome joins the §6 feasibility
+    // contract. The legacy arithmetic below is UNTOUCHED: schedules
+    // without the capacityAwareScheduling law compile byte-for-byte.
+    // ------------------------------------------------------------------
+    if (laws?.capacityAwareScheduling === true && laws.naturalVelocity === true) {
+      const fps = capacityOptions?.fps ?? 24;
+      // The §3 capacity rows. Texts keep the text law (a browser-text wipe
+      // is a mask reveal, not a pen move — the same carve-out the render's
+      // progress law makes). The velocity role rides the SAME derivation
+      // the ink front consumes (the lockstep law — one role source).
+      const capItems: CapacityItem[] = [];
+      for (const w of items) {
+        if (w.kind === "path") {
+          const segs = geometry.get(w.assetId)?.paths.get(w.id);
+          const guideMeta = geometry.get(w.assetId)?.guides?.get(w.id);
+          const role = strokeVelocityRoleOf(w.id, assetMeta?.get(w.assetId)?.role);
+          const velRole: StrokeVelocityRole = role === "fill" && !laws.fillSweeps ? "outline" : role;
+          const cap = segs ? estimateGuideCapacity(segs, velRole, scaleByKey.get(w.key) ?? 1) : undefined;
+          capItems.push({
+            kind: "path",
+            assetId: w.assetId,
+            key: w.key,
+            id: w.id,
+            legacyMs: MIN_PATH_MS,
+            ...(segs ? { segs } : {}),
+            ...(cap ? { capacity: cap } : {}),
+            essential: guideMeta?.essential ?? false,
+          });
+        } else {
+          const chars = TEXT_CHARS_BY_ID.get(`${w.assetId}::${w.id}`) ?? 12;
+          capItems.push({ kind: "text", assetId: w.assetId, key: w.key, id: w.id, legacyMs: Math.max(500, chars * MS_PER_CHAR), essential: false });
+        }
+      }
+      // The window: the beat's own slice + THE REDISTRIBUTION (the existing
+      // borrow law — §4's options 3/4 — now gated on the capacity demand
+      // instead of the legacy floor span). The narration anchor stays the
+      // beat's START (the sync law — untouched); the borrow extends the
+      // fill into the free draw span up to the next beat's start or the
+      // presentation hold's edge.
+      let windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+      const effectiveHold = laws.handExit ? Math.max(sceneHoldMs(scene), WB03B_PRESENTATION_HOLD_MS) : sceneHoldMs(scene);
+      const drawEnd = Math.max(beat.startMs + 120, durationMs - effectiveHold);
+      const naturalSum0 = capItems.reduce((a, it) => a + (it.kind === "path" ? it.capacity?.naturalMs ?? it.legacyMs : it.legacyMs), 0);
+      if (naturalSum0 > windowMs) {
+        const nextStart = beats
+          .slice(bi + 1)
+          .map((b2) => b2.startMs)
+          .find((s) => s > beat.startMs);
+        windowMs = Math.max(windowMs, Math.min(nextStart ?? drawEnd, drawEnd) - beat.startMs);
+      }
+      // THE ONE-HAND LAW (the overlap guard): a beat whose predecessor
+      // overflowed past this beat's window start starts when the pen is
+      // actually FREE — two draws may never overlap in time (the hand is
+      // one). The start stays ≥ the beat's narration anchor (the sync law).
+      const beatStart = Math.max(beat.startMs, prevCapacityBeatEnd, 400);
+      if (beatStart > beat.startMs) {
+        windowMs = Math.max(120, Math.min(nextStartOf(beats, bi, beat.startMs) ?? drawEnd, drawEnd) - beatStart);
+      }
+      // THE NEGOTIATION (§4, ordered): merge continuous guides → eliminate
+      // pen-ups → (the borrow above: redistribute + slack) → pauses →
+      // authorized extension → typed conflict.
+      const neg = negotiateWindow(capItems, {
+        windowMs,
+        fps,
+        holdMs: effectiveHold,
+        clockExtensionAuthorized: capacityOptions?.clockExtensionAuthorized === true,
+      });
+      let tCap = beatStart;
+      for (let i = 0; i < capItems.length; i++) {
+        const it = capItems[i];
+        // Never outlast the scene clock (the hold is the window's own edge
+        // — the same last-resort net the legacy path rides).
+        const startMs = Math.min(Math.round(tCap), Math.max(0, durationMs - 120));
+        const dur = Math.max(1, Math.min(neg.durationsMs[i], Math.max(1, durationMs - startMs)));
+        const addr = it.key === it.assetId ? {} : { placementId: it.key };
+        if (it.kind === "path") {
+          events.push({ type: "draw_path", assetId: it.assetId, ...addr, pathId: it.id, startMs, durationMs: dur });
+          claimed.add(`${it.key}::${it.id}`);
+          capacityState.guideSentences.set(`${it.key}::${it.id}`, beat.sentence);
+        } else {
+          events.push({ type: "write_text", assetId: it.assetId, ...addr, textId: it.id, startMs, durationMs: dur });
+          claimed.add(`${it.key}::text:${it.id}`);
+        }
+        tCap += dur + (i < capItems.length - 1 ? neg.gapsMs[i] : 0);
+      }
+      capacityState.beats.push({
+        sentence: beat.sentence,
+        beatId: beat.id,
+        phrase: beat.phrase,
+        windowStartMs: beat.startMs,
+        negotiation: neg.negotiation,
+        conflicts: neg.conflicts,
+        requiredMs: neg.requiredMs,
+        scheduledMs: neg.scheduledMs,
+      });
+      prevCapacityBeatEnd = tCap;
+      continue;
     }
 
     // The fill law's arithmetic, scoped to the beat window — the ONE
@@ -895,7 +1077,36 @@ export function compileBeats(
     // later event past the final frame and the renderer dropped it (the
     // acceptance render's closer lost its icons while its close card was
     // still "writing" at the cut). Completeness outranks feel.
-    const windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+    let windowMs = Math.max(120, Math.min(beat.endMs, durationMs) - beat.startMs);
+    // WB-03B-R WP4/WP5 — the CAPACITY REDISTRIBUTION (existing policies only).
+    // A registered-ink placement carries hundreds of certified guides; riding
+    // ONE sentence window, the completion law crushed every stroke to its
+    // 30 ms floor — sub-frame at 24 fps (the §5 velocity law became invisible:
+    // the effective velocity ran ~100× past its own ceiling) — and stranded
+    // ~48% of the scene as an inactive tail (the §11 complaint). The window
+    // now borrows the FREE draw span up to the next beat's start (or the
+    // presentation hold's edge), so the strokes ride the largest window the
+    // floor policy allows. The narration anchor is the beat's START (the
+    // sync law — untouched); captions ride sentenceWindows directly (their
+    // own derivation — untouched); later beats' windows bound the borrow, so
+    // no overlap can occur. Gated on the naturalVelocity law: schedules
+    // without the WB-03B tiers stay byte-identical (the additive-absent law).
+    if (laws?.naturalVelocity) {
+      const effectiveHold = laws.handExit
+        ? Math.max(sceneHoldMs(scene), WB03B_PRESENTATION_HOLD_MS)
+        : sceneHoldMs(scene);
+      const drawEnd = Math.max(beat.startMs + 120, durationMs - effectiveHold);
+      const floorSpan =
+        items.reduce((a, w) => a + (w.kind === "path" ? MIN_PATH_MS : 500), 0) +
+        baseGapAfter.reduce((a, g) => a + g, 0);
+      if (floorSpan > windowMs) {
+        const nextStart = beats
+          .slice(bi + 1)
+          .map((b2) => b2.startMs)
+          .find((s) => s > beat.startMs);
+        windowMs = Math.max(windowMs, Math.min(nextStart ?? drawEnd, drawEnd) - beat.startMs);
+      }
+    }
     const fitDurs = [...durs];
     let span = fitDurs.reduce((a, d) => a + d, 0) + gapAfter.reduce((a, g) => a + g, 0);
     if (span > windowMs) {
@@ -963,7 +1174,53 @@ export function compileBeats(
       });
     }
   }
-  return events.sort((a, b) => a.startMs - b.startMs);
+  events.sort((a, b) => a.startMs - b.startMs);
+  // WB-03B-S — the §6 FEASIBILITY CONTRACT: one audit walk over the
+  // compiled schedule (the SAME engine the receipts and the legacy audits
+  // ride — never a second measurement), with the per-beat negotiation
+  // receipts attached to their conflicts.
+  if (laws?.capacityAwareScheduling === true && laws.naturalVelocity === true) {
+    const fps = capacityOptions?.fps ?? 24;
+    const effectiveHold = laws.handExit ? Math.max(sceneHoldMs(scene), WB03B_PRESENTATION_HOLD_MS) : sceneHoldMs(scene);
+    const win = sentenceWindows(scene.narration, durationMs, anchors);
+    const narrationSpan = win.windows.length > 0 ? win.windows[win.windows.length - 1].endMs : 0;
+    const drawEvents = events.filter((e): e is Extract<AnimationEvent, { type: "draw_path" }> => e.type === "draw_path");
+    drawEvents.sort((a, b) => a.startMs - b.startMs);
+    const guideMetaOf = (assetId: string, pathId: string) => {
+      const meta = geometry.get(assetId)?.guides?.get(pathId);
+      return meta ? { objectId: meta.objectId, essential: meta.essential, dependencies: meta.dependencies } : null;
+    };
+    // The SAME role derivation the compile rode (the lockstep law — the
+    // audit measures the motion the ink front actually rides).
+    const roleOf = (assetId: string, pathId: string): StrokeVelocityRole => {
+      const role = strokeVelocityRoleOf(pathId, assetMeta?.get(assetId)?.role);
+      return role === "fill" && !laws.fillSweeps ? "outline" : role;
+    };
+    const report = auditSchedule(drawEvents, geometry, {
+      fps,
+      durationMs,
+      placementScaleOf: (key) => scaleByKey.get(key) ?? 1,
+      guideMetaOf,
+      roleOf,
+      beatOf: (key, _assetId, pathId) => capacityState.guideSentences.get(`${key}::${pathId}`) ?? null,
+      beatPhrases: new Map(capacityState.beats.map((b) => [b.sentence, { beatId: b.beatId, phrase: b.phrase, startMs: b.windowStartMs }])),
+      holdMs: effectiveHold,
+      narrationSpanMs: narrationSpan,
+    });
+    // The conflicts' negotiation logs ride the beat that raised them.
+    const beatOfGuide = (claimKey: string): number | null => {
+      const pathId = claimKey.includes("::") ? claimKey.slice(claimKey.indexOf("::") + 2) : claimKey;
+      return capacityState.guideSentences.get(claimKey) ?? capacityState.guideSentences.get(pathId) ?? null;
+    };
+    for (const conflict of report.conflicts) {
+      if (conflict.negotiation.length > 0) continue;
+      const sentence = conflict.affectedGuides.map(beatOfGuide).find((s) => s !== null);
+      const beatRow = sentence !== undefined && sentence !== null ? capacityState.beats.find((b) => b.sentence === sentence) : undefined;
+      if (beatRow) conflict.negotiation = beatRow.negotiation;
+    }
+    return { events, feasibility: report };
+  }
+  return { events, feasibility: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -990,8 +1247,30 @@ export function beatSceneEvents(
   assetMeta?: ReadonlyMap<string, AssetBeatMeta>,
   // The quality laws (spec step 5): absent ⇒ byte-identical event plan
   // (the premium timing/accent laws stay off).
-  laws?: WhiteboardQualityLaws
+  laws?: WhiteboardQualityLaws,
+  // WB-03B-S — the capacity scheduler's options (fps for the observability
+  // floors; the §4 option-6 authorization). Absent ⇒ house defaults.
+  capacityOptions?: CapacityScheduleOptions
 ): AnimationEvent[] {
+  return beatSceneEventsWithReport(scene, durationMs, geometry, assetTags, anchors, assetMeta, laws, capacityOptions).events;
+}
+
+/**
+ * The same seam, returning the §6 feasibility report alongside the events
+ * when the capacityAwareScheduling law rides (null otherwise). The ONE
+ * entry the capacity-aware renderer, the capacity-aware preview and the
+ * benchmark receipts share — preview ≡ export by construction.
+ */
+export function beatSceneEventsWithReport(
+  scene: WhiteboardScene,
+  durationMs: number,
+  geometry: Map<string, AssetGeometry>,
+  assetTags?: ReadonlyMap<string, readonly string[]>,
+  anchors?: WordAnchors,
+  assetMeta?: ReadonlyMap<string, AssetBeatMeta>,
+  laws?: WhiteboardQualityLaws,
+  capacityOptions?: CapacityScheduleOptions
+): { events: AnimationEvent[]; feasibility: ScheduleFeasibilityReport | null } {
   // P0 — the traced-placement cap split, computed ONCE here (the same pure
   // derivation the renderer's setup and the editor's setup read for the
   // fade pre-hide — one source, both surfaces).
@@ -1012,7 +1291,7 @@ export function beatSceneEvents(
     }
   }
   const fallback = () => scheduleScene(scene, durationMs, geometry, anchors, { ...traced, durWeights });
-  if (!(durationMs > 0)) return fallback();
+  if (!(durationMs > 0)) return { events: fallback(), feasibility: null };
   // The minor-prop set (spec step 5): fx marks + emphasis-role assets —
   // punctuation, not payload. Built from the SAME assetMeta map (absent
   // meta or law ⇒ no set ⇒ no compression).
@@ -1023,12 +1302,98 @@ export function beatSceneEvents(
     }
   }
   const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta, laws });
-  if (beats.length === 0) return fallback();
-  const events = compileBeats(beats, scene, durationMs, geometry, traced, durWeights, accentAssets, laws, minorAssets);
+  if (beats.length === 0) return { events: fallback(), feasibility: null };
+  const compiled = compileBeatsWithReport(beats, scene, durationMs, geometry, traced, durWeights, accentAssets, laws, minorAssets, capacityOptions, anchors, assetMeta);
   // A usable plan always adds the unclaimed work; an empty list here is
   // the degenerate corner (nothing drawable at all) — the fill law's
   // output would be identical, so either path agrees. Take the fallback
   // for one-source consistency.
-  if (events.length === 0) return fallback();
-  return events;
+  if (compiled.events.length === 0) return { events: fallback(), feasibility: null };
+  return compiled;
+}
+
+// ---------------------------------------------------------------------------
+// sceneRequiredClockMs — §4 option 6's number (the authorized extension)
+// ---------------------------------------------------------------------------
+
+/**
+ * The scene clock the capacity-aware production REQUIRES (WB-03B-S §4
+ * option 6): the lead-in + the ordered draw demand (Σ natural motion
+ * durations + the negotiated pen-up economics over the FULL item order) +
+ * the presentation hold. The caller sets `scene.durationMs` to THIS when
+ * it authorizes the natural duration, then re-plans — the scheduler itself
+ * never moves an authored clock (the authored-timing law). Returns null
+ * when the capacity law does not ride (legacy callers are untouched).
+ * PURE.
+ */
+export function sceneRequiredClockMs(
+  scene: WhiteboardScene,
+  durationMs: number,
+  geometry: Map<string, AssetGeometry>,
+  assetTags?: ReadonlyMap<string, readonly string[]>,
+  anchors?: WordAnchors,
+  assetMeta?: ReadonlyMap<string, AssetBeatMeta>,
+  laws?: WhiteboardQualityLaws
+): { requiredClockMs: number; naturalDemandMs: number; travelMs: number; holdMs: number } | null {
+  if (!laws?.capacityAwareScheduling || !laws.naturalVelocity) return null;
+  if (!(durationMs > 0)) return null;
+  const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta, laws });
+  if (beats.length === 0) return null;
+  const fps = 24;
+  // The item set is duration-independent (the matcher scores mention
+  // strength, not the clock) — the SHORT clock's plan names the same work
+  // the extended clock would schedule.
+  const allItems: CapacityItem[] = [];
+  const claimed = claimedKeys(scene);
+  for (const beat of beats) {
+    for (const key of beat.placementKeys) {
+      const pl = scene.placements.find((p2) => placementKey(p2) === key);
+      const assetId = pl?.assetId ?? key;
+      const scale = pl?.placement.scale ?? 1;
+      const geo = geometry.get(assetId);
+      if (!geo) continue;
+      for (const [pathId, segs] of geo.paths) {
+        if (!claimed.has(`${key}::${pathId}`)) {
+          const guideMeta = geo.guides?.get(pathId);
+          const role = strokeVelocityRoleOf(pathId, assetMeta?.get(assetId)?.role);
+          const velRole: StrokeVelocityRole = role === "fill" && !laws.fillSweeps ? "outline" : role;
+          allItems.push({
+            kind: "path",
+            assetId,
+            key,
+            id: pathId,
+            legacyMs: MIN_PATH_MS,
+            segs,
+            capacity: estimateGuideCapacity(segs, velRole, scale),
+            essential: guideMeta?.essential ?? false,
+          });
+        }
+      }
+      const texts = TEXT_IDS_BY_ASSET.get(assetId) ?? [];
+      for (const textId of texts) {
+        if (!claimed.has(`${key}::text:${textId}`)) {
+          const chars = TEXT_CHARS_BY_ID.get(`${assetId}::${textId}`) ?? 12;
+          allItems.push({ kind: "text", assetId, key, id: textId, legacyMs: Math.max(500, chars * MS_PER_CHAR), essential: false });
+        }
+      }
+    }
+  }
+  if (allItems.length === 0) return null;
+  // The ordered demand: Σ natural + the negotiated pen-up economics over
+  // the FULL item order (cross-beat junctions included — the same contact
+  // rule the compile rides).
+  const neg = negotiateWindow(allItems, {
+    windowMs: Number.MAX_SAFE_INTEGER,
+    fps,
+    holdMs: 0,
+    clockExtensionAuthorized: true,
+  });
+  const effectiveHold = laws.handExit ? Math.max(sceneHoldMs(scene), WB03B_PRESENTATION_HOLD_MS) : sceneHoldMs(scene);
+  const travelMs = neg.gapsMs.reduce((a, g) => a + g, 0);
+  return {
+    requiredClockMs: requiredClockFromDemand({ requiredMs: neg.requiredMs }, effectiveHold),
+    naturalDemandMs: neg.requiredMs,
+    travelMs,
+    holdMs: effectiveHold,
+  };
 }

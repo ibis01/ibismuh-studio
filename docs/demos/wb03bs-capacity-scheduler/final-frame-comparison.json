@@ -1,0 +1,52 @@
+{
+  "tails": {
+    "a": {
+      "clockMs": 30000,
+      "lastStrokeEndMs": 27170,
+      "holdMs": 2830,
+      "tailFrames": 68,
+      "tailHandVisibleFrames": 13,
+      "handHiddenFromMs": 27712,
+      "finalFrameHandVisible": false,
+      "finalFrameHandPixelsVsArtworkOnly": 0,
+      "verdict": "the final frame is the finished artwork ALONE (clean exit + hold)"
+    },
+    "b": {
+      "clockMs": 30000,
+      "lastStrokeEndMs": 27200,
+      "holdMs": 2800,
+      "tailFrames": 68,
+      "tailHandVisibleFrames": 13,
+      "handHiddenFromMs": 27742,
+      "finalFrameHandVisible": false,
+      "finalFrameHandPixelsVsArtworkOnly": 0,
+      "verdict": "the final frame is the finished artwork ALONE (clean exit + hold)"
+    },
+    "c": {
+      "clockMs": 154202,
+      "lastStrokeEndMs": 151402,
+      "holdMs": 2800,
+      "tailFrames": 68,
+      "tailHandVisibleFrames": 13,
+      "handHiddenFromMs": 151944,
+      "finalFrameHandVisible": false,
+      "finalFrameHandPixelsVsArtworkOnly": 0,
+      "verdict": "the final frame is the finished artwork ALONE (clean exit + hold)"
+    },
+    "d": {
+      "clockMs": 43359,
+      "lastStrokeEndMs": 39632,
+      "holdMs": 3727,
+      "tailFrames": 90,
+      "tailHandVisibleFrames": 2,
+      "handHiddenFromMs": 39715,
+      "finalFrameHandVisible": false,
+      "finalFrameHandPixelsVsArtworkOnly": 0,
+      "verdict": "the final frame is the finished artwork ALONE (clean exit + hold)"
+    }
+  },
+  "artworkFidelity": {
+    "armAvsArmCFinalDiffPixels": 504350,
+    "verdict": "ARTWORK DIVERGENCE — investigate"
+  }
+}

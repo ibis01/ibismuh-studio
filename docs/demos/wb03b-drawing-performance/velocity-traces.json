@@ -1,0 +1,4356 @@
+{
+  "law": {
+    "baseUnitsPerSec": 340,
+    "curvatureWeight": 0.9,
+    "minUnitsPerSec": 60,
+    "maxUnitsPerSec": 900,
+    "accelUnitsPerSec2": 2600,
+    "launchFrac": 0.3,
+    "note": "v(s) = clamp(BASE·roleMult/(1 + W·|κ(s)|), MIN, MAX); forward/backward v² accel constraints; t(s) = ∫ds/v normalized to the stroke's scheduled window — the SAME LUT the ink front, the reveal masks and the hand consume"
+  },
+  "strokes": [
+    {
+      "role": "outline",
+      "lengthUnits": 600,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0265,
+          "sFrac": 0.0133,
+          "vUnitsPerSec": 228.044,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0429,
+          "sFrac": 0.0267,
+          "vUnitsPerSec": 305.948,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0564,
+          "sFrac": 0.04,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 1374.75
+        },
+        {
+          "u": 0.0693,
+          "sFrac": 0.0533,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0821,
+          "sFrac": 0.0667,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.095,
+          "sFrac": 0.08,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1078,
+          "sFrac": 0.0933,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1207,
+          "sFrac": 0.1067,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1335,
+          "sFrac": 0.12,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1464,
+          "sFrac": 0.1333,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1593,
+          "sFrac": 0.1467,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1721,
+          "sFrac": 0.16,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.185,
+          "sFrac": 0.1733,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1978,
+          "sFrac": 0.1867,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2107,
+          "sFrac": 0.2,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2236,
+          "sFrac": 0.2133,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2364,
+          "sFrac": 0.2267,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2493,
+          "sFrac": 0.24,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2621,
+          "sFrac": 0.2533,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.275,
+          "sFrac": 0.2667,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2878,
+          "sFrac": 0.28,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3007,
+          "sFrac": 0.2933,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3136,
+          "sFrac": 0.3067,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3264,
+          "sFrac": 0.32,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3393,
+          "sFrac": 0.3333,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3521,
+          "sFrac": 0.3467,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.365,
+          "sFrac": 0.36,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3778,
+          "sFrac": 0.3733,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3907,
+          "sFrac": 0.3867,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4036,
+          "sFrac": 0.4,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4164,
+          "sFrac": 0.4133,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4293,
+          "sFrac": 0.4267,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4421,
+          "sFrac": 0.44,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.455,
+          "sFrac": 0.4533,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4679,
+          "sFrac": 0.4667,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4807,
+          "sFrac": 0.48,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4936,
+          "sFrac": 0.4933,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5064,
+          "sFrac": 0.5067,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5193,
+          "sFrac": 0.52,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5321,
+          "sFrac": 0.5333,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.545,
+          "sFrac": 0.5467,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5579,
+          "sFrac": 0.56,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5707,
+          "sFrac": 0.5733,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5836,
+          "sFrac": 0.5867,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5964,
+          "sFrac": 0.6,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6093,
+          "sFrac": 0.6133,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6222,
+          "sFrac": 0.6267,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.635,
+          "sFrac": 0.64,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6479,
+          "sFrac": 0.6533,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6607,
+          "sFrac": 0.6667,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6736,
+          "sFrac": 0.68,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6864,
+          "sFrac": 0.6933,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6993,
+          "sFrac": 0.7067,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7122,
+          "sFrac": 0.72,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.725,
+          "sFrac": 0.7333,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7379,
+          "sFrac": 0.7467,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7507,
+          "sFrac": 0.76,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7636,
+          "sFrac": 0.7733,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7764,
+          "sFrac": 0.7867,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7893,
+          "sFrac": 0.8,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8022,
+          "sFrac": 0.8133,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.815,
+          "sFrac": 0.8267,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8279,
+          "sFrac": 0.84,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8407,
+          "sFrac": 0.8533,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8536,
+          "sFrac": 0.8667,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8665,
+          "sFrac": 0.88,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8793,
+          "sFrac": 0.8933,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8922,
+          "sFrac": 0.9067,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.905,
+          "sFrac": 0.92,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9179,
+          "sFrac": 0.9333,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9307,
+          "sFrac": 0.9467,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9436,
+          "sFrac": 0.96,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9571,
+          "sFrac": 0.9733,
+          "vUnitsPerSec": 305.948,
+          "aUnitsPerSec2": -1374.75
+        },
+        {
+          "u": 0.9735,
+          "sFrac": 0.9867,
+          "vUnitsPerSec": 228.044,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": -2600
+        }
+      ],
+      "legacySine": [
+        {
+          "u": 0,
+          "s": 0
+        },
+        {
+          "u": 0.1,
+          "s": 0.0245
+        },
+        {
+          "u": 0.2,
+          "s": 0.0955
+        },
+        {
+          "u": 0.3,
+          "s": 0.2061
+        },
+        {
+          "u": 0.4,
+          "s": 0.3455
+        },
+        {
+          "u": 0.5,
+          "s": 0.5
+        },
+        {
+          "u": 0.6,
+          "s": 0.6545
+        },
+        {
+          "u": 0.7,
+          "s": 0.7939
+        },
+        {
+          "u": 0.8,
+          "s": 0.9045
+        },
+        {
+          "u": 0.9,
+          "s": 0.9755
+        },
+        {
+          "u": 1,
+          "s": 1
+        }
+      ]
+    },
+    {
+      "role": "outline",
+      "lengthUnits": 460,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0339,
+          "sFrac": 0.0172,
+          "vUnitsPerSec": 227.256,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0548,
+          "sFrac": 0.0345,
+          "vUnitsPerSec": 304.773,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0721,
+          "sFrac": 0.0517,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 1431.922
+        },
+        {
+          "u": 0.0885,
+          "sFrac": 0.069,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1049,
+          "sFrac": 0.0862,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1213,
+          "sFrac": 0.1034,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1377,
+          "sFrac": 0.1207,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1541,
+          "sFrac": 0.1379,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1705,
+          "sFrac": 0.1552,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1869,
+          "sFrac": 0.1724,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2033,
+          "sFrac": 0.1897,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2197,
+          "sFrac": 0.2069,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2361,
+          "sFrac": 0.2241,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2525,
+          "sFrac": 0.2414,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2689,
+          "sFrac": 0.2586,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2853,
+          "sFrac": 0.2759,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3017,
+          "sFrac": 0.2931,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3181,
+          "sFrac": 0.3103,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3345,
+          "sFrac": 0.3276,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3509,
+          "sFrac": 0.3448,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3673,
+          "sFrac": 0.3621,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3837,
+          "sFrac": 0.3793,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4001,
+          "sFrac": 0.3966,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4165,
+          "sFrac": 0.4138,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4329,
+          "sFrac": 0.431,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4493,
+          "sFrac": 0.4483,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4657,
+          "sFrac": 0.4655,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4821,
+          "sFrac": 0.4828,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4985,
+          "sFrac": 0.5,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5149,
+          "sFrac": 0.5172,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5313,
+          "sFrac": 0.5345,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5477,
+          "sFrac": 0.5517,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5641,
+          "sFrac": 0.569,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5805,
+          "sFrac": 0.5862,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.597,
+          "sFrac": 0.6034,
+          "vUnitsPerSec": 338.406,
+          "aUnitsPerSec2": -68.159
+        },
+        {
+          "u": 0.6137,
+          "sFrac": 0.6207,
+          "vUnitsPerSec": 328.296,
+          "aUnitsPerSec2": -424.944
+        },
+        {
+          "u": 0.6307,
+          "sFrac": 0.6379,
+          "vUnitsPerSec": 328.296,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6477,
+          "sFrac": 0.6552,
+          "vUnitsPerSec": 328.296,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6647,
+          "sFrac": 0.6724,
+          "vUnitsPerSec": 328.296,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6816,
+          "sFrac": 0.6897,
+          "vUnitsPerSec": 329.796,
+          "aUnitsPerSec2": 62.217
+        },
+        {
+          "u": 0.6983,
+          "sFrac": 0.7069,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 430.885
+        },
+        {
+          "u": 0.7147,
+          "sFrac": 0.7241,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7311,
+          "sFrac": 0.7414,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7475,
+          "sFrac": 0.7586,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7639,
+          "sFrac": 0.7759,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7803,
+          "sFrac": 0.7931,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7967,
+          "sFrac": 0.8103,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8131,
+          "sFrac": 0.8276,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8295,
+          "sFrac": 0.8448,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8459,
+          "sFrac": 0.8621,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8623,
+          "sFrac": 0.8793,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8787,
+          "sFrac": 0.8966,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8951,
+          "sFrac": 0.9138,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9115,
+          "sFrac": 0.931,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9279,
+          "sFrac": 0.9483,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9452,
+          "sFrac": 0.9655,
+          "vUnitsPerSec": 304.773,
+          "aUnitsPerSec2": -1431.922
+        },
+        {
+          "u": 0.9661,
+          "sFrac": 0.9828,
+          "vUnitsPerSec": 227.256,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": -2600
+        }
+      ],
+      "legacySine": [
+        {
+          "u": 0,
+          "s": 0
+        },
+        {
+          "u": 0.1,
+          "s": 0.0245
+        },
+        {
+          "u": 0.2,
+          "s": 0.0955
+        },
+        {
+          "u": 0.3,
+          "s": 0.2061
+        },
+        {
+          "u": 0.4,
+          "s": 0.3455
+        },
+        {
+          "u": 0.5,
+          "s": 0.5
+        },
+        {
+          "u": 0.6,
+          "s": 0.6545
+        },
+        {
+          "u": 0.7,
+          "s": 0.7939
+        },
+        {
+          "u": 0.8,
+          "s": 0.9045
+        },
+        {
+          "u": 0.9,
+          "s": 0.9755
+        },
+        {
+          "u": 1,
+          "s": 1
+        }
+      ]
+    },
+    {
+      "role": "outline",
+      "lengthUnits": 615.6,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0258,
+          "sFrac": 0.013,
+          "vUnitsPerSec": 227.985,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0418,
+          "sFrac": 0.026,
+          "vUnitsPerSec": 305.859,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0549,
+          "sFrac": 0.039,
+          "vUnitsPerSec": 339.729,
+          "aUnitsPerSec2": 1367.517
+        },
+        {
+          "u": 0.0675,
+          "sFrac": 0.0519,
+          "vUnitsPerSec": 339.729,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.08,
+          "sFrac": 0.0649,
+          "vUnitsPerSec": 339.723,
+          "aUnitsPerSec2": -0.263
+        },
+        {
+          "u": 0.0926,
+          "sFrac": 0.0779,
+          "vUnitsPerSec": 339.452,
+          "aUnitsPerSec2": -11.505
+        },
+        {
+          "u": 0.1051,
+          "sFrac": 0.0909,
+          "vUnitsPerSec": 339.719,
+          "aUnitsPerSec2": 11.322
+        },
+        {
+          "u": 0.1176,
+          "sFrac": 0.1039,
+          "vUnitsPerSec": 339.722,
+          "aUnitsPerSec2": 0.164
+        },
+        {
+          "u": 0.1302,
+          "sFrac": 0.1169,
+          "vUnitsPerSec": 339.693,
+          "aUnitsPerSec2": -1.261
+        },
+        {
+          "u": 0.1427,
+          "sFrac": 0.1299,
+          "vUnitsPerSec": 339.445,
+          "aUnitsPerSec2": -10.506
+        },
+        {
+          "u": 0.1552,
+          "sFrac": 0.1429,
+          "vUnitsPerSec": 339.716,
+          "aUnitsPerSec2": 11.505
+        },
+        {
+          "u": 0.1678,
+          "sFrac": 0.1558,
+          "vUnitsPerSec": 339.716,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1803,
+          "sFrac": 0.1688,
+          "vUnitsPerSec": 339.651,
+          "aUnitsPerSec2": -2.793
+        },
+        {
+          "u": 0.1928,
+          "sFrac": 0.1818,
+          "vUnitsPerSec": 339.457,
+          "aUnitsPerSec2": -8.215
+        },
+        {
+          "u": 0.2054,
+          "sFrac": 0.1948,
+          "vUnitsPerSec": 339.711,
+          "aUnitsPerSec2": 10.771
+        },
+        {
+          "u": 0.2179,
+          "sFrac": 0.2078,
+          "vUnitsPerSec": 339.711,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2304,
+          "sFrac": 0.2208,
+          "vUnitsPerSec": 339.598,
+          "aUnitsPerSec2": -4.809
+        },
+        {
+          "u": 0.243,
+          "sFrac": 0.2338,
+          "vUnitsPerSec": 339.483,
+          "aUnitsPerSec2": -4.875
+        },
+        {
+          "u": 0.2555,
+          "sFrac": 0.2468,
+          "vUnitsPerSec": 339.706,
+          "aUnitsPerSec2": 9.477
+        },
+        {
+          "u": 0.2681,
+          "sFrac": 0.2597,
+          "vUnitsPerSec": 339.706,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2806,
+          "sFrac": 0.2727,
+          "vUnitsPerSec": 339.535,
+          "aUnitsPerSec2": -7.245
+        },
+        {
+          "u": 0.2931,
+          "sFrac": 0.2857,
+          "vUnitsPerSec": 339.521,
+          "aUnitsPerSec2": -0.6
+        },
+        {
+          "u": 0.3057,
+          "sFrac": 0.2987,
+          "vUnitsPerSec": 339.702,
+          "aUnitsPerSec2": 7.669
+        },
+        {
+          "u": 0.3182,
+          "sFrac": 0.3117,
+          "vUnitsPerSec": 339.702,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3307,
+          "sFrac": 0.3247,
+          "vUnitsPerSec": 339.466,
+          "aUnitsPerSec2": -10.021
+        },
+        {
+          "u": 0.3433,
+          "sFrac": 0.3377,
+          "vUnitsPerSec": 339.571,
+          "aUnitsPerSec2": 4.472
+        },
+        {
+          "u": 0.3558,
+          "sFrac": 0.3506,
+          "vUnitsPerSec": 339.698,
+          "aUnitsPerSec2": 5.409
+        },
+        {
+          "u": 0.3684,
+          "sFrac": 0.3636,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": -0.16
+        },
+        {
+          "u": 0.3809,
+          "sFrac": 0.3766,
+          "vUnitsPerSec": 339.395,
+          "aUnitsPerSec2": -12.726
+        },
+        {
+          "u": 0.3934,
+          "sFrac": 0.3896,
+          "vUnitsPerSec": 339.631,
+          "aUnitsPerSec2": 10.014
+        },
+        {
+          "u": 0.406,
+          "sFrac": 0.4026,
+          "vUnitsPerSec": 339.696,
+          "aUnitsPerSec2": 2.77
+        },
+        {
+          "u": 0.4185,
+          "sFrac": 0.4156,
+          "vUnitsPerSec": 339.619,
+          "aUnitsPerSec2": -3.281
+        },
+        {
+          "u": 0.431,
+          "sFrac": 0.4286,
+          "vUnitsPerSec": 339.395,
+          "aUnitsPerSec2": -9.507
+        },
+        {
+          "u": 0.4436,
+          "sFrac": 0.4416,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": 12.726
+        },
+        {
+          "u": 0.4561,
+          "sFrac": 0.4545,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4687,
+          "sFrac": 0.4675,
+          "vUnitsPerSec": 339.542,
+          "aUnitsPerSec2": -6.488
+        },
+        {
+          "u": 0.4812,
+          "sFrac": 0.4805,
+          "vUnitsPerSec": 339.466,
+          "aUnitsPerSec2": -3.205
+        },
+        {
+          "u": 0.4937,
+          "sFrac": 0.4935,
+          "vUnitsPerSec": 339.694,
+          "aUnitsPerSec2": 9.672
+        },
+        {
+          "u": 0.5063,
+          "sFrac": 0.5065,
+          "vUnitsPerSec": 339.694,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5188,
+          "sFrac": 0.5195,
+          "vUnitsPerSec": 339.466,
+          "aUnitsPerSec2": -9.672
+        },
+        {
+          "u": 0.5313,
+          "sFrac": 0.5325,
+          "vUnitsPerSec": 339.542,
+          "aUnitsPerSec2": 3.205
+        },
+        {
+          "u": 0.5439,
+          "sFrac": 0.5455,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": 6.488
+        },
+        {
+          "u": 0.5564,
+          "sFrac": 0.5584,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.569,
+          "sFrac": 0.5714,
+          "vUnitsPerSec": 339.395,
+          "aUnitsPerSec2": -12.726
+        },
+        {
+          "u": 0.5815,
+          "sFrac": 0.5844,
+          "vUnitsPerSec": 339.619,
+          "aUnitsPerSec2": 9.507
+        },
+        {
+          "u": 0.594,
+          "sFrac": 0.5974,
+          "vUnitsPerSec": 339.696,
+          "aUnitsPerSec2": 3.281
+        },
+        {
+          "u": 0.6066,
+          "sFrac": 0.6104,
+          "vUnitsPerSec": 339.631,
+          "aUnitsPerSec2": -2.77
+        },
+        {
+          "u": 0.6191,
+          "sFrac": 0.6234,
+          "vUnitsPerSec": 339.395,
+          "aUnitsPerSec2": -10.014
+        },
+        {
+          "u": 0.6316,
+          "sFrac": 0.6364,
+          "vUnitsPerSec": 339.695,
+          "aUnitsPerSec2": 12.726
+        },
+        {
+          "u": 0.6442,
+          "sFrac": 0.6494,
+          "vUnitsPerSec": 339.698,
+          "aUnitsPerSec2": 0.16
+        },
+        {
+          "u": 0.6567,
+          "sFrac": 0.6623,
+          "vUnitsPerSec": 339.571,
+          "aUnitsPerSec2": -5.409
+        },
+        {
+          "u": 0.6693,
+          "sFrac": 0.6753,
+          "vUnitsPerSec": 339.466,
+          "aUnitsPerSec2": -4.472
+        },
+        {
+          "u": 0.6818,
+          "sFrac": 0.6883,
+          "vUnitsPerSec": 339.702,
+          "aUnitsPerSec2": 10.021
+        },
+        {
+          "u": 0.6943,
+          "sFrac": 0.7013,
+          "vUnitsPerSec": 339.702,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7069,
+          "sFrac": 0.7143,
+          "vUnitsPerSec": 339.521,
+          "aUnitsPerSec2": -7.669
+        },
+        {
+          "u": 0.7194,
+          "sFrac": 0.7273,
+          "vUnitsPerSec": 339.535,
+          "aUnitsPerSec2": 0.6
+        },
+        {
+          "u": 0.7319,
+          "sFrac": 0.7403,
+          "vUnitsPerSec": 339.706,
+          "aUnitsPerSec2": 7.245
+        },
+        {
+          "u": 0.7445,
+          "sFrac": 0.7532,
+          "vUnitsPerSec": 339.706,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.757,
+          "sFrac": 0.7662,
+          "vUnitsPerSec": 339.483,
+          "aUnitsPerSec2": -9.477
+        },
+        {
+          "u": 0.7696,
+          "sFrac": 0.7792,
+          "vUnitsPerSec": 339.598,
+          "aUnitsPerSec2": 4.875
+        },
+        {
+          "u": 0.7821,
+          "sFrac": 0.7922,
+          "vUnitsPerSec": 339.711,
+          "aUnitsPerSec2": 4.809
+        },
+        {
+          "u": 0.7946,
+          "sFrac": 0.8052,
+          "vUnitsPerSec": 339.711,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8072,
+          "sFrac": 0.8182,
+          "vUnitsPerSec": 339.457,
+          "aUnitsPerSec2": -10.771
+        },
+        {
+          "u": 0.8197,
+          "sFrac": 0.8312,
+          "vUnitsPerSec": 339.651,
+          "aUnitsPerSec2": 8.215
+        },
+        {
+          "u": 0.8322,
+          "sFrac": 0.8442,
+          "vUnitsPerSec": 339.716,
+          "aUnitsPerSec2": 2.793
+        },
+        {
+          "u": 0.8448,
+          "sFrac": 0.8571,
+          "vUnitsPerSec": 339.716,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8573,
+          "sFrac": 0.8701,
+          "vUnitsPerSec": 339.445,
+          "aUnitsPerSec2": -11.505
+        },
+        {
+          "u": 0.8698,
+          "sFrac": 0.8831,
+          "vUnitsPerSec": 339.693,
+          "aUnitsPerSec2": 10.506
+        },
+        {
+          "u": 0.8824,
+          "sFrac": 0.8961,
+          "vUnitsPerSec": 339.722,
+          "aUnitsPerSec2": 1.261
+        },
+        {
+          "u": 0.8949,
+          "sFrac": 0.9091,
+          "vUnitsPerSec": 339.719,
+          "aUnitsPerSec2": -0.164
+        },
+        {
+          "u": 0.9074,
+          "sFrac": 0.9221,
+          "vUnitsPerSec": 339.452,
+          "aUnitsPerSec2": -11.322
+        },
+        {
+          "u": 0.92,
+          "sFrac": 0.9351,
+          "vUnitsPerSec": 339.723,
+          "aUnitsPerSec2": 11.505
+        },
+        {
+          "u": 0.9325,
+          "sFrac": 0.9481,
+          "vUnitsPerSec": 339.729,
+          "aUnitsPerSec2": 0.263
+        },
+        {
+          "u": 0.9451,
+          "sFrac": 0.961,
+          "vUnitsPerSec": 339.729,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9582,
+          "sFrac": 0.974,
+          "vUnitsPerSec": 305.859,
+          "aUnitsPerSec2": -1367.517
+        },
+        {
+          "u": 0.9742,
+          "sFrac": 0.987,
+          "vUnitsPerSec": 227.985,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": -2600
+        }
+      ],
+      "legacySine": [
+        {
+          "u": 0,
+          "s": 0
+        },
+        {
+          "u": 0.1,
+          "s": 0.0245
+        },
+        {
+          "u": 0.2,
+          "s": 0.0955
+        },
+        {
+          "u": 0.3,
+          "s": 0.2061
+        },
+        {
+          "u": 0.4,
+          "s": 0.3455
+        },
+        {
+          "u": 0.5,
+          "s": 0.5
+        },
+        {
+          "u": 0.6,
+          "s": 0.6545
+        },
+        {
+          "u": 0.7,
+          "s": 0.7939
+        },
+        {
+          "u": 0.8,
+          "s": 0.9045
+        },
+        {
+          "u": 0.9,
+          "s": 0.9755
+        },
+        {
+          "u": 1,
+          "s": 1
+        }
+      ]
+    },
+    {
+      "role": "fill",
+      "lengthUnits": 600,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 120.36,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0285,
+          "sFrac": 0.0133,
+          "vUnitsPerSec": 236.826,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.047,
+          "sFrac": 0.0267,
+          "vUnitsPerSec": 312.548,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0619,
+          "sFrac": 0.04,
+          "vUnitsPerSec": 373.211,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.075,
+          "sFrac": 0.0533,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 1354.682
+        },
+        {
+          "u": 0.0877,
+          "sFrac": 0.0667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1004,
+          "sFrac": 0.08,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1131,
+          "sFrac": 0.0933,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1258,
+          "sFrac": 0.1067,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1384,
+          "sFrac": 0.12,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1511,
+          "sFrac": 0.1333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1638,
+          "sFrac": 0.1467,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1765,
+          "sFrac": 0.16,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1892,
+          "sFrac": 0.1733,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2019,
+          "sFrac": 0.1867,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2146,
+          "sFrac": 0.2,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2272,
+          "sFrac": 0.2133,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2399,
+          "sFrac": 0.2267,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2526,
+          "sFrac": 0.24,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2653,
+          "sFrac": 0.2533,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.278,
+          "sFrac": 0.2667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2907,
+          "sFrac": 0.28,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3034,
+          "sFrac": 0.2933,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3161,
+          "sFrac": 0.3067,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3287,
+          "sFrac": 0.32,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3414,
+          "sFrac": 0.3333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3541,
+          "sFrac": 0.3467,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3668,
+          "sFrac": 0.36,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3795,
+          "sFrac": 0.3733,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3922,
+          "sFrac": 0.3867,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4049,
+          "sFrac": 0.4,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4175,
+          "sFrac": 0.4133,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4302,
+          "sFrac": 0.4267,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4429,
+          "sFrac": 0.44,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4556,
+          "sFrac": 0.4533,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4683,
+          "sFrac": 0.4667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.481,
+          "sFrac": 0.48,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4937,
+          "sFrac": 0.4933,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5063,
+          "sFrac": 0.5067,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.519,
+          "sFrac": 0.52,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5317,
+          "sFrac": 0.5333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5444,
+          "sFrac": 0.5467,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5571,
+          "sFrac": 0.56,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5698,
+          "sFrac": 0.5733,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5825,
+          "sFrac": 0.5867,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5951,
+          "sFrac": 0.6,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6078,
+          "sFrac": 0.6133,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6205,
+          "sFrac": 0.6267,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6332,
+          "sFrac": 0.64,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6459,
+          "sFrac": 0.6533,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6586,
+          "sFrac": 0.6667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6713,
+          "sFrac": 0.68,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6839,
+          "sFrac": 0.6933,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6966,
+          "sFrac": 0.7067,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7093,
+          "sFrac": 0.72,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.722,
+          "sFrac": 0.7333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7347,
+          "sFrac": 0.7467,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7474,
+          "sFrac": 0.76,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7601,
+          "sFrac": 0.7733,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7728,
+          "sFrac": 0.7867,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7854,
+          "sFrac": 0.8,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7981,
+          "sFrac": 0.8133,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8108,
+          "sFrac": 0.8267,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8235,
+          "sFrac": 0.84,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8362,
+          "sFrac": 0.8533,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8489,
+          "sFrac": 0.8667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8616,
+          "sFrac": 0.88,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8742,
+          "sFrac": 0.8933,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8869,
+          "sFrac": 0.9067,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8996,
+          "sFrac": 0.92,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9123,
+          "sFrac": 0.9333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.925,
+          "sFrac": 0.9467,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9381,
+          "sFrac": 0.96,
+          "vUnitsPerSec": 373.211,
+          "aUnitsPerSec2": -1354.682
+        },
+        {
+          "u": 0.953,
+          "sFrac": 0.9733,
+          "vUnitsPerSec": 312.548,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 0.9715,
+          "sFrac": 0.9867,
+          "vUnitsPerSec": 236.826,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 120.36,
+          "aUnitsPerSec2": -2600
+        }
+      ],
+      "legacySine": [
+        {
+          "u": 0,
+          "s": 0
+        },
+        {
+          "u": 0.1,
+          "s": 0.0245
+        },
+        {
+          "u": 0.2,
+          "s": 0.0955
+        },
+        {
+          "u": 0.3,
+          "s": 0.2061
+        },
+        {
+          "u": 0.4,
+          "s": 0.3455
+        },
+        {
+          "u": 0.5,
+          "s": 0.5
+        },
+        {
+          "u": 0.6,
+          "s": 0.6545
+        },
+        {
+          "u": 0.7,
+          "s": 0.7939
+        },
+        {
+          "u": 0.8,
+          "s": 0.9045
+        },
+        {
+          "u": 0.9,
+          "s": 0.9755
+        },
+        {
+          "u": 1,
+          "s": 1
+        }
+      ]
+    },
+    {
+      "role": "hatch",
+      "lengthUnits": 600,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 86.7,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0243,
+          "sFrac": 0.0133,
+          "vUnitsPerSec": 221.623,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.039,
+          "sFrac": 0.0267,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 2150.257
+        },
+        {
+          "u": 0.052,
+          "sFrac": 0.04,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.065,
+          "sFrac": 0.0533,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.078,
+          "sFrac": 0.0667,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.091,
+          "sFrac": 0.08,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.104,
+          "sFrac": 0.0933,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1169,
+          "sFrac": 0.1067,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1299,
+          "sFrac": 0.12,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1429,
+          "sFrac": 0.1333,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1559,
+          "sFrac": 0.1467,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1689,
+          "sFrac": 0.16,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1819,
+          "sFrac": 0.1733,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1949,
+          "sFrac": 0.1867,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2078,
+          "sFrac": 0.2,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2208,
+          "sFrac": 0.2133,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2338,
+          "sFrac": 0.2267,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2468,
+          "sFrac": 0.24,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2598,
+          "sFrac": 0.2533,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2728,
+          "sFrac": 0.2667,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2858,
+          "sFrac": 0.28,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2987,
+          "sFrac": 0.2933,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3117,
+          "sFrac": 0.3067,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3247,
+          "sFrac": 0.32,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3377,
+          "sFrac": 0.3333,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3507,
+          "sFrac": 0.3467,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3637,
+          "sFrac": 0.36,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3766,
+          "sFrac": 0.3733,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3896,
+          "sFrac": 0.3867,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4026,
+          "sFrac": 0.4,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4156,
+          "sFrac": 0.4133,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4286,
+          "sFrac": 0.4267,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4416,
+          "sFrac": 0.44,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4546,
+          "sFrac": 0.4533,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4675,
+          "sFrac": 0.4667,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4805,
+          "sFrac": 0.48,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4935,
+          "sFrac": 0.4933,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5065,
+          "sFrac": 0.5067,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5195,
+          "sFrac": 0.52,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5325,
+          "sFrac": 0.5333,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5454,
+          "sFrac": 0.5467,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5584,
+          "sFrac": 0.56,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5714,
+          "sFrac": 0.5733,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5844,
+          "sFrac": 0.5867,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5974,
+          "sFrac": 0.6,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6104,
+          "sFrac": 0.6133,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6234,
+          "sFrac": 0.6267,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6363,
+          "sFrac": 0.64,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6493,
+          "sFrac": 0.6533,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6623,
+          "sFrac": 0.6667,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6753,
+          "sFrac": 0.68,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6883,
+          "sFrac": 0.6933,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7013,
+          "sFrac": 0.7067,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7142,
+          "sFrac": 0.72,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7272,
+          "sFrac": 0.7333,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7402,
+          "sFrac": 0.7467,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7532,
+          "sFrac": 0.76,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7662,
+          "sFrac": 0.7733,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7792,
+          "sFrac": 0.7867,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7922,
+          "sFrac": 0.8,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8051,
+          "sFrac": 0.8133,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8181,
+          "sFrac": 0.8267,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8311,
+          "sFrac": 0.84,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8441,
+          "sFrac": 0.8533,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8571,
+          "sFrac": 0.8667,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8701,
+          "sFrac": 0.88,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8831,
+          "sFrac": 0.8933,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.896,
+          "sFrac": 0.9067,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.909,
+          "sFrac": 0.92,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.922,
+          "sFrac": 0.9333,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.935,
+          "sFrac": 0.9467,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.948,
+          "sFrac": 0.96,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.961,
+          "sFrac": 0.9733,
+          "vUnitsPerSec": 289,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9757,
+          "sFrac": 0.9867,
+          "vUnitsPerSec": 221.623,
+          "aUnitsPerSec2": -2150.257
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 86.7,
+          "aUnitsPerSec2": -2600
+        }
+      ],
+      "legacySine": [
+        {
+          "u": 0,
+          "s": 0
+        },
+        {
+          "u": 0.1,
+          "s": 0.0245
+        },
+        {
+          "u": 0.2,
+          "s": 0.0955
+        },
+        {
+          "u": 0.3,
+          "s": 0.2061
+        },
+        {
+          "u": 0.4,
+          "s": 0.3455
+        },
+        {
+          "u": 0.5,
+          "s": 0.5
+        },
+        {
+          "u": 0.6,
+          "s": 0.6545
+        },
+        {
+          "u": 0.7,
+          "s": 0.7939
+        },
+        {
+          "u": 0.8,
+          "s": 0.9045
+        },
+        {
+          "u": 0.9,
+          "s": 0.9755
+        },
+        {
+          "u": 1,
+          "s": 1
+        }
+      ]
+    },
+    {
+      "guide": "g-was1",
+      "role": "outline",
+      "lengthUnits": 2104,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0077,
+          "sFrac": 0.0038,
+          "vUnitsPerSec": 228.044,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0125,
+          "sFrac": 0.0076,
+          "vUnitsPerSec": 305.948,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.0165,
+          "sFrac": 0.0114,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 1374.75
+        },
+        {
+          "u": 0.0202,
+          "sFrac": 0.0152,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.024,
+          "sFrac": 0.019,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0277,
+          "sFrac": 0.0228,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0315,
+          "sFrac": 0.0266,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0352,
+          "sFrac": 0.0304,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.039,
+          "sFrac": 0.0342,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0428,
+          "sFrac": 0.038,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0465,
+          "sFrac": 0.0418,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0503,
+          "sFrac": 0.0456,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.054,
+          "sFrac": 0.0494,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0578,
+          "sFrac": 0.0532,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0615,
+          "sFrac": 0.057,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0653,
+          "sFrac": 0.0608,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.069,
+          "sFrac": 0.0646,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0728,
+          "sFrac": 0.0684,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0766,
+          "sFrac": 0.0722,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0803,
+          "sFrac": 0.076,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0841,
+          "sFrac": 0.0798,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0878,
+          "sFrac": 0.0837,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0916,
+          "sFrac": 0.0875,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0953,
+          "sFrac": 0.0913,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.0991,
+          "sFrac": 0.0951,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1028,
+          "sFrac": 0.0989,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1066,
+          "sFrac": 0.1027,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1104,
+          "sFrac": 0.1065,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1141,
+          "sFrac": 0.1103,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1179,
+          "sFrac": 0.1141,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1216,
+          "sFrac": 0.1179,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1254,
+          "sFrac": 0.1217,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1291,
+          "sFrac": 0.1255,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1329,
+          "sFrac": 0.1293,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1366,
+          "sFrac": 0.1331,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1404,
+          "sFrac": 0.1369,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1441,
+          "sFrac": 0.1407,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1479,
+          "sFrac": 0.1445,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1517,
+          "sFrac": 0.1483,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1554,
+          "sFrac": 0.1521,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1592,
+          "sFrac": 0.1559,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1629,
+          "sFrac": 0.1597,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1667,
+          "sFrac": 0.1635,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1704,
+          "sFrac": 0.1673,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1742,
+          "sFrac": 0.1711,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1779,
+          "sFrac": 0.1749,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1817,
+          "sFrac": 0.1787,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1855,
+          "sFrac": 0.1825,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1892,
+          "sFrac": 0.1863,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.193,
+          "sFrac": 0.1901,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1967,
+          "sFrac": 0.1939,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2005,
+          "sFrac": 0.1977,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2042,
+          "sFrac": 0.2015,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.208,
+          "sFrac": 0.2053,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2117,
+          "sFrac": 0.2091,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2155,
+          "sFrac": 0.2129,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2192,
+          "sFrac": 0.2167,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.223,
+          "sFrac": 0.2205,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2268,
+          "sFrac": 0.2243,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2305,
+          "sFrac": 0.2281,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2343,
+          "sFrac": 0.2319,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.238,
+          "sFrac": 0.2357,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2418,
+          "sFrac": 0.2395,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2455,
+          "sFrac": 0.2433,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2493,
+          "sFrac": 0.2471,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.253,
+          "sFrac": 0.251,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2568,
+          "sFrac": 0.2548,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2606,
+          "sFrac": 0.2586,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2643,
+          "sFrac": 0.2624,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2681,
+          "sFrac": 0.2662,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2718,
+          "sFrac": 0.27,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2756,
+          "sFrac": 0.2738,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2793,
+          "sFrac": 0.2776,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2831,
+          "sFrac": 0.2814,
+          "vUnitsPerSec": 338.918,
+          "aUnitsPerSec2": -45.914
+        },
+        {
+          "u": 0.2869,
+          "sFrac": 0.2852,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": -438.938
+        },
+        {
+          "u": 0.2908,
+          "sFrac": 0.289,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2947,
+          "sFrac": 0.2928,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2986,
+          "sFrac": 0.2966,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3025,
+          "sFrac": 0.3004,
+          "vUnitsPerSec": 329.409,
+          "aUnitsPerSec2": 41.762
+        },
+        {
+          "u": 0.3063,
+          "sFrac": 0.3042,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 443.09
+        },
+        {
+          "u": 0.31,
+          "sFrac": 0.308,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3138,
+          "sFrac": 0.3118,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3175,
+          "sFrac": 0.3156,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3213,
+          "sFrac": 0.3194,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3251,
+          "sFrac": 0.3232,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3288,
+          "sFrac": 0.327,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3326,
+          "sFrac": 0.3308,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3363,
+          "sFrac": 0.3346,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3401,
+          "sFrac": 0.3384,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3438,
+          "sFrac": 0.3422,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3476,
+          "sFrac": 0.346,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3513,
+          "sFrac": 0.3498,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3551,
+          "sFrac": 0.3536,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3589,
+          "sFrac": 0.3574,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3626,
+          "sFrac": 0.3612,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3664,
+          "sFrac": 0.365,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3701,
+          "sFrac": 0.3688,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3739,
+          "sFrac": 0.3726,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3776,
+          "sFrac": 0.3764,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3814,
+          "sFrac": 0.3802,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3851,
+          "sFrac": 0.384,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3889,
+          "sFrac": 0.3878,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3926,
+          "sFrac": 0.3916,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3964,
+          "sFrac": 0.3954,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4002,
+          "sFrac": 0.3992,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4039,
+          "sFrac": 0.403,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4077,
+          "sFrac": 0.4068,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4114,
+          "sFrac": 0.4106,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4152,
+          "sFrac": 0.4144,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4189,
+          "sFrac": 0.4183,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4227,
+          "sFrac": 0.4221,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4264,
+          "sFrac": 0.4259,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4302,
+          "sFrac": 0.4297,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.434,
+          "sFrac": 0.4335,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4377,
+          "sFrac": 0.4373,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4415,
+          "sFrac": 0.4411,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4452,
+          "sFrac": 0.4449,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.449,
+          "sFrac": 0.4487,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4527,
+          "sFrac": 0.4525,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4565,
+          "sFrac": 0.4563,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4602,
+          "sFrac": 0.4601,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.464,
+          "sFrac": 0.4639,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4677,
+          "sFrac": 0.4677,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4715,
+          "sFrac": 0.4715,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4753,
+          "sFrac": 0.4753,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.479,
+          "sFrac": 0.4791,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4828,
+          "sFrac": 0.4829,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4865,
+          "sFrac": 0.4867,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4903,
+          "sFrac": 0.4905,
+          "vUnitsPerSec": 334.096,
+          "aUnitsPerSec2": -248.74
+        },
+        {
+          "u": 0.4942,
+          "sFrac": 0.4943,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": -236.112
+        },
+        {
+          "u": 0.4981,
+          "sFrac": 0.4981,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5019,
+          "sFrac": 0.5019,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5058,
+          "sFrac": 0.5057,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5097,
+          "sFrac": 0.5095,
+          "vUnitsPerSec": 334.096,
+          "aUnitsPerSec2": 236.112
+        },
+        {
+          "u": 0.5135,
+          "sFrac": 0.5133,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 248.74
+        },
+        {
+          "u": 0.5172,
+          "sFrac": 0.5171,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.521,
+          "sFrac": 0.5209,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5247,
+          "sFrac": 0.5247,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5285,
+          "sFrac": 0.5285,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5322,
+          "sFrac": 0.5323,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.536,
+          "sFrac": 0.5361,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5398,
+          "sFrac": 0.5399,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5435,
+          "sFrac": 0.5437,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5473,
+          "sFrac": 0.5475,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.551,
+          "sFrac": 0.5513,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5548,
+          "sFrac": 0.5551,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5585,
+          "sFrac": 0.5589,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5623,
+          "sFrac": 0.5627,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.566,
+          "sFrac": 0.5665,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5698,
+          "sFrac": 0.5703,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5736,
+          "sFrac": 0.5741,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5773,
+          "sFrac": 0.5779,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5811,
+          "sFrac": 0.5817,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5848,
+          "sFrac": 0.5856,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5886,
+          "sFrac": 0.5894,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5923,
+          "sFrac": 0.5932,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5961,
+          "sFrac": 0.597,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5998,
+          "sFrac": 0.6008,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6036,
+          "sFrac": 0.6046,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6074,
+          "sFrac": 0.6084,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6111,
+          "sFrac": 0.6122,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6149,
+          "sFrac": 0.616,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6186,
+          "sFrac": 0.6198,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6224,
+          "sFrac": 0.6236,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6261,
+          "sFrac": 0.6274,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6299,
+          "sFrac": 0.6312,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6336,
+          "sFrac": 0.635,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6374,
+          "sFrac": 0.6388,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6411,
+          "sFrac": 0.6426,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6449,
+          "sFrac": 0.6464,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6487,
+          "sFrac": 0.6502,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6524,
+          "sFrac": 0.654,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6562,
+          "sFrac": 0.6578,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6599,
+          "sFrac": 0.6616,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6637,
+          "sFrac": 0.6654,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6674,
+          "sFrac": 0.6692,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6712,
+          "sFrac": 0.673,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6749,
+          "sFrac": 0.6768,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6787,
+          "sFrac": 0.6806,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6825,
+          "sFrac": 0.6844,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6862,
+          "sFrac": 0.6882,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.69,
+          "sFrac": 0.692,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6937,
+          "sFrac": 0.6958,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6975,
+          "sFrac": 0.6996,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7012,
+          "sFrac": 0.7034,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.705,
+          "sFrac": 0.7072,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7087,
+          "sFrac": 0.711,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7125,
+          "sFrac": 0.7148,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7163,
+          "sFrac": 0.7186,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.72,
+          "sFrac": 0.7224,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7238,
+          "sFrac": 0.7262,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7275,
+          "sFrac": 0.73,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7313,
+          "sFrac": 0.7338,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.735,
+          "sFrac": 0.7376,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7388,
+          "sFrac": 0.7414,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7425,
+          "sFrac": 0.7452,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7463,
+          "sFrac": 0.749,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.75,
+          "sFrac": 0.7529,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7538,
+          "sFrac": 0.7567,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7576,
+          "sFrac": 0.7605,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7613,
+          "sFrac": 0.7643,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7651,
+          "sFrac": 0.7681,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7688,
+          "sFrac": 0.7719,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7726,
+          "sFrac": 0.7757,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7763,
+          "sFrac": 0.7795,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7801,
+          "sFrac": 0.7833,
+          "vUnitsPerSec": 332.296,
+          "aUnitsPerSec2": -323.701
+        },
+        {
+          "u": 0.784,
+          "sFrac": 0.7871,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": -161.151
+        },
+        {
+          "u": 0.7879,
+          "sFrac": 0.7909,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7918,
+          "sFrac": 0.7947,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7957,
+          "sFrac": 0.7985,
+          "vUnitsPerSec": 328.394,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7995,
+          "sFrac": 0.8023,
+          "vUnitsPerSec": 335.915,
+          "aUnitsPerSec2": 312.302
+        },
+        {
+          "u": 0.8033,
+          "sFrac": 0.8061,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 172.55
+        },
+        {
+          "u": 0.807,
+          "sFrac": 0.8099,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8108,
+          "sFrac": 0.8137,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8145,
+          "sFrac": 0.8175,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8183,
+          "sFrac": 0.8213,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8221,
+          "sFrac": 0.8251,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8258,
+          "sFrac": 0.8289,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8296,
+          "sFrac": 0.8327,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8333,
+          "sFrac": 0.8365,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8371,
+          "sFrac": 0.8403,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8408,
+          "sFrac": 0.8441,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8446,
+          "sFrac": 0.8479,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8483,
+          "sFrac": 0.8517,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8521,
+          "sFrac": 0.8555,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8559,
+          "sFrac": 0.8593,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8596,
+          "sFrac": 0.8631,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8634,
+          "sFrac": 0.8669,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8671,
+          "sFrac": 0.8707,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8709,
+          "sFrac": 0.8745,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8746,
+          "sFrac": 0.8783,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8784,
+          "sFrac": 0.8821,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8821,
+          "sFrac": 0.8859,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8859,
+          "sFrac": 0.8897,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8896,
+          "sFrac": 0.8935,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8934,
+          "sFrac": 0.8973,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8972,
+          "sFrac": 0.9011,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9009,
+          "sFrac": 0.9049,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9047,
+          "sFrac": 0.9087,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9084,
+          "sFrac": 0.9125,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9122,
+          "sFrac": 0.9163,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9159,
+          "sFrac": 0.9202,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9197,
+          "sFrac": 0.924,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9234,
+          "sFrac": 0.9278,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9272,
+          "sFrac": 0.9316,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.931,
+          "sFrac": 0.9354,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9347,
+          "sFrac": 0.9392,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9385,
+          "sFrac": 0.943,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9422,
+          "sFrac": 0.9468,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.946,
+          "sFrac": 0.9506,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9497,
+          "sFrac": 0.9544,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9535,
+          "sFrac": 0.9582,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9572,
+          "sFrac": 0.962,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.961,
+          "sFrac": 0.9658,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9648,
+          "sFrac": 0.9696,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9685,
+          "sFrac": 0.9734,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9723,
+          "sFrac": 0.9772,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.976,
+          "sFrac": 0.981,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9798,
+          "sFrac": 0.9848,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9835,
+          "sFrac": 0.9886,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.9875,
+          "sFrac": 0.9924,
+          "vUnitsPerSec": 305.948,
+          "aUnitsPerSec2": -1374.75
+        },
+        {
+          "u": 0.9923,
+          "sFrac": 0.9962,
+          "vUnitsPerSec": 228.044,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": -2600
+        }
+      ]
+    },
+    {
+      "guide": "g-wis122",
+      "role": "outline",
+      "lengthUnits": 100,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.1312,
+          "sFrac": 0.0769,
+          "vUnitsPerSec": 224.508,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.2127,
+          "sFrac": 0.1538,
+          "vUnitsPerSec": 300.673,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.2796,
+          "sFrac": 0.2308,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 1637.74
+        },
+        {
+          "u": 0.3425,
+          "sFrac": 0.3077,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4055,
+          "sFrac": 0.3846,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4685,
+          "sFrac": 0.4615,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5315,
+          "sFrac": 0.5385,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5945,
+          "sFrac": 0.6154,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6575,
+          "sFrac": 0.6923,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7204,
+          "sFrac": 0.7692,
+          "vUnitsPerSec": 340,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7873,
+          "sFrac": 0.8462,
+          "vUnitsPerSec": 300.673,
+          "aUnitsPerSec2": -1637.74
+        },
+        {
+          "u": 0.8688,
+          "sFrac": 0.9231,
+          "vUnitsPerSec": 224.508,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 102,
+          "aUnitsPerSec2": -2600
+        }
+      ]
+    },
+    {
+      "guide": "g-fx0-0",
+      "role": "fill",
+      "lengthUnits": 264,
+      "natural": [
+        {
+          "u": 0,
+          "sFrac": 0,
+          "vUnitsPerSec": 120.36,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.061,
+          "sFrac": 0.0303,
+          "vUnitsPerSec": 236.826,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.1007,
+          "sFrac": 0.0606,
+          "vUnitsPerSec": 312.548,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.1324,
+          "sFrac": 0.0909,
+          "vUnitsPerSec": 373.211,
+          "aUnitsPerSec2": 2600
+        },
+        {
+          "u": 0.1606,
+          "sFrac": 0.1212,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 1354.682
+        },
+        {
+          "u": 0.1877,
+          "sFrac": 0.1515,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2149,
+          "sFrac": 0.1818,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.242,
+          "sFrac": 0.2121,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2692,
+          "sFrac": 0.2424,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.2963,
+          "sFrac": 0.2727,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3235,
+          "sFrac": 0.303,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3507,
+          "sFrac": 0.3333,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.3778,
+          "sFrac": 0.3636,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.405,
+          "sFrac": 0.3939,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4321,
+          "sFrac": 0.4242,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4593,
+          "sFrac": 0.4545,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.4864,
+          "sFrac": 0.4848,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5136,
+          "sFrac": 0.5152,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5407,
+          "sFrac": 0.5455,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.5679,
+          "sFrac": 0.5758,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.595,
+          "sFrac": 0.6061,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6222,
+          "sFrac": 0.6364,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6493,
+          "sFrac": 0.6667,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.6765,
+          "sFrac": 0.697,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7037,
+          "sFrac": 0.7273,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7308,
+          "sFrac": 0.7576,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.758,
+          "sFrac": 0.7879,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.7851,
+          "sFrac": 0.8182,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8123,
+          "sFrac": 0.8485,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8394,
+          "sFrac": 0.8788,
+          "vUnitsPerSec": 401.2,
+          "aUnitsPerSec2": 0
+        },
+        {
+          "u": 0.8676,
+          "sFrac": 0.9091,
+          "vUnitsPerSec": 373.211,
+          "aUnitsPerSec2": -1354.682
+        },
+        {
+          "u": 0.8993,
+          "sFrac": 0.9394,
+          "vUnitsPerSec": 312.548,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 0.939,
+          "sFrac": 0.9697,
+          "vUnitsPerSec": 236.826,
+          "aUnitsPerSec2": -2600
+        },
+        {
+          "u": 1,
+          "sFrac": 1,
+          "vUnitsPerSec": 120.36,
+          "aUnitsPerSec2": -2600
+        }
+      ]
+    }
+  ]
+}
