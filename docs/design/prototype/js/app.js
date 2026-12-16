@@ -36,3 +36,6 @@ document.addEventListener('keydown', (e) => {
     if (s) s.focus();
   }
 });
+
+// Export to global scope for use by other scripts loaded after this one
+globalThis.App = App;

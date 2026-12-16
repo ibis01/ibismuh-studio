@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Usage &amp; Billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com"" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">
+  <style>
+    .usage-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--sp-4); align-items: start; }
+    .allowance-row { display: grid; grid-template-columns: 1fr 110px 1fr; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); }
+    .allowance-row:last-child { border-bottom: none; }
+    .allowance-row__label { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+    .allowance-row__sub { font-size: var(--text-xs); color: var(--text-tertiary); }
+    .allowance-row__num { text-align: right; }
+    .allowance-row__num .mono { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+    .allowance-row__num .text-sm { color: var(--text-secondary); }
+    .bar-track { height: 6px; background: var(--border); border-radius: var(--r-pill); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: var(--r-pill); }
+    .bar-fill--ok { background: var(--success); }
+    .bar-fill--warn { background: var(--warning); }
+    .bar-fill--exhausted { background: var(--error); }
+    .bar-fill--unavailable { background: var(--text-tertiary); }
+    .plan-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-4); }
+    .plan-card__price { font-size: var(--text-3xl); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
+    .plan-card__price small { font-size: var(--text-body); color: var(--text-secondary); font-weight: var(--weight-regular); }
+    .recent-row td { font-size: var(--text-body); }
+    .billing-row td { font-size: var(--text-body); }
+    .insufficient-card { background: var(--error-tint); border: 1px solid rgba(239,107,115,0.32); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); display: flex; gap: var(--sp-3); align-items: flex-start; }
+    .insufficient-card__icon { color: var(--error); flex-shrink: 0; margin-top: 2px; }
+    .insufficient-card__title { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--error); }
+    .insufficient-card__body { font-size: var(--text-body); color: var(--text); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <aside class="nav" aria-label="Primary">
+      <div class="nav__brand"><div class="nav__logo">iB</div><div class="nav__name">Ibismuh<small>Cinematic Studio</small></div></div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item is-active" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" onclick="App.toast('Profile menu','neutral')"><div class="nav__avatar">AO</div><div class="nav__user-info"><strong>Ade Olawale</strong><span>Owner · Studio Pro</span></div></div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <div class="header__crumb"><i data-lucide="bar-chart-3" data-size="16"></i><strong>Usage &amp; Billing</strong></div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search usage entries…" aria-label="Search usage entries">
+      </div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+      <a class="tool-btn" href="activity-center.html" aria-label="Activity center" data-badge="5"><i data-lucide="bell" data-size="18"></i></a>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="page page--wide">
+        <div class="page__hero">
+          <div>
+            <h1 class="page__title">Usage &amp; Billing</h1>
+            <p class="page__subtitle">Mock plan, allowances, recent consumption and billing history. <strong>No real transactions are initiated from this page.</strong></p>
+          </div>
+          <div class="page__actions">
+            <button class="btn btn--secondary" onclick="App.toast('Usage CSV exported (mock)','success')"><i data-lucide="download" data-size="14"></i> Export usage</button>
+            <button class="btn btn--primary" onclick="App.toast('Mock upgrade — no real transaction initiated','neutral')"><i data-lucide="trending-up" data-size="14"></i> Upgrade plan</button>
+          </div>
+        </div>
+
+        <div class="page__section page__section--split">
+          <!-- Plan -->
+          <div class="plan-card">
+            <div class="row row--gap-2" style="margin-bottom: 6px">
+              <span class="badge badge--primary"><i data-lucide="star" data-size="12"></i> Current plan</span>
+              <span class="badge badge--neutral mono" id="plan-cycle">monthly</span>
+            </div>
+            <h2 style="font-size: var(--text-2xl); font-weight: var(--weight-bold); margin-bottom: 4px" id="plan-name">Studio Pro</h2>
+            <div class="plan-card__price">$49<small> / month · renews <span id="plan-renewal">2027-01-12</span></small></div>
+            <div class="divider"></div>
+            <dl class="kv-list">
+              <dt>Plan id</dt><dd class="mono" id="plan-id">studio-pro</dd>
+              <dt>Cycle</dt><dd class="mono" id="plan-cycle-2">monthly</dd>
+              <dt>Renewal</dt><dd class="mono" id="plan-renewal-2">2027-01-12</dd>
+              <dt>Payment</dt><dd>Visa •• 4242</dd>
+            </dl>
+            <div class="row row--gap-2" style="margin-top: var(--sp-3)">
+              <button class="btn btn--secondary btn--sm" onclick="App.toast('Mock plan change — no real transaction','neutral')">Change plan</button>
+              <button class="btn btn--ghost btn--sm" onclick="App.toast('Mock cancellation — no real transaction','neutral')">Cancel renewal</button>
+            </div>
+          </div>
+
+          <!-- Summary stats -->
+          <div class="split-col">
+            <div class="stat-tile">
+              <span class="stat-tile__label">Render minutes used</span>
+              <span class="stat-tile__value mono" id="sum-render">1,840 / 2,100</span>
+              <span class="stat-tile__delta" style="color: var(--warning)">88% — 260 min remaining</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__label">Image generation</span>
+              <span class="stat-tile__value mono" style="color: var(--error)" id="sum-image">612 / 600</span>
+              <span class="stat-tile__delta" style="color: var(--error)">Exhausted — top-up required</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__label">Storage</span>
+              <span class="stat-tile__value mono" id="sum-storage">38 / 50 GB</span>
+              <span class="stat-tile__delta" style="color: var(--warning)">76% — 12 GB remaining</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__label">Provider hand-offs</span>
+              <span class="stat-tile__value mono" id="sum-handoff">0 / 50</span>
+              <span class="stat-tile__delta" style="color: var(--text-tertiary)">Unavailable on free; available on paid</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Insufficient-credit state -->
+        <div class="insufficient-card" style="margin-bottom: var(--sp-4)">
+          <div class="insufficient-card__icon"><i data-lucide="alert-triangle" data-size="20"></i></div>
+          <div>
+            <div class="insufficient-card__title">Image generation allowance exhausted</div>
+            <div class="insufficient-card__body">You have used 612 of your 600 paid monthly images. New image-generation requests will be refused until the next cycle renews on 2027-01-12, or until you top up. <a href="#" onclick="App.toast('Mock top-up — no real transaction','neutral');return false" style="color: var(--primary)">Top up now (mock)</a></div>
+          </div>
+        </div>
+
+        <!-- Allowances table -->
+        <div class="card" style="margin-bottom: var(--sp-4)">
+          <div class="card__header">
+            <div class="card__title">Allowances by capability</div>
+            <div class="card__action"><span class="badge badge--neutral">est. vs recorded</span></div>
+          </div>
+          <div class="card__body" id="allowance-list"></div>
+        </div>
+
+        <!-- Recent consumption + billing history -->
+        <div class="page__section page__section--split">
+          <div class="card">
+            <div class="card__header">
+              <div class="card__title">Recent consumption</div>
+              <div class="card__action"><span class="text-sm text-secondary">last 8 events</span></div>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="data-table">
+                <thead><tr><th>When</th><th>Capability</th><th>Project</th><th>Amount</th><th>Cost</th></tr></thead>
+                <tbody id="recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div class="card__title">Billing history</div>
+              <div class="card__action"><span class="text-sm text-secondary">last 5 invoices</span></div>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="data-table">
+                <thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="billing-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="unsupported" style="margin-bottom: 0">
+          <div class="unsupported__icon"><i data-lucide="info" data-size="18"></i></div>
+          <div>
+            <div class="unsupported__title">All numbers on this page are simulated</div>
+            <div class="unsupported__desc">Allowance totals mix estimated (live counters) and recorded (post-cycle ledger) values, labelled in the table. Free-tier rows are marked; paid rows are the Studio Pro allowance. Provider-handoffs are unavailable on the free tier. No real charge is initiated by any button on this page.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>
+  <script>
+    const u = UxState.usage();
+
+    // Plan
+    document.getElementById('plan-name').textContent = u.plan.name;
+    document.getElementById('plan-id').textContent = u.plan.id;
+    document.getElementById('plan-cycle').textContent = u.plan.cycle;
+    document.getElementById('plan-cycle-2').textContent = u.plan.cycle;
+    document.getElementById('plan-renewal').textContent = u.plan.renewalOn;
+    document.getElementById('plan-renewal-2').textContent = u.plan.renewalOn;
+
+    // Allowances
+    const allowList = document.getElementById('allowance-list');
+    allowList.innerHTML = u.allowances.map(a => {
+      const total = a.free + a.paid;
+      const pct = total > 0 ? Math.min(1, a.used / total) : 0;
+      const barCls = a.state === 'exhausted' ? 'bar-fill--exhausted' : a.state === 'warning' ? 'bar-fill--warn' : a.state === 'unavailable' ? 'bar-fill--unavailable' : 'bar-fill--ok';
+      const stateBadge = a.state === 'exhausted' ? '<span class="badge badge--error">Exhausted</span>' :
+                         a.state === 'warning' ? '<span class="badge badge--warning">Warning</span>' :
+                         a.state === 'unavailable' ? '<span class="badge badge--neutral">Unavailable</span>' :
+                         '<span class="badge badge--success">OK</span>';
+      const estLabel = (a.capability === 'Render minutes' || a.capability === 'Storage') ? '<span class="text-sm text-tertiary">recorded</span>' : '<span class="text-sm text-tertiary">estimated</span>';
+      const breakdown = a.state === 'unavailable' ? `<span class="text-sm text-secondary">free 0 · paid ${a.paid} ${a.unit}</span>` : `<span class="text-sm text-secondary">free ${a.free} · paid ${a.paid} ${a.unit}</span>`;
+      return `<div class="allowance-row">
+        <div>
+          <div class="allowance-row__label">${a.capability}</div>
+          <div class="allowance-row__sub">${breakdown} · ${estLabel}</div>
+        </div>
+        <div class="allowance-row__num">
+          <div class="mono">${a.used} / ${total}</div>
+          <div class="text-sm">${a.unit}</div>
+        </div>
+        <div>
+          <div class="bar-track" style="margin-bottom: 4px"><div class="bar-fill ${barCls}" style="width: ${pct * 100}%"></div></div>
+          <div class="row row--gap-2" style="justify-content: space-between"><span class="text-sm text-secondary">${Math.round(pct*100)}%</span>${stateBadge}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Recent
+    const recentTbody = document.getElementById('recent-tbody');
+    recentTbody.innerHTML = u.recent.map(r => {
+      const p = UxState.project(r.project);
+      const costBadge = r.cost === 'free' ? '<span class="badge badge--neutral">free</span>' : '<span class="badge badge--primary">paid</span>';
+      return `<tr class="recent-row">
+        <td class="mono">${r.ts}</td>
+        <td>${r.capability}</td>
+        <td>${p ? p.name : '—'}</td>
+        <td class="mono">${r.amount} ${r.unit}</td>
+        <td>${costBadge}</td>
+      </tr>`;
+    }).join('');
+
+    // Billing
+    const billingTbody = document.getElementById('billing-tbody');
+    billingTbody.innerHTML = u.billingHistory.map(b => {
+      const stBadge = b.status === 'paid' ? '<span class="badge badge--success">paid</span>' : '<span class="badge badge--warning">' + b.status + '</span>';
+      return `<tr class="billing-row">
+        <td class="mono">${b.id}</td>
+        <td class="mono">${b.date}</td>
+        <td class="mono">${b.currency} ${b.amount.toFixed(2)}</td>
+        <td>${stBadge}</td>
+      </tr>`;
+    }).join('');
+  </script>
+</body>
+</html>

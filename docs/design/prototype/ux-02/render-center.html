@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Render &amp; Delivery Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">
+    <link rel="stylesheet" href="css/ux-02-pages/ux-02-render-center.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <!-- ===== Nav ===== -->
+    <aside class="nav" aria-label="Primary">
+      <div class="nav__brand">
+        <div class="nav__logo">iB</div>
+        <div class="nav__name">Ibismuh<small>Cinematic Studio</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item is-active" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" onclick="App.toast('Profile menu','neutral')">
+          <div class="nav__avatar">AO</div>
+          <div class="nav__user-info"><strong>Ade Olawale</strong><span>Owner · Studio Pro</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== Header ===== -->
+    <header class="header" role="banner">
+      <div class="header__crumb">
+        <i data-lucide="youtube" data-size="16"></i>
+        <strong>Render &amp; Delivery Center</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search render jobs…" aria-label="Search render jobs">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i>
+        <span data-theme-label>Dark</span>
+      </button>
+      <a class="tool-btn" href="activity-center.html" aria-label="Activity center" data-badge="5"><i data-lucide="bell" data-size="18"></i></a>
+    </header>
+
+    <!-- ===== Main ===== -->
+    <main class="main" id="main" tabindex="-1">
+      <div class="page page--wide">
+        <div class="page__hero">
+          <div>
+            <h1 class="page__title">Render &amp; Delivery Center</h1>
+            <p class="page__subtitle">All render jobs across every project. <strong id="jobs-total">10</strong> jobs · <strong id="jobs-rendering">3</strong> rendering · <strong id="jobs-queued">2</strong> queued · <strong id="jobs-failed">2</strong> failed</p>
+          </div>
+          <div class="page__actions">
+            <button class="btn btn--secondary" onclick="App.toast('Render queue CSV exported (mock)','success')"><i data-lucide="download" data-size="14"></i> Export queue</button>
+            <button class="btn btn--primary" onclick="App.navigate('../create-production.html')"><i data-lucide="plus" data-size="14"></i> New render</button>
+          </div>
+        </div>
+
+        <!-- Stat row -->
+        <div class="stat-row">
+          <div class="stat-tile">
+            <span class="stat-tile__label">Active renders</span>
+            <span class="stat-tile__value mono" id="stat-active">3</span>
+            <span class="stat-tile__delta">across 3 projects</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile__label">Queue depth</span>
+            <span class="stat-tile__value mono" id="stat-queued">2</span>
+            <span class="stat-tile__delta">~9 min wait at current capacity</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile__label">Failures (24h)</span>
+            <span class="stat-tile__value mono" id="stat-failed" style="color: var(--error)">2</span>
+            <span class="stat-tile__delta">1 asset gate · 1 provider 503</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile__label">Completed (24h)</span>
+            <span class="stat-tile__value mono" id="stat-completed" style="color: var(--success)">2</span>
+            <span class="stat-tile__delta">142 MB total · 0 parity drift</span>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card card--pad" style="margin-bottom: var(--sp-4)">
+          <div class="row row--gap-3" style="flex-wrap: wrap; align-items: center">
+            <strong style="font-size: var(--text-body)">Filter:</strong>
+            <div class="chip-row" data-chip-group="status" role="group" aria-label="Filter by status">
+              <button class="chip is-active" data-filter="all">All <span class="chip__count">10</span></button>
+              <button class="chip" data-filter="queued">Queued <span class="chip__count">2</span></button>
+              <button class="chip" data-filter="rendering">Rendering <span class="chip__count">3</span></button>
+              <button class="chip" data-filter="completed">Completed <span class="chip__count">2</span></button>
+              <button class="chip" data-filter="failed">Failed <span class="chip__count">2</span></button>
+              <button class="chip" data-filter="cancelled">Cancelled <span class="chip__count">1</span></button>
+            </div>
+            <div class="divider--v"></div>
+            <label for="filter-project" style="font-size: var(--text-body); color: var(--text-secondary)">Project:</label>
+            <select id="filter-project" class="select" style="width: 240px" aria-label="Filter by project">
+              <option value="all">All projects</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="render-grid">
+          <div class="render-grid__main">
+            <div class="card">
+              <div class="card__header">
+                <div class="card__title">Render jobs</div>
+                <div class="card__action">
+                  <button class="btn btn--ghost btn--sm" onclick="App.toast('Refreshing render queue…','neutral'); refresh();"><i data-lucide="refresh-cw" data-size="14"></i> Refresh</button>
+                </div>
+              </div>
+              <div style="overflow-x: auto">
+                <table class="data-table" id="jobs-table" aria-label="Render jobs">
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Rev</th>
+                      <th>Output</th>
+                      <th>FPS</th>
+                      <th>State</th>
+                      <th class="progress-cell">Progress</th>
+                      <th class="action-cell">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="jobs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="render-grid__side" aria-label="Selected job detail">
+            <div class="card card--pad" id="detail-card">
+              <div id="detail-empty" class="empty-state">
+                <div class="empty-state__icon"><i data-lucide="mouse-pointer" data-size="22"></i></div>
+                <div class="empty-state__title">Select a job</div>
+                <div class="empty-state__desc">Click any row to inspect its configuration, render stage, and failure details.</div>
+              </div>
+              <div id="detail-body" hidden>
+                <div style="margin-bottom: var(--sp-3)">
+                  <div class="row row--gap-2" style="margin-bottom: 6px">
+                    <span class="state-label" id="detail-state"></span>
+                    <span class="badge badge--neutral mono" id="detail-rev"></span>
+                  </div>
+                  <h3 style="font-size: var(--text-lg); font-weight: var(--weight-semibold)" id="detail-project"></h3>
+                  <div class="text-sm text-secondary" id="detail-stage"></div>
+                </div>
+                <div class="preview-card" id="detail-preview" aria-label="Output preview"></div>
+                <dl class="kv-list" style="margin: var(--sp-3) 0">
+                  <dt>Resolution</dt><dd class="mono" id="detail-res"></dd>
+                  <dt>Aspect</dt><dd class="mono" id="detail-aspect"></dd>
+                  <dt>FPS</dt><dd class="mono" id="detail-fps"></dd>
+                  <dt>Format</dt><dd class="mono" id="detail-format"></dd>
+                  <dt>Started</dt><dd class="mono" id="detail-started"></dd>
+                  <dt>ETA</dt><dd class="mono" id="detail-eta"></dd>
+                  <dt>Output size</dt><dd class="mono" id="detail-size"></dd>
+                </dl>
+                <div id="detail-failure" hidden style="margin-bottom: var(--sp-3)"></div>
+                <div class="row row--gap-2" style="flex-wrap: wrap" id="detail-actions"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mock download confirm modal -->
+  <div class="modal-backdrop" id="download-modal" role="dialog" aria-modal="true" aria-labelledby="download-modal-title" aria-hidden="true">
+    <div class="modal modal--sm">
+      <div class="modal__header">
+        <h3 class="modal__title" id="download-modal-title">Mock download</h3>
+        <button class="tool-btn" data-close onclick="UxApp.closeModal('download-modal')" aria-label="Close"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <p style="font-size: var(--text-body); color: var(--text-secondary); margin-bottom: var(--sp-3)">
+          This is a prototype. No file is actually downloaded — the action only simulates the delivery flow.
+        </p>
+        <dl class="kv-list">
+          <dt>Output</dt><dd class="mono" id="dl-output">—</dd>
+          <dt>Size</dt><dd class="mono" id="dl-size">—</dd>
+          <dt>Format</dt><dd class="mono" id="dl-format">—</dd>
+        </dl>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" data-close onclick="UxApp.closeModal('download-modal')">Cancel</button>
+        <button class="btn btn--primary" onclick="App.toast('Mock download started (no real file)','success'); UxApp.closeModal('download-modal');"><i data-lucide="download" data-size="14"></i> Confirm download</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>
+    <script src="js/ux-02-pages/ux-02-render-center.js"></script>
+</body>
+</html>

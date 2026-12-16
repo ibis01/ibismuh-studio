@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item is-active" href="dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="#"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="inbox"></i><span class="nav__label">Approvals</span><span class="nav__badge-wrap"><span class="badge badge--warning">3</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="youtube"></i><span class="nav__label">Publish</span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="#"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#"><i data-lucide="users"></i><span class="nav__label">World</span></a>
+        <a class="nav__item" href="#"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Insight</div>
+        <a class="nav__item" href="#"><i data-lucide="trending-up"></i><span class="nav__label">Analytics</span></a>
+        <a class="nav__item" href="#"><i data-lucide="cpu"></i><span class="nav__label">Creator Intelligence</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0" aria-label="Account menu">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb"><strong>Dashboard</strong></div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search projects, scenes, assets…" aria-label="Search">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Notifications" aria-label="Notifications"><i data-lucide="bell"></i></button>
+      <button class="tool-btn" data-tip="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <button class="tool-btn" data-tip="Help" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="page page--dashboard">
+
+        <section class="page__hero">
+          <div>
+            <h1 class="page__title">Good morning, Ismail</h1>
+            <p class="page__subtitle">You have <strong>3 approvals</strong> waiting, <strong>2 renders</strong> running, and <strong>1 failed job</strong> to review.</p>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--secondary" onclick="App.navigate('create-production.html')"><i data-lucide="folder-open"></i> Open project</button>
+            <button class="btn btn--primary btn--lg" onclick="App.navigate('create-production.html')"><i data-lucide="plus"></i> Create production</button>
+          </div>
+        </section>
+
+        <section class="page__section">
+          <div class="section-head">
+            <h2 class="section-head__title">Continue active production</h2>
+            <span class="section-head__meta">Last edited 14 min ago</span>
+          </div>
+          <article class="continue-card" role="button" tabindex="0" onclick="App.navigate('drawing-studio.html')" onkeydown="if(event.key==='Enter')App.navigate('drawing-studio.html')">
+            <div class="continue-card__thumb">
+              <svg class="scene-art" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="480" height="270" fill="#0B0D12"/>
+                <circle cx="370" cy="62" r="26" fill="#F0B45B" opacity="0.9"/>
+                <g stroke="#7568F5" stroke-width="2.4" fill="none" stroke-linecap="round">
+                  <rect x="60" y="120" width="170" height="100" rx="4"/>
+                  <line x1="60" y1="146" x2="230" y2="146"/>
+                  <line x1="60" y1="172" x2="230" y2="172"/>
+                  <line x1="60" y1="198" x2="230" y2="198"/>
+                  <line x1="103" y1="120" x2="103" y2="220"/>
+                  <line x1="146" y1="120" x2="146" y2="220"/>
+                  <line x1="189" y1="120" x2="189" y2="220"/>
+                </g>
+                <g stroke="#36C99A" stroke-width="2" fill="none" stroke-linecap="round">
+                  <path d="M230 170 Q 280 170 290 130 Q 300 90 340 90"/>
+                  <rect x="340" y="78" width="50" height="26" rx="3"/>
+                </g>
+                <g stroke="#969CAB" stroke-width="1.5" fill="none" stroke-dasharray="4 4"><rect x="280" y="170" width="60" height="50" rx="3"/></g>
+                <text x="240" y="255" fill="#6B7180" font-family="JetBrains Mono" font-size="11">SCENE 02 / 06</text>
+              </svg>
+              <span class="badge badge--primary thumb__badge"><span class="badge__dot"></span> Drawing</span>
+              <span class="thumb__duration">00:42 / 01:18</span>
+              <div class="thumb__progress"><div class="thumb__progress-fill" style="width:54%"></div></div>
+            </div>
+            <div class="continue-card__body">
+              <div class="row row--gap-2">
+                <i data-lucide="pen-tool" data-size="16"></i>
+                <h3 class="continue-card__title">How a Solar Power System Works</h3>
+              </div>
+              <p class="continue-card__meta">Whiteboard · 6 scenes · 1920 × 1080 · Beginner audience · Target 60–90 s</p>
+              <div class="row row--gap-3 continue-card__stages">
+                <span class="badge badge--success"><i data-lucide="check" data-size="12"></i> Brief</span>
+                <span class="badge badge--success"><i data-lucide="check" data-size="12"></i> Storyboard</span>
+                <span class="badge badge--primary"><span class="badge__dot is-pulsing"></span> Drawing</span>
+                <span class="badge badge--neutral">Camera</span>
+                <span class="badge badge--neutral">VO Sync</span>
+                <span class="badge badge--neutral">Export</span>
+              </div>
+              <div class="row" style="justify-content:space-between;margin-top:8px">
+                <div class="avatar-stack" aria-label="Collaborators">
+                  <div class="avatar-stack__item" style="background:linear-gradient(135deg,#7568F5,#9B8AFF)">IS</div>
+                  <div class="avatar-stack__item" style="background:linear-gradient(135deg,#36C99A,#2BA47D)">MK</div>
+                </div>
+                <button class="btn btn--secondary btn--sm">Resume editing</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="page__section">
+          <div class="section-head">
+            <h2 class="section-head__title">Start a new production</h2>
+            <a href="create-production.html" class="section-head__link">View all formats <i data-lucide="arrow-right" data-size="14"></i></a>
+          </div>
+          <div class="shortcut-grid">
+            <a class="shortcut-card" href="create-production.html" data-format="whiteboard">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><g stroke="#7568F5" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M40 30 L80 30 L80 70 L40 70 Z"/><path d="M40 50 L80 50"/><path d="M60 30 L60 70"/></g><g stroke="#F4F5F8" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"><path d="M100 50 L180 50"/><path d="M100 70 L160 70"/></g><g transform="translate(150,75)" stroke="#F0B45B" stroke-width="2" fill="none"><path d="M0 0 q 8 -10 18 0 q 4 5 0 10 q -10 8 -22 0"/><path d="M-2 -2 l 4 -3"/></g></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="pen-tool" data-size="16"></i><strong>Whiteboard</strong></div><span>Hand-drawn explainers</span></div>
+            </a>
+            <a class="shortcut-card" href="create-production.html" data-format="story">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7568F5"/><stop offset="1" stop-color="#36C99A"/></linearGradient></defs><rect x="20" y="20" width="200" height="80" fill="url(#cg)" opacity="0.4"/><circle cx="200" cy="30" r="10" fill="#F0B45B"/><path d="M20 90 Q 80 60 120 80 Q 160 100 220 70 L 220 100 L 20 100 Z" fill="#151821" opacity="0.7"/></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="film" data-size="16"></i><strong>Cinematic Story</strong></div><span>Narrated scene art</span></div>
+            </a>
+            <a class="shortcut-card" href="create-production.html" data-format="classic">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><rect x="30" y="25" width="180" height="70" rx="4" fill="#151821" stroke="#292D37"/><rect x="40" y="35" width="60" height="8" rx="2" fill="#7568F5"/><rect x="40" y="50" width="120" height="4" rx="2" fill="#969CAB"/><rect x="40" y="60" width="100" height="4" rx="2" fill="#969CAB"/><rect x="40" y="75" width="30" height="14" rx="3" fill="#36C99A"/></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="book-open" data-size="16"></i><strong>Narration</strong></div><span>Structured walkthroughs</span></div>
+            </a>
+            <a class="shortcut-card" href="create-production.html" data-format="slides">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><rect x="40" y="15" width="160" height="90" rx="6" fill="#151821" stroke="#292D37"/><circle cx="120" cy="50" r="14" fill="#7568F5"/><polygon points="116,44 116,56 128,50" fill="#F4F5F8"/><rect x="60" y="78" width="50" height="4" rx="2" fill="#969CAB"/><rect x="60" y="86" width="80" height="4" rx="2" fill="#6B7180"/><rect x="180" y="20" width="16" height="16" rx="3" fill="#F0B45B"/></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="graduation-cap" data-size="16"></i><strong>Keynote Slides</strong></div><span>Step-by-step lessons</span></div>
+            </a>
+            <a class="shortcut-card" href="create-production.html" data-format="graphics2d">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><g stroke="#7568F5" stroke-width="2" fill="none"><rect x="30" y="60" width="22" height="40"/><rect x="60" y="40" width="22" height="60"/><rect x="90" y="25" width="22" height="75"/><rect x="120" y="50" width="22" height="50"/></g><g stroke="#36C99A" stroke-width="2" fill="none"><path d="M30 70 L 60 55 L 90 35 L 120 60"/></g><rect x="160" y="30" width="50" height="14" rx="2" fill="#F0B45B"/></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="bar-chart-3" data-size="16"></i><strong>2D Motion Graphics</strong></div><span>Charts, counters & stats</span></div>
+            </a>
+            <a class="shortcut-card" href="create-production.html" data-format="character">
+              <div class="shortcut-card__thumb"><svg viewBox="0 0 240 120" class="scene-art" aria-hidden="true"><rect width="240" height="120" fill="#0B0D12"/><text x="20" y="55" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="22">KINETIC</text><text x="20" y="85" fill="#7568F5" font-family="Inter" font-weight="700" font-size="22">TYPOGRAPHY</text><rect x="155" y="30" width="3" height="60" fill="#F0B45B"/><text x="165" y="55" fill="#969CAB" font-family="JetBrains Mono" font-size="12">01</text></svg></div>
+              <div class="shortcut-card__body"><div class="row row--gap-2"><i data-lucide="type" data-size="16"></i><strong>Character Animation</strong></div><span>Animated text stories</span></div>
+            </a>
+          </div>
+        </section>
+
+        <section class="page__section page__section--split">
+          <div class="col split-col">
+            <div class="section-head"><h2 class="section-head__title">Pending approvals</h2><span class="badge badge--warning">3</span></div>
+            <div class="card">
+              <ul class="approval-list">
+                <li class="approval-item">
+                  <div class="thumb thumb--xs"><svg class="scene-art" viewBox="0 0 64 36" aria-hidden="true"><rect width="64" height="36" fill="#0B0D12"/><g stroke="#7568F5" stroke-width="1.5" fill="none"><rect x="10" y="10" width="20" height="16"/><line x1="10" y1="18" x2="30" y2="18"/></g></svg></div>
+                  <div class="approval-item__body"><strong class="truncate">Solar Power System — Scene 2 storyboard</strong><span class="text-xs text-tertiary">Proposed by AI Director · 2 changes</span></div>
+                  <span class="badge badge--primary">Storyboard</span>
+                  <button class="btn btn--secondary btn--sm">Review</button>
+                </li>
+                <li class="approval-item">
+                  <div class="thumb thumb--xs"><svg class="scene-art" viewBox="0 0 64 36" aria-hidden="true"><rect width="64" height="36" fill="#0B0D12"/><circle cx="46" cy="12" r="6" fill="#F0B45B"/><rect x="10" y="20" width="30" height="10" rx="2" fill="#36C99A" opacity="0.6"/></svg></div>
+                  <div class="approval-item__body"><strong class="truncate">Solar Power System — VO take 3</strong><span class="text-xs text-tertiary">Cloned voice · 1.2s drift detected</span></div>
+                  <span class="badge badge--warning">Audio</span>
+                  <button class="btn btn--secondary btn--sm">Review</button>
+                </li>
+                <li class="approval-item">
+                  <div class="thumb thumb--xs"><svg class="scene-art" viewBox="0 0 64 36" aria-hidden="true"><rect width="64" height="36" fill="#0B0D12"/><rect x="10" y="8" width="44" height="20" rx="2" fill="#151821" stroke="#292D37"/><rect x="14" y="12" width="20" height="3" fill="#EF6B73"/><rect x="14" y="18" width="30" height="3" fill="#969CAB"/></svg></div>
+                  <div class="approval-item__body"><strong class="truncate">Photosynthesis Explainer — final QC</strong><span class="text-xs text-tertiary">13/15 checks passed · 2 to review</span></div>
+                  <span class="badge badge--neutral">QC</span>
+                  <button class="btn btn--secondary btn--sm">Review</button>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="col split-col">
+            <div class="section-head"><h2 class="section-head__title">Render queue</h2><span class="badge badge--neutral">3 jobs</span></div>
+            <div class="card">
+              <ul class="render-list">
+                <li class="render-item">
+                  <div class="render-item__head"><span class="status-dot status-dot--success"></span><strong class="truncate">Solar Power System — full render</strong><span class="badge badge--success">Running</span></div>
+                  <div class="render-item__meta"><span class="mono text-xs text-secondary">scene 4 / 6</span><span class="mono text-xs text-secondary">00:42 / 01:18</span><span class="mono text-xs text-secondary">~3 min left</span></div>
+                  <div class="progress"><div class="progress__fill progress__fill--success" style="width:67%"></div></div>
+                </li>
+                <li class="render-item">
+                  <div class="render-item__head"><span class="status-dot status-dot--success"></span><strong class="truncate">Solar Power System — Scene 2 preview</strong><span class="badge badge--success">Running</span></div>
+                  <div class="render-item__meta"><span class="mono text-xs text-secondary">720p · 24fps</span><span class="mono text-xs text-secondary">~40 s left</span></div>
+                  <div class="progress"><div class="progress__fill progress__fill--success" style="width:84%"></div></div>
+                </li>
+                <li class="render-item render-item--failed">
+                  <div class="render-item__head"><span class="status-dot status-dot--error"></span><strong class="truncate">Solar Power System — Scene 5 preview</strong><span class="badge badge--error">Failed</span></div>
+                  <div class="render-item__meta"><span class="mono text-xs" style="color:var(--error)">Error: chromium SIGKILL · OOM at frame 312</span></div>
+                  <div class="row row--gap-2" style="margin-top:6px"><button class="btn btn--secondary btn--sm"><i data-lucide="refresh-cw" data-size="12"></i> Retry</button><button class="btn btn--ghost btn--sm"><i data-lucide="info" data-size="12"></i> Details</button></div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="page__section">
+          <div class="section-head">
+            <h2 class="section-head__title">Recent projects</h2>
+            <div class="row row--gap-2">
+              <div class="segmented">
+                <button class="segmented__btn is-active">All</button>
+                <button class="segmented__btn">Whiteboard</button>
+                <button class="segmented__btn">Ken Burns</button>
+                <button class="segmented__btn">Graphics</button>
+              </div>
+              <button class="tool-btn" data-tip="Sort"><i data-lucide="sliders"></i></button>
+            </div>
+          </div>
+          <div class="project-grid">
+            <article class="project-card" role="button" tabindex="0" onclick="App.navigate('drawing-studio.html')">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><circle cx="190" cy="32" r="14" fill="#F0B45B"/><g stroke="#7568F5" stroke-width="2" fill="none"><rect x="30" y="60" width="85" height="50"/><line x1="30" y1="75" x2="115" y2="75"/><line x1="30" y1="90" x2="115" y2="90"/><line x1="58" y1="60" x2="58" y2="110"/><line x1="86" y1="60" x2="86" y2="110"/></g></svg>
+                <span class="badge badge--primary thumb__badge">Whiteboard</span>
+                <span class="thumb__duration">01:18</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill" style="width:54%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">How a Solar Power System Works</strong><span class="text-xs text-tertiary">Edited 14 min ago · Drawing · 54%</span></div>
+            </article>
+            <article class="project-card">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="0" y="0" width="240" height="80" fill="#151821"/><rect x="0" y="80" width="240" height="55" fill="#20242F"/><circle cx="120" cy="40" r="20" fill="#36C99A" opacity="0.4"/><path d="M0 80 Q 60 60 120 70 Q 180 80 240 65 L 240 135 L 0 135 Z" fill="#0B0D12"/></svg>
+                <span class="badge badge--neutral thumb__badge">Ken Burns</span>
+                <span class="thumb__duration">04:32</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill progress__fill--success" style="width:100%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">The Quiet Power of Compounding</strong><span class="text-xs text-tertiary">Published 2 days ago · 12.4K views</span></div>
+            </article>
+            <article class="project-card">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="20" y="20" width="200" height="95" rx="4" fill="#151821" stroke="#292D37"/><rect x="30" y="30" width="60" height="6" fill="#7568F5"/><rect x="30" y="42" width="120" height="4" fill="#969CAB"/><rect x="30" y="50" width="100" height="4" fill="#969CAB"/><rect x="30" y="70" width="40" height="20" rx="3" fill="#36C99A"/><rect x="78" y="70" width="40" height="20" rx="3" fill="#F0B45B"/></svg>
+                <span class="badge badge--neutral thumb__badge">Narration</span>
+                <span class="thumb__duration">02:14</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill" style="width:88%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">Photosynthesis — Step by Step</strong><span class="text-xs text-tertiary">Edited yesterday · QC · 88%</span></div>
+            </article>
+            <article class="project-card">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><g stroke="#7568F5" stroke-width="2" fill="none"><rect x="30" y="70" width="20" height="40"/><rect x="60" y="50" width="20" height="60"/><rect x="90" y="30" width="20" height="80"/></g><path d="M30 60 L 60 40 L 90 20" stroke="#36C99A" stroke-width="2" fill="none"/><text x="140" y="50" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="18">+42%</text></svg>
+                <span class="badge badge--neutral thumb__badge">2D Motion Graphics</span>
+                <span class="thumb__duration">00:18</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill progress__fill--success" style="width:100%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">Q3 Growth Highlight Reel</strong><span class="text-xs text-tertiary">Published 5 days ago · Short</span></div>
+            </article>
+            <article class="project-card">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><text x="20" y="55" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="20">FOCUS</text><text x="20" y="80" fill="#7568F5" font-family="Inter" font-weight="700" font-size="20">DEPTH</text><text x="20" y="105" fill="#36C99A" font-family="Inter" font-weight="700" font-size="20">CLARITY</text></svg>
+                <span class="badge badge--neutral thumb__badge">Character Animation</span>
+                <span class="thumb__duration">00:24</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill progress__fill--success" style="width:100%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">Focus. Depth. Clarity.</strong><span class="text-xs text-tertiary">Published last week · Short</span></div>
+            </article>
+            <article class="project-card">
+              <div class="thumb">
+                <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="40" y="20" width="160" height="95" rx="6" fill="#151821" stroke="#292D37"/><circle cx="120" cy="55" r="14" fill="#7568F5"/><polygon points="116,49 116,61 128,55" fill="#F4F5F8"/><rect x="60" y="85" width="60" height="4" fill="#969CAB"/><rect x="60" y="93" width="100" height="4" fill="#6B7180"/></svg>
+                <span class="badge badge--neutral thumb__badge">Keynote Slides</span>
+                <span class="thumb__duration">08:46</span>
+                <div class="thumb__progress"><div class="thumb__progress-fill" style="width:36%"></div></div>
+              </div>
+              <div class="project-card__body"><strong class="truncate">Setting Up Your First Studio</strong><span class="text-xs text-tertiary">Edited last week · Storyboard · 36%</span></div>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

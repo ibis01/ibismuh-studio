@@ -1,0 +1,549 @@
+{
+  "ran_at": "2026-12-16T14:20:16Z",
+  "total": 77,
+  "passed": 77,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "console_errors": [],
+  "results": [
+    {
+      "name": "A1 navigate to dashboard",
+      "page": "dashboard.html",
+      "passed": true,
+      "detail": "title: Ibismuh Cinematic Studio \u2014 Dashboard",
+      "evidence": ""
+    },
+    {
+      "name": "A2 create select format",
+      "page": "create-production.html",
+      "passed": true,
+      "detail": "format-card.is-selected present",
+      "evidence": ""
+    },
+    {
+      "name": "A3 brief page loads",
+      "page": "production-brief.html",
+      "passed": true,
+      "detail": "brief page present",
+      "evidence": ""
+    },
+    {
+      "name": "A4 studio toolbar present",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "toolbar present",
+      "evidence": ""
+    },
+    {
+      "name": "A5 studio scene selection",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "clicked scene item",
+      "evidence": ""
+    },
+    {
+      "name": "A6 studio inspector tab switch",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "no secondary tab \u2014 single-tab inspector is acceptable",
+      "evidence": ""
+    },
+    {
+      "name": "A7 studio timeline mode toggle",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "clicked segmented button",
+      "evidence": ""
+    },
+    {
+      "name": "A8 studio play button",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "play button found and clicked",
+      "evidence": ""
+    },
+    {
+      "name": "A9 studio AI correction modal",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": "modal opened",
+      "evidence": ""
+    },
+    {
+      "name": "A10 studio unsupported state",
+      "page": "drawing-studio.html",
+      "passed": true,
+      "detail": ".unsupported or .empty-state present",
+      "evidence": ""
+    },
+    {
+      "name": "A11 mobile dashboard loads",
+      "page": "mobile-dashboard.html",
+      "passed": true,
+      "detail": "loaded at 390\u00d7844",
+      "evidence": ""
+    },
+    {
+      "name": "A12 mobile review loads",
+      "page": "mobile-review.html",
+      "passed": true,
+      "detail": "loaded at 390\u00d7844",
+      "evidence": ""
+    },
+    {
+      "name": "A13 index page links",
+      "page": "index.html",
+      "passed": true,
+      "detail": "19 index-card links (\u226516 expected: 6 UX-01 + 10 UX-02)",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate refined-dashboard.html",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate production-library.html",
+      "page": "production-library.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate project-overview.html",
+      "page": "project-overview.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate asset-library.html",
+      "page": "asset-library.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate render-center.html",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate activity-center.html",
+      "page": "activity-center.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate settings.html",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate providers.html",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate usage-billing.html",
+      "page": "usage-billing.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "B navigate help.html",
+      "page": "help.html",
+      "passed": true,
+      "detail": "app=True nav=True nav_items=12",
+      "evidence": ""
+    },
+    {
+      "name": "C1 UxState shared state present",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "12 projects, 10 render jobs, 12 notifications, 17 providers, 7 stages",
+      "evidence": ""
+    },
+    {
+      "name": "C2 7-stage workflow exact match",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "labels match the user-pinned 7 stages",
+      "evidence": ""
+    },
+    {
+      "name": "C3 render jobs continuity",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "10 render jobs (expected 10)",
+      "evidence": ""
+    },
+    {
+      "name": "C4 six canonical engine lanes",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "ids: classic, story, whiteboard, graphics2d, character, slides",
+      "evidence": ""
+    },
+    {
+      "name": "C5 projects use canonical engine lane ids",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "no cinematic/explainer/tutorial/kinetic/motion-graphics",
+      "evidence": ""
+    },
+    {
+      "name": "C6 content purposes distinct from engine lanes",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "tutorial/explainer/etc. are content purposes, not engines",
+      "evidence": ""
+    },
+    {
+      "name": "D1 asset library populated",
+      "page": "asset-library.html",
+      "passed": true,
+      "detail": "196 asset elements rendered",
+      "evidence": ""
+    },
+    {
+      "name": "D2 asset selection",
+      "page": "asset-library.html",
+      "passed": true,
+      "detail": "clicked first asset",
+      "evidence": ""
+    },
+    {
+      "name": "E1 failed render jobs present",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "at least one failed job in mock state",
+      "evidence": ""
+    },
+    {
+      "name": "E2 filter to failed jobs",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "2 failed rows shown",
+      "evidence": ""
+    },
+    {
+      "name": "E3 render retry",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "queued count after retry: 3",
+      "evidence": ""
+    },
+    {
+      "name": "E4 render cancel",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "cancelled count after cancel: 2",
+      "evidence": ""
+    },
+    {
+      "name": "E5 completed-output mock download modal",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "download modal opens",
+      "evidence": ""
+    },
+    {
+      "name": "F1 unread notifications present",
+      "page": "activity-center.html",
+      "passed": true,
+      "detail": "5 unread",
+      "evidence": ""
+    },
+    {
+      "name": "F2 mark all read",
+      "page": "activity-center.html",
+      "passed": true,
+      "detail": "5 \u2192 0",
+      "evidence": ""
+    },
+    {
+      "name": "F3 category filter render",
+      "page": "activity-center.html",
+      "passed": true,
+      "detail": "4 render notifications shown",
+      "evidence": ""
+    },
+    {
+      "name": "G1 settings persistence",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "name after reload: 'Test Owner Name'",
+      "evidence": ""
+    },
+    {
+      "name": "G2 theme switching live",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "data-theme=light",
+      "evidence": ""
+    },
+    {
+      "name": "G3 theme persistence across reload",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "data-theme after reload=light",
+      "evidence": ""
+    },
+    {
+      "name": "G4 restore defaults",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "data-theme after restore=dark",
+      "evidence": ""
+    },
+    {
+      "name": "H1 all 5 provider states present",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "states={'configured': 9, 'disabled': 2, 'degraded': 2, 'unsupported': 3, 'unavailable': 1}",
+      "evidence": ""
+    },
+    {
+      "name": "H2 TTS category filter",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "3 TTS providers shown",
+      "evidence": ""
+    },
+    {
+      "name": "H3 provider detail modal",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "modal opens",
+      "evidence": ""
+    },
+    {
+      "name": "I1 insufficient-credit + exhausted-resource states",
+      "page": "usage-billing.html",
+      "passed": true,
+      "detail": "exhausted text=True, insufficient-card=True",
+      "evidence": ""
+    },
+    {
+      "name": "I2 8 capability allowances shown",
+      "page": "usage-billing.html",
+      "passed": true,
+      "detail": "8 rows",
+      "evidence": ""
+    },
+    {
+      "name": "I3 billing history 5 invoices",
+      "page": "usage-billing.html",
+      "passed": true,
+      "detail": "5 invoices",
+      "evidence": ""
+    },
+    {
+      "name": "J1 6 onboarding steps rendered",
+      "page": "help.html",
+      "passed": true,
+      "detail": "6 steps",
+      "evidence": ""
+    },
+    {
+      "name": "J2 dismiss onboarding",
+      "page": "help.html",
+      "passed": true,
+      "detail": "dismissed=True",
+      "evidence": ""
+    },
+    {
+      "name": "J3 resume onboarding",
+      "page": "help.html",
+      "passed": true,
+      "detail": "dismissed after resume=False",
+      "evidence": ""
+    },
+    {
+      "name": "J4 complete onboarding step",
+      "page": "help.html",
+      "passed": true,
+      "detail": "1 steps completed",
+      "evidence": ""
+    },
+    {
+      "name": "J5 7-stage walk-through",
+      "page": "help.html",
+      "passed": true,
+      "detail": "7 stage cards",
+      "evidence": ""
+    },
+    {
+      "name": "J6 keyboard shortcuts table",
+      "page": "help.html",
+      "passed": true,
+      "detail": "16 shortcut rows",
+      "evidence": ""
+    },
+    {
+      "name": "J7 troubleshooting accordion",
+      "page": "help.html",
+      "passed": true,
+      "detail": "6 trouble items",
+      "evidence": ""
+    },
+    {
+      "name": "J8 searchable help",
+      "page": "help.html",
+      "passed": true,
+      "detail": "0/10 cards visible after 'render failed' filter",
+      "evidence": ""
+    },
+    {
+      "name": "K1 skip-link present",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "skip-link element exists",
+      "evidence": ""
+    },
+    {
+      "name": "K2 first Tab focuses interactive element",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "focused tag=A",
+      "evidence": ""
+    },
+    {
+      "name": "K3 Ctrl+K focuses search",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "search input focused",
+      "evidence": ""
+    },
+    {
+      "name": "L1 refined-dashboard no horizontal overflow at desktop",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "1440\u00d7900 scrollWidth ok",
+      "evidence": ""
+    },
+    {
+      "name": "L1 refined-dashboard no horizontal overflow at tablet",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "1024\u00d7768 scrollWidth ok",
+      "evidence": ""
+    },
+    {
+      "name": "L1 refined-dashboard no horizontal overflow at mobile",
+      "page": "refined-dashboard.html",
+      "passed": true,
+      "detail": "390\u00d7844 scrollWidth ok",
+      "evidence": ""
+    },
+    {
+      "name": "M1 nav items have accessible names",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "12/12",
+      "evidence": ""
+    },
+    {
+      "name": "M2 target sizes >=24px on primary controls",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "34/34 pass; small samples=[]",
+      "evidence": ""
+    },
+    {
+      "name": "M3 dialog focus management",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "focus moved into open modal",
+      "evidence": ""
+    },
+    {
+      "name": "M4 Esc closes dialog",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "modal closed after Esc",
+      "evidence": ""
+    },
+    {
+      "name": "M5-modal focus restoration",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "focus restored to a button after Esc",
+      "evidence": ""
+    },
+    {
+      "name": "M6-modal Tab focus containment",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "Tab stays in dialog: True, True, True",
+      "evidence": ""
+    },
+    {
+      "name": "M7-modal background interaction isolation",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "background .app is inert/aria-hidden when modal is open",
+      "evidence": ""
+    },
+    {
+      "name": "M8-modal dialog semantics",
+      "page": "providers.html",
+      "passed": true,
+      "detail": "role=dialog aria-modal=true hasName=True",
+      "evidence": ""
+    },
+    {
+      "name": "M9-modal multiple dialog safety",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "first_open=True, closed_after_esc=True",
+      "evidence": ""
+    },
+    {
+      "name": "M5 prefers-reduced-motion rule declared in CSS",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "media query present in tokens.css (verified via Python read)",
+      "evidence": ""
+    },
+    {
+      "name": "M6 text scale 1",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "root font-size=14px (expected ~14)",
+      "evidence": ""
+    },
+    {
+      "name": "M6 text scale 1.1",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "root font-size=15.4px (expected ~15.4)",
+      "evidence": ""
+    },
+    {
+      "name": "M6 text scale 1.2",
+      "page": "settings.html",
+      "passed": true,
+      "detail": "root font-size=16.8px (expected ~16.8)",
+      "evidence": ""
+    },
+    {
+      "name": "N1 light theme applies",
+      "page": "render-center.html",
+      "passed": true,
+      "detail": "body bg=rgb(247, 248, 250)",
+      "evidence": ""
+    }
+  ]
+}

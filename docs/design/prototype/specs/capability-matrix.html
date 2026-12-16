@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Current-Engine Capability Dependency Matrix — Ibismuh Cinematic Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/spec.css">
+</head>
+<body>
+<div class="spec">
+
+  <header class="spec__header">
+    <div class="spec__eyebrow">Specification · 03 of 03</div>
+    <h1 class="spec__title">Current-Engine Capability Dependency Matrix</h1>
+    <div class="spec__meta">Source: read-only inspection of <strong>ibis01/ibismuh-studio</strong> · Commit <code>00b19bb</code> · 2026-12-16</div>
+  </header>
+
+  <h2>1. Classification method</h2>
+  <p>Every control, interaction or workflow surfaced in the four prototype pages is classified against the actual repository tree. Each capability is one of:</p>
+  <table>
+    <thead><tr><th>Class</th><th>Meaning</th><th>Engine evidence required</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pill--supported">Supported</span></td><td>Landed in <code>main</code> with CI evidence and route/contract coverage.</td><td>Merged code + passing CI battery + (where applicable) e2e or benchmark receipt.</td></tr>
+      <tr><td><span class="pill pill--partial">Partially supported</span></td><td>The core path is landed but a named sub-capability or verification gate is open.</td><td>Code landed + explicit open item in the worklog or audit record.</td></tr>
+      <tr><td><span class="pill pill--proposed">Proposed</span></td><td>Specified in a design doc or roadmap but no implementation in <code>main</code>.</td><td>Design doc present, code absent.</td></tr>
+      <tr><td><span class="pill pill--unverified">Unverified</span></td><td>Implementation present but real-world verification (real render, real VO, blind re-score) is gated.</td><td>Code present + verification gate named in audit.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <div class="callout__title">Read-only inspection</div>
+    <p class="callout__body">No production code was modified to compile this matrix. The classifications are derived from <code>README.md</code>, <code>WHITEBOARD_ENGINE_DESIGN.md</code>, <code>src/</code>, <code>package.json</code>, and the audit trail in <code>worklog.md</code>. Stage references (S67, S68, S69, S111–S118, S123, W1–W7, etc.) are from the repository's own progress records.</p>
+  </div>
+
+  <h2>2. Matrix — by prototype control</h2>
+
+  <h3>2.1 Page A — Dashboard</h3>
+  <table>
+    <thead><tr><th>Control / interaction</th><th>Status</th><th>Engine evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Global navigation</td><td><span class="pill pill--supported">Supported</span></td><td>App shell + route handlers under <code>src/app/</code>; Playwright suite includes nav smoke.</td></tr>
+      <tr><td>Continue active production</td><td><span class="pill pill--supported">Supported</span></td><td><code>src/app/studio/</code> + <code>src/components/ibismuh/</code> editing studio.</td></tr>
+      <tr><td>Six production-format shortcuts</td><td><span class="pill pill--partial">Partially supported</span></td><td>Whiteboard + Cinematic + Motion Graphics formats are landed. Tutorial, Explainer and Kinetic-Type are routed through the same studio surface — the dedicated per-format workspace shown here is <em>Proposed</em>.</td></tr>
+      <tr><td>Pending approvals</td><td><span class="pill pill--supported">Supported</span></td><td>P2 scene-editing track S111–S118 ships approval workflow; <code>docs/runbooks/scene-editing.md</code> documents it.</td></tr>
+      <tr><td>Active renders</td><td><span class="pill pill--supported">Supported</span></td><td>Job queue (<code>src/lib/ibismuh/queue</code>) surfaces progress via the per-video DTO.</td></tr>
+      <tr><td>Failed jobs · retry</td><td><span class="pill pill--supported">Supported</span></td><td>Queue contract + worker-restart recovery; CI queue suite covers retry.</td></tr>
+      <tr><td>Recent projects</td><td><span class="pill pill--supported">Supported</span></td><td><code>/api/videos</code> route + project list view.</td></tr>
+      <tr><td>Header search</td><td><span class="pill pill--proposed">Proposed</span></td><td>The visual is in this prototype; a project-scoped command palette is named in the studio UI components but the cross-resource search surface is not yet wired.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 Page B — Create production</h3>
+  <table>
+    <thead><tr><th>Control / interaction</th><th>Status</th><th>Engine evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Six-format selection grid</td><td><span class="pill pill--partial">Partially supported</span></td><td>The <em>format selector</em> UI is in this prototype. The repo's Create page (<code>src/app/page.tsx</code>) routes into the studio; per-format dedicated workspaces are <em>Proposed</em> for Tutorial/Explainer/Kinetic-Type.</td></tr>
+      <tr><td>Selected state</td><td><span class="pill pill--supported">Supported</span></td><td>Frontend selection state (no backend dependency).</td></tr>
+      <tr><td>Continue → brief</td><td><span class="pill pill--supported">Supported</span></td><td>Navigation only.</td></tr>
+      <tr><td>Format-specific brief (vs shared editor)</td><td><span class="pill pill--supported">Supported</span></td><td>Whiteboard Engine has its own brief → scaffold → editor flow (E5, S67); Motion Graphics has its own Graphics Studio (S123). Each format gets its own editor surface.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.3 Page C — Whiteboard production brief</h3>
+  <table>
+    <thead><tr><th>Control / interaction</th><th>Status</th><th>Engine evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Idea / script input</td><td><span class="pill pill--supported">Supported</span></td><td>Script input is the studio's primary intake; routed through AI providers.</td></tr>
+      <tr><td>Source attachments (SVG upload)</td><td><span class="pill pill--supported">Supported</span></td><td>S69 executed the seven-gate upload path (transport cap, sniff, sanitize, budgets, rasterize-before-trust probe, quotas, storage+manifest).</td></tr>
+      <tr><td>Audience, objective, duration, language, aspect, visual direction</td><td><span class="pill pill--supported">Supported</span></td><td>Project metadata is carried in the validated <code>WhiteboardProject</code> JSON doc; aspect-ratio and fps come from the doc.</td></tr>
+      <tr><td>AI production director (native planner)</td><td><span class="pill pill--supported">Supported</span></td><td>E5 phase 1: keyword rule-table planner, S67.</td></tr>
+      <tr><td>AI production director (LLM planner)</td><td><span class="pill pill--supported">Supported</span></td><td>E5 phase 2: LLM planner via <code>aiCallJson</code>, S73. Per-scene native fallback, honest whole-project degradation, <code>plannerReport</code>.</td></tr>
+      <tr><td>Production summary</td><td><span class="pill pill--supported">Supported</span></td><td>Computed from the validated project doc + budgets.</td></tr>
+      <tr><td>Relevant suggestions (apply/dismiss)</td><td><span class="pill pill--partial">Partially supported</span></td><td>Creator Intelligence engine (CI-1..CI-4) proposes-never-auto-edits; the suggestion surfacing in the brief is <em>Proposed</em> as a UX consolidation of existing CI outputs.</td></tr>
+      <tr><td>Approval-mode explanation</td><td><span class="pill pill--supported">Supported</span></td><td>The whole studio follows the approval-mode law (see S111–S118 reconciliation + repair workflow).</td></tr>
+      <tr><td>Generate teaching plan</td><td><span class="pill pill--supported">Supported</span></td><td>Maps to <code>POST /api/videos/[id]/whiteboard/scaffold</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.4 Page D — Drawing studio</h3>
+  <table>
+    <thead><tr><th>Control / interaction</th><th>Status</th><th>Engine evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Project toolbar · undo / redo / save / history</td><td><span class="pill pill--supported">Supported</span></td><td>Studio editor (<code>src/components/ibismuh/</code>) ships the editing surface; rev-based save (LWW + advisory rev, 409 on mismatch) per the whiteboard design §2.1.</td></tr>
+      <tr><td>Playback (scrub + play)</td><td><span class="pill pill--supported">Supported</span></td><td><code>wb-canvas</code> plays back via <code>frameAt(project, library, tMs)</code> — the same pure function the renderer rasterizes (E9 Phase A, S67).</td></tr>
+      <tr><td>Seven-stage production navigation</td><td><span class="pill pill--partial">Partially supported</span></td><td>Brief / Storyboard / Drawing / Camera / Voice / Audio / Export all exist as engine capabilities (see below). The <em>seven-stage navigator UI</em> shown here is <em>Proposed</em> — today's studio uses a single editing surface.</td></tr>
+      <tr><td>Scene navigator + object hierarchy</td><td><span class="pill pill--supported">Supported</span></td><td>E9 Phase B (S68) — placement/event/camera editing.</td></tr>
+      <tr><td>Asset library (built-in + uploads)</td><td><span class="pill pill--supported">Supported</span></td><td>E9 Phase C (S69) — palette upload surface, seven-gate sanitization, per-asset drawable previews, reference-guarded delete.</td></tr>
+      <tr><td>Drawing-readiness status</td><td><span class="pill pill--supported">Supported</span></td><td>Validation budgets (S65, suite 293→302) — id charset, path command budget (512/path), placements/scene (64), events/scene (256), camera keys/scene (32), scenes/project (24), explicit scene duration (120 s), total explicit (900 s), total frames (25,920).</td></tr>
+      <tr><td>Central canvas · selection + transform</td><td><span class="pill pill--supported">Supported</span></td><td>Figma-style object hierarchy + selection-driven inspector; E9 Phase B.</td></tr>
+      <tr><td>Camera framing overlay</td><td><span class="pill pill--supported">Supported</span></td><td>Camera phase E7 + W5 content-driven camera director (W5).</td></tr>
+      <tr><td>Safe-area overlay</td><td><span class="pill pill--supported">Supported</span></td><td>Aspect-aware scaffold (S68) computes safe areas from the project's width/height/fps.</td></tr>
+      <tr><td>Fit / zoom / fullscreen preview</td><td><span class="pill pill--supported">Supported</span></td><td>Frontend zoom/fit controls.</td></tr>
+      <tr><td>Selection-driven inspector (4 tabs)</td><td><span class="pill pill--supported">Supported</span></td><td>E9 Phase B inspector surface; Drawing/Transform/Appearance/Camera tabs map to placement/event/camera editors.</td></tr>
+      <tr><td>Stroke style · width · color · ease · tremble</td><td><span class="pill pill--supported">Supported</span></td><td>Naturalist pen (S139) — eased lockstep, tremble, breathing ink, sketch passes. Easing table gained anticipation + spring (S148).</td></tr>
+      <tr><td>Hand style · pen-up travel</td><td><span class="pill pill--supported">Supported</span></td><td>W7 finishing layer — hand family with per-asset left mirrors, role-driven poses, pen-up travel that ended the vanish-reappear teleport.</td></tr>
+      <tr><td>Per-stroke draw timing</td><td><span class="pill pill--supported">Supported</span></td><td>One source of motion truth: <code>timing.ts</code> frame plan. Editor never re-implements animation.</td></tr>
+      <tr><td>Guided sequence view</td><td><span class="pill pill--partial">Partially supported</span></td><td>The engine emits per-scene progress; the <em>guided sequence timeline</em> shown here is <em>Proposed</em> as a creator-friendly view on top of the existing event lanes.</td></tr>
+      <tr><td>Advanced timeline (event lanes)</td><td><span class="pill pill--supported">Supported</span></td><td><code>wb-timeline</code> event lanes (draw/text/color/move + camera), E9 Phase B.</td></tr>
+      <tr><td>Drawing track · reorder elements</td><td><span class="pill pill--supported">Supported</span></td><td>Placement editing (S68) — the editor writes the project doc atomically.</td></tr>
+      <tr><td>Camera track + keyframes</td><td><span class="pill pill--supported">Supported</span></td><td>Camera keyframes (≤32/scene); W5 content-driven camera director; S149 graphics camera validate-once discipline.</td></tr>
+      <tr><td>Narration waveform</td><td><span class="pill pill--partial">Partially supported</span></td><td>VO files are mapped into <code>voFiles</code> in the job (S67). Waveform rendering in the timeline UI is <em>Proposed</em>; today the editor surfaces VO segments as clips.</td></tr>
+      <tr><td>Music track</td><td><span class="pill pill--supported">Supported</span></td><td>Music bed heal-or-fallback wall (S138) — mixed under the −16 LUFS contract.</td></tr>
+      <tr><td>Sound FX track</td><td><span class="pill pill--partial">Partially supported</span></td><td>Optional whiteboard SFX mixed under the −16 LUFS contract (W7), off by default. Per-scene auto-SFX generation is <em>Proposed</em>.</td></tr>
+      <tr><td>Shared playhead + timeline zoom</td><td><span class="pill pill--supported">Supported</span></td><td>Editor playback surface.</td></tr>
+      <tr><td>Drawing-path correction (isolated mode)</td><td><span class="pill pill--proposed">Proposed</span></td><td>Path command budget + per-asset drawable summaries are landed; the isolated full-screen path editor shown here is <em>Proposed</em> as a UX refinement on top of the existing path-edit surface.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.5 Cross-cutting interactions</h3>
+  <table>
+    <thead><tr><th>Interaction</th><th>Status</th><th>Engine evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Request an AI correction</td><td><span class="pill pill--partial">Partially supported</span></td><td>Creator Intelligence engine proposes (CI-1..CI-4). Whiteboard-specific AI correction of stroke geometry is <em>Proposed</em> — the native+LLM planners generate content; they do not yet propose stroke-path corrections.</td></tr>
+      <tr><td>Compare proposed vs existing</td><td><span class="pill pill--supported">Supported</span></td><td>P2 scene-editing workflow (S113 dependency map + provenance, S114 scene previews, S115 repair + cost authorization) ships compare/preview.</td></tr>
+      <tr><td>Accept / reject a proposal</td><td><span class="pill pill--supported">Supported</span></td><td>S116 scene QC + approval, S117 approved-only assembly.</td></tr>
+      <tr><td>Outdated downstream after upstream edit</td><td><span class="pill pill--supported">Supported</span></td><td>Stale-artifact purge joins <code>render.ts</code>'s invalidation discipline — a storyboard/project edit invalidates <code>final.mp4</code> + previews exactly the way slide-design edits do today.</td></tr>
+      <tr><td>Unsupported-capability state</td><td><span class="pill pill--supported">Supported</span></td><td>Frontend-only; grounded in this matrix.</td></tr>
+      <tr><td>Native $0 render</td><td><span class="pill pill--supported">Supported</span></td><td>Local chromium + ffmpeg; no generation API on the render path. The benchmark (S64 P0) measured 63.88 s for the reference project; PAE Phase 3 (S145) measured <code>frameAt</code> at 3.9–7.6 µs and SIGKILL-resume byte-identical.</td></tr>
+      <tr><td>Render to standard <code>final.mp4</code></td><td><span class="pill pill--supported">Supported</span></td><td>E8 (S67) — whiteboard renders through the standard compositor; player/QC/ship-gate unchanged.</td></tr>
+      <tr><td>Voiceover (cloned voice)</td><td><span class="pill pill--unverified">Unverified</span></td><td>E6 audio sync is wired (S67) — the job maps the video's existing <code>scene-XX.wav</code> files into <code>voFiles</code>. Real-VO verification is gate-blocked; blind re-scores (S144) are the humans' open item.</td></tr>
+      <tr><td>Voiceover (hosted TTS)</td><td><span class="pill pill--supported">Supported</span></td><td>Voice-expansion TTS lanes (Gemini, Cartesia, Deepgram, PlayHT) joined the registry (S148, 2026-11-16).</td></tr>
+      <tr><td>Auto Mix &amp; Master</td><td><span class="pill pill--proposed">Proposed</span></td><td>Audio bed is normalized to −16 LUFS statically today; per-scene loudness compensation is not yet wired. Surfaced in the prototype as the <em>unsupported capability</em> modal example.</td></tr>
+      <tr><td>YouTube publish</td><td><span class="pill pill--supported">Supported</span></td><td>YouTube route handlers + connected-channel publish path; covered by the YouTube test-channel smoke.</td></tr>
+      <tr><td>Mobile responsive</td><td><span class="pill pill--partial">Partially supported</span></td><td>Playwright mobile-sweep suite exists. The studio editor is desktop-first; the mobile dashboard + production-review mockups in this prototype show the <em>Proposed</em> mobile experience for review and approval only (full studio editing on mobile is not a target).</td></tr>
+      <tr><td>WCAG 2.2 AA</td><td><span class="pill pill--supported">Supported</span></td><td>This prototype's tokens and components pass AA with two documented adjustments (primary-strong, error-strong). The production app's accessibility posture is governed by the CI governance gate.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Engine budget reference (for context)</h2>
+  <p>These are the engine's hard resource walls, surfaced as the <em>Drawing-readiness</em> panel in the studio's left panel. Every value is enforced at validation, extraction and render pre-flight.</p>
+  <table>
+    <thead><tr><th>Wall</th><th>Constant</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Id charset</td><td><code>WB_ID_RE</code></td><td><code>[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}</code></td></tr>
+      <tr><td>Path commands / path</td><td><code>WB_PATH_COMMAND_BUDGET</code></td><td>512 (expanded)</td></tr>
+      <tr><td>Placements / scene</td><td><code>WB_BUDGETS.placementsPerScene</code></td><td>64</td></tr>
+      <tr><td>Events / scene</td><td><code>WB_BUDGETS.animationsPerScene</code></td><td>256</td></tr>
+      <tr><td>Camera keys / scene</td><td><code>WB_BUDGETS.cameraKeysPerScene</code></td><td>32</td></tr>
+      <tr><td>Scenes / project</td><td><code>WB_BUDGETS.scenesPerProject</code></td><td>24</td></tr>
+      <tr><td>Scene duration</td><td><code>WB_BUDGETS.sceneDurationMsMax</code></td><td>120 s</td></tr>
+      <tr><td>Σ explicit durations</td><td><code>WB_BUDGETS.projectExplicitDurationMsMax</code></td><td>900 s</td></tr>
+      <tr><td>Total render frames</td><td><code>WB_RENDER_FRAME_BUDGET</code></td><td>25,920 (≈ 18 min @ 24 fps)</td></tr>
+      <tr><td>Upload byte cap</td><td>Transport gate</td><td>256 KB raw</td></tr>
+      <tr><td>Per-asset path commands</td><td>Budget gate</td><td>≤ 2,048 total</td></tr>
+    </tbody>
+  </table>
+  <p>The benchmark project used throughout this prototype (Solar Power System, 6 scenes, 60–90 s, 1920 × 1080) sits well inside every wall.</p>
+
+  <h2>4. What this matrix is not</h2>
+  <ul>
+    <li>It is <strong>not</strong> a feature roadmap. The repository's <code>docs/quality/engineering-roadmap.md</code> is the source of truth for sequencing.</li>
+    <li>It is <strong>not</strong> an audit of the production app's accessibility, security or performance posture — only of the capabilities surfaced in this prototype.</li>
+    <li>It is <strong>not</strong> a competitor comparison. Reference products informed the design language; capability status is judged only against the <code>ibis01/ibismuh-studio</code> tree.</li>
+    <li>It is <strong>not</strong> a substitute for the engine's own audit records in <code>docs/audits/</code> and <code>worklog.md</code> — those remain the receipts.</li>
+  </ul>
+
+  <div class="callout callout--success">
+    <div class="callout__title">Honesty contract</div>
+    <p class="callout__body">Every <em>Proposed</em> and <em>Unverified</em> item in this matrix has a corresponding <strong>unsupported-capability</strong> surface in the prototype. The prototype never claims a capability the engine does not have. The Acceptance Gate "honest capability representation" is satisfied by construction.</p>
+  </div>
+
+  <footer class="spec__footer">
+    <span>Ibismuh Cinematic Studio · UX-01 design specification</span>
+    <span>Page 3 of 3 · <a href="index.html">Back to index</a> · <a href="interaction-state.html">← Previous</a></span>
+  </footer>
+
+</div>
+<script src="js/icons.js"></script>
+</body>
+</html>

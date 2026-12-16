@@ -4,6 +4,7 @@
   font-size: 14px;
 }
 
+/* Status bar */
 .m-status-bar {
   display: flex;
   align-items: center;
@@ -40,6 +41,7 @@
   border-radius: 1px;
 }
 
+/* Top bar */
 .m-top-bar {
   display: flex;
   align-items: center;
@@ -53,8 +55,10 @@
 }
 .m-top-bar strong { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
+/* Content */
 .m-content { padding: 0 var(--sp-3) 80px; }
 
+/* Greeting */
 .m-greeting {
   padding: var(--sp-4) 0 var(--sp-3);
 }
@@ -72,6 +76,7 @@
 
 .m-cta { margin-bottom: var(--sp-4); }
 
+/* Sections */
 .m-section { margin-bottom: var(--sp-5); }
 .m-section-head {
   display: flex;
@@ -81,6 +86,7 @@
 }
 .m-section-head strong { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
+/* Continue card */
 .m-continue-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -100,6 +106,7 @@
 }
 .m-continue-card__body strong { font-size: var(--text-base); font-weight: var(--weight-semibold); }
 
+/* Shortcut scroll */
 .m-shortcut-scroll {
   display: flex;
   gap: var(--sp-2);
@@ -130,6 +137,7 @@
 }
 .m-shortcut-card strong { font-size: var(--text-xs); font-weight: var(--weight-semibold); }
 
+/* Approval list */
 .m-approval-list, .m-render-list, .m-project-list {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -146,6 +154,7 @@
 .m-approval-item:last-child, .m-project-item:last-child { border-bottom: none; }
 .m-approval-item strong { font-size: var(--text-body); font-weight: var(--weight-semibold); display: block; }
 
+/* Render item */
 .m-render-item {
   padding: var(--sp-3);
   border-bottom: 1px solid var(--border);
@@ -156,6 +165,7 @@
 .m-render-item:last-child { border-bottom: none; }
 .m-render-item--failed { background: var(--error-tint); }
 
+/* Project list */
 .m-project-item__thumb {
   width: 56px;
   aspect-ratio: 16 / 9;
@@ -166,6 +176,7 @@
 }
 .m-project-item strong { font-size: var(--text-body); font-weight: var(--weight-semibold); display: block; }
 
+/* Tab bar */
 .m-tab-bar {
   position: absolute;
   left: 0;

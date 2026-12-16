@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ibismuh Cinematic Studio — Prototype Index</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/spec.css">
+  <style>
+    .hero {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .hero__eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .hero__title {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin: 0 0 12px;
+    }
+    .hero__desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 720px;
+    }
+    .hero__meta {
+      display: flex;
+      gap: 16px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .hero__meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hero__meta-item span {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+    .hero__meta-item strong { font-size: 14px; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="spec">
+
+  <header class="hero">
+    <div class="hero__eyebrow">Prototype · UX-01 + UX-02 · Owner-directed design specification</div>
+    <h1 class="hero__title">Ibismuh Cinematic Studio</h1>
+    <p class="hero__desc">An isolated, clickable HTML/CSS/JavaScript prototype of the Ibismuh Cinematic Studio. UX-01 ships four creative-workspace pages plus two mobile mockups; UX-02 ships ten global-platform pages (refined dashboard, production library, project overview, asset library, render &amp; delivery center, activity &amp; notifications, settings, provider management, usage &amp; billing, help &amp; onboarding). Dark + light themes both pass WCAG 2.2 AA. The 7-stage Whiteboard workflow (Production brief → Script and teaching plan → Visual storyboard → Drawing studio → Voice and sound → Review and quality control → Render and delivery) is consistent across every page. All interactions use mock data; capability status is grounded in read-only inspection of <code>ibis01/ibismuh-studio</code>.</p>
+    <div class="hero__meta">
+      <div class="hero__meta-item"><span>UX-01 pages</span><strong>4 desktop + 2 mobile</strong></div>
+      <div class="hero__meta-item"><span>UX-02 pages</span><strong>10 global platform</strong></div>
+      <div class="hero__meta-item"><span>7-stage workflow</span><strong>consistent across all pages</strong></div>
+      <div class="hero__meta-item"><span>WCAG</span><strong>2.2 AA · dark + light</strong></div>
+    </div>
+  </header>
+
+  <h2 style="margin-top:0">UX-01 — Initial pages (open and click around)</h2>
+  <div class="index-grid">
+    <a class="index-card" href="dashboard.html">
+      <div class="index-card__eyebrow">Page A · 1440 × 900</div>
+      <div class="index-card__title">Main dashboard</div>
+      <div class="index-card__desc">Global nav, continue active production, six format shortcuts, pending approvals, render queue, recent projects.</div>
+    </a>
+    <a class="index-card" href="create-production.html">
+      <div class="index-card__eyebrow">Page B · 1440 × 900</div>
+      <div class="index-card__title">Create production</div>
+      <div class="index-card__desc">Six-format selection grid with thumbnails, purpose and use case. Selected state and a single primary Continue action.</div>
+    </a>
+    <a class="index-card" href="production-brief.html">
+      <div class="index-card__eyebrow">Page C · 1440 × 900</div>
+      <div class="index-card__title">Whiteboard production brief</div>
+      <div class="index-card__desc">Two-column brief: idea, attachments, audience, objective, duration, language, aspect, visual direction + AI director panel.</div>
+    </a>
+    <a class="index-card" href="drawing-studio.html">
+      <div class="index-card__eyebrow">Page D · 1440 × 900 + 3440 × 1440</div>
+      <div class="index-card__title">Whiteboard drawing studio</div>
+      <div class="index-card__desc">Full workspace: project toolbar, seven-stage nav, scene navigator, object hierarchy, asset library, canvas, contextual inspector, guided + advanced timeline.</div>
+    </a>
+    <a class="index-card" href="mobile-dashboard.html">
+      <div class="index-card__eyebrow">Mobile · 390 px</div>
+      <div class="index-card__title">Mobile dashboard</div>
+      <div class="index-card__desc">Bottom tab bar, horizontal-scroll shortcuts, compact approval and render lists, recent projects.</div>
+    </a>
+    <a class="index-card" href="mobile-review.html">
+      <div class="index-card__eyebrow">Mobile · 390 px</div>
+      <div class="index-card__title">Mobile production review</div>
+      <div class="index-card__desc">Scene preview, scrub playback, AI correction proposal with mini before/after, comments, sticky approve bar.</div>
+    </a>
+  </div>
+
+  <h2>UX-02 — Global platform (10 pages)</h2>
+  <p style="font-size:14px; color:var(--text-secondary); margin-bottom:16px;">All UX-02 pages share one mock state (projects, render jobs, notifications, providers, usage, settings) and one design system. Dark + light themes both pass WCAG 2.2 AA. The 7-stage Whiteboard workflow is consistent across every page.</p>
+  <div class="index-grid">
+    <a class="index-card" href="ux-02/refined-dashboard.html">
+      <div class="index-card__eyebrow">UX-02 · 01 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Refined dashboard</div>
+      <div class="index-card__desc">KPI strip, continue-card, six format shortcuts, approvals, render queue, usage info, recent activity.</div>
+    </a>
+    <a class="index-card" href="ux-02/production-library.html">
+      <div class="index-card__eyebrow">UX-02 · 02 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Production library</div>
+      <div class="index-card__desc">Grid/list toggle, 4 filters, 12 projects, contextual menus with rename/delete modals.</div>
+    </a>
+    <a class="index-card" href="ux-02/project-overview.html">
+      <div class="index-card__eyebrow">UX-02 · 03 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Project overview</div>
+      <div class="index-card__desc">7-stage pipeline with done/active/outdated/pending/failed states, AI Production Director side panel.</div>
+    </a>
+    <a class="index-card" href="ux-02/asset-library.html">
+      <div class="index-card__eyebrow">UX-02 · 04 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Asset library</div>
+      <div class="index-card__desc">3-pane layout, 9 categories, 36 mock assets, contextual inspector, upload modal.</div>
+    </a>
+    <a class="index-card" href="ux-02/render-center.html">
+      <div class="index-card__eyebrow">UX-02 · 05 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Render &amp; delivery center</div>
+      <div class="index-card__desc">Queued / rendering / completed / failed / cancelled jobs, project + status filters, retry, cancel, mock download.</div>
+    </a>
+    <a class="index-card" href="ux-02/activity-center.html">
+      <div class="index-card__eyebrow">UX-02 · 06 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Activity &amp; notifications</div>
+      <div class="index-card__desc">7 categories, read/unread states, mark-all-read, project navigation from each notification.</div>
+    </a>
+    <a class="index-card" href="ux-02/settings.html">
+      <div class="index-card__eyebrow">UX-02 · 07 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Settings &amp; preferences</div>
+      <div class="index-card__desc">Profile, workspace, appearance, video defaults, language, accessibility, notifications, storage, security. Mock persistence + restore-defaults.</div>
+    </a>
+    <a class="index-card" href="ux-02/providers.html">
+      <div class="index-card__eyebrow">UX-02 · 08 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Provider management</div>
+      <div class="index-card__desc">6 categories, 17 providers, configured / unavailable / degraded / disabled / unsupported states, masked mock keys, simulated tests.</div>
+    </a>
+    <a class="index-card" href="ux-02/usage-billing.html">
+      <div class="index-card__eyebrow">UX-02 · 09 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Usage &amp; billing</div>
+      <div class="index-card__desc">Mock plan, allowances by capability, recent consumption, billing history, insufficient-credit + exhausted-resource states.</div>
+    </a>
+    <a class="index-card" href="ux-02/help.html">
+      <div class="index-card__eyebrow">UX-02 · 10 / 10 · 1440 × 900</div>
+      <div class="index-card__title">Help &amp; onboarding</div>
+      <div class="index-card__desc">First-production guidance, six engine lanes, guided Whiteboard creation, 7-stage walk-through, keyboard shortcuts, troubleshooting, dismissible onboarding.</div>
+    </a>
+  </div>
+
+  <h2>Screenshots — high-fidelity</h2>
+  <div class="shot-grid">
+    <div class="shot-card">
+      <img src="screenshots/01-dashboard-1440.png" alt="Dashboard screenshot">
+      <div class="shot-card__meta"><strong>01 · Dashboard</strong><span>1440 × 900</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/02-create-production-1440.png" alt="Create production screenshot">
+      <div class="shot-card__meta"><strong>02 · Create production</strong><span>1440 × 900</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/03-production-brief-1440.png" alt="Production brief screenshot">
+      <div class="shot-card__meta"><strong>03 · Production brief</strong><span>1440 × 900</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/04-drawing-studio-1440.png" alt="Drawing studio screenshot">
+      <div class="shot-card__meta"><strong>04 · Drawing studio</strong><span>1440 × 900</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/05-drawing-studio-ultrawide.png" alt="Drawing studio ultrawide screenshot">
+      <div class="shot-card__meta"><strong>05 · Drawing studio ultrawide</strong><span>3440 × 1440</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/06-mobile-dashboard-390.png" alt="Mobile dashboard screenshot">
+      <div class="shot-card__meta"><strong>06 · Mobile dashboard</strong><span>390 × 844</span></div>
+    </div>
+    <div class="shot-card">
+      <img src="screenshots/07-mobile-review-390.png" alt="Mobile review screenshot">
+      <div class="shot-card__meta"><strong>07 · Mobile review</strong><span>390 × 844</span></div>
+    </div>
+  </div>
+
+  <h2>Specifications</h2>
+  <div class="index-grid">
+    <a class="index-card" href="specs/design-tokens.html">
+      <div class="index-card__eyebrow">Spec 01 of 03</div>
+      <div class="index-card__title">Design tokens &amp; components</div>
+      <div class="index-card__desc">Color tokens with WCAG 2.2 AA contrast receipts, two documented adjustments, typography, spacing, geometry, component library, accessibility summary.</div>
+    </a>
+    <a class="index-card" href="specs/interaction-state.html">
+      <div class="index-card__eyebrow">Spec 02 of 03</div>
+      <div class="index-card__title">Interaction &amp; state</div>
+      <div class="index-card__desc">Navigation graph, workspace interactions, approval-mode workflow, isolated path editor, unsupported-capability state, state catalog, keyboard shortcuts.</div>
+    </a>
+    <a class="index-card" href="specs/capability-matrix.html">
+      <div class="index-card__eyebrow">Spec 03 of 03</div>
+      <div class="index-card__title">Capability dependency matrix</div>
+      <div class="index-card__desc">Every prototype control classified as Supported / Partially supported / Proposed / Unverified against the actual <code>ibis01/ibismuh-studio</code> tree, with engine evidence per row.</div>
+    </a>
+  </div>
+
+  <h2>Acceptance gates — self-assessment</h2>
+  <table>
+    <thead><tr><th>Gate</th><th>Status</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>No production code changes</td><td><span class="pill pill--supported">PASS</span></td><td>Read-only inspection of <code>ibis01/ibismuh-studio</code>; prototype files live in an isolated directory.</td></tr>
+      <tr><td>Consistent original visual identity</td><td><span class="pill pill--supported">PASS</span></td><td>Ibismuh Cinematic Studio dark theme; no competitor branding or proprietary assets reproduced.</td></tr>
+      <tr><td>Clear primary actions</td><td><span class="pill pill--supported">PASS</span></td><td>One primary button per surface (Create production, Continue, Generate teaching plan, Render).</td></tr>
+      <tr><td>No inaccessible or overlapping controls</td><td><span class="pill pill--supported">PASS</span></td><td>WCAG 2.2 AA validated; panels have explicit geometry with no overlap; resize handles are 4 px.</td></tr>
+      <tr><td>Functional prototype navigation</td><td><span class="pill pill--supported">PASS</span></td><td>Every page links to the next; back buttons work; in-page navigation works.</td></tr>
+      <tr><td>Coherent project data</td><td><span class="pill pill--supported">PASS</span></td><td>Solar Power System, 6 scenes, 60–90 s, 1920 × 1080, beginner — same data on all four pages.</td></tr>
+      <tr><td>Guided and advanced editing modes</td><td><span class="pill pill--supported">PASS</span></td><td>Timeline segmented control switches between Guided sequence and Advanced timeline.</td></tr>
+      <tr><td>Honest capability representation</td><td><span class="pill pill--supported">PASS</span></td><td>Every Proposed/Unverified capability surfaces an unsupported-capability modal; capability matrix is grounded in repository inspection.</td></tr>
+      <tr><td>WCAG 2.2 AA accessibility assessment</td><td><span class="pill pill--supported">PASS</span></td><td>Spec 01 §7 — ten criteria evaluated; two token adjustments documented.</td></tr>
+      <tr><td>Responsive behavior demonstrated visually</td><td><span class="pill pill--supported">PASS</span></td><td>Mobile dashboard + mobile production-review mockups at 390 px; ultrawide studio at 3440 × 1440.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Repository reference</h2>
+  <p>Engine evidence is grounded in read-only inspection of <a href="https://github.com/ibis01/ibismuh-studio" style="color:var(--primary)">github.com/ibis01/ibismuh-studio</a> at commit <code>00b19bb</code>. Key sources: <code>README.md</code>, <code>WHITEBOARD_ENGINE_DESIGN.md</code>, <code>src/</code>, <code>package.json</code>, and the audit trail in <code>worklog.md</code>. The full capability matrix in <a href="specs/capability-matrix.html" style="color:var(--primary)">Spec 03</a> names the specific stage references (S64, S67, S68, S69, S111–S118, S123, S139, S148, W1–W7, etc.) that back each classification.</p>
+
+  <div class="callout callout--success">
+    <div class="callout__title">Delivery status</div>
+    <p class="callout__body">This prototype ships UX-01 (4 desktop pages + 2 mobile mockups) and UX-02 (10 global-platform pages) in a single design branch. Source files are committed directly to GitHub as ordinary HTML/CSS/JS — no archive extraction required. Browser-test receipts, screenshots and the commit-pinned capability matrix live alongside the prototype under <code>docs/design/ux-01/</code> and <code>docs/design/ux-02/</code>.</p>
+  </div>
+
+  <footer class="spec__footer">
+    <span>Ibismuh Cinematic Studio · UX-01 · 2026-12-16</span>
+    <span>Read-only repository inspection · Isolated prototype</span>
+  </footer>
+
+</div>
+<script src="js/icons.js"></script>
+</body>
+</html>

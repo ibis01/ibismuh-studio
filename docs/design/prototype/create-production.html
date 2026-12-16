@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Create Production</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/create.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <!-- ============ Global navigation ============ -->
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item is-active" href="create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="#"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="inbox"></i><span class="nav__label">Approvals</span><span class="nav__badge-wrap"><span class="badge badge--warning">3</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="youtube"></i><span class="nav__label">Publish</span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="#"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#"><i data-lucide="users"></i><span class="nav__label">World</span></a>
+        <a class="nav__item" href="#"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Insight</div>
+        <a class="nav__item" href="#"><i data-lucide="trending-up"></i><span class="nav__label">Analytics</span></a>
+        <a class="nav__item" href="#"><i data-lucide="cpu"></i><span class="nav__label">Creator Intelligence</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Header -->
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <a href="dashboard.html" style="color:var(--text-secondary)">Dashboard</a>
+        <i data-lucide="chevron-right" data-size="14"></i>
+        <strong>Create production</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search formats…" aria-label="Search">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Help" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <!-- Main -->
+    <main class="main" id="main">
+      <div class="page page--create">
+
+        <section class="page__head">
+          <div>
+            <h1 class="page__title">Create a production</h1>
+            <p class="page__subtitle">Pick a format to open a dedicated workspace. Each format has its own brief, editor and timeline — there is no shared generic editor.</p>
+          </div>
+          <button class="btn btn--ghost" onclick="App.navigate('dashboard.html')"><i data-lucide="arrow-left" data-size="16"></i> Back</button>
+        </section>
+
+        <section class="page__section">
+          <div class="create-grid" id="formatGrid">
+
+            <!-- Whiteboard -->
+            <article class="format-card is-selected" data-format="whiteboard" data-name="Whiteboard Animation" tabindex="0" role="button" aria-pressed="true">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <circle cx="260" cy="40" r="18" fill="#F0B45B" opacity="0.85"/>
+                  <g stroke="#7568F5" stroke-width="2.4" fill="none" stroke-linecap="round">
+                    <rect x="40" y="80" width="120" height="70" rx="3"/>
+                    <line x1="40" y1="103" x2="160" y2="103"/>
+                    <line x1="40" y1="126" x2="160" y2="126"/>
+                    <line x1="80" y1="80" x2="80" y2="150"/>
+                    <line x1="120" y1="80" x2="120" y2="150"/>
+                  </g>
+                  <g transform="translate(180,110)" stroke="#F4F5F8" stroke-width="2" fill="none" stroke-linecap="round">
+                    <path d="M0 0 q 14 -16 28 0 q 6 8 0 16 q -16 14 -34 0"/>
+                  </g>
+                  <text x="40" y="40" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="16">SCENE 1</text>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="pen-tool" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Whiteboard Animation</h3>
+                </div>
+                <p class="format-card__purpose">Hand-drawn illustrations animate stroke-by-stroke with a synchronized narration track. Native $0 render.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: explainers, lessons, concept walkthroughs
+              </div>
+            </article>
+
+            <!-- Cinematic Story -->
+            <article class="format-card" data-format="story" data-name="Cinematic Story" tabindex="0" role="button" aria-pressed="false">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <defs><linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7568F5"/><stop offset="1" stop-color="#36C99A"/></linearGradient></defs>
+                  <rect x="0" y="0" width="320" height="120" fill="url(#cg2)" opacity="0.4"/>
+                  <circle cx="270" cy="35" r="14" fill="#F0B45B"/>
+                  <path d="M0 120 Q 80 80 160 100 Q 220 120 320 90 L 320 180 L 0 180 Z" fill="#151821" opacity="0.85"/>
+                  <path d="M0 140 Q 100 120 180 135 Q 240 145 320 125 L 320 180 L 0 180 Z" fill="#0B0D12" opacity="0.6"/>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="film" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Cinematic Story</h3>
+                </div>
+                <p class="format-card__purpose">AI-generated scene art with director-planned shots, voiceover, music and a full cinematic timeline.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: YouTube narratives, documentaries, brand stories
+              </div>
+            </article>
+
+            <!-- Explainer -->
+            <article class="format-card" data-format="classic" data-name="Explainer Video" tabindex="0" role="button" aria-pressed="false">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <rect x="40" y="30" width="240" height="120" rx="6" fill="#151821" stroke="#292D37"/>
+                  <rect x="50" y="42" width="80" height="10" rx="2" fill="#7568F5"/>
+                  <rect x="50" y="62" width="160" height="5" rx="2" fill="#969CAB"/>
+                  <rect x="50" y="74" width="130" height="5" rx="2" fill="#969CAB"/>
+                  <rect x="50" y="86" width="110" height="5" rx="2" fill="#969CAB"/>
+                  <rect x="50" y="110" width="50" height="22" rx="3" fill="#36C99A"/>
+                  <rect x="110" y="110" width="50" height="22" rx="3" fill="#F0B45B"/>
+                  <circle cx="230" cy="50" r="10" fill="#7568F5" opacity="0.4"/>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="book-open" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Explainer Video</h3>
+                </div>
+                <p class="format-card__purpose">Structured slide-style scenes with text, graphics and voiceover. Guided creation flow with templates.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: product explainers, onboarding, summaries
+              </div>
+            </article>
+
+            <!-- Tutorial -->
+            <article class="format-card" data-format="slides" data-name="Tutorial Lesson" tabindex="0" role="button" aria-pressed="false">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <rect x="50" y="20" width="220" height="140" rx="6" fill="#151821" stroke="#292D37"/>
+                  <circle cx="160" cy="70" r="22" fill="#7568F5"/>
+                  <polygon points="152,58 152,82 174,70" fill="#F4F5F8"/>
+                  <rect x="80" y="108" width="70" height="5" fill="#969CAB"/>
+                  <rect x="80" y="118" width="120" height="5" fill="#6B7180"/>
+                  <rect x="80" y="128" width="90" height="5" fill="#6B7180"/>
+                  <rect x="240" y="28" width="20" height="20" rx="3" fill="#F0B45B"/>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="graduation-cap" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Tutorial Lesson</h3>
+                </div>
+                <p class="format-card__purpose">Step-by-step instructional video with chapter markers, on-screen steps and a recap card at the end.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: how-to, training, course content
+              </div>
+            </article>
+
+            <!-- Motion Graphics -->
+            <article class="format-card" data-format="graphics2d" data-name="Motion Graphics" tabindex="0" role="button" aria-pressed="false">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <g stroke="#7568F5" stroke-width="2.5" fill="none">
+                    <rect x="40" y="100" width="28" height="50"/>
+                    <rect x="80" y="70" width="28" height="80"/>
+                    <rect x="120" y="40" width="28" height="110"/>
+                    <rect x="160" y="80" width="28" height="70"/>
+                  </g>
+                  <path d="M40 90 L 80 60 L 120 30 L 160 70" stroke="#36C99A" stroke-width="2.5" fill="none"/>
+                  <text x="210" y="60" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="24">+42%</text>
+                  <text x="210" y="80" fill="#969CAB" font-family="JetBrains Mono" font-size="11">Q3 GROWTH</text>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="bar-chart-3" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">2D Motion Graphics</h3>
+                </div>
+                <p class="format-card__purpose">Declarative animated graphics — counters, bars, charts, kinetic titles. Native $0 render through the Graphics Engine.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: data highlights, stat reels, intros
+              </div>
+            </article>
+
+            <!-- Kinetic Typography -->
+            <article class="format-card" data-format="character" data-name="Kinetic Typography" tabindex="0" role="button" aria-pressed="false">
+              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
+              <div class="format-card__thumb">
+                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="320" height="180" fill="#0B0D12"/>
+                  <text x="30" y="60" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="28">FOCUS</text>
+                  <text x="30" y="100" fill="#7568F5" font-family="Inter" font-weight="700" font-size="28">DEPTH</text>
+                  <text x="30" y="140" fill="#36C99A" font-family="Inter" font-weight="700" font-size="28">CLARITY</text>
+                  <rect x="220" y="40" width="3" height="100" fill="#F0B45B"/>
+                  <text x="230" y="60" fill="#969CAB" font-family="JetBrains Mono" font-size="12">01</text>
+                  <text x="230" y="100" fill="#969CAB" font-family="JetBrains Mono" font-size="12">02</text>
+                  <text x="230" y="140" fill="#969CAB" font-family="JetBrains Mono" font-size="12">03</text>
+                </svg>
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="type" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Kinetic Typography</h3>
+                </div>
+                <p class="format-card__purpose">Text-driven short videos with per-word reveal cascades, rhythmic timing and synced audio.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: Shorts, quotes, announcements
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- Primary action bar -->
+        <section class="action-bar" id="actionBar">
+          <div class="action-bar__info">
+            <div class="row row--gap-2">
+              <i data-lucide="check-circle" data-size="18" style="color:var(--success)"></i>
+              <span><strong id="selectedFormat">Whiteboard Animation</strong> selected</span>
+            </div>
+            <span class="text-xs text-tertiary">Opens the dedicated Whiteboard brief → drawing studio flow</span>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--ghost" onclick="App.navigate('dashboard.html')">Cancel</button>
+            <button class="btn btn--primary btn--lg" id="continueBtn" onclick="App.navigate('production-brief.html')">
+              Continue
+              <i data-lucide="arrow-right" data-size="16"></i>
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/create.js"></script>
+</body>
+</html>

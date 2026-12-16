@@ -1,0 +1,32 @@
+/* Page-specific styles for ux-02-settings */
+.settings-layout { display: grid; grid-template-columns: 240px 1fr; gap: var(--sp-4); align-items: start; }
+    .settings-nav { position: sticky; top: var(--sp-4); display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-2); }
+    .settings-nav__item {
+      display: flex; align-items: center; gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm);
+      color: var(--text-secondary); font-size: var(--text-body); font-weight: var(--weight-medium);
+      cursor: pointer; white-space: nowrap;
+    }
+    .settings-nav__item:hover { background: var(--hover); color: var(--text); }
+    .settings-nav__item.is-active { background: var(--primary-tint); color: var(--primary); }
+    .settings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+    .settings-panel__head { padding: var(--sp-4); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+    .settings-panel__title { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+    .settings-panel__desc { font-size: var(--text-body); color: var(--text-secondary); margin-top: 2px; }
+    .settings-panel__body { padding: var(--sp-4); }
+    .settings-panel__footer {
+      padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border);
+      background: var(--canvas); display: flex; align-items: center; gap: var(--sp-3);
+    }
+    .dirty-indicator { font-size: var(--text-body); color: var(--warning); display: none; align-items: center; gap: 4px; }
+    .dirty-indicator.is-visible { display: inline-flex; }
+    .saved-indicator { font-size: var(--text-body); color: var(--success); display: none; align-items: center; gap: 4px; }
+    .saved-indicator.is-visible { display: inline-flex; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+    .form-grid .field--full { grid-column: 1 / -1; }
+    .range-row { display: flex; align-items: center; gap: var(--sp-3); }
+    .range-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+    .range-row .mono { min-width: 60px; text-align: right; }
+    .validation-error { color: var(--error); font-size: var(--text-xs); margin-top: 4px; display: none; }
+    .validation-error.is-visible { display: block; }
+    .input.is-invalid { border-color: var(--error); }

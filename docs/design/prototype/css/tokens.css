@@ -245,3 +245,4 @@ img, svg { display: block; max-width: 100%; }
 
 :root[data-theme="light"] body { background: var(--canvas); color: var(--text); }
 :root[data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--border-strong); }
+

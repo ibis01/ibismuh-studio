@@ -17,6 +17,7 @@
   const ONBOARDING_KEY = 'ibismuh-ux02-onboarding';
 
   // ---- Canonical 7-stage Whiteboard production workflow ----
+  // (User-defined exact stages; do NOT abbreviate or omit.)
   const STAGES = [
     { id: 'brief',      label: 'Production brief',            icon: 'clipboard-list' },
     { id: 'script',     label: 'Script and teaching plan',    icon: 'file' },
@@ -28,6 +29,10 @@
   ];
 
   // ---- Canonical engine lanes (from lane-contracts.ts @ 6c9c986) ----
+  // Six core lanes per the registry. Internal identifiers are the
+  // VideoType values from lane-contracts.ts; labels are from
+  // LANE_UI_META_BASE. Engine lane, content purpose and visual style
+  // are distinct concerns.
   const ENGINE_LANES = [
     { id: 'classic',    label: 'Narration',           renderMode: 'kenburns',  icon: 'file',         bestFor: 'Narration-led pieces — essays, explainers and listicles with a cover image.' },
     { id: 'story',      label: 'Ken Burns',           renderMode: 'kenburns',  icon: 'film',         bestFor: 'Visual stories told scene by scene, with AI-painted art and camera moves.' },
@@ -37,10 +42,16 @@
     { id: 'slides',     label: 'Keynote Slides',      renderMode: 'slides',    icon: 'presentation', bestFor: 'Quotes, tips and headlines as a vertical 9:16 deck for Shorts and Reels.' }
   ];
 
+  // Content purposes (distinct from engine lanes)
+  // Tutorial, explainer, kinetic typography are CONTENT PURPOSES or VISUAL
+  // STYLES, not independent engines. They ride on top of the six engine lanes.
   const CONTENT_PURPOSES = [
     'tutorial', 'explainer', 'narrative', 'brand', 'quotes', 'demonstration', 'lesson', 'product-spotlight'
   ];
 
+  // ---- Mock projects (shared across every UX-02 page) ----
+  // format field now carries the canonical engine lane id.
+  // contentPurpose field carries the content purpose (separate concern).
   const PROJECTS = [
     { id: 'p1',  name: 'Intro to Linear Algebra',          format: 'whiteboard', contentPurpose: 'tutorial',     status: 'rendering',  stage: 'render',     progress: 0.62, owner: 'Ade',   updated: '2m ago',  thumb: '#7568F5' },
     { id: 'p2',  name: 'Cellular Respiration — Pyruvate',   format: 'whiteboard', contentPurpose: 'explainer',    status: 'review',     stage: 'review',     progress: 0.95, owner: 'Ade',   updated: '14m ago', thumb: '#36C99A' },
@@ -56,6 +67,7 @@
     { id: 'p12', name: 'Onboarding — How to Sketch',        format: 'whiteboard', contentPurpose: 'tutorial',     status: 'brief',      stage: 'brief',      progress: 0.05, owner: 'Ade',   updated: '47m ago', thumb: '#7568F5' }
   ];
 
+  // ---- Mock render jobs (Page 05) ----
   const RENDER_JOBS = [
     { id: 'r1',  projectId: 'p1',  revision: 'v3',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'rendering', progress: 0.62, stage: 'Composing scene 04/06',         startedAt: '12:31:08', eta: '4m 20s',  size: '184 MB' },
     { id: 'r2',  projectId: 'p3',  revision: 'v2',  resolution: '3840×2160', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.31, stage: 'Encoding scene 02/05',          startedAt: '12:18:42', eta: '11m 08s', size: '420 MB' },
@@ -69,6 +81,7 @@
     { id: 'r10', projectId: 'p9',  revision: 'v1',  resolution: '1280×720',  aspect: '16:9',   fps: 24, format: 'webm',  state: 'failed',    progress: 0.22, stage: 'Voice anchor resolution',      startedAt: '10:21:54', eta: '—',       size: '—',     failure: 'TTS provider returned 503 after 3 retries (rate limited). Render aborted at voice anchor step.' }
   ];
 
+  // ---- Mock notifications (Page 06) ----
   const NOTIFICATIONS = [
     { id: 'n1',  ts: '12:48',  category: 'approval',  unread: true,  severity: 'warning', title: 'Revision approval needed — Cellular Respiration v5', body: 'Ade requested approval of revision v5. 4 scenes changed.', projectId: 'p2',  cta: 'Open review' },
     { id: 'n2',  ts: '12:41',  category: 'render',    unread: true,  severity: 'error',   title: 'Render failed — French Revolution v4',                  body: 'Asset rasterization gate refused. Scene 02 “marie-antoinette.png”.', projectId: 'p4', cta: 'View failure' },
@@ -84,6 +97,7 @@
     { id: 'n12', ts: '07:31',  category: 'render',    unread: false, severity: 'success', title: 'Render completed — Quick Sort Visualized v2',           body: '(duplicate of n3 — earlier notification thread)',               projectId: 'p5', cta: null }
   ];
 
+  // ---- Mock providers (Page 08) ----
   const PROVIDERS = [
     { id: 'pv1',  category: 'language-model',  name: 'Anthropic Claude',      status: 'configured',   latency: '1.2s',  note: 'Primary. Used for script + storyboard generation.' },
     { id: 'pv2',  category: 'language-model',  name: 'OpenAI GPT-4o',         status: 'configured',   latency: '1.8s',  note: 'Secondary. Used when Claude is rate-limited.' },
@@ -104,6 +118,7 @@
     { id: 'pv17', category: 'rendering',       name: 'Replicate (comfy)',     status: 'unsupported',  latency: '—',     note: 'No whiteboard render adapter shipped yet.' }
   ];
 
+  // ---- Mock usage (Page 09) ----
   const USAGE = {
     plan: { id: 'studio-pro', name: 'Studio Pro', priceUsd: 49, cycle: 'monthly', renewalOn: '2027-01-12' },
     allowances: [
@@ -135,18 +150,68 @@
     ]
   };
 
+  // ---- Default settings (Page 07) ----
   const DEFAULT_SETTINGS = {
-    profile: { displayName: 'Ade Olawale', handle: '@ade', email: 'ade@ibismuh.studio', role: 'Owner', timezone: 'Africa/Lagos', locale: 'en-NG' },
-    workspace: { defaultLanding: 'dashboard', confirmDestructive: true, autoSaveDrafts: true, draftRetentionDays: 30 },
-    appearance: { theme: 'dark', density: 'comfortable', reduceMotion: false, monoFont: false },
-    video: { defaultResolution: '1920×1080', defaultAspect: '16:9', defaultFps: 24, defaultFormat: 'mp4', bitDepth: 8 },
-    language: { ui: 'en', narration: 'en', caption: 'en' },
-    accessibility: { textSize: 1, highContrast: false, screenReaderHints: true, captionOverlay: true },
-    notifications: { email: true, inApp: true, digest: 'daily', muteDuringRender: false, approvals: 'urgent', renderFailures: 'immediate', usageWarnings: 'at80' },
-    storage: { cloudBackup: true, localCache: true, maxLocalGb: 8 },
-    security: { twoFactor: true, sessionTimeoutMin: 60, apiTokenRotationDays: 90 }
+    profile: {
+      displayName: 'Ade Olawale',
+      handle: '@ade',
+      email: 'ade@ibismuh.studio',
+      role: 'Owner',
+      timezone: 'Africa/Lagos',
+      locale: 'en-NG'
+    },
+    workspace: {
+      defaultLanding: 'dashboard',
+      confirmDestructive: true,
+      autoSaveDrafts: true,
+      draftRetentionDays: 30
+    },
+    appearance: {
+      theme: 'dark',
+      density: 'comfortable',
+      reduceMotion: false,
+      monoFont: false
+    },
+    video: {
+      defaultResolution: '1920×1080',
+      defaultAspect: '16:9',
+      defaultFps: 24,
+      defaultFormat: 'mp4',
+      bitDepth: 8
+    },
+    language: {
+      ui: 'en',
+      narration: 'en',
+      caption: 'en'
+    },
+    accessibility: {
+      textSize: 1,
+      highContrast: false,
+      screenReaderHints: true,
+      captionOverlay: true
+    },
+    notifications: {
+      email: true,
+      inApp: true,
+      digest: 'daily',
+      muteDuringRender: false,
+      approvals: 'urgent',
+      renderFailures: 'immediate',
+      usageWarnings: 'at80'
+    },
+    storage: {
+      cloudBackup: true,
+      localCache: true,
+      maxLocalGb: 8
+    },
+    security: {
+      twoFactor: true,
+      sessionTimeoutMin: 60,
+      apiTokenRotationDays: 90
+    }
   };
 
+  // ---- In-memory state mirror ----
   // prefer-const: the binding is never reassigned (only properties mutated)
   const state = {
     renderJobs: RENDER_JOBS.map(j => ({ ...j })),
@@ -166,12 +231,12 @@
         if (parsed.notifications) state.notifications = parsed.notifications;
         if (parsed.settings) state.settings = Object.assign(deepClone(DEFAULT_SETTINGS), parsed.settings);
       }
-    } catch (e) {}
+    } catch (e) { /* fall back to in-memory */ }
   }
 
   function persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    catch (e) {}
+    catch (e) { /* in-memory only */ }
   }
 
   function reset() {
@@ -181,6 +246,7 @@
     persist();
   }
 
+  // ---- Theme ----
   function getTheme() {
     try { return localStorage.getItem(THEME_KEY) || state.settings.appearance.theme || 'dark'; }
     catch (e) { return state.settings.appearance.theme || 'dark'; }
@@ -205,6 +271,7 @@
     });
   }
 
+  // ---- Onboarding (Page 10) ----
   function onboardingState() {
     try {
       const raw = localStorage.getItem(ONBOARDING_KEY);
@@ -230,11 +297,16 @@
     document.dispatchEvent(new CustomEvent('ibismuh:onboarding-resumed'));
   }
 
+  // ---- Mutations ----
   function retryRender(jobId) {
     const j = state.renderJobs.find(x => x.id === jobId);
     if (!j) return false;
-    j.state = 'queued'; j.progress = 0; j.stage = 'Waiting for render slot';
-    j.startedAt = '—'; j.eta = 'queued'; j.failure = undefined;
+    j.state = 'queued';
+    j.progress = 0;
+    j.stage = 'Waiting for render slot';
+    j.startedAt = '—';
+    j.eta = 'queued';
+    j.failure = undefined;
     persist();
     document.dispatchEvent(new CustomEvent('ibismuh:render-changed', { detail: j }));
     return true;
@@ -242,7 +314,9 @@
   function cancelRender(jobId) {
     const j = state.renderJobs.find(x => x.id === jobId);
     if (!j) return false;
-    j.state = 'cancelled'; j.stage = 'Cancelled by owner'; j.eta = '—';
+    j.state = 'cancelled';
+    j.stage = 'Cancelled by owner';
+    j.eta = '—';
     persist();
     document.dispatchEvent(new CustomEvent('ibismuh:render-changed', { detail: j }));
     return true;
@@ -250,7 +324,8 @@
   function markNotificationRead(id) {
     const n = state.notifications.find(x => x.id === id);
     if (!n) return false;
-    n.unread = false; persist();
+    n.unread = false;
+    persist();
     document.dispatchEvent(new CustomEvent('ibismuh:notifications-changed'));
     return true;
   }
@@ -259,23 +334,32 @@
     persist();
     document.dispatchEvent(new CustomEvent('ibismuh:notifications-changed'));
   }
-  function unreadNotificationCount() { return state.notifications.filter(n => n.unread).length; }
+  function unreadNotificationCount() {
+    return state.notifications.filter(n => n.unread).length;
+  }
   function updateSettings(group, patch) {
     if (!state.settings[group]) state.settings[group] = {};
-    Object.assign(state.settings[group], patch); persist();
+    Object.assign(state.settings[group], patch);
+    persist();
     document.dispatchEvent(new CustomEvent('ibismuh:settings-changed', { detail: { group, patch } }));
   }
   function restoreDefaults(group) {
-    if (group) { state.settings[group] = deepClone(DEFAULT_SETTINGS[group]); }
-    else { state.settings = deepClone(DEFAULT_SETTINGS); }
+    if (group) {
+      state.settings[group] = deepClone(DEFAULT_SETTINGS[group]);
+    } else {
+      state.settings = deepClone(DEFAULT_SETTINGS);
+    }
     persist();
     document.dispatchEvent(new CustomEvent('ibismuh:settings-changed', { detail: { group: group || 'all' } }));
   }
   function settingsDirty(group) {
-    if (!group) { return JSON.stringify(state.settings) !== JSON.stringify(DEFAULT_SETTINGS); }
+    if (!group) {
+      return JSON.stringify(state.settings) !== JSON.stringify(DEFAULT_SETTINGS);
+    }
     return JSON.stringify(state.settings[group]) !== JSON.stringify(DEFAULT_SETTINGS[group]);
   }
 
+  // ---- Read-only views (return clones to prevent external mutation) ----
   function projects() { return PROJECTS.map(p => ({ ...p })); }
   function project(id) { const p = PROJECTS.find(x => x.id === id); return p ? { ...p } : null; }
   function renderJobs() { return state.renderJobs.map(j => ({ ...j })); }
@@ -289,20 +373,37 @@
   function engineLane(id) { const l = ENGINE_LANES.find(x => x.id === id); return l ? { ...l } : null; }
   function contentPurposes() { return [...CONTENT_PURPOSES]; }
 
+  // ---- Boot ----
   load();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', applyTheme);
-  } else { applyTheme(); }
+  } else {
+    applyTheme();
+  }
 
   const UxState = {
-    STAGES, ENGINE_LANES, CONTENT_PURPOSES, PROJECTS, RENDER_JOBS, NOTIFICATIONS, PROVIDERS, USAGE, DEFAULT_SETTINGS,
+    STAGES,
+    ENGINE_LANES,
+    CONTENT_PURPOSES,
+    PROJECTS,
+    RENDER_JOBS,
+    NOTIFICATIONS,
+    PROVIDERS,
+    USAGE,
+    DEFAULT_SETTINGS,
+    // theme
     getTheme, setTheme, applyTheme,
+    // onboarding
     onboardingState, dismissOnboarding, completeOnboardingStep, resumeOnboarding,
+    // mutations
     retryRender, cancelRender,
     markNotificationRead, markAllNotificationsRead, unreadNotificationCount,
-    updateSettings, restoreDefaults, settingsDirty, reset,
+    updateSettings, restoreDefaults, settingsDirty,
+    reset,
+    // reads
     projects, project, renderJobs, renderJob, notifications, providers, usage, settings, stages,
     engineLanes, engineLane, contentPurposes,
+    // storage keys (for tests)
     _keys: { STORAGE_KEY, THEME_KEY, ONBOARDING_KEY }
   };
 
