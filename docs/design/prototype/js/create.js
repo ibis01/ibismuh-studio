@@ -1,22 +1,30 @@
 /* ==========================================================================
-   Create production page behavior — UX-02-FI-A
+   Create production page behavior — UX-02-FI-A + UX-02-FI-A-R
    - Selects a production lane from the eight canonical lanes.
    - Keyboard-accessible selection (click, Enter, Space, arrow keys).
+   - UX-02-FI-A-R (FIA-03): validated URL-based preselection. Dashboard
+     shortcuts deep-link with ?lane=<canonical-id>; a VALID id selects the
+     matching card (visually + programmatically, keyboard still works); an
+     INVALID id NEVER silently selects Whiteboard — it is reported and no
+     card is selected. Continue uses whatever is actually selected.
    - Persists the selected lane + a stable unique project id (NOT derived from
-     array length) so downstream pages carry the real identity. This is a
-     lightweight "pending creation" session, intentionally NOT a competing
-     permanent project store — UX-02-FI-B owns the canonical CRUD store.
+     array length) through the authoritative pending-draft accessor in
+     ux-02-state.js (single writer; legacy slot migrated on read).
    - Lane-aware routing: Whiteboard opens its dedicated production brief;
      every other lane opens the shared lane-overview entry state. No
      non-Whiteboard lane is routed into the Whiteboard editor.
-   - The undefined event-parameter defect (the old handler called
-     e.preventDefault() without declaring `e`) is corrected.
+   - Navigation always rides the shared App.navigate shell — there is no
+     direct window.location assignment in this file (resolves the CI lint
+     navigation warning without introducing any framework dependency).
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  const PENDING_KEY = 'ibismuh-ux02-pending-creation';
+  // Fallback slot name ONLY for the no-UxState degraded path. The normal
+  // path uses UxState._keys.PENDING_DRAFT_SLOT (single source of truth) and
+  // never touches this constant.
+  const PENDING_SLOT_FALLBACK = 'ibismuh-ux02-pending-draft';
 
   // Stable unique id independent of array length. Uses crypto.randomUUID when
   // available, else a timestamp + random fallback that still avoids collisions.
@@ -29,16 +37,35 @@
     return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
 
+  function pendingSlotName() {
+    return (window.UxState && UxState._keys && UxState._keys.PENDING_DRAFT_SLOT) || PENDING_SLOT_FALLBACK;
+  }
+
   // Persist the pending creation so the brief / lane overview can read it.
+  // Goes through the authoritative accessor when available; the degraded
+  // fallback writes the same shape under the same renamed slot.
   function persistPending(laneId, projectId, title) {
+    if (window.UxState && typeof UxState.setPendingCreation === 'function') {
+      UxState.setPendingCreation(laneId, projectId, title);
+      return;
+    }
     try {
-      localStorage.setItem(PENDING_KEY, JSON.stringify({
+      localStorage.setItem(pendingSlotName(), JSON.stringify({
         lane: laneId,
         project: projectId,
         title: title,
         createdAt: new Date().toISOString()
       }));
     } catch (e) { /* in-memory only; routing still carries query string */ }
+  }
+
+  // Report invalid deep links in-page (prototype feedback, not the console).
+  function reportInvalidLaneParam(rawLane) {
+    const hint = document.querySelector('.action-bar__info .text-xs');
+    if (hint) hint.textContent = '"' + rawLane + '" is not a valid production type — pick one below';
+    if (window.App && typeof App.toast === 'function') {
+      App.toast('Unknown production type in link: ' + rawLane, 'error');
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -103,10 +130,33 @@
       });
     });
 
+    // ---- FIA-03: validated URL-based preselection ----
+    // Valid ?lane=<canonical-id>  → the matching card is selected (visually
+    // and programmatically; aria-pressed reflects it; keyboard unaffected).
+    // Invalid ?lane=<garbage>     → NOTHING is selected — never a silent
+    // Whiteboard default — and the refusal is reported in-page.
+    function applyDeepLink() {
+      const requested = new URLSearchParams(window.location.search).get('lane');
+      if (requested === null) return; // no deep link — untouched page
+      const laneParam = requested.trim();
+      if (laneParam === '') return;
+      const valid = window.UxState && typeof UxState.isLane === 'function'
+        ? UxState.isLane(laneParam)
+        : cards.some(c => laneOf(c) === laneParam);
+      if (!valid) {
+        reportInvalidLaneParam(laneParam);
+        return;
+      }
+      const card = cards.find(c => laneOf(c) === laneParam);
+      if (card && !card.classList.contains('is-selected')) {
+        select(card);
+        if (actionBarHint) {
+          actionBarHint.textContent = 'Pre-selected from link — ' + (card.getAttribute('data-name') || laneParam);
+        }
+      }
+    }
+
     // Continue: validate the selection, persist identity, route lane-aware.
-    // The old handler called e.preventDefault() without declaring the event
-    // parameter — corrected here by declaring `e` and only acting on a real
-    // selection. Inline onclick navigation is removed from the HTML.
     continueBtn.addEventListener('click', (e) => {
       e.preventDefault();
       const selected = selectedCard();
@@ -116,8 +166,8 @@
       }
       const laneId = laneOf(selected);
 
-      // Validate against the canonical registry if available; otherwise
-      // accept any non-empty data-lane the page declared.
+      // Validate against the canonical registry; fall back to the page's own
+      // declared ids only when the registry module is unavailable.
       let valid = !!laneId;
       if (window.UxState && typeof window.UxState.isLane === 'function') {
         valid = window.UxState.isLane(laneId);
@@ -150,11 +200,17 @@
       if (window.App && typeof window.App.navigate === 'function') {
         window.App.navigate(route);
       } else {
-        window.location.href = route;
+        // Degraded path (shared shell missing): honest, visible failure —
+        // never a silent or direct location assignment (CI lint contract).
+        const hint = actionBarHint;
+        const msg = 'Navigation shell unavailable — the ' + title + ' (' + laneId + ') draft is saved; reload the page to continue';
+        if (hint) hint.textContent = msg;
+        if (window.App && typeof window.App.toast === 'function') {
+          window.App.toast(msg, 'error');
+        }
       }
     });
-  });
 
-  // Expose the pending-creation key for tests / downstream pages.
-  globalThis.IBISMUH_PENDING_KEY = PENDING_KEY;
+    applyDeepLink();
+  });
 })();
