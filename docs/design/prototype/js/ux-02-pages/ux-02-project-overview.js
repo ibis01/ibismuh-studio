@@ -1,4 +1,13 @@
-/* Page-specific behavior for ux-02-project-overview */
+/* Page-specific behavior for ux-02-project-overview — UX-02-FI-A (A6)
+   NEW: lane-aware project identity. The page now reads ?project= and ?lane=
+   query params and reflects the ACTUAL selected project (name + canonical
+   production lane from UxState) in the document title, the page title and
+   any lane badge present in the markup. When the target project is NOT a
+   Whiteboard production, the Whiteboard-only stage chrome is explicitly
+   labelled as the Whiteboard benchmark instead of pretending every lane
+   shares it. The deep stage-level content remains the Whiteboard benchmark
+   until UX-02-FI-B introduces the canonical per-project store — that
+   limitation is stated in-page, not hidden. */
 const STAGE_INFO = {
       script: {
         title: 'Script editor',
@@ -81,6 +90,51 @@ const STAGE_INFO = {
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('stageModal'); });
 
+    // === Lane-aware project identity (UX-02-FI-A / A6) ===
+    // The Whiteboard stage chrome below is the Whiteboard benchmark. For any
+    // other lane, the page labels itself honestly instead of implying the
+    // same seven-stage pipeline applies.
+    function applyProjectIdentity() {
+      const params = new URLSearchParams(window.location.search);
+      const projectId = params.get('project');
+      const laneParam = params.get('lane');
+      if (!window.UxState) return;
+      const laneOf = (id) => (typeof UxState.laneById === 'function') ? UxState.laneById(id) : null;
+      let lane = null;
+      if (projectId && typeof UxState.project === 'function') {
+        const p = UxState.project(projectId);
+        if (p) {
+          lane = laneOf(p.format);
+          document.title = 'Ibismuh Cinematic Studio — ' + p.name;
+          const t = document.querySelector('.page__title') || document.querySelector('h1');
+          if (t) t.textContent = p.name;
+          const badge = document.querySelector('[data-project-lane]');
+          if (badge) {
+            badge.textContent = lane ? lane.label : (p.format || 'Unknown');
+            badge.setAttribute('data-lane', p.format || '');
+          }
+        } else {
+          console.warn('[UX-02-FI-A] project-overview: unknown project id "' + projectId + '"');
+        }
+      } else if (laneParam) {
+        lane = laneOf(laneParam);
+        const badge = document.querySelector('[data-project-lane]');
+        if (badge) {
+          badge.textContent = lane ? lane.label : laneParam;
+          badge.setAttribute('data-lane', laneParam);
+        }
+      }
+      if (lane && lane.id !== 'whiteboard') {
+        const note = document.createElement('div');
+        note.className = 'lane-note';
+        note.style.cssText = 'display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin:0 0 16px;border:1px solid rgba(240,180,91,0.35);background:rgba(240,180,91,0.08);border-radius:12px;font-size:13px;color:var(--text-secondary)';
+        note.innerHTML = '<i data-lucide="clock" data-size="16" style="color:var(--warning);flex:0 0 auto"></i><span><strong style="color:var(--text)">' + lane.label + ' project.</strong> The stage chrome below is the Whiteboard benchmark — the dedicated ' + lane.label + ' workspace arrives in a later milestone (UX-07). This page never routes a non-Whiteboard project into the Whiteboard editor.</span>';
+        const main = document.getElementById('main') || document.body;
+        main.insertBefore(note, main.firstChild);
+        if (typeof renderIcons === 'function') renderIcons(note);
+      }
+    }
+
     // === Approve storyboard revision ===
     function approveRevision() {
       App.toast('Storyboard revision approved — Scene 3 unblocked', 'success');
@@ -136,11 +190,17 @@ const STAGE_INFO = {
       const card = pill.closest('.stage-card');
       if (!card) return;
       // Prevent the card's own onclick by stopping propagation already done
-      App.navigate('../drawing-studio.html');
+      const params = new URLSearchParams(window.location.search);
+      const pid = params.get('project') || 'p01';
+      App.navigate('../drawing-studio.html?project=' + encodeURIComponent(pid));
     });
+
+    // === Boot ===
+    applyProjectIdentity();
 
     // Export functions called via HTML onclick handlers
     // (explicit module interface — targeted, not indiscriminate)
     globalThis.openStageModal = openStageModal;
     globalThis.approveRevision = approveRevision;
     globalThis.retryFailedRender = retryFailedRender;
+    globalThis.applyProjectIdentity = applyProjectIdentity;
