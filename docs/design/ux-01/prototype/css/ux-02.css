@@ -245,3 +245,17 @@
   --text-secondary: var(--text);
   --text-tertiary: var(--text-secondary);
 }
+
+/* --- Inert attribute (modal background isolation) ---
+   When a modal is open, background elements get [inert] which prevents
+   pointer events AND removes them from the focus/tab order. This CSS
+   provides a visual cue (reduced opacity) for inert elements. */
+[inert] {
+  pointer-events: none;
+  cursor: default;
+  opacity: 0.55;
+  user-select: none;
+}
+[inert] * {
+  pointer-events: none;
+}
