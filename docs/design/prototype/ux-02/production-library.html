@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=1440">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ibismuh Cinematic Studio — Production Library</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,13 +18,13 @@
     <aside class="nav" aria-label="Primary navigation">
       <div class="nav__brand">
         <div class="nav__logo" aria-hidden="true">Ib</div>
-        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+        <div class="nav__name">Ibismuh Studio<small>Cinematic Studio</small></div>
       </div>
       <nav class="nav__section">
         <div class="nav__group-label">Workspace</div>
         <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
         <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
-        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item is-active" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">14</span></span></a>
         <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
         <div class="nav__group-label">Library</div>
         <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
@@ -72,7 +72,7 @@
         <section class="library-head">
           <div>
             <h1 class="library-head__title">Projects</h1>
-            <p class="library-head__meta"><strong id="projectCount">12</strong> projects · 8 active · 4 published · 1 failed</p>
+            <p class="library-head__meta"><strong id="projectCount">14</strong> projects · 9 active · 5 published · 1 failed</p>
           </div>
           <div class="row row--gap-2">
             <button class="btn btn--secondary" onclick="App.toast('Import project…','neutral')"><i data-lucide="upload"></i> Import</button>
@@ -86,14 +86,17 @@
             <i data-lucide="search" data-size="14"></i>
             <input type="search" id="libSearch" placeholder="Search by name, tag, or scene…" aria-label="Search library">
           </div>
-          <select class="select" id="filterType" aria-label="Filter by video type">
+          <!-- Canonical eight-lane production-type filter (LANE_ORDER ids) -->
+          <select class="select" id="filterType" aria-label="Filter by production type">
             <option value="">All types</option>
             <option value="whiteboard">Whiteboard</option>
-            <option value="cinematic">Ken Burns</option>
-            <option value="explainer">Narration</option>
-            <option value="tutorial">Keynote Slides</option>
-            <option value="graphics">2D Motion Graphics</option>
-            <option value="kinetic">Character Animation</option>
+            <option value="story">Scene Story</option>
+            <option value="classic">Narration</option>
+            <option value="graphics2d">2D Motion Graphics</option>
+            <option value="character">Character Animation</option>
+            <option value="slides">Keynote Slides</option>
+            <option value="podcast">Podcast</option>
+            <option value="advertisement">Advertisement</option>
           </select>
           <select class="select" id="filterStage" aria-label="Filter by stage">
             <option value="">All stages</option>
@@ -109,6 +112,7 @@
           <select class="select" id="filterStatus" aria-label="Filter by status">
             <option value="">All statuses</option>
             <option value="drawing">Drawing</option>
+            <option value="queued">Queued</option>
             <option value="published">Published</option>
             <option value="failed">Failed</option>
             <option value="ready">Ready</option>
