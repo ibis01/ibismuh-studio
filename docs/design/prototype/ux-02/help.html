@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=1440">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ibismuh Cinematic Studio — Help &amp; Onboarding</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,7 @@
         <div class="nav__group-label">Workspace</div>
         <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
         <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
-        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">14</span></span></a>
         <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
         <div class="nav__group-label">Library</div>
         <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
@@ -53,7 +53,7 @@
         <div class="page__hero">
           <div>
             <h1 class="page__title">Help &amp; Onboarding</h1>
-            <p class="page__subtitle">Searchable help, the six engine lanes, the 7-stage Whiteboard workflow, keyboard shortcuts and contextual troubleshooting.</p>
+            <p class="page__subtitle">Searchable help, the eight production lanes, the Whiteboard seven-stage workflow, keyboard shortcuts and contextual troubleshooting.</p>
           </div>
           <div class="page__actions">
             <button class="btn btn--secondary" id="resume-onboarding"><i data-lucide="play" data-size="14"></i> Resume onboarding</button>
@@ -64,7 +64,7 @@
         <!-- Search -->
         <div class="help-search" role="search">
           <i data-lucide="search" data-size="18" style="color: var(--text-secondary)"></i>
-          <input type="search" id="help-search-input" placeholder="Search help — try “render failed” or “whiteboard”" aria-label="Search help articles">
+          <input type="search" id="help-search-input" placeholder="Search help — try “render failed” or “podcast”" aria-label="Search help articles">
           <kbd>⌘K</kbd>
         </div>
 
@@ -88,8 +88,8 @@
                 <div class="section-head"><div><div class="section-head__title">First production</div><div class="section-head__sub">Get from zero to a finished video in under 5 minutes.</div></div></div>
                 <div class="help-cards">
                   <div class="help-card" onclick="App.navigate('../create-production.html')">
-                    <div class="help-card__title">1 · Pick a format</div>
-                    <div class="help-card__desc">Six engine lanes — Whiteboard, Cinematic, Explainer, Tutorial, Motion Graphics, Kinetic Type. Start with Whiteboard for teaching.</div>
+                    <div class="help-card__title">1 · Pick a production type</div>
+                    <div class="help-card__desc">Eight canonical lanes — Narration, Scene Story, Whiteboard, 2D Motion Graphics, Character Animation, Keynote Slides, Podcast and Advertisement. Start with Whiteboard for teaching.</div>
                     <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Create</div>
                   </div>
                   <div class="help-card" onclick="App.navigate('../production-brief.html')">
@@ -99,7 +99,7 @@
                   </div>
                   <div class="help-card" onclick="App.navigate('../drawing-studio.html')">
                     <div class="help-card__title">3 · Draw &amp; narrate</div>
-                    <div class="help-card__desc">The drawing studio handles scene composition, voice anchoring and camera direction.</div>
+                    <div class="help-card__desc">The drawing studio handles scene composition, voice anchoring and camera direction. This is the Whiteboard lane's workspace — every other lane opens its own lane overview.</div>
                     <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Studio</div>
                   </div>
                   <div class="help-card" onclick="App.navigate('render-center.html')">
@@ -110,22 +110,15 @@
                 </div>
               </div>
 
-              <!-- Six engine lanes -->
+              <!-- Eight production lanes (rendered from the canonical registry) -->
               <div class="help-section">
-                <div class="section-head"><div><div class="section-head__title">The six engine lanes</div><div class="section-head__sub">Each format is optimised for a different teaching pattern.</div></div></div>
-                <div class="help-grid-2">
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">Whiteboard</div><span class="badge badge--primary">Default</span></div><div class="format-card-mini__desc">A hand draws every scene in real time — narrated whiteboard animation. Best for teaching step by step.</div><div class="format-card-mini__use">Use case: math, science, language lessons.</div></div>
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">Ken Burns</div><span class="badge badge--neutral">High fidelity</span></div><div class="format-card-mini__desc">Scene-by-scene script and storyboard art — Smart Motion pans & zooms per scene. Best for visual stories told scene by scene.</div><div class="format-card-mini__use">Use case: history, narrative non-fiction, scene-by-scene stories.</div></div>
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">Narration</div><span class="badge badge--neutral">Short</span></div><div class="format-card-mini__desc">AI writes a flowing narration + metadata — classic render with a thumbnail. Best for narration-led pieces, essays and explainers.</div><div class="format-card-mini__use">Use case: essays, explainers, listicles.</div></div>
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">Keynote Slides</div><span class="badge badge--neutral">Step-by-step</span></div><div class="format-card-mini__desc">A kinetic-typography slide deck, one designed slide per beat — no image generation. Best for quotes, tips and headlines as a vertical 9:16 deck.</div><div class="format-card-mini__use">Use case: Shorts, Reels, quote decks, vertical tips.</div></div>
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">2D Motion Graphics</div><span class="badge badge--neutral">Brand</span></div><div class="format-card-mini__desc">A native 2D engine animates headlines, counters, bar charts and icons — renders natively at $0 (no image generation). Best for data and punchy headlines.</div><div class="format-card-mini__use">Use case: charts, counters, data viz, stats.</div></div>
-                  <div class="format-card-mini"><div class="format-card-mini__head"><div class="format-card-mini__name">Character Animation</div><span class="badge badge--neutral">Quote</span></div><div class="format-card-mini__desc">A recurring host or mascot — attach a rigged character and it presents your story. Best for character-driven content.</div><div class="format-card-mini__use">Use case: mascot-led series, character-driven teaching.</div></div>
-                </div>
+                <div class="section-head"><div><div class="section-head__title">The eight production lanes</div><div class="section-head__sub">Each lane is a distinct production system with its own brief, editor and pipeline. Content purposes (tutorial, explainer, kinetic typography…) are not lanes — they ride on top of a lane.</div></div></div>
+                <div class="help-grid-2" id="lane-grid"></div>
               </div>
 
-              <!-- 7 stages -->
+              <!-- Whiteboard stages -->
               <div class="help-section">
-                <div class="section-head"><div><div class="section-head__title">The 7-stage Whiteboard workflow</div><div class="section-head__sub">Every Whiteboard production passes through exactly these stages, in order. Camera controls live inside the relevant creative workspace, not as a separate stage.</div></div></div>
+                <div class="section-head"><div><div class="section-head__title">The Whiteboard 7-stage workflow</div><div class="section-head__sub">Applies to the Whiteboard lane only — these stages are never imposed on the other seven lanes, which run their own pipelines.</div></div></div>
                 <div id="stages-list" style="display: flex; flex-direction: column; gap: var(--sp-2)"></div>
               </div>
 
