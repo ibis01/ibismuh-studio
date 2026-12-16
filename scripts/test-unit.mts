@@ -9133,13 +9133,16 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
   eq(p.scenes[1].board?.exit, "fade", "the carried ink leaves as a DELIBERATE fade, never a passive crop (G15b)");
   eq(p.scenes[1].board?.transitionMs, 1600, "the exit fade is a graceful 1.6s (G15b)");
   eq(p.scenes[3].board?.mode, "continuous", "middle scenes stay continuous (G12)");
-  // G13→G14a→G2 — the scaffolded hand rides the GATE-CALIBRATED default
-  // (WB_HAND_SCALE_DEFAULT, 1.8). History: the 0.85 experiment read as a
-  // speck with a glitch-arm (reverted to 1.0); the Real Hand Visual Gate
-  // then measured 1.0 under the readability wall on every pose even with
-  // the G2 art filling its viewBox, and 1.8 is the calibrated raise (the
-  // const's receipt in whiteboard-planner.ts carries the numbers).
-  eq(p.hand.scale, 1.8, "the scaffolded hand rides the gate-calibrated scale (G14a→G2)");
+  // G13→G14a→G2→WP3 — the scaffolded hand rides the EVIDENCE-CALIBRATED
+  // default (WB_HAND_SCALE_DEFAULT, 1.5). History: the 0.85 experiment
+  // read as a speck with a glitch-arm (reverted to 1.0); the Real Hand
+  // Visual Gate measured 1.0 under the readability wall and calibrated
+  // 1.8; the WB-SPRINT-01B WP3 sweep then re-measured the integrated
+  // photographic hand per scale and moved the default to 1.5 (occlusion
+  // P95 10.0% at the §7 proposal, bbox median 295px inside the genre
+  // norm — the const's receipt in whiteboard-planner.ts and
+  // docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md carry the numbers).
+  eq(p.hand.scale, 1.5, "the scaffolded hand rides the evidence-calibrated scale (WP3)");
   // The rich doc validates clean against the MERGED library (built-ins + cards).
   const lib = loadLibrary(cards);
   ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);

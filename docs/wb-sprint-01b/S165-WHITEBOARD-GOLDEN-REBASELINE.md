@@ -66,7 +66,7 @@ re-run `--only=D --write-golden` locally — both produce the same bytes.**
 | WP5 engine files (`beat-plan.ts`, `render.ts` — the applied `wbsprint01b-capacity-threading.patch` result, blobs `f75319f7…` / `89afcd2d…`) | landing as real blobs in this session's follow-up commits — the production-receipt battery's compile error is fixed at source |
 | Evidence-harness lint repair (`wb-sprint01b-hand-scale-evidence.mts`, 2 unused vars) | **Landed as a real blob** (`03520ecb…`) — lint back to budget 0 |
 | The WP3 flip patch carrier (`docs/baselines/wbsprint01b-hand-scale-1p5.patch`) | **Regenerated (v2) and landing as a real blob** (`80e80d88…`, 9,588 bytes, sha-256 `7d84646a…9ecb45`). History: the carrier claimed by commit `6d7f684c` never rode that commit; the v1 carrier (`4b661d81…`) rode `dd8fff1f` but was instantly stale — its harness hunk had landed separately in the same commit, so the patch no longer applied. This v2 carrier drops the already-landed harness hunk (5 files remain) and is `git apply --check`-verified against the pristine `dd8fff1f` tree. It carries: the planner const 1.8→1.5 with the evidence receipt comment, the `photo-hand-art.ts` + `gen-photo-art.py` size receipts, the profiles battery pin, and **the `test-unit.mts` S137 pin (the 1.7MB file that cannot ride any agent-output transport)**. |
-| The S165 golden binary | **Pending credentialed apply** (below) |
+| The S165 golden binary | **LANDED** — the sanctioned apply sequence executed on the sprint head: the WP3 flip carrier applied clean, the golden re-rendered on the flipped tree, and the re-render reproduced `eb84b44b…f7aeb3b` byte-exactly (292,414 bytes — the third independent cross-machine reproduction). graphics / scene3d / character re-rendered byte-identical to their committed baselines (git sees no change). |
 
 ## Honest CI status
 
@@ -96,3 +96,11 @@ Until then, every other E2E step (the Playwright suite, the smoke render,
 the slides/advertisement/podcast batteries, K1, E12) is expected green,
 and the non-E2E jobs (Typecheck·Lint·Unit, build, postgres, gitleaks,
 release-gate, money-path, clean-clone) carry the WP2+WP5 state.
+
+**UPDATE (the landing):** the sequence above has been executed — the WP3
+hand scale 1.5 flip and the 1.5 golden now ride the sprint head in the
+`land(wb-sprint-01b): the WP3 hand scale 1.5 + the S165 1.5 golden`
+commit, with Part D verified 46/46 twice on the exact pushed bytes
+(whiteboard PSNR inf, 0/72 below floor, audio r=1.0000). The whiteboard
+PSNR pin — the branch's last red CI gate — is expected green on CI from
+that commit; no threshold was touched.

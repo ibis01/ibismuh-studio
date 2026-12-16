@@ -924,21 +924,29 @@ function accentForScene(narration: string, position: number, exclude: ReadonlySe
 
 /**
  * G2 (the Real Hand Visual Gate, 2026-12-08) — the scaffolded project's
- * DEFAULT hand scale. The gate's rendered pixel evidence measured the G1
- * house scale 1.0 hand at ~131 px of painted extent on a 1080-tall frame
- * (~12% of frame height; the scribe genre reads the hand at ~20%+), with
- * the gate's bbox law failing on every pose. The 0.85 experiment (round
- * 8's audit) proved SMALLER reads as a speck with a glitch arm; the gate
- * proved 1.0 is still under the readability wall even with the G2 art
- * filling its 140×170 viewBox (~135 px painted long side is the box's
- * rotated ceiling). 1.8 puts the G2 art at ~243 px (~22.5% of frame
- * height) — VideoScribe/Doodly-class presence — while every other law is
- * untouched: the screen-space size law (G15) still cancels the camera
- * zoom, authored `hand.scale` still wins per project, profiles still
- * overwrite on apply, and the frozen W1 fixtures hardcode their own hand
- * config (the baselines do not move).
+ * DEFAULT hand scale, re-calibrated by the WB-SPRINT-01B WP3 evidence
+ * sweep (docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md — the WB-03B §7
+ * Chromium arithmetic on the registered-ink house fixture, 12
+ * draw-midpoint probes per candidate scale). The G2 history: the 0.85
+ * experiment (round 8's audit) proved SMALLER reads as a speck with a
+ * glitch arm; the gate measured 1.0 under the readability wall on every
+ * pose (~131 px painted extent, ~12% of frame height) and calibrated 1.8.
+ * The WP3 sweep then re-measured the integrated WB-03B-R photographic
+ * hand per scale: at 1.8 the completed-artwork occlusion P95 hits 12.61%
+ * — above the §7 proposal's 10% — while the blind 0.65 flip collapses
+ * the whole-hand bbox to a 154px median (the G2 "speck" failure mode,
+ * outside the 250-300px genre norm). 1.5 is the evidence point:
+ * footprint 5.9% (gate 22%), occlusion P95 10.0%, max occlusion outside
+ * the approved passes 10.0% (gate 20%), tip error P95 2.00px
+ * (scale-blind anchoring), whole-hand bbox median 295px — inside the
+ * genre norm, the VLM's genre-canonical verdict ("standard professional
+ * scribe hand"; 1.8 reads oversized, 1.4 loses the scribe presence).
+ * Every other law is untouched: the screen-space size law (G15) still
+ * cancels the camera zoom, authored `hand.scale` still wins per project,
+ * profiles still overwrite on apply, and the frozen W1 fixtures
+ * hardcode their own hand config (the baselines do not move).
  */
-export const WB_HAND_SCALE_DEFAULT = 1.8;
+export const WB_HAND_SCALE_DEFAULT = 1.5;
 
 /**
  * Build the starter project. PURE and DETERMINISTIC: same scenes → the same
