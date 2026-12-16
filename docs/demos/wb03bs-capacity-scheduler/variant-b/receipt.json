@@ -153,7 +153,8 @@
         "capabilityId": "capacityAwareScheduling",
         "configured": true,
         "applicability": "applicable",
-        "executionCount": 1
+        "executionCount": 0,
+        "reason": "the scheduler REFUSED this window (verdict conflict: MOTION_CEILING_EXCEEDED; requiredDrawingTimeMs 144028ms vs availableDrawingTimeMs 26800ms) — the typed §6 conflict rides the receipt"
       }
     ],
     "identity": {
@@ -193,7 +194,7 @@
   ],
   "deliveryProfile": "web-1080p",
   "render": {
-    "wallSeconds": 223.2,
-    "peakRssMb": 360
+    "wallSeconds": 219.5,
+    "peakRssMb": 349
   }
 }

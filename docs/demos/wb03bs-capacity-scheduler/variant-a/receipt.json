@@ -153,7 +153,8 @@
         "capabilityId": "capacityAwareScheduling",
         "configured": false,
         "applicability": "applicable",
-        "executionCount": 0
+        "executionCount": 0,
+        "reason": "the capacity law is off — no capacity compile ran"
       }
     ],
     "identity": {
@@ -193,7 +194,7 @@
   ],
   "deliveryProfile": "web-1080p",
   "render": {
-    "wallSeconds": 220.4,
-    "peakRssMb": 467
+    "wallSeconds": 264.3,
+    "peakRssMb": 553
   }
 }

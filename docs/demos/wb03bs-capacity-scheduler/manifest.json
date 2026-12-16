@@ -4,7 +4,7 @@
   "qualityPolicyVersion": "wbq-v1",
   "baseline": {
     "recoveredFrom": "download/wb03b-r-acceptance-closure/wb03br-commit.bundle",
-    "head": "719ab3571029c90e28697bb9961ccc1ddf02c45c",
+    "head": "a50e40233f153e4c36ca6624067a75ff5cac87ab",
     "preserved": "registered-ink coverage · object isolation · the photographic raster hand · pen-tip calibration · deterministic rendering · preview/export parity · hand exit · mid-scene browser recycling · legacy compatibility"
   },
   "capacity": {
@@ -120,8 +120,8 @@
       "fps": 24,
       "mp4Sha256": "fb9599318df76773e4d2e021180eb13c50ae11d83deab965ebb92e871fabe681",
       "mp4Bytes": 15574063,
-      "renderWallSeconds": 220.4,
-      "peakRssMb": 467
+      "renderWallSeconds": 264.3,
+      "peakRssMb": 553
     },
     "b": {
       "variant": "b",
@@ -132,8 +132,8 @@
       "fps": 24,
       "mp4Sha256": "df5f2b9edb257cfb98a3c79c175649a2238241b68ab8773b2006daf1e7f152cf",
       "mp4Bytes": 15606159,
-      "renderWallSeconds": 223.2,
-      "peakRssMb": 360
+      "renderWallSeconds": 219.5,
+      "peakRssMb": 349
     },
     "c": {
       "variant": "c",
@@ -144,8 +144,8 @@
       "fps": 24,
       "mp4Sha256": "2db73dba623f2df4144f6ed42150095e21513a0bedefdf8e8f8739ab44cd0bbc",
       "mp4Bytes": 62110083,
-      "renderWallSeconds": 1121.2,
-      "peakRssMb": 552
+      "renderWallSeconds": 1127,
+      "peakRssMb": 418
     },
     "d": {
       "variant": "d",

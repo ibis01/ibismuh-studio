@@ -1,0 +1,215 @@
+{
+  "benchmark": "WB-SPRINT-01B WP8 benchmark B — the solar educational video",
+  "tier": "whiteboard-wb03bs-capacity-v1",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
+  "productionHash": "84e293705c1e01ca9b6fa5c01be1f802fd901020cee5d7599a127bf88fad384f",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "deliveredSec": 63.546485,
+    "frames": 1524
+  },
+  "scenes": [
+    {
+      "sceneId": "solar-budget",
+      "assetId": "wb03bs-solar",
+      "provisionalClockMs": 15522,
+      "requiredClockMs": 26298,
+      "requiredBreakdownMs": {
+        "naturalDemandMs": 23098,
+        "travelMs": 1540,
+        "holdMs": 2800
+      },
+      "authorizedDurationMs": 26298,
+      "voDurationSec": 9.52195
+    },
+    {
+      "sceneId": "solar-cell",
+      "assetId": "wb03bs-circuit",
+      "provisionalClockMs": 16375,
+      "requiredClockMs": 15829,
+      "requiredBreakdownMs": {
+        "naturalDemandMs": 12629,
+        "travelMs": 1276,
+        "holdMs": 2800
+      },
+      "authorizedDurationMs": 16375,
+      "voDurationSec": 10.374875
+    },
+    {
+      "sceneId": "solar-grid",
+      "assetId": "wb03bs-process",
+      "provisionalClockMs": 14165,
+      "requiredClockMs": 20853,
+      "requiredBreakdownMs": {
+        "naturalDemandMs": 17653,
+        "travelMs": 1706,
+        "holdMs": 2800
+      },
+      "authorizedDurationMs": 20853,
+      "voDurationSec": 8.164626
+    }
+  ],
+  "finalFeasibility": [
+    {
+      "sceneId": "solar-budget",
+      "verdict": "feasible",
+      "conflicts": 0,
+      "requiredMs": null,
+      "availableMs": null
+    },
+    {
+      "sceneId": "solar-cell",
+      "verdict": "feasible",
+      "conflicts": 0,
+      "requiredMs": null,
+      "availableMs": null
+    },
+    {
+      "sceneId": "solar-grid",
+      "verdict": "feasible",
+      "conflicts": 0,
+      "requiredMs": null,
+      "availableMs": null
+    }
+  ],
+  "capabilityEvidence": [
+    {
+      "capabilityId": "tangentOrientation",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 5,
+      "reason": "no pen events in this scene — nothing for the orientation laws to ride"
+    },
+    {
+      "capabilityId": "poseFamilies",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 5,
+      "reason": "no pen events in this scene"
+    },
+    {
+      "capabilityId": "easedTravel",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 4,
+      "reason": "no pen-up transitions in this scene (single stroke or empty board)"
+    },
+    {
+      "capabilityId": "inkAwarePark",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1,
+      "reason": "no ink to park beside"
+    },
+    {
+      "capabilityId": "contactShadow",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 1,
+      "reason": "no ink under the hand"
+    },
+    {
+      "capabilityId": "payloadOcclusion",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 4,
+      "reason": "no pen-up transitions — the payload-detour gate never ran"
+    },
+    {
+      "capabilityId": "pressureProfiles",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 5,
+      "reason": "no strokes to profile"
+    },
+    {
+      "capabilityId": "glyphVariants",
+      "configured": false,
+      "applicability": "applicable",
+      "executionCount": 0,
+      "reason": "no supported glyph/text events in this scene"
+    },
+    {
+      "capabilityId": "microPauses",
+      "configured": false,
+      "applicability": "applicable",
+      "executionCount": 0,
+      "reason": "fewer than two strokes — no multi-beat window to pause inside"
+    },
+    {
+      "capabilityId": "minorPropFastReveal",
+      "configured": false,
+      "applicability": "applicable",
+      "executionCount": 0
+    },
+    {
+      "capabilityId": "cameraArrivalHold",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no camera travel in this scene"
+    },
+    {
+      "capabilityId": "cameraDistanceTravel",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no camera travel in this scene"
+    },
+    {
+      "capabilityId": "rhetoricalAccents",
+      "configured": false,
+      "applicability": "applicable",
+      "executionCount": 0
+    },
+    {
+      "capabilityId": "naturalVelocity",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no draw strokes — text wipes keep penProgress (a wipe is a mask reveal, not a pen move)"
+    },
+    {
+      "capabilityId": "connectedPenFlow",
+      "configured": true,
+      "applicability": "applicable",
+      "executionCount": 4,
+      "reason": "no pen-up transitions — nothing for the junction gate to classify"
+    },
+    {
+      "capabilityId": "fillSweeps",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no fill-guide strokes in this scene"
+    },
+    {
+      "capabilityId": "handExit",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no ink — no hand journey to end"
+    },
+    {
+      "capabilityId": "capacityAwareScheduling",
+      "configured": true,
+      "applicability": "not-applicable",
+      "executionCount": 0,
+      "reason": "no draw strokes — nothing for the capacity negotiation to schedule"
+    }
+  ],
+  "audioReceipt": {
+    "mixed": false,
+    "integratedLUFS": null,
+    "truePeakDBTP": null
+  },
+  "narrationWavSha256": {
+    "solar-budget": "44dff041a1ae1ece2e7c767a4e123fa3d69efb62456ee4f9a7ebe7b15ac107ec",
+    "solar-cell": "434e3145eedf5d36c819dfc3acb314189d52cbc43a19cdb92c10109e5e3e1c76",
+    "solar-grid": "55652f053a0a1705432314d2d852940f4c373446af27893d960337252c479d27"
+  },
+  "finalSha256": "d8a45e036023d7e657a67dff7b5b4cf2c8baf1264560f39564b61e39fc44fce7",
+  "whatChangedVsBaseline": "the capacity tier + §4 option-6 authorized natural durations: every scene's clock rides sceneRequiredClockMs, so strokes move at the §5 law's own speeds with ZERO typed conflicts — the A/B against the 30s duration-matched baseline is benchmark A (wb03bs-benchmark.mts arms a/b/c)"
+}
