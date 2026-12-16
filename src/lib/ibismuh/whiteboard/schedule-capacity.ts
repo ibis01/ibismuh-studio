@@ -458,7 +458,14 @@ export function auditSchedule(
     const contact = prev !== null && prev.key === key && prev.assetId === e.assetId && Math.hypot(start.x - prev.tip.x, start.y - prev.tip.y) <= CONNECTED_TIP_EPS;
     if (!contact) groupId += 1; // a fresh group per pen lift; contact chains share the group
     const travelUnits = prev && prev.key === key && prev.assetId === e.assetId ? Math.hypot(start.x - prev.tip.x, start.y - prev.tip.y) : 0;
-    const penUpTravelMs = contact ? 0 : e.startMs - (guides.length > 0 ? guides[guides.length - 1].scheduledStartMs + guides[guides.length - 1].scheduledMs : 0);
+    // WP5 (Issue #120 defect 4) — the KEY GUARD: inter-beat idle (narration
+    // pauses, key changes, the gap before a DIFFERENT placement's first
+    // stroke) is not pen-up travel. The clock gap counts only when the
+    // previous guide is the SAME placement instance — the exact guard the
+    // travelUnits arithmetic rides one line above; cross-key gaps ride 0.
+    const penUpTravelMs = contact || !prev || prev.key !== key || prev.assetId !== e.assetId
+      ? 0
+      : e.startMs - (guides.length > 0 ? guides[guides.length - 1].scheduledStartMs + guides[guides.length - 1].scheduledMs : 0);
     const r = e.durationMs > 0 ? cap.naturalMs / e.durationMs : 1;
     const effV = effectiveVelocity(cap.naturalMaxVelocity, cap.naturalMs, e.durationMs);
     const effA = effectiveAcceleration(cap.naturalMaxAbsAccel, cap.naturalMs, e.durationMs);
