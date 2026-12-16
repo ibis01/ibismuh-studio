@@ -134,6 +134,7 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
   ["test:whiteboard-wb02a-thinning", "check-chain-local", "rides the local check chain — the WB-02A canonical-thinning battery (36 pins, registered by the WB-02B milestone per the spec §2 authorization; CI-widening is a per-suite decision recorded HERE when made)"],
   ["test:whiteboard-wb02b-graph-extraction", "check-chain-local", "rides the local check chain — the WB-02B junction-aware graph-extraction battery (25 pins); CI-widening is a per-suite decision recorded HERE when made"],
+  ["test:whiteboard-zs-canonical", "check-chain-local", "rides the local check chain — the Issue #118 production-path ZS regression battery (10 pins: source-level predicate verification + behavioral fixtures, WB-SPRINT-01B registration per the repo law: a milestone-coupled regression battery may not stay unregistered); CI-widening is a per-suite decision recorded HERE when made"],
   // check-chain suites awaiting a deliberate CI-widening decision — each rides
   // the local `npm run check` chain; CI runs its own step list and has never
   // run these as steps. Widening CI is a per-suite decision (runner minutes),
