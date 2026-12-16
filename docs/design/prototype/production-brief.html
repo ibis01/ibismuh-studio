@@ -55,6 +55,9 @@
       </div>
       <div class="header__spacer"></div>
       <span class="badge badge--primary"><i data-lucide="pen-tool" data-size="12"></i> Whiteboard format</span>
+      <!-- UX-02-FI-A-R (FIA-04): the carried project identity is shown here by
+           brief.js (valid identity / redirect notice / demo mode). -->
+      <span class="badge badge--neutral" id="briefProjectBadge" hidden></span>
       <div class="divider divider--v"></div>
       <button class="tool-btn" data-tip="Save draft" aria-label="Save draft"><i data-lucide="save"></i></button>
       <button class="tool-btn" data-tip="Help" aria-label="Help"><i data-lucide="help-circle"></i></button>
@@ -275,7 +278,10 @@
                   <div class="director-bullet"><i data-lucide="check" data-size="14"></i> Native $0 render</div>
                   <div class="director-bullet director-bullet--muted"><i data-lucide="info" data-size="14"></i> VO verification gated</div>
                 </div>
-                <button class="btn btn--primary btn--block" id="generateBtn" onclick="App.navigate('drawing-studio.html')">
+                <!-- UX-02-FI-A-R (FIA-04): no bare inline navigation. brief.js
+                     owns the route and carries lane=whiteboard&project=<id>
+                     through to the drawing studio after identity validation. -->
+                <button class="btn btn--primary btn--block" id="generateBtn">
                   <i data-lucide="sparkles" data-size="14"></i> Generate teaching plan
                 </button>
                 <div class="row" style="justify-content:space-between;margin-top:8px">
@@ -355,6 +361,7 @@
 
   <script src="js/icons.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/ux-02-state.js"></script>
   <script src="js/brief.js"></script>
 </body>
 </html>
