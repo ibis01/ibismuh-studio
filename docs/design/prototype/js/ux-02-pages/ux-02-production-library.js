@@ -298,3 +298,9 @@
 
     // === Initial render ===
     renderAll();
+
+// Export functions called via HTML onclick attributes (satisfies no-unused-vars)
+globalThis.clearFilter = clearFilter;
+globalThis.clearAllFilters = clearAllFilters;
+globalThis.openCtxMenu = openCtxMenu;
+globalThis.confirmDeleteAction = confirmDeleteAction;

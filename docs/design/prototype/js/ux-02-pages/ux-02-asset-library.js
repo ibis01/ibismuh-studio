@@ -353,3 +353,11 @@
     // === Initial render ===
     renderGrid();
     renderInspector();
+
+// Export functions called via HTML onclick attributes (satisfies no-unused-vars)
+globalThis.selectAsset = selectAsset;
+globalThis.deleteAsset = deleteAsset;
+globalThis.previewAsset = previewAsset;
+globalThis.mockFilePicker = mockFilePicker;
+globalThis.removeChip = removeChip;
+globalThis.openModal = openModal;
