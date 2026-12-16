@@ -58,13 +58,14 @@ import {
   resolveWhiteboardQualityProfile,
   type WhiteboardQualityLaws,
 } from "../src/lib/ibismuh/whiteboard/quality-profile";
-import { validateWhiteboardProject, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { validateWhiteboardProject, WB_BUDGETS, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
 import {
   frameAt,
   handAt,
   handParkPoint,
   handParkPointAvoiding,
   handPoseFamily,
+  HAND_POSE_FAMILIES,
   payloadDetourBulge,
   premiumHandTilt,
   premiumTravelState,
@@ -355,6 +356,46 @@ pin("a horizontal stroke leans further than a tight arc (the family table)", () 
   const horiz = premiumHandTilt((80 * Math.PI) / 180, 0, "draw");
   const tight = premiumHandTilt((80 * Math.PI) / 180, 80, "draw");
   assert.ok(Math.abs(horiz - -32) > Math.abs(tight - -32), `horiz ${horiz} vs tight ${tight}`);
+});
+// Issue #123 — the DELIBERATE re-baseline pins: the premium tier's wrist
+// law was rewritten (raw-heading lean → wrap-safe sway, WB-03B §7 / audit
+// F-6) and the repo's re-baseline law demands the change be pinned, not
+// silent. The measured receipt (docs/wb-sprint-01b/tilt-rebaseline/receipt.json,
+// produced by scripts/wb-sprint01b-tilt-rebaseline.mts) carries the full
+// before/after; these pins hold its verdicts.
+pin("the wrist law is wrap-safe: across the ±180° tangent seam the tilt is CONTINUOUS (Issue #123)", () => {
+  // One closed revolution at 0.25° steps — the circle fixture the defect
+  // names; the seam's two endpoints are the SAME physical tangent.
+  const rads: number[] = [];
+  for (let d = -180; d <= 180; d += 0.25) rads.push((d * Math.PI) / 180);
+  const series = rads.map((r) => premiumHandTilt(r, 0, "draw"));
+  const seam = Math.abs(series[series.length - 1] - series[0]);
+  // The analytic seam value is 0 (sin(±2π) = 0); the measured residue is
+  // IEEE-754 noise (1e-14 here) — the epsilon is the honest bound.
+  assert.ok(seam <= 1e-9, `seam swing ${seam}° — the sway is zero at BOTH ±180° endpoints (residue ≤ 1e-9)`);
+  let worst = 0;
+  for (let i = 1; i < series.length; i++) worst = Math.max(worst, Math.abs(series[i] - series[i - 1]));
+  assert.ok(worst <= 6 + 1e-9, `max swing/frame ${worst}° — the family-clamp seam (30↔24) only; no 2·maxDeg spin`);
+});
+pin("the REPLACED law's defect is recorded: the raw-heading lean spun 60°/frame at the wrap (Issue #123)", () => {
+  // The pre-WB-03B math (deg · gain, same family table + clamp) —
+  // replicated verbatim so the pin holds WHAT was replaced, not a strawman.
+  const legacyTilt = (deg: number): number => {
+    const f = HAND_POSE_FAMILIES[handPoseFamily(deg, 0)];
+    return -32 + Math.max(-f.maxDeg, Math.min(f.maxDeg, deg * f.gain));
+  };
+  const seam = Math.abs(legacyTilt(180) - legacyTilt(-180));
+  assert.equal(seam, 60, `legacy seam swing ${seam}° — the 2·maxDeg spin the sway replaced`);
+});
+pin("the 900s scene wall is a DELIBERATE policy (Issue #123): 121s — refused by the old 120s wall — now validates", () => {
+  assert.equal(WB_BUDGETS.sceneDurationMsMax, 900_000, "the wall rides the project-explicit budget (ONE scene may ride the whole wall — the §4 option-6 alignment)");
+  const { scene } = mkScene();
+  const long: WhiteboardScene = { ...scene, durationMs: 121_000 };
+  const validated = validateWhiteboardProject(
+    { title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 }, scenes: [long] },
+    lib.libraryIndex
+  );
+  assert.equal(validated.project !== null, true, "a 121s scene — refused by the pre-WB-03B 120s wall — now validates");
 });
 
 // ---------------------------------------------------------------------------
