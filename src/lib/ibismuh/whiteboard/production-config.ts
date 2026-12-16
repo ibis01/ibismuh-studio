@@ -51,6 +51,7 @@ import {
 } from "./quality-profile";
 import type { AnimationEvent, CameraEvent, WhiteboardProject, WhiteboardScene } from "./storyboard";
 import { strokeVelocityRoleOf } from "./timing";
+import type { ScheduleFeasibilityReport } from "./schedule-capacity";
 
 // ---------------------------------------------------------------------------
 // The closed vocabularies (spec §5).
@@ -412,7 +413,15 @@ export function capabilityEvidenceForScene(
   durationMs: number,
   events: AnimationEvent[],
   camKeys: CameraEvent[],
-  config: ResolvedWhiteboardProductionConfig
+  config: ResolvedWhiteboardProductionConfig,
+  // WP5 (Issue #120 defect 1) — the scheduler's TYPED §6 feasibility
+  // report, threaded from the parallel choreography report map by the
+  // production renderer (choreographyReportOf(events)). undefined = a
+  // pre-WP5 caller shape (the report was never threaded — the row keeps
+  // the legacy shape with an honest reason); null = the law rode but the
+  // compile took a fallback path (no scheduler execution); present = the
+  // verdict drives executionCount honestly.
+  capacityFeasibility?: ScheduleFeasibilityReport | null
 ): WhiteboardCapabilityExecutionEvidence[] {
   const laws = config.effectiveQualityLaws;
   const penEvents = events.filter((e) => e.type === "draw_path" || e.type === "write_text");
@@ -434,6 +443,55 @@ export function capabilityEvidenceForScene(
     configured: laws[capabilityId] === true,
     ...evidence,
   });
+
+  // WP5 (Issue #120 defect 1) — the capacity row's verdict-aware shape.
+  // undefined feasibility = a pre-WP5 caller (the report was never threaded)
+  // → the legacy shape with an honest reason; null = the law rode but the
+  // compile took a fallback path (no scheduler execution → 0); a typed
+  // CONFLICT verdict → 0 + the conflict codes in the reason (never silently
+  // "executed" while refused); feasible → 1.
+  const capacityRow = (): {
+    applicability: WhiteboardCapabilityApplicability;
+    executionCount: number;
+    reason?: string;
+  } => {
+    if (!(drawEvents.length > 0)) {
+      return { applicability: "not-applicable", executionCount: 0, reason: "no draw strokes — nothing for the capacity negotiation to schedule" };
+    }
+    if (capacityFeasibility === undefined) {
+      return {
+        applicability: "applicable",
+        executionCount: laws.capacityAwareScheduling ? 1 : 0,
+        ...(laws.capacityAwareScheduling ? { reason: "pre-WP5 caller: the §6 feasibility report was not threaded — the verdict is unverified by this row" } : {}),
+      };
+    }
+    if (capacityFeasibility === null) {
+      return laws.capacityAwareScheduling
+        ? {
+            applicability: "applicable",
+            executionCount: 0,
+            reason: "the compile took the fallback path (traced-split/degenerate beats) — the capacity scheduler did not execute",
+          }
+        : {
+            applicability: "applicable",
+            executionCount: 0,
+            reason: "the capacity law is off — no capacity compile ran",
+          };
+    }
+    if (capacityFeasibility.verdict === "conflict") {
+      const codes = capacityFeasibility.conflicts.map((c) => c.code).join(",") || "untyped";
+      return {
+        applicability: "applicable",
+        executionCount: 0,
+        reason: `the scheduler REFUSED this window (verdict conflict: ${codes}; requiredDrawingTimeMs ${capacityFeasibility.requiredDrawingTimeMs}ms vs availableDrawingTimeMs ${capacityFeasibility.availableDrawingTimeMs}ms) — the typed §6 conflict rides the receipt`,
+      };
+    }
+    return {
+      applicability: "applicable",
+      executionCount: laws.capacityAwareScheduling ? 1 : 0,
+      reason: `the scheduler accepted this window (verdict ${capacityFeasibility.verdict}; maxEffectiveVelocity ${Math.round(capacityFeasibility.maxEffectiveVelocity)} units/s)`,
+    };
+  };
 
   return [
     // Per-stroke orientation laws: the stable-tangent + pose-family
@@ -574,11 +632,9 @@ export function capabilityEvidenceForScene(
     }),
     // WB-03B-S — the capacity negotiation: once per compile (the beat
     // compiler's ordered §4 options over the scene's draw demand; the
-    // §6 feasibility contract rides the same compile).
-    row("capacityAwareScheduling", {
-      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
-      executionCount: laws.capacityAwareScheduling && drawEvents.length > 0 ? 1 : 0,
-      ...(drawEvents.length > 0 ? {} : { reason: "no draw strokes — nothing for the capacity negotiation to schedule" }),
-    }),
+    // §6 feasibility contract rides the same compile). WP5 (Issue #120):
+    // the row reads the scheduler's TYPED verdict — a refused window is
+    // never counted as "executed".
+    row("capacityAwareScheduling", capacityRow()),
   ];
 }
