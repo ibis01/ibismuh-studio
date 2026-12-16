@@ -1252,7 +1252,30 @@ export function beatSceneEvents(
   // floors; the §4 option-6 authorization). Absent ⇒ house defaults.
   capacityOptions?: CapacityScheduleOptions
 ): AnimationEvent[] {
-  return beatSceneEventsWithReport(scene, durationMs, geometry, assetTags, anchors, assetMeta, laws, capacityOptions).events;
+  const { events, feasibility } = beatSceneEventsWithReport(scene, durationMs, geometry, assetTags, anchors, assetMeta, laws, capacityOptions);
+  if (feasibility) CHOREOGRAPHY_REPORTS.set(events, feasibility);
+  return events;
+}
+
+// WP5 (Issue #120 defect 1) — the PARALLEL CHOREOGRAPHY REPORT MAP (the
+// issue's own suggested shape): the typed §6 feasibility report travels
+// with the events array its compile produced, WITHOUT changing the
+// one-source call shape the W2/W4 source pins hold (render.ts and
+// wb-canvas.tsx keep calling beatSceneEvents literally). WeakMap keyed by
+// the array itself — no global mutable state, no leak (the entry dies with
+// the array), and symbol/JSON surfaces never see it (the frame payload and
+// the tracks are untouched). Consumers read it via choreographyReportOf.
+const CHOREOGRAPHY_REPORTS = new WeakMap<object, ScheduleFeasibilityReport>();
+
+/**
+ * The typed §6 feasibility report for an events array `beatSceneEvents`
+ * produced (WP5, Issue #120). Null = the capacity law did not ride this
+ * compile (or a fallback path compiled the plan — no scheduler execution).
+ * The production renderer feeds this to capabilityEvidenceForScene so a
+ * refused window is never counted as "executed" in the receipt.
+ */
+export function choreographyReportOf(events: AnimationEvent[]): ScheduleFeasibilityReport | null {
+  return CHOREOGRAPHY_REPORTS.get(events) ?? null;
 }
 
 /**
@@ -1333,13 +1356,18 @@ export function sceneRequiredClockMs(
   assetTags?: ReadonlyMap<string, readonly string[]>,
   anchors?: WordAnchors,
   assetMeta?: ReadonlyMap<string, AssetBeatMeta>,
-  laws?: WhiteboardQualityLaws
+  laws?: WhiteboardQualityLaws,
+  // WP5 (Issue #120 defect 3) — the required clock's observability floors
+  // ride the PROJECT's fps (the same CapacityScheduleOptions the live
+  // compile honors), not a hardcoded 24 — at non-24 fps the floors and
+  // the required clock diverged from production.
+  capacityOptions?: CapacityScheduleOptions
 ): { requiredClockMs: number; naturalDemandMs: number; travelMs: number; holdMs: number } | null {
   if (!laws?.capacityAwareScheduling || !laws.naturalVelocity) return null;
   if (!(durationMs > 0)) return null;
   const beats = planBeats(scene, { durationMs, geometry, assetTags, anchors, assetMeta, laws });
   if (beats.length === 0) return null;
-  const fps = 24;
+  const fps = capacityOptions?.fps ?? 24;
   // The item set is duration-independent (the matcher scores mention
   // strength, not the clock) — the SHORT clock's plan names the same work
   // the extended clock would schedule.
