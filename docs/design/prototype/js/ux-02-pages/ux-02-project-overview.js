@@ -138,3 +138,9 @@ const STAGE_INFO = {
       // Prevent the card's own onclick by stopping propagation already done
       App.navigate('../drawing-studio.html');
     });
+
+    // Export functions called via HTML onclick handlers
+    // (explicit module interface — targeted, not indiscriminate)
+    globalThis.openStageModal = openStageModal;
+    globalThis.approveRevision = approveRevision;
+    globalThis.retryFailedRender = retryFailedRender;

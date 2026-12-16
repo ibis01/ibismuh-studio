@@ -66,3 +66,6 @@
         }
       });
     }
+
+    // Export function called via HTML onclick handler
+    globalThis.retryRender = retryRender;

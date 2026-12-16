@@ -200,7 +200,6 @@ const SECTIONS = {
 
     function wireInputs(root) {
       root.querySelectorAll('[data-bind]').forEach(el => {
-        const path = el.getAttribute('data-bind');
         const evt = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
         el.addEventListener(evt, markDirty);
       });

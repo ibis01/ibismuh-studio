@@ -187,17 +187,6 @@ let currentFilter = 'all';
       UxApp.openModal('download-modal');
     }
 
-    function refresh() {
-      // simulate progress tick on rendering jobs
-      UxState.renderJobs().forEach(j => {
-        if (j.state === 'rendering' && j.progress < 0.95) {
-          // mutate the underlying state directly (no UxState setter for progress)
-          const internal = UxState.renderJobs(); // already a clone; we re-read
-        }
-      });
-      render();
-    }
-
     // wire filter chip changes
     document.addEventListener('ibismuh:filter', (e) => {
       if (e.detail.group === 'status') { currentFilter = e.detail.filter; render(); }
