@@ -1,0 +1,348 @@
+{
+  "generatedBy": "validation/identity-proof.js",
+  "scheme": "canonical id = <family>:<family-local-id>",
+  "families": {
+    "shared": {
+      "namespace": "shared",
+      "localIds": "p1..p14",
+      "source": "UxState.PROJECTS"
+    },
+    "library": {
+      "namespace": "library",
+      "localIds": "p01..p14",
+      "source": "LIBRARY_PROJECT_IDENTITY"
+    },
+    "draft": {
+      "namespace": "draft",
+      "localIds": "p_* minted at creation (dynamic, at most one)",
+      "source": "pending-draft slot"
+    }
+  },
+  "ambiguousLegacyIds": [
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14"
+  ],
+  "solarBenchmarkDemo": "library:p01",
+  "records": [
+    {
+      "canonicalId": "shared:p1",
+      "family": "shared",
+      "localId": "p1",
+      "legacyId": "p1",
+      "name": "Intro to Linear Algebra",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p2",
+      "family": "shared",
+      "localId": "p2",
+      "legacyId": "p2",
+      "name": "Cellular Respiration — Pyruvate",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p3",
+      "family": "shared",
+      "localId": "p3",
+      "legacyId": "p3",
+      "name": "Newton’s Third Law — Live Demo",
+      "laneId": "story",
+      "laneLabel": "Scene Story",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p4",
+      "family": "shared",
+      "localId": "p4",
+      "legacyId": "p4",
+      "name": "The French Revolution (1789)",
+      "laneId": "story",
+      "laneLabel": "Scene Story",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p5",
+      "family": "shared",
+      "localId": "p5",
+      "legacyId": "p5",
+      "name": "Quick Sort Visualized",
+      "laneId": "graphics2d",
+      "laneLabel": "2D Motion Graphics",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p6",
+      "family": "shared",
+      "localId": "p6",
+      "legacyId": "p6",
+      "name": "Brand Motion Pack — Q4",
+      "laneId": "graphics2d",
+      "laneLabel": "2D Motion Graphics",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p7",
+      "family": "shared",
+      "localId": "p7",
+      "legacyId": "p7",
+      "name": "Top 10 Quotes — Vertical Deck",
+      "laneId": "slides",
+      "laneLabel": "Keynote Slides",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p8",
+      "family": "shared",
+      "localId": "p8",
+      "legacyId": "p8",
+      "name": "Photosynthesis for Grade 9",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p9",
+      "family": "shared",
+      "localId": "p9",
+      "legacyId": "p9",
+      "name": "How Compounding Works",
+      "laneId": "classic",
+      "laneLabel": "Narration",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p10",
+      "family": "shared",
+      "localId": "p10",
+      "legacyId": "p10",
+      "name": "Spanish Subjunctive Mood",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p11",
+      "family": "shared",
+      "localId": "p11",
+      "legacyId": "p11",
+      "name": "Stoichiometry — Limiting Reactant",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p12",
+      "family": "shared",
+      "localId": "p12",
+      "legacyId": "p12",
+      "name": "Onboarding — How to Sketch",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p13",
+      "family": "shared",
+      "localId": "p13",
+      "legacyId": "p13",
+      "name": "The Build Podcast — Ep. 04",
+      "laneId": "podcast",
+      "laneLabel": "Podcast",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "shared:p14",
+      "family": "shared",
+      "localId": "p14",
+      "legacyId": "p14",
+      "name": "Spotlight — Aurora Launch Teaser",
+      "laneId": "advertisement",
+      "laneLabel": "Advertisement",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p01",
+      "family": "library",
+      "localId": "p01",
+      "legacyId": "p01",
+      "name": "How a Solar Power System Works",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": true
+    },
+    {
+      "canonicalId": "library:p02",
+      "family": "library",
+      "localId": "p02",
+      "legacyId": "p02",
+      "name": "The Quiet Power of Compounding",
+      "laneId": "story",
+      "laneLabel": "Scene Story",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p03",
+      "family": "library",
+      "localId": "p03",
+      "legacyId": "p03",
+      "name": "Photosynthesis — Step by Step",
+      "laneId": "classic",
+      "laneLabel": "Narration",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p04",
+      "family": "library",
+      "localId": "p04",
+      "legacyId": "p04",
+      "name": "Q3 Growth Highlight Reel",
+      "laneId": "graphics2d",
+      "laneLabel": "2D Motion Graphics",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p05",
+      "family": "library",
+      "localId": "p05",
+      "legacyId": "p05",
+      "name": "Focus. Depth. Clarity.",
+      "laneId": "character",
+      "laneLabel": "Character Animation",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p06",
+      "family": "library",
+      "localId": "p06",
+      "legacyId": "p06",
+      "name": "Setting Up Your First Studio",
+      "laneId": "slides",
+      "laneLabel": "Keynote Slides",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p07",
+      "family": "library",
+      "localId": "p07",
+      "legacyId": "p07",
+      "name": "Water Cycle — Animated Whiteboard",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p08",
+      "family": "library",
+      "localId": "p08",
+      "legacyId": "p08",
+      "name": "The Science of Sleep",
+      "laneId": "story",
+      "laneLabel": "Scene Story",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p09",
+      "family": "library",
+      "localId": "p09",
+      "legacyId": "p09",
+      "name": "Compound Interest Visualized",
+      "laneId": "graphics2d",
+      "laneLabel": "2D Motion Graphics",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p10",
+      "family": "library",
+      "localId": "p10",
+      "legacyId": "p10",
+      "name": "Introduction to Solar Energy",
+      "laneId": "classic",
+      "laneLabel": "Narration",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p11",
+      "family": "library",
+      "localId": "p11",
+      "legacyId": "p11",
+      "name": "Cellular Respiration Deep Dive",
+      "laneId": "whiteboard",
+      "laneLabel": "Whiteboard",
+      "isWhiteboard": true,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p12",
+      "family": "library",
+      "localId": "p12",
+      "legacyId": "p12",
+      "name": "Old Demo Reel — 2024",
+      "laneId": "story",
+      "laneLabel": "Scene Story",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p13",
+      "family": "library",
+      "localId": "p13",
+      "legacyId": "p13",
+      "name": "The Build Podcast — Ep. 04",
+      "laneId": "podcast",
+      "laneLabel": "Podcast",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    },
+    {
+      "canonicalId": "library:p14",
+      "family": "library",
+      "localId": "p14",
+      "legacyId": "p14",
+      "name": "Spotlight — Aurora Launch Teaser",
+      "laneId": "advertisement",
+      "laneLabel": "Advertisement",
+      "isWhiteboard": false,
+      "isBenchmarkDemo": false
+    }
+  ],
+  "proofs": {
+    "P1_canonicalRoundTrip": true,
+    "P2_globallyUnique": true,
+    "P3_ambiguousNeverFirstMatch": true,
+    "P4_unambiguousLegacyCompatible": true,
+    "P5_allReferencesCanonical": true,
+    "P6_solarDemoSingleIdentity": true
+  },
+  "allProofsHold": true
+}
