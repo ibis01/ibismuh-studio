@@ -9,6 +9,52 @@
    no-console violation). It now reports through PROTOTYPE feedback: offending
    cards are outlined and marked, and one toast names them — observable in the
    product itself, no console required. */
+// === WP4: identity-carrying routing for all project cards ===
+// This page lives under ux-02/, so canonical routes need the ../ prefix.
+    function openRouted(el) {
+      const declaredProject = (el.getAttribute('data-project') || '').trim();
+      const declaredLane = el.getAttribute('data-lane') || '';
+
+      if (window.UxState && typeof UxState.resolveProjectIdentity === 'function') {
+        const identity = UxState.resolveProjectIdentity(declaredProject);
+        if (!identity.exists || !identity.lane) {
+          const why = identity.ambiguous
+            ? 'Ambiguous legacy id "' + declaredProject + '" — candidates: '
+              + (identity.candidates || []).map(function (c) { return c.canonicalId + ' (' + c.name + ')'; }).join(' · ')
+              + ' — reopen from the library'
+            : 'Unknown project identity "' + declaredProject + '" — nothing opened';
+          if (window.App && typeof App.toast === 'function') App.toast(why, 'error');
+          return;
+        }
+        const route = UxState.projectRoute(identity, '../');
+        if (route && window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+        if (window.App && typeof App.toast === 'function') App.toast('Navigation shell unavailable', 'error');
+        return;
+      }
+
+      // Degraded workspace: route ONLY with the record's own declared
+      // identity — never a benchmark default.
+      const route = declaredLane === 'whiteboard'
+        ? '../drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(declaredProject)
+        : 'project-overview.html?lane=' + encodeURIComponent(declaredLane) + '&project=' + encodeURIComponent(declaredProject);
+      if (window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+      if (window.App && typeof App.toast === 'function') App.toast('Navigation shell unavailable', 'error');
+    }
+
+    document.querySelectorAll('[data-open-project]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation(); // nested actions must not re-trigger the parent card
+        openRouted(el);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          openRouted(el);
+        }
+      });
+    });
+
 // === Segmented lane filter (canonical keys) ===
     const seg = document.getElementById('filterSegmented');
     if (seg) {

@@ -8,7 +8,10 @@ let currentFilter = 'all';
       const projects = UxState.projects();
       projects.forEach(p => {
         const opt = document.createElement('option');
-        opt.value = p.id; opt.textContent = p.name;
+        // UX-02-FI-A-R2 (WP1): render jobs carry CANONICAL ids (shared:pN);
+        // the filter options must match them exactly.
+        opt.value = (typeof UxState.canonicalIdFor === 'function') ? UxState.canonicalIdFor('shared', p.id) : p.id;
+        opt.textContent = p.name + ' · ' + opt.value;
         sel.appendChild(opt);
       });
       sel.addEventListener('change', () => {
