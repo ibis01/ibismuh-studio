@@ -154,7 +154,7 @@
               <!-- Scenes tab -->
               <div class="lp-pane" data-lp-pane="scenes">
                 <div class="lp-pane__head">
-                  <span>6 scenes · 01:18</span>
+                  <span id="sceneListMeta">6 scenes · 01:18</span>
                   <button class="tool-btn tool-btn--sm" data-tip="Add scene" aria-label="Add scene"><i data-lucide="plus" data-size="14"></i></button>
                 </div>
                 <ul class="scene-list" id="sceneList">
@@ -212,7 +212,13 @@
                 <div class="hierarchy">
                   <div class="hierarchy__head">
                     <span>Object hierarchy</span>
-                    <button class="tool-btn tool-btn--sm" data-tip="Add object" aria-label="Add object"><i data-lucide="plus" data-size="12"></i></button>
+                    <div class="row row--gap-1">
+                      <button class="tool-btn tool-btn--sm" id="objInsertBtn" data-tip="Insert object" aria-label="Insert object"><i data-lucide="plus" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objDuplicateBtn" data-tip="Duplicate object" aria-label="Duplicate object"><i data-lucide="copy" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objVisibilityBtn" data-tip="Toggle visibility" aria-label="Toggle object visibility"><i data-lucide="eye" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objDeleteBtn" data-tip="Delete object" aria-label="Delete object"><i data-lucide="x" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="assetPlaceBtn" data-tip="Place asset from library" aria-label="Place asset from library"><i data-lucide="image" data-size="12"></i></button>
+                    </div>
                   </div>
                   <ul class="hierarchy__tree" id="hierarchyTree">
                     <li class="tree-item tree-item--root is-expanded">
@@ -539,13 +545,20 @@
                   <div class="insp-row">
                     <span>Duration</span>
                     <div class="row row--gap-2">
-                      <input type="number" class="input input--sm mono" value="14.0" step="0.5" style="width:72px">
+                      <input type="number" id="insp-duration" class="input input--sm mono" value="14.0" step="0.5" min="0.1" style="width:72px" aria-label="Drawing duration in seconds">
                       <span class="text-xs text-tertiary">seconds</span>
                     </div>
                   </div>
                   <div class="insp-row">
+                    <span>Draw order</span>
+                    <div class="row row--gap-2">
+                      <input type="number" id="insp-draw-order" class="input input--sm mono" value="0" step="1" min="0" style="width:72px" aria-label="Drawing order within the scene">
+                      <span class="text-xs text-tertiary">index</span>
+                    </div>
+                  </div>
+                  <div class="insp-row">
                     <span>Start at</span>
-                    <span class="mono text-body">00:10.00</span>
+                    <span class="mono text-body" id="insp-start">00:10.00</span>
                   </div>
                   <div class="insp-row">
                     <span>Ease</span>
@@ -585,31 +598,30 @@
                 <div class="insp-group">
                   <div class="insp-group__label">Position</div>
                   <div class="insp-grid-2">
-                    <div><label class="label">X</label><input class="input input--sm mono" value="640"></div>
-                    <div><label class="label">Y</label><input class="input input--sm mono" value="540"></div>
+                    <div><label class="label" for="insp-x">X</label><input type="number" id="insp-x" class="input input--sm mono" value="640" aria-label="Position X"></div>
+                    <div><label class="label" for="insp-y">Y</label><input type="number" id="insp-y" class="input input--sm mono" value="540" aria-label="Position Y"></div>
                   </div>
                 </div>
                 <div class="insp-group">
                   <div class="insp-group__label">Size</div>
                   <div class="insp-grid-2">
-                    <div><label class="label">W</label><input class="input input--sm mono" value="640"></div>
-                    <div><label class="label">H</label><input class="input input--sm mono" value="320"></div>
+                    <div><label class="label" for="insp-w">W</label><input type="number" id="insp-w" class="input input--sm mono" value="640" min="1" aria-label="Width"></div>
+                    <div><label class="label" for="insp-h">H</label><input type="number" id="insp-h" class="input input--sm mono" value="320" min="1" aria-label="Height"></div>
                   </div>
                 </div>
                 <div class="insp-group">
                   <div class="insp-group__label">Rotation</div>
                   <div class="insp-row">
-                    <input type="range" min="-180" max="180" value="0" class="range range--sm" style="flex:1">
-                    <span class="mono text-xs" style="width:48px">0°</span>
+                    <input type="range" id="insp-rotation" min="-180" max="180" value="0" class="range range--sm" style="flex:1" aria-label="Rotation in degrees">
+                    <span class="mono text-xs" style="width:48px" id="insp-rotation-val">0°</span>
                   </div>
                 </div>
                 <div class="insp-group">
                   <div class="insp-group__label">Arrange</div>
                   <div class="row row--gap-2">
-                    <button class="tool-btn tool-btn--sm" data-tip="Bring to front"><i data-lucide="chevron-up" data-size="14"></i></button>
-                    <button class="tool-btn tool-btn--sm" data-tip="Send to back"><i data-lucide="chevron-down" data-size="14"></i></button>
-                    <button class="tool-btn tool-btn--sm" data-tip="Group"><i data-lucide="square" data-size="14"></i></button>
-                    <button class="tool-btn tool-btn--sm" data-tip="Lock"><i data-lucide="lock" data-size="14"></i></button>
+                    <button class="tool-btn tool-btn--sm" id="insp-layer-up" data-tip="Bring forward one layer" aria-label="Bring forward one layer"><i data-lucide="chevron-up" data-size="14"></i></button>
+                    <button class="tool-btn tool-btn--sm" id="insp-layer-down" data-tip="Send back one layer" aria-label="Send back one layer"><i data-lucide="chevron-down" data-size="14"></i></button>
+                    <button class="tool-btn tool-btn--sm" id="insp-visibility" data-tip="Toggle object visibility" aria-label="Toggle object visibility"><i data-lucide="eye" data-size="14"></i></button>
                   </div>
                 </div>
               </div>
@@ -623,8 +635,8 @@
                 <div class="insp-group">
                   <div class="insp-group__label">Opacity</div>
                   <div class="insp-row">
-                    <input type="range" min="0" max="100" value="100" class="range range--sm" style="flex:1">
-                    <span class="mono text-xs" style="width:40px">100%</span>
+                    <input type="range" id="insp-opacity" min="0" max="100" value="100" class="range range--sm" style="flex:1" aria-label="Object opacity percent">
+                    <span class="mono text-xs" style="width:40px" id="insp-opacity-val">100%</span>
                   </div>
                 </div>
                 <div class="insp-group">
@@ -692,7 +704,7 @@
                 <button class="segmented__btn" data-mode="advanced">Advanced timeline</button>
               </div>
               <div class="divider divider--v"></div>
-              <span class="mono text-xs text-secondary">01:18 total · 6 scenes</span>
+              <span class="mono text-xs text-secondary" id="tlTotal">01:18 total · 6 scenes</span>
             </div>
             <div class="row row--gap-2">
               <button class="tool-btn tool-btn--sm" data-tip="Add track" aria-label="Add track"><i data-lucide="plus" data-size="12"></i></button>
@@ -708,7 +720,7 @@
           <!-- Guided sequence view -->
           <div class="timeline__body" id="guidedView">
             <div class="tl-ruler">
-              <div class="tl-ruler__track">
+              <div class="tl-ruler__track" id="tlRuler">
                 <span class="mono" style="left:0%">00:00</span>
                 <span class="mono" style="left:12.8%">00:10</span>
                 <span class="mono" style="left:30.7%">00:24</span>
@@ -725,7 +737,7 @@
                   <i data-lucide="layers" data-size="12"></i>
                   <span>Scene</span>
                 </div>
-                <div class="tl-track-area">
+                <div class="tl-track-area" id="sceneTrack">
                   <div class="tl-clip tl-clip--scene" style="left:0%;width:12.8%"><span>1 · Hook</span></div>
                   <div class="tl-clip tl-clip--scene is-active" style="left:12.8%;width:17.9%"><span>2 · Solar panel</span></div>
                   <div class="tl-clip tl-clip--scene" style="left:30.7%;width:17.9%"><span>3 · Controller</span></div>
@@ -879,7 +891,7 @@
         </div>
       </div>
       <div class="modal__foot">
-        <button class="btn btn--ghost" onclick="Studio.closeModal()">Reject</button>
+        <button class="btn btn--ghost" onclick="Studio.rejectCorrection()">Reject</button>
         <button class="btn btn--secondary" onclick="Studio.closeModal()">Request alternatives</button>
         <button class="btn btn--primary" onclick="Studio.acceptCorrection()"><i data-lucide="check" data-size="14"></i> Accept correction</button>
       </div>
@@ -960,6 +972,40 @@
       <div class="modal__foot">
         <button class="btn btn--ghost" onclick="Studio.closeUnsupportedModal()">Dismiss</button>
         <button class="btn btn--secondary" onclick="Studio.closeUnsupportedModal()">Open capability matrix</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* WP5.6/UX-A07 — asset picker palette (self-contained styles) */
+    .asset-palette {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3, 12px);
+      margin-top: var(--sp-3, 12px);
+    }
+    .asset-palette__item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 8px; border: 1px solid rgba(118,104,245,0.35); border-radius: 10px;
+      background: #151821; color: var(--text-secondary, #A6ACBC); cursor: pointer;
+      font-size: 12px; font-family: inherit;
+    }
+    .asset-palette__item:hover, .asset-palette__item:focus-visible {
+      border-color: var(--primary, #7568F5); color: var(--text, #F4F5F8);
+    }
+    .asset-palette__item svg { width: 64px; height: 64px; border-radius: 8px; background: #0B0D12; }
+  </style>
+
+  <div class="modal-overlay" id="assetPickerModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assetPickerTitle">
+      <div class="modal__head">
+        <div class="row row--gap-2">
+          <i data-lucide="image" data-size="18" style="color:var(--primary)"></i>
+          <h2 id="assetPickerTitle">Place asset from library</h2>
+        </div>
+        <button class="tool-btn" aria-label="Close asset picker" data-close-asset-picker><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal__body">
+        <p class="text-body text-secondary" style="margin-bottom:var(--sp-2, 8px)">Placing an asset adds a real object to the current scene with a stable placement id. Removal rides the standard delete control; the step is undoable and persisted.</p>
+        <div class="asset-palette" id="assetPaletteGrid" role="listbox" aria-label="Asset palette"></div>
       </div>
     </div>
   </div>

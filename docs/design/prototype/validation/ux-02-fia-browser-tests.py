@@ -92,6 +92,7 @@ VIEWPORTS = {
     "1440x900": {"width": 1440, "height": 900},
     "1024x768": {"width": 1024, "height": 768},
     "390x844": {"width": 390, "height": 844},
+    "3440x1440": {"width": 3440, "height": 1440},  # UX-02-FI-R3 WP9: ultrawide
 }
 PENDING_SLOT = "ibismuh-ux02-pending-draft"       # renamed slot (gitleaks root-kill)
 LEGACY_SLOT = "ibismuh-ux02-pending-creation"     # migrated compat slot
@@ -132,23 +133,79 @@ AMBIGUOUS_BARE = ["p10", "p11", "p12", "p13", "p14"]
 # WP5: explicit required-journey inventory. A journey missing from the
 # recorded outcomes at the end of the run is a hard FAIL.
 REQUIRED_JOURNEYS = [
+    # ---- identity routing (12) ----
     "registry+structure",
     "canonical-identity-matrix",
     "legacy-ambiguity",
     "collision-regressions",
     "create:classic", "create:story", "create:whiteboard", "create:graphics2d",
     "create:character", "create:slides", "create:podcast", "create:advertisement",
-    "identity:1440x900", "identity:1920x1080",
+    # ---- production lifecycle (10) ----
     "pending-title",
-    "dash:1920x1080", "dash:1024x768",
     "refined-dashboard-routing",
-    "nested-keyboard-routing",
-    "mobile-dashboard",
     "library-routing",
+    "lifecycle:rename",
+    "lifecycle:duplicate",
+    "lifecycle:archive-restore",
+    "lifecycle:delete-fixture-guard",
+    "lifecycle:delete-user-project",
+    "lifecycle:multi-draft-isolation",
+    "lifecycle:persistence-reload",
+    # ---- workflow / drawing studio (20) ----
+    "studio:open-admitted-lane",
+    "studio:scenes-model-driven",
+    "studio:select-scene",
+    "studio:play-clock-advances",
+    "studio:pause-resume",
+    "studio:seek-no-throw",
+    "studio:seek-timecode-updates",
+    "studio:restart-from-zero",
+    "studio:end-of-timeline-resets",
+    "studio:inspector-loads-actual",
+    "studio:inspector-geometry-edit",
+    "studio:inspector-duration-validation",
+    "studio:inspector-opacity-edit",
+    "studio:inspector-draw-order-edit",
+    "studio:object-insert",
+    "studio:object-duplicate",
+    "studio:object-delete",
+    "studio:object-reorder-visibility",
+    "studio:undo-first-scene-and-multistep",
+    "studio:ai-corrections-accept-reject",
+    # ---- asset lifecycle (6) ----
+    "asset:category-browse",
+    "asset:search-filter",
+    "asset:select-inspector",
+    "asset:upload-mock",
+    "asset:delete-asset",
+    "asset:studio-place-remove",
+    # ---- platform / accessibility (10) ----
+    "nested-keyboard-routing",
     "whiteboard-content-identity",
     "non-whiteboard-controls",
     "degraded-shared-state",
+    "platform:dialog-focus-trap",
+    "platform:dialog-esc-restores",
+    "platform:aria-dialog-semantics",
+    "platform:toast-live-region",
+    "platform:unknown-project-explicit",
+    "platform:theme-toggle-persists",
+    # ---- responsive navigation (5 + the mandated ultrawide viewport) ----
+    "identity:1440x900", "identity:1920x1080",
+    "dash:1920x1080", "dash:1024x768",
+    "mobile-dashboard",
+    "responsive:ultrawide-3440",
 ]
+
+JOURNEY_CATEGORIES = {
+    "identity routing": 12,
+    "production lifecycle": 10,
+    "workflow / drawing studio": 20,
+    "asset lifecycle": 6,
+    "platform / accessibility": 10,
+    "responsive navigation": 5,
+    "responsive ultrawide viewport (mandated 3440x1440)": 1,
+}
 
 _results = []
 _journey_outcomes = {}   # journey → "executed" | "exception"
@@ -633,7 +690,7 @@ def _lane_journey_body(runner, page, lane):
         url = wait_for_url_condition(
             page, lambda u: "production-brief.html" in u)
         ok = ("production-brief.html" in url and "lane=whiteboard" in url
-              and re.search(r"project=draft", url) is not None)
+              and re.search(r"project=user(:|%3A)p_", url) is not None)
         check("whiteboard journey lands on its dedicated brief "
               "carrying lane+canonical draft id", ok, "url=%s" % url)
         brief_url = url
@@ -642,20 +699,22 @@ def _lane_journey_body(runner, page, lane):
             page, lambda u: "lane-overview.html" in u)
         ok = ("lane-overview.html" in url
               and ("lane=%s" % lane) in url
-              and re.search(r"project=draft", url) is not None)
+              and re.search(r"project=user(:|%3A)p_", url) is not None)
         check("%s journey lands on lane-overview carrying lane+canonical draft id"
               % lane, ok, "url=%s" % url)
         brief_url = url
 
     # The pending draft slot holds THIS journey's identity (bare record id;
-    # the route carries its canonical draft: form).
+    # the route carries its canonical user: form — UX-02-FI-R3 WP3 makes
+    # creations authoritative USER productions with user:<uuid> ids).
     pending = page.evaluate(
         "() => JSON.parse(localStorage.getItem('%s')||'null')" % PENDING_SLOT)
     url_id = re.search(r"project=([^&]+)", brief_url)
     url_canonical = urllib.parse.unquote(url_id.group(1)) if url_id else ""
     check("%s: pending draft slot matches the created lane+project" % lane,
           bool(pending) and pending.get("lane") == lane
-          and url_canonical == "draft:" + str(pending.get("project")),
+          and url_canonical.startswith("user:p_")
+          and url_canonical.split(":", 1)[1] == str(pending.get("project")),
           "pending=%s url_id=%s" % (pending, url_canonical))
     check("%s: pending slot uses the renamed key (legacy slot absent)" % lane,
           page.evaluate("() => localStorage.getItem('%s')" % LEGACY_SLOT) is None
@@ -685,7 +744,7 @@ def _lane_journey_body(runner, page, lane):
             "() => { const el = document.getElementById('briefProjectBadge');"
             " return el ? el.textContent : ''; }")
         check("brief displays the resolved Whiteboard identity badge (canonical draft id)",
-              ok and ("Project:" in badge) and ("draft:" in badge), "badge=%r" % badge)
+              ok and ("Project:" in badge) and ("user:" in badge), "badge=%r" % badge)
         gen_enabled = page.evaluate(
             "() => !(document.getElementById('generateBtn')||{}).disabled")
         check("brief Generate enabled for a verified Whiteboard project",
@@ -704,7 +763,7 @@ def _lane_journey_body(runner, page, lane):
             "() => { const el = document.getElementById('studioIdentityChip');"
             " return el ? el.textContent : ''; }")
         check("studio identity chip names the created draft",
-              chip_ok and "draft:" in chip, "chip=%r" % chip)
+              chip_ok and "user:" in chip, "chip=%r" % chip)
 
 
 def section_identity_mismatch(runner, pw):
@@ -834,9 +893,9 @@ def section_pending_title(runner, pw):
         # WP1: the matched card also publishes the canonical draft id.
         canonical = page.evaluate(
             "() => Array.from(document.querySelectorAll('.fact-val'))"
-            ".map(e => e.textContent).find(t => t && t.indexOf('draft:') === 0) || ''")
+            ".map(e => e.textContent).find(t => t && t.indexOf('user:') === 0) || ''")
         check("lane overview publishes the draft's canonical id",
-              canonical == "draft:p_story42", "canonical=%r" % canonical)
+              canonical == "user:p_story42", "canonical=%r" % canonical)
 
         # Same project id on a DIFFERENT lane: title must NOT surface.
         runner.goto(page, "/lane-overview.html?lane=podcast&project=p_story42")
@@ -1350,15 +1409,33 @@ def section_whiteboard_content_identity(runner, pw):
               "badge=%s idea=%r solar_hidden=%s" % (badge_ok, idea[:60], solar_hidden))
         page.click("#generateBtn")
         wait_for_url_condition(page, lambda u: "drawing-studio.html" in u)
-        deferred_ok = wait_for_page_text(page, "workspace content deferred")
+        # UX-02-FI-R3 (WP3/WP5): a fresh draft boots the editor with its OWN
+        # starter scene (the store seeds starterScenes(project)) — never the
+        # solar benchmark art, never another project's content. The deferred
+        # workspace remains the honest state for projects with NO scenes.
+        # Wait for the boot render to SETTLE: the canvas label must already
+        # read SCENE 1 / 1 (post-clamp), so head/body text is post-render.
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0 && "
+            "document.querySelector('#sceneLayer text:last-of-type') && "
+            "document.querySelector('#sceneLayer text:last-of-type').textContent.indexOf('SCENE 1 / 1') === 0",
+            timeout=15000)
         deferred = page.evaluate(
             "() => !!document.querySelector('[data-studio-state=\"deferred-project\"]')")
         chip = page.evaluate(
             "() => { const el = document.getElementById('studioIdentityChip');"
             " return el ? el.textContent : ''; }")
-        check("draft→studio chain keeps identity and shows the deferred workspace",
-              deferred and deferred_ok and "draft:" in chip,
-              "deferred=%s chip=%r" % (deferred, chip))
+        scene_title = page.evaluate("() => StudioInteractions.getSceneData(0).title")
+        first_text = page.evaluate(
+            "() => StudioInteractions.getSceneData(0).objects[0].text")
+        check("draft→studio chain keeps identity and boots the project's OWN starter scene",
+              deferred is False and "user:" in chip
+              and scene_title.startswith("Scene 1")
+              and first_text not in ("How a Solar Power System Works", ""),
+              "deferred=%s chip=%r scene=%r text=%r" % (deferred, chip, scene_title, first_text))
+        check("starter content is the project's own title — never the benchmark art",
+              first_text != "How a Solar Power System Works"
+              and "Solar panel" not in page.evaluate("() => document.body.textContent"))
 
         # No-param direct entry stays the LABELLED benchmark demo.
         runner.goto(page, "/drawing-studio.html")
@@ -1522,6 +1599,1317 @@ def section_degraded_shared_state(runner, pw):
         runner.finish(ctx, page, errors, prev)
 
 
+
+# ---------------------------------------------------------------------------
+# UX-02-FI-R3 (WP9) — 63-journey matrix helpers
+# ---------------------------------------------------------------------------
+
+STARTER_SCENE_JS = """[{
+  id: 'scene-1', title: 'Scene 1', durationMs: 8000,
+  bg: '#0B0D12', accent: '#7568F5',
+  objects: [{ id: 'obj-starter', name: 'Starter text', type: 'text', x: 40, y: 120,
+              w: 360, h: 48, text: 'Your production starts here', durationMs: 2000,
+              drawOrder: 0, visible: true, rotation: 0, opacity: 1 }],
+  narration: ''
+}]"""
+
+
+def seed_user_project(runner, page, lane, title, with_scenes=True):
+    """Journey SETUP: create a REAL persisted user project through the
+    authoritative store API on a real page load (never a fabricated
+    localStorage blob). Returns the canonical id. Assertions afterwards
+    always drive real UI on top of this state."""
+    runner.goto(page, "/dashboard.html")
+    page.wait_for_function(
+        "() => window.UxState && typeof UxState.createProject === 'function'",
+        timeout=15000)
+    return page.evaluate(
+        """(args) => {
+            const r = UxState.createProject({ lane: args.lane, title: args.title });
+            if (!r.ok) throw new Error('seed create failed: ' + r.error);
+            if (args.with_scenes) {
+                UxState.mutateProductionState(r.canonicalId, (st) => {
+                    st.scenes = """ + STARTER_SCENE_JS + """;
+                });
+            }
+            return r.canonicalId;
+        }""",
+        {"lane": lane, "title": title, "with_scenes": with_scenes})
+
+
+def open_benchmark_studio(runner, page):
+    """Open the drawing studio admitted as the library:p01 solar benchmark
+    and wait until the model-driven scene list is rendered. Scene 1 is
+    selected explicitly — the static state boots on scene index 2."""
+    runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc("library:p01"))
+    ok = wait_for_page_text(page, "How a Solar Power System Works")
+    if not ok:
+        raise RuntimeError("benchmark studio did not boot the solar scene list")
+    page.wait_for_function(
+        "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+        timeout=10000)
+    page.evaluate("() => StudioInteractions.selectScene(0)")
+    page.wait_for_timeout(150)
+
+
+def open_user_studio(runner, page, canonical_id):
+    """Open the drawing studio admitted as a persisted user project."""
+    runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(canonical_id))
+    page.wait_for_function(
+        "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+        timeout=15000)
+    page.evaluate("() => StudioInteractions.selectScene(0)")
+    page.wait_for_timeout(150)
+
+
+def tc_to_ms(text):
+    """'MM:SS.xx' to milliseconds (tolerance math for the playback clock)."""
+    try:
+        m, s = text.split(":")
+        return int(round((int(m) * 60 + float(s)) * 1000))
+    except Exception:
+        return -1
+
+
+def scene_object(page, scene_index, object_id):
+    return page.evaluate(
+        """(args) => {
+            const sc = StudioInteractions.getSceneData(args.sceneIndex);
+            const o = sc.objects.find((x) => x.id === args.objectId) || null;
+            return o ? JSON.parse(JSON.stringify(o)) : null;
+        }""",
+        {"sceneIndex": scene_index, "objectId": object_id})
+
+
+# ---------------------------------------------------------------------------
+# UX-02-FI-R3 (WP9) — production lifecycle journeys
+# ---------------------------------------------------------------------------
+
+def section_lifecycle_rename(runner, pw):
+    """Rename a real user production through the dashboard dialog."""
+    ctx, page, errors, prev = runner.journey("lifecycle:rename", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "Lifecycle Rename Seed")
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="rename"]').click()
+        page.wait_for_timeout(150)
+        check("rename dialog opens through the shared WCAG machinery",
+              page.evaluate("() => document.getElementById('projRenameModal').classList.contains('is-open')"))
+        page.fill('#projRenameInput', 'Renamed Production Alpha')
+        page.click('#projRenameConfirm')
+        page.wait_for_timeout(300)
+        check("rename dialog closed after confirm",
+              page.evaluate("() => !document.getElementById('projRenameModal').classList.contains('is-open')"))
+        check("dashboard card shows the new title",
+              card.locator('strong').inner_text() == 'Renamed Production Alpha',
+              "card=%s" % card.locator('strong').inner_text())
+        stored = page.evaluate(
+            "(id) => { const p = UxState.getProject(id); return p ? p.name : null; }", cid)
+        check("authoritative store persists the rename",
+              stored == "Renamed Production Alpha", "store=%s" % stored)
+    except Exception:
+        _journey_outcomes["lifecycle:rename"] = "exception"
+        check("lifecycle:rename journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_duplicate(runner, pw):
+    """Duplicate a user production — independent canonical id, cloned scenes."""
+    ctx, page, errors, prev = runner.journey("lifecycle:duplicate", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "Lifecycle Duplicate Seed")
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        before = page.evaluate("() => UxState.listProjects().length")
+        card.locator('button[data-lifecycle="duplicate"]').click()
+        page.wait_for_timeout(300)
+        rows = page.evaluate(
+            "() => UxState.listProjects().map((p) => ({ id: p.canonicalId, title: p.title, lane: p.laneId }))")
+        check("duplicate creates a second persisted production",
+              len(rows) == before + 1, "rows=%s" % rows)
+        copy = [r for r in rows if r["id"] != cid]
+        check("the copy carries a NEW canonical id in the same lane",
+              len(copy) == 1 and copy[0]["lane"] == "whiteboard"
+              and copy[0]["title"].endswith("(Copy)"), "copy=%s" % copy)
+        copy_card = page.locator('[data-user-project-card][data-project="%s"]' % copy[0]["id"])
+        check("copy renders as its own dashboard card",
+              copy_card.count() == 1 and copy_card.locator('strong').inner_text().endswith("(Copy)"))
+        # The copy's studio boots the CLONED scenes — not the benchmark art.
+        open_user_studio(runner, page, copy[0]["id"])
+        text = page.evaluate(
+            "() => StudioInteractions.getSceneData(0).objects.map((o) => o.text || o.name).join('|')")
+        check("duplicate studio boots the cloned starter scene",
+              "Your production starts here" in text and "Solar Power System" not in text,
+              "text=%s" % text[:120])
+    except Exception:
+        _journey_outcomes["lifecycle:duplicate"] = "exception"
+        check("lifecycle:duplicate journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_archive_restore(runner, pw):
+    """Archive then restore a user production — status round-trip."""
+    ctx, page, errors, prev = runner.journey("lifecycle:archive-restore", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "Lifecycle Archive Seed")
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="archive"]').click()
+        page.wait_for_timeout(300)
+        check("archive marks the production archived in the store",
+              page.evaluate("(id) => UxState.getProject(id).status", cid) == "archived")
+        check("archived card meta says Archived",
+              "Archived" in card.locator(".text-xs").inner_text())
+        check("archive action button flips to Restore",
+              card.locator('button[data-lifecycle="restore"]').count() == 1)
+        card.locator('button[data-lifecycle="restore"]').click()
+        page.wait_for_timeout(300)
+        check("restore returns the production to active",
+              page.evaluate("(id) => UxState.getProject(id).status", cid) == "active")
+        check("restored card meta says Draft again",
+              "Draft" in card.locator(".text-xs").inner_text())
+    except Exception:
+        _journey_outcomes["lifecycle:archive-restore"] = "exception"
+        check("lifecycle:archive-restore journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_delete_fixture_guard(runner, pw):
+    """Fixture productions are read-only: no delete UI, honest API refusal."""
+    ctx, page, errors, prev = runner.journey("lifecycle:delete-fixture-guard", "1440x900", pw)
+    try:
+        seed_user_project(runner, page, "whiteboard", "Lifecycle Guard Seed")
+        runner.goto(page, "/dashboard.html")
+        page.wait_for_selector("[data-user-project-card]", timeout=10000)
+        fixture_cards = page.locator(".project-card:not([data-user-project-card])")
+        fixture_with_actions = page.evaluate(
+            """() => Array.from(document.querySelectorAll('.project-card:not([data-user-project-card])'))
+                .filter((c) => c.querySelector('[data-lifecycle]')).length""")
+        check("fixture cards expose NO lifecycle actions",
+              fixture_with_actions == 0 and fixture_cards.count() > 0,
+              "fixtures=%d with_actions=%d" % (fixture_cards.count(), fixture_with_actions))
+        refusal = page.evaluate(
+            "() => { const r = UxState.deleteProject('library:p01'); return { ok: r.ok, error: r.error }; }")
+        check("deleteProject refuses the solar benchmark fixture honestly",
+              refusal["ok"] is False and refusal["error"] == "fixture-project",
+              "refusal=%s" % refusal)
+        check("library:p01 still resolves after the refused delete",
+              page.evaluate("() => UxState.resolveProjectIdentity('library:p01').exists") is True)
+    except Exception:
+        _journey_outcomes["lifecycle:delete-fixture-guard"] = "exception"
+        check("lifecycle:delete-fixture-guard journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_delete_user_project(runner, pw):
+    """Delete a user production through the confirm dialog; references die."""
+    ctx, page, errors, prev = runner.journey("lifecycle:delete-user-project", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "Lifecycle Delete Seed")
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="delete"]').click()
+        page.wait_for_timeout(150)
+        check("delete confirm dialog opens naming the production",
+              page.evaluate("() => document.getElementById('projDeleteModal').classList.contains('is-open')")
+              and "Lifecycle Delete Seed" in page.locator("#projDeleteDetail").inner_text())
+        page.click('#projDeleteConfirm')
+        page.wait_for_timeout(300)
+        check("deleted production is removed from the store",
+              page.evaluate("(id) => UxState.getProject(id)", cid) is None)
+        check("deleted production identity no longer resolves",
+              page.evaluate("(id) => UxState.resolveProjectIdentity(id).exists", cid) is False)
+        check("dashboard no longer renders the deleted card",
+              page.locator('[data-user-project-card][data-project="%s"]' % cid).count() == 0)
+        check("its persisted production state is gone",
+              page.evaluate("(id) => UxState.productionStateFor(id)", cid) is None)
+    except Exception:
+        _journey_outcomes["lifecycle:delete-user-project"] = "exception"
+        check("lifecycle:delete-user-project journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_multi_draft_isolation(runner, pw):
+    """Two independent drafts: edits to one never leak into the other."""
+    ctx, page, errors, prev = runner.journey("lifecycle:multi-draft-isolation", "1440x900", pw)
+    try:
+        cid_a = seed_user_project(runner, page, "whiteboard", "Isolation Draft A")
+        cid_b = seed_user_project(runner, page, "whiteboard", "Isolation Draft B")
+        open_user_studio(runner, page, cid_a)
+        check("draft A boots its OWN starter scene (benchmark exclusivity)",
+              page.evaluate("() => StudioInteractions.getSceneData(0).objects[0].text")
+              == "Your production starts here")
+        check("draft A identity chip names the project",
+              cid_a in (page.locator('#studioIdentityChip').inner_text() or ""))
+        page.evaluate("() => StudioInteractions.selectObject('obj-starter')")
+        page.click('button[data-insp-tab="transform"]')
+        page.fill('#insp-x', '77')
+        page.dispatch_event('#insp-x', 'change')
+        page.wait_for_timeout(250)
+        check("draft A edit landed in its own model",
+              (scene_object(page, 0, "obj-starter") or {}).get("x") == 77)
+        open_user_studio(runner, page, cid_b)
+        check("draft B is unaffected by draft A's edit",
+              (scene_object(page, 0, "obj-starter") or {}).get("x") == 40)
+        check("draft B chip names B, not A",
+              cid_b in (page.locator('#studioIdentityChip').inner_text() or "")
+              and cid_a not in (page.locator('#studioIdentityChip').inner_text() or ""))
+    except Exception:
+        _journey_outcomes["lifecycle:multi-draft-isolation"] = "exception"
+        check("lifecycle:multi-draft-isolation journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_lifecycle_persistence_reload(runner, pw):
+    """Scene edits and renames survive a full page reload of the studio."""
+    ctx, page, errors, prev = runner.journey("lifecycle:persistence-reload", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "Persistence Seed")
+        open_user_studio(runner, page, cid)
+        page.evaluate("() => StudioInteractions.selectObject('obj-starter')")
+        page.click('button[data-insp-tab="transform"]')
+        page.fill('#insp-x', '123')
+        page.dispatch_event('#insp-x', 'change')
+        page.wait_for_timeout(250)
+        check("pre-reload edit applied", (scene_object(page, 0, "obj-starter") or {}).get("x") == 123)
+        # Full reload — same URL, fresh boot from the persisted store.
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(cid))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        check("scene edit persists across a full reload",
+              (scene_object(page, 0, "obj-starter") or {}).get("x") == 123)
+        page.evaluate("(id) => UxState.renameProject(id, 'Persistence Seed v2')", cid)
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        check("rename persists across navigation",
+              card.locator('strong').inner_text() == "Persistence Seed v2")
+    except Exception:
+        _journey_outcomes["lifecycle:persistence-reload"] = "exception"
+        check("lifecycle:persistence-reload journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+
+# ---------------------------------------------------------------------------
+# UX-02-FI-R3 (WP9) — workflow / drawing studio journeys (20 mandated)
+# ---------------------------------------------------------------------------
+
+def section_studio_open_admitted(runner, pw):
+    """The studio boots ONLY through the admitted identity — chip carries it."""
+    ctx, page, errors, prev = runner.journey("studio:open-admitted-lane", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        chip = page.locator('#studioIdentityChip')
+        chip.wait_for(state="visible", timeout=10000)
+        check("identity chip names library:p01 and the Whiteboard lane",
+              "library:p01" in chip.inner_text() and "Whiteboard" in chip.inner_text(),
+              "chip=%s" % chip.inner_text())
+        check("editor body initialized (not a deferred/unknown state)",
+              page.evaluate("() => !!document.getElementById('studioBody')")
+              and page.evaluate("() => document.querySelector('[data-studio-state]') === null"))
+    except Exception:
+        _journey_outcomes["studio:open-admitted-lane"] = "exception"
+        check("studio:open-admitted-lane journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_scenes_model(runner, pw):
+    """Scene list, hierarchy and totals derive from the real scene model."""
+    ctx, page, errors, prev = runner.journey("studio:scenes-model-driven", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        count = page.evaluate("() => StudioInteractions.sceneCount()")
+        items = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#sceneList .scene-item')).length")
+        check("scene list renders exactly the model's 6 scenes",
+              count == 6 and items == 6, "model=%d dom=%d" % (count, items))
+        titles = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#sceneList .scene-item strong'))"
+            ".map((n) => n.textContent)")
+        check("scene titles come from the model in order",
+              titles[0].endswith("Introduction") and titles[5].endswith("Complete system overview"),
+              "titles=%s" % titles)
+        total_text = page.locator('#tlTotal').inner_text()
+        check("timeline total is model-computed (01:08 · 6 scenes), not the stale fixture text",
+              "01:08" in total_text and "6 scenes" in total_text and "01:18" not in total_text,
+              "total=%s" % total_text)
+        meta = page.locator('#sceneListMeta').inner_text()
+        check("scene list meta is model-computed", "6 scenes" in meta, "meta=%s" % meta)
+    except Exception:
+        _journey_outcomes["studio:scenes-model-driven"] = "exception"
+        check("studio:scenes-model-driven journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_select_scene(runner, pw):
+    """Selecting a scene updates canvas, hierarchy and inspector head."""
+    ctx, page, errors, prev = runner.journey("studio:select-scene", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.click('#sceneList .scene-item[data-scene="2"]')
+        page.wait_for_timeout(250)
+        label = page.evaluate(
+            "() => { const t = document.querySelector('#sceneLayer text:last-of-type'); return t ? t.textContent : ''; }")
+        check("canvas label switches to SCENE 2",
+              label.startswith("SCENE 2 / 6"), "label=%s" % label)
+        root = page.evaluate(
+            "() => { const r = document.querySelector('#hierarchyTree .tree-item--root > .tree-item__row > span'); return r ? r.textContent : ''; }")
+        check("hierarchy root names scene 2", "Scene 2" in root and "Solar panels" in root, "root=%s" % root)
+        check("scene 2 clip becomes active",
+              page.evaluate("() => { const c = document.querySelector('#sceneTrack .tl-clip--scene[data-scene-clip=\"1\"]'); return !!(c && c.classList.contains('is-active')); }"))
+    except Exception:
+        _journey_outcomes["studio:select-scene"] = "exception"
+        check("studio:select-scene journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_play_clock(runner, pw):
+    """Playback advances the clock with REAL elapsed time."""
+    ctx, page, errors, prev = runner.journey("studio:play-clock-advances", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        t0 = page.locator('#tcCurrent').inner_text()
+        check("clock starts at 00:00.00", t0 == "00:00.00", "t0=%s" % t0)
+        page.click('#playBtn')
+        page.wait_for_function(
+            "() => { const m = document.getElementById('tcCurrent').textContent.split(':');"
+            " return Number(m[0]) * 60000 + Math.round(parseFloat(m[1]) * 1000) >= 900; }",
+            timeout=8000)
+        t1 = page.locator('#tcCurrent').inner_text()
+        ms = tc_to_ms(t1)
+        check("clock advanced to ~1s of real elapsed time (0.7s-3s tolerance window)",
+              700 <= ms <= 3000, "t1=%s (%dms)" % (t1, ms))
+        check("playhead reflects the elapsed fraction",
+              page.evaluate("() => parseFloat(document.getElementById('playhead').style.left) > 0"))
+        check("playing state observable (aria-label + is-active)",
+              page.evaluate("() => document.getElementById('playBtn').getAttribute('aria-label')") == "Pause playback")
+    except Exception:
+        _journey_outcomes["studio:play-clock-advances"] = "exception"
+        check("studio:play-clock-advances journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_pause_resume(runner, pw):
+    """Pause freezes the clock; resume continues from the same position."""
+    ctx, page, errors, prev = runner.journey("studio:pause-resume", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.click('#playBtn')
+        page.wait_for_function(
+            "() => { const m = document.getElementById('tcCurrent').textContent.split(':');"
+            " return Number(m[0]) * 60000 + Math.round(parseFloat(m[1]) * 1000) >= 900; }",
+            timeout=8000)
+        page.click('#playBtn')
+        page.wait_for_timeout(120)
+        paused_at = page.locator('#tcCurrent').inner_text()
+        check("pause restores the Play aria-label",
+              page.evaluate("() => document.getElementById('playBtn').getAttribute('aria-label')") == "Play")
+        page.wait_for_timeout(500)
+        check("clock is frozen while paused",
+              page.locator('#tcCurrent').inner_text() == paused_at,
+              "paused=%s now=%s" % (paused_at, page.locator('#tcCurrent').inner_text()))
+        page.click('#playBtn')
+        page.wait_for_function(
+            """(paused) => { const m = document.getElementById('tcCurrent').textContent.split(':');
+                 const cur = Number(m[0]) * 60000 + Math.round(parseFloat(m[1]) * 1000);
+                 const base = Number(paused.split(':')[0]) * 60000 + Math.round(parseFloat(paused.split(':')[1]) * 1000);
+                 return cur >= base + 400; }""",
+            arg=paused_at, timeout=8000)
+        check("resume continues from the paused position (no reset to zero)",
+              True)
+    except Exception:
+        _journey_outcomes["studio:pause-resume"] = "exception"
+        check("studio:pause-resume journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_seek_no_throw(runner, pw):
+    """REGRESSION: seekTo(1000) used to throw ReferenceError (timecodeEl)."""
+    ctx, page, errors, prev = runner.journey("studio:seek-no-throw", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.seekTo(1000)")
+        page.wait_for_timeout(150)
+        check("seekTo(1000) lands the clock at 00:01.00 without throwing",
+              page.locator('#tcCurrent').inner_text() == "00:01.00",
+              "tc=%s" % page.locator('#tcCurrent').inner_text())
+        check("no page exception was captured by the error net", not errors,
+              "; ".join(errors[:2]))
+    except Exception:
+        _journey_outcomes["studio:seek-no-throw"] = "exception"
+        check("studio:seek-no-throw journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_seek_timecode(runner, pw):
+    """Seeking updates timecode, playhead and the selected scene."""
+    ctx, page, errors, prev = runner.journey("studio:seek-timecode-updates", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.seekTo(65000)")
+        page.wait_for_timeout(150)
+        check("seek to 65s shows 01:05.00",
+              page.locator('#tcCurrent').inner_text() == "01:05.00")
+        left = page.evaluate("() => parseFloat(document.getElementById('playhead').style.left)")
+        # 65s of a 68s total is about 95.6%
+        check("playhead fraction matches the seek target",
+              92 <= left <= 99, "left=%s" % left)
+        active = page.evaluate(
+            "() => { const el = document.querySelector('#sceneList .scene-item.is-active'); return el ? el.getAttribute('data-scene') : null; }")
+        check("scene selection syncs to the seek position (scene 6)",
+              active == "6", "active=%s" % active)
+    except Exception:
+        _journey_outcomes["studio:seek-timecode-updates"] = "exception"
+        check("studio:seek-timecode-updates journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_restart(runner, pw):
+    """Restart returns the clock, playhead and selection to zero."""
+    ctx, page, errors, prev = runner.journey("studio:restart-from-zero", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.seekTo(40000)")
+        page.wait_for_timeout(120)
+        page.evaluate("() => StudioInteractions.seekTo(0)")
+        page.wait_for_timeout(120)
+        check("restart lands the clock at 00:00.00",
+              page.locator('#tcCurrent').inner_text() == "00:00.00")
+        check("playhead is back at the start",
+              page.evaluate("() => parseFloat(document.getElementById('playhead').style.left)") == 0)
+        active = page.evaluate(
+            "() => { const el = document.querySelector('#sceneList .scene-item.is-active'); return el ? el.getAttribute('data-scene') : null; }")
+        check("scene 1 is selected again", active == "1", "active=%s" % active)
+    except Exception:
+        _journey_outcomes["studio:restart-from-zero"] = "exception"
+        check("studio:restart-from-zero journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_end_of_timeline(runner, pw):
+    """REGRESSION: end-of-timeline must STOP and reset the playing state."""
+    ctx, page, errors, prev = runner.journey("studio:end-of-timeline-resets", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.seekTo(67500)")
+        page.click('#playBtn')
+        page.wait_for_timeout(900)
+        check("playback stopped at the end of the timeline",
+              page.evaluate("() => StudioInteractions.isPlaying()") is False)
+        check("clock shows the full model total 01:08.00",
+              page.locator('#tcCurrent').inner_text() == "01:08.00",
+              "tc=%s" % page.locator('#tcCurrent').inner_text())
+        check("playing state reset — button back to Play",
+              page.evaluate("() => document.getElementById('playBtn').getAttribute('aria-label')") == "Play")
+        toasts = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.toast')).map((t) => t.textContent)")
+        check("honest end-of-timeline toast fired",
+              any("end of the timeline" in (t or "") for t in toasts), "toasts=%s" % toasts)
+    except Exception:
+        _journey_outcomes["studio:end-of-timeline-resets"] = "exception"
+        check("studio:end-of-timeline-resets journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+
+def section_studio_inspector_loads(runner, pw):
+    """REGRESSION: the inspector loads ACTUAL model properties."""
+    ctx, page, errors, prev = runner.journey("studio:inspector-loads-actual", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.wait_for_timeout(200)
+        check("inspector head shows the object name",
+              "Title text" in page.locator('.inspector__head strong').inner_text())
+        vals = page.evaluate(
+            """() => ({
+                x: document.getElementById('insp-x').value,
+                y: document.getElementById('insp-y').value,
+                w: document.getElementById('insp-w').value,
+                h: document.getElementById('insp-h').value,
+                dur: document.getElementById('insp-duration').value,
+                order: document.getElementById('insp-draw-order').value,
+                start: document.getElementById('insp-start').textContent
+            })""")
+        check("position fields carry the real model values (40/120/360/48)",
+              (vals["x"], vals["y"], vals["w"], vals["h"]) == ("40", "120", "360", "48"),
+              "vals=%s" % vals)
+        check("duration and draw order are the real values (2.0s / 0)",
+              vals["dur"] == "2.0" and vals["order"] == "0", "vals=%s" % vals)
+        check("timeline start position is computed (00:00.00)",
+              vals["start"] == "00:00.00", "start=%s" % vals["start"])
+    except Exception:
+        _journey_outcomes["studio:inspector-loads-actual"] = "exception"
+        check("studio:inspector-loads-actual journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_inspector_geometry(runner, pw):
+    """Geometry edits mutate the model and canvas — and are undoable."""
+    ctx, page, errors, prev = runner.journey("studio:inspector-geometry-edit", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.click('button[data-insp-tab="transform"]')
+        page.fill('#insp-x', '90')
+        page.dispatch_event('#insp-x', 'change')
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 0, "obj-title")
+        check("model x updated to 90", obj and obj["x"] == 90, "obj=%s" % obj)
+        check("canvas text node reflects the new position",
+              page.evaluate(
+                  "() => { const t = document.querySelector('#sceneLayer text'); return t ? t.getAttribute('x') : null; }") == "98")
+        check("undo stack gained the edit",
+              page.evaluate("() => StudioInteractions.undoCount()") >= 1)
+    except Exception:
+        _journey_outcomes["studio:inspector-geometry-edit"] = "exception"
+        check("studio:inspector-geometry-edit journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_inspector_duration_validation(runner, pw):
+    """Invalid durations are rejected WITHOUT mutating the model."""
+    ctx, page, errors, prev = runner.journey("studio:inspector-duration-validation", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.fill('#insp-duration', '0.05')
+        page.dispatch_event('#insp-duration', 'change')
+        page.wait_for_timeout(250)
+        toasts = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.toast')).map((t) => t.textContent)")
+        check("rejection toast fired for the 50ms duration",
+              any("Rejected" in (t or "") for t in toasts), "toasts=%s" % toasts)
+        obj = scene_object(page, 0, "obj-title")
+        check("model duration unchanged (2000ms)", obj and obj["durationMs"] == 2000,
+              "obj=%s" % obj)
+        check("no undo entry for a rejected edit",
+              page.evaluate("() => StudioInteractions.undoCount()") == 0)
+    except Exception:
+        _journey_outcomes["studio:inspector-duration-validation"] = "exception"
+        check("studio:inspector-duration-validation journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_inspector_opacity(runner, pw):
+    """Opacity edits mutate the model with 0-1 clamping."""
+    ctx, page, errors, prev = runner.journey("studio:inspector-opacity-edit", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.click('button[data-insp-tab="appearance"]')
+        page.fill('#insp-opacity', '55')
+        page.dispatch_event('#insp-opacity', 'change')
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 0, "obj-title")
+        check("model opacity updated to 0.55", obj and abs((obj.get("opacity") or 1) - 0.55) < 1e-6,
+              "obj=%s" % obj)
+        check("opacity value label shows 55%",
+              page.locator('#insp-opacity-val').inner_text() == "55%")
+    except Exception:
+        _journey_outcomes["studio:inspector-opacity-edit"] = "exception"
+        check("studio:inspector-opacity-edit journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_inspector_draw_order(runner, pw):
+    """Draw-order edits re-derive the semantic drawing timeline."""
+    ctx, page, errors, prev = runner.journey("studio:inspector-draw-order-edit", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.fill('#insp-draw-order', '3')
+        page.dispatch_event('#insp-draw-order', 'change')
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 0, "obj-title")
+        check("model drawOrder updated to 3", obj and obj["drawOrder"] == 3, "obj=%s" % obj)
+        events = page.evaluate(
+            "() => StudioInteractions.buildTimelineEvents(StudioInteractions.getSceneData(0))"
+            ".map((e) => e.objectId)")
+        check("semantic drawing events re-ordered (title now draws last)",
+              events[-1] == "obj-title" and len(events) == 3, "events=%s" % events)
+    except Exception:
+        _journey_outcomes["studio:inspector-draw-order-edit"] = "exception"
+        check("studio:inspector-draw-order-edit journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_object_insert(runner, pw):
+    """Insert object adds a real, selected, undoable model object."""
+    ctx, page, errors, prev = runner.journey("studio:object-insert", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        before = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        page.click('#objInsertBtn')
+        page.wait_for_timeout(250)
+        after = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        check("object count grew by one", after == before + 1, "%d -> %d" % (before, after))
+        selected = page.evaluate("() => StudioInteractions.selectedObjectId()")
+        check("the new object is selected", bool(selected) and selected.startswith("obj-"),
+              "selected=%s" % selected)
+        check("undo enabled after insert",
+              page.evaluate("() => !document.getElementById('undoBtn').disabled"))
+        hierarchy = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#hierarchyTree .tree-item[data-obj]'))"
+            ".map((n) => n.getAttribute('data-obj'))")
+        check("hierarchy lists the inserted object", selected in hierarchy, "hierarchy=%s" % hierarchy)
+    except Exception:
+        _journey_outcomes["studio:object-insert"] = "exception"
+        check("studio:object-insert journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_object_duplicate(runner, pw):
+    """Duplicate copies the selected object with its properties."""
+    ctx, page, errors, prev = runner.journey("studio:object-duplicate", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        before = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        page.click('#objDuplicateBtn')
+        page.wait_for_timeout(250)
+        scene = page.evaluate(
+            "() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("object count grew by one", len(scene["objects"]) == before + 1)
+        copy = scene["objects"][-1]
+        check("the copy carries its own id and a (copy) name",
+              copy["id"] != "obj-title" and copy["name"].endswith("(copy)"), "copy=%s" % copy["name"])
+        check("copy inherits the source properties",
+              copy["text"] == "How a Solar Power System Works" and copy["type"] == "text")
+    except Exception:
+        _journey_outcomes["studio:object-duplicate"] = "exception"
+        check("studio:object-duplicate journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_object_delete(runner, pw):
+    """Delete removes the selected object and clears the selection."""
+    ctx, page, errors, prev = runner.journey("studio:object-delete", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        before = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        page.click('#objDeleteBtn')
+        page.wait_for_timeout(250)
+        scene = page.evaluate(
+            "() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("object count shrank by one", len(scene["objects"]) == before - 1)
+        check("the deleted object is gone from the model",
+              all(o["id"] != "obj-title" for o in scene["objects"]))
+        check("selection cleared", page.evaluate("() => StudioInteractions.selectedObjectId()") is None)
+        check("deleted object is gone from the hierarchy DOM",
+              page.evaluate(
+                  "() => !!document.querySelector('#hierarchyTree .tree-item[data-obj=\"obj-title\"]')") is False)
+    except Exception:
+        _journey_outcomes["studio:object-delete"] = "exception"
+        check("studio:object-delete journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_object_reorder_visibility(runner, pw):
+    """Layer reorder and visibility toggle mutate the real model."""
+    ctx, page, errors, prev = runner.journey("studio:object-reorder-visibility", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        page.click('button[data-insp-tab="transform"]')
+        page.click('#insp-layer-up')
+        page.wait_for_timeout(200)
+        obj = scene_object(page, 0, "obj-title")
+        check("layer-up raises drawOrder to 1", obj and obj["drawOrder"] == 1, "obj=%s" % obj)
+        page.click('#insp-layer-down')
+        page.wait_for_timeout(200)
+        obj = scene_object(page, 0, "obj-title")
+        check("layer-down restores drawOrder to 0", obj and obj["drawOrder"] == 0, "obj=%s" % obj)
+        page.click('#insp-visibility')
+        page.wait_for_timeout(200)
+        obj = scene_object(page, 0, "obj-title")
+        check("visibility toggle hides the object in the model",
+              obj and obj["visible"] is False, "obj=%s" % obj)
+        check("hidden object dimmed in the hierarchy",
+              page.evaluate(
+                  "() => { const el = document.querySelector('#hierarchyTree .tree-item[data-obj=\"obj-title\"]'); return !!(el && el.style.opacity === '0.45'); }"))
+    except Exception:
+        _journey_outcomes["studio:object-reorder-visibility"] = "exception"
+        check("studio:object-reorder-visibility journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_undo_first_scene(runner, pw):
+    """REGRESSION: undo/redo must work on scene index 0 (first scene),
+    including multi-step round-trip and redo-clearing on divergent edits.
+    Blur-timing deterministic: undo is driven until the pristine state is
+    observed (native change-on-blur may add duplicate same-state entries)."""
+    ctx, page, errors, prev = runner.journey("studio:undo-first-scene-and-multistep", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.evaluate("() => StudioInteractions.selectObject('obj-title')")
+        check("undo disabled on a fresh boot",
+              page.evaluate("() => document.getElementById('undoBtn').disabled") is True)
+        page.click('button[data-insp-tab="transform"]')
+        page.fill('#insp-x', '150')
+        page.dispatch_event('#insp-x', 'change')
+        page.fill('#insp-y', '200')
+        page.dispatch_event('#insp-y', 'change')
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 0, "obj-title")
+        check("both edits landed on the FIRST scene's model",
+              obj and obj["x"] == 150 and obj["y"] == 200, "obj=%s" % obj)
+        check("edits produced undo entries",
+              page.evaluate("() => StudioInteractions.undoCount()") >= 2,
+              "undo=%s" % page.evaluate("() => StudioInteractions.undoCount()"))
+        # Undo until pristine — each click pops one snapshot entry.
+        pristine = False
+        for _ in range(5):
+            if not page.evaluate("() => StudioInteractions.undoCount()"):
+                break
+            page.click('#undoBtn')
+            page.wait_for_timeout(150)
+            obj = scene_object(page, 0, "obj-title")
+            if obj and obj["x"] == 40 and obj["y"] == 120:
+                pristine = True
+                break
+        check("undo restores the pristine FIRST-scene state (scene index 0 works)",
+              pristine, "obj=%s" % scene_object(page, 0, "obj-title"))
+        check("redo holds the undone steps",
+              page.evaluate("() => StudioInteractions.redoCount()") >= 2,
+              "redo=%s" % page.evaluate("() => StudioInteractions.redoCount()"))
+        # Redo until both edits are re-applied (deterministic vs blur entries).
+        redone = False
+        for _ in range(5):
+            if not page.evaluate("() => StudioInteractions.redoCount()"):
+                break
+            page.click('#redoBtn')
+            page.wait_for_timeout(150)
+            obj = scene_object(page, 0, "obj-title")
+            if obj and obj["x"] == 150 and obj["y"] == 200:
+                redone = True
+                break
+        check("redo re-applies the edits",
+              redone, "obj=%s" % scene_object(page, 0, "obj-title"))
+        # A divergent edit clears the redo path.
+        page.fill('#insp-y', '210')
+        page.dispatch_event('#insp-y', 'change')
+        page.wait_for_timeout(200)
+        check("divergent edit clears the redo stack",
+              page.evaluate("() => StudioInteractions.redoCount()") == 0)
+        undone = False
+        for _ in range(3):
+            if not page.evaluate("() => StudioInteractions.undoCount()"):
+                break
+            page.click('#undoBtn')
+            page.wait_for_timeout(150)
+            obj = scene_object(page, 0, "obj-title")
+            if obj and obj["y"] == 200:
+                undone = True
+                break
+        check("undo after the divergent edit returns to the redone state",
+              undone, "obj=%s" % scene_object(page, 0, "obj-title"))
+    except Exception:
+        _journey_outcomes["studio:undo-first-scene-and-multistep"] = "exception"
+        check("studio:undo-first-scene-and-multistep journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_studio_ai_corrections(runner, pw):
+    """AI proposals: accept mutates the real model; reject mutates nothing."""
+    ctx, page, errors, prev = runner.journey("studio:ai-corrections-accept-reject", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        page.click('#aiBtn')
+        page.wait_for_timeout(200)
+        check("AI modal opens",
+              page.evaluate("() => !document.getElementById('aiModal').hidden"))
+        page.click('#aiModal .modal__foot .btn--primary')   # Accept correction
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 1, "obj-label")
+        check("accepted proposal mutated the real model (opacity 0.9)",
+              obj and abs((obj.get("opacity") if obj.get("opacity") is not None else 1) - 0.9) < 1e-6,
+              "obj=%s" % obj)
+        check("accept is undoable",
+              page.evaluate("() => StudioInteractions.undoCount()") >= 1)
+        page.click('#aiBtn')
+        page.wait_for_timeout(150)
+        page.click('#aiModal .modal__foot .btn--ghost')   # Reject
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 1, "obj-label")
+        check("rejected proposal mutated NOTHING",
+              obj and abs((obj.get("opacity") if obj.get("opacity") is not None else 1) - 0.9) < 1e-6,
+              "obj=%s" % obj)
+        check("reject produced no undo entry (state count unchanged)",
+              page.evaluate("() => StudioInteractions.undoCount()") == 1)
+    except Exception:
+        _journey_outcomes["studio:ai-corrections-accept-reject"] = "exception"
+        check("studio:ai-corrections-accept-reject journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+
+# ---------------------------------------------------------------------------
+# UX-02-FI-R3 (WP9) — asset lifecycle journeys (6 mandated)
+# ---------------------------------------------------------------------------
+
+def section_asset_category_browse(runner, pw):
+    """Category navigation filters the grid to that category."""
+    ctx, page, errors, prev = runner.journey("asset:category-browse", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        title0 = page.locator("#resultsTitle").inner_text()
+        count0 = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        check("default category (illustrations) renders cards", count0 > 0 and title0 != "")
+        page.click('a.cat-item[data-cat="images"]')
+        page.wait_for_timeout(250)
+        title1 = page.locator("#resultsTitle").inner_text()
+        meta1 = page.locator("#resultsMeta").inner_text()
+        check("switching category updates the results title",
+              title1 != title0 and "Image" in title1, "title=%s" % title1)
+        check("results meta reports the new category count",
+              re.search(r"^\d+ assets", meta1) is not None, "meta=%s" % meta1)
+        page.click('a.cat-item[data-cat="uploads"]')
+        page.wait_for_timeout(250)
+        check("uploads category renders its manual assets",
+              page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length") > 0)
+    except Exception:
+        _journey_outcomes["asset:category-browse"] = "exception"
+        check("asset:category-browse journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_search_filter(runner, pw):
+    """Search narrows the grid live; clearing restores it."""
+    ctx, page, errors, prev = runner.journey("asset:search-filter", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        first_name = page.evaluate(
+            "() => document.querySelector('#assetGrid .asset-card .asset-card__name').textContent")
+        page.fill('#assetSearch', first_name[:4])
+        page.wait_for_timeout(250)
+        visible = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#assetGrid .asset-card'))"
+            ".filter((c) => c.style.display !== 'none').length")
+        total = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        check("typing a real asset name keeps at least the matching card visible",
+              1 <= visible <= total, "visible=%d total=%d" % (visible, total))
+        page.fill('#assetSearch', 'zzz-no-such-asset')
+        page.wait_for_timeout(250)
+        visible_none = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#assetGrid .asset-card'))"
+            ".filter((c) => c.style.display !== 'none').length")
+        check("a non-matching query hides every card",
+              visible_none == 0, "visible=%d" % visible_none)
+        page.fill('#assetSearch', '')
+        page.wait_for_timeout(250)
+        visible_all = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#assetGrid .asset-card'))"
+            ".filter((c) => c.style.display !== 'none').length")
+        check("clearing the query restores the full grid",
+              visible_all == total, "visible=%d total=%d" % (visible_all, total))
+    except Exception:
+        _journey_outcomes["asset:search-filter"] = "exception"
+        check("asset:search-filter journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_select_inspector(runner, pw):
+    """Selecting an asset loads its REAL metadata into the inspector."""
+    ctx, page, errors, prev = runner.journey("asset:select-inspector", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        name = page.evaluate(
+            "() => document.querySelector('#assetGrid .asset-card .asset-card__name').textContent")
+        page.click('#assetGrid .asset-card')
+        page.wait_for_timeout(250)
+        check("selected card is marked is-selected",
+              page.evaluate("() => document.querySelector('#assetGrid .asset-card').classList.contains('is-selected')"))
+        body = page.locator("#inspector").inner_text()
+        check("inspector shows the selected asset name", name in body, "name=%s" % name)
+        check("inspector shows format/provenance metadata",
+              "SVG" in body and ("User upload" in body or "Generated" in body or "provenance" in body.lower()))
+    except Exception:
+        _journey_outcomes["asset:select-inspector"] = "exception"
+        check("asset:select-inspector journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_upload_mock(runner, pw):
+    """The mock upload flow creates a real grid entry (explicitly mocked)."""
+    ctx, page, errors, prev = runner.journey("asset:upload-mock", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        before = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        page.click('button:has-text("Upload asset")')
+        page.wait_for_timeout(150)
+        check("upload modal opens with dialog semantics",
+              page.evaluate("() => document.getElementById('uploadModal').classList.contains('is-open')"))
+        page.click('#dropzone')
+        page.wait_for_timeout(1400)   # mockFilePicker completes after ~1.1s
+        after = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        check("mock upload adds exactly one asset to the grid",
+              after == before + 1, "%d -> %d" % (before, after))
+        first_name = page.evaluate(
+            "() => document.querySelector('#assetGrid .asset-card .asset-card__name').textContent")
+        check("the uploaded asset appears first as 'Uploaded Asset N'",
+              first_name.startswith("Uploaded Asset"), "name=%s" % first_name)
+        toasts = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.toast')).map((t) => t.textContent)")
+        check("honest success toast fired",
+              any("Uploaded" in (t or "") for t in toasts), "toasts=%s" % toasts)
+    except Exception:
+        _journey_outcomes["asset:upload-mock"] = "exception"
+        check("asset:upload-mock journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_delete(runner, pw):
+    """Deleting an asset removes it from the grid and inspector."""
+    ctx, page, errors, prev = runner.journey("asset:delete-asset", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        name = page.evaluate(
+            "() => document.querySelector('#assetGrid .asset-card .asset-card__name').textContent")
+        page.click('#assetGrid .asset-card')
+        page.wait_for_timeout(200)
+        before = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        page.click('[data-testid="asset-delete"]')
+        page.wait_for_timeout(300)
+        after = page.evaluate("() => document.querySelectorAll('#assetGrid .asset-card').length")
+        check("deleted asset removed from the grid", after == before - 1, "%d -> %d" % (before, after))
+        names = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#assetGrid .asset-card .asset-card__name'))"
+            ".map((n) => n.textContent)")
+        check("the deleted asset's name no longer renders", name not in names)
+        toasts = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.toast')).map((t) => t.textContent)")
+        check("delete toast fired",
+              any("deleted" in (t or "").lower() for t in toasts), "toasts=%s" % toasts)
+    except Exception:
+        _journey_outcomes["asset:delete-asset"] = "exception"
+        check("asset:delete-asset journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_studio_place_remove(runner, pw):
+    """UX-A07 closure: assets place into a scene with stable placement ids."""
+    ctx, page, errors, prev = runner.journey("asset:studio-place-remove", "1440x900", pw)
+    try:
+        open_benchmark_studio(runner, page)
+        before = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        page.click('#assetPlaceBtn')
+        page.wait_for_timeout(200)
+        check("asset picker opens with the palette rendered",
+              page.evaluate("() => !document.getElementById('assetPickerModal').hidden")
+              and page.evaluate(
+                  "() => document.querySelectorAll('#assetPaletteGrid button[data-asset-id]').length") == 6)
+        page.click('#assetPaletteGrid button[data-asset-id="asset-sun"]')
+        page.wait_for_timeout(300)
+        scene = page.evaluate(
+            "() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("placement added exactly one model object",
+              len(scene["objects"]) == before + 1, "%d -> %d" % (before, len(scene["objects"])))
+        placement = [o for o in scene["objects"] if o.get("type") == "asset"]
+        check("the placement carries a stable place-* id and the asset binding",
+              len(placement) == 1 and placement[0]["id"].startswith("place-")
+              and placement[0]["assetId"] == "asset-sun", "placement=%s" % placement[0]["id"])
+        pid = placement[0]["id"]
+        check("placement id is rendered into the hierarchy DOM",
+              page.evaluate(
+                  "(id) => !!document.querySelector('#hierarchyTree .tree-item[data-obj=\"' + id + '\"]')", pid))
+        check("picker closed after placement",
+              page.evaluate("() => document.getElementById('assetPickerModal').hidden"))
+        # Remove the placement through the standard object-delete control.
+        page.evaluate("(id) => StudioInteractions.selectObject(id)", pid)
+        page.click('#objDeleteBtn')
+        page.wait_for_timeout(250)
+        scene = page.evaluate(
+            "() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("removal rides the standard delete control",
+              len(scene["objects"]) == before and all(o["id"] != pid for o in scene["objects"]))
+    except Exception:
+        _journey_outcomes["asset:studio-place-remove"] = "exception"
+        check("asset:studio-place-remove journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+# ---------------------------------------------------------------------------
+# UX-02-FI-R3 (WP9) — platform / accessibility journeys + ultrawide
+# ---------------------------------------------------------------------------
+
+def section_platform_dialog_focus_trap(runner, pw):
+    """Tab cycles INSIDE the dialog (WCAG 2.2 focus containment)."""
+    ctx, page, errors, prev = runner.journey("platform:dialog-focus-trap", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        page.click('button:has-text("Upload asset")')
+        page.wait_for_timeout(200)
+        inside = page.evaluate(
+            "() => document.getElementById('uploadModal').contains(document.activeElement)")
+        check("initial focus lands inside the dialog", inside is True)
+        for _ in range(3):
+            page.keyboard.press("Tab")
+        check("Tab cycles stay inside the dialog",
+              page.evaluate(
+                  "() => document.getElementById('uploadModal').contains(document.activeElement)"))
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Shift+Tab")
+        check("Shift+Tab stays inside the dialog",
+              page.evaluate(
+                  "() => document.getElementById('uploadModal').contains(document.activeElement)"))
+    except Exception:
+        _journey_outcomes["platform:dialog-focus-trap"] = "exception"
+        check("platform:dialog-focus-trap journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_platform_dialog_esc_restores(runner, pw):
+    """Escape closes the dialog and restores focus to the trigger."""
+    ctx, page, errors, prev = runner.journey("platform:dialog-esc-restores", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        trigger = page.locator('button:has-text("Upload asset")').first
+        trigger.click()
+        page.wait_for_timeout(200)
+        check("dialog open before Escape",
+              page.evaluate("() => document.getElementById('uploadModal').classList.contains('is-open')"))
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(250)
+        check("Escape closes the dialog",
+              page.evaluate("() => !document.getElementById('uploadModal').classList.contains('is-open')"))
+        check("focus restored to the opening trigger",
+              page.evaluate(
+                  "() => { const a = document.activeElement;"
+                  " return a && a.textContent.includes('Upload asset'); }"))
+    except Exception:
+        _journey_outcomes["platform:dialog-esc-restores"] = "exception"
+        check("platform:dialog-esc-restores journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_platform_aria_dialog(runner, pw):
+    """Dialogs expose role=dialog, aria-modal and an accessible name."""
+    ctx, page, errors, prev = runner.journey("platform:aria-dialog-semantics", "1440x900", pw)
+    try:
+        runner.goto(page, "/dashboard.html")
+        page.wait_for_selector(".project-card", timeout=10000)
+        seed_user_project(runner, page, "whiteboard", "Aria Dialog Seed")
+        card = page.locator("[data-user-project-card]").first
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="rename"]').click()
+        page.wait_for_timeout(200)
+        attrs = page.evaluate(
+            """() => { const d = document.getElementById('projRenameModal');
+                return { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'),
+                         label: d.getAttribute('aria-labelledby') }; }""")
+        check("rename dialog carries role=dialog + aria-modal=true",
+              attrs["role"] == "dialog" and attrs["modal"] == "true", "attrs=%s" % attrs)
+        check("accessible name resolves to a real element",
+              attrs["label"] and page.evaluate(
+                  "(id) => { const el = document.getElementById(id);"
+                  " return el && el.textContent.includes('Rename'); }", attrs["label"]))
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        page.click('button:has-text("Upload asset")')
+        page.wait_for_timeout(200)
+        check("upload modal carries static dialog semantics too",
+              page.evaluate(
+                  "() => { const d = document.getElementById('uploadModal');"
+                  " return d.getAttribute('role') === 'dialog' && d.getAttribute('aria-modal') === 'true'"
+                  " && d.getAttribute('aria-labelledby') === 'uploadTitle'; }"))
+    except Exception:
+        _journey_outcomes["platform:aria-dialog-semantics"] = "exception"
+        check("platform:aria-dialog-semantics journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_platform_toast_live_region(runner, pw):
+    """Toasts are live regions (role=status, aria-live=polite)."""
+    ctx, page, errors, prev = runner.journey("platform:toast-live-region", "1440x900", pw)
+    try:
+        runner.goto(page, "/dashboard.html")
+        page.wait_for_selector(".project-card", timeout=10000)
+        page.evaluate("() => App.toast('Live region probe', 'neutral')")
+        page.wait_for_timeout(150)
+        attrs = page.evaluate(
+            """() => { const t = document.querySelector('.toast.toast--neutral');
+                return t ? { role: t.getAttribute('role'), live: t.getAttribute('aria-live') } : null; }""")
+        check("toast element carries role=status",
+              attrs is not None and attrs["role"] == "status", "attrs=%s" % attrs)
+        check("toast element carries aria-live=polite",
+              attrs is not None and attrs["live"] == "polite")
+        check("toast text is real text content (textContent, never innerHTML)",
+              page.evaluate(
+                  "() => { const t = document.querySelector('.toast.toast--neutral');"
+                  " return t ? t.textContent.includes('Live region probe') : false; }"))
+    except Exception:
+        _journey_outcomes["platform:toast-live-region"] = "exception"
+        check("platform:toast-live-region journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_platform_unknown_project(runner, pw):
+    """Unknown identities get an explicit safe state — never a benchmark."""
+    ctx, page, errors, prev = runner.journey("platform:unknown-project-explicit", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/project-overview.html?lane=classic&project=" + enc("user:p_nope"))
+        page.wait_for_timeout(400)
+        check("explicit safe state replaces the workspace",
+              page.evaluate("() => !!document.querySelector('[data-safe-state=\"true\"]')"))
+        body = page.locator("body").inner_text()
+        check("the safe state names the problem (Unknown project)",
+              "Unknown project" in body or "unknown" in body.lower(), "body=%s" % body[:160])
+        check("the solar benchmark is NOT presented as this project's content",
+              "How a Solar Power System Works" not in body)
+    except Exception:
+        _journey_outcomes["platform:unknown-project-explicit"] = "exception"
+        check("platform:unknown-project-explicit journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_platform_theme_persists(runner, pw):
+    """Theme toggle persists through the store across a reload."""
+    ctx, page, errors, prev = runner.journey("platform:theme-toggle-persists", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/settings.html")
+        page.wait_for_selector("[data-theme-toggle]", timeout=10000)
+        before = page.evaluate("() => UxState.getTheme()")
+        page.click("[data-theme-toggle]")
+        page.wait_for_timeout(250)
+        after = page.evaluate("() => UxState.getTheme()")
+        check("toggle flips the persisted theme",
+              before != after and after in ("light", "dark"), "%s -> %s" % (before, after))
+        runner.goto(page, "/ux-02/settings.html")
+        page.wait_for_function(
+            "() => window.UxState && typeof UxState.getTheme === 'function'", timeout=10000)
+        check("theme survives a reload",
+              page.evaluate("() => UxState.getTheme()") == after)
+        # restore the original theme for later journeys
+        page.evaluate("(t) => UxState.setTheme(t)", before)
+    except Exception:
+        _journey_outcomes["platform:theme-toggle-persists"] = "exception"
+        check("platform:theme-toggle-persists journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_responsive_ultrawide(runner, pw):
+    """3440x1440: no horizontal overflow, filters still work."""
+    ctx, page, errors, prev = runner.journey("responsive:ultrawide-3440", "3440x1440", pw)
+    try:
+        runner.goto(page, "/dashboard.html")
+        page.wait_for_selector(".project-card", timeout=10000)
+        client = page.evaluate("() => document.documentElement.clientWidth")
+        scroll = page.evaluate("() => document.documentElement.scrollWidth")
+        check("ultrawide viewport honored (clientWidth = 3440)", client == 3440, "client=%s" % client)
+        check("no horizontal overflow at 3440px", scroll <= client + 2,
+              "scroll=%s client=%s" % (scroll, client))
+        page.click('#dashLaneFilter .segmented__btn[data-lane="whiteboard"]')
+        page.wait_for_timeout(300)
+        visible = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.project-card[data-lane]'))"
+            ".filter((c) => !c.hidden && c.style.display !== 'none')"
+            ".map((c) => c.getAttribute('data-lane'))")
+        check("lane filter still filters correctly at ultrawide",
+              len(visible) > 0 and all(v == "whiteboard" for v in visible), "lanes=%s" % visible)
+    except Exception:
+        _journey_outcomes["responsive:ultrawide-3440"] = "exception"
+        check("responsive:ultrawide-3440 journey completed without raising", False,
+              traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
 SECTIONS = [
     ("registry+structure (WP1/FIA-03)", section_registry_and_structure),
     ("canonical identity matrix (WP6)", section_identity_matrix),
@@ -1538,6 +2926,47 @@ SECTIONS = [
     ("whiteboard content identity (WP2/WP6)", section_whiteboard_content_identity),
     ("non-whiteboard controls (WP6)", section_non_whiteboard_controls),
     ("degraded shared state (WP3/WP6)", section_degraded_shared_state),
+    # ---- UX-02-FI-R3 (WP9): 63-journey mandate matrix ----
+    ("lifecycle rename (WP3)", section_lifecycle_rename),
+    ("lifecycle duplicate (WP3)", section_lifecycle_duplicate),
+    ("lifecycle archive/restore (WP3)", section_lifecycle_archive_restore),
+    ("lifecycle delete fixture guard (WP3)", section_lifecycle_delete_fixture_guard),
+    ("lifecycle delete user project (WP3)", section_lifecycle_delete_user_project),
+    ("lifecycle multi-draft isolation (WP2/WP5)", section_lifecycle_multi_draft_isolation),
+    ("lifecycle persistence reload (WP2/WP5)", section_lifecycle_persistence_reload),
+    ("studio open admitted lane (WP5)", section_studio_open_admitted),
+    ("studio scenes model-driven (WP5)", section_studio_scenes_model),
+    ("studio select scene (WP5)", section_studio_select_scene),
+    ("studio play clock advances (WP5)", section_studio_play_clock),
+    ("studio pause/resume (WP5)", section_studio_pause_resume),
+    ("studio seek no-throw regression (WP5)", section_studio_seek_no_throw),
+    ("studio seek timecode updates (WP5)", section_studio_seek_timecode),
+    ("studio restart from zero (WP5)", section_studio_restart),
+    ("studio end-of-timeline resets (WP5)", section_studio_end_of_timeline),
+    ("studio inspector loads actual (WP5)", section_studio_inspector_loads),
+    ("studio inspector geometry edit (WP5)", section_studio_inspector_geometry),
+    ("studio inspector duration validation (WP5)", section_studio_inspector_duration_validation),
+    ("studio inspector opacity edit (WP5)", section_studio_inspector_opacity),
+    ("studio inspector draw order edit (WP5)", section_studio_inspector_draw_order),
+    ("studio object insert (WP5)", section_studio_object_insert),
+    ("studio object duplicate (WP5)", section_studio_object_duplicate),
+    ("studio object delete (WP5)", section_studio_object_delete),
+    ("studio object reorder/visibility (WP5)", section_studio_object_reorder_visibility),
+    ("studio undo first-scene regression (WP5)", section_studio_undo_first_scene),
+    ("studio AI corrections accept/reject (WP5)", section_studio_ai_corrections),
+    ("asset category browse (UX-A07)", section_asset_category_browse),
+    ("asset search filter (UX-A07)", section_asset_search_filter),
+    ("asset select inspector (UX-A07)", section_asset_select_inspector),
+    ("asset upload mock (UX-A07)", section_asset_upload_mock),
+    ("asset delete (UX-A07)", section_asset_delete),
+    ("asset studio place/remove with placement ids (UX-A07/WP5)", section_asset_studio_place_remove),
+    ("platform dialog focus trap (WP6)", section_platform_dialog_focus_trap),
+    ("platform dialog Esc restores focus (WP6)", section_platform_dialog_esc_restores),
+    ("platform aria dialog semantics (WP6)", section_platform_aria_dialog),
+    ("platform toast live region (WP6)", section_platform_toast_live_region),
+    ("platform unknown-project explicit refusal (WP1)", section_platform_unknown_project),
+    ("platform theme persists (WP6)", section_platform_theme_persists),
+    ("responsive ultrawide 3440x1440 (WP9)", section_responsive_ultrawide),
 ]
 
 
@@ -1559,6 +2988,10 @@ def write_receipt(base, success, extra=None):
         "assertions_total": len(_results),
         "assertions_passed": sum(1 for r in _results if r["pass"]),
         "assertions_failed": sum(1 for r in _results if not r["pass"]),
+        "journeys_required": len(REQUIRED_JOURNEYS),
+        "journeys_executed": len(_journey_outcomes),
+        "journey_categories": JOURNEY_CATEGORIES,
+        "exit_code": 0 if success else 1,
         "unexpected_errors": _unexpected,
         "launch_failure": _launch_failure,
         "receipt_write_problem": _receipt_write_problem,

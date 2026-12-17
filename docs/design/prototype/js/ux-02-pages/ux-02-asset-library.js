@@ -245,7 +245,7 @@
           <button class="btn btn--primary btn--sm btn--block" onclick="App.toast('Inserting asset into Scene 2…','success')"><i data-lucide="plus" data-size="12"></i> Insert into Scene 2</button>
           <button class="btn btn--secondary btn--sm" onclick="App.toast('Downloading ${a.format}…','neutral')"><i data-lucide="download" data-size="12"></i></button>
           <button class="btn btn--secondary btn--sm" onclick="App.toast('Duplicating asset…','neutral')"><i data-lucide="copy" data-size="12"></i></button>
-          <button class="btn btn--ghost btn--sm" onclick="App.toast('Asset deleted','success');deleteAsset('${a.id}')"><i data-lucide="trash" data-size="12"></i></button>
+          <button class="btn btn--ghost btn--sm" aria-label="Delete asset" data-testid="asset-delete" onclick="App.toast('Asset deleted','success');deleteAsset('${a.id}')"><i data-lucide="trash" data-size="12"></i></button>
         </div>
       `;
       renderIcons(ins);
@@ -327,12 +327,25 @@
     });
 
     // === Modal ===
-    function openModal(id) { document.getElementById(id).classList.add('is-open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
+    // UX-02-FI-R3 (WP6): dialogs run through the ONE shared WCAG machinery
+    // (UxApp — focus trap, inert background, Escape, focus restoration).
+    // The class toggles remain only as the degraded no-module fallback.
+    function openModal(id) {
+      if (window.UxApp && typeof UxApp.openModal === 'function') { UxApp.openModal(id); return; }
+      document.getElementById(id).classList.add('is-open');
+    }
+    function closeModal(id) {
+      if (window.UxApp && typeof UxApp.closeModal === 'function') { UxApp.closeModal(id); return; }
+      document.getElementById(id).classList.remove('is-open');
+    }
     document.querySelectorAll('.modal-overlay').forEach(ov => {
-      ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('is-open'); });
+      ov.addEventListener('click', e => {
+        if (e.target === ov) {
+          if (window.UxApp && typeof UxApp.closeModal === 'function') UxApp.closeModal(ov.id);
+          else ov.classList.remove('is-open');
+        }
+      });
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('uploadModal'); });
 
     // === Search ===
     document.getElementById('assetSearch').addEventListener('input', e => {

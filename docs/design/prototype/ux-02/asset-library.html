@@ -158,9 +158,12 @@
     </main>
   </div>
 
-  <!-- Upload modal -->
+  <!-- Upload modal. UX-02-FI-R3 (WP6): the OVERLAY carries the id and is the
+       single role=dialog element once UxApp opens it (role + aria-modal +
+       aria-labelledby=uploadTitle applied by the shared machinery). The inner
+       panel keeps no competing dialog role. -->
   <div class="modal-overlay" id="uploadModal">
-    <div class="modal" role="dialog" aria-labelledby="uploadTitle" aria-modal="true">
+    <div class="modal">
       <div class="modal__header">
         <div class="modal__icon"><i data-lucide="upload" data-size="18"></i></div>
         <div><div class="modal__title" id="uploadTitle">Upload assets</div><div class="modal__subtitle">Drop files or pick a source below</div></div>

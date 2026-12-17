@@ -148,13 +148,40 @@
       h.textContent = identity.name + ' — workspace content deferred';
       h.style.color = 'var(--text)';
       const p = document.createElement('p');
-      p.textContent = '"' + identity.name + '" is a registered ' + identity.lane.label + ' project (canonical id ' + identity.canonicalId + '). This prototype does not yet store per-project scene content, so there is nothing to draw yet.';
+      p.textContent = '"' + identity.name + '" is a registered ' + identity.lane.label + ' project (canonical id ' + identity.canonicalId + '). This project has no stored scenes yet, so there is nothing to draw yet.';
       p.style.color = 'var(--text-secondary)';
       const note = document.createElement('p');
-      note.textContent = 'The solar-panel storyboard this workspace used to show for every project belongs exclusively to the explicitly identified benchmark demo (library:p01) — it is never presented as another project\'s own content. Per-project content arrives with the persisted project store (UX-02-FI-B).';
+      note.textContent = 'The solar-panel storyboard this workspace used to show for every project belongs exclusively to the explicitly identified benchmark demo (library:p01) — it is never presented as another project\'s own content. Scenes you create below persist to THIS project only.';
       note.style.color = 'var(--text-tertiary)';
       const row = document.createElement('div');
       row.className = 'row row--gap-2';
+      // UX-02-FI-R3 (WP5): the persisted store exists NOW — a fresh user
+      // project can seed its own first scene (never the benchmark art) and
+      // enter the editor through the same identity gate.
+      if (window.UxState && typeof UxState.mutateProductionState === 'function') {
+        const start = document.createElement('button');
+        start.className = 'btn btn--primary';
+        start.setAttribute('data-action', 'seed-first-scene');
+        start.textContent = 'Start drawing — create the first scene';
+        start.addEventListener('click', () => {
+          const st = UxState.mutateProductionState(identity.canonicalId, (draft) => {
+            if (draft.scenes && draft.scenes.length > 0) return false; // veto — scenes already exist
+            draft.scenes = [{
+              id: 'scene-1', title: 'Scene 1', durationMs: 8000,
+              bg: '#0B0D12', accent: '#7568F5',
+              objects: [{ id: 'obj-starter', name: 'Starter text', type: 'text', x: 40, y: 120, w: 360, h: 48, text: 'Your production starts here', durationMs: 2000, drawOrder: 0, visible: true, rotation: 0, opacity: 1 }],
+              narration: ''
+            }];
+            return true;
+          });
+          if (st && Array.isArray(st.scenes) && st.scenes.length > 0) {
+            window.location.reload(); // the identity gate boots the editor with the project's own scenes
+          } else {
+            App.toast('Could not create the first scene — try again', 'error');
+          }
+        });
+        row.appendChild(start);
+      }
       const toOverview = document.createElement('a');
       toOverview.className = 'btn btn--primary';
       toOverview.textContent = 'Open the project overview';
@@ -178,10 +205,23 @@
   // Non-demo contexts must not keep ANY solar benchmark chrome outside the
   // cleared workspace either: the header crumb and every modal carry solar
   // fixture text (WP2 — honest content ownership).
+  // UX-02-FI-R3: fixture captions that must be neutralized in EVERY
+  // non-benchmark workspace — the visible selection caption and the canvas
+  // aria label carry the solar fixture by default.
+  function neutralizeFixtureCaptions() {
+    const selName = document.querySelector('.selection-info strong');
+    if (selName) selName.textContent = 'Nothing selected';
+    const selMeta = document.querySelector('.selection-info .mono');
+    if (selMeta) selMeta.textContent = 'Select an object to inspect its draw stats';
+    const board = document.getElementById('board');
+    if (board) board.setAttribute('aria-label', 'Whiteboard canvas');
+  }
+
   function stripBenchmarkChrome(identityName) {
     const crumb = document.querySelector('.header__crumb strong');
     if (crumb) crumb.textContent = identityName || '';
     document.querySelectorAll('.modal-overlay').forEach(function (m) { m.remove(); });
+    neutralizeFixtureCaptions();
   }
 
   function validateStudioIdentity() {
@@ -242,6 +282,10 @@
         const st = UxState.productionStateFor(identity.canonicalId);
         if (st && Array.isArray(st.scenes) && st.scenes.length > 0) {
           globalThis.__uxStudioProject = { canonicalId: identity.canonicalId, name: identity.name, family: identity.family };
+          // The editor boots with the project's OWN scenes — the solar
+          // fixture captions must still be neutralized (never presented
+          // as this project's content).
+          neutralizeFixtureCaptions();
           setIdentityChip('Project: ' + identity.name + ' · ' + identity.canonicalId + ' · ' + identity.lane.label, false);
           return true;
         }
@@ -423,7 +467,10 @@ const Studio = {
         const target = tab.getAttribute('data-insp-tab');
         this.state.inspectorTab = target;
         document.querySelectorAll('.insp-pane').forEach(p => {
-          p.hidden = p.getAttribute('data-insp-tab') !== target;
+          // UX-02-FI-R3 FIX: the panes carry data-insp-PANE (the old read of
+          // data-insp-tab was always null, so switching tabs hid EVERY pane
+          // and made Transform/Appearance controls unreachable).
+          p.hidden = p.getAttribute('data-insp-pane') !== target;
         });
       });
     });
@@ -659,9 +706,18 @@ const Studio = {
     document.getElementById('aiModal').hidden = true;
   },
   acceptCorrection() {
+    // UX-02-FI-R3 (WP5.8): studio-interactions.js overrides this with the
+    // REAL proposal application (model mutation + undo + persistence).
+    // This fallback keeps the control honest if the controller is absent.
     this.closeModal();
     App.toast('Correction accepted — 3 downstream stages marked outdated', 'success');
     this.markOutdated();
+  },
+  rejectCorrection() {
+    // UX-02-FI-R3 (WP5.8): overridden by studio-interactions.js with the
+    // real no-op rejection (model state untouched).
+    this.closeModal();
+    App.toast('Correction rejected — no changes made', 'neutral');
   },
 
   markOutdated() {

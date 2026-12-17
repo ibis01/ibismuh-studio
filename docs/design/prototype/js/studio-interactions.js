@@ -434,7 +434,7 @@
     App.toast('Selected scene ' + (i + 1) + ': ' + getSceneData(i).title, 'neutral');
   }
 
-  function selectSceneUI(index, opts) {
+  function selectSceneUI(index, _opts) {
     document.querySelectorAll('.scene-item').forEach(function (item) {
       var n = parseInt(item.getAttribute('data-scene'), 10);
       item.classList.toggle('is-active', n === index + 1);
@@ -559,6 +559,9 @@
         svgParts.push('<rect x="' + obj.x + '" y="' + obj.y + '" width="' + obj.w + '" height="' + obj.h + '" rx="8" fill="' + fill + '" opacity="' + opacity + '"' + rotate + '/>');
       } else if (obj.type === 'path') {
         svgParts.push('<path d="M ' + obj.x + ' ' + (obj.y + obj.h / 2) + ' L ' + (obj.x + obj.w) + ' ' + (obj.y + obj.h / 2) + '" stroke="' + fill + '" stroke-width="2" fill="none" stroke-dasharray="4 4" opacity="' + opacity + '"/>');
+      } else if (obj.type === 'asset') {
+        var s = Math.min(obj.w / 200, obj.h / 200) || 1;
+        svgParts.push('<g transform="translate(' + obj.x + ' ' + obj.y + ') scale(' + s.toFixed(3) + ')" opacity="' + opacity + '"' + rotate + '>' + (obj.svg || '') + '</g>');
       } else {
         svgParts.push('<circle cx="' + (obj.x + obj.w / 2) + '" cy="' + (obj.y + obj.h / 2) + '" r="' + (obj.w / 2) + '" fill="' + fill + '" opacity="' + opacity + '"/>');
       }
@@ -870,6 +873,104 @@
     });
   }
 
+  /* ============================================================
+   * WP5.6/UX-A07 — asset placement with stable placement IDs
+   * The palette is STATIC trusted markup (no user input). Each
+   * placement mints a persistent id prefixed 'place-' that survives
+   * undo/redo, reload and persistence; removal rides deleteObject.
+   * ============================================================ */
+  var ASSET_PALETTE = [
+    { id: 'asset-sun', name: 'Sun', cat: 'Nature', svg: '<circle cx="100" cy="100" r="42" fill="#F0B45B"/><g stroke="#F0B45B" stroke-width="8" stroke-linecap="round"><line x1="100" y1="28" x2="100" y2="52"/><line x1="100" y1="148" x2="100" y2="172"/><line x1="28" y1="100" x2="52" y2="100"/><line x1="148" y1="100" x2="172" y2="100"/><line x1="49" y1="49" x2="66" y2="66"/><line x1="134" y1="134" x2="151" y2="151"/><line x1="151" y1="49" x2="134" y2="66"/><line x1="66" y1="134" x2="49" y2="151"/></g>' },
+    { id: 'asset-panel', name: 'Solar panel', cat: 'Energy', svg: '<rect x="30" y="60" width="140" height="90" rx="6" fill="#1a3a2a" stroke="#36C99A" stroke-width="6"/><line x1="30" y1="105" x2="170" y2="105" stroke="#36C99A" stroke-width="4"/><line x1="76" y1="60" x2="76" y2="150" stroke="#36C99A" stroke-width="4"/><line x1="124" y1="60" x2="124" y2="150" stroke="#36C99A" stroke-width="4"/><line x1="100" y1="150" x2="100" y2="178" stroke="#969CAB" stroke-width="6"/><line x1="70" y1="178" x2="130" y2="178" stroke="#969CAB" stroke-width="6"/>' },
+    { id: 'asset-battery', name: 'Battery', cat: 'Energy', svg: '<rect x="44" y="56" width="112" height="88" rx="10" fill="#EF6B73" opacity="0.85"/><rect x="156" y="80" width="14" height="40" rx="4" fill="#EF6B73"/><text x="100" y="110" text-anchor="middle" font-family="Inter" font-size="26" font-weight="700" fill="#0B0D12">kWh</text>' },
+    { id: 'asset-cloud', name: 'Cloud', cat: 'Nature', svg: '<path d="M60 130 a28 28 0 0 1 8 -55 a36 36 0 0 1 68 -10 a30 30 0 0 1 14 58 z" fill="#9B8AFF" opacity="0.8"/><line x1="80" y1="140" x2="72" y2="162" stroke="#969CAB" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="140" x2="104" y2="162" stroke="#969CAB" stroke-width="6" stroke-linecap="round"/>' },
+    { id: 'asset-house', name: 'Household', cat: 'Scene', svg: '<path d="M40 100 L100 44 L160 100 Z" fill="#7568F5" opacity="0.85"/><rect x="56" y="100" width="88" height="62" rx="4" fill="#151821" stroke="#292D37" stroke-width="4"/><rect x="88" y="120" width="24" height="42" rx="3" fill="#36C99A"/>' },
+    { id: 'asset-arrow', name: 'Energy flow', cat: 'Diagram', svg: '<line x1="30" y1="100" x2="150" y2="100" stroke="#36C99A" stroke-width="10" stroke-linecap="round"/><path d="M150 100 L122 82 L122 118 Z" fill="#36C99A"/>' }
+  ];
+
+  function assetById(assetId) {
+    return ASSET_PALETTE.find(function (a) { return a.id === assetId; }) || null;
+  }
+
+  function mintPlacementId(scene) {
+    var id = 'place-' + Math.random().toString(36).slice(2, 8);
+    while (scene.objects.some(function (o) { return o.id === id; })) {
+      id = 'place-' + Math.random().toString(36).slice(2, 8);
+    }
+    return id;
+  }
+
+  // Place a palette asset onto the current scene as a real model object.
+  // The placement id is stable: it is stored on the object, rendered into
+  // the hierarchy/canvas data attributes, persisted, and restored on boot.
+  function placeAsset(assetId) {
+    var asset = assetById(assetId);
+    if (!asset) return { ok: false, error: 'unknown-asset' };
+    var placementId = null;
+    var result = mutateScene('Place asset: ' + asset.name, function (scene) {
+      var maxOrder = scene.objects.reduce(function (m, o) { return Math.max(m, o.drawOrder); }, -1);
+      var obj = {
+        id: mintPlacementId(scene), name: asset.name + ' (asset)', type: 'asset', assetId: asset.id,
+        x: 120, y: 120, w: 150, h: 110, durationMs: 1200, drawOrder: maxOrder + 1,
+        visible: true, rotation: 0, opacity: 1, svg: asset.svg
+      };
+      scene.objects.push(obj);
+      placementId = obj.id;
+      S.state.selectedObjectId = obj.id;
+      return true;
+    });
+    if (result.ok && placementId) {
+      App.toast('Asset placed — ' + placementId, 'success');
+      return { ok: true, placementId: placementId };
+    }
+    return result;
+  }
+
+  function renderAssetPalette() {
+    var grid = el('assetPaletteGrid');
+    if (!grid) return;
+    var html = [];
+    ASSET_PALETTE.forEach(function (a) {
+      html.push('<button class="asset-palette__item" data-asset-id="' + esc(a.id) + '" aria-label="Place asset ' + esc(a.name) + '" title="' + esc(a.name) + ' · ' + esc(a.cat) + '">' +
+        '<svg viewBox="0 0 200 200" aria-hidden="true">' + a.svg + '</svg>' +
+        '<span>' + esc(a.name) + '</span>' +
+        '</button>');
+    });
+    grid.innerHTML = html.join('');
+  }
+
+  function openAssetPicker() {
+    var m = el('assetPickerModal');
+    if (!m) return;
+    renderAssetPalette();
+    m.hidden = false;
+    var first = m.querySelector('button[data-asset-id]');
+    if (first) first.focus();
+  }
+
+  function closeAssetPicker() {
+    var m = el('assetPickerModal');
+    if (m) m.hidden = true;
+  }
+
+  function bindAssetPicker() {
+    var btn = el('assetPlaceBtn');
+    if (btn) btn.addEventListener('click', function () { openAssetPicker(); });
+    var grid = el('assetPaletteGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var item = e.target.closest('button[data-asset-id]');
+      if (!item) return;
+      var res = placeAsset(item.getAttribute('data-asset-id'));
+      if (res.ok) closeAssetPicker();
+    });
+    var m = el('assetPickerModal');
+    if (m) {
+      m.addEventListener('click', function (e) { if (e.target === m) closeAssetPicker(); });
+      var closeBtn = m.querySelector('[data-close-asset-picker]');
+      if (closeBtn) closeBtn.addEventListener('click', function () { closeAssetPicker(); });
+    }
+  }
+
   function bindObjectOpButtons() {
     var insert = el('objInsertBtn');
     if (insert) insert.addEventListener('click', function () { insertObject(); });
@@ -879,7 +980,17 @@
     if (del) del.addEventListener('click', function () { deleteObject(); });
     var vis = el('objVisibilityBtn');
     if (vis) vis.addEventListener('click', function () { toggleObjectVisibility(); });
+    bindAssetPicker();
   }
+
+  // Escape closes the asset picker (no trap needed — a lightweight picker,
+  // but Escape must never leave it stuck open).
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var m = el('assetPickerModal');
+      if (m && !m.hidden) closeAssetPicker();
+    }
+  });
 
   /* ============================================================
    * WP5.8 — explicitly mocked AI correction proposals
@@ -940,6 +1051,18 @@
   /* ============================================================
    * Overrides of the Studio binds (the single binding point)
    * ============================================================ */
+  // WP5.8: the AI modal buttons now route through the REAL proposals —
+  // accept mutates the model (undoable + persisted), reject mutates nothing.
+  S.acceptCorrection = function () {
+    var res = applyAIProposal('ai-1');
+    if (S.closeModal) S.closeModal();
+    if (res.ok) S.markOutdated();
+  };
+  S.rejectCorrection = function () {
+    rejectAIProposal('ai-1');
+    if (S.closeModal) S.closeModal();
+  };
+
   S.bindToolbar = function () {
     var play = el('playBtn');
     if (play) play.addEventListener('click', function () { togglePlayback(); });
@@ -998,9 +1121,14 @@
   S.init = function () {
     origInit();
     loadProjectScenes();
+    // UX-02-FI-R3 FIX: the static Studio.state boots selectedScene=2. On a
+    // project with fewer scenes (a fresh starter scene) that rendered an
+    // incoherent "SCENE 3 / 1" canvas and head. Clamp the selection into
+    // the loaded model's range before any render.
+    if (!(S.state.selectedScene < SCENE_DATA.length)) S.state.selectedScene = 0;
     totalDurationMs = computeTotalDuration();
     renderSceneList();
-    selectSceneUI(S.state.selectedScene || 0, { silent: true });
+    selectSceneUI(S.state.selectedScene, { silent: true });
     renderTimeline();
     bindInspectorInputs();
     bindObjectOpButtons();
@@ -1040,6 +1168,10 @@
     deleteObject: deleteObject,
     reorderObject: reorderObject,
     toggleObjectVisibility: toggleObjectVisibility,
+    placeAsset: placeAsset,
+    ASSET_PALETTE: ASSET_PALETTE,
+    openAssetPicker: openAssetPicker,
+    closeAssetPicker: closeAssetPicker,
     togglePlayback: togglePlayback,
     seekTo: seekTo,
     undo: undo,

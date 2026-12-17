@@ -329,6 +329,61 @@
     </main>
   </div>
 
+  <style>
+    /* WP3 — production lifecycle dialogs (reuses the ux-02 modal pattern;
+       this page loads components.css only, so the dialog shell is local) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(6, 8, 12, 0.62);
+      opacity: 0; pointer-events: none; transition: opacity .18s ease;
+      z-index: 80; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .modal {
+      background: #171B24; border: 1px solid #292D37; border-radius: 12px;
+      padding: 20px; width: min(440px, 92%); color: #F4F5F8;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .5);
+    }
+    .modal__title { font-size: 16px; font-weight: 600; margin: 0 0 10px; }
+    .modal__body { font-size: 13px; color: #A6ACBC; margin: 0 0 16px; }
+    .modal__actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .modal input[type="text"] {
+      background: #0E1117; border: 1px solid #292D37; border-radius: 8px;
+      color: #F4F5F8; padding: 8px 10px; width: 100%; font: inherit; font-size: 13px;
+    }
+    .project-card__actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .project-card__actions .tool-btn {
+      border: 1px solid #292D37; background: #12151D; color: #A6ACBC;
+      border-radius: 7px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    }
+    .project-card__actions .tool-btn:hover { border-color: #7568F5; color: #F4F5F8; }
+    .project-card__actions .tool-btn--danger:hover { border-color: #EF6B73; color: #EF6B73; }
+  </style>
+
+  <!-- WP3 — production lifecycle dialogs (dashboard user productions) -->
+  <div class="modal-backdrop" id="projRenameModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="projRenameTitle">
+      <h2 class="modal__title" id="projRenameTitle">Rename production</h2>
+      <div class="modal__body">
+        <label class="label" for="projRenameInput">New title</label>
+        <input type="text" id="projRenameInput" maxlength="120" aria-label="New production title">
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--secondary" data-close="projRenameModal">Cancel</button>
+        <button class="btn btn--primary" id="projRenameConfirm">Rename</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="projDeleteModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="projDeleteTitle">
+      <h2 class="modal__title" id="projDeleteTitle">Delete production</h2>
+      <div class="modal__body" id="projDeleteDetail">This permanently removes the production and its stored scenes.</div>
+      <div class="modal__actions">
+        <button class="btn btn--secondary" data-close="projDeleteModal">Cancel</button>
+        <button class="btn btn--primary project-card__danger-confirm" id="projDeleteConfirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/icons.js"></script>
   <script src="js/app.js"></script>
   <!-- UX-02-FI-A-R2 (WP4): the authoritative identity resolver MUST load on
@@ -337,6 +392,9 @@
        refusals (the same silent-degradation class fixed for the drawing
        studio in FI-A-R). -->
   <script src="js/ux-02-state.js"></script>
+  <!-- UX-02-FI-R3 (WP3): UxApp.openModal/closeModal drive the lifecycle
+       dialogs with the full WCAG dialog machinery (trap, inert, Escape). -->
+  <script src="js/ux-02-app.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 </html>
