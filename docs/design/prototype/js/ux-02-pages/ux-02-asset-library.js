@@ -139,7 +139,7 @@
             <div class="asset-card__check"><i data-lucide="check" data-size="14"></i></div>
           </div>
           <div class="asset-card__body">
-            <span class="asset-card__name">${a.name}</span>
+            <span class="asset-card__name">${esc(a.name)}</span>
             <div class="asset-card__meta">
               <span>${a.format}</span>
               <span class="asset-card__usage"><i data-lucide="layers" data-size="10"></i> ${a.usage}</span>
@@ -191,7 +191,7 @@
           </div>
 
           <div>
-            <div class="inspector__name">${a.name}</div>
+            <div class="inspector__name">${esc(a.name)}</div>
             <div class="inspector__sub">${a.type} · ${a.format}</div>
           </div>
 
@@ -267,7 +267,7 @@
 
     function previewAsset(id) {
       const a = ASSETS.find(x => x.id === id);
-      if (a) App.toast(`Previewing "${a.name}"`, 'neutral');
+      if (a) App.toast(`Previewing "${esc(a.name)}"`, 'neutral');
     }
 
     function mockFilePicker() {

@@ -8,10 +8,7 @@ let currentFilter = 'all';
       const projects = UxState.projects();
       projects.forEach(p => {
         const opt = document.createElement('option');
-        // UX-02-FI-A-R2 (WP1): render jobs carry CANONICAL ids (shared:pN);
-        // the filter options must match them exactly.
-        opt.value = (typeof UxState.canonicalIdFor === 'function') ? UxState.canonicalIdFor('shared', p.id) : p.id;
-        opt.textContent = p.name + ' · ' + opt.value;
+        opt.value = p.id; opt.textContent = p.name;
         sel.appendChild(opt);
       });
       sel.addEventListener('change', () => {
@@ -46,7 +43,7 @@ let currentFilter = 'all';
           <div style="font-weight: var(--weight-semibold)">${p ? p.name : '—'}</div>
           <div class="text-sm text-secondary">${p ? p.format : ''}</div>
         </td>
-        <td class="mono">${j.revision}</td>
+        <td class="mono">${esc(j.revision)}</td>
         <td class="mono">${j.resolution}<br><span class="text-sm text-secondary">${j.format}</span></td>
         <td class="mono">${j.fps}</td>
         <td>${stateLabel(j.state)}</td>
@@ -146,7 +143,7 @@ let currentFilter = 'all';
           <svg class="preview-card__svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <rect width="320" height="180" fill="${p ? p.thumb : '#7568F5'}" opacity="0.10"/>
             <rect x="0" y="0" width="${320 * j.progress}" height="180" fill="${p ? p.thumb : '#7568F5'}" opacity="0.32"/>
-            <text x="160" y="96" text-anchor="middle" fill="#969CAB" font-family="JetBrains Mono" font-size="11">${j.stage}</text>
+            <text x="160" y="96" text-anchor="middle" fill="#969CAB" font-family="JetBrains Mono" font-size="11">${esc(j.stage)}</text>
           </svg>`;
       } else if (j.state === 'failed') {
         preview.innerHTML = `<span class="badge badge--error preview-card__badge"><i data-lucide="alert-triangle" data-size="12"></i> Failed at ${Math.round(j.progress*100)}%</span>
@@ -165,7 +162,7 @@ let currentFilter = 'all';
         fEl.hidden = false;
         fEl.innerHTML = `<div class="failure-detail">
           <div class="failure-detail__title"><i data-lucide="alert-triangle" data-size="14"></i> Failure detail</div>
-          <div class="failure-detail__body">${j.failure}</div>
+          <div class="failure-detail__body">${esc(j.failure)}</div>
         </div>`;
         renderIcons(fEl);
       } else { fEl.hidden = true; }

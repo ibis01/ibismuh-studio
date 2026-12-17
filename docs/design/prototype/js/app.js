@@ -17,7 +17,14 @@ const App = {
     kind = kind || 'neutral';
     const el = document.createElement('div');
     el.className = `toast toast--${kind}`;
-    el.innerHTML = `<span class="toast__icon">${lucide(kind === 'success' ? 'check' : kind === 'error' ? 'alert-triangle' : 'info', 16)}</span><span>${message}</span>`;
+    // Safe rendering — build DOM nodes, never interpolate message into innerHTML
+    const iconEl = document.createElement('span');
+    iconEl.className = 'toast__icon';
+    iconEl.innerHTML = lucide(kind === 'success' ? 'check' : kind === 'error' ? 'alert-triangle' : 'info', 16);
+    const textEl = document.createElement('span');
+    textEl.textContent = message; // textContent — always safe
+    el.appendChild(iconEl);
+    el.appendChild(textEl);
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('is-visible'));
     setTimeout(() => {
@@ -36,6 +43,18 @@ document.addEventListener('keydown', (e) => {
     if (s) s.focus();
   }
 });
+
+// Safe HTML escaping for user-controlled values in template literals
+function esc(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+globalThis.esc = esc;
 
 // Export to global scope for use by other scripts loaded after this one
 globalThis.App = App;
