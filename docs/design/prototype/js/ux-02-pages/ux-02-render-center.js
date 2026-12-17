@@ -1,4 +1,9 @@
-/* Page-specific behavior for ux-02-render-center */
+/* Page-specific behavior for ux-02-render-center — UX-02-FI-A-R2 (WP1).
+   Render jobs carry CANONICAL project ids (shared:pN); the project filter
+   options match them exactly and lookups go through the canonical-aware
+   UxState.project() accessor. Dynamic values interpolated into innerHTML
+   templates are HTML-escaped with esc() (UX-A08 safe rendering) — toast()
+   builds DOM via textContent, so it never needs escaping. */
 let currentFilter = 'all';
     let currentProject = 'all';
     let selectedJobId = null;
@@ -8,7 +13,10 @@ let currentFilter = 'all';
       const projects = UxState.projects();
       projects.forEach(p => {
         const opt = document.createElement('option');
-        opt.value = p.id; opt.textContent = p.name;
+        // UX-02-FI-A-R2 (WP1): render jobs carry CANONICAL ids (shared:pN);
+        // the filter options must match them exactly.
+        opt.value = (typeof UxState.canonicalIdFor === 'function') ? UxState.canonicalIdFor('shared', p.id) : p.id;
+        opt.textContent = p.name + ' · ' + opt.value;
         sel.appendChild(opt);
       });
       sel.addEventListener('change', () => {
