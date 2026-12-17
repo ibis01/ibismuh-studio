@@ -103,16 +103,24 @@ const STAGE_INFO = {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('stageModal'); });
 
     // =====================================================================
-    // Page context — resolved ONCE via the authoritative identity resolver.
+    // Page context — resolved ONCE via THE single admission policy (WP3).
     // status:
-    //   whiteboard          — a real project (any family) whose lane IS
-    //                         whiteboard: full stage chrome + identity routes
+    //   whiteboard          — the benchmark demo project (library:p01) whose
+    //                         lane IS whiteboard: full stage chrome + identity
+    //                         routes (the ONE project the solar content owns)
+    //   whiteboard-deferred — a real non-demo whiteboard project: identity
+    //                         shown, solar stage chrome hidden, explicit
+    //                         deferred panel (WP2 honest content ownership)
     //   whiteboard-demo-lane— ?lane=whiteboard with no project: benchmark
     //                         chrome, routes carry lane but no project id
     //   lane-project        — a real non-Whiteboard project: Whiteboard
     //                         chrome hidden, lane entry panel shown
     //   lane-only           — ?lane=<non-whiteboard> with no project
+    //   lane-mismatch-redirect — URL lane contradicts the project's lane:
+    //                         redirect to the project's own lane entry
     //   unknown-project     — ?project=<unresolvable id>: safe state
+    //   ambiguous-identity  — ?project=<legacy id in two families>: safe state
+    //                         naming both canonical candidates
     //   unknown-lane        — ?lane=<invalid id>: safe state
     //   benchmark-demo      — no params at all: labelled benchmark demo
     //   no-state            — UxState missing: safe state
@@ -126,25 +134,41 @@ const STAGE_INFO = {
     function computePageContext() {
       const projectId = qsGet('project');
       const laneParam = qsGet('lane');
-      if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') {
+      if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function'
+        || typeof UxState.admitProjectToLane !== 'function') {
         return { status: 'no-state', projectId: projectId || '', laneParam: laneParam || '' };
       }
-      if (projectId !== null && String(projectId).trim() !== '') {
-        const identity = UxState.resolveProjectIdentity(projectId);
-        if (!identity.exists) return { status: 'unknown-project', projectId: projectId, identity: identity };
-        return identity.isWhiteboard
-          ? { status: 'whiteboard', identity: identity }
-          : { status: 'lane-project', identity: identity };
+      // WP3: THE one admission policy (this page is lane-agnostic).
+      const admission = UxState.admitProjectToLane(null, laneParam, projectId);
+      if (admission.decision === 'safe-state') {
+        if (admission.reason === 'ambiguous-identity') return { status: 'ambiguous-identity', projectId: projectId, candidates: admission.candidates };
+        if (admission.reason === 'unknown-project') return { status: 'unknown-project', projectId: projectId };
+        if (admission.reason === 'invalid-lane') return { status: 'unknown-lane', laneParam: laneParam };
+        return { status: 'no-state', projectId: projectId || '', laneParam: laneParam || '' };
       }
-      if (laneParam) {
-        if (!UxState.isLane(laneParam)) return { status: 'unknown-lane', laneParam: laneParam };
-        const lane = UxState.laneById(laneParam);
-        return lane.id === 'whiteboard'
-          ? { status: 'whiteboard-demo-lane', lane: lane }
-          : { status: 'lane-only', lane: lane };
+      if (admission.decision === 'redirect') {
+        return { status: 'lane-mismatch-redirect', admission: admission };
+      }
+      if (admission.reason === 'project') {
+        const identity = admission.identity;
+        if (identity.lane.id === 'whiteboard') {
+          // WP2: solar benchmark content is honest ONLY for the explicitly
+          // identified demo project. Every OTHER whiteboard project gets the
+          // deferred state — its own stage content is not stored yet.
+          return identity.isBenchmarkDemo
+            ? { status: 'whiteboard', identity: identity }
+            : { status: 'whiteboard-deferred', identity: identity };
+        }
+        return { status: 'lane-project', identity: identity };
+      }
+      if (admission.reason === 'lane-only') {
+        return admission.lane.id === 'whiteboard'
+          ? { status: 'whiteboard-demo-lane', lane: admission.lane }
+          : { status: 'lane-only', lane: admission.lane };
       }
       return { status: 'benchmark-demo' };
     }
+
 
     // ---- Relative routes (this page lives in ux-02/) ----
     function studioRoute(projectId) {
@@ -166,10 +190,11 @@ const STAGE_INFO = {
       }
     }
 
-    // ---- Identity-aware studio/brief navigation (FIA-01 hard guard) ----
+    // ---- Identity-aware studio/brief navigation (FIA-01 hard guard, WP1 canonical ids) ----
     function goStudio() {
       if (!PAGE_CTX) return;
-      if (PAGE_CTX.status === 'whiteboard') { navigate(studioRoute(PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'whiteboard') { navigate(studioRoute(PAGE_CTX.identity.canonicalId)); return; }
+      if (PAGE_CTX.status === 'whiteboard-deferred') { navigate(studioRoute(PAGE_CTX.identity.canonicalId)); return; }
       if (PAGE_CTX.status === 'whiteboard-demo-lane') { navigate(studioRoute('')); return; }
       // Hard guard: a non-Whiteboard or unknown context can NEVER open the
       // Whiteboard workspace — route to the lane's own entry state instead.
@@ -179,14 +204,15 @@ const STAGE_INFO = {
     }
     function goBrief() {
       if (!PAGE_CTX) return;
-      if (PAGE_CTX.status === 'whiteboard') { navigate(briefRoute(PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'whiteboard') { navigate(briefRoute(PAGE_CTX.identity.canonicalId)); return; }
+      if (PAGE_CTX.status === 'whiteboard-deferred') { navigate(briefRoute(PAGE_CTX.identity.canonicalId)); return; }
       if (PAGE_CTX.status === 'whiteboard-demo-lane') { navigate(briefRoute('')); return; }
       if (PAGE_CTX.status === 'lane-project' || PAGE_CTX.status === 'lane-only') { goLaneEntry(); return; }
       if (typeof App !== 'undefined' && App.toast) App.toast('Select a project in the library first', 'neutral');
     }
     function goLaneEntry() {
       if (!PAGE_CTX) return;
-      if (PAGE_CTX.status === 'lane-project') { navigate(laneEntryRouteFor(PAGE_CTX.identity.lane.id, PAGE_CTX.identity.id)); return; }
+      if (PAGE_CTX.status === 'lane-project') { navigate(laneEntryRouteFor(PAGE_CTX.identity.lane.id, PAGE_CTX.identity.canonicalId)); return; }
       if (PAGE_CTX.status === 'lane-only') { navigate(laneEntryRouteFor(PAGE_CTX.lane.id, '')); return; }
       navigate('production-library.html');
     }
@@ -215,6 +241,23 @@ const STAGE_INFO = {
         if (res) res.textContent = (lane.supportedAspects[0] === '9:16') ? '1080 × 1920' : '1920 × 1080';
         if (fps) fps.textContent = lane.supportedFps[0] + ' fps';
       }
+    }
+
+    // ---- WP2 identity chip (canonical id shown for real projects) ----
+    function setCanonicalIdChip(identity) {
+      const host = document.querySelector('.page');
+      if (!host) return;
+      let chip = document.getElementById('overviewIdentityChip');
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.id = 'overviewIdentityChip';
+        chip.className = 'badge badge--neutral';
+        const h1 = host.querySelector('h1');
+        if (h1 && h1.parentElement) h1.parentElement.insertBefore(chip, h1.nextSibling);
+        else host.insertBefore(chip, host.firstChild);
+      }
+      chip.textContent = 'Canonical id: ' + identity.canonicalId + (identity.isBenchmarkDemo ? ' · benchmark demo' : ' · content deferred (UX-02-FI-B)');
+      chip.setAttribute('data-canonical-id', identity.canonicalId);
     }
 
     // ---- Safe-state builders (explicit, honest, no benchmark default) ----
@@ -288,6 +331,66 @@ const STAGE_INFO = {
       ));
     }
 
+    // WP2 — deferred state for a REAL whiteboard project that is not the
+    // explicitly identified solar benchmark demo. The solar stage chrome is
+    // hidden and replaced by an honest panel naming the project and its
+    // canonical id; solar content is never shown as this project's own.
+    function renderDeferredWhiteboardState(identity) {
+      hideWhiteboardChrome();
+      setIdentityTexts(identity, identity.lane);
+      setCanonicalIdChip(identity);
+      const page = document.querySelector('.page') || document.getElementById('main') || document.body;
+      const panelHost = document.getElementById('laneEntryPanel') || page;
+      if (panelHost) {
+        if (panelHost.id === 'laneEntryPanel') { panelHost.hidden = false; clearNode(panelHost); }
+        const wrap = document.createElement('div');
+        wrap.setAttribute('data-overview-state', 'whiteboard-deferred');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:24px 28px;margin:16px 0;border:1px solid rgba(118,104,245,0.35);background:rgba(118,104,245,0.06);border-radius:14px';
+        const h = document.createElement('h2');
+        h.textContent = identity.name + ' — stage content deferred';
+        h.style.cssText = 'font-size:var(--text-xl,20px);color:var(--text)';
+        const p = document.createElement('p');
+        p.textContent = '"' + identity.name + '" is a registered ' + identity.lane.label + ' project (canonical id ' + identity.canonicalId + '). This prototype does not yet store per-project stage content, so no storyboard, scene list or render history can be shown for it yet.';
+        p.style.cssText = 'color:var(--text-secondary);line-height:1.6';
+        const note = document.createElement('p');
+        note.textContent = 'The solar-power storyboard this page used to display for every whiteboard project belongs exclusively to the explicitly identified benchmark demo (library:p01) and is never presented as another project\'s own content. Per-project content arrives with the persisted project store (UX-02-FI-B).';
+        note.style.cssText = 'color:var(--text-tertiary);font-size:var(--text-xs);line-height:1.5';
+        const row = document.createElement('div');
+        row.className = 'row row--gap-2';
+        const studioBtn = document.createElement('a');
+        studioBtn.className = 'btn btn--primary';
+        studioBtn.textContent = 'Open the drawing studio for this project';
+        studioBtn.href = '../drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(identity.canonicalId);
+        const back = document.createElement('a');
+        back.className = 'btn btn--secondary';
+        back.textContent = 'Back to projects';
+        back.href = 'production-library.html';
+        row.appendChild(studioBtn);
+        row.appendChild(back);
+        wrap.appendChild(h);
+        wrap.appendChild(p);
+        wrap.appendChild(note);
+        wrap.appendChild(row);
+        panelHost.appendChild(wrap);
+      }
+    }
+
+    // Safe state for an AMBIGUOUS legacy id — names both canonical candidates.
+    function renderAmbiguousState(projectId, candidates) {
+      const page = document.querySelector('.page') || document.getElementById('main') || document.body;
+      clearNode(page);
+      const names = (candidates || []).map(function (c) { return c.canonicalId + ' — ' + c.name + ' (' + c.laneLabel + ')'; }).join(' · ');
+      const panel = buildSafePanel(
+        'Ambiguous legacy project reference "' + projectId + '"',
+        'This legacy id exists in more than one project family, so the page refuses to guess which production you meant: ' + names + '.',
+        'Reopen the project from the production library — every card there links the globally unique canonical id.'
+      );
+      panel.setAttribute('data-safe-state', 'ambiguous-identity');
+      page.appendChild(panel);
+      if (typeof App !== 'undefined' && App.toast) App.toast('Ambiguous legacy project id "' + projectId + '"', 'error');
+    }
+
+
     // ---- Lane entry panel (non-Whiteboard projects) ----
     function hideWhiteboardChrome() {
       document.querySelectorAll('[data-whiteboard-chrome]').forEach(el => { el.hidden = true; el.style.display = 'none'; });
@@ -358,6 +461,7 @@ const STAGE_INFO = {
     function renderLaneProjectState(lane, identity) {
       hideWhiteboardChrome();
       setIdentityTexts(identity, lane);
+      if (identity) setCanonicalIdChip(identity);
       const panelHost = document.getElementById('laneEntryPanel');
       if (panelHost) {
         panelHost.hidden = false;
@@ -474,11 +578,26 @@ const STAGE_INFO = {
         case 'unknown-project':
           renderUnknownProjectState(PAGE_CTX.projectId);
           break;
+        case 'ambiguous-identity':
+          renderAmbiguousState(PAGE_CTX.projectId, PAGE_CTX.candidates);
+          break;
         case 'unknown-lane':
           renderUnknownLaneState(PAGE_CTX.laneParam);
           break;
+        case 'lane-mismatch-redirect':
+          (function () {
+            const adm = PAGE_CTX.admission;
+            if (adm.identity) setIdentityTexts(adm.identity, adm.identity.lane);
+            if (typeof App !== 'undefined' && App.toast) App.toast('Link lane contradicts the project — opening its own lane', 'neutral');
+            navigate(adm.redirectRoute);
+          })();
+          break;
         case 'whiteboard':
           setIdentityTexts(PAGE_CTX.identity, PAGE_CTX.identity.lane);
+          setCanonicalIdChip(PAGE_CTX.identity);
+          break;
+        case 'whiteboard-deferred':
+          renderDeferredWhiteboardState(PAGE_CTX.identity);
           break;
         case 'whiteboard-demo-lane':
           setIdentityTexts(null, PAGE_CTX.lane);
