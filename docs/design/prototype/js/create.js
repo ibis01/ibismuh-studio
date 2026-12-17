@@ -177,15 +177,31 @@
         return;
       }
 
-      const projectId = newProjectId();
       const title = selected.getAttribute('data-name') || 'Untitled production';
+
+      // UX-02-FI-R3 (WP3): the AUTHORITATIVE store creates the production
+      // (stable UUID identity + starter per-production state) and persists it.
+      // The legacy pending slot stays as the migration-compat mirror (same
+      // project id, same meaning) — it no longer limits storage to one draft.
+      let projectId = null;
+      let canonicalProjectId = null;
+      if (window.UxState && typeof window.UxState.createProject === 'function') {
+        const created = window.UxState.createProject({ lane: laneId, title: title });
+        if (created && created.ok) {
+          projectId = created.project.id;
+          canonicalProjectId = created.canonicalId;   // user:<uuid>
+        }
+      }
+      if (!projectId) {
+        projectId = newProjectId();
+      }
       persistPending(laneId, projectId, title);
-      // UX-02-FI-A-R2 (WP1): routes carry the GLOBALLY UNIQUE canonical id
-      // draft:<project-id> — the record itself stays bare p_* in the slot
-      // (backward compatible); the resolver accepts both forms.
-      const canonicalProjectId = (window.UxState && typeof window.UxState.canonicalIdFor === 'function')
-        ? window.UxState.canonicalIdFor('draft', projectId)
-        : projectId;
+      if (!canonicalProjectId) {
+        // Degraded path (store module unavailable): legacy draft canonical form.
+        canonicalProjectId = (window.UxState && typeof window.UxState.canonicalIdFor === 'function')
+          ? window.UxState.canonicalIdFor('draft', projectId)
+          : projectId;
+      }
 
       // Lane-aware routing. Whiteboard → its dedicated brief. Every other
       // lane → the shared lane overview entry state.
