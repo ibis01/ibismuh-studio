@@ -12,6 +12,11 @@ import type { Placement } from "./svg";
 import { cameraPolicies } from "./camera-director";
 import { WHITEBOARD_PROFILE_IDS, type WhiteboardProfileId } from "./profiles";
 import {
+  auditSceneBoardGeometry,
+  WB_BOARD_SAFE_INSET_PX,
+  WB_PLACEMENT_GUTTER_FLOOR_PX,
+} from "./board-geometry";
+import {
   WHITEBOARD_QUALITY_PROFILE_IDS,
   resolveWhiteboardQualityProfile,
 } from "./quality-profile";
@@ -432,6 +437,10 @@ export const WB_PRODUCTION_INTENTS: readonly WhiteboardProductionIntent[] = [
 export interface ValidationResult {
   project: WhiteboardProject | null;
   errors: string[];
+  /** WB-05a — the advisory channel (professional-intent collision/safe-area
+   *  findings). Present only when non-empty: a deliberate authored collage is
+   *  honored and flagged, never refused. */
+  warnings?: string[];
 }
 
 // -------------------------------------------------------------------------
@@ -577,8 +586,18 @@ export function validateWhiteboardProject(
   }
 ): ValidationResult {
   const errors: string[] = [];
+  const warnings: string[] = [];
   if (typeof raw !== "object" || raw === null) return { project: null, errors: ["not an object"] };
   const p = raw as Record<string, unknown>;
+  // WB-05a — the gate's intent selector, read tolerantly HERE (the scene
+  // loop runs before the formal intent refusal below): a junk intent row
+  // refuses the whole doc there anyway, so no gate fires on invalid input;
+  // absent = legacy behavior (byte-identical, no gate); "legacy" = no gate.
+  const geometryIntent =
+    typeof p.productionIntent === "string" &&
+    WB_PRODUCTION_INTENTS.includes(p.productionIntent as WhiteboardProductionIntent)
+      ? (p.productionIntent as WhiteboardProductionIntent)
+      : undefined;
 
   // S68 — the project dimensions parsed ONCE here (same clamp as the tail):
   // the default camera key inserted below must center on the dimensions the
@@ -888,6 +907,44 @@ export function validateWhiteboardProject(
         if (carriedKeys.has(key)) {
           errors.push(`scene ${i + 1}: asset "${pl.assetId}" (placement "${key}") is carried AND re-placed — carried ink must not be placed again (drop the placement or narrow carryPlacements)`);
         }
+      }
+    }
+    // WB-05a — the collision gate (audit F-8): every placement's box (the
+    // asset's viewBox through composeScene's exact translate→rotate→scale)
+    // is audited pairwise against the 24px gutter floor and against the 20px
+    // safe area. draft intent REFUSES (scaffold/agent boards must not ship
+    // overlapping or off-board ink — the 241%-oversubscription class becomes
+    // structurally impossible on the machine-authored path); professional
+    // intent carries ADVISORY warnings (a deliberate human collage is honored
+    // and flagged); legacy/absent intent leaves the scene untouched
+    // (byte-identical law). Members of ONE compound instance are exempt from
+    // each other: their relative geometry is the registry's own authored
+    // intent (the group law judges membership, not spacing).
+    if (library.viewBoxByAsset && geometryIntent && geometryIntent !== "legacy") {
+      const groupByKey = new Map(placements.map((pl) => [placementKey(pl), pl.groupId]));
+      const geometry = auditSceneBoardGeometry({
+        placements: placements.map((pl) => ({
+          key: placementKey(pl),
+          assetId: pl.assetId,
+          placement: pl.placement,
+        })),
+        viewBoxByAsset: library.viewBoxByAsset,
+        board: { w: projW, h: projH },
+      });
+      const crossPairs = geometry.pairs.filter((pair) => {
+        const ga = groupByKey.get(pair.a);
+        const gb = groupByKey.get(pair.b);
+        return !(ga !== undefined && ga === gb);
+      });
+      for (const pair of crossPairs) {
+        const msg = `scene ${i + 1}: placements "${pair.a}" and "${pair.b}" collide — boundary separation ${pair.separationPx}px is below the ${WB_PLACEMENT_GUTTER_FLOOR_PX}px gutter floor (shrink, move, or re-plan the layout)`;
+        if (geometryIntent === "draft") errors.push(msg);
+        else warnings.push(msg);
+      }
+      for (const v of geometry.safeArea) {
+        const msg = `scene ${i + 1}: placement "${v.key}" leaves the ${WB_BOARD_SAFE_INSET_PX}px safe area (${v.detail})`;
+        if (geometryIntent === "draft") errors.push(msg);
+        else warnings.push(msg);
       }
     }
     // THE GROUP LAW (the re-audit's P0 closure): every compound GROUP in
@@ -1235,7 +1292,8 @@ export function validateWhiteboardProject(
       ...(timelineLocks !== undefined ? { timelineLocks } : {}),
     });
   }
-  if (errors.length > 0 || scenes.length === 0) return { project: null, errors };
+  if (errors.length > 0 || scenes.length === 0)
+    return { project: null, errors, ...(warnings.length > 0 ? { warnings } : {}) };
   if (explicitDurationTotalMs > WB_BUDGETS.projectExplicitDurationMsMax) {
     errors.push(`Σ explicit scene durations ${Math.round(explicitDurationTotalMs / 1000)}s exceeds the ${WB_BUDGETS.projectExplicitDurationMsMax / 1000}s project budget`);
     return { project: null, errors };
@@ -1341,5 +1399,6 @@ export function validateWhiteboardProject(
       scenes,
     },
     errors: [],
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }

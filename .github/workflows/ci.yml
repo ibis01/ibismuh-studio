@@ -907,6 +907,13 @@ jobs:
       - name: Visual gates battery (WP4)
         run: npm run test:whiteboard-visual-gates
 
+      # WB-05a — the collision gate (audit F-8): the 241%-oversubscription
+      # class refused on draft intent, the corrected grid passing, rotation
+      # honored (OBB, not AABB), safe-area law, legacy byte-identity, the
+      # professional advisory channel, the compound-member exemption.
+      - name: Collision gate battery (WB-05a)
+        run: npm run test:whiteboard-collision-gate
+
       # Preview/export consistency (the anchors parity battery: the
       # spoken-window schedule the editor shows is the one the MP4 rides).
       - name: Anchors parity battery
