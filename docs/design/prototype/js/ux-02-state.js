@@ -33,6 +33,35 @@
    render an explicit safe state and never fall back to the Whiteboard
    benchmark. This is identity LOOKUP only; the persisted CRUD store remains
    the UX-02-FI-B deliverable.
+
+   UX-02-FI-A-R2 — GLOBALLY UNIQUE CANONICAL IDENTITIES (WP1).
+   The bare-id scheme above is NOT globally unique: p10..p14 exist in BOTH
+   the shared and the library family ("p10" shared = Spanish Subjunctive,
+   whiteboard; "p10" library = Introduction to Solar Energy, classic — and
+   likewise p11/p12/p13/p14). First-match resolution silently resolved one
+   family's records to the other family's productions. The fix is an
+   explicit identity NAMESPACE, not precedence surgery:
+
+     canonical id = <family>:<family-local-id>
+       shared:p1..shared:p14   → UxState.PROJECTS records
+       library:p01..library:p14→ LIBRARY_PROJECT_IDENTITY records
+       draft:p_…               → the pending-draft slot record
+
+   Resolution contract (resolveProjectIdentity):
+     1. canonical ids match exactly (never stripped, never split);
+     2. legacy bare ids resolve ONLY when unambiguous across all families
+        (p1..p9 → shared; p01..p09 → library; p_* → pending);
+     3. legacy bare ids present in MORE than one family (p10..p14) resolve
+        to an explicit AMBIGUOUS result — { exists:false, ambiguous:true,
+        candidates:[…] } — every consumer renders a safe state and NEVER
+        silently picks the first match. No lookup-precedence reversal, no
+        leading-zero removal, no first-match selection.
+   All internal references (render jobs, notifications, usage events,
+   dashboard/library/overview routes) carry canonical ids. Unambiguous
+   legacy links keep working; ambiguous legacy links get the honest safe
+   state. admitProjectToLane() is the ONE lane/identity admission policy
+   for every page. projectIdentityIndex() publishes the complete mapping;
+   validation/identity-proof.js proves no two records share a canonical id.
    ========================================================================== */
 
 (function (global) {
@@ -319,35 +348,41 @@
   ];
 
   // ---- Mock render jobs (Page 05) ----
+  // UX-02-FI-A-R2: projectId values are CANONICAL ids (shared:pN). r7's
+  // output artifact (stoichiometry-v1.mp4) pins its intent to the SHARED
+  // Stoichiometry record — the ambiguous bare 'p11' it used to carry could
+  // just as well have pointed at the library record.
   const RENDER_JOBS = [
-    { id: 'r1',  projectId: 'p1',  revision: 'v3',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'rendering', progress: 0.62, stage: 'Composing scene 04/06',         startedAt: '12:31:08', eta: '4m 20s',  size: '184 MB' },
-    { id: 'r2',  projectId: 'p3',  revision: 'v2',  resolution: '3840×2160', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.31, stage: 'Encoding scene 02/05',          startedAt: '12:18:42', eta: '11m 08s', size: '420 MB' },
-    { id: 'r3',  projectId: 'p7',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'webm',  state: 'rendering', progress: 0.74, stage: 'Encoding scene 05/05',          startedAt: '12:09:11', eta: '2m 14s',  size: '92 MB'  },
-    { id: 'r4',  projectId: 'p6',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      },
-    { id: 'r5',  projectId: 'p4',  revision: 'v4',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'failed',    progress: 0.08, stage: 'Asset rasterization',          startedAt: '11:42:01', eta: '—',       size: '—',     failure: 'scene 02 asset "marie-antoinette.png" failed the registered-ink validation gate (mask outside source rect). Asset rejected; render refused at admission.' },
-    { id: 'r6',  projectId: 'p5',  revision: 'v2',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'completed', progress: 1.00, stage: 'Finalized',                     startedAt: '07:14:55', eta: 'done',    size: '64 MB', completedAt: '07:31:22', output: 'quick-sort-viz-v2.mp4' },
-    { id: 'r7',  projectId: 'p11', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'completed', progress: 1.00, stage: 'Finalized',                     startedAt: 'yesterday',eta: 'done',    size: '78 MB', completedAt: 'yesterday', output: 'stoichiometry-v1.mp4' },
-    { id: 'r8',  projectId: 'p2',  revision: 'v5',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'cancelled', progress: 0.45, stage: 'Cancelled by owner',            startedAt: '11:02:18', eta: '—',       size: '—'      },
-    { id: 'r9',  projectId: 'p8',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      },
-    { id: 'r10', projectId: 'p9',  revision: 'v1',  resolution: '1280×720',  aspect: '16:9',   fps: 24, format: 'webm',  state: 'failed',    progress: 0.22, stage: 'Voice anchor resolution',      startedAt: '10:21:54', eta: '—',       size: '—',     failure: 'TTS provider returned 503 after 3 retries (rate limited). Render aborted at voice anchor step.' },
-    { id: 'r11', projectId: 'p13', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.40, stage: 'Compiling waveform for turn 03/05', startedAt: '12:40:02', eta: '3m 10s', size: '58 MB' },
-    { id: 'r12', projectId: 'p14', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      }
+    { id: 'r1',  projectId: 'shared:p1',  revision: 'v3',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'rendering', progress: 0.62, stage: 'Composing scene 04/06',         startedAt: '12:31:08', eta: '4m 20s',  size: '184 MB' },
+    { id: 'r2',  projectId: 'shared:p3',  revision: 'v2',  resolution: '3840×2160', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.31, stage: 'Encoding scene 02/05',          startedAt: '12:18:42', eta: '11m 08s', size: '420 MB' },
+    { id: 'r3',  projectId: 'shared:p7',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'webm',  state: 'rendering', progress: 0.74, stage: 'Encoding scene 05/05',          startedAt: '12:09:11', eta: '2m 14s',  size: '92 MB'  },
+    { id: 'r4',  projectId: 'shared:p6',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      },
+    { id: 'r5',  projectId: 'shared:p4',  revision: 'v4',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'failed',    progress: 0.08, stage: 'Asset rasterization',          startedAt: '11:42:01', eta: '—',       size: '—',     failure: 'scene 02 asset "marie-antoinette.png" failed the registered-ink validation gate (mask outside source rect). Asset rejected; render refused at admission.' },
+    { id: 'r6',  projectId: 'shared:p5',  revision: 'v2',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'completed', progress: 1.00, stage: 'Finalized',                     startedAt: '07:14:55', eta: 'done',    size: '64 MB', completedAt: '07:31:22', output: 'quick-sort-viz-v2.mp4' },
+    { id: 'r7',  projectId: 'shared:p11', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'completed', progress: 1.00, stage: 'Finalized',                     startedAt: 'yesterday',eta: 'done',    size: '78 MB', completedAt: 'yesterday', output: 'stoichiometry-v1.mp4' },
+    { id: 'r8',  projectId: 'shared:p2',  revision: 'v5',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'cancelled', progress: 0.45, stage: 'Cancelled by owner',            startedAt: '11:02:18', eta: '—',       size: '—'      },
+    { id: 'r9',  projectId: 'shared:p8',  revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 24, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      },
+    { id: 'r10', projectId: 'shared:p9',  revision: 'v1',  resolution: '1280×720',  aspect: '16:9',   fps: 24, format: 'webm',  state: 'failed',    progress: 0.22, stage: 'Voice anchor resolution',      startedAt: '10:21:54', eta: '—',       size: '—',     failure: 'TTS provider returned 503 after 3 retries (rate limited). Render aborted at voice anchor step.' },
+    { id: 'r11', projectId: 'shared:p13', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'rendering', progress: 0.40, stage: 'Compiling waveform for turn 03/05', startedAt: '12:40:02', eta: '3m 10s', size: '58 MB' },
+    { id: 'r12', projectId: 'shared:p14', revision: 'v1',  resolution: '1920×1080', aspect: '16:9',   fps: 30, format: 'mp4',   state: 'queued',    progress: 0.00, stage: 'Waiting for render slot',       startedAt: '—',         eta: 'queued',  size: '—'      }
   ];
 
   // ---- Mock notifications (Page 06) ----
+  // UX-02-FI-A-R2: projectId values are CANONICAL ids (shared:pN); n11's
+  // "Spanish Subjunctive Mood" intent is pinned to shared:p10.
   const NOTIFICATIONS = [
-    { id: 'n1',  ts: '12:48',  category: 'approval',  unread: true,  severity: 'warning', title: 'Revision approval needed — Cellular Respiration v5', body: 'Ade requested approval of revision v5. 4 scenes changed.', projectId: 'p2',  cta: 'Open review' },
-    { id: 'n2',  ts: '12:41',  category: 'render',    unread: true,  severity: 'error',   title: 'Render failed — French Revolution v4',                  body: 'Asset rasterization gate refused. Scene 02 “marie-antoinette.png”.', projectId: 'p4', cta: 'View failure' },
-    { id: 'n3',  ts: '12:33',  category: 'render',    unread: true,  severity: 'success', title: 'Render completed — Quick Sort Visualized v2',           body: '64 MB / 24 fps / 1m 47s. Ready for delivery.',                 projectId: 'p5', cta: 'Preview output' },
-    { id: 'n4',  ts: '12:18',  category: 'generation',unread: true,  severity: 'neutral', title: 'Storyboard generation complete — How Compounding Works', body: '6 scenes generated in 38s. Review and refine.',                projectId: 'p9', cta: 'Open storyboard' },
-    { id: 'n5',  ts: '11:55',  category: 'asset',     unread: true,  severity: 'warning', title: 'Asset issue — marie-antoinette.png',                    body: 'Mask falls outside source rect. Registered-ink validation failed.', projectId: 'p4', cta: 'Inspect asset' },
+    { id: 'n1',  ts: '12:48',  category: 'approval',  unread: true,  severity: 'warning', title: 'Revision approval needed — Cellular Respiration v5', body: 'Ade requested approval of revision v5. 4 scenes changed.', projectId: 'shared:p2',  cta: 'Open review' },
+    { id: 'n2',  ts: '12:41',  category: 'render',    unread: true,  severity: 'error',   title: 'Render failed — French Revolution v4',                  body: 'Asset rasterization gate refused. Scene 02 “marie-antoinette.png”.', projectId: 'shared:p4', cta: 'View failure' },
+    { id: 'n3',  ts: '12:33',  category: 'render',    unread: true,  severity: 'success', title: 'Render completed — Quick Sort Visualized v2',           body: '64 MB / 24 fps / 1m 47s. Ready for delivery.',                 projectId: 'shared:p5', cta: 'Preview output' },
+    { id: 'n4',  ts: '12:18',  category: 'generation',unread: true,  severity: 'neutral', title: 'Storyboard generation complete — How Compounding Works', body: '6 scenes generated in 38s. Review and refine.',                projectId: 'shared:p9', cta: 'Open storyboard' },
+    { id: 'n5',  ts: '11:55',  category: 'asset',     unread: true,  severity: 'warning', title: 'Asset issue — marie-antoinette.png',                    body: 'Mask falls outside source rect. Registered-ink validation failed.', projectId: 'shared:p4', cta: 'Inspect asset' },
     { id: 'n6',  ts: '11:32',  category: 'provider',  unread: false, severity: 'error',   title: 'Provider degraded — OpenAI TTS (US-Tess)',              body: '503 rate-limit on last 3 requests. Falling back to ElevenLabs.',  projectId: null, cta: 'View providers' },
     { id: 'n7',  ts: '11:02',  category: 'usage',     unread: false, severity: 'warning', title: 'Render minutes at 88% of monthly allowance',            body: '1,840 / 2,100 minutes used. 260 minutes remaining.',            projectId: null, cta: 'View usage' },
-    { id: 'n8',  ts: '10:21',  category: 'render',    unread: false, severity: 'error',   title: 'Render failed — How Compounding Works v1',              body: 'TTS provider returned 503 after 3 retries.',                    projectId: 'p9', cta: 'View failure' },
-    { id: 'n9',  ts: '09:48',  category: 'approval',  unread: false, severity: 'success', title: 'Revision approved — Quick Sort Visualized v1',          body: 'Tomi approved v1. Cleared for render.',                         projectId: 'p5', cta: 'Open project' },
-    { id: 'n10', ts: '09:14',  category: 'conflict',  unread: false, severity: 'warning', title: 'Revision conflict — Newton’s Third Law',                body: 'v2 supersedes an in-flight render of v1. v1 render was cancelled.', projectId: 'p3', cta: 'Open project' },
-    { id: 'n11', ts: '08:42',  category: 'generation',unread: false, severity: 'neutral', title: 'Script generation complete — Spanish Subjunctive Mood', body: '12 beats generated. Teaser + 4 teaching beats + 7 practice beats.', projectId: 'p10', cta: 'Open script' },
-    { id: 'n12', ts: '07:31',  category: 'render',    unread: false, severity: 'success', title: 'Render completed — Quick Sort Visualized v2',           body: '(duplicate of n3 — earlier notification thread)',               projectId: 'p5', cta: null }
+    { id: 'n8',  ts: '10:21',  category: 'render',    unread: false, severity: 'error',   title: 'Render failed — How Compounding Works v1',              body: 'TTS provider returned 503 after 3 retries.',                    projectId: 'shared:p9', cta: 'View failure' },
+    { id: 'n9',  ts: '09:48',  category: 'approval',  unread: false, severity: 'success', title: 'Revision approved — Quick Sort Visualized v1',          body: 'Tomi approved v1. Cleared for render.',                         projectId: 'shared:p5', cta: 'Open project' },
+    { id: 'n10', ts: '09:14',  category: 'conflict',  unread: false, severity: 'warning', title: 'Revision conflict — Newton’s Third Law',                body: 'v2 supersedes an in-flight render of v1. v1 render was cancelled.', projectId: 'shared:p3', cta: 'Open project' },
+    { id: 'n11', ts: '08:42',  category: 'generation',unread: false, severity: 'neutral', title: 'Script generation complete — Spanish Subjunctive Mood', body: '12 beats generated. Teaser + 4 teaching beats + 7 practice beats.', projectId: 'shared:p10', cta: 'Open script' },
+    { id: 'n12', ts: '07:31',  category: 'render',    unread: false, severity: 'success', title: 'Render completed — Quick Sort Visualized v2',           body: '(duplicate of n3 — earlier notification thread)',               projectId: 'shared:p5', cta: null }
   ];
 
   // ---- Mock providers (Page 08) ----
@@ -385,14 +420,14 @@
       { capability: 'Provider hand-offs',  free: 0,     paid: 50,    used: 0,     unit: 'ev',  state: 'unavailable' }
     ],
     recent: [
-      { ts: '12:48 today', capability: 'render',    project: 'p1', amount: 4.2,  unit: 'min', cost: 'paid' },
-      { ts: '12:33 today', capability: 'render',    project: 'p5', amount: 1.8,  unit: 'min', cost: 'paid' },
-      { ts: '12:18 today', capability: 'image',     project: 'p9', amount: 6,    unit: 'imgs',cost: 'paid' },
-      { ts: '11:55 today', capability: 'image',     project: 'p4', amount: 2,    unit: 'imgs',cost: 'paid' },
-      { ts: '11:32 today', capability: 'tts',       project: 'p9', amount: 0.4,  unit: 'min', cost: 'paid' },
-      { ts: '10:21 today', capability: 'tts',       project: 'p9', amount: 0.0,  unit: 'min', cost: 'paid' },
-      { ts: '09:48 today', capability: 'language',  project: 'p10',amount: 24,   unit: 'k tok',cost: 'paid' },
-      { ts: '08:42 today', capability: 'language',  project: 'p10',amount: 18,   unit: 'k tok',cost: 'paid' }
+      { ts: '12:48 today', capability: 'render',    project: 'shared:p1', amount: 4.2,  unit: 'min', cost: 'paid' },
+      { ts: '12:33 today', capability: 'render',    project: 'shared:p5', amount: 1.8,  unit: 'min', cost: 'paid' },
+      { ts: '12:18 today', capability: 'image',     project: 'shared:p9', amount: 6,    unit: 'imgs',cost: 'paid' },
+      { ts: '11:55 today', capability: 'image',     project: 'shared:p4', amount: 2,    unit: 'imgs',cost: 'paid' },
+      { ts: '11:32 today', capability: 'tts',       project: 'shared:p9', amount: 0.4,  unit: 'min', cost: 'paid' },
+      { ts: '10:21 today', capability: 'tts',       project: 'shared:p9', amount: 0.0,  unit: 'min', cost: 'paid' },
+      { ts: '09:48 today', capability: 'language',  project: 'shared:p10',amount: 24,   unit: 'k tok',cost: 'paid' },
+      { ts: '08:42 today', capability: 'language',  project: 'shared:p10',amount: 18,   unit: 'k tok',cost: 'paid' }
     ],
     billingHistory: [
       { id: 'inv-2026-12', date: '2026-12-12', amount: 49.00, currency: 'USD', status: 'paid',     method: 'Visa •• 4242' },
@@ -611,60 +646,223 @@
   }
 
   // =========================================================================
-  // UX-02-FI-A-R (FIA-02) — THE authoritative project identity resolver
+  // UX-02-FI-A-R2 (WP1) — THE authoritative project identity resolver
   // -------------------------------------------------------------------------
   // One lookup for every page (dashboards, production library, project
-  // overview, brief, studio, lane overview). Resolution order:
-  //   1. family "shared"  — UxState.PROJECTS (p1..p14; render jobs and
-  //      notifications reference these ids);
-  //   2. family "library" — LIBRARY_PROJECT_IDENTITY (p01..p14; DIFFERENT
-  //      records — leading zeroes are meaningful and are NOT stripped);
-  //   3. family "pending" — the pending-draft slot (p_* ids minted at
-  //      creation; matched by BOTH project id and lane id).
-  // Unknown / blank ids resolve to { exists:false } with no project and no
-  // lane — callers MUST render an explicit safe state and MUST NOT fall back
-  // to the Whiteboard benchmark or any other default project.
+  // overview, brief, studio, lane overview). Canonical identity =
+  // "<family>:<family-local-id>" — globally unique across the workspace.
+  //
+  // Resolution contract (ordered, explicit, NO first-match across families):
+  //   1. canonical form  — 'shared:pN' / 'library:pNN' / 'draft:p_…' matched
+  //      exactly against exactly one family;
+  //   2. legacy bare id  — accepted ONLY when it exists in exactly ONE
+  //      family (backward compatibility for unambiguous existing links:
+  //      p1..p9 → shared, p01..p09 → library, p_* → pending). Leading zeroes
+  //      are NEVER stripped and families are NEVER normalized into each
+  //      other ('p1' ≠ 'p01'; 'p10' ≠ 'library p10');
+  //   3. legacy bare id present in MORE THAN ONE family (p10..p14) → an
+  //      explicit AMBIGUOUS result: { exists:false, ambiguous:true,
+  //      candidates:[…] }. Callers MUST render a safe state. No lookup-
+  //      precedence reversal, no arbitrary first-match selection.
+  //   4. otherwise → { exists:false } — callers MUST render an explicit safe
+  //      state and MUST NOT fall back to the Whiteboard benchmark.
   // =========================================================================
+  const FAMILY_SHARED = 'shared';
+  const FAMILY_LIBRARY = 'library';
+  const FAMILY_DRAFT = 'draft';
+  // The ONE explicitly identified solar demonstration. Solar benchmark
+  // content is honest ONLY for this canonical identity (and for the
+  // labelled no-param demo mode) — never presented as another project's
+  // own content (UX-02-FI-A-R2 WP2).
+  const SOLAR_BENCHMARK_CANONICAL_ID = 'library:p01';
+
+  function canonicalIdFor(family, localId) {
+    return family + ':' + localId;
+  }
+
+  function splitCanonicalId(id) {
+    const idx = id.indexOf(':');
+    if (idx <= 0) return null;
+    const family = id.slice(0, idx);
+    const localId = id.slice(idx + 1);
+    if (!localId) return null;
+    if (family !== FAMILY_SHARED && family !== FAMILY_LIBRARY && family !== FAMILY_DRAFT) return null;
+    return { family: family, localId: localId };
+  }
+
+  function sharedResult(shared, requestedId) {
+    const lane = laneById(shared.format);
+    return {
+      exists: true, id: requestedId, canonicalId: canonicalIdFor(FAMILY_SHARED, shared.id),
+      family: FAMILY_SHARED, localId: shared.id,
+      project: { ...shared }, lane: lane,
+      name: shared.name, isWhiteboard: shared.format === 'whiteboard',
+      isBenchmarkDemo: false, ambiguous: false, candidates: []
+    };
+  }
+
+  function libraryResult(lib, requestedId) {
+    const lane = laneById(lib.typeKey);
+    const canonicalId = canonicalIdFor(FAMILY_LIBRARY, lib.id);
+    return {
+      exists: true, id: requestedId, canonicalId: canonicalId,
+      family: FAMILY_LIBRARY, localId: lib.id,
+      project: { id: lib.id, name: lib.title, format: lib.typeKey }, lane: lane,
+      name: lib.title, isWhiteboard: lib.typeKey === 'whiteboard',
+      isBenchmarkDemo: canonicalId === SOLAR_BENCHMARK_CANONICAL_ID,
+      ambiguous: false, candidates: []
+    };
+  }
+
+  function pendingResult(pending, requestedId) {
+    const lane = laneById(pending.lane);
+    return {
+      exists: true, id: requestedId, canonicalId: canonicalIdFor(FAMILY_DRAFT, pending.project),
+      family: FAMILY_DRAFT, localId: pending.project,
+      project: { id: pending.project, name: pending.title, format: pending.lane }, lane: lane,
+      name: pending.title, isWhiteboard: pending.lane === 'whiteboard',
+      isBenchmarkDemo: false, ambiguous: false, candidates: []
+    };
+  }
+
+  function unknownIdentity(requestedId, extra) {
+    return Object.assign({
+      exists: false, id: requestedId, canonicalId: null, family: null, localId: null,
+      project: null, lane: null, name: null, isWhiteboard: false,
+      isBenchmarkDemo: false, ambiguous: false, candidates: []
+    }, extra || {});
+  }
+
   function resolveProjectIdentity(rawId) {
     const id = (rawId == null) ? '' : String(rawId).trim();
-    const unknown = function () {
-      return { exists: false, id: id, family: null, project: null, lane: null, name: null, isWhiteboard: false };
-    };
-    if (!id) return unknown();
+    if (!id) return unknownIdentity(id);
 
-    const shared = PROJECTS.find(x => x.id === id);
-    if (shared) {
-      const lane = laneById(shared.format);
-      return {
-        exists: true, id: id, family: 'shared',
-        project: { ...shared }, lane: lane,
-        name: shared.name, isWhiteboard: shared.format === 'whiteboard'
-      };
-    }
-
-    const lib = LIBRARY_PROJECT_IDENTITY.find(x => x.id === id);
-    if (lib) {
-      const lane = laneById(lib.typeKey);
-      return {
-        exists: true, id: id, family: 'library',
-        project: { id: lib.id, name: lib.title, format: lib.typeKey }, lane: lane,
-        name: lib.title, isWhiteboard: lib.typeKey === 'whiteboard'
-      };
-    }
-
-    const pending = pendingCreation();
-    if (pending && pending.project === id) {
-      const lane = laneById(pending.lane);
-      if (lane) {
-        return {
-          exists: true, id: id, family: 'pending',
-          project: { id: pending.project, name: pending.title, format: pending.lane }, lane: lane,
-          name: pending.title, isWhiteboard: pending.lane === 'whiteboard'
-        };
+    // ---- 1. canonical ids: exact namespace match, exactly one family ----
+    const canon = splitCanonicalId(id);
+    if (canon) {
+      if (canon.family === FAMILY_SHARED) {
+        const shared = PROJECTS.find(x => x.id === canon.localId);
+        return shared ? sharedResult(shared, id) : unknownIdentity(id);
       }
+      if (canon.family === FAMILY_LIBRARY) {
+        const lib = LIBRARY_PROJECT_IDENTITY.find(x => x.id === canon.localId);
+        return lib ? libraryResult(lib, id) : unknownIdentity(id);
+      }
+      // FAMILY_DRAFT
+      const pending = pendingCreation();
+      if (pending && (pending.project === canon.localId || canonicalIdFor(FAMILY_DRAFT, pending.project) === id)) {
+        return pendingResult(pending, id);
+      }
+      return unknownIdentity(id);
     }
 
-    return unknown();
+    // ---- 2+3. legacy bare id: unambiguous → resolve; multi-family → ambiguous ----
+    const sharedHit = PROJECTS.find(x => x.id === id);
+    const libHit = LIBRARY_PROJECT_IDENTITY.find(x => x.id === id);
+    if (sharedHit && libHit) {
+      // AMBIGUOUS legacy identity — honest safe result, never a silent pick.
+      const candidates = [
+        (function () { const r = sharedResult(sharedHit, id); return { canonicalId: r.canonicalId, family: r.family, name: r.name, laneId: r.lane ? r.lane.id : null, laneLabel: r.lane ? r.lane.label : null }; })(),
+        (function () { const r = libraryResult(libHit, id); return { canonicalId: r.canonicalId, family: r.family, name: r.name, laneId: r.lane ? r.lane.id : null, laneLabel: r.lane ? r.lane.label : null }; })()
+      ];
+      return unknownIdentity(id, { ambiguous: true, candidates: candidates });
+    }
+    if (sharedHit) return sharedResult(sharedHit, id);
+    if (libHit) return libraryResult(libHit, id);
+
+    // ---- pending drafts (legacy bare p_* ids and canonical draft: ids) ----
+    const pending = pendingCreation();
+    if (pending && (pending.project === id || canonicalIdFor(FAMILY_DRAFT, pending.project) === id)) {
+      const lane = laneById(pending.lane);
+      if (lane) return pendingResult(pending, id);
+    }
+
+    return unknownIdentity(id);
+  }
+
+  // =========================================================================
+  // UX-02-FI-A-R2 (WP1) — complete canonical identity index
+  // -------------------------------------------------------------------------
+  // The published identity mapping: every static project record in the
+  // prototype with its globally unique canonical id. The pending family is
+  // dynamic (at most one draft) and therefore not listed here. Used by the
+  // dashboards, the library and validation/identity-proof.js — which proves
+  // that no two distinct records share a canonical id.
+  // =========================================================================
+  function projectIdentityIndex() {
+    const rows = PROJECTS.map(function (p) {
+      const r = sharedResult(p, canonicalIdFor(FAMILY_SHARED, p.id));
+      return { canonicalId: r.canonicalId, family: r.family, localId: r.localId, legacyId: p.id, name: r.name, laneId: r.lane ? r.lane.id : null, laneLabel: r.lane ? r.lane.label : null, isWhiteboard: r.isWhiteboard, isBenchmarkDemo: false };
+    });
+    LIBRARY_PROJECT_IDENTITY.forEach(function (p) {
+      const r = libraryResult(p, canonicalIdFor(FAMILY_LIBRARY, p.id));
+      rows.push({ canonicalId: r.canonicalId, family: r.family, localId: r.localId, legacyId: p.id, name: r.name, laneId: r.lane ? r.lane.id : null, laneLabel: r.lane ? r.lane.label : null, isWhiteboard: r.isWhiteboard, isBenchmarkDemo: r.isBenchmarkDemo });
+    });
+    return rows;
+  }
+
+  // =========================================================================
+  // UX-02-FI-A-R2 (WP3) — THE single lane/identity admission policy
+  // -------------------------------------------------------------------------
+  // Every page (brief, studio, lane overview, project overview, dashboards)
+  // asks THIS function before rendering or navigating. pageLaneId is the
+  // lane that owns the page ('whiteboard' for the brief and the studio,
+  // null for lane-agnostic pages such as the project overview and the
+  // dashboards). Decision (exactly one):
+  //   allow       — render. reason: 'project' | 'lane-only' | 'benchmark-demo'
+  //   redirect    — leave for the project's/lane's own entry state.
+  //                 reason: 'wrong-lane' (project is not this page's lane)
+  //                     | 'lane-param-mismatch' (URL lane contradicts the
+  //                       project's own lane — the project's lane wins)
+  //   safe-state  — render an explicit honest failure. reason: 'no-state'
+  //                 (shared state missing — never silently initialize a
+  //                 benchmark for a project-specific request) | 'unknown-project'
+  //                 | 'ambiguous-identity' | 'invalid-lane'
+  // A missing state module NEVER admits a project request: reason
+  // 'no-state' is returned even when the id would look plausible.
+  // =========================================================================
+  function admitProjectToLane(pageLaneId, laneParam, projectParam) {
+    const laneRaw = (laneParam == null) ? '' : String(laneParam).trim();
+    const projectRaw = (projectParam == null) ? '' : String(projectParam).trim();
+    const hasState = !!(typeof isLane === 'function' && typeof resolveProjectIdentity === 'function' && typeof laneById === 'function');
+
+    if (!hasState) {
+      return { decision: 'safe-state', reason: 'no-state', identity: null, lane: null, candidates: [], redirectRoute: null };
+    }
+
+    if (projectRaw) {
+      const identity = resolveProjectIdentity(projectRaw);
+      if (identity.ambiguous) {
+        return { decision: 'safe-state', reason: 'ambiguous-identity', identity: identity, lane: null, candidates: identity.candidates, redirectRoute: null };
+      }
+      if (!identity.exists || !identity.lane) {
+        return { decision: 'safe-state', reason: 'unknown-project', identity: identity, lane: null, candidates: [], redirectRoute: null };
+      }
+      if (pageLaneId && identity.lane.id !== pageLaneId) {
+        return { decision: 'redirect', reason: 'wrong-lane', identity: identity, lane: identity.lane, candidates: [], redirectRoute: laneEntryRoute(identity.lane.id, identity.canonicalId) };
+      }
+      if (laneRaw && isLane(laneRaw) && laneRaw !== identity.lane.id) {
+        return { decision: 'redirect', reason: 'lane-param-mismatch', identity: identity, lane: identity.lane, candidates: [], redirectRoute: laneEntryRoute(identity.lane.id, identity.canonicalId) };
+      }
+      return { decision: 'allow', reason: 'project', identity: identity, lane: identity.lane, candidates: [], redirectRoute: null };
+    }
+
+    if (laneRaw) {
+      if (!isLane(laneRaw)) {
+        return { decision: 'safe-state', reason: 'invalid-lane', identity: null, lane: null, candidates: [], redirectRoute: null };
+      }
+      const lane = laneById(laneRaw);
+      if (pageLaneId && laneRaw !== pageLaneId) {
+        return { decision: 'redirect', reason: 'wrong-lane', identity: null, lane: lane, candidates: [], redirectRoute: laneEntryRoute(laneRaw, '') };
+      }
+      return { decision: 'allow', reason: 'lane-only', identity: null, lane: lane, candidates: [], redirectRoute: null };
+    }
+
+    return {
+      decision: 'allow', reason: 'benchmark-demo',
+      identity: null, lane: pageLaneId ? laneById(pageLaneId) : null,
+      candidates: [], redirectRoute: null
+    };
   }
 
   // ---- Mutations ----
@@ -747,6 +945,22 @@
     const qs = projectId ? ('?lane=' + encodeURIComponent(id) + '&project=' + encodeURIComponent(projectId)) : ('?lane=' + encodeURIComponent(id));
     return l.entryRoute.split('?')[0] + qs;
   }
+
+  // WP4 — canonical route for an EXISTING project identity, used by every
+  // dashboard/library card. Whiteboard opens the drawing studio; every other
+  // lane opens the lane-aware project overview. The route ALWAYS carries the
+  // globally unique canonical id, so no target page can re-resolve it to a
+  // different family's record. rootPrefix adjusts for pages living in a
+  // subdirectory ('' for the prototype root, '../' under ux-02/).
+  function projectRoute(identity, rootPrefix) {
+    if (!identity || !identity.exists || !identity.lane) return null;
+    const root = rootPrefix || '';
+    const pid = encodeURIComponent(identity.canonicalId || identity.id);
+    if (identity.lane.id === 'whiteboard') {
+      return root + 'drawing-studio.html?lane=whiteboard&project=' + pid;
+    }
+    return root + 'ux-02/project-overview.html?lane=' + encodeURIComponent(identity.lane.id) + '&project=' + pid;
+  }
   // Back-compat: keep the old engineLanes()/engineLane() names working for any
   // page that still calls them, now backed by the canonical registry.
   function engineLanes() { return laneRegistry(); }
@@ -754,7 +968,20 @@
 
   // ---- Read-only views (return clones to prevent external mutation) ----
   function projects() { return PROJECTS.map(p => ({ ...p })); }
-  function project(id) { const p = PROJECTS.find(x => x.id === id); return p ? { ...p } : null; }
+  // Canonical-aware shared-family accessor: accepts 'shared:pN' or the
+  // unambiguous legacy bare id. A library-namespace id NEVER returns a
+  // shared record (different productions); unknown ids return null.
+  function project(id) {
+    const raw = (id == null) ? '' : String(id).trim();
+    const canon = splitCanonicalId(raw);
+    let localId = raw;
+    if (canon) {
+      if (canon.family !== FAMILY_SHARED) return null;
+      localId = canon.localId;
+    }
+    const p = PROJECTS.find(x => x.id === localId);
+    return p ? { ...p } : null;
+  }
   function libraryProjectIdentity() { return LIBRARY_PROJECT_IDENTITY.map(p => ({ ...p })); }
   function renderJobs() { return state.renderJobs.map(j => ({ ...j })); }
   function renderJob(id) { const j = state.renderJobs.find(x => x.id === id); return j ? { ...j } : null; }
@@ -796,9 +1023,12 @@
     updateSettings, restoreDefaults, settingsDirty,
     reset,
     // lane registry (A1)
-    laneRegistry, laneIds, laneById, isLane, laneEntryRoute,
-    // pending draft + identity resolution (UX-02-FI-A-R)
+    laneRegistry, laneIds, laneById, isLane, laneEntryRoute, projectRoute,
+    // pending draft + identity resolution (UX-02-FI-A-R / -R2)
     pendingCreation, setPendingCreation, clearPendingCreation, resolveProjectIdentity,
+    // canonical identity system (UX-02-FI-A-R2 WP1/WP3)
+    canonicalIdFor, projectIdentityIndex, admitProjectToLane,
+    SOLAR_BENCHMARK_CANONICAL_ID,
     // reads
     projects, project, libraryProjectIdentity, renderJobs, renderJob, notifications, providers, usage, settings, stages,
     engineLanes, engineLane, contentPurposes,
