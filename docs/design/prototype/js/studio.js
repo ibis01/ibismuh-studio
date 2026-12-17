@@ -27,9 +27,6 @@
     if (window.App && typeof App.navigate === 'function') { App.navigate(url); return true; }
     return false;
   }
-  function laneEntryRoute(laneId, projectId) {
-    return 'lane-overview.html?lane=' + encodeURIComponent(laneId) + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
-  }
 
   function setIdentityChip(text, isError) {
     const header = document.querySelector('.header');
@@ -50,6 +47,7 @@
   // Explicit safe state for an unresolvable project id. The editor content is
   // NOT initialized — the benchmark must never masquerade as a real project.
   function renderUnknownIdentityState(projectId) {
+    stripBenchmarkChrome('');
     const main = document.getElementById('main') || document.body;
     if (main) {
       while (main.firstChild) main.removeChild(main.firstChild);
@@ -90,43 +88,162 @@
     if (window.App && typeof App.toast === 'function') App.toast('Unknown project identity "' + projectId + '"', 'error');
   }
 
-  function validateStudioIdentity() {
-    if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') {
-      // Shared state module missing — cannot verify identity. Demo mode with
-      // an explicit chip; no project claim is made.
-      setIdentityChip('Workspace state unavailable — benchmark demo', true);
-      return true;
+  // Safe state for an AMBIGUOUS legacy id (p10..p14 exist in two families).
+  // The workspace refuses to guess and names both canonical candidates.
+  function renderAmbiguousIdentityState(projectId, candidates) {
+    stripBenchmarkChrome('');
+    const names = (candidates || []).map(function (c) { return c.canonicalId + ' — ' + c.name + ' (' + c.laneLabel + ')'; }).join(' · ');
+    const main = document.getElementById('main') || document.body;
+    if (main) {
+      while (main.firstChild) main.removeChild(main.firstChild);
+      const page = document.createElement('div');
+      page.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:70vh;padding:32px';
+      const panel = document.createElement('div');
+      panel.setAttribute('data-studio-safe-state', 'ambiguous-identity');
+      panel.style.cssText = 'max-width:640px;display:flex;flex-direction:column;gap:12px;padding:32px;border:1px solid rgba(240,180,91,0.45);background:var(--surface,#151821);border-radius:14px';
+      const h = document.createElement('h2');
+      h.textContent = 'Ambiguous legacy project reference';
+      h.style.color = 'var(--text)';
+      const p = document.createElement('p');
+      p.textContent = 'The id "' + projectId + '" exists in more than one project family, so the Whiteboard workspace refused to guess which production you meant: ' + names + '.';
+      p.style.color = 'var(--text-secondary)';
+      const hint = document.createElement('p');
+      hint.textContent = 'Reopen the project from the production library — every card there links the globally unique canonical id.';
+      hint.style.color = 'var(--text-tertiary)';
+      const row = document.createElement('div');
+      row.className = 'row row--gap-2';
+      const toLibrary = document.createElement('a');
+      toLibrary.className = 'btn btn--primary';
+      toLibrary.textContent = 'Open the library';
+      toLibrary.href = 'ux-02/production-library.html';
+      row.appendChild(toLibrary);
+      panel.appendChild(h);
+      panel.appendChild(p);
+      panel.appendChild(hint);
+      panel.appendChild(row);
+      page.appendChild(panel);
+      main.appendChild(page);
     }
+    setIdentityChip('Ambiguous project id "' + projectId + '" — workspace blocked', true);
+    if (window.App && typeof App.toast === 'function') App.toast('Ambiguous legacy project id "' + projectId + '"', 'error');
+  }
+
+  // WP2 — honest deferred editor state. A real Whiteboard project that is
+  // NOT the explicitly identified solar benchmark demo has NO stored scene
+  // content in this prototype (the persisted project store is UX-02-FI-B).
+  // The solar benchmark editor is never presented as that project's own
+  // content: the workspace is replaced by an explicit deferred panel that
+  // still names the project and its canonical id.
+  function renderDeferredProjectState(identity) {
+    stripBenchmarkChrome(identity.name);
+    const main = document.getElementById('main') || document.body;
+    if (main) {
+      while (main.firstChild) main.removeChild(main.firstChild);
+      const page = document.createElement('div');
+      page.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:70vh;padding:32px';
+      const panel = document.createElement('div');
+      panel.setAttribute('data-studio-state', 'deferred-project');
+      panel.style.cssText = 'max-width:620px;display:flex;flex-direction:column;gap:12px;padding:32px;border:1px solid rgba(118,104,245,0.4);background:var(--surface,#151821);border-radius:14px';
+      const h = document.createElement('h2');
+      h.textContent = identity.name + ' — workspace content deferred';
+      h.style.color = 'var(--text)';
+      const p = document.createElement('p');
+      p.textContent = '"' + identity.name + '" is a registered ' + identity.lane.label + ' project (canonical id ' + identity.canonicalId + '). This prototype does not yet store per-project scene content, so there is nothing to draw yet.';
+      p.style.color = 'var(--text-secondary)';
+      const note = document.createElement('p');
+      note.textContent = 'The solar-panel storyboard this workspace used to show for every project belongs exclusively to the explicitly identified benchmark demo (library:p01) — it is never presented as another project\'s own content. Per-project content arrives with the persisted project store (UX-02-FI-B).';
+      note.style.color = 'var(--text-tertiary)';
+      const row = document.createElement('div');
+      row.className = 'row row--gap-2';
+      const toOverview = document.createElement('a');
+      toOverview.className = 'btn btn--primary';
+      toOverview.textContent = 'Open the project overview';
+      toOverview.href = 'ux-02/project-overview.html?lane=whiteboard&project=' + encodeURIComponent(identity.canonicalId);
+      const toLibrary = document.createElement('a');
+      toLibrary.className = 'btn btn--secondary';
+      toLibrary.textContent = 'Open the library';
+      toLibrary.href = 'ux-02/production-library.html';
+      row.appendChild(toOverview);
+      row.appendChild(toLibrary);
+      panel.appendChild(h);
+      panel.appendChild(p);
+      panel.appendChild(note);
+      panel.appendChild(row);
+      page.appendChild(panel);
+      main.appendChild(page);
+    }
+    setIdentityChip('Project: ' + identity.name + ' · ' + identity.canonicalId + ' · content deferred', false);
+  }
+
+  // Non-demo contexts must not keep ANY solar benchmark chrome outside the
+  // cleared workspace either: the header crumb and every modal carry solar
+  // fixture text (WP2 — honest content ownership).
+  function stripBenchmarkChrome(identityName) {
+    const crumb = document.querySelector('.header__crumb strong');
+    if (crumb) crumb.textContent = identityName || '';
+    document.querySelectorAll('.modal-overlay').forEach(function (m) { m.remove(); });
+  }
+
+  function validateStudioIdentity() {
     const laneParam = qsGet('lane');
     const projectParam = (qsGet('project') || '').trim();
 
-    // Direct non-Whiteboard attempts never open the Whiteboard workspace.
-    if (laneParam && laneParam !== 'whiteboard') {
-      if (UxState.isLane(laneParam)) {
-        setIdentityChip('Redirecting — ' + laneParam + ' does not use this workspace', true);
-        navigate(laneEntryRoute(laneParam, projectParam));
+    // WP3: shared state missing. A project-specific request is NEVER
+    // silently initialized as the benchmark demo; only a param-less direct
+    // visit keeps the labelled degraded demo.
+    if (!window.UxState || typeof UxState.admitProjectToLane !== 'function') {
+      if (projectParam) {
+        renderUnknownIdentityState(projectParam + ' (workspace state unavailable — identity could not be verified)');
         return false;
       }
-      renderUnknownIdentityState(laneParam);
-      return false;
-    }
-
-    if (!projectParam) {
-      setIdentityChip('Benchmark demo — no project identity', false);
+      setIdentityChip('Workspace state unavailable — benchmark demo', true);
       return true;
     }
 
-    const identity = UxState.resolveProjectIdentity(projectParam);
-    if (!identity.exists) {
-      renderUnknownIdentityState(projectParam);
+    // WP3: THE one admission policy (page lane = whiteboard).
+    const admission = UxState.admitProjectToLane('whiteboard', laneParam, projectParam);
+
+    if (admission.decision === 'redirect') {
+      if (admission.identity) {
+        setIdentityChip('Redirecting — "' + admission.identity.name + '" is a ' + admission.identity.lane.label + ' project', true);
+      } else if (admission.lane) {
+        setIdentityChip('Redirecting — ' + admission.lane.id + ' does not use this workspace', true);
+      }
+      navigate(admission.redirectRoute);
       return false;
     }
-    if (!identity.isWhiteboard) {
-      setIdentityChip('Redirecting — "' + identity.name + '" is a ' + identity.lane.label + ' project', true);
-      navigate(laneEntryRoute(identity.lane.id, identity.id));
+
+    if (admission.decision === 'safe-state') {
+      if (admission.reason === 'ambiguous-identity') {
+        renderAmbiguousIdentityState(projectParam, admission.candidates);
+      } else if (admission.reason === 'invalid-lane') {
+        renderUnknownIdentityState(laneParam + ' (not a valid production lane)');
+      } else if (admission.reason === 'no-state') {
+        renderUnknownIdentityState(projectParam + ' (workspace state unavailable)');
+      } else {
+        renderUnknownIdentityState(projectParam);
+      }
       return false;
     }
-    setIdentityChip('Project: ' + identity.name + ' · ' + identity.id + ' · ' + identity.lane.label, false);
+
+    if (admission.reason === 'project') {
+      const identity = admission.identity;
+      if (identity.isBenchmarkDemo) {
+        // The ONE project whose benchmark content is honest here.
+        setIdentityChip('Project: ' + identity.name + ' · ' + identity.canonicalId + ' · ' + identity.lane.label, false);
+        return true;
+      }
+      renderDeferredProjectState(identity);
+      return false;
+    }
+
+    if (admission.reason === 'lane-only') {
+      setIdentityChip('Benchmark demo — ' + admission.lane.label + ' lane entry, no project identity', false);
+      return true;
+    }
+
+    // benchmark-demo
+    setIdentityChip('Benchmark demo — no project identity', false);
     return true;
   }
 
