@@ -966,6 +966,15 @@
 
   <script src="js/icons.js"></script>
   <script src="js/app.js"></script>
+  <!-- UX-02-FI-A-R (FIA-04 completion): the identity gate in studio.js
+       resolves through the ONE authoritative resolver — the state module
+       MUST be present, otherwise the gate silently degrades to demo mode
+       and a wrong-lane/unknown project could open the workspace.
+       UX-02-FI (WP5): studio-interactions.js layers the behavioral
+       simulation on top of the SAME resolved identity — both includes are
+       required; removing the resolver re-introduces the silent-degradation
+       defect (restored in UX-02-FI-A-R2 after the WP5 edit dropped it). -->
+  <script src="js/ux-02-state.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/studio-interactions.js"></script>
 </body>
