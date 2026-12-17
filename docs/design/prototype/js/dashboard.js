@@ -26,7 +26,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function applyFilter(lane) {
     let visible = 0;
-    cards.forEach(card => {
+    // WP3: re-query live rows so the injected user-project cards filter too.
+    const live = grid ? Array.from(grid.querySelectorAll('.project-card[data-lane]')) : cards;
+    live.forEach(card => {
       const match = !lane || card.getAttribute('data-lane') === lane;
       card.hidden = !match;
       card.style.display = match ? '' : 'none';
@@ -127,3 +129,68 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+/* ==========================================================================
+   UX-02-FI-R3 (WP3) — user productions on the desktop dashboard
+   ==========================================================================
+   The authoritative store's user projects render alongside the fixture
+   cards (prepended, badged "Your production"). Every injected card carries
+   its canonical identity and routes through the same resolver +
+   projectRoute law as the static cards; the live lane filter filters them
+   too; store events re-render them on any mutation. */
+(function renderUserProjectCards() {
+  function openCard(cardEl) {
+    const declaredProject = (cardEl.getAttribute('data-project') || '').trim();
+    if (window.UxState && typeof UxState.resolveProjectIdentity === 'function') {
+      const identity = UxState.resolveProjectIdentity(declaredProject);
+      if (!identity.exists || !identity.lane) {
+        if (window.App) App.toast('Unknown project identity "' + declaredProject + '" — nothing opened', 'error');
+        return;
+      }
+      const route = UxState.projectRoute(identity, '');
+      if (route && window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+    }
+    if (window.App) App.toast('Navigation shell unavailable', 'error');
+  }
+
+  function inject() {
+    const gridEl = document.querySelector('.project-grid');
+    if (!gridEl) return;
+    gridEl.querySelectorAll('[data-user-project-card]').forEach(n => n.remove());
+    if (!(window.UxState && typeof UxState.listProjects === 'function' && typeof UxState.laneById === 'function')) return;
+    const laneLabel = (id) => { const l = UxState.laneById(id); return l ? l.label : id; };
+    UxState.listProjects().forEach((u) => {
+      const card = document.createElement('article');
+      card.className = 'project-card';
+      card.setAttribute('data-open-project', '');
+      card.setAttribute('data-user-project-card', 'true');
+      card.setAttribute('data-lane', u.laneId);
+      card.setAttribute('data-project', u.canonicalId);
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', 'Open ' + u.title + ' (' + laneLabel(u.laneId) + ')' + (u.isArchived ? ' — archived' : ''));
+      const thumb = document.createElement('div');
+      thumb.className = 'project-card__thumb';
+      thumb.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:84px;background:#151821;color:#7568F5;font-weight:700;letter-spacing:0.08em;font-size:12px';
+      thumb.textContent = laneLabel(u.laneId).toUpperCase();
+      const body = document.createElement('div');
+      body.className = 'project-card__body';
+      const strong = document.createElement('strong');
+      strong.className = 'truncate';
+      strong.textContent = u.title;
+      const meta = document.createElement('span');
+      meta.className = 'text-xs text-tertiary';
+      meta.textContent = 'Your production · ' + laneLabel(u.laneId) + (u.isArchived ? ' · Archived' : ' · Draft');
+      body.appendChild(strong);
+      body.appendChild(meta);
+      card.appendChild(thumb);
+      card.appendChild(body);
+      gridEl.prepend(card);
+      card.addEventListener('click', (e) => { if (e.target.closest('a')) return; openCard(card); });
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(card); } });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject);
+  else inject();
+  document.addEventListener('ibismuh:projects-changed', inject);
+})();
