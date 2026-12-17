@@ -85,15 +85,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.UxState && typeof UxState.resolveProjectIdentity === 'function') {
       const identity = UxState.resolveProjectIdentity(declaredProject);
       if (!identity.exists || !identity.lane) {
-        if (window.App && typeof App.toast === 'function') {
-          App.toast('Unknown project identity "' + declaredProject + '" — nothing opened', 'error');
-        }
+        const why = identity.ambiguous
+          ? 'Ambiguous legacy id "' + declaredProject + '" — candidates: '
+            + (identity.candidates || []).map(function (c) { return c.canonicalId + ' (' + c.name + ')'; }).join(' · ')
+            + ' — reopen from the library'
+          : 'Unknown project identity "' + declaredProject + '" — nothing opened';
+        if (window.App && typeof App.toast === 'function') App.toast(why, 'error');
         return;
       }
-      const route = identity.isWhiteboard
-        ? studioRoute(identity.id)
-        : overviewRoute(identity.lane.id, identity.id);
-      if (window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+      const route = UxState.projectRoute(identity, '');
+      if (route && window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
       if (window.App && typeof App.toast === 'function') App.toast('Navigation shell unavailable', 'error');
       return;
     }

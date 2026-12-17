@@ -61,12 +61,52 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Project cards — show hover affordance
+  // Project cards — WP4 identity-carrying routing. Every card declares
+  // data-lane + data-project (canonical id); the route is computed at CLICK
+  // TIME through the authoritative resolver and the shared projectRoute
+  // builder — never from a hardcoded onclick string.
+  function openRouted(el) {
+    const declaredLane = el.getAttribute('data-lane') || '';
+    const declaredProject = (el.getAttribute('data-project') || '').trim();
+
+    if (window.UxState && typeof UxState.resolveProjectIdentity === 'function') {
+      const identity = UxState.resolveProjectIdentity(declaredProject);
+      if (!identity.exists || !identity.lane) {
+        const why = identity.ambiguous
+          ? 'Ambiguous legacy id "' + declaredProject + '" — candidates: '
+            + (identity.candidates || []).map(function (c) { return c.canonicalId + ' (' + c.name + ')'; }).join(' · ')
+            + ' — reopen from the library'
+          : 'Unknown project identity "' + declaredProject + '" — nothing opened';
+        if (window.App && typeof App.toast === 'function') App.toast(why, 'error');
+        return;
+      }
+      const route = UxState.projectRoute(identity, '');
+      if (route && window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+      if (window.App && typeof App.toast === 'function') App.toast('Navigation shell unavailable', 'error');
+      return;
+    }
+
+    // Resolver module unavailable (degraded workspace): route ONLY with the
+    // record's own declared identity — never a benchmark default.
+    const route = declaredLane === 'whiteboard'
+      ? 'drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(declaredProject)
+      : 'ux-02/project-overview.html?lane=' + encodeURIComponent(declaredLane) + '&project=' + encodeURIComponent(declaredProject);
+    if (window.App && typeof App.navigate === 'function') { App.navigate(route); return; }
+    if (window.App && typeof App.toast === 'function') App.toast('Navigation shell unavailable', 'error');
+  }
+
   document.querySelectorAll('.project-card, .continue-card').forEach(card => {
+    if (card.hasAttribute('data-open-project')) {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return; // nested links keep their own href
+        openRouted(card);
+      });
+    }
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        card.click();
+        if (card.hasAttribute('data-open-project')) openRouted(card);
+        else card.click();
       }
     });
   });
