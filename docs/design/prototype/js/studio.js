@@ -233,6 +233,19 @@
         setIdentityChip('Project: ' + identity.name + ' · ' + identity.canonicalId + ' · ' + identity.lane.label, false);
         return true;
       }
+      // UX-02-FI-R3 (WP5): a persisted user/draft project WITH stored scene
+      // content boots the editor with ITS OWN scenes — never the benchmark
+      // art, never a different project's content. Projects without stored
+      // scenes keep the honest deferred state below.
+      const storable = (identity.family === 'user' || identity.family === 'draft');
+      if (storable && window.UxState && typeof UxState.productionStateFor === 'function') {
+        const st = UxState.productionStateFor(identity.canonicalId);
+        if (st && Array.isArray(st.scenes) && st.scenes.length > 0) {
+          globalThis.__uxStudioProject = { canonicalId: identity.canonicalId, name: identity.name, family: identity.family };
+          setIdentityChip('Project: ' + identity.name + ' · ' + identity.canonicalId + ' · ' + identity.lane.label, false);
+          return true;
+        }
+      }
       renderDeferredProjectState(identity);
       return false;
     }
