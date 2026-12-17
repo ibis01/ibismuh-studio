@@ -354,16 +354,31 @@ export function aggregateWhiteboardCapabilityEvidence(
   rows: ReadonlyArray<WhiteboardCapabilityExecutionEvidence>
 ): WhiteboardCapabilityExecutionEvidence[] {
   const byId = new Map<string, WhiteboardCapabilityExecutionEvidence>();
+  // WB-SPRINT-01B-R WP2 — the fold's reason can no longer contradict the
+  // summed counts. The legacy fold kept the FIRST non-applicable reason, so
+  // a mixed outcome (e.g. one scene's capacity row reports the typed
+  // refusal while the others report acceptance) aggregated into a row
+  // whose reason said "accepted" while the summed executionCount exposed
+  // the refusal — the per-scene failure was concealed by prose that
+  // disagreed with its own arithmetic. The fold now counts DISTINCT
+  // reasons: agreeing rows keep the single reason byte-identical (the
+  // legacy shape, pinned by the batteries); disagreeing rows fold into a
+  // deterministic counted summary (insertion order, `n× reason`), so the
+  // aggregate's prose always matches its counts.
+  const reasonCountsById = new Map<string, Map<string, number>>();
   for (const row of rows) {
     const prev = byId.get(row.capabilityId);
     if (!prev) {
       byId.set(row.capabilityId, { ...row });
+      const counts = new Map<string, number>();
+      if (row.reason) counts.set(row.reason, 1);
+      reasonCountsById.set(row.capabilityId, counts);
       continue;
     }
     // Deterministic fold: execution counts sum; applicability escalates
     // blocked > applicable > not-applicable (one blocked instance blocks
     // the aggregate claim — an honest receipt never averages away a
-    // refusal); the reason rides the FIRST non-applicable row.
+    // refusal); reasons are counted, never averaged away.
     const rank: Record<WhiteboardCapabilityApplicability, number> = {
       "not-applicable": 0,
       applicable: 1,
@@ -378,8 +393,15 @@ export function aggregateWhiteboardCapabilityEvidence(
       executionCount: prev.executionCount + row.executionCount,
       ...(prev.reason ?? row.reason ? { reason: prev.reason ?? row.reason } : {}),
     });
+    const counts = reasonCountsById.get(row.capabilityId) as Map<string, number>;
+    if (row.reason) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
   }
-  return [...byId.values()];
+  return [...byId.values()].map((row) => {
+    const counts = reasonCountsById.get(row.capabilityId);
+    if (!counts || counts.size <= 1) return row;
+    const summary = [...counts.entries()].map(([reason, n]) => `${n}× ${reason}`).join(" · ");
+    return { ...row, reason: summary };
+  });
 }
 
 /** The law names whose evidence must appear in a receipt, in registry
