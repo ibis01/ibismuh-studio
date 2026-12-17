@@ -1,16 +1,38 @@
-# Audio + pacing — the regenerated benchmark B (measured with ffmpeg on the delivered MP4)
+# Audio pacing — the delivered MP4 (measured, not assumed)
 
-- Integrated loudness: -16 LUFS (web-1080p target −16)
-- True peak: -3.9 dBTP (ceiling −1.0)
-- LRA: 6.8 LU
-- Speech duration (Σ measured VO slots): 47.21s
-- Sustained silence intervals (≥1.5 s below −45 dB):
-  - 7.541812s → 12.032896s (4.491s)
-  - 19.492s → 29.7265s (10.235s)
-  - 38.411417s → 48.176125s (9.765s)
-  - 55.018958s → 60.794833s (5.776s)
-  - 67.613438s → 74.414646s (6.801s)
-  - 82.419021s → 88.981333s (6.562s)
-- Audio/video duration delta: 0.145 s
-- Narration alignment evidence: {"windows":[{"startSec":0,"durSec":12,"expectedOnsetSec":7.753},{"startSec":12,"durSec":17.667,"expectedOnsetSec":19.791},{"startSec":29.667,"durSec":18.417,"expectedOnsetSec":33.048},{"startSec":48.083,"durSec":12.625,"expectedOnsetSec":55.271},{"startSec":60.708,"durSec":13.583,"expectedOnsetSec":62.499},{"startSec":74.292,"durSec":14.542,"expectedOnsetSec":75.423}],"toleranceSec":0.15}
-- Music bed: none (narrated-only delivery; no provider calls, no spend)
+Delivery profile: `web-1080p` — targets: integrated **−16 LUFS**, true peak ≤ **−1.0 dBTP** (the profile's own numbers; no new tolerances invented).
+
+| Metric | Measured | Target/limit | Within profile |
+|---|---|---|---|
+| Integrated loudness | -16 LUFS | −16 LUFS (profile window −19.5..−13.0) | yes |
+| True peak | -3.7 dBTP | ≤ −1.0 dBTP | yes |
+| Loudness range | 8.4 LU | — | — |
+| Speech duration | 36.78 s | — | — |
+| Delivered duration | 78.019 s | — | — |
+| A/V duration delta | 0 s | — | — |
+
+## Silence intervals (−45 dB / ≥ 0.4 s)
+
+| start s | end s | duration s | classification |
+|---|---|---|---|
+| 6.764 | 13.008 | 6.244 | unexpected (overlaps expected speech) |
+| 19.954 | 28.751 | 8.798 | unexpected (overlaps expected speech) |
+| 35.364 | 41.708 | 6.344 | unexpected (overlaps expected speech) |
+| 47.471 | 53.842 | 6.371 | unexpected (overlaps expected speech) |
+| 58.839 | 65.870 | 7.031 | drawing-only tail (expected) |
+| 71.585 | 78.037 | 6.452 | drawing-only tail (expected) |
+
+## Narration alignment (corrected expectation model)
+
+The delivery is a hard per-scene concat: each scene's VO slot starts AT the scene's delivered start. Expected onset = scene start; actual onset measured from the delivered audio.
+
+| scene | start s | expected onset s | actual onset s | Δ onset s | expected completion s | actual completion s | drawing-only tail s | unexpected silence |
+|---|---|---|---|---|---|---|---|---|
+| solar-budget | 0.000 | 0.000 | 0.000 | 0.000 | 6.988 | 6.764 | 6.224 | 1 |
+| panel-structure | 12.988 | 12.988 | 13.008 | 0.020 | 20.251 | 19.954 | 8.727 | 1 |
+| pv-principle | 28.681 | 28.681 | 28.751 | 0.070 | 35.618 | 35.364 | 6.254 | 1 |
+| inverter | 41.618 | 41.618 | 41.708 | 0.090 | 47.705 | 47.471 | 6.234 | 1 |
+| grid-load | 53.705 | 53.705 | 53.842 | 0.137 | 59.005 | 58.839 | 6.866 | 0 |
+| summary | 65.705 | 65.705 | 65.870 | 0.165 | 71.648 | 71.585 | 6.296 | 0 |
+
+Silence classification is evidence-based: a silence is 'unexpected' only when it overlaps a window's expected speech span (onset → expected completion). Drawing-only tails (the VO is shorter than the scene clock) are the narrated-only contract working as designed.
