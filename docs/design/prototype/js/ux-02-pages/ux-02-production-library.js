@@ -205,23 +205,42 @@
       renderAll();
     });
 
-    // === Open project (FIA-02: THE authoritative resolver decides) ===
-    // Resolution order — UxState.resolveProjectIdentity first (shared,
-    // library, pending families). The page-local working set is consulted
-    // ONLY for freshly created in-page copies (duplicates) that cannot
-    // exist in any resolver family yet, and even then ONLY with that
-    // record's own declared canonical lane — never a benchmark default.
-    // Unknown ids: honest toast, NO navigation.
+    // === Open project (FIA-02 / WP1: THE authoritative resolver decides) ===
+    // Resolution — UxState.resolveProjectIdentity first. Routes carry the
+    // GLOBALLY UNIQUE canonical id (shared:pN / library:pNN / draft:p_), so
+    // no route can ever be re-resolved to a different family's record.
+    // The page-local working set is consulted ONLY for freshly created
+    // in-page copies (duplicates) that cannot exist in any resolver family
+    // yet, and even then ONLY with that record's own declared canonical
+    // lane — never a benchmark default.
+    // Unknown AND ambiguous bare ids (p10..p14): honest toast, NO
+    // navigation — the ambiguous case names both candidate canonical ids.
     function openProject(id) {
       let laneKey = null;
+      let routeId = id;
       const identity = (window.UxState && typeof UxState.resolveProjectIdentity === 'function')
         ? UxState.resolveProjectIdentity(id)
         : null;
       if (identity && identity.exists) {
         laneKey = identity.lane ? identity.lane.id : null;
+        routeId = identity.canonicalId || identity.id;
+      } else if (identity && identity.ambiguous) {
+        // A bare id present in BOTH families: this page's OWN records are
+        // the library family, so its cards disambiguate to library:<id> —
+        // a foreign id that merely collides still refuses honestly.
+        const local = PROJECTS.find(x => x.id === id);
+        const canonical = local ? UxState.resolveProjectIdentity('library:' + id) : null;
+        if (canonical && canonical.exists) {
+          laneKey = canonical.lane ? canonical.lane.id : null;
+          routeId = canonical.canonicalId;
+        } else {
+          const names = identity.candidates.map(function (c) { return c.canonicalId + ' (' + c.name + ')'; }).join(' · ');
+          App.toast('Ambiguous legacy id "' + id + '" — reopen from the library. Candidates: ' + names, 'error');
+          return;
+        }
       } else if (window.UxState && typeof UxState.isLane === 'function') {
         const local = PROJECTS.find(x => x.id === id);
-        if (local && UxState.isLane(local.typeKey)) laneKey = local.typeKey; // page-local draft only
+        if (local && UxState.isLane(local.typeKey)) { laneKey = local.typeKey; } // page-local draft only
       }
       if (!laneKey) {
         App.toast('Unknown project identity "' + id + '" — nothing opened', 'error');
@@ -229,12 +248,12 @@
       }
       if (laneKey === 'whiteboard') {
         // Whiteboard opens its dedicated drawing studio, carrying BOTH the
-        // lane and the project id (identity continuity, FIA-04 contract).
-        App.navigate('../drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(id));
+        // lane and the canonical project id (identity continuity).
+        App.navigate('../drawing-studio.html?lane=whiteboard&project=' + encodeURIComponent(routeId));
       } else {
         // Every other lane opens the lane-aware project overview carrying
         // BOTH parameters — never the Whiteboard editor by accident.
-        App.navigate('project-overview.html?lane=' + encodeURIComponent(laneKey) + '&project=' + encodeURIComponent(id));
+        App.navigate('project-overview.html?lane=' + encodeURIComponent(laneKey) + '&project=' + encodeURIComponent(routeId));
       }
     }
 
