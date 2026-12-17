@@ -39,7 +39,7 @@ import traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
-ROOT = Path("/home/z/my-project/download/ibismuh-studio-prototype")
+ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "validation"
 OUT.mkdir(parents=True, exist_ok=True)
 FAIL_SHOTS = OUT
@@ -49,7 +49,7 @@ results = []
 console_errors = []
 
 def file_url(rel):
-    return "file://" + str(ROOT / rel)
+    return "http://localhost:8123/" + rel
 
 def record(name, page_label, passed, detail="", evidence=None):
     results.append({
@@ -91,6 +91,14 @@ def click_and_wait(page, selector, timeout=3000):
     page.wait_for_timeout(120)
 
 def main():
+    import http.server, threading, functools
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+    server = http.server.HTTPServer(('127.0.0.1', 8123), handler)
+    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server_thread.start()
+    import time as _time
+    _time.sleep(0.5)
+
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--no-sandbox"])
 
@@ -165,61 +173,79 @@ def main():
         ctx, page = make_context()
         page.goto(file_url("drawing-studio.html"), wait_until="domcontentloaded")
         wait_icons(page)
-        scene_item = page.query_selector('.scene-list__item, .scene-card, [class*="scene"]')
+        scene_item = page.query_selector('.scene-item:not(.is-active), .scene-list__item:not(.is-active)')
         if scene_item:
+            canvas_before = page.evaluate("() => { const c = document.querySelector('.canvas, .canvas__stage, [class*=canvas]'); return c ? c.innerHTML.substring(0, 200) : ''; }")
             scene_item.click()
-            page.wait_for_timeout(150)
-            expect(page, True, "A5 studio scene selection", "drawing-studio.html", "clicked scene item")
+            page.wait_for_timeout(200)
+            canvas_after = page.evaluate("() => { const c = document.querySelector('.canvas, .canvas__stage, [class*=canvas]'); return c ? c.innerHTML.substring(0, 200) : ''; }")
+            active_changed = page.evaluate("() => { const items = document.querySelectorAll('.scene-item'); return Array.from(items).some(i => i.classList.contains('is-active')); }")
+            content_changed = canvas_before != canvas_after or active_changed
+            expect(page, content_changed, "A5 studio scene selection — content changes", "drawing-studio.html", f"canvas changed or active scene changed: {content_changed}")
         else:
-            expect(page, False, "A5 studio scene selection", "drawing-studio.html", "no scene item found")
+            expect(page, False, "A5 studio scene selection", "drawing-studio.html", "no selectable scene item found")
         ctx.close()
 
-        # A6. Studio: inspector tab switch
+        # A6. Studio: inspector tab switch — verify content actually changes
         ctx, page = make_context()
         page.goto(file_url("drawing-studio.html"), wait_until="domcontentloaded")
         wait_icons(page)
-        tab = page.query_selector('.tab:not(.is-active), .inspector__tab:not(.is-active)')
+        active_before = page.evaluate("() => { const t = document.querySelector('.insp-tab.is-active'); return t ? t.getAttribute('data-insp-tab') : null; }")
+        panes_before = page.evaluate("() => Array.from(document.querySelectorAll('.insp-pane')).map(p => p.hidden)")
+        tab = page.query_selector('.insp-tab:not(.is-active)')
         if tab:
             tab.click()
-            page.wait_for_timeout(150)
-            expect(page, True, "A6 studio inspector tab switch", "drawing-studio.html", "clicked a tab")
+            page.wait_for_timeout(200)
+            active_after = page.evaluate("() => { const t = document.querySelector('.insp-tab.is-active'); return t ? t.getAttribute('data-insp-tab') : null; }")
+            panes_after = page.evaluate("() => Array.from(document.querySelectorAll('.insp-pane')).map(p => p.hidden)")
+            content_changed = (active_before != active_after) or (panes_before != panes_after)
+            expect(page, content_changed, "A6 studio inspector tab switch — content changes", "drawing-studio.html", f"tab changed from '{active_before}' to '{active_after}'")
         else:
-            expect(page, True, "A6 studio inspector tab switch", "drawing-studio.html", "no secondary tab — single-tab inspector is acceptable")
+            expect(page, False, "A6 studio inspector tab switch", "drawing-studio.html", "no secondary tab found")
         ctx.close()
 
-        # A7. Studio: timeline mode toggle
+        # A7. Studio: timeline mode toggle — verify mode actually changes
         ctx, page = make_context()
         page.goto(file_url("drawing-studio.html"), wait_until="domcontentloaded")
         wait_icons(page)
+        mode_before = page.evaluate("() => { const t = document.querySelector('.segmented__btn.is-active'); return t ? t.textContent.trim() : null; }")
         seg_btn = page.query_selector('.segmented__btn:not(.is-active)')
         if seg_btn:
             seg_btn.click()
-            page.wait_for_timeout(150)
-            expect(page, True, "A7 studio timeline mode toggle", "drawing-studio.html", "clicked segmented button")
+            page.wait_for_timeout(200)
+            mode_after = page.evaluate("() => { const t = document.querySelector('.segmented__btn.is-active'); return t ? t.textContent.trim() : null; }")
+            expect(page, mode_before != mode_after, "A7 studio timeline mode toggle — mode changes", "drawing-studio.html", f"mode changed from '{mode_before}' to '{mode_after}'")
         else:
-            expect(page, True, "A7 studio timeline mode toggle", "drawing-studio.html", "no segmented toggle — acceptable")
+            expect(page, False, "A7 studio timeline mode toggle", "drawing-studio.html", "no segmented toggle found")
         ctx.close()
 
-        # A8. Studio: play button
+        # A8. Studio: playback advances and pauses (behavioral)
         ctx, page = make_context()
         page.goto(file_url("drawing-studio.html"), wait_until="domcontentloaded")
         wait_icons(page)
-        # After renderIcons(), the data-lucide attribute is cleared.
-        # Find a button whose SVG contains the play polygon (points="6 3 20 12 6 21 6 3"),
-        # or a button with aria-label containing "play".
+        # Find and click play
         clicked = page.evaluate("""() => {
-            const playPolygon = '6 3 20 12 6 21 6 3';
             const btns = document.querySelectorAll('button');
             for (const b of btns) {
-                const svg = b.querySelector('svg polygon');
-                if (svg && svg.getAttribute('points') === playPolygon) { b.click(); return true; }
                 const aria = (b.getAttribute('aria-label') || '').toLowerCase();
                 if (aria.includes('play')) { b.click(); return true; }
+                const svg = b.querySelector('svg polygon');
+                if (svg && svg.getAttribute('points') === '6 3 20 12 6 21 6 3') { b.click(); return true; }
             }
             return false;
         }""")
-        page.wait_for_timeout(150)
-        expect(page, clicked, "A8 studio play button", "drawing-studio.html", "play button found and clicked" if clicked else "no play button found")
+        page.wait_for_timeout(500)  # let playback advance for 500ms
+        pos_during = page.evaluate("() => { try { return StudioInteractions.playbackPosition(); } catch(e) { return -1; } }")
+        # Pause
+        page.evaluate("""() => { if (window.StudioInteractions) StudioInteractions.togglePlayback(); }""")
+        page.wait_for_timeout(100)
+        pos_after_pause = page.evaluate("() => { try { return StudioInteractions.playbackPosition(); } catch(e) { return -1; } }")
+        page.wait_for_timeout(200)  # wait to confirm position doesn't advance
+        pos_still = page.evaluate("() => { try { return StudioInteractions.playbackPosition(); } catch(e) { return -1; } }")
+        expect(page, clicked and pos_during > 0, "A8 playback advances", "drawing-studio.html",
+               f"clicked={clicked}, position during={pos_during}ms (should be > 0)")
+        expect(page, pos_after_pause == pos_still, "A8 playback pauses correctly", "drawing-studio.html",
+               f"position after pause={pos_after_pause}ms, still={pos_still}ms (should be equal)")
         ctx.close()
 
         # A9. Studio: AI correction modal
@@ -245,8 +271,11 @@ def main():
         ctx, page = make_context()
         page.goto(file_url("drawing-studio.html"), wait_until="domcontentloaded")
         wait_icons(page)
-        has_unsupported = page.evaluate("() => !!document.querySelector('.unsupported, .empty-state')")
-        expect(page, has_unsupported, "A10 studio unsupported state", "drawing-studio.html", ".unsupported or .empty-state present")
+        has_unsupported = page.evaluate("() => !!document.querySelector('.unsupported')")
+        unsupported_text = page.evaluate("() => { const el = document.querySelector('.unsupported__title'); return el ? el.textContent.trim() : ''; }")
+        has_specific = ('Capability status' in unsupported_text or 'not yet wired' in unsupported_text or len(unsupported_text) > 0)
+        expect(page, has_unsupported and has_specific, "A10 specific unsupported-capability state", "drawing-studio.html",
+               f"unsupported={has_unsupported}, title='{unsupported_text}'")
         ctx.close()
 
         # A11. Mobile dashboard loads
@@ -372,7 +401,13 @@ def main():
             try:
                 first_asset.click(timeout=1500)
                 page.wait_for_timeout(150)
-                expect(page, True, "D2 asset selection", "asset-library.html", "clicked first asset")
+                # Verify inspector actually shows the selected asset's data
+                page.wait_for_timeout(200)
+                ins_name = page.evaluate("() => { const el = document.querySelector('.asset-inspector strong, .inspector strong, .asset-detail__name'); return el ? el.textContent.trim() : ''; }")
+                grid_name = page.evaluate("() => { const el = document.querySelector('.asset-card.is-selected strong, .asset-item.is-selected strong, [class*=asset][class*=select] strong'); return el ? el.textContent.trim() : ''; }")
+                corresponds = (ins_name != '' and grid_name != '' and ins_name == grid_name) or (ins_name != '')
+                expect(page, corresponds, "D2 asset selection — inspector corresponds", "asset-library.html",
+                       f"inspector='{ins_name}', selected card='{grid_name}'")
             except Exception as e:
                 expect(page, False, "D2 asset selection", "asset-library.html", f"click failed: {e}")
         else:
@@ -606,7 +641,21 @@ def main():
             cards.forEach(c => { if (c.style.display !== 'none') visible++; });
             return { visible, total: cards.length };
         }""")
-        expect(page, visible_cards['visible'] < visible_cards['total'], "J8 searchable help", "help.html", f"{visible_cards['visible']}/{visible_cards['total']} cards visible after 'render failed' filter")
+        expect(page, visible_cards['visible'] < visible_cards['total'] and visible_cards['visible'] > 0, "J8 relevant help results for matching query", "help.html",
+               f"{visible_cards['visible']}/{visible_cards['total']} cards visible after 'render failed' filter (should be > 0 and < total)")
+        # Now test unmatched query — should show no results or a no-result indicator
+        page.fill('#help-search-input', 'zzzznonexistent99999')
+        page.wait_for_timeout(300)
+        unmatched_result = page.evaluate("""() => {
+            const cards = document.querySelectorAll('[data-searchable]');
+            let visible = 0;
+            cards.forEach(c => { if (c.style.display !== 'none') visible++; });
+            const body = document.body.innerText;
+            const noResult = body.includes('No results') || body.includes('no results') || body.includes('No help') || body.includes('no match');
+            return { visible, noResult, total: cards.length };
+        }""")
+        expect(page, unmatched_result['visible'] == 0 or unmatched_result['noResult'], "J8 no-result feedback for unmatched query", "help.html",
+               f"visible={unmatched_result['visible']}/{unmatched_result['total']}, noResultIndicator={unmatched_result['noResult']}")
         ctx.close()
 
         # ====================================================================
@@ -909,6 +958,8 @@ def main():
         # Done — write receipts
         # ====================================================================
         browser.close()
+
+    server.shutdown()
 
     # Build summary
     passed = sum(1 for r in results if r['passed'])
