@@ -62,12 +62,30 @@
    state. admitProjectToLane() is the ONE lane/identity admission policy
    for every page. projectIdentityIndex() publishes the complete mapping;
    validation/identity-proof.js proves no two records share a canonical id.
+
+   UX-02-FI-R3 (WP2) — AUTHORITATIVE PERSISTENT PRODUCTION STATE.
+   The single pending-production slot is REPLACED as the primary project
+   storage mechanism by a versioned, persistent, normalized store living in
+   THIS module (no competing state store is created):
+     state.userProjects     — UUID-backed records, canonical family "user"
+     state.productionStates — canonicalId → { stageStates, brief, scenes,
+                                               placements } (WP4/WP5/WP6 ride here)
+   Nine lifecycle APIs (createProject … listProjects) enforce stable
+   identities, multiple independent drafts, persistence across refresh and
+   navigation, referential integrity, deterministic fixture migration,
+   explicit unknown-project responses and safe handling of malformed or
+   unavailable localStorage. The pending slot survives ONLY as a migration
+   compatibility mechanism and never limits the store to one draft.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
   const STORAGE_KEY = 'ibismuh-ux02-state-v1';
+  // UX-02-FI-R3 (WP2): the persisted payload carries schemaVersion 2 with the
+  // userProjects / productionStates collections. A v1 payload (no version
+  // field) migrates in place on load — deterministically, never destructively.
+  const STATE_SCHEMA_VERSION = 2;
   const THEME_KEY = 'ibismuh-ux02-theme';
   const ONBOARDING_KEY = 'ibismuh-ux02-onboarding';
   // UX-02-FI-A-R: renamed pending-creation slot (the old identifier tripped
@@ -502,9 +520,13 @@
   // ---- In-memory state mirror ----
   // prefer-const: the binding is never reassigned (only properties mutated)
   const state = {
+    schemaVersion: STATE_SCHEMA_VERSION,
     renderJobs: RENDER_JOBS.map(j => ({ ...j })),
     notifications: NOTIFICATIONS.map(n => ({ ...n })),
-    settings: deepClone(DEFAULT_SETTINGS)
+    settings: deepClone(DEFAULT_SETTINGS),
+    // UX-02-FI-R3 (WP2) — the authoritative persistent production store.
+    userProjects: [],          // user-created productions (UUID ids, family "user")
+    productionStates: {}       // canonicalId → per-production normalized state
   };
 
   function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -512,14 +534,32 @@
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) { importPendingSlotAsUserProject(); return; }
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         if (parsed.renderJobs) state.renderJobs = parsed.renderJobs;
         if (parsed.notifications) state.notifications = parsed.notifications;
         if (parsed.settings) state.settings = Object.assign(deepClone(DEFAULT_SETTINGS), parsed.settings);
+        // ---- WP2: schema v2 collections (absent in v1 payloads → migrate) ----
+        if (Array.isArray(parsed.userProjects)) {
+          // Malformed or duplicate records are dropped individually — never a
+          // destructive reset of the healthy collections, never a duplicated
+          // canonical identity.
+          const seen = Object.create(null);
+          state.userProjects = parsed.userProjects
+            .filter(isValidUserProject)
+            .map(normalizeUserProject)
+            .filter(function (p) { if (seen[p.id]) return false; seen[p.id] = true; return true; });
+        }
+        if (parsed.productionStates && typeof parsed.productionStates === 'object') {
+          state.productionStates = parsed.productionStates;
+        }
+        state.schemaVersion = STATE_SCHEMA_VERSION;
       }
-    } catch (e) { /* fall back to in-memory */ }
+    } catch (e) { /* malformed or unavailable storage — in-memory only, never destructive */ }
+    // Deterministic fixture migration: a v1 single pending draft becomes the
+    // first user project (same id, same lane, same title, same meaning).
+    importPendingSlotAsUserProject();
   }
 
   function persist() {
@@ -531,6 +571,11 @@
     state.renderJobs = RENDER_JOBS.map(j => ({ ...j }));
     state.notifications = NOTIFICATIONS.map(n => ({ ...n }));
     state.settings = deepClone(DEFAULT_SETTINGS);
+    // WP2: the EXPLICIT operator reset also clears the user store. This is
+    // not the ordinary error-recovery path — that path never destroys data.
+    state.userProjects = [];
+    state.productionStates = {};
+    state.schemaVersion = STATE_SCHEMA_VERSION;
     persist();
   }
 
@@ -660,7 +705,7 @@
   //      p1..p9 → shared, p01..p09 → library, p_* → pending). Leading zeroes
   //      are NEVER stripped and families are NEVER normalized into each
   //      other ('p1' ≠ 'p01'; 'p10' ≠ 'library p10');
-  //   3. legacy bare id present in MORE THAN ONE family (p10..p14) → an
+  //   3. legacy bare id present in MORE than one family (p10..p14) → an
   //      explicit AMBIGUOUS result: { exists:false, ambiguous:true,
   //      candidates:[…] }. Callers MUST render a safe state. No lookup-
   //      precedence reversal, no arbitrary first-match selection.
@@ -670,6 +715,10 @@
   const FAMILY_SHARED = 'shared';
   const FAMILY_LIBRARY = 'library';
   const FAMILY_DRAFT = 'draft';
+  // UX-02-FI-R3 (WP2): the persistent user-project family. Canonical ids are
+  // user:p_<uuid> — the UUID shape never collides with the numeric fixture
+  // families, so a bare p_* id is unambiguous by form.
+  const FAMILY_USER = 'user';
   // The ONE explicitly identified solar demonstration. Solar benchmark
   // content is honest ONLY for this canonical identity (and for the
   // labelled no-param demo mode) — never presented as another project's
@@ -686,7 +735,7 @@
     const family = id.slice(0, idx);
     const localId = id.slice(idx + 1);
     if (!localId) return null;
-    if (family !== FAMILY_SHARED && family !== FAMILY_LIBRARY && family !== FAMILY_DRAFT) return null;
+    if (family !== FAMILY_SHARED && family !== FAMILY_LIBRARY && family !== FAMILY_DRAFT && family !== FAMILY_USER) return null;
     return { family: family, localId: localId };
   }
 
@@ -748,7 +797,10 @@
         const lib = LIBRARY_PROJECT_IDENTITY.find(x => x.id === canon.localId);
         return lib ? libraryResult(lib, id) : unknownIdentity(id);
       }
-      // FAMILY_DRAFT
+      // FAMILY_USER (the persistent store) + FAMILY_DRAFT (legacy canonical
+      // form of the same records — both hit the user store by localId).
+      const up = state.userProjects.find(x => x.id === canon.localId);
+      if (up) return userResult(up, id);
       const pending = pendingCreation();
       if (pending && (pending.project === canon.localId || canonicalIdFor(FAMILY_DRAFT, pending.project) === id)) {
         return pendingResult(pending, id);
@@ -769,6 +821,13 @@
     }
     if (sharedHit) return sharedResult(sharedHit, id);
     if (libHit) return libraryResult(libHit, id);
+
+    // ---- user-store bare ids (p_<uuid>) — UUID shape never collides with
+    // the numeric fixture families, so the match is unambiguous by form ----
+    if (id.indexOf('p_') === 0) {
+      const userHit = state.userProjects.find(x => x.id === id);
+      if (userHit) return userResult(userHit, id);
+    }
 
     // ---- pending drafts (legacy bare p_* ids and canonical draft: ids) ----
     const pending = pendingCreation();
@@ -927,6 +986,304 @@
     return JSON.stringify(state.settings[group]) !== JSON.stringify(DEFAULT_SETTINGS[group]);
   }
 
+  /* =======================================================================
+     UX-02-FI-R3 (WP2) — AUTHORITATIVE PERSISTENT PRODUCTION STORE
+     -----------------------------------------------------------------------
+     Versioned (schemaVersion 2) store for user-created productions. The
+     single pending-production slot is demoted to a migration compatibility
+     mechanism (importPendingSlotAsUserProject on load). All mutations
+     persist, dispatch 'ibismuh:projects-changed', and never touch fixture
+     families. productionStates carries the per-production normalized state
+     consumed by the stage workflow (WP4), the drawing studio (WP5) and the
+     asset placements (WP6).
+     ======================================================================= */
+  function uuidHex() {
+    try {
+      if (global.crypto && typeof global.crypto.randomUUID === 'function') {
+        return global.crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+      }
+    } catch (e) { /* no crypto — timestamp fallback below */ }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+  }
+
+  function mintProjectId() {
+    for (var attempts = 0; attempts < 8; attempts++) {
+      var candidate = 'p_' + uuidHex();
+      if (!state.userProjects.some(function (p) { return p.id === candidate; })) return candidate;
+    }
+    return 'p_' + uuidHex() + Date.now().toString(36); // unreachable safety net
+  }
+
+  function isValidUserProject(v) {
+    return !!(v && typeof v === 'object'
+      && typeof v.id === 'string' && v.id.indexOf('p_') === 0 && v.id.length > 2
+      && typeof v.lane === 'string' && isLane(v.lane)
+      && typeof v.title === 'string' && v.title.length > 0
+      && typeof v.createdAt === 'string' && v.createdAt.length > 0);
+  }
+
+  function normalizeUserProject(v) {
+    return {
+      id: v.id,
+      lane: v.lane,
+      title: String(v.title).slice(0, 120),
+      contentPurpose: (typeof v.contentPurpose === 'string') ? v.contentPurpose : null,
+      status: (v.status === 'archived') ? 'archived' : 'active',
+      createdAt: v.createdAt,
+      updatedAt: (typeof v.updatedAt === 'string' && v.updatedAt) ? v.updatedAt : v.createdAt,
+      archivedAt: (v.status === 'archived' && typeof v.archivedAt === 'string') ? v.archivedAt : null
+    };
+  }
+
+  function dispatchProjectsChanged(detail) {
+    try { document.dispatchEvent(new CustomEvent('ibismuh:projects-changed', { detail: detail || null })); } catch (e) {}
+  }
+
+  // Accepts 'user:p_x', 'draft:p_x' (legacy canonical) or the bare 'p_x'.
+  // A non-user family canonical id never matches (different namespace).
+  function findUserProject(idOrCanonical) {
+    var raw = (idOrCanonical == null) ? '' : String(idOrCanonical).trim();
+    if (!raw) return null;
+    var local = raw;
+    var idx = raw.indexOf(':');
+    if (idx > 0) {
+      var fam = raw.slice(0, idx);
+      if (fam !== FAMILY_USER && fam !== FAMILY_DRAFT) return null;
+      local = raw.slice(idx + 1);
+    }
+    return state.userProjects.find(function (p) { return p.id === local; }) || null;
+  }
+
+  function userResult(p, requestedId) {
+    var lane = laneById(p.lane);
+    return {
+      exists: true, id: requestedId, canonicalId: canonicalIdFor(FAMILY_USER, p.id),
+      family: FAMILY_USER, localId: p.id,
+      project: { id: p.id, name: p.title, format: p.lane, status: p.status, createdAt: p.createdAt, updatedAt: p.updatedAt },
+      lane: lane, name: p.title, isWhiteboard: p.lane === 'whiteboard',
+      isBenchmarkDemo: false, ambiguous: false, candidates: []
+    };
+  }
+
+  // ---- Per-production normalized state (WP4 stage workflow, WP5 scenes, WP6 placements) ----
+  function starterScenes(project) {
+    if (!project || project.lane !== 'whiteboard') return [];
+    return [{
+      id: 'scene-1', title: 'Scene 1 — ' + project.title, durationMs: 8000,
+      bg: '#0B0D12', accent: '#7568F5',
+      objects: [
+        { id: 'obj-title', name: 'Title text', type: 'text', x: 40, y: 140, w: 360, h: 48, text: project.title, durationMs: 1500, drawOrder: 0 }
+      ],
+      narration: 'Opening title for ' + project.title + '.'
+    }];
+  }
+
+  function defaultProductionState(project) {
+    return {
+      lane: project.lane,
+      title: project.title,
+      stageStates: {},   // stageId → 'todo' | 'draft' | 'approved' | 'outdated'
+      brief: null,       // { idea, audience, tone, attachments, savedAt }
+      scenes: starterScenes(project),
+      placements: []     // { placementId, assetId, sceneId, placedAt }
+    };
+  }
+
+  function initProductionState(canonicalId, project) {
+    if (!canonicalId) return null;
+    if (!state.productionStates[canonicalId]) {
+      state.productionStates[canonicalId] = defaultProductionState(project);
+    }
+    return state.productionStates[canonicalId];
+  }
+
+  function importPendingSlotAsUserProject() {
+    var pending = null;
+    try { pending = pendingCreation(); } catch (e) { pending = null; }
+    if (!pending) return;
+    if (state.userProjects.some(function (p) { return p.id === pending.project; })) return;
+    var p = normalizeUserProject({ id: pending.project, lane: pending.lane, title: pending.title, createdAt: pending.createdAt || new Date().toISOString() });
+    state.userProjects.push(p);
+    var imported = initProductionState(canonicalIdFor(FAMILY_USER, p.id), p);
+    if (imported) imported.scenes = [];   // a legacy pending draft carries NO authored content — its meaning ("creation started, content not yet authored") is preserved exactly.
+    persist();
+  }
+
+  function productionStateFor(canonicalId) {
+    var st = state.productionStates ? state.productionStates[canonicalId] : null;
+    return st ? deepClone(st) : null;
+  }
+
+  // Mutator receives a DEEP CLONE; returning false vetoes (no change).
+  function mutateProductionState(canonicalId, mutator) {
+    var st = state.productionStates ? state.productionStates[canonicalId] : null;
+    if (!st || typeof mutator !== 'function') return null;
+    var clone = deepClone(st);
+    if (mutator(clone) === false) return deepClone(st);   // vetoed — original preserved
+    state.productionStates[canonicalId] = clone;
+    persist();
+    try { document.dispatchEvent(new CustomEvent('ibismuh:production-state-changed', { detail: { canonicalId: canonicalId } })); } catch (e) {}
+    return deepClone(clone);
+  }
+
+  // ---- Lifecycle APIs ----
+  function createProject(opts) {
+    opts = opts || {};
+    var lane = String(opts.lane || '').trim();
+    if (!isLane(lane)) return { ok: false, error: 'invalid-lane', lane: lane };
+    var title = String(opts.title || '').trim().slice(0, 120) || 'Untitled production';
+    var now = new Date().toISOString();
+    var project = normalizeUserProject({ id: mintProjectId(), lane: lane, title: title, contentPurpose: opts.contentPurpose || null, createdAt: now });
+    state.userProjects.push(project);
+    var canonical = canonicalIdFor(FAMILY_USER, project.id);
+    initProductionState(canonical, project);
+    persist();
+    dispatchProjectsChanged({ action: 'create', canonicalId: canonical });
+    return { ok: true, project: project, canonicalId: canonical };
+  }
+
+  function getProject(idOrCanonical) {
+    var identity = resolveProjectIdentity(idOrCanonical);
+    if (!identity || !identity.exists || !identity.lane) return null;
+    var p = (identity.family === FAMILY_USER) ? findUserProject(identity.canonicalId) : null;
+    return {
+      canonicalId: identity.canonicalId,
+      family: identity.family,
+      localId: identity.localId,
+      name: identity.name,
+      laneId: identity.lane.id,
+      laneLabel: identity.lane.label,
+      isWhiteboard: identity.isWhiteboard,
+      isUserProject: identity.family === FAMILY_USER,
+      status: p ? p.status : ((identity.project && identity.project.status) || null),
+      createdAt: p ? p.createdAt : null,
+      updatedAt: p ? p.updatedAt : null
+    };
+  }
+
+  function updateProject(idOrCanonical, patch) {
+    var p = findUserProject(idOrCanonical);
+    if (!p) return { ok: false, error: 'unknown-project' };
+    patch = patch || {};
+    if (typeof patch.title === 'string') {
+      var t = patch.title.trim().slice(0, 120);
+      if (!t) return { ok: false, error: 'empty-title' };
+      p.title = t;
+    }
+    if (typeof patch.contentPurpose === 'string') p.contentPurpose = patch.contentPurpose;
+    p.updatedAt = new Date().toISOString();
+    var canonical = canonicalIdFor(FAMILY_USER, p.id);
+    if (state.productionStates[canonical]) state.productionStates[canonical].title = p.title;
+    persist();
+    dispatchProjectsChanged({ action: 'update', canonicalId: canonical });
+    return { ok: true, project: p };
+  }
+
+  function renameProject(idOrCanonical, title) {
+    return updateProject(idOrCanonical, { title: title });
+  }
+
+  function duplicateProject(idOrCanonical) {
+    var identity = resolveProjectIdentity(idOrCanonical);
+    if (!identity || !identity.exists || !identity.lane) return { ok: false, error: 'unknown-project' };
+    var srcUser = findUserProject(idOrCanonical);
+    var now = new Date().toISOString();
+    var copy = normalizeUserProject({
+      id: mintProjectId(), lane: identity.lane.id,
+      title: String(identity.name).slice(0, 114) + ' (Copy)',
+      contentPurpose: (srcUser && srcUser.contentPurpose) || null,
+      createdAt: now
+    });
+    state.userProjects.push(copy);
+    var dstCanonical = canonicalIdFor(FAMILY_USER, copy.id);
+    if (srcUser) {
+      var srcCanonical = canonicalIdFor(FAMILY_USER, srcUser.id);
+      if (state.productionStates[srcCanonical]) state.productionStates[dstCanonical] = deepClone(state.productionStates[srcCanonical]);
+      else initProductionState(dstCanonical, copy);
+    } else {
+      initProductionState(dstCanonical, copy);
+    }
+    persist();
+    dispatchProjectsChanged({ action: 'duplicate', canonicalId: dstCanonical });
+    return { ok: true, project: copy, canonicalId: dstCanonical };
+  }
+
+  function archiveProject(idOrCanonical) {
+    var p = findUserProject(idOrCanonical);
+    if (!p) return { ok: false, error: 'unknown-project' };
+    p.status = 'archived';
+    p.archivedAt = new Date().toISOString();
+    p.updatedAt = p.archivedAt;
+    persist();
+    dispatchProjectsChanged({ action: 'archive', canonicalId: canonicalIdFor(FAMILY_USER, p.id) });
+    return { ok: true, project: p };
+  }
+
+  function restoreProject(idOrCanonical) {
+    var p = findUserProject(idOrCanonical);
+    if (!p) return { ok: false, error: 'unknown-project' };
+    p.status = 'active';
+    p.archivedAt = null;
+    p.updatedAt = new Date().toISOString();
+    persist();
+    dispatchProjectsChanged({ action: 'restore', canonicalId: canonicalIdFor(FAMILY_USER, p.id) });
+    return { ok: true, project: p };
+  }
+
+  function deleteProject(idOrCanonical, opts) {
+    var identity = resolveProjectIdentity(idOrCanonical);
+    if (identity && identity.exists && identity.family !== FAMILY_USER) {
+      return { ok: false, error: 'fixture-project', detail: 'Seed fixture productions are read-only reference data. Duplicate a fixture to own an editable copy.' };
+    }
+    var p = findUserProject(idOrCanonical);
+    if (!p) return { ok: false, error: 'unknown-project' };
+    var canonical = canonicalIdFor(FAMILY_USER, p.id);
+    var activeJobs = state.renderJobs.filter(function (j) {
+      return j.projectId === canonical && (j.state === 'queued' || j.state === 'rendering');
+    });
+    if (activeJobs.length && !(opts && opts.force)) {
+      return { ok: false, error: 'active-render-jobs', jobs: activeJobs.map(function (j) { return j.id; }) };
+    }
+    if (activeJobs.length) {
+      activeJobs.forEach(function (j) {
+        j.state = 'cancelled';
+        j.stage = 'Cancelled — owning project deleted';
+        j.eta = '—';
+      });
+      try { document.dispatchEvent(new CustomEvent('ibismuh:render-changed')); } catch (e) {}
+    }
+    state.userProjects = state.userProjects.filter(function (x) { return x.id !== p.id; });
+    if (state.productionStates[canonical]) delete state.productionStates[canonical];
+    persist();
+    dispatchProjectsChanged({ action: 'delete', canonicalId: canonical });
+    return { ok: true, deleted: p.id, cancelledJobs: activeJobs.length };
+  }
+
+  function listProjects(opts) {
+    opts = opts || {};
+    var rows = state.userProjects.map(function (p) {
+      return {
+        id: p.id, canonicalId: canonicalIdFor(FAMILY_USER, p.id),
+        title: p.title, name: p.title, laneId: p.lane,
+        status: p.status, contentPurpose: p.contentPurpose,
+        createdAt: p.createdAt, updatedAt: p.updatedAt,
+        isUserProject: true, isArchived: p.status === 'archived'
+      };
+    });
+    if (opts.includeFixtures) {
+      projectIdentityIndex().forEach(function (r) {
+        rows.push({
+          id: r.localId, canonicalId: r.canonicalId,
+          title: r.name, name: r.name, laneId: r.laneId,
+          status: 'fixture', contentPurpose: null,
+          createdAt: null, updatedAt: null,
+          isUserProject: false, isArchived: false
+        });
+      });
+    }
+    return rows;
+  }
+
   // ---- Lane registry helpers (A1) ----
   // Return clones so external code cannot mutate the canonical registry.
   function laneRegistry() { return LANE_REGISTRY.map(l => ({ ...l, supportedAspects: [...l.supportedAspects], supportedFps: [...l.supportedFps] })); }
@@ -1029,6 +1386,11 @@
     // canonical identity system (UX-02-FI-A-R2 WP1/WP3)
     canonicalIdFor, projectIdentityIndex, admitProjectToLane,
     SOLAR_BENCHMARK_CANONICAL_ID,
+    // UX-02-FI-R3 (WP2) — authoritative persistent production store
+    STATE_SCHEMA_VERSION, FAMILY_USER,
+    createProject, getProject, updateProject, renameProject, duplicateProject,
+    archiveProject, restoreProject, deleteProject, listProjects,
+    productionStateFor, mutateProductionState, initProductionState,
     // reads
     projects, project, libraryProjectIdentity, renderJobs, renderJob, notifications, providers, usage, settings, stages,
     engineLanes, engineLane, contentPurposes,
