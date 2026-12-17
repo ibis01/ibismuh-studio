@@ -121,21 +121,29 @@
     return '';
   }
 
-  // ---- FIA-05: project-scoped pending title ----
-  // Returns the display title ONLY when the requested project id resolves AND
-  // its lane matches the requested lane id. Covers every shape of bad data:
-  //   - missing pending draft            → null (honest placeholder)
-  //   - corrupt / invalid draft          → null
-  //   - draft for a DIFFERENT project    → null (never show it)
-  //   - draft whose lane ≠ requested lane → null (never show it)
+  // ---- FIA-05 + WP3: project-scoped identity display ----
+  // Returns the display verdict ONLY when the admission policy admits the
+  // (lane, project) pair: the requested project id resolves (canonical or
+  // unambiguous legacy), its lane matches the requested lane id, and the
+  // legacy id is not ambiguous. Covers every shape of bad data:
+  //   - missing pending draft            → 'none' (honest placeholder)
+  //   - corrupt / invalid draft          → 'unmatched'
+  //   - draft for a DIFFERENT project    → never displayed
+  //   - draft whose lane ≠ requested lane → never displayed
+  //   - ambiguous legacy id (p10..p14)   → 'ambiguous' with both candidates
   //   - fixture identity (shared/library) → the fixture's real name
-  function pendingTitleFor(projectId, laneId) {
-    if (!projectId || !laneId) return null;
-    if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function') return null;
-    const identity = UxState.resolveProjectIdentity(projectId);
-    if (!identity.exists) return null;
-    if (!identity.lane || identity.lane.id !== laneId) return null;
-    return identity.name || null;
+  function projectTitleFor(projectId, laneId) {
+    if (!projectId || !laneId) return { state: 'none' };
+    if (!window.UxState || typeof UxState.resolveProjectIdentity !== 'function'
+      || typeof UxState.admitProjectToLane !== 'function') return { state: 'no-state' };
+    const admission = UxState.admitProjectToLane(laneId, laneId, projectId);
+    if (admission.decision === 'safe-state' && admission.reason === 'ambiguous-identity') {
+      return { state: 'ambiguous', candidates: admission.candidates };
+    }
+    if (admission.decision === 'safe-state') return { state: 'unmatched' };
+    if (admission.decision === 'redirect') return { state: 'unmatched' };
+    if (admission.reason !== 'project') return { state: 'none' };
+    return { state: 'matched', identity: admission.identity };
   }
 
   function renderUnknown() {
@@ -248,26 +256,46 @@
     note.style.lineHeight = '1.5';
     factsCard.appendChild(note);
 
-    // ---- Project identity (FIA-05: scoped, honest) ----
+    // ---- Project identity (FIA-05 + WP1/WP3: scoped, honest, canonical) ----
     const projCard = document.getElementById('laneProject');
     clear(projCard);
     projCard.appendChild(el('div', { className: 'card__title', text: 'Project identity' }));
     if (projectId) {
+      const verdict = projectTitleFor(projectId, lane.id);
       const pFacts = el('ul', { className: 'fact-list' });
-      const scopedTitle = pendingTitleFor(projectId, lane.id);
       const liT = el('li');
       liT.appendChild(el('span', { className: 'fact-key', text: 'Title' }));
       const pTitle = el('span', { className: 'fact-val' });
-      if (scopedTitle) {
-        pTitle.textContent = scopedTitle;
+      if (verdict.state === 'matched') {
+        pTitle.textContent = verdict.identity.name;
         pTitle.setAttribute('data-pending-title-state', 'matched');
+      } else if (verdict.state === 'ambiguous') {
+        pTitle.textContent = 'Ambiguous legacy id — candidates: '
+          + verdict.candidates.map(function (c) { return c.canonicalId + ' (' + c.name + ')'; }).join(' · ')
+          + ' — this page will not guess';
+        pTitle.style.color = 'var(--warning, #F0B45B)';
+        pTitle.setAttribute('data-pending-title-state', 'ambiguous');
+      } else if (verdict.state === 'no-state') {
+        pTitle.textContent = 'Workspace state unavailable — project identity cannot be verified';
+        pTitle.style.color = 'var(--text-tertiary)';
+        pTitle.setAttribute('data-pending-title-state', 'no-state');
       } else {
-        pTitle.textContent = 'No matching production for this project id on this lane — missing, stale, or wrong-lane pending data is never displayed';
+        pTitle.textContent = 'No matching production for this project id on this lane — missing, stale, wrong-lane or ambiguous data is never displayed';
         pTitle.style.color = 'var(--text-tertiary)';
         pTitle.setAttribute('data-pending-title-state', 'unmatched');
       }
       liT.appendChild(pTitle);
       pFacts.appendChild(liT);
+      if (verdict.state === 'matched') {
+        const liC = el('li');
+        liC.appendChild(el('span', { className: 'fact-key', text: 'Canonical id' }));
+        const cSpan = el('span', { className: 'fact-val' });
+        cSpan.style.fontFamily = "'JetBrains Mono', monospace";
+        cSpan.style.fontSize = 'var(--text-xs)';
+        cSpan.textContent = verdict.identity.canonicalId;
+        liC.appendChild(cSpan);
+        pFacts.appendChild(liC);
+      }
       const liP = el('li');
       liP.appendChild(el('span', { className: 'fact-key', text: 'Project id' }));
       const pidSpan = el('span', { className: 'fact-val' });
@@ -294,7 +322,10 @@
       cta.appendChild(document.createTextNode('Open Whiteboard brief '));
       cta.innerHTML = cta.innerHTML + iconSvg('arrow-right', 16);
       cta.onclick = function () {
-        const route = 'production-brief.html?lane=whiteboard&project=' + encodeURIComponent(projectId || '');
+        // WP1: carry the CANONICAL id when the project resolves on this lane.
+        const verdict = projectId ? projectTitleFor(projectId, lane.id) : { state: 'none' };
+        const routeId = (verdict.state === 'matched') ? verdict.identity.canonicalId : (projectId || '');
+        const route = 'production-brief.html?lane=whiteboard&project=' + encodeURIComponent(routeId);
         window.App.navigate(route);
       };
     } else {

@@ -180,20 +180,26 @@
       const projectId = newProjectId();
       const title = selected.getAttribute('data-name') || 'Untitled production';
       persistPending(laneId, projectId, title);
+      // UX-02-FI-A-R2 (WP1): routes carry the GLOBALLY UNIQUE canonical id
+      // draft:<project-id> — the record itself stays bare p_* in the slot
+      // (backward compatible); the resolver accepts both forms.
+      const canonicalProjectId = (window.UxState && typeof window.UxState.canonicalIdFor === 'function')
+        ? window.UxState.canonicalIdFor('draft', projectId)
+        : projectId;
 
       // Lane-aware routing. Whiteboard → its dedicated brief. Every other
       // lane → the shared lane overview entry state.
       let route;
       if (window.UxState && typeof window.UxState.laneEntryRoute === 'function') {
-        route = window.UxState.laneEntryRoute(laneId, projectId);
+        route = window.UxState.laneEntryRoute(laneId, canonicalProjectId);
       }
       if (!route) {
         // Fallback that still respects lane-awareness (never Whiteboard for
         // non-Whiteboard lanes).
         if (laneId === 'whiteboard') {
-          route = 'production-brief.html?lane=whiteboard&project=' + encodeURIComponent(projectId);
+          route = 'production-brief.html?lane=whiteboard&project=' + encodeURIComponent(canonicalProjectId);
         } else {
-          route = 'lane-overview.html?lane=' + encodeURIComponent(laneId) + '&project=' + encodeURIComponent(projectId);
+          route = 'lane-overview.html?lane=' + encodeURIComponent(laneId) + '&project=' + encodeURIComponent(canonicalProjectId);
         }
       }
 

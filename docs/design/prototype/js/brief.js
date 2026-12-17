@@ -28,11 +28,25 @@
     return false;
   }
 
-  function laneEntryRoute(laneId, projectId) {
-    return 'lane-overview.html?lane=' + encodeURIComponent(laneId) + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
-  }
   function studioRoute(projectId) {
     return 'drawing-studio.html?lane=whiteboard' + (projectId ? ('&project=' + encodeURIComponent(projectId)) : '');
+  }
+
+  // WP2 — honest content ownership. The solar idea text, the solar
+  // attachments and the solar director prompt are the BENCHMARK DEMO
+  // project's fixture (library:p01). For any other project identity they
+  // are hidden/blanked and replaced by an explicit deferred note — the
+  // solar fixture is never presented as another project's own content.
+  function neutralizeSolarDefaults(identity) {
+    const idea = document.getElementById('ideaInput');
+    if (idea) {
+      idea.value = '';
+      idea.placeholder = 'Describe the idea for "' + identity.name + '" — no stored brief content yet (persisted store arrives in UX-02-FI-B).';
+      idea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    document.querySelectorAll('[data-solar-content]').forEach(el => { el.hidden = true; el.style.display = 'none'; });
+    const deferredNote = document.querySelector('[data-deferred-note]');
+    if (deferredNote) deferredNote.hidden = false;
   }
 
   function setBadge(text, tone) {
@@ -89,54 +103,83 @@
   let STUDIO_ENABLED = true;
 
   document.addEventListener('DOMContentLoaded', () => {
-    // ---------- Identity continuity (FIA-04) ----------
+    // ---------- Identity continuity (FIA-04 / WP3 single admission policy) ----------
     const laneParam = qsGet('lane');
     const projectParam = (qsGet('project') || '').trim();
+    const hasState = window.UxState && typeof UxState.resolveProjectIdentity === 'function'
+      && typeof UxState.admitProjectToLane === 'function';
 
-    if (window.UxState && typeof UxState.resolveProjectIdentity === 'function') {
-      if (laneParam && laneParam !== 'whiteboard') {
-        if (UxState.isLane(laneParam)) {
-          // This brief is the WHITEBOARD lane's stage — a non-Whiteboard lane
-          // param never opens it. Honest redirect to that lane's entry state.
-          const pid = projectParam || '';
-          setBadge('Redirecting — ' + laneParam + ' uses the lane overview, not the Whiteboard brief', 'badge--warning');
-          STUDIO_ENABLED = false;
-          blockGenerate('Non-Whiteboard lane — redirected');
-          navigate(laneEntryRoute(laneParam, pid));
-          return; // page is leaving; skip the rest of the boot
-        }
+    if (!hasState) {
+      // Shared state missing — the brief NEVER silently initializes a
+      // benchmark for a project-specific request (WP3). No project param:
+      // labelled degraded demo; WITH a project param: explicit safe state.
+      if (projectParam) {
         showSafeBanner(
-          '"' + laneParam + '" is not a valid production lane',
-          'Valid lanes: classic, story, whiteboard, graphics2d, character, slides, advertisement, podcast.'
+          'Workspace state unavailable',
+          'The shared workspace state module failed to load, so project identity "' + projectParam + '" cannot be verified. No brief was opened for it.'
         );
-        blockGenerate('Invalid lane parameter');
+        blockGenerate('Workspace state unavailable');
         STUDIO_ENABLED = false;
-      } else if (projectParam) {
-        const identity = UxState.resolveProjectIdentity(projectParam);
-        if (!identity.exists) {
+      } else {
+        setBadge('Workspace state unavailable — demo mode', 'badge--warning');
+      }
+    } else {
+      // ONE admission policy for every page (WP3).
+      const admission = UxState.admitProjectToLane('whiteboard', laneParam, projectParam);
+
+      if (admission.decision === 'redirect') {
+        if (admission.reason === 'wrong-lane' && admission.identity) {
+          setBadge('Redirecting — "' + admission.identity.name + '" is a ' + admission.identity.lane.label + ' project', 'badge--warning');
+        } else if (admission.reason === 'lane-param-mismatch' && admission.identity) {
+          setBadge('Redirecting — link lane contradicts "' + admission.identity.name + '" (' + admission.identity.lane.label + ')', 'badge--warning');
+        } else if (admission.lane) {
+          setBadge('Redirecting — ' + admission.lane.id + ' uses the lane overview, not the Whiteboard brief', 'badge--warning');
+        }
+        STUDIO_ENABLED = false;
+        blockGenerate('Redirected by admission policy');
+        navigate(admission.redirectRoute);
+        return; // page is leaving; skip the rest of the boot
+      }
+
+      if (admission.decision === 'safe-state') {
+        if (admission.reason === 'ambiguous-identity') {
+          const names = admission.candidates.map(c => c.canonicalId + ' — ' + c.name + ' (' + c.laneLabel + ')').join(' · ');
+          showSafeBanner(
+            'Ambiguous legacy project reference "' + projectParam + '"',
+            'This legacy id exists in more than one project family (' + names + '). The brief will not guess. Reopen the project from the library, which links the globally unique canonical id.'
+          );
+        } else if (admission.reason === 'unknown-project') {
           showSafeBanner(
             'Project identity "' + projectParam + '" could not be verified',
             'The brief will not silently continue into the drawing studio for an unknown project. Reopen the project from the library or start a new production.'
           );
-          blockGenerate('Unknown project identity');
-          STUDIO_ENABLED = false;
-        } else if (!identity.isWhiteboard) {
-          // A real non-Whiteboard project was pointed at the Whiteboard brief.
-          setBadge('Redirecting — "' + identity.name + '" is a ' + identity.lane.label + ' project', 'badge--warning');
-          blockGenerate('Non-Whiteboard project — redirected');
-          STUDIO_ENABLED = false;
-          navigate(laneEntryRoute(identity.lane.id, identity.id));
-          return;
+        } else if (admission.reason === 'invalid-lane') {
+          showSafeBanner(
+            '"' + laneParam + '" is not a valid production lane',
+            'Valid lanes: classic, story, whiteboard, graphics2d, character, slides, advertisement, podcast.'
+          );
         } else {
-          // Valid Whiteboard identity — display it and CARRY it forward.
-          setBadge('Project: ' + identity.name + ' · ' + identity.id, 'badge--neutral');
-          STUDIO_TARGET = studioRoute(identity.id);
+          showSafeBanner('Workspace state unavailable', 'Project identity cannot be verified, so no brief content was opened.');
         }
-      } else {
+        blockGenerate(admission.reason);
+        STUDIO_ENABLED = false;
+      } else if (admission.reason === 'project') {
+        const identity = admission.identity;
+        setBadge('Project: ' + identity.name + ' · ' + identity.canonicalId, 'badge--neutral');
+        STUDIO_TARGET = studioRoute(identity.canonicalId);
+        // ---------- WP2: honest content ownership ----------
+        // The prefilled solar idea, the solar attachments and the solar
+        // director prompt belong to the ONE benchmark demo project
+        // (library:p01). Any other project gets an honest empty/deferred
+        // brief state — never the solar fixture presented as its own.
+        if (!identity.isBenchmarkDemo) {
+          neutralizeSolarDefaults(identity);
+        }
+      } else if (admission.reason === 'lane-only') {
+        setBadge('No project identity — ' + admission.lane.label + ' lane entry', 'badge--neutral');
+      } else { // benchmark-demo
         setBadge('No project identity — benchmark demo', 'badge--neutral');
       }
-    } else {
-      setBadge('Workspace state unavailable — demo mode', 'badge--warning');
     }
 
     // ---------- Audience + objective chips — single-select per group ----------
