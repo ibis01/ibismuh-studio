@@ -91,7 +91,7 @@
                   <p class="brief-section__hint">Paste a script, write a one-line idea, or describe the topic. The director will expand it.</p>
                 </div>
               </div>
-              <textarea class="textarea" id="ideaInput" placeholder="e.g. Explain how a solar power system works for a beginner audience…">How a solar power system works — for someone who has never seen one. Walk through sunlight hitting the panel, the charge controller protecting the battery, the battery storing energy, and the inverter converting DC to AC for household loads. End with why this matters.</textarea>
+              <textarea class="textarea" id="ideaInput" data-solar-default="How a solar power system works — for someone who has never seen one. Walk through sunlight hitting the panel, the charge controller protecting the battery, the battery storing energy, and the inverter converting DC to AC for household loads. End with why this matters." placeholder="Describe the idea for this production — the solar text belongs to the benchmark demo only…">How a solar power system works — for someone who has never seen one. Walk through sunlight hitting the panel, the charge controller protecting the battery, the battery storing energy, and the inverter converting DC to AC for household loads. End with why this matters.</textarea>
               <div class="row row--gap-2" style="margin-top:8px">
                 <button class="btn btn--ghost btn--sm"><i data-lucide="wand-2" data-size="12"></i> Expand idea</button>
                 <button class="btn btn--ghost btn--sm"><i data-lucide="file" data-size="12"></i> Paste script</button>
@@ -109,7 +109,7 @@
                   <p class="brief-section__hint">Reference PDFs, images, lesson notes or existing scene SVGs. Optional.</p>
                 </div>
               </div>
-              <div class="attachments">
+              <div class="attachments" data-solar-content>
                 <div class="attachment">
                   <i data-lucide="file" data-size="20"></i>
                   <div class="attachment__info">
@@ -271,7 +271,8 @@
                 <span class="badge badge--success"><span class="badge__dot is-pulsing"></span> Ready</span>
               </div>
               <div class="card__body director__body">
-                <p class="director__msg">I have a clear read on this brief. I can generate a 6-scene teaching plan with the standard solar setup flow, each scene timed to its narration, default hand and camera. Want me to go ahead?</p>
+                <p class="director__msg" data-solar-content>I have a clear read on this brief. I can generate a 6-scene teaching plan with the standard solar setup flow, each scene timed to its narration, default hand and camera. Want me to go ahead?</p>
+                <p class="director__msg" data-deferred-note hidden>This project has no stored brief content in the prototype yet — the persisted project store arrives in UX-02-FI-B. The solar suggestion shown elsewhere belongs to the benchmark demo project only.</p>
                 <div class="director__bullets">
                   <div class="director-bullet"><i data-lucide="check" data-size="14"></i> 6 scenes planned</div>
                   <div class="director-bullet"><i data-lucide="check" data-size="14"></i> ~78 s narration budget</div>
