@@ -14,12 +14,13 @@
 
   // Wait for Studio to exist
   if (typeof Studio === 'undefined') {
+    // eslint-disable-next-line no-console -- load-order diagnostic: this fires before Studio/UI exists, so there is no toast surface yet
     console.error('studio-interactions.js: Studio not found — load studio.js first');
     return;
   }
 
   var S = Studio;
-  var UxState = global.UxState;
+  var _UxState = global.UxState; // reserved for scene-content identity wiring (persisted store, UX-02-FI-B)
   var esc = global.esc || function (s) { return String(s || ''); };
 
   /* ============================================================
@@ -180,7 +181,7 @@
     return totalDurationMs;
   }
 
-  function sceneStartOffset(sceneIndex) {
+  function _sceneStartOffset(sceneIndex) { // reserved: per-scene seek positioning (wired with persisted scene store, UX-02-FI-B)
     var offset = 0;
     for (var i = 0; i < sceneIndex; i++) offset += SCENE_DATA[i].durationMs;
     return offset;
@@ -423,7 +424,7 @@
    * Wire into Studio
    * ============================================================ */
   // Override bindToolbar for proper playback
-  var origBindToolbar = S.bindToolbar.bind(S);
+  var _origBindToolbar = S.bindToolbar.bind(S); // captured for potential restore; the override below fully replaces toolbar binding
   S.bindToolbar = function () {
     var play = document.getElementById('playBtn');
     if (play) {
@@ -434,7 +435,7 @@
     if (undo) undo.addEventListener('click', function () { undo(); });
     if (redo) redo.addEventListener('click', function () { redo(); });
     var ai = document.getElementById('aiBtn');
-    if (ai) ai.addEventListener('click', function () { S.openModal && S.openModal(); });
+    if (ai) ai.addEventListener('click', function () { if (S.openModal) S.openModal(); });
     // Seek: click on timeline track area
     var timelineTracks = document.getElementById('timelineTracks');
     if (timelineTracks) {

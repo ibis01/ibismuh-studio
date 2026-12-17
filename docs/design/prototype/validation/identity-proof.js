@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/* Operator-facing validation harness (docs/design): console output IS the
+   interface — the same harness class eslint.config.mjs carves out for
+   scripts/ + e2e/. CommonJS require() keeps the documented
+   `node validation/identity-proof.js` invocation working without flipping
+   the package module type. */
+/* eslint-disable no-console, @typescript-eslint/no-require-imports */
 /* ==========================================================================
    UX-02-FI-A-R2 (WP1) — canonical project-identity proof
    ==========================================================================
