@@ -17,6 +17,10 @@ const App = {
     kind = kind || 'neutral';
     const el = document.createElement('div');
     el.className = `toast toast--${kind}`;
+    // WP6 a11y — toasts are announced by assistive technology: role="status"
+    // implies aria-live="polite" and role="atomic" on insertion.
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
     // Safe rendering — build DOM nodes, never interpolate message into innerHTML
     const iconEl = document.createElement('span');
     iconEl.className = 'toast__icon';

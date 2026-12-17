@@ -194,3 +194,121 @@ document.addEventListener('DOMContentLoaded', () => {
   else inject();
   document.addEventListener('ibismuh:projects-changed', inject);
 })();
+
+/* ==========================================================================
+   UX-02-FI-R3 (WP3) — production lifecycle actions on user productions
+   ==========================================================================
+   The store already provides renameProject / duplicateProject /
+   archiveProject / restoreProject / deleteProject (with the fixture
+   read-only guard and the active-render-job dependency guard). This wires
+   them to real dashboard controls: every user-project card gets Rename /
+   Duplicate / Archive|Restore / Delete actions; rename and delete run
+   through the shared WCAG dialog machinery (UxApp). Store events re-render
+   the cards after every mutation. Fixture productions are NOT touched —
+   the delete guard refuses them honestly. */
+(function projectLifecycleActions() {
+  let renameTarget = null;
+  let deleteTarget = null;
+
+  function toast(msg, kind) { if (window.App && typeof App.toast === 'function') App.toast(msg, kind || 'neutral'); }
+
+  function actionRow(card, record) {
+    if (card.querySelector('.project-card__actions')) return;
+    const row = document.createElement('div');
+    row.className = 'project-card__actions';
+    const defs = [
+      { label: 'Rename', action: 'rename' },
+      { label: 'Duplicate', action: 'duplicate' },
+      { label: record.isArchived ? 'Restore' : 'Archive', action: record.isArchived ? 'restore' : 'archive' },
+      { label: 'Delete', action: 'delete', danger: true }
+    ];
+    defs.forEach((d) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tool-btn' + (d.danger ? ' tool-btn--danger' : '');
+      btn.textContent = d.label;
+      btn.setAttribute('data-lifecycle', d.action);
+      btn.setAttribute('aria-label', d.label + ' ' + record.title);
+      btn.addEventListener('click', (e) => { e.stopPropagation(); runLifecycle(d.action, card, record); });
+      row.appendChild(btn);
+    });
+    card.appendChild(row);
+  }
+
+  function runLifecycle(action, card, record) {
+    const id = record.canonicalId;
+    if (action === 'rename') {
+      renameTarget = id;
+      const input = document.getElementById('projRenameInput');
+      if (input) input.value = record.title;
+      if (window.UxApp && typeof UxApp.openModal === 'function') UxApp.openModal('projRenameModal');
+      return;
+    }
+    if (action === 'duplicate') {
+      const res = UxState.duplicateProject(id);
+      if (res.ok) toast('Duplicated as "' + res.project.title + '"', 'success');
+      else toast('Duplicate failed — ' + (res.error || 'unknown error'), 'error');
+      return;
+    }
+    if (action === 'archive' || action === 'restore') {
+      const res = action === 'archive' ? UxState.archiveProject(id) : UxState.restoreProject(id);
+      if (res.ok) toast((action === 'archive' ? 'Archived "' : 'Restored "') + record.title + '"', 'success');
+      else toast((action === 'archive' ? 'Archive' : 'Restore') + ' failed — ' + (res.error || 'unknown error'), 'error');
+      return;
+    }
+    if (action === 'delete') {
+      deleteTarget = id;
+      const detail = document.getElementById('projDeleteDetail');
+      if (detail) detail.textContent = 'This permanently removes "' + record.title + '" and its stored scenes. Seed fixture productions are read-only and refuse deletion; queued render jobs on this production are cancelled.';
+      if (window.UxApp && typeof UxApp.openModal === 'function') UxApp.openModal('projDeleteModal');
+      return;
+    }
+  }
+
+  function augment() {
+    if (!(window.UxState && typeof UxState.listProjects === 'function')) return;
+    const byCanonical = {};
+    UxState.listProjects().forEach((u) => { byCanonical[u.canonicalId] = u; });
+    document.querySelectorAll('[data-user-project-card]').forEach((card) => {
+      const rec = byCanonical[(card.getAttribute('data-project') || '').trim()];
+      if (rec) actionRow(card, rec);
+    });
+  }
+
+  function bindDialogs() {
+    const renameInput = document.getElementById('projRenameInput');
+    const renameConfirm = document.getElementById('projRenameConfirm');
+    if (renameConfirm) renameConfirm.addEventListener('click', () => {
+      if (!renameTarget) return;
+      const value = renameInput ? renameInput.value : '';
+      const res = UxState.renameProject(renameTarget, value);
+      if (res.ok) toast('Renamed to "' + res.project.title + '"', 'success');
+      else toast('Rename rejected — ' + (res.error === 'empty-title' ? 'the title must not be empty' : (res.error || 'unknown error')), 'error');
+      renameTarget = null;
+      if (window.UxApp && typeof UxApp.closeModal === 'function') UxApp.closeModal('projRenameModal');
+    });
+    const deleteConfirm = document.getElementById('projDeleteConfirm');
+    if (deleteConfirm) deleteConfirm.addEventListener('click', () => {
+      if (!deleteTarget) return;
+      const res = UxState.deleteProject(deleteTarget);
+      if (res.ok) toast('Production deleted', 'success');
+      else if (res.error === 'fixture-project') toast('Refused — ' + (res.detail || 'seed fixtures are read-only'), 'error');
+      else if (res.error === 'active-render-jobs') toast('Refused — ' + res.jobs.length + ' active render job(s); cancel or wait, then retry', 'error');
+      else toast('Delete failed — ' + (res.error || 'unknown error'), 'error');
+      deleteTarget = null;
+      if (window.UxApp && typeof UxApp.closeModal === 'function') UxApp.closeModal('projDeleteModal');
+    });
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-close');
+        if (window.UxApp && typeof UxApp.closeModal === 'function') UxApp.closeModal(id);
+        renameTarget = null; deleteTarget = null;
+      });
+    });
+  }
+
+  function boot() { bindDialogs(); augment(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  document.addEventListener('ibismuh:projects-changed', augment);
+})();
