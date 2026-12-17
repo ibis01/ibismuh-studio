@@ -1,215 +1,98 @@
 {
-  "benchmark": "WB-SPRINT-01B WP8 benchmark B — the solar educational video",
+  "benchmark": "WB-SPRINT-01B-R WP5 benchmark B — the solar educational video (the regenerated, transport-fixed artifact)",
+  "supersedes": "the b014372 artifact — final.mp4 sha256 d8a45e036023d7e657a67dff7b5b4cf2c8baf1264560f39564b61e39fc44fce7, measured mean luma 254.51/255 over 400 sampled frames (an empty board riding a green receipt)",
   "tier": "whiteboard-wb03bs-capacity-v1",
+  "handScale": 1.5,
   "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
-  "productionHash": "84e293705c1e01ca9b6fa5c01be1f802fd901020cee5d7599a127bf88fad384f",
-  "output": {
-    "width": 1920,
-    "height": 1080,
-    "fps": 24,
-    "deliveredSec": 63.546485,
-    "frames": 1524
+  "productionHash": "926847393ba1c9ff01c6f39a9f768a9a6ab96c12ca3b4a0e324c3dae456e3189",
+  "sourceRevision": "644230af932122852db2d996dccb0c2428cd26dd",
+  "output": { "width": 1920, "height": 1080, "fps": 24, "deliveredSec": 88.979, "frames": 2132 },
+  "plannedClocks": [
+    { "sceneId": "solar-budget", "assetId": "wbs1br-solar-budget", "provisionalClockMs": 12000, "requiredClockMs": 10168, "requiredBreakdownMs": { "naturalDemandMs": 6968, "travelMs": 1006, "holdMs": 2800 }, "authorizedDurationMs": 12000, "voDurationSec": 7.753152 },
+    { "sceneId": "panel-structure", "assetId": "wbs1br-panel-structure", "provisionalClockMs": 12000, "requiredClockMs": 17655, "requiredBreakdownMs": { "naturalDemandMs": 14455, "travelMs": 874, "holdMs": 2800 }, "authorizedDurationMs": 17655, "voDurationSec": 7.791111 },
+    { "sceneId": "pv-principle", "assetId": "wbs1br-pv-principle", "provisionalClockMs": 12217, "requiredClockMs": 18426, "requiredBreakdownMs": { "naturalDemandMs": 15226, "travelMs": 1268, "holdMs": 2800 }, "authorizedDurationMs": 18426, "voDurationSec": 9.016871 },
+    { "sceneId": "inverter", "assetId": "wbs1br-inverter", "provisionalClockMs": 12000, "requiredClockMs": 12608, "requiredBreakdownMs": { "naturalDemandMs": 9408, "travelMs": 1180, "holdMs": 2800 }, "authorizedDurationMs": 12608, "voDurationSec": 7.1878 },
+    { "sceneId": "grid-load", "assetId": "wbs1br-grid-load", "provisionalClockMs": 12000, "requiredClockMs": 13592, "requiredBreakdownMs": { "naturalDemandMs": 10392, "travelMs": 1138, "holdMs": 2800 }, "authorizedDurationMs": 13592, "voDurationSec": 7.135964 },
+    { "sceneId": "summary", "assetId": "wbs1br-summary", "provisionalClockMs": 12000, "requiredClockMs": 14558, "requiredBreakdownMs": { "naturalDemandMs": 11358, "travelMs": 1530, "holdMs": 2800 }, "authorizedDurationMs": 14558, "voDurationSec": 8.325125 }
+  ],
+  "deliveredClocks": [
+    { "sceneId": "solar-budget", "durationMs": 12000, "frames": 288 },
+    { "sceneId": "panel-structure", "durationMs": 17655, "frames": 424 },
+    { "sceneId": "pv-principle", "durationMs": 18426, "frames": 442 },
+    { "sceneId": "inverter", "durationMs": 12608, "frames": 303 },
+    { "sceneId": "grid-load", "durationMs": 13592, "frames": 326 },
+    { "sceneId": "summary", "durationMs": 14558, "frames": 349 }
+  ],
+  "executedFeasibility": [
+    { "sceneId": "solar-budget", "drawEventCount": 16, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 5078, "availableDrawingTimeMs": 8800, "scheduledDrawingTimeMs": 5078, "penUpTravelTimeMs": 616, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 12000, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 },
+    { "sceneId": "panel-structure", "drawEventCount": 20, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 12190, "availableDrawingTimeMs": 14455, "scheduledDrawingTimeMs": 12190, "penUpTravelTimeMs": 484, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 17655, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 },
+    { "sceneId": "pv-principle", "drawEventCount": 23, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 12706, "availableDrawingTimeMs": 15226, "scheduledDrawingTimeMs": 12706, "penUpTravelTimeMs": 748, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 18426, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 },
+    { "sceneId": "inverter", "drawEventCount": 18, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 6888, "availableDrawingTimeMs": 9408, "scheduledDrawingTimeMs": 6888, "penUpTravelTimeMs": 660, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 12608, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 },
+    { "sceneId": "grid-load", "drawEventCount": 21, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 8502, "availableDrawingTimeMs": 10392, "scheduledDrawingTimeMs": 8502, "penUpTravelTimeMs": 748, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 13592, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 },
+    { "sceneId": "summary", "drawEventCount": 25, "schedulerExecutionCount": 1, "verdict": "feasible", "typedConflictCodes": [], "requiredDrawingTimeMs": 7223, "availableDrawingTimeMs": 11358, "scheduledDrawingTimeMs": 7223, "penUpTravelTimeMs": 880, "maxEffectiveVelocity": 340, "maxEffectiveAcceleration": 2600, "presentationHoldMs": 2800, "finalPresentationDurationMs": 14558, "semanticAnchors": "<see the download-channel receipt — 1 anchors>", "fps": 24 }
+  ],
+  "capabilityEvidence": "<the full folded capability rows ride the download-channel receipt verbatim>",
+  "visualGates": [
+    { "gate": "G1/solar-budget", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/solar-budget", "pass": true, "detail": "scheduled 16 draw events but the scene's max ink fraction is 0.0611 (floor 0.01)" },
+    { "gate": "G4a/solar-budget", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 84% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/solar-budget", "pass": true, "detail": "the largest single-frame ink step is 27.4% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/solar-budget", "pass": true, "detail": "ink grew 0.0028 → peak 0.0611 while drawing, and ends at 0.0154 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G1/panel-structure", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/panel-structure", "pass": true, "detail": "scheduled 20 draw events but the scene's max ink fraction is 0.0809 (floor 0.01)" },
+    { "gate": "G4a/panel-structure", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 87% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/panel-structure", "pass": true, "detail": "the largest single-frame ink step is 17.2% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/panel-structure", "pass": true, "detail": "ink grew 0.0163 → peak 0.0809 while drawing, and ends at 0.0393 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G1/pv-principle", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/pv-principle", "pass": true, "detail": "scheduled 23 draw events but the scene's max ink fraction is 0.0778 (floor 0.01)" },
+    { "gate": "G4a/pv-principle", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 85% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/pv-principle", "pass": true, "detail": "the largest single-frame ink step is 20.7% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/pv-principle", "pass": true, "detail": "ink grew 0.0382 → peak 0.0778 while drawing, and ends at 0.0331 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G1/inverter", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/inverter", "pass": true, "detail": "scheduled 18 draw events but the scene's max ink fraction is 0.0600 (floor 0.01)" },
+    { "gate": "G4a/inverter", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 82% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/inverter", "pass": true, "detail": "the largest single-frame ink step is 28.1% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/inverter", "pass": true, "detail": "ink grew 0.0324 → peak 0.0600 while drawing, and ends at 0.0263 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G1/grid-load", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/grid-load", "pass": true, "detail": "scheduled 21 draw events but the scene's max ink fraction is 0.0681 (floor 0.01)" },
+    { "gate": "G4a/grid-load", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 88% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/grid-load", "pass": true, "detail": "the largest single-frame ink step is 34.5% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/grid-load", "pass": true, "detail": "ink grew 0.0254 → peak 0.0681 while drawing, and ends at 0.0284 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G1/summary", "pass": true, "detail": "carries placements and executed drawing" },
+    { "gate": "G2/summary", "pass": true, "detail": "scheduled 25 draw events but the scene's max ink fraction is 0.0685 (floor 0.01)" },
+    { "gate": "G4a/summary", "pass": true, "detail": "the engine's genuineness receipt reports progressiveShare 83% — a drawing scene must deliver REAL progressive strokes" },
+    { "gate": "G4b/summary", "pass": true, "detail": "the largest single-frame ink step is 30.9% of the scene's max ink (reveal limit 60%)" },
+    { "gate": "G5/summary", "pass": true, "detail": "ink grew 0.0275 → peak 0.0685 while drawing, and ends at 0.0251 (growth floor 0.005, persistence floor 0.01)" },
+    { "gate": "G3/summary", "pass": true, "detail": "the delivered timeline ENDS at ink 0.0251 (floor 0.01) — the final artwork must survive to the last frame" }
+  ],
+  "audioPacing": {
+    "integratedLufs": -16,
+    "truePeakDbtp": -3.9,
+    "lra": 6.8,
+    "speechDurationSec": 47.21,
+    "silenceIntervals": [
+      { "startSec": 7.541812, "endSec": 12.032896, "durationSec": 4.491 },
+      { "startSec": 19.492, "endSec": 29.7265, "durationSec": 10.235 },
+      { "startSec": 38.411417, "endSec": 48.176125, "durationSec": 9.765 },
+      { "startSec": 55.018958, "endSec": 60.794833, "durationSec": 5.776 },
+      { "startSec": 67.613438, "endSec": 74.414646, "durationSec": 6.801 },
+      { "startSec": 82.419021, "endSec": 88.981333, "durationSec": 6.562 }
+    ],
+    "audioVideoDurationDeltaSec": 0.145,
+    "narrationAlignment": { "windows": [ { "startSec": 0, "durSec": 12, "expectedOnsetSec": 7.753 }, { "startSec": 12, "durSec": 17.667, "expectedOnsetSec": 19.791 }, { "startSec": 29.667, "durSec": 18.417, "expectedOnsetSec": 33.048 }, { "startSec": 48.083, "durSec": 12.625, "expectedOnsetSec": 55.271 }, { "startSec": 60.708, "durSec": 13.583, "expectedOnsetSec": 62.499 }, { "startSec": 74.292, "durSec": 14.542, "expectedOnsetSec": 75.423 } ], "toleranceSec": 0.15 }
   },
-  "scenes": [
-    {
-      "sceneId": "solar-budget",
-      "assetId": "wb03bs-solar",
-      "provisionalClockMs": 15522,
-      "requiredClockMs": 26298,
-      "requiredBreakdownMs": {
-        "naturalDemandMs": 23098,
-        "travelMs": 1540,
-        "holdMs": 2800
-      },
-      "authorizedDurationMs": 26298,
-      "voDurationSec": 9.52195
-    },
-    {
-      "sceneId": "solar-cell",
-      "assetId": "wb03bs-circuit",
-      "provisionalClockMs": 16375,
-      "requiredClockMs": 15829,
-      "requiredBreakdownMs": {
-        "naturalDemandMs": 12629,
-        "travelMs": 1276,
-        "holdMs": 2800
-      },
-      "authorizedDurationMs": 16375,
-      "voDurationSec": 10.374875
-    },
-    {
-      "sceneId": "solar-grid",
-      "assetId": "wb03bs-process",
-      "provisionalClockMs": 14165,
-      "requiredClockMs": 20853,
-      "requiredBreakdownMs": {
-        "naturalDemandMs": 17653,
-        "travelMs": 1706,
-        "holdMs": 2800
-      },
-      "authorizedDurationMs": 20853,
-      "voDurationSec": 8.164626
-    }
-  ],
-  "finalFeasibility": [
-    {
-      "sceneId": "solar-budget",
-      "verdict": "feasible",
-      "conflicts": 0,
-      "requiredMs": null,
-      "availableMs": null
-    },
-    {
-      "sceneId": "solar-cell",
-      "verdict": "feasible",
-      "conflicts": 0,
-      "requiredMs": null,
-      "availableMs": null
-    },
-    {
-      "sceneId": "solar-grid",
-      "verdict": "feasible",
-      "conflicts": 0,
-      "requiredMs": null,
-      "availableMs": null
-    }
-  ],
-  "capabilityEvidence": [
-    {
-      "capabilityId": "tangentOrientation",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 5,
-      "reason": "no pen events in this scene — nothing for the orientation laws to ride"
-    },
-    {
-      "capabilityId": "poseFamilies",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 5,
-      "reason": "no pen events in this scene"
-    },
-    {
-      "capabilityId": "easedTravel",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 4,
-      "reason": "no pen-up transitions in this scene (single stroke or empty board)"
-    },
-    {
-      "capabilityId": "inkAwarePark",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 1,
-      "reason": "no ink to park beside"
-    },
-    {
-      "capabilityId": "contactShadow",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 1,
-      "reason": "no ink under the hand"
-    },
-    {
-      "capabilityId": "payloadOcclusion",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 4,
-      "reason": "no pen-up transitions — the payload-detour gate never ran"
-    },
-    {
-      "capabilityId": "pressureProfiles",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 5,
-      "reason": "no strokes to profile"
-    },
-    {
-      "capabilityId": "glyphVariants",
-      "configured": false,
-      "applicability": "applicable",
-      "executionCount": 0,
-      "reason": "no supported glyph/text events in this scene"
-    },
-    {
-      "capabilityId": "microPauses",
-      "configured": false,
-      "applicability": "applicable",
-      "executionCount": 0,
-      "reason": "fewer than two strokes — no multi-beat window to pause inside"
-    },
-    {
-      "capabilityId": "minorPropFastReveal",
-      "configured": false,
-      "applicability": "applicable",
-      "executionCount": 0
-    },
-    {
-      "capabilityId": "cameraArrivalHold",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no camera travel in this scene"
-    },
-    {
-      "capabilityId": "cameraDistanceTravel",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no camera travel in this scene"
-    },
-    {
-      "capabilityId": "rhetoricalAccents",
-      "configured": false,
-      "applicability": "applicable",
-      "executionCount": 0
-    },
-    {
-      "capabilityId": "naturalVelocity",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no draw strokes — text wipes keep penProgress (a wipe is a mask reveal, not a pen move)"
-    },
-    {
-      "capabilityId": "connectedPenFlow",
-      "configured": true,
-      "applicability": "applicable",
-      "executionCount": 4,
-      "reason": "no pen-up transitions — nothing for the junction gate to classify"
-    },
-    {
-      "capabilityId": "fillSweeps",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no fill-guide strokes in this scene"
-    },
-    {
-      "capabilityId": "handExit",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no ink — no hand journey to end"
-    },
-    {
-      "capabilityId": "capacityAwareScheduling",
-      "configured": true,
-      "applicability": "not-applicable",
-      "executionCount": 0,
-      "reason": "no draw strokes — nothing for the capacity negotiation to schedule"
-    }
-  ],
-  "audioReceipt": {
-    "mixed": false,
-    "integratedLUFS": null,
-    "truePeakDBTP": null
-  },
+  "deliveryProfile": "web-1080p",
+  "audioReceipt": { "mixed": true, "integratedLUFS": -15.4, "truePeakDBTP": -3.3 },
   "narrationWavSha256": {
-    "solar-budget": "44dff041a1ae1ece2e7c767a4e123fa3d69efb62456ee4f9a7ebe7b15ac107ec",
-    "solar-cell": "434e3145eedf5d36c819dfc3acb314189d52cbc43a19cdb92c10109e5e3e1c76",
-    "solar-grid": "55652f053a0a1705432314d2d852940f4c373446af27893d960337252c479d27"
+    "solar-budget": "95dd49b893ec55682fef377979b0cba01f83c50dbf104b5313f437afd125fbba",
+    "panel-structure": "3225cde5cbed6136931e9775629c8afc01dc4326c82c29034a0a202df4f05043",
+    "pv-principle": "87248c5b5ccc490bfcdef4faa14d240b462a129709d054a3f39f9925437a7c79",
+    "inverter": "40ba562ea00c1f2e95755cb7e074f39e301b2b9640b916d33edfa587d1c3a508",
+    "grid-load": "82a79025e3d5124aed03e8c54607c43389c92e8546be54697d0c92a6c0993530",
+    "summary": "b03fc20d0380c993046349ad012b05c7b93a89ce90de0cdb24a928e96304ed04"
   },
-  "finalSha256": "d8a45e036023d7e657a67dff7b5b4cf2c8baf1264560f39564b61e39fc44fce7",
-  "whatChangedVsBaseline": "the capacity tier + §4 option-6 authorized natural durations: every scene's clock rides sceneRequiredClockMs, so strokes move at the §5 law's own speeds with ZERO typed conflicts — the A/B against the 30s duration-matched baseline is benchmark A (wb03bs-benchmark.mts arms a/b/c)"
+  "finalSha256": "32d01a7c54a6b0e5c1f913abbab741a970fd09433fae4f1e2fec02939d0de97e",
+  "deterministic": { "note": "the identities above are the deterministic content identities; wall-clock/memory measurements ride the lifecycle receipt only. THIS branch copy is the COMPACT receipt (semanticAnchors arrays + capabilityEvidence rows summarized); the FULL receipt rides the session download channel bound by SHA-256.", "lifecycle": [ { "sceneId": "solar-budget", "pageRecycles": 1, "peakRssMb": 321.9 }, { "sceneId": "panel-structure", "pageRecycles": 1, "peakRssMb": 325.2 }, { "sceneId": "pv-principle", "pageRecycles": 1, "peakRssMb": 312.7 }, { "sceneId": "inverter", "pageRecycles": 1, "peakRssMb": 308 }, { "sceneId": "grid-load", "pageRecycles": 1, "peakRssMb": 310.2 }, { "sceneId": "summary", "pageRecycles": 1, "peakRssMb": 311.8 } ] },
+  "whatChangedVsB014372": "uploadedAssets supplied to renderWhiteboard (WP1); the receipt publishes the executed path's typed §6 reports (WP2); six scenes cover the required content beats with original validator-checked assets; visual gates gate publication (WP4); audio measured (WP6); checksums generated last in a clean dir, self-excluded (WP7)",
+  "downloadChannel": "the full receipt.json (with the complete semanticAnchors arrays + capabilityEvidence rows), the MP4s, WAVs, and contact sheets ride the session download channel; this SHA256SUMS.txt binds the full set"
 }
