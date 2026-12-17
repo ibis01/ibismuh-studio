@@ -66,6 +66,7 @@ import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, ty
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
 import { beatSceneEvents, choreographyReportOf } from "./beat-plan";
+import type { ScheduleFeasibilityReport } from "./schedule-capacity";
 // P2B — the narration-aware choreography integration: the ONE shared
 // preparation seam. The render and the editor preview run the SAME function
 // (same IR, same plan, same fingerprint, same receipts — preview ≡ export by
@@ -108,7 +109,7 @@ import { registeredInkIdentityRow, guideMetaFromAsset } from "./registered-ink";
 import { framePlanClock, whiteboardTracks } from "./tracks";
 import { planFromTracks, type CompositionPlan } from "../composition-plan";
 import type { TimelineTrack } from "../timeline";
-import type { AnimationEvent, BoardMode, WhiteboardProject } from "./storyboard";
+import type { AnimationEvent, BoardMode, WhiteboardProject, WhiteboardScene } from "./storyboard";
 // S165 — the ready-gate named diagnostics: every awaited pipeline step
 // carries a gate name + budget (page-load / compose / apply / screenshot /
 // encode / probe), so a wedged render names WHICH gate is stuck.
@@ -378,6 +379,25 @@ export interface WhiteboardRenderResult {
    *  binds to (spec §6 + §8). Additive — a legacy consumer reads the result
    *  exactly as before. */
   production: WhiteboardProductionReceipt;
+  /** WB-SPRINT-01B-R WP2 — the ACTUAL production-path per-scene capacity
+   *  feasibility evidence, in scene order. Each entry carries the scene id,
+   *  the actual draw-path event count the executed schedule produced, the
+   *  FULL typed §6 ScheduleFeasibilityReport the render's own beat compile
+   *  returned (choreographyReportOf over the SAME events the frames rode —
+   *  the same geometry, anchors, asset metadata and final clocks as the
+   *  executed path), and the capacity capability row's execution count (a
+   *  refused window is never counted as executed). Receipts must publish
+   *  THIS, not a second theoretical recomputation: the b014372 benchmark-B
+   *  receipt re-derived feasibility off-path (anchors undefined, guide-less
+   *  geometry) and misread properties that do not exist on the report —
+   *  the delivered receipt shipped `requiredMs: null` against a real
+   *  execution. Additive observability. */
+  capacityFeasibilityByScene: Array<{
+    sceneId: string;
+    drawEventCount: number;
+    feasibility: ScheduleFeasibilityReport | null;
+    schedulerExecutionCount: number;
+  }>;
 }
 
 /** WB-01 — the receipt bundle (see WhiteboardRenderResult.production). */
@@ -657,6 +677,28 @@ export async function setupScenePage(
   }
 }
 
+/** WB-SPRINT-01B-R WP1 — the unresolved-required-artwork scan (PURE). For
+ *  every scene placement whose assetId does not resolve in the given asset
+ *  map, one `sceneId:placementId->assetId` row. Scenes with zero placements
+ *  contribute nothing — a legitimately empty beat (intro/transition) is
+ *  legal; CARRIED placements that cannot resolve are required artwork that
+ *  the compose seam would silently skip. The production preflight refuses
+ *  on a non-empty result; the transport battery pins the scan directly. */
+export function whiteboardUnresolvedRequiredPlacements(
+  scenes: ReadonlyArray<WhiteboardScene>,
+  assets: ReadonlyMap<string, WhiteboardAsset>
+): string[] {
+  const rows: string[] = [];
+  for (const scene of scenes) {
+    for (const pl of scene.placements ?? []) {
+      if (!assets.has(pl.assetId)) {
+        rows.push(`${scene.id}:${pl.placementId ?? pl.assetId}->"${pl.assetId}"`);
+      }
+    }
+  }
+  return rows;
+}
+
 /** Render one whiteboard project to <outDir>/final.mp4. */
 export async function renderWhiteboard(
   project: WhiteboardProject,
@@ -758,6 +800,30 @@ export async function renderWhiteboard(
       `whiteboard project exceeds the render frame budget: ${totalFrames} frames ` +
         `(~${(sceneMs.reduce((a, b) => a + b, 0) / 1000).toFixed(0)}s at ${project.fps}fps) ` +
         `against the ${WB_RENDER_FRAME_BUDGET}-frame wall (18 min at 24fps) — split the project or shorten scenes`
+    );
+  }
+  // WB-SPRINT-01B-R WP1 — THE UNRESOLVED-REQUIRED-ARTWORK PREFLIGHT (still
+  // pre-launch: after the S65 resource wall, before the anchors and any
+  // browser). The compose seam (wb-page.ts composeScene) renders every
+  // placement that resolves and SILENTLY SKIPS the ones that do not
+  // (`if (!asset) continue;`) — a placement naming an asset the library
+  // does not carry therefore vanishes without a diagnostic, and a scene
+  // built entirely of such placements delivers a clean white board riding
+  // a green receipt (the b014372 benchmark-B defect class: 1,524 delivered
+  // frames measured mean luma 254.51/255 — no ink, no hand, no diagnostic
+  // anywhere). The distinction the law requires: a scene with ZERO
+  // placements is a legitimately empty beat (an intro, a transition —
+  // allowed); a scene CARRYING placements that cannot resolve holds
+  // required artwork, and required artwork must never disappear silently.
+  const unresolved = whiteboardUnresolvedRequiredPlacements(project.scenes, lib.assets);
+  if (unresolved.length > 0) {
+    throw new Error(
+      `whiteboard render preflight: unresolved required placements — ${unresolved.join(" · ")} — ` +
+        `the scenes' placements name assets the render library does not carry (uploadedAssets omitted, ` +
+        `or an id that is neither a built-in nor a supplied upload). Required artwork must never ` +
+        `disappear silently: the compose seam skips unknown asset ids, so the delivered board would be ` +
+        `empty while the receipt stays green. Supply the validated upload collection via opts.uploadedAssets, ` +
+        `or remove the placements.`
     );
   }
 
@@ -875,6 +941,16 @@ export async function renderWhiteboard(
   // WB-01 — the per-scene capability evidence rows (folded into the
   // render receipt below — the configured-vs-executed accounting).
   const capabilityRowsByScene: WhiteboardCapabilityExecutionEvidence[][] = [];
+  // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL capacity feasibility
+  // evidence (the executed path's own typed §6 report + draw-event count +
+  // the capability row's honest execution count) — collected in scene
+  // order and returned on the result (the receipt publishes what RAN).
+  const capacityFeasibilityRows: Array<{
+    sceneId: string;
+    drawEventCount: number;
+    feasibility: ScheduleFeasibilityReport | null;
+    schedulerExecutionCount: number;
+  }> = [];
   // P2B — the per-scene choreography receipts, collected in scene order.
   let anyChoreography = false;
   const choreographyByScene: ChoreographyScenePrepReport[] = [];
@@ -971,6 +1047,19 @@ export async function renderWhiteboard(
       capabilityRowsByScene.push(
         capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig, capacityFeasibility)
       );
+      // WB-SPRINT-01B-R WP2 — the executed path's own evidence: the draw
+      // count the schedule ACTUALLY produced, the typed report the render's
+      // beat compile returned, and the capacity row's honest execution
+      // count (refused ⇒ 0 — the aggregate cannot read as executed).
+      const capacityRow = capabilityRowsByScene[capabilityRowsByScene.length - 1].find(
+        (r) => r.capabilityId === "capacityAwareScheduling"
+      );
+      capacityFeasibilityRows.push({
+        sceneId: scene.id,
+        drawEventCount: events.filter((e) => e.type === "draw_path").length,
+        feasibility: capacityFeasibility,
+        schedulerExecutionCount: capacityRow?.executionCount ?? 0,
+      });
       eventsByScene.push(events);
       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
       // derivation the scheduler just used (one source) — the setup pass
@@ -1320,6 +1409,9 @@ export async function renderWhiteboard(
         identity: productionIdentity,
         productionHash: whiteboardProductionHash(productionIdentity),
       },
+      // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL feasibility evidence
+      // (the executed path's own typed reports, in scene order).
+      capacityFeasibilityByScene: capacityFeasibilityRows,
       // WP6 — the browser-lifecycle receipt (additive observability).
       lifecycle: lifecycleByScene,
     };
