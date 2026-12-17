@@ -77,7 +77,7 @@
             <h2 class="section-head__title">Continue active production</h2>
             <span class="section-head__meta">Last edited 14 min ago</span>
           </div>
-          <article class="continue-card" role="button" tabindex="0" data-lane="whiteboard" data-project="p01" onclick="App.navigate('drawing-studio.html?lane=whiteboard&project=p01')" onkeydown="if(event.key==='Enter')App.navigate('drawing-studio.html?lane=whiteboard&project=p01')">
+          <article class="continue-card" role="button" tabindex="0" data-open-project data-lane="whiteboard" data-project="library:p01" aria-label="Continue How a Solar Power System Works">
             <div class="continue-card__thumb">
               <svg class="scene-art" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <rect width="480" height="270" fill="#0B0D12"/>
@@ -240,7 +240,7 @@
             </div>
           </div>
           <div class="project-grid">
-            <article class="project-card" role="button" tabindex="0" data-lane="whiteboard" data-project="p01" onclick="App.navigate('drawing-studio.html?lane=whiteboard&project=p01')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="whiteboard" data-project="library:p01">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><circle cx="190" cy="32" r="14" fill="#F0B45B"/><g stroke="#7568F5" stroke-width="2" fill="none"><rect x="30" y="60" width="85" height="50"/><line x1="30" y1="75" x2="115" y2="75"/><line x1="30" y1="90" x2="115" y2="90"/><line x1="58" y1="60" x2="58" y2="110"/><line x1="86" y1="60" x2="86" y2="110"/></g></svg>
                 <span class="badge badge--primary thumb__badge">Whiteboard</span>
@@ -249,7 +249,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">How a Solar Power System Works</strong><span class="text-xs text-tertiary">Edited 14 min ago · Drawing · 54%</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="story" data-project="p02" onclick="App.navigate('ux-02/project-overview.html?lane=story&project=p02')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="story" data-project="library:p02">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="0" y="0" width="240" height="80" fill="#151821"/><rect x="0" y="80" width="240" height="55" fill="#20242F"/><circle cx="120" cy="40" r="20" fill="#36C99A" opacity="0.4"/><path d="M0 80 Q 60 60 120 70 Q 180 80 240 65 L 240 135 L 0 135 Z" fill="#0B0D12"/></svg>
                 <span class="badge badge--neutral thumb__badge">Scene Story</span>
@@ -258,7 +258,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">The Quiet Power of Compounding</strong><span class="text-xs text-tertiary">Published 2 days ago · 12.4K views</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="classic" data-project="p03" onclick="App.navigate('ux-02/project-overview.html?lane=classic&project=p03')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="classic" data-project="library:p03">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="20" y="20" width="200" height="95" rx="4" fill="#151821" stroke="#292D37"/><rect x="30" y="30" width="60" height="6" fill="#7568F5"/><rect x="30" y="42" width="120" height="4" fill="#969CAB"/><rect x="30" y="50" width="100" height="4" fill="#969CAB"/><rect x="30" y="70" width="40" height="20" rx="3" fill="#36C99A"/><rect x="78" y="70" width="40" height="20" rx="3" fill="#F0B45B"/></svg>
                 <span class="badge badge--neutral thumb__badge">Narration</span>
@@ -267,7 +267,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">Photosynthesis — Step by Step</strong><span class="text-xs text-tertiary">Edited yesterday · QC · 88%</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="graphics2d" data-project="p04" onclick="App.navigate('ux-02/project-overview.html?lane=graphics2d&project=p04')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="graphics2d" data-project="library:p04">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><g stroke="#7568F5" stroke-width="2" fill="none"><rect x="30" y="70" width="20" height="40"/><rect x="60" y="50" width="20" height="60"/><rect x="90" y="30" width="20" height="80"/></g><path d="M30 60 L 60 40 L 90 20" stroke="#36C99A" stroke-width="2" fill="none"/><text x="140" y="50" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="18">+42%</text></svg>
                 <span class="badge badge--neutral thumb__badge">2D Motion Graphics</span>
@@ -276,7 +276,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">Q3 Growth Highlight Reel</strong><span class="text-xs text-tertiary">Published 5 days ago · Short</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="character" data-project="p05" onclick="App.navigate('ux-02/project-overview.html?lane=character&project=p05')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="character" data-project="library:p05">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><ellipse cx="120" cy="126" rx="70" ry="9" fill="#7568F5" opacity="0.18"/><circle cx="120" cy="52" r="14" fill="#F0B45B"/><rect x="108" y="68" width="24" height="40" rx="9" fill="#7568F5"/><rect x="86" y="76" width="20" height="32" rx="7" fill="#9B8AFF"/><rect x="134" y="76" width="20" height="32" rx="7" fill="#9B8AFF"/><rect x="108" y="108" width="11" height="22" rx="5" fill="#36C99A"/><rect x="121" y="108" width="11" height="22" rx="5" fill="#36C99A"/></svg>
                 <span class="badge badge--neutral thumb__badge">Character Animation</span>
@@ -285,7 +285,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">Focus. Depth. Clarity.</strong><span class="text-xs text-tertiary">Published last week · Short</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="slides" data-project="p06" onclick="App.navigate('ux-02/project-overview.html?lane=slides&project=p06')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="slides" data-project="library:p06">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><rect x="40" y="20" width="160" height="95" rx="6" fill="#151821" stroke="#292D37"/><rect x="40" y="20" width="160" height="45" rx="6" fill="#1B1F2A"/><rect x="58" y="34" width="90" height="8" rx="2" fill="#7568F5"/><circle cx="164" cy="90" r="12" fill="#F0B45B"/><rect x="58" y="82" width="44" height="4" rx="2" fill="#969CAB"/><rect x="58" y="92" width="60" height="4" rx="2" fill="#6B7180"/></svg>
                 <span class="badge badge--neutral thumb__badge">Keynote Slides</span>
@@ -294,7 +294,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">Setting Up Your First Studio</strong><span class="text-xs text-tertiary">Edited last week · Storyboard · 36%</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="podcast" data-project="p13" onclick="App.navigate('ux-02/project-overview.html?lane=podcast&project=p13')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="podcast" data-project="library:p13">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><g stroke="#36C99A" stroke-width="2" stroke-linecap="round"><line x1="36" y1="66" x2="36" y2="70"/><line x1="50" y1="54" x2="50" y2="82"/><line x1="64" y1="42" x2="64" y2="94"/><line x1="78" y1="32" x2="78" y2="104"/><line x1="92" y1="48" x2="92" y2="88"/></g><rect x="118" y="34" width="76" height="70" rx="8" fill="#151821" stroke="#292D37"/><circle cx="156" cy="62" r="11" fill="#7568F5"/><rect x="136" y="80" width="40" height="4" rx="2" fill="#969CAB"/></svg>
                 <span class="badge badge--neutral thumb__badge">Podcast</span>
@@ -303,7 +303,7 @@
               </div>
               <div class="project-card__body"><strong class="truncate">The Build Podcast — Ep. 04</strong><span class="text-xs text-tertiary">Edited 22 min ago · Review · 70%</span></div>
             </article>
-            <article class="project-card" role="button" tabindex="0" data-lane="advertisement" data-project="p14" onclick="App.navigate('ux-02/project-overview.html?lane=advertisement&project=p14')">
+            <article class="project-card" role="button" tabindex="0" data-open-project data-lane="advertisement" data-project="library:p14">
               <div class="thumb">
                 <svg class="scene-art" viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="135" fill="#0B0D12"/><defs><linearGradient id="addash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0B45B" stop-opacity="0.5"/><stop offset="1" stop-color="#F0B45B" stop-opacity="0"/></linearGradient></defs><path d="M120 14 L86 112 L154 112 Z" fill="url(#addash)"/><rect x="94" y="30" width="52" height="16" rx="3" fill="#F0B45B"/><rect x="98" y="80" width="44" height="20" rx="6" fill="#7568F5"/></svg>
                 <span class="badge badge--neutral thumb__badge">Advertisement</span>
@@ -331,6 +331,12 @@
 
   <script src="js/icons.js"></script>
   <script src="js/app.js"></script>
+  <!-- UX-02-FI-A-R2 (WP4): the authoritative identity resolver MUST load on
+       this page too — without it the card router silently degrades to the
+       declared-identity path and unknown/ambiguous ids lose their honest
+       refusals (the same silent-degradation class fixed for the drawing
+       studio in FI-A-R). -->
+  <script src="js/ux-02-state.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 </html>
