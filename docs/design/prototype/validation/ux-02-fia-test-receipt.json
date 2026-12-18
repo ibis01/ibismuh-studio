@@ -1,7 +1,7 @@
 {
   "suite": "UX-02-FI-A-R2 browser tests (WP5/WP6 rebuild)",
   "success": true,
-  "revision": "a71be14fa38ddfefa2a2cd4ef4bed4ce31aa1128",
+  "revision": "96fe7f7986e2aac90ff975441d06765b9e71cfbc",
   "runner_checksum_sha256": "dbfad5c8a0579365a6da4581cec5d24d05cf91d74268c84e7d198e5e33738687",
   "browser": {
     "name": "chromium",
@@ -10,7 +10,7 @@
   "playwright_version": "1.57.0",
   "python_version": "3.12.16",
   "platform": "Linux-5.10.134-013.15.kangaroo.al8.x86_64-x86_64-with-glibc2.41",
-  "base_url": "http://127.0.0.1:8096",
+  "base_url": "http://localhost:8080",
   "viewports": [
     "1920x1080",
     "1440x900",
@@ -125,8 +125,8 @@
     "create:graphics2d": "executed",
     "create:character": "executed",
     "create:slides": "executed",
-    "create:advertisement": "executed",
     "create:podcast": "executed",
+    "create:advertisement": "executed",
     "identity:1440x900": "executed",
     "identity:1920x1080": "executed",
     "pending-title": "executed",
@@ -334,7 +334,7 @@
       "viewport": "1440x900",
       "name": "library p10 click routes with the CANONICAL library id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=classic&project=library%3Ap10"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap10"
     },
     {
       "journey": "collision-regressions",
@@ -355,7 +355,7 @@
       "viewport": "1440x900",
       "name": "library p11 click opens the studio carrying library:p11",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap11"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap11"
     },
     {
       "journey": "collision-regressions",
@@ -369,7 +369,7 @@
       "viewport": "1440x900",
       "name": "library p12 click opens its lane-aware overview carrying library:p12",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=story&project=library%3Ap12"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=story&project=library%3Ap12"
     },
     {
       "journey": "collision-regressions",
@@ -383,7 +383,7 @@
       "viewport": "1440x900",
       "name": "dashboard podcast card routes with the canonical library id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
     },
     {
       "journey": "collision-regressions",
@@ -418,14 +418,14 @@
       "viewport": "1440x900",
       "name": "classic journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=user%3Ap_9a76d08969e04f19bac57db5"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=user%3Ap_f302220e13a8465db6c0ae88"
     },
     {
       "journey": "create:classic",
       "viewport": "1440x900",
       "name": "classic: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'classic', 'project': 'p_9a76d08969e04f19bac57db5', 'title': 'Narration', 'createdAt': '2026-12-18T13:16:45.961Z'} url_id=user:p_9a76d08969e04f19bac57db5"
+      "detail": "pending={'lane': 'classic', 'project': 'p_f302220e13a8465db6c0ae88', 'title': 'Narration', 'createdAt': '2026-12-18T14:56:30.590Z'} url_id=user:p_f302220e13a8465db6c0ae88"
     },
     {
       "journey": "create:classic",
@@ -460,14 +460,14 @@
       "viewport": "1024x768",
       "name": "story journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=story&project=user%3Ap_4e603bb0d5a44703ab5aac99"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=story&project=user%3Ap_de38223a26b843b69eb3519c"
     },
     {
       "journey": "create:story",
       "viewport": "1024x768",
       "name": "story: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'story', 'project': 'p_4e603bb0d5a44703ab5aac99', 'title': 'Scene Story', 'createdAt': '2026-12-18T13:16:46.778Z'} url_id=user:p_4e603bb0d5a44703ab5aac99"
+      "detail": "pending={'lane': 'story', 'project': 'p_de38223a26b843b69eb3519c', 'title': 'Scene Story', 'createdAt': '2026-12-18T14:56:31.555Z'} url_id=user:p_de38223a26b843b69eb3519c"
     },
     {
       "journey": "create:story",
@@ -502,14 +502,14 @@
       "viewport": "1440x900",
       "name": "whiteboard journey lands on its dedicated brief carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/production-brief.html?lane=whiteboard&project=user%3Ap_637e428375ba4f01a3384c27"
+      "detail": "url=http://localhost:8080/production-brief.html?lane=whiteboard&project=user%3Ap_ed6d0147e4c3414db241e189"
     },
     {
       "journey": "create:whiteboard",
       "viewport": "1440x900",
       "name": "whiteboard: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'whiteboard', 'project': 'p_637e428375ba4f01a3384c27', 'title': 'Whiteboard', 'createdAt': '2026-12-18T13:16:47.595Z'} url_id=user:p_637e428375ba4f01a3384c27"
+      "detail": "pending={'lane': 'whiteboard', 'project': 'p_ed6d0147e4c3414db241e189', 'title': 'Whiteboard', 'createdAt': '2026-12-18T14:56:32.489Z'} url_id=user:p_ed6d0147e4c3414db241e189"
     },
     {
       "journey": "create:whiteboard",
@@ -523,7 +523,7 @@
       "viewport": "1440x900",
       "name": "brief displays the resolved Whiteboard identity badge (canonical draft id)",
       "pass": true,
-      "detail": "badge='Project: Whiteboard \u00b7 user:p_637e428375ba4f01a3384c27'"
+      "detail": "badge='Project: Whiteboard \u00b7 user:p_ed6d0147e4c3414db241e189'"
     },
     {
       "journey": "create:whiteboard",
@@ -537,14 +537,14 @@
       "viewport": "1440x900",
       "name": "brief Generate carries SAME identity into drawing-studio",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=user%3Ap_637e428375ba4f01a3384c27"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=user%3Ap_ed6d0147e4c3414db241e189"
     },
     {
       "journey": "create:whiteboard",
       "viewport": "1440x900",
       "name": "studio identity chip names the created draft",
       "pass": true,
-      "detail": "chip='Project: Whiteboard \u00b7 user:p_637e428375ba4f01a3384c27 \u00b7 Whiteboard'"
+      "detail": "chip='Project: Whiteboard \u00b7 user:p_ed6d0147e4c3414db241e189 \u00b7 Whiteboard'"
     },
     {
       "journey": "create:whiteboard",
@@ -565,14 +565,14 @@
       "viewport": "1024x768",
       "name": "graphics2d journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=graphics2d&project=user%3Ap_1692ef3406b1414f899aff4a"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=graphics2d&project=user%3Ap_b64d11cc261340bd8929e1fc"
     },
     {
       "journey": "create:graphics2d",
       "viewport": "1024x768",
       "name": "graphics2d: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'graphics2d', 'project': 'p_1692ef3406b1414f899aff4a', 'title': '2D Motion Graphics', 'createdAt': '2026-12-18T13:16:48.977Z'} url_id=user:p_1692ef3406b1414f899aff4a"
+      "detail": "pending={'lane': 'graphics2d', 'project': 'p_b64d11cc261340bd8929e1fc', 'title': '2D Motion Graphics', 'createdAt': '2026-12-18T14:56:33.904Z'} url_id=user:p_b64d11cc261340bd8929e1fc"
     },
     {
       "journey": "create:graphics2d",
@@ -607,18 +607,18 @@
       "viewport": "1440x900",
       "name": "character journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=character&project=user%3Ap_0deda6cf954b41588c26437f"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=character&project=user%3Ap_2a965efc0a2f46f8a56a07fe"
     },
     {
       "journey": "create:character",
       "viewport": "1440x900",
       "name": "character: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'character', 'project': 'p_0deda6cf954b41588c26437f', 'title': 'Character Animation', 'createdAt': '2026-12-18T13:16:49.793Z'} url_id=user:p_0deda6cf954b41588c26437f"
+      "detail": "pending={'lane': 'character', 'project': 'p_2a965efc0a2f46f8a56a07fe', 'title': 'Character Animation', 'createdAt': '2026-12-18T14:56:34.804Z'} url_id=user:p_2a965efc0a2f46f8a56a07fe"
     },
     {
       "journey": "create:character",
-      "viewport": "1440x900",
+      "viewport": "1024x768",
       "name": "character: pending slot uses the renamed key (legacy slot absent)",
       "pass": true,
       "detail": ""
@@ -649,14 +649,14 @@
       "viewport": "1024x768",
       "name": "slides journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=slides&project=user%3Ap_fcb2cfa4b52b4c36a741cfba"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=slides&project=user%3Ap_3c2813894e9d44c7865cfc2b"
     },
     {
       "journey": "create:slides",
       "viewport": "1024x768",
       "name": "slides: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'slides', 'project': 'p_fcb2cfa4b52b4c36a741cfba', 'title': 'Keynote Slides', 'createdAt': '2026-12-18T13:16:50.593Z'} url_id=user:p_fcb2cfa4b52b4c36a741cfba"
+      "detail": "pending={'lane': 'slides', 'project': 'p_3c2813894e9d44c7865cfc2b', 'title': 'Keynote Slides', 'createdAt': '2026-12-18T14:56:35.620Z'} url_id=user:p_3c2813894e9d44c7865cfc2b"
     },
     {
       "journey": "create:slides",
@@ -691,14 +691,14 @@
       "viewport": "1440x900",
       "name": "advertisement journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=advertisement&project=user%3Ap_39a8df629ce84b30bf6ca833"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=advertisement&project=user%3Ap_4783778350974415ad8cd392"
     },
     {
       "journey": "create:advertisement",
       "viewport": "1440x900",
       "name": "advertisement: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'advertisement', 'project': 'p_39a8df629ce84b30bf6ca833', 'title': 'Advertisement', 'createdAt': '2026-12-18T13:16:51.395Z'} url_id=user:p_39a8df629ce84b30bf6ca833"
+      "detail": "pending={'lane': 'advertisement', 'project': 'p_4783778350974415ad8cd392', 'title': 'Advertisement', 'createdAt': '2026-12-18T14:56:36.437Z'} url_id=user:p_4783778350974415ad8cd392"
     },
     {
       "journey": "create:advertisement",
@@ -733,14 +733,14 @@
       "viewport": "1024x768",
       "name": "podcast journey lands on lane-overview carrying lane+canonical draft id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=podcast&project=user%3Ap_684887ed3509411c8f9187c1"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=podcast&project=user%3Ap_555a60250c3442a3b4c27001"
     },
     {
       "journey": "create:podcast",
       "viewport": "1024x768",
       "name": "podcast: pending draft slot matches the created lane+project",
       "pass": true,
-      "detail": "pending={'lane': 'podcast', 'project': 'p_684887ed3509411c8f9187c1', 'title': 'Podcast', 'createdAt': '2026-12-18T13:16:52.238Z'} url_id=user:p_684887ed3509411c8f9187c1"
+      "detail": "pending={'lane': 'podcast', 'project': 'p_555a60250c3442a3b4c27001', 'title': 'Podcast', 'createdAt': '2026-12-18T14:56:37.337Z'} url_id=user:p_555a60250c3442a3b4c27001"
     },
     {
       "journey": "create:podcast",
@@ -810,21 +810,21 @@
       "viewport": "1440x900",
       "name": "classic project at the Whiteboard brief is redirected to its own lane entry with its canonical id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1440x900",
       "viewport": "1440x900",
       "name": "garbage lane param with a valid classic project still redirects to the project's own lane entry",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1440x900",
       "viewport": "1440x900",
       "name": "studio with ?lane=classic redirects to the classic lane entry",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1440x900",
@@ -894,21 +894,21 @@
       "viewport": "1920x1080",
       "name": "classic project at the Whiteboard brief is redirected to its own lane entry with its canonical id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1920x1080",
       "viewport": "1920x1080",
       "name": "garbage lane param with a valid classic project still redirects to the project's own lane entry",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1920x1080",
       "viewport": "1920x1080",
       "name": "studio with ?lane=classic redirects to the classic lane entry",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "identity:1920x1080",
@@ -1118,7 +1118,7 @@
       "viewport": "1440x900",
       "name": "refined continue card opens the studio carrying lane=whiteboard",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "refined-dashboard-routing",
@@ -1132,7 +1132,7 @@
       "viewport": "1440x900",
       "name": "refined story card opens its lane-aware overview carrying lane+canonical id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=story&project=library%3Ap02"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=story&project=library%3Ap02"
     },
     {
       "journey": "refined-dashboard-routing",
@@ -1153,21 +1153,21 @@
       "viewport": "1440x900",
       "name": "nested Resume action opens the studio with lane+canonical id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "nested-keyboard-routing",
       "viewport": "1440x900",
       "name": "keyboard Enter on the desktop whiteboard card opens the studio",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "nested-keyboard-routing",
       "viewport": "1440x900",
       "name": "keyboard Space on the desktop classic card opens its overview",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "nested-keyboard-routing",
@@ -1181,7 +1181,7 @@
       "viewport": "1440x900",
       "name": "keyboard Enter on the refined character card opens its overview",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=character&project=library%3Ap05"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=character&project=library%3Ap05"
     },
     {
       "journey": "nested-keyboard-routing",
@@ -1237,7 +1237,7 @@
       "viewport": "390x844",
       "name": "mobile whiteboard item opens the studio carrying lane+canonical id",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "mobile-dashboard",
@@ -1251,7 +1251,7 @@
       "viewport": "390x844",
       "name": "mobile classic item opens its lane-aware overview",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "mobile-dashboard",
@@ -1265,14 +1265,14 @@
       "viewport": "390x844",
       "name": "mobile podcast item routes with canonical library:p13",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
     },
     {
       "journey": "mobile-dashboard",
       "viewport": "390x844",
       "name": "mobile unknown identity: no navigation, explicit error toast",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/mobile-dashboard.html toast='Unknown project identity \"p_missing\" \u2014 nothing opened'"
+      "detail": "url=http://localhost:8080/mobile-dashboard.html toast='Unknown project identity \"p_missing\" \u2014 nothing opened'"
     },
     {
       "journey": "mobile-dashboard",
@@ -1286,7 +1286,7 @@
       "viewport": "390x844",
       "name": "mobile keyboard Enter on the continue card opens the studio",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "mobile-dashboard",
@@ -1314,7 +1314,7 @@
       "viewport": "1440x900",
       "name": "library p01 card opens the studio carrying lane=whiteboard&project=library:p01",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
     },
     {
       "journey": "library-routing",
@@ -1328,14 +1328,14 @@
       "viewport": "1440x900",
       "name": "library p03 card opens the classic lane-aware overview",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "library-routing",
       "viewport": "1440x900",
       "name": "library p05 card routes with its canonical character identity",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=character&project=library%3Ap05"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=character&project=library%3Ap05"
     },
     {
       "journey": "library-routing",
@@ -1419,7 +1419,7 @@
       "viewport": "1440x900",
       "name": "draft\u2192studio chain keeps identity and boots the project's OWN starter scene",
       "pass": true,
-      "detail": "deferred=False chip='Project: Whiteboard \u00b7 user:p_30a9f171028142a29831105c \u00b7 Whiteboard' scene='Scene 1 \u2014 Whiteboard' text='Whiteboard'"
+      "detail": "deferred=False chip='Project: Whiteboard \u00b7 user:p_dab31001b8c94c2c9ef50662 \u00b7 Whiteboard' scene='Scene 1 \u2014 Whiteboard' text='Whiteboard'"
     },
     {
       "journey": "whiteboard-content-identity",
@@ -1475,7 +1475,7 @@
       "viewport": "1440x900",
       "name": "classic project CTA opens the lane entry (never the studio)",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "non-whiteboard-controls",
@@ -1496,7 +1496,7 @@
       "viewport": "1440x900",
       "name": "scene pills never route a non-Whiteboard project into the studio",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/lane-overview.html?lane=story&project=library%3Ap02"
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=story&project=library%3Ap02"
     },
     {
       "journey": "non-whiteboard-controls",
@@ -1545,7 +1545,7 @@
       "viewport": "1440x900",
       "name": "degraded dashboard routes the classic card with ITS declared identity",
       "pass": true,
-      "detail": "url=http://127.0.0.1:8096/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
     },
     {
       "journey": "degraded-shared-state",
@@ -1594,14 +1594,14 @@
       "viewport": "1440x900",
       "name": "duplicate creates a second persisted production",
       "pass": true,
-      "detail": "rows=[{'id': 'user:p_a933e6518f52493db9d51545', 'title': 'Lifecycle Duplicate Seed', 'lane': 'whiteboard'}, {'id': 'user:p_57af5f6a6c074945af005faf', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
+      "detail": "rows=[{'id': 'user:p_60731ef48931405a823855eb', 'title': 'Lifecycle Duplicate Seed', 'lane': 'whiteboard'}, {'id': 'user:p_fb0df357270842dabff4f883', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
     },
     {
       "journey": "lifecycle:duplicate",
       "viewport": "1440x900",
       "name": "the copy carries a NEW canonical id in the same lane",
       "pass": true,
-      "detail": "copy=[{'id': 'user:p_57af5f6a6c074945af005faf', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
+      "detail": "copy=[{'id': 'user:p_fb0df357270842dabff4f883', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
     },
     {
       "journey": "lifecycle:duplicate",
@@ -1979,7 +1979,7 @@
       "viewport": "1440x900",
       "name": "seek to 65s shows 01:05.00",
       "pass": true,
-      "detail": ""
+      "detail": "tc=01:05.00"
     },
     {
       "journey": "studio:seek-timecode-updates",
@@ -2210,7 +2210,7 @@
       "viewport": "1440x900",
       "name": "the new object is selected",
       "pass": true,
-      "detail": "selected=obj-ifru8"
+      "detail": "selected=obj-ty070"
     },
     {
       "journey": "studio:object-insert",
@@ -2224,7 +2224,7 @@
       "viewport": "1440x900",
       "name": "hierarchy lists the inserted object",
       "pass": true,
-      "detail": "hierarchy=['obj-title', 'obj-sun', 'obj-arrow', 'obj-ifru8']"
+      "detail": "hierarchy=['obj-title', 'obj-sun', 'obj-arrow', 'obj-ty070']"
     },
     {
       "journey": "studio:object-insert",
@@ -2609,7 +2609,7 @@
       "viewport": "1440x900",
       "name": "the placement carries a stable place-* id and the asset binding",
       "pass": true,
-      "detail": "placement=place-3qzz05"
+      "detail": "placement=place-hsvxs5"
     },
     {
       "journey": "asset:studio-place-remove",
@@ -2833,7 +2833,7 @@
       "viewport": "1440x900",
       "name": "WP3-A: placement created with stable place-* id",
       "pass": true,
-      "detail": "pid=place-uadg2f"
+      "detail": "pid=place-vo39ny"
     },
     {
       "journey": "asset:studio-place-persist",
@@ -2847,7 +2847,7 @@
       "viewport": "1440x900",
       "name": "WP3-A: SAME placement identity survives reload",
       "pass": true,
-      "detail": "pid=place-uadg2f"
+      "detail": "pid=place-vo39ny"
     },
     {
       "journey": "asset:studio-place-persist",
@@ -2896,7 +2896,7 @@
       "viewport": "1440x900",
       "name": "WP3-B: real dependency exists (palette placement maps to library a05)",
       "pass": true,
-      "detail": "usage=[{'canonicalId': 'user:p_52a20b0256c64b659f462c8d', 'projectTitle': 'Dependency Probe Production', 'sceneIndex': 0, 'objectId': 'place-e2csa7', 'assetId': 'asset-sun'}]"
+      "detail": "usage=[{'canonicalId': 'user:p_1970b25ca2b34c4a88cbee76', 'projectTitle': 'Dependency Probe Production', 'sceneIndex': 0, 'objectId': 'place-noipzy', 'assetId': 'asset-sun'}]"
     },
     {
       "journey": "asset:dependency-guard",
@@ -2917,7 +2917,7 @@
       "viewport": "1440x900",
       "name": "WP3-B: refusal names the dependent production and placement",
       "pass": true,
-      "detail": "listed=['Dependency Probe Production \u2014 scene 1, placement place-e2csa7 (asset asset-sun)']"
+      "detail": "listed=['Dependency Probe Production \u2014 scene 1, placement place-noipzy (asset asset-sun)']"
     },
     {
       "journey": "asset:dependency-guard",
@@ -3155,7 +3155,7 @@
       "viewport": "1440x900",
       "name": "WP3-D: studio identity chip renders the payload as text",
       "pass": true,
-      "detail": "chip='Project: <img src=x onerror=\"window.__xssFlag=1\"><script>window.__xssFlag2=1</script> \u00b7 user:p_07e0211858394b0cb25c74aa '"
+      "detail": "chip='Project: <img src=x onerror=\"window.__xssFlag=1\"><script>window.__xssFlag2=1</script> \u00b7 user:p_f4f7ac8ca66545428dffe415 '"
     },
     {
       "journey": "xss:project-title-surfaces",
@@ -3281,7 +3281,7 @@
       "viewport": "1440x900",
       "name": "WP3-E: different canonical identities (user family)",
       "pass": true,
-      "detail": "a=user:p_dada6eb6d4354cd28a619afe b=user:p_018ecb1ace5947d38e74a50c"
+      "detail": "a=user:p_feddf078ffe24a3ebd6af84e b=user:p_a7ce6aaff55d46b2aa13a138"
     },
     {
       "journey": "isolation:two-projects",
@@ -3361,6 +3361,6 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-12-18T13:18:42+0000",
+  "generated_at": "2026-12-18T14:58:26+0000",
   "note": "Every result line was produced by a real browser assertion in this run. A journey missing from journey_outcomes counts as a failure (WP5: no skipped journey is ever a success). If this receipt is absent, the suite did not run."
 }
