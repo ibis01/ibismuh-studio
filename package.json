@@ -175,7 +175,8 @@
     "wb:web-request-explainer": "node --import tsx scripts/wb-web-request-explainer.mts",
     "test:whiteboard-workflow": "node --import tsx scripts/test-whiteboard-workflow.mts",
     "test:whiteboard-workflow-api": "node --import tsx scripts/test-whiteboard-workflow-api.mts",
-    "test:whiteboard-workflow-ui": "node --import tsx scripts/test-whiteboard-workflow-ui.mts"
+    "test:whiteboard-workflow-ui": "node --import tsx scripts/test-whiteboard-workflow-ui.mts",
+    "test:gfx-production-quality": "node --import tsx scripts/test-graphics-production-quality.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
