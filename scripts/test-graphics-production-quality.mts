@@ -13,10 +13,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { buildSolarDoc } from "./gfx-sprint-solar-doc";
 import {
-  validateGraphicsDoc, writeGraphicsDoc, parseGraphicsDoc,
-  type GraphicsDoc, type GraphicsElement,
+  validateGraphicsDoc, writeGraphicsDoc,
+  type GraphicsDoc,
 } from "../src/lib/ibismuh/graphics/types";
-import { frameAt, graphicsSceneDurationsMs, GRAPHICS_MOTION_SEMANTICS } from "../src/lib/ibismuh/graphics/frame";
+import { frameAt, graphicsSceneDurationsMs } from "../src/lib/ibismuh/graphics/frame";
 import { composeGraphicsScene } from "../src/lib/ibismuh/graphics/compose";
 import { solveGraphicsLayout } from "../src/lib/ibismuh/graphics/layout";
 import { installGraphicsFontMetrics } from "../src/lib/ibismuh/graphics/font-metrics";
@@ -204,7 +204,8 @@ async function main() {
     const chart = scene6?.elements.find((e) => e.bar !== undefined);
     ok(chart !== undefined, "the flagship carries the comparison chart");
     if (chart !== undefined && chart.bar !== undefined) {
-      const composed = composeGraphicsScene(scene6!, doc).html;
+      if (scene6 === undefined) throw new Error("lost scene-6");
+      const composed = composeGraphicsScene(scene6, doc).html;
       const rows = chart.bar.data;
       const scaleMax = chart.bar.max ?? Math.max(...rows.map((r) => r.value));
       const boxW = doc.width * 0.5;
@@ -232,7 +233,9 @@ async function main() {
     ok(hard.length === 0, `no SAFE-AREA / MIN-SIZE / OVERFLOW violations${hard.length ? " — " + hard.join(", ") : ""}`);
     const notes = layoutNotes(doc, "READING-TIME");
     ok(notes.length === 0, `every text element clears its reading-time floor${notes.length ? " — " + notes.join(", ") : ""}`);
-    const composed = composeGraphicsScene(doc.scenes[0]!, doc);
+    const firstScene = doc.scenes[0];
+    if (firstScene === undefined) throw new Error("lost scene-1");
+    const composed = composeGraphicsScene(firstScene, doc);
     ok(composed.missingAssets.length === 0, "no missing required assets (compose resolves everything it references)");
     ok(composed.html.includes("<svg") && composed.html.length > 1000, "scene 1 composes non-trivially (no blank-content scene)");
   }
@@ -242,14 +245,18 @@ async function main() {
   {
     // N1 — validator: icon payload requires paths
     const badIcon: GraphicsDoc = validated(buildSolarDoc());
-    badIcon.scenes[0]!.elements[3]!.icon = { paths: [] };
+    const panel = badIcon.scenes[0]?.elements[3];
+    if (panel === undefined) throw new Error("fixture N1 lost its element");
+    panel.icon = { paths: [] };
     const refused1 = refused(badIcon);
     ok(refused1 !== null && /paths/.test(refused1), `missing icon paths refuses the doc (${refused1?.slice(0, 70)})`);
   }
   {
     // N2 — validator: non-positive animation duration refuses
     const badDur: GraphicsDoc = validated(buildSolarDoc());
-    badDur.scenes[0]!.elements[0]!.enter = { kind: "rise", durationMs: 0, delayMs: 0, ease: "ease-out" };
+    const title = badDur.scenes[0]?.elements[0];
+    if (title === undefined) throw new Error("fixture N2 lost its element");
+    title.enter = { kind: "rise", durationMs: 0, delayMs: 0, ease: "ease-out" };
     const refused2 = refused(badDur);
     ok(refused2 !== null, `zero-length animation refuses the doc (${refused2?.slice(0, 70)})`);
   }
@@ -258,21 +265,26 @@ async function main() {
     // error (an empty background-only scene is LEGAL by design — the
     // blank-content lens handles it as a lens note, not a parse refusal).
     const badEvent: GraphicsDoc = validated(buildSolarDoc());
-    badEvent.scenes[7]!.events = [{ tMs: 99_000, kind: "cue", label: "past the clock" }];
+    const closer = badEvent.scenes[7];
+    if (closer === undefined) throw new Error("fixture N3 lost its scene");
+    closer.events = [{ tMs: 99_000, kind: "cue", label: "past the clock" }];
     const refused3 = refused(badEvent);
     ok(refused3 !== null, `an event past its scene clock refuses the doc (${refused3?.slice(0, 70)})`);
   }
   {
     // N4 — layout: out-of-bounds heading fires SAFE-AREA
     const off: GraphicsDoc = validated(buildSolarDoc());
-    off.scenes[0]!.elements[0]!.at = { x: 960, y: 30, scale: 1, rotateDeg: 0 };
+    const head = off.scenes[0]?.elements[0];
+    if (head === undefined) throw new Error("fixture N4 lost its element");
+    head.at = { x: 960, y: 30, scale: 1, rotateDeg: 0 };
     const hard = layoutHardViolations(off);
     ok(hard.some((h) => h.includes("SAFE-AREA") && h.includes("s1-title")), "an off-board heading trips the SAFE-AREA gate");
   }
   {
     // N5 — layout: a long single-line headline trips the OVERFLOW gate
     const wide: GraphicsDoc = validated(buildSolarDoc());
-    const el = wide.scenes[7]!.elements[0]!;
+    const el = wide.scenes[7]?.elements[0];
+    if (el === undefined) throw new Error("fixture N5 lost its element");
     el.text = { text: "Sunlight in. Electricity out. Clean renewable increasingly affordable.", sizePx: 88, weight: 800 };
     const hard = layoutHardViolations(wide);
     ok(hard.some((h) => h.includes("OVERFLOW")), "a text extent past the safe rect trips the OVERFLOW gate");
@@ -280,7 +292,8 @@ async function main() {
   {
     // N6 — layout: impossible reading-time trips the READING-TIME note
     const fast: GraphicsDoc = validated(buildSolarDoc());
-    const el = fast.scenes[7]!.elements[2]!;
+    const el = fast.scenes[7]?.elements[2];
+    if (el === undefined) throw new Error("fixture N6 lost its element");
     el.exit = { kind: "fade", durationMs: 200, delayMs: 3000, ease: "ease-out" };
     const notes = layoutNotes(fast, "READING-TIME");
     ok(notes.length > 0, "text visible 3s-2s trips the READING-TIME note");
@@ -288,16 +301,19 @@ async function main() {
   {
     // N7 — chart: a value past the declared scale trips BAR-SCALE
     const over: GraphicsDoc = validated(buildSolarDoc());
-    const chart = over.scenes[5]!.elements.find((e) => e.bar !== undefined)!;
-    chart.bar!.data[0]!.value = 7;
+    const chart = over.scenes[5]?.elements.find((e) => e.bar !== undefined);
+    if (chart?.bar === undefined) throw new Error("fixture N7 lost its chart");
+    const row = chart.bar.data[0];
+    if (row !== undefined) row.value = 7;
     const notes = layoutNotes(over, "BAR-SCALE");
     ok(notes.length > 0, "a bar value above max trips the BAR-SCALE note (overshoot flagged, never silent)");
   }
   {
     // N8 — chart: label-fit notes fire on oversized labels
     const labels: GraphicsDoc = validated(buildSolarDoc());
-    const chart = labels.scenes[5]!.elements.find((e) => e.bar !== undefined)!;
-    chart.bar!.data = chart.bar!.data.map((r) => ({ ...r, label: "an extraordinarily long descriptive category label" }));
+    const chart = labels.scenes[5]?.elements.find((e) => e.bar !== undefined);
+    if (chart?.bar === undefined) throw new Error("fixture N8 lost its chart");
+    chart.bar.data = chart.bar.data.map((r) => ({ ...r, label: "an extraordinarily long descriptive category label" }));
     const notes = layoutNotes(labels, "LABEL-FIT");
     ok(notes.length > 0, "oversized category labels trip the LABEL-FIT note");
   }
