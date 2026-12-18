@@ -160,6 +160,13 @@ export function setTextMetricsProvider(p: GraphicsTextMetricsProvider | null): v
  *  measurement; absent → the conservative ratio model. Provider-less
  *  behavior is PINNED byte-identical (the existing law) — weight rides
  *  only when a provider is installed. */
+/** GFX-A09/A07 (sprint 01) — is the real glyph table installed? Callers
+ *  that need to CHOOSE between the measured and the fallback model (the
+ *  callout bubble width) probe this instead of guessing. */
+export function textMetricsInstalled(): boolean {
+  return metricsProvider !== null;
+}
+
 export function measureTextWidth(text: string, sizePx: number, weight?: number): number {
   if (metricsProvider !== null) return metricsProvider.measure(text, sizePx, weight);
   // The ratio model is PER CHARACTER — a line of N glyphs estimates
@@ -273,7 +280,10 @@ export function activeLayoutReceipt(
  *  restated from compose.ts's DrawDefaults; the repair math needs them
  *  too, so they are exported with the box estimator). */
 export const GRAPHICS_CHART_BOX_FRACTION = 0.5;
-export const GRAPHICS_CHART_LABEL_SIZE_PX = 20;
+// GFX-A08 (sprint 01): 26px at 1080p — rides compose.ts's barLabelSizePx
+// correction (one table; the v1 20px measured below every readability
+// target on the baseline render).
+export const GRAPHICS_CHART_LABEL_SIZE_PX = 26;
 /** Estimated text-box overlap past which the collision note fires (a
  *  fraction of the smaller box) — loose enough that tight-but-legal
  *  stacking never notes, tight enough that a real overlap always does. */
@@ -332,8 +342,19 @@ export function estimateBox(el: GraphicsElement, doc: GraphicsDoc): EstimatedBox
     return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 };
   }
   if (el.icon !== undefined) {
-    const s = 24 * scale;
+    // GFX-A01 (sprint 01): an icon with an explicit drawn box estimates at
+    // that box (the compose normalizes the 24-unit design box to it);
+    // absent sizePx keeps the v1 24-grid estimate (byte-identical).
+    const box = el.icon.sizePx ?? 24;
+    const s = box * scale;
     return { x0: x - s / 2, y0: y - s / 2, x1: x + s / 2, y1: y + s / 2 };
+  }
+  if (el.kind === "shape" && el.shape?.kind === "polyline" && el.shape.points !== undefined) {
+    // GFX-A05 (sprint 01): the vertex bbox in scene units (element-local
+    // points, scaled and translated by the placement).
+    const xs = el.shape.points.map((pt) => pt.x * scale);
+    const ys = el.shape.points.map((pt) => pt.y * scale);
+    return { x0: x + Math.min(...xs), y0: y + Math.min(...ys), x1: x + Math.max(...xs), y1: y + Math.max(...ys) };
   }
   const content = textChars(el);
   if (content !== null) {
@@ -366,7 +387,7 @@ function overlapFraction(a: EstimatedBox, b: EstimatedBox): number {
 // The solver
 // ---------------------------------------------------------------------------
 
-export type LayoutGateId = "SAFE-AREA" | "MIN-SIZE";
+export type LayoutGateId = "SAFE-AREA" | "MIN-SIZE" | "OVERFLOW";
 export type LayoutNoteId = "COLLISION" | "DENSITY" | "LABEL-FIT";
 
 export interface LayoutFinding {
@@ -454,6 +475,25 @@ export function solveGraphicsLayout(doc: GraphicsDoc): LayoutSolveReport {
           gate: "MIN-SIZE",
           detail: `drawn text ${Math.round(size * 100) / 100}px below the ${aspect} readable floor ${policy.typeFloorPx}px (${policy.variant})`,
         });
+      }
+      // GATE — OVERFLOW (GFX-A07, sprint 01): the measured text EXTENT
+      // must sit inside the safe rect. The v1 SAFE-AREA gate judged the
+      // CENTER only — a long centered line clipped while its center sat
+      // safely inside (the baseline's own evidence). Boxes are the same
+      // estimate the collision model judges; text rides the REAL glyph
+      // table when the provider is installed.
+      if (el.text !== undefined || el.counter !== undefined) {
+        const bx = boxes.get(el.id);
+        if (bx !== undefined) {
+          if (bx.x0 < mx || bx.x1 > doc.width - mx || bx.y0 < my || bx.y1 > doc.height - my) {
+            findings.push({
+              sceneId: scene.id,
+              elementId: el.id,
+              gate: "OVERFLOW",
+              detail: `text extent [${Math.round(bx.x0)}, ${Math.round(bx.y0)} .. ${Math.round(bx.x1)}, ${Math.round(bx.y1)}] leaves the safe rect [${Math.round(mx)}, ${Math.round(my)} .. ${Math.round(doc.width - mx)}, ${Math.round(doc.height - my)}] (${policy.variant})`,
+            });
+          }
+        }
       }
     }
 

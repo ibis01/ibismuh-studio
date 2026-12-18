@@ -87,7 +87,7 @@ import { GRAPHICS_MOTION_SEMANTICS } from "./frame";
 // metric seam names what the boxes must model; a second stack string
 // here would drift from the receipt's family). Same bytes on write —
 // the constant IS the literal this rule always carried.
-import { GRAPHICS_TEXT_FONT_STACK } from "./layout";
+import { GRAPHICS_TEXT_FONT_STACK, measureTextWidth, textMetricsInstalled } from "./layout";
 
 // ---------------------------------------------------------------------------
 // The compose-time defaults — ONE table, cited by the skeleton and the pins
@@ -108,8 +108,9 @@ export const GRAPHICS_COMPOSE_DEFAULTS = {
   calloutSizePx: 28,
   /** Chart box = this fraction of the surface, centered on `at`. */
   chartBoxFraction: 0.5,
-  /** Bar label font size. */
-  barLabelSizePx: 20,
+  /** Bar label font size — GFX-A08 (sprint 01): 26px at 1080p (the
+   * readability correction; the v1 20px measured below every target). */
+  barLabelSizePx: 26,
   /** Gap between the chart baseline and its labels. */
   barLabelGapPx: 24,
   /** Bar thickness as a fraction of its slot. */
@@ -165,6 +166,19 @@ export function formatCounter(value: number, decimals?: number, unit?: string): 
 // ---------------------------------------------------------------------------
 
 type RevealMechanism = "bar" | "dash" | "grow" | "wipe";
+
+/** GFX-A05 (sprint 01) — the polyline's arc length: the sum of the vertex
+ *  segment lengths (pure; the dash mechanism's data-len unit). */
+function polylineLength(pts: { x: number; y: number }[]): number {
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    if (prev === undefined || curr === undefined) continue;
+    len += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+  }
+  return len;
+}
 
 const SHAPE_PROGRESS_MECHANISM: Partial<Record<string, "wipe" | "grow" | "dash">> = {
   wipe: "wipe",
@@ -251,9 +265,11 @@ function counterInner(el: GraphicsElement): string {
     : "";
   return textBlock({
     lines: [""],
-    sizePx: GRAPHICS_COMPOSE_DEFAULTS.sizePx,
+    // GFX-A08 (sprint 01) — opt-in drawn size (hero stats); absent = the
+    // v1 compose default.
+    sizePx: p.sizePx ?? GRAPHICS_COMPOSE_DEFAULTS.sizePx,
     weight: GRAPHICS_COMPOSE_DEFAULTS.weight,
-    color: GRAPHICS_COMPOSE_DEFAULTS.ink,
+    color: p.color ?? GRAPHICS_COMPOSE_DEFAULTS.ink,
     align: "center",
     extraAttrs: ` data-counter="1" data-decimals="${d}" data-unit="${esc(p.unit ?? "")}"${tabular}`,
     content: formatCounter(p.to, p.decimals, p.unit), // poster = the final value
@@ -266,18 +282,33 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
   const D = GRAPHICS_COMPOSE_DEFAULTS;
   const boxW = doc.width * D.chartBoxFraction;
   const boxH = doc.height * D.chartBoxFraction;
-  const left = el.at.x - boxW / 2;
-  const top = el.at.y - boxH / 2;
+  // GFX-A02 (sprint 01) — LOCAL geometry: the chart box CENTERS on the
+  // element's placement (layout.ts estimateBox's law); the group transform
+  // carries the placement. The v1 bake wrote absolute coords INSIDE the
+  // already-translated group, landing every chart at 2x its placement
+  // (recorded correction — the baseline render is the evidence).
+  const left = -boxW / 2;
+  const top = -boxH / 2;
   // scaleMax: the payload ceiling, else the data max (all-zero data → 1,
   // so zero-length bars stay honest instead of dividing by zero).
   const dataMax = Math.max(...p.data.map((r) => r.value), 0);
   const scaleMax = p.max !== undefined && p.max > 0 ? p.max : dataMax > 0 ? dataMax : 1;
-  const ink = GRAPHICS_COMPOSE_DEFAULTS.ink;
+  const ink = p.labelColor ?? GRAPHICS_COMPOSE_DEFAULTS.ink;
   const n = p.data.length;
+  const palette = p.palette ?? [];
+  const fillFor = (i: number): string =>
+    p.data[i]?.color ?? palette[i % Math.max(palette.length, 1)] ?? ink;
   const parts: string[] = [];
   if (p.horizontal === true) {
     const slotH = boxH / n;
     const barH = slotH * D.barSlotFill;
+    // GFX-A03 — opt-in baseline axis at the value origin.
+    if (p.axis === true) {
+      parts.push(
+        `<line x1="${fmt(left)}" y1="${fmt(top)}" x2="${fmt(left)}" y2="${fmt(top + boxH)}"` +
+          ` stroke="${ink}" stroke-width="3"/>`,
+      );
+    }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
       if (row === undefined) continue;
@@ -285,17 +316,33 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
       const cy = top + i * slotH + slotH / 2;
       parts.push(
         `<rect x="${fmt(left)}" y="${fmt(cy - barH / 2)}" width="${fmt(len)}" height="${fmt(barH)}"` +
-          ` fill="${ink}" data-len="${fmt(len)}" data-axis="h"/>`,
+          ` fill="${fillFor(i)}" data-len="${fmt(len)}" data-axis="h"/>`,
       );
+      // GFX-A03/A11 — under showValues the unit rides the VALUE and the
+      // category label drops it (the professional form); otherwise the v1
+      // "label + unit" category behavior is unchanged.
+      const labelText = p.showValues === true ? row.label : row.label + (p.unit ? " " + p.unit : "");
       parts.push(
         `<text x="${fmt(left - 12)}" y="${fmt(cy)}" text-anchor="end" dominant-baseline="middle"` +
-          ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(row.label + (p.unit ? " " + p.unit : ""))}</text>`,
+          ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(labelText)}</text>`,
       );
+      if (p.showValues === true) {
+        parts.push(
+          `<text x="${fmt(left + len + 14)}" y="${fmt(cy)}" text-anchor="start" dominant-baseline="middle"` +
+            ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(formatCounter(row.value, 0, p.unit))}</text>`,
+        );
+      }
     }
   } else {
     const slotW = boxW / n;
     const barW = slotW * D.barSlotFill;
     const baseline = top + boxH;
+    if (p.axis === true) {
+      parts.push(
+        `<line x1="${fmt(left)}" y1="${fmt(baseline)}" x2="${fmt(left + boxW)}" y2="${fmt(baseline)}"` +
+          ` stroke="${ink}" stroke-width="3"/>`,
+      );
+    }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
       if (row === undefined) continue;
@@ -303,13 +350,21 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
       const x = left + i * slotW + (slotW - barW) / 2;
       parts.push(
         `<rect x="${fmt(x)}" y="${fmt(baseline - len)}" width="${fmt(barW)}" height="${fmt(len)}"` +
-          ` fill="${ink}" data-len="${fmt(len)}" data-axis="v" data-base="${fmt(baseline)}"/>`,
+          ` fill="${fillFor(i)}" data-len="${fmt(len)}" data-axis="v" data-base="${fmt(baseline)}"/>`,
       );
+      const labelText = p.showValues === true ? row.label : row.label + (p.unit ? " " + p.unit : "");
       parts.push(
         `<text x="${fmt(left + i * slotW + slotW / 2)}" y="${fmt(baseline + D.barLabelGapPx)}"` +
           ` text-anchor="middle" font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">` +
-          `${esc(row.label + (p.unit ? " " + p.unit : ""))}</text>`,
+          `${esc(labelText)}</text>`,
       );
+      if (p.showValues === true) {
+        parts.push(
+          `<text x="${fmt(left + i * slotW + slotW / 2)}" y="${fmt(baseline - len - 16)}"` +
+            ` text-anchor="middle" font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">` +
+            `${esc(formatCounter(row.value, 0, p.unit))}</text>`,
+        );
+      }
     }
   }
   return parts.join("\n");
@@ -320,6 +375,13 @@ function iconInner(el: GraphicsElement): string {
   if (p === undefined) return "";
   const color = p.color ?? GRAPHICS_COMPOSE_DEFAULTS.ink;
   const sw = p.strokeWidth ?? GRAPHICS_COMPOSE_DEFAULTS.iconStrokeWidth;
+  // GFX-A01 (sprint 01) — opt-in normalization: the library's 24-unit
+  // design box scales to the payload's drawn box via a per-PATH transform
+  // (paths stay the applier's direct children; the :scope queries are
+  // untouched). The authored strokeWidth is in 24-box units — the SAME
+  // relative weight renders at every size. Absent sizePx = the raw path
+  // units, byte-identical to v1.
+  const norm = p.sizePx !== undefined ? ` transform="scale(${fmt(p.sizePx / 24)})"` : "";
   // sanitize FIRST (svg.ts strips payload markup from the d string), then
   // escape (nothing breaks the attribute context). The data-len rides the
   // SANITIZED path — what renders is what measures.
@@ -328,7 +390,7 @@ function iconInner(el: GraphicsElement): string {
       const clean = sanitizeSvg(d);
       const len = totalLength(pathSegments(clean));
       return (
-        `<path d="${esc(clean)}" fill="none" stroke="${color}" stroke-width="${fmt(sw)}"` +
+        `<path d="${esc(clean)}"${norm} fill="none" stroke="${color}" stroke-width="${fmt(sw)}"` +
         ` stroke-linecap="round" stroke-linejoin="round"` +
         ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"/>`
       );
@@ -343,8 +405,14 @@ function calloutInner(el: GraphicsElement): string {
   const sizePx = D.calloutSizePx;
   const ink = D.ink;
   const lines = p.text.split("\n");
-  const maxChars = Math.max(...lines.map((l) => l.length), 1);
-  const w = Math.max(maxChars * sizePx * D.bubbleCharW + D.bubblePadPx * 2, D.bubbleMinW);
+  // GFX-A09 (sprint 01) — measured bubble width when the real glyph table
+  // is installed; provider-less runs keep the v1 char-count estimate
+  // byte-identically (the seam's fallback law).
+  const w = textMetricsInstalled()
+    ? Math.max(...lines.map((l) => measureTextWidth(l, sizePx, 700)), 0) + D.bubblePadPx * 2 > D.bubbleMinW
+      ? Math.max(...lines.map((l) => measureTextWidth(l, sizePx, 700))) + D.bubblePadPx * 2
+      : D.bubbleMinW
+    : Math.max(Math.max(...lines.map((l) => l.length), 1) * sizePx * D.bubbleCharW + D.bubblePadPx * 2, D.bubbleMinW);
   const h = lines.length * sizePx * D.bubbleLineHeight + D.bubblePadPx * 2;
   const parts: string[] = [];
   if (p.pointsAt !== undefined) {
@@ -427,6 +495,26 @@ function shapeInner(el: GraphicsElement): string {
       }
       return `<circle cx="0" cy="0" r="${fmt(r)}" fill="${fill}"${base}${attrs}/>`;
     }
+    case "polyline": {
+      // GFX-A05 (sprint 01) — the open path: waveforms, connectors, custom
+      // diagrams. Mechanisms: draw (dash along the arc length), wipe (the
+      // bbox clip), grow (vertices scale from zero — data-pts is the
+      // applier's truth). No fill-after-outline on an open path.
+      const pts = p.points ?? [];
+      if (pts.length < 2) return ""; // validator refuses < 2; defensive
+      if (mech === "dash") {
+        const len = polylineLength(pts);
+        attrs += ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"`;
+      }
+      if (mech === "grow") {
+        attrs += ` data-grow="1" data-pts="${pts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(";")}"`;
+      }
+      if (mech === "wipe") {
+        attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
+      }
+      return `<polyline points="${pts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(" ")}"` +
+        ` fill="none"${base}${attrs}/>`;
+    }
   }
 }
 
@@ -461,6 +549,17 @@ function wipeClip(el: GraphicsElement): string {
       y = -r;
       w = 2 * r;
       h = 2 * r;
+      break;
+    }
+    case "polyline": {
+      // GFX-A05 (sprint 01) — the clip is the vertex bbox.
+      const pts = p.points ?? [];
+      const xs = pts.map((pt) => pt.x);
+      const ys = pts.map((pt) => pt.y);
+      x = Math.min(...xs, 0);
+      y = Math.min(...ys, 0);
+      w = Math.max(...xs, 0) - x;
+      h = Math.max(...ys, 0) - y;
       break;
     }
   }
@@ -757,6 +856,17 @@ export const APPLY_GRAPHICS_FRAME_FN = `(payloadJson) => {
           shape.setAttribute("y", String(-h / 2));
         } else if (kind === "circle") {
           shape.setAttribute("r", String(Number(shape.dataset.r) * k));
+        } else if (kind === "polyline") {
+          // GFX-A05 — vertices scale from zero (the baked data-pts is the
+          // truth; the poster attribute carries the placed geometry).
+          const pts = String(shape.dataset.pts || "").split(";").filter(Boolean);
+          shape.setAttribute(
+            "points",
+            pts.map((pair) => {
+              const xy = pair.split(",");
+              return (Number(xy[0]) * k) + "," + (Number(xy[1]) * k);
+            }).join(" "),
+          );
         } else {
           const w = Number(shape.dataset.w) * k;
           const h = Number(shape.dataset.h) * k;
