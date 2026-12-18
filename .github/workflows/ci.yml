@@ -392,6 +392,15 @@ jobs:
       - name: Whiteboard workflow UI-state battery (PR #97)
         run: npm run test:whiteboard-workflow-ui
 
+      # PR #128 (WB-01) — the whiteboard production-contract battery: the
+      # resolver, identity binding, receipt-hash reproducibility and the
+      # inspector contract for the whiteboard production chain. Registered
+      # in package.json by 6cade536 but never carried a ci.yml step — the
+      # M1 no-silent-absence law exposed it on the first run that got this
+      # far; this step is the registration the checker demands.
+      - name: Whiteboard WB-01 production-contract battery (PR #128)
+        run: npm run test:whiteboard-wb01-production-contract
+
       # Roadmap item 9: the lane-scoped STATIC gates — slides display-type
       # fit (12px floor + downscale-only), the compositor family's focal
       # + tiling laws, and the acceptance-range pattern. Pure suite; the
