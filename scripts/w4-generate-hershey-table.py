@@ -3,10 +3,13 @@
 
 Reads the COMMITTED raw sources (registry-before-merge provenance, M0 rule 6):
 
-  public/fonts/hershey/hershey-corpus.txt  — the classic Hershey 1975 corpus
-      (D. A. Hershey, US National Bureau of Standards, public domain), fetched
-      from https://paulbourke.net/dataformats/hershey/hershey.zip
-  public/fonts/hershey/romans.hmp          — the Roman Simplex charmap
+  public/fonts/hershey/hershey-corpus.part1.txt … part4.txt
+      — the classic Hershey 1975 corpus (D. A. Hershey, US National Bureau
+      of Standards, public domain), fetched from
+      https://paulbourke.net/dataformats/hershey/hershey.zip and committed
+      as BYTE-EXACT lexical-order chunks: the concatenation (part1 + part2 +
+      part3 + part4, byte stream) hashes to the registered corpus SHA-256.
+  public/fonts/hershey/romans.hmp — the Roman Simplex charmap
       (ASCII 32.. → glyph numbers), same registered source
 
 and emits src/lib/ibismuh/whiteboard/glyphs-hershey.ts — the committed,
@@ -23,12 +26,17 @@ marker. All coordinates are ABSOLUTE in the glyph cell (y grows DOWNWARD
 in the corpus encoding; the measured baseline sits at +9 — the generator
 records it, the runtime subtracts it).
 
-The emit is deterministic: same corpus bytes → byte-identical table, and
-the table's canonical-JSON content hash is recorded in the header and
-exported for the battery's pin.
+Emission format: OBJECT-LITERAL TypeScript rows (not embedded-JSON string
+chunks). The WB-SPRINT-01B-R4 session recorded that the string-chunk form
+repeatedly suffered transcription damage riding the contents API (the
+escape-inside-string-inside-JSON soup); the object-literal form carries the
+SAME rows with the SAME canonical content hash while being robust to the
+delivery channel. The data hash is invariant: it hashes the canonical JSON
+of the rows (sort_keys, compact) — battery-pinned — never the source text.
 
 Usage: python3 scripts/w4-generate-hershey-table.py
 """
+import glob
 import hashlib
 import json
 import pathlib
@@ -36,7 +44,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CORPUS = ROOT / "public/fonts/hershey/hershey-corpus.txt"
+CORPUS_PARTS_GLOB = "public/fonts/hershey/hershey-corpus.part*.txt"
 CHARMAP = ROOT / "public/fonts/hershey/romans.hmp"
 OUT = ROOT / "src/lib/ibismuh/whiteboard/glyphs-hershey.ts"
 
@@ -47,11 +55,28 @@ R = ord("R")
 CHARSET_FIRST = 32   # space
 CHARSET_LAST = 126   # tilde — the map's 96th slot (ASCII 127, DEL) is excluded
 CAP_FLAT_BOTTOM = set("EFHIMNTUVWXYZ")  # flat-bottom caps — the baseline law
-UPem_CAP_RATIO = 0.70                    # the recorded cap-height/em normalization
+UPEM_CAP_RATIO = 0.70                    # the recorded cap-height/em normalization
 
 
 def sha256_file(p: pathlib.Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def corpus_bytes() -> bytes:
+    """The registered corpus = the lexical-order concatenation of the
+    committed byte-exact chunks. The concatenation MUST hash to the
+    registered corpus SHA-256 (verified here, fail loudly on drift)."""
+    parts = sorted(glob.glob(str(ROOT / CORPUS_PARTS_GLOB)))
+    if not parts:
+        sys.exit(f"no corpus chunks found under {CORPUS_PARTS_GLOB}")
+    buf = b"".join(pathlib.Path(p).read_bytes() for p in parts)
+    got = hashlib.sha256(buf).hexdigest()
+    if got != REGISTERED_CORPUS_SHA256:
+        sys.exit(
+            f"corpus SHA-256 drift: the {len(parts)} chunks concatenate to {got}, "
+            f"registered {REGISTERED_CORPUS_SHA256}"
+        )
+    return buf
 
 
 def parse_charmap() -> dict[int, int]:
@@ -71,12 +96,12 @@ def parse_charmap() -> dict[int, int]:
     return {c: g for c, g in mapped.items() if c <= CHARSET_LAST}
 
 
-def parse_corpus() -> dict[int, dict]:
+def parse_corpus(text: str) -> dict[int, dict]:
     """Stream-parse the corpus (records wrap across lines until
     count − 1 coordinate pairs are consumed)."""
     glyphs: dict[int, dict] = {}
     open_record = None
-    for raw in CORPUS.read_text(encoding="latin-1").splitlines():
+    for raw in text.splitlines():
         line = raw.rstrip("\r\n")
         if open_record is not None:
             num, count, left, right, buf = open_record
@@ -121,16 +146,24 @@ def close_glyph(glyphs: dict[int, dict], num: int, count: int, left: int, right:
     glyphs[num] = {"left": left, "right": right, "strokes": strokes}
 
 
+def ts_string(s: str) -> str:
+    """A TypeScript string literal for one character (the only characters
+    that ever need escaping are the double quote and the backslash)."""
+    if s == '"':
+        return '"\\""'
+    if s == "\\":
+        return '"\\\\"'
+    return f'"{s}"'
+
+
 def main() -> None:
-    corpus_sha = sha256_file(CORPUS)
+    raw = corpus_bytes()
     map_sha = sha256_file(CHARMAP)
-    if corpus_sha != REGISTERED_CORPUS_SHA256:
-        sys.exit(f"corpus SHA-256 drift: got {corpus_sha}, registered {REGISTERED_CORPUS_SHA256}")
     if map_sha != REGISTERED_MAP_SHA256:
         sys.exit(f"charmap SHA-256 drift: got {map_sha}, registered {REGISTERED_MAP_SHA256}")
 
     mapped = parse_charmap()
-    glyphs = parse_corpus()
+    glyphs = parse_corpus(raw.decode("latin-1"))
     unresolved = [c for c, g in mapped.items() if g not in glyphs]
     if unresolved:
         sys.exit(f"charmap targets unresolved in corpus: {unresolved}")
@@ -150,7 +183,7 @@ def main() -> None:
     ys = [pt[1] for r in flat_rows for s in r["strokes"] for pt in s]
     baseline_y = max(ys)
     cap_height = baseline_y - min(ys)
-    upem = round(cap_height / UPem_CAP_RATIO)
+    upem = round(cap_height / UPEM_CAP_RATIO)
 
     # Every non-space glyph carries at least one stroke with >= 2 points;
     # the space is legitimately blank with a positive advance.
@@ -171,48 +204,49 @@ def main() -> None:
                 if not (-16 <= x <= 16 and -16 <= y <= 16):
                     sys.exit(f"glyph {r['char']!r} coordinate outside the Hershey cell: {x},{y}")
 
-    # The content hash: canonical compact JSON of the glyph rows + metrics.
+    # The content hash: canonical compact JSON of the glyph rows + metrics
+    # (sort_keys, compact separators) — the DATA hash, invariant to the
+    # emitted source format, battery-pinned.
     canonical = json.dumps(
         {"baselineY": baseline_y, "capHeight": cap_height, "glyphs": rows, "upem": upem},
         separators=(",", ":"), sort_keys=True,
     )
     content_sha = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
-    table_json = json.dumps(
-        {
-            "fontId": "hershey-roman-simplex",
-            "corpusSha256": corpus_sha,
-            "mapSha256": map_sha,
-            "baselineY": baseline_y,
-            "capHeight": cap_height,
-            "upem": upem,
-            "glyphs": rows,
-        },
-        separators=(",", ":"),
-    )
-    # Chunk the JSON like glyphs.ts does (80-char source lines); each chunk
-    # is emitted as an escaped JS string literal (quotes inside the JSON).
-    chunks = [table_json[i:i + 80] for i in range(0, len(table_json), 80)]
-    chunk_lines = "".join(f"  {json.dumps(c)} +\n" for c in chunks)
+    # Object-literal emission: one source line per glyph, authored order.
+    lines = []
+    for r in rows:
+        pts = json.dumps(r["strokes"], separators=(",", ":"))
+        lines.append(f"  {{ char: {ts_string(r['char'])}, strokes: {pts}, advance: {r['advance']} }},")
+    rows_block = "\n".join(lines)
+
     header = f'''// WB-04a — the committed Hershey Roman Simplex CENTERLINE table (GENERATED FILE).
-// Corpus: public/fonts/hershey/hershey-corpus.txt (sha256 {corpus_sha})
-// Charmap: public/fonts/hershey/romans.hmp (sha256 {map_sha})
+// Corpus: public/fonts/hershey/hershey-corpus.part1.txt … part4.txt (the
+//   lexical-order concatenation hashes to {REGISTERED_CORPUS_SHA256})
+// Charmap: public/fonts/hershey/romans.hmp (sha256 {REGISTERED_MAP_SHA256})
 // Generator: scripts/w4-generate-hershey-table.py — DO NOT EDIT BY HAND.
-// Content hash (canonical JSON, battery-pinned): {content_sha}
+// Content hash (canonical JSON of the rows, battery-pinned): {content_sha}
 // License: public domain (Dr. A. V. Hershey, US NBS, 1967; the registered
 // source is paulbourke.net/dataformats/hershey — provenance and licensing
 // records in docs/wb-sprint-01b/WB-04A-HERSHEY-PROVENANCE.md).
 // Glyph units: y grows DOWNWARD, cell-centered; the measured baseline sits
 // at y = {baseline_y} and the flat-bottom cap height is {cap_height} units,
-// normalized to an em of {upem} units (cap/{UPem_CAP_RATIO}). Each glyph's
+// normalized to an em of {upem} units (cap/{UPEM_CAP_RATIO}). Each glyph's
 // polylines are the AUTHOR pen-stroke order — the runtime must emit them in
 // table order, never re-sorted. The runtime reads THIS table (no corpus
 // parsing anywhere) — same commit, same glyphs, every machine.
+//
+// Source format note (WB-SPRINT-01B-R4): the rows are emitted as
+// OBJECT-LITERAL TypeScript — the earlier embedded-JSON string-chunk form
+// suffered repeated transcription damage riding the contents API. The DATA
+// (and its canonical content hash) is unchanged; only the representation
+// is transcription-robust.
 
 export interface HersheyGlyphRow {{ char: string; strokes: number[][][]; advance: number }}
 
-const HERSHEY_TABLE_JSON =
-{chunk_lines}  "";
+export const HERSHEY_ROWS: readonly HersheyGlyphRow[] = [
+{rows_block}
+];
 
 export const HERSHEY_TABLE: {{
   fontId: string;
@@ -223,23 +257,14 @@ export const HERSHEY_TABLE: {{
   upem: number;
   glyphs: Map<string, HersheyGlyphRow>;
 }} = (() => {{
-  const parsed = JSON.parse(HERSHEY_TABLE_JSON) as {{
-    fontId: string;
-    corpusSha256: string;
-    mapSha256: string;
-    baselineY: number;
-    capHeight: number;
-    upem: number;
-    glyphs: HersheyGlyphRow[];
-  }};
   return {{
-    fontId: parsed.fontId,
-    corpusSha256: parsed.corpusSha256,
-    mapSha256: parsed.mapSha256,
-    baselineY: parsed.baselineY,
-    capHeight: parsed.capHeight,
-    upem: parsed.upem,
-    glyphs: new Map(parsed.glyphs.map((g) => [g.char, g])),
+    fontId: "hershey-roman-simplex",
+    corpusSha256: "{REGISTERED_CORPUS_SHA256}",
+    mapSha256: "{REGISTERED_MAP_SHA256}",
+    baselineY: {baseline_y},
+    capHeight: {cap_height},
+    upem: {upem},
+    glyphs: new Map(HERSHEY_ROWS.map((g) => [g.char, g])),
   }};
 }})();
 
