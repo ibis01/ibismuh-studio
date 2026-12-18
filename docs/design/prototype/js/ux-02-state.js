@@ -948,6 +948,86 @@
     document.dispatchEvent(new CustomEvent('ibismuh:render-changed', { detail: j }));
     return true;
   }
+
+  // UX-02-FI-R4 (WP3-C): SIMULATED prototype render queue — honestly
+  // identified. There is NO real backend render; tickRenders() advances
+  // the visible queue one deterministic step per call, exactly like the
+  // render-center page's "Advance queue (simulated)" control. Every
+  // transition it performs (queued → rendering → completed) is a real
+  // stored + visible state change of the prototype's job model.
+  function tickRenders() {
+    // One deterministic simulated step per call: every active job advances
+    // one step (queued jobs start rendering; rendering jobs progress 45%).
+    // Journeys run in isolated contexts, so each starts from the pristine
+    // fixture queue and drives its own jobs to completion.
+    const changed = [];
+    state.renderJobs.forEach(j => {
+      if (j.state === 'queued') {
+        j.state = 'rendering';
+        j.progress = 0.15;
+        j.stage = 'Encoding scene 01/05';
+        j.startedAt = j.startedAt === '—' ? 'simulated' : j.startedAt;
+        j.eta = 'simulated';
+        changed.push(j);
+      } else if (j.state === 'rendering') {
+        j.progress = Math.min(1, (j.progress || 0) + 0.45);
+        if (j.progress >= 1) {
+          j.state = 'completed';
+          j.progress = 1;
+          j.stage = 'Finalized';
+          j.eta = 'done';
+          j.size = j.size && j.size !== '—' ? j.size : '64 MB';
+          j.output = j.output || (j.projectId.replace(/[:]/g, '-') + '-' + j.revision + '.mp4');
+        } else {
+          j.stage = 'Encoding scene 0' + Math.min(5, 1 + Math.round(j.progress * 4)) + '/05';
+        }
+        changed.push(j);
+      }
+    });
+    if (changed.length) {
+      persist();
+      document.dispatchEvent(new CustomEvent('ibismuh:render-changed'));
+    }
+    return changed.map(x => ({ id: x.id, state: x.state, progress: x.progress }));
+  }
+
+  // UX-02-FI-R4 (WP3-B): dependency scan for asset deletion. Maps the
+  // drawing-studio palette ids to their library asset counterparts and
+  // returns every persisted scene placement that references the library
+  // asset. This is what makes "deleting a referenced reusable asset"
+  // refuse with real dependency data instead of a hardcoded flag.
+  const PALETTE_LIB_MAP = {
+    'asset-sun': 'a05',     // Sun Icon
+    'asset-panel': 'a01',   // Solar Panel Array
+    'asset-battery': 'a03', // Battery Stack
+    'asset-cloud': 'a11',   // Cloud Sketch
+    'asset-house': 'a06',   // Household Load Icon
+    'asset-arrow': 'a07'    // Energy Flow Arrow
+  };
+  function assetUsageScan(libAssetId) {
+    const hits = [];
+    const states = state.productionStates || {};
+    Object.keys(states).forEach(canonical => {
+      const st = states[canonical];
+      const scenes = (st && Array.isArray(st.scenes)) ? st.scenes : [];
+      scenes.forEach((sc, sceneIndex) => {
+        const objects = (sc && Array.isArray(sc.objects)) ? sc.objects : [];
+        objects.forEach(o => {
+          if (o && o.type === 'asset' && o.assetId &&
+              (PALETTE_LIB_MAP[o.assetId] === libAssetId || o.assetId === libAssetId)) {
+            hits.push({
+              canonicalId: canonical,
+              projectTitle: (st && st.title) || canonical,
+              sceneIndex: sceneIndex,
+              objectId: o.id,
+              assetId: o.assetId
+            });
+          }
+        });
+      });
+    });
+    return hits;
+  }
   function markNotificationRead(id) {
     const n = state.notifications.find(x => x.id === id);
     if (!n) return false;
@@ -1375,7 +1455,8 @@
     // onboarding
     onboardingState, dismissOnboarding, completeOnboardingStep, resumeOnboarding,
     // mutations
-    retryRender, cancelRender,
+    retryRender, cancelRender, tickRenders,
+    assetUsageScan,
     markNotificationRead, markAllNotificationsRead, unreadNotificationCount,
     updateSettings, restoreDefaults, settingsDirty,
     reset,

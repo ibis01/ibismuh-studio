@@ -170,6 +170,10 @@
         <button class="modal__close" onclick="closeModal('uploadModal')"><i data-lucide="x" data-size="16"></i></button>
       </div>
       <div class="modal__body">
+        <div style="margin-bottom:12px">
+          <label for="uploadName" style="display:block;font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:6px">Asset name (optional)</label>
+          <input type="text" id="uploadName" maxlength="120" placeholder="Uploaded Asset" aria-label="Asset name" style="width:100%;background:var(--bg-elevated,#151821);border:1px solid var(--border,#292D37);border-radius:8px;color:var(--text-primary,#F4F5F8);padding:8px 10px;font-size:var(--text-body,14px)">
+        </div>
         <div class="dropzone" id="dropzone" onclick="mockFilePicker()">
           <div class="dropzone__icon"><i data-lucide="cloud" data-size="22"></i></div>
           <div class="dropzone__title">Drop files to upload</div>
@@ -197,6 +201,33 @@
       </div>
       <div class="modal__footer">
         <button class="btn btn--secondary" onclick="closeModal('uploadModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UX-02-FI-R4 (WP3-B): dependency-refusal dialog. A reusable asset
+       referenced by active scene placements cannot be silently deleted;
+       this shared-machinery dialog names the dependent productions and
+       keeps both the asset and its placements intact. -->
+  <div class="modal-overlay" id="depRefusalModal">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__icon"><i data-lucide="shield-alert" data-size="18"></i></div>
+        <div><div class="modal__title" id="depRefusalTitle">Deletion refused — asset in use</div>
+        <div class="modal__subtitle">This reusable asset is still placed in active scenes</div></div>
+        <button class="modal__close" onclick="closeModal('depRefusalModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <p style="font-size:var(--text-body,14px);color:var(--text-primary);margin-bottom:10px">
+          <strong id="depAssetName"></strong> cannot be deleted while scenes depend on it.
+        </p>
+        <div style="font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:6px">Dependent scene placements:</div>
+        <ul id="depUsageList" style="margin:0 0 8px 18px;font-size:var(--text-body,14px);color:var(--text-primary)"></ul>
+        <div id="depUsageMore" style="font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:10px"></div>
+        <p id="depDistinction" style="font-size:var(--text-body,14px);color:var(--text-secondary)"></p>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeModal('depRefusalModal')">Understood</button>
       </div>
     </div>
   </div>

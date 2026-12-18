@@ -71,7 +71,7 @@
         <div class="page__hero">
           <div>
             <h1 class="page__title">Render &amp; Delivery Center</h1>
-            <p class="page__subtitle">All render jobs across every project. <strong id="jobs-total">10</strong> jobs · <strong id="jobs-rendering">3</strong> rendering · <strong id="jobs-queued">2</strong> queued · <strong id="jobs-failed">2</strong> failed</p>
+            <p class="page__subtitle">All render jobs across every project. <strong id="jobs-total">10</strong> jobs · <strong id="jobs-rendering">3</strong> rendering · <strong id="jobs-queued">2</strong> queued · <strong id="jobs-failed">2</strong> failed. <span style="color:var(--text-secondary)">Prototype note: the queue is a visible simulation — no real backend render is performed.</span></p>
           </div>
           <div class="page__actions">
             <button class="btn btn--secondary" onclick="App.toast('Render queue CSV exported (mock)','success')"><i data-lucide="download" data-size="14"></i> Export queue</button>
@@ -130,6 +130,10 @@
                 <div class="card__title">Render jobs</div>
                 <div class="card__action">
                   <button class="btn btn--ghost btn--sm" onclick="App.toast('Refreshing render queue…','neutral'); refresh();"><i data-lucide="refresh-cw" data-size="14"></i> Refresh</button>
+                  <!-- UX-02-FI-R4 (WP3-C): honest simulated advancement. No
+                       real backend render — one deterministic queue step per
+                       click, applied to the stored job model. -->
+                  <button class="btn btn--ghost btn--sm" id="simTickBtn" data-testid="render-sim-tick" onclick="UxState.tickRenders(); App.toast('Queue advanced one simulated step (no real backend render)','neutral'); refresh();" title="Simulated prototype queue advancement — no real backend render"><i data-lucide="step-forward" data-size="14"></i> Advance queue (simulated)</button>
                 </div>
               </div>
               <div style="overflow-x: auto">

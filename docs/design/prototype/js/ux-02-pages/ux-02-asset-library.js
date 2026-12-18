@@ -245,7 +245,7 @@
           <button class="btn btn--primary btn--sm btn--block" onclick="App.toast('Inserting asset into Scene 2…','success')"><i data-lucide="plus" data-size="12"></i> Insert into Scene 2</button>
           <button class="btn btn--secondary btn--sm" onclick="App.toast('Downloading ${a.format}…','neutral')"><i data-lucide="download" data-size="12"></i></button>
           <button class="btn btn--secondary btn--sm" onclick="App.toast('Duplicating asset…','neutral')"><i data-lucide="copy" data-size="12"></i></button>
-          <button class="btn btn--ghost btn--sm" aria-label="Delete asset" data-testid="asset-delete" onclick="App.toast('Asset deleted','success');deleteAsset('${a.id}')"><i data-lucide="trash" data-size="12"></i></button>
+          <button class="btn btn--ghost btn--sm" aria-label="Delete asset" data-testid="asset-delete" onclick="deleteAsset('${a.id}')"><i data-lucide="trash" data-size="12"></i></button>
         </div>
       `;
       renderIcons(ins);
@@ -258,11 +258,49 @@
     }
 
     function deleteAsset(id) {
-      const idx = ASSETS.findIndex(a => a.id === id);
+      // UX-02-FI-R4 (WP3-B): dependency-protected deletion. A reusable
+      // asset that active scenes still place cannot be silently deleted —
+      // the shared WCAG dialog names the dependent productions and the
+      // clear distinction between the reusable asset and its scene
+      // placements. Unreferenced assets delete immediately.
+      const a = ASSETS.find(x => x.id === id);
+      if (!a) return false;
+      const usage = (window.UxState && typeof UxState.assetUsageScan === 'function')
+        ? UxState.assetUsageScan(id) : [];
+      if (usage.length) {
+        dependencyRefusal(a, usage);
+        return false;
+      }
+      const idx = ASSETS.findIndex(x => x.id === id);
       if (idx >= 0) ASSETS.splice(idx, 1);
       selectedAsset = null;
       renderGrid();
       renderInspector();
+      App.toast(`Asset deleted`, 'success');
+      return true;
+    }
+
+    function dependencyRefusal(asset, usage) {
+      const modal = document.getElementById('depRefusalModal');
+      if (!modal) { App.toast('Deletion refused — asset is referenced by scene placements', 'error'); return; }
+      document.getElementById('depAssetName').textContent = asset.name;
+      const list = document.getElementById('depUsageList');
+      list.textContent = '';
+      usage.slice(0, 6).forEach(u => {
+        const li = document.createElement('li');
+        li.textContent = u.projectTitle + ' — scene ' + (u.sceneIndex + 1) +
+          ', placement ' + u.objectId + ' (asset ' + u.assetId + ')';
+        list.appendChild(li);
+      });
+      const extra = usage.length > 6 ? usage.length - 6 : 0;
+      const more = document.getElementById('depUsageMore');
+      more.textContent = extra ? ('… and ' + extra + ' more dependent placement(s)') : '';
+      document.getElementById('depDistinction').textContent =
+        'The reusable asset (' + asset.name + ') stays in the library; the scene placements (' +
+        usage.length + ') referencing it stay intact. Remove the placements in the studio first — ' +
+        'deleting a placement is always permitted; deleting the referenced asset is not.';
+      openModal('depRefusalModal');
+      App.toast('Deletion refused — ' + usage.length + ' scene placement(s) depend on this asset', 'error');
     }
 
     function previewAsset(id) {
@@ -272,11 +310,16 @@
 
     function mockFilePicker() {
       App.toast('File picker opened — select files to upload', 'neutral');
+      // UX-02-FI-R4 (WP3-D): the optional asset-name field is real user
+      // input; the grid renders names through esc() so supplied markup
+      // must stay inert text.
+      const nameInput = document.getElementById('uploadName');
+      const customName = nameInput ? nameInput.value.trim() : '';
       // Simulate an upload happening
       setTimeout(() => {
         const newAsset = {
           id: 'a' + (ASSETS.length + 1).toString().padStart(2, '0'),
-          name: 'Uploaded Asset ' + (ASSETS.length + 1),
+          name: customName || ('Uploaded Asset ' + (ASSETS.length + 1)),
           cat: currentCat,
           type: 'Illustration',
           format: 'SVG',

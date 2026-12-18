@@ -195,6 +195,15 @@ REQUIRED_JOURNEYS = [
     "dash:1920x1080", "dash:1024x768",
     "mobile-dashboard",
     "responsive:ultrawide-3440",
+    # ---- UX-02-FI-R4 (WP3): persistence, dependency guard, render queue,
+    # adversarial safe rendering, independent projects (7) ----
+    "asset:studio-place-persist",
+    "asset:dependency-guard",
+    "render:queue-advance-complete",
+    "render:cancel-and-retry",
+    "xss:project-title-surfaces",
+    "xss:asset-name-upload",
+    "isolation:two-projects",
 ]
 
 JOURNEY_CATEGORIES = {
@@ -205,6 +214,11 @@ JOURNEY_CATEGORIES = {
     "platform / accessibility": 10,
     "responsive navigation": 5,
     "responsive ultrawide viewport (mandated 3440x1440)": 1,
+    "R4 asset placement persistence": 1,
+    "R4 asset dependency guard": 1,
+    "R4 render-center queue transitions (simulated, honest)": 2,
+    "R4 adversarial safe rendering": 2,
+    "R4 independent-project isolation": 1,
 }
 
 _results = []
@@ -2910,6 +2924,543 @@ def section_responsive_ultrawide(runner, pw):
         runner.finish(ctx, page, errors, prev)
 
 
+# ---------------------------------------------------------------------------
+# UX-02-FI-R4 (WP3) — persistence, dependency guard, render queue,
+# adversarial safe rendering, independent-project isolation
+# ---------------------------------------------------------------------------
+
+# WP3-D controlled adversarial input. Never executed as markup anywhere —
+# every surface under test must render it as INERT TEXT.
+XSS_PAYLOAD_TITLE = ('<img src=x onerror="window.__xssFlag=1">'
+                     '<script>window.__xssFlag2=1</script>')
+XSS_PAYLOAD_NAME = ('<img src=x onerror="window.__xssFlag=1">'
+                    '<b>bold-asset-name</b>')
+
+
+def assert_inert_xss(page, check, where):
+    """WP3-D shared guard: the synthetic payload must never have produced
+    an unauthorized DOM node or executed an event handler."""
+    check("%s: no unauthorized <img src=x> node exists" % where,
+          page.evaluate("() => document.querySelectorAll('img[src=\"x\"]').length") == 0)
+    check("%s: no injected <script> node exists" % where,
+          page.evaluate(
+              "() => Array.from(document.querySelectorAll('script'))"
+              ".some((s) => (s.textContent||'').includes('__xssFlag'))") is False)
+    check("%s: onerror handler never executed" % where,
+          page.evaluate("() => window.__xssFlag === undefined")
+          and page.evaluate("() => window.__xssFlag2 === undefined"))
+
+
+def section_asset_place_persistence(runner, pw):
+    """WP3-A: a placement in an independently created user project keeps
+    its stable identity and its properties across reloads, its visible
+    canvas reflects the persisted state, and removal persists too."""
+    ctx, page, errors, prev = runner.journey("asset:studio-place-persist", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard",
+                                "Persistence Probe Production")
+        open_user_studio(runner, page, cid)
+        before = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        page.click('#assetPlaceBtn')
+        page.wait_for_timeout(200)
+        page.click('#assetPaletteGrid button[data-asset-id="asset-sun"]')
+        page.wait_for_timeout(300)
+        scene = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        placement = [o for o in scene["objects"] if o.get("type") == "asset"]
+        check("WP3-A: placement created with stable place-* id",
+              len(placement) == 1 and placement[0]["id"].startswith("place-")
+              and placement[0]["assetId"] == "asset-sun",
+              "pid=%s" % (placement[0]["id"] if placement else None))
+        pid = placement[0]["id"]
+        orig_y = placement[0]["y"]
+        # Modify an applicable placement property through the REAL inspector.
+        new_x = 210
+        page.evaluate("(id) => StudioInteractions.selectObject(id)", pid)
+        page.click('button[data-insp-tab="transform"]')
+        page.fill('#insp-x', str(new_x))
+        page.dispatch_event('#insp-x', 'change')
+        page.wait_for_timeout(250)
+        obj = scene_object(page, 0, pid)
+        check("WP3-A: property modification rides the inspector (x=%d)" % new_x,
+              obj is not None and obj["x"] == new_x, "x=%r" % (obj or {}).get("x"))
+        # Reload the browser — same context, fresh boot from persisted state.
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(cid))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        page.evaluate("() => StudioInteractions.selectScene(0)")
+        page.wait_for_timeout(150)
+        reloaded = scene_object(page, 0, pid)
+        check("WP3-A: SAME placement identity survives reload",
+              reloaded is not None, "pid=%s" % pid)
+        check("WP3-A: modified property persists (x=%d)" % new_x,
+              reloaded is not None and reloaded["x"] == new_x
+              and reloaded["assetId"] == "asset-sun",
+              "x=%r" % (reloaded or {}).get("x"))
+        check("WP3-A: visible canvas reflects the persisted placement",
+              page.evaluate(
+                  "(args) => { const layer = document.getElementById('sceneLayer');"
+                  " return layer ? layer.innerHTML.includes('translate(' + args.x + ' ') : false; }",
+                  {"x": new_x})
+              and page.evaluate(
+                  "(id) => !!document.querySelector('#hierarchyTree .tree-item[data-obj=\"' + id + '\"]')", pid))
+        # Remove the placement through the standard delete control.
+        page.evaluate("(id) => StudioInteractions.selectObject(id)", pid)
+        page.click('#objDeleteBtn')
+        page.wait_for_timeout(250)
+        gone = page.evaluate(
+            "(id) => !StudioInteractions.getSceneData(0).objects.some((o) => o.id === id)", pid)
+        check("WP3-A: removal through the standard delete control",
+              gone)
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(cid))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        page.evaluate("() => StudioInteractions.selectScene(0)")
+        page.wait_for_timeout(150)
+        still_gone = page.evaluate(
+            "(id) => !StudioInteractions.getSceneData(0).objects.some((o) => o.id === id)", pid)
+        canvas_gone = page.evaluate(
+            "(id) => { const layer = document.getElementById('sceneLayer');"
+            " return layer ? !layer.innerHTML.includes(id) : true; }", pid)
+        check("WP3-A: removal persists across reload (model + canvas)",
+              still_gone and canvas_gone)
+        count_back = page.evaluate("() => StudioInteractions.getSceneData(0).objects.length")
+        check("WP3-A: scene object count restored after removal",
+              count_back == before, "%d -> %d" % (before, count_back))
+    except Exception:
+        _journey_outcomes["asset:studio-place-persist"] = "exception"
+        check("asset:studio-place-persist journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_asset_dependency_guard(runner, pw):
+    """WP3-B: a reusable asset referenced by an active scene placement
+    refuses silent deletion through the REAL deletion UI; the refusal
+    names the dependent production and distinguishes the reusable asset
+    from its scene placements; referenced scenes keep integrity; removal
+    of the placement is permitted; the asset becomes deletable after."""
+    ctx, page, errors, prev = runner.journey("asset:dependency-guard", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard",
+                                "Dependency Probe Production")
+        open_user_studio(runner, page, cid)
+        page.click('#assetPlaceBtn')
+        page.wait_for_timeout(200)
+        page.click('#assetPaletteGrid button[data-asset-id="asset-sun"]')
+        page.wait_for_timeout(300)
+        scene = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        placement = [o for o in scene["objects"] if o.get("type") == "asset"][0]
+        pid = placement["id"]
+        usage = page.evaluate("(id) => UxState.assetUsageScan(id)", "a05")
+        check("WP3-B: real dependency exists (palette placement maps to library a05)",
+              any(u["objectId"] == pid and u["canonicalId"] == cid for u in usage),
+              "usage=%s" % usage)
+        # Exercise the ACTUAL deletion UI on the referenced asset.
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        page.click('#assetGrid .asset-card[data-id="a05"]')
+        page.wait_for_timeout(250)
+        page.click('[data-testid="asset-delete"]')
+        page.wait_for_timeout(400)
+        check("WP3-B: deletion REFUSED — dependency dialog opens",
+              page.evaluate("() => document.getElementById('depRefusalModal')"
+                            ".classList.contains('is-open')"))
+        check("WP3-B: refusal names the referenced reusable asset",
+              page.evaluate("() => document.getElementById('depAssetName').textContent")
+              == "Sun Icon")
+        listed = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#depUsageList li'))"
+            ".map((li) => li.textContent)")
+        check("WP3-B: refusal names the dependent production and placement",
+              any(pid in (t or "") and "Dependency Probe Production" in (t or "")
+                  for t in listed), "listed=%s" % listed)
+        check("WP3-B: refusal distinguishes the reusable asset from its "
+              "scene placements",
+              page.evaluate("() => document.getElementById('depDistinction').textContent")
+              .find("reusable asset") >= 0 and
+              page.evaluate("() => document.getElementById('depDistinction').textContent")
+              .find("scene placements") >= 0)
+        check("WP3-B: refusal toast fired (not a success toast)",
+              any("refused" in (t or "").lower() for t in page.evaluate(
+                  "() => Array.from(document.querySelectorAll('.toast'))"
+                  ".map((t) => t.textContent)")))
+        check("WP3-B: grid keeps the asset (no silent deletion)",
+              page.evaluate(
+                  "() => !!document.querySelector('#assetGrid .asset-card[data-id=\"a05\"]')"))
+        # The referenced scene keeps its integrity.
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(cid))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        page.evaluate("() => StudioInteractions.selectScene(0)")
+        page.wait_for_timeout(150)
+        intact = scene_object(page, 0, pid)
+        check("WP3-B: referenced scene keeps its placement intact",
+              intact is not None and intact["assetId"] == "asset-sun")
+        # Removal where permitted: delete the PLACEMENT (always allowed).
+        page.evaluate("(id) => StudioInteractions.selectObject(id)", pid)
+        page.click('#objDeleteBtn')
+        page.wait_for_timeout(250)
+        check("WP3-B: placement removal is permitted",
+              page.evaluate(
+                  "(id) => !StudioInteractions.getSceneData(0).objects.some((o) => o.id === id)",
+                  pid))
+        # The asset is now unreferenced — deletion succeeds.
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        page.click('#assetGrid .asset-card[data-id="a05"]')
+        page.wait_for_timeout(250)
+        page.click('[data-testid="asset-delete"]')
+        page.wait_for_timeout(400)
+        check("WP3-B: after placement removal the asset deletes through "
+              "the same UI",
+              page.evaluate("() => !document.querySelector('#assetGrid .asset-card[data-id=\"a05\"]')")
+              and not page.evaluate("() => document.getElementById('depRefusalModal')"
+                                    ".classList.contains('is-open')"))
+        check("WP3-B: success toast fired for the unreferenced delete",
+              any("deleted" in (t or "").lower() and "refused" not in (t or "").lower()
+                  for t in page.evaluate(
+                      "() => Array.from(document.querySelectorAll('.toast'))"
+                      ".map((t) => t.textContent)")))
+    except Exception:
+        _journey_outcomes["asset:dependency-guard"] = "exception"
+        check("asset:dependency-guard journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_render_queue_advance(runner, pw):
+    """WP3-C: queued → rendering → completed on the visible, stored job
+    model via the page's honest simulated-queue control; state persists
+    across reload. No real backend render is claimed."""
+    ctx, page, errors, prev = runner.journey("render:queue-advance-complete", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/render-center.html")
+        page.wait_for_selector("#jobs-tbody tr", timeout=10000)
+        check("WP3-C: honest simulation labeling present",
+              page.evaluate("() => document.getElementById('simTickBtn') !== null")
+              and ("simulat" in (page.evaluate(
+                  "() => document.querySelector('.page__subtitle').textContent")
+                  .lower())))
+        job = page.evaluate("() => UxState.renderJob('r4')")
+        check("WP3-C: r4 starts queued (stored)",
+              job is not None and job["state"] == "queued",
+              "state=%s" % (job or {}).get("state"))
+        row_state = page.evaluate(
+            "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r4\"] .state-label');"
+            " return el ? el.textContent : ''; }")
+        check("WP3-C: r4 row renders 'Queued'",
+              "Queued" in row_state, "row=%r" % row_state)
+        page.click('#simTickBtn')
+        page.wait_for_timeout(300)
+        job = page.evaluate("() => UxState.renderJob('r4')")
+        check("WP3-C: queued → rendering (stored)",
+              job["state"] == "rendering" and job["progress"] > 0,
+              "state=%s prog=%r" % (job["state"], job["progress"]))
+        row_state = page.evaluate(
+            "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r4\"] .state-label');"
+            " return el ? el.textContent : ''; }")
+        check("WP3-C: rendering is visible in the row",
+              "Rendering" in row_state, "row=%r" % row_state)
+        page.click('#simTickBtn')
+        page.wait_for_timeout(300)
+        job = page.evaluate("() => UxState.renderJob('r4')")
+        check("WP3-C: running → progress advances (still rendering)",
+              job["state"] == "rendering" and job["progress"] >= 0.6,
+              "prog=%r" % job["progress"])
+        page.click('#simTickBtn')
+        page.wait_for_timeout(300)
+        job = page.evaluate("() => UxState.renderJob('r4')")
+        check("WP3-C: running → completed (stored)",
+              job["state"] == "completed" and job["progress"] == 1.0,
+              "state=%s" % job["state"])
+        row_state = page.evaluate(
+            "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r4\"] .state-label');"
+            " return el ? el.textContent : ''; }")
+        check("WP3-C: completed is visible in the row",
+              "Completed" in row_state, "row=%r" % row_state)
+        # Reload — the stored job state persists.
+        runner.goto(page, "/ux-02/render-center.html")
+        page.wait_for_selector("#jobs-tbody tr", timeout=10000)
+        job = page.evaluate("() => UxState.renderJob('r4')")
+        row_state = page.evaluate(
+            "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r4\"] .state-label');"
+            " return el ? el.textContent : ''; }")
+        check("WP3-C: completed state persists across reload (stored + visible)",
+              job["state"] == "completed" and "Completed" in row_state,
+              "state=%s row=%r" % (job["state"], row_state))
+    except Exception:
+        _journey_outcomes["render:queue-advance-complete"] = "exception"
+        check("render:queue-advance-complete journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_render_cancel_retry(runner, pw):
+    """WP3-C: cancellation of a rendering job and failure → retry both
+    update the stored AND visible job state and persist across reload."""
+    ctx, page, errors, prev = runner.journey("render:cancel-and-retry", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/render-center.html")
+        page.wait_for_selector("#jobs-tbody tr", timeout=10000)
+        # Cancellation — r2 starts rendering in the pristine fixture queue.
+        job = page.evaluate("() => UxState.renderJob('r2')")
+        check("WP3-C: r2 starts rendering (pristine fixture queue)",
+              job and job["state"] == "rendering", "state=%s" % (job or {}).get("state"))
+        page.click('[data-action="cancel"][data-job="r2"]')
+        page.wait_for_timeout(300)
+        job = page.evaluate("() => UxState.renderJob('r2')")
+        check("WP3-C: cancellation stored (state=cancelled)",
+              job["state"] == "cancelled", "state=%s" % job["state"])
+        check("WP3-C: cancelled job renders 'Cancelled' visibly",
+              "Cancelled" in page.evaluate(
+                  "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r2\"] .state-label');"
+                  " return el ? el.textContent : ''; }"))
+        runner.goto(page, "/ux-02/render-center.html")
+        page.wait_for_selector("#jobs-tbody tr", timeout=10000)
+        job = page.evaluate("() => UxState.renderJob('r2')")
+        check("WP3-C: cancellation persists across reload",
+              job["state"] == "cancelled", "state=%s" % job["state"])
+        # Failure + retry — r10 starts failed with a recorded failure.
+        job = page.evaluate("() => UxState.renderJob('r10')")
+        check("WP3-C: r10 starts failed with a recorded failure",
+              job and job["state"] == "failed" and bool(job.get("failure")),
+              "state=%s" % (job or {}).get("state"))
+        page.click('[data-action="retry"][data-job="r10"]')
+        page.wait_for_timeout(300)
+        job = page.evaluate("() => UxState.renderJob('r10')")
+        check("WP3-C: retry stores state=queued and clears the failure",
+              job["state"] == "queued" and not job.get("failure")
+              and job["progress"] == 0.0,
+              "state=%s prog=%r" % (job["state"], job["progress"]))
+        check("WP3-C: retried job renders 'Queued' visibly",
+              "Queued" in page.evaluate(
+                  "() => { const el = document.querySelector('#jobs-tbody tr[data-job=\"r10\"] .state-label');"
+                  " return el ? el.textContent : ''; }"))
+        runner.goto(page, "/ux-02/render-center.html")
+        page.wait_for_selector("#jobs-tbody tr", timeout=10000)
+        job = page.evaluate("() => UxState.renderJob('r10')")
+        check("WP3-C: retry persists across reload (queued, failure cleared)",
+              job["state"] == "queued" and not job.get("failure"),
+              "state=%s" % job["state"])
+    except Exception:
+        _journey_outcomes["render:cancel-and-retry"] = "exception"
+        check("render:cancel-and-retry journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_xss_project_surfaces(runner, pw):
+    """WP3-D: controlled markup/event-handler payloads flow through the
+    real project-title surfaces (rename dialog, toast, dashboard card,
+    studio identity chip, delete confirmation) and stay INERT TEXT."""
+    ctx, page, errors, prev = runner.journey("xss:project-title-surfaces", "1440x900", pw)
+    try:
+        cid = seed_user_project(runner, page, "whiteboard", "XSS Probe Seed")
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="rename"]').click()
+        page.wait_for_timeout(150)
+        page.fill('#projRenameInput', XSS_PAYLOAD_TITLE)
+        page.click('#projRenameConfirm')
+        page.wait_for_timeout(300)
+        toasts = page.evaluate(
+            "() => Array.from(document.querySelectorAll('.toast'))"
+            ".map((t) => t.textContent)")
+        check("WP3-D: rename toast renders the payload as inert TEXT",
+              any(XSS_PAYLOAD_TITLE in (t or "") for t in toasts),
+              "toasts=%s" % [t[:80] for t in toasts])
+        assert_inert_xss(page, check, "dashboard after rename")
+        check("WP3-D: dashboard card title is the payload TEXT exactly",
+              card.locator("strong").inner_text() == XSS_PAYLOAD_TITLE)
+        stored = page.evaluate(
+            "(id) => { const p = UxState.getProject(id); return p ? p.name : null; }", cid)
+        check("WP3-D: store keeps the payload as data (no mutation)",
+              stored == XSS_PAYLOAD_TITLE)
+        # Studio identity chip — payload as text.
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(cid))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        chip = page.evaluate("() => { const el = document.getElementById('studioIdentityChip');"
+                             " return el ? el.textContent : ''; }")
+        check("WP3-D: studio identity chip renders the payload as text",
+              XSS_PAYLOAD_TITLE in chip, "chip=%r" % chip[:120])
+        assert_inert_xss(page, check, "drawing studio")
+        # Delete confirmation dialog interpolates the title as text; the
+        # real delete then removes the payload project.
+        runner.goto(page, "/dashboard.html")
+        card = page.locator('[data-user-project-card][data-project="%s"]' % cid)
+        card.wait_for(state="visible", timeout=10000)
+        card.locator('button[data-lifecycle="delete"]').click()
+        page.wait_for_timeout(200)
+        detail = page.evaluate("() => document.getElementById('projDeleteDetail').textContent")
+        check("WP3-D: delete confirmation renders the payload as text",
+              XSS_PAYLOAD_TITLE in detail)
+        assert_inert_xss(page, check, "delete dialog")
+        page.click('#projDeleteConfirm')
+        page.wait_for_timeout(300)
+        check("WP3-D: payload-titled project deleted through the real flow",
+              page.evaluate(
+                  "(id) => UxState.getProject(id) === null", cid))
+    except Exception:
+        _journey_outcomes["xss:project-title-surfaces"] = "exception"
+        check("xss:project-title-surfaces journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_xss_asset_name(runner, pw):
+    """WP3-D: the asset-name user input renders supplied markup as inert
+    text in the grid; the uploaded (unreferenced) asset deletes cleanly
+    through the real UI."""
+    ctx, page, errors, prev = runner.journey("xss:asset-name-upload", "1440x900", pw)
+    try:
+        runner.goto(page, "/ux-02/asset-library.html")
+        page.wait_for_selector("#assetGrid .asset-card", timeout=10000)
+        page.click('button:has-text("Upload asset")')
+        page.wait_for_timeout(200)
+        page.fill('#uploadName', XSS_PAYLOAD_NAME)
+        page.click('#dropzone')
+        page.wait_for_timeout(1600)   # mock upload settles at ~1.1 s
+        names = page.evaluate(
+            "() => Array.from(document.querySelectorAll('#assetGrid .asset-card .asset-card__name'))"
+            ".map((n) => n.textContent)")
+        check("WP3-D: uploaded asset name renders the payload as TEXT",
+              any(XSS_PAYLOAD_NAME in (n or "") for n in names),
+              "names=%s" % [n[:60] for n in names[:4]])
+        assert_inert_xss(page, check, "asset library")
+        check("WP3-D: upload modal closed after the upload",
+              page.evaluate("() => !document.getElementById('uploadModal')"
+                            ".classList.contains('is-open')"))
+        # The uploaded asset is unreferenced — delete succeeds via the UI.
+        new_card = page.locator('#assetGrid .asset-card', has_text="bold-asset-name")
+        new_card.click()
+        page.wait_for_timeout(200)
+        page.click('[data-testid="asset-delete"]')
+        page.wait_for_timeout(400)
+        check("WP3-D: unreferenced uploaded asset deletes through the UI",
+              page.evaluate(
+                  "() => !Array.from(document.querySelectorAll('#assetGrid .asset-card'))"
+                  ".some((c) => c.textContent.includes('bold-asset-name'))"))
+        check("WP3-D: delete success toast fired",
+              any("deleted" in (t or "").lower()
+                  for t in page.evaluate(
+                      "() => Array.from(document.querySelectorAll('.toast'))"
+                      ".map((t) => t.textContent)")))
+    except Exception:
+        _journey_outcomes["xss:asset-name-upload"] = "exception"
+        check("xss:asset-name-upload journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
+def section_isolation_two_projects(runner, pw):
+    """WP3-E: two independently created projects keep different canonical
+    identities, independent scene models, independent edits/placements,
+    independent undo history, correct persistence after reload, and no
+    benchmark-content leakage."""
+    ctx, page, errors, prev = runner.journey("isolation:two-projects", "1440x900", pw)
+    try:
+        a_id = seed_user_project(runner, page, "whiteboard",
+                                 "Isolation Alpha Production")
+        b_id = seed_user_project(runner, page, "whiteboard",
+                                 "Isolation Beta Production")
+        check("WP3-E: different canonical identities (user family)",
+              a_id != b_id and a_id.startswith("user:p_")
+              and b_id.startswith("user:p_"), "a=%s b=%s" % (a_id, b_id))
+        # Edit Alpha through the real studio UI: insert object + place asset.
+        open_user_studio(runner, page, a_id)
+        page.click('#objInsertBtn')
+        page.wait_for_timeout(250)
+        page.click('#assetPlaceBtn')
+        page.wait_for_timeout(200)
+        page.click('#assetPaletteGrid button[data-asset-id="asset-sun"]')
+        page.wait_for_timeout(300)
+        a_scene = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        a_minted = [o["id"] for o in a_scene["objects"] if o["id"] != "obj-starter"]
+        a_placement = [o for o in a_scene["objects"] if o.get("type") == "asset"]
+        check("WP3-E: Alpha holds starter + inserted object + placement",
+              len(a_scene["objects"]) == 3 and len(a_placement) == 1,
+              "objects=%d" % len(a_scene["objects"]))
+        check("WP3-E: Alpha undo history accumulated its own edits",
+              page.evaluate("() => StudioInteractions.undoCount()") >= 2)
+        # Beta boots its own workspace — nothing of Alpha leaks in.
+        open_user_studio(runner, page, b_id)
+        check("WP3-E: Beta's fresh workspace has empty history (independent)",
+              page.evaluate("() => StudioInteractions.undoCount()") == 0)
+        b_scene = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("WP3-E: Beta starts with ONLY its own starter object",
+              len(b_scene["objects"]) == 1
+              and all(o["id"] not in a_minted for o in b_scene["objects"]),
+              "objects=%d" % len(b_scene["objects"]))
+        page.click('#objInsertBtn')
+        page.wait_for_timeout(250)
+        b_scene = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        b_minted = [o["id"] for o in b_scene["objects"] if o["id"] != "obj-starter"]
+        check("WP3-E: Beta's edit stays independent of Alpha's model",
+              len(b_scene["objects"]) == 2
+              and not (set(b_minted) & set(a_minted))
+              and not any(o.get("type") == "asset" for o in b_scene["objects"]))
+        # Persistence after reload — both keep their own state.
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(a_id))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        page.evaluate("() => StudioInteractions.selectScene(0)")
+        page.wait_for_timeout(150)
+        a_after = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("WP3-E: Alpha persists its 3 objects incl. placement after reload",
+              len(a_after["objects"]) == 3
+              and all(o["id"] in a_minted or o["id"] == "obj-starter"
+                      for o in a_after["objects"])
+              and any(o.get("type") == "asset" and o.get("assetId") == "asset-sun"
+                      for o in a_after["objects"]),
+              "objects=%d" % len(a_after["objects"]))
+        check("WP3-E: Alpha contains none of Beta's objects after reload",
+              all(o["id"] not in b_minted for o in a_after["objects"]))
+        runner.goto(page, "/drawing-studio.html?lane=whiteboard&project=" + enc(b_id))
+        page.wait_for_function(
+            "() => window.StudioInteractions && StudioInteractions.sceneCount() > 0",
+            timeout=15000)
+        page.evaluate("() => StudioInteractions.selectScene(0)")
+        page.wait_for_timeout(150)
+        b_after = page.evaluate("() => JSON.parse(JSON.stringify(StudioInteractions.getSceneData(0)))")
+        check("WP3-E: Beta persists its 2 objects after reload",
+              len(b_after["objects"]) == 2
+              and all(o["id"] in b_minted or o["id"] == "obj-starter"
+                      for o in b_after["objects"]),
+              "objects=%d" % len(b_after["objects"]))
+        check("WP3-E: Beta contains none of Alpha's objects after reload",
+              all(o["id"] not in a_minted for o in b_after["objects"]))
+        # No benchmark-content leakage into either user project.
+        leak = page.evaluate(
+            "(args) => { const ga = UxState.productionStateFor(args.a);"
+            " const gb = UxState.productionStateFor(args.b);"
+            " const sa = JSON.stringify(ga && ga.scenes || []);"
+            " const sb = JSON.stringify(gb && gb.scenes || []);"
+            " return [sa, sb].some((s) => s.includes('Solar Power System')"
+            " || s.includes('shared:p') || s.includes('library:p')); }",
+            {"a": a_id, "b": b_id})
+        check("WP3-E: no benchmark-content leakage in either project",
+              leak is False)
+    except Exception:
+        _journey_outcomes["isolation:two-projects"] = "exception"
+        check("isolation:two-projects journey completed without raising",
+              False, traceback.format_exc(limit=3).replace("\n", " | ")[:380])
+    finally:
+        runner.finish(ctx, page, errors, prev)
+
+
 SECTIONS = [
     ("registry+structure (WP1/FIA-03)", section_registry_and_structure),
     ("canonical identity matrix (WP6)", section_identity_matrix),
@@ -2967,11 +3518,27 @@ SECTIONS = [
     ("platform unknown-project explicit refusal (WP1)", section_platform_unknown_project),
     ("platform theme persists (WP6)", section_platform_theme_persists),
     ("responsive ultrawide 3440x1440 (WP9)", section_responsive_ultrawide),
+    # ---- UX-02-FI-R4 (WP3) ----
+    ("asset placement persistence across reloads (WP3-A)", section_asset_place_persistence),
+    ("asset dependency-protected deletion (WP3-B)", section_asset_dependency_guard),
+    ("render queue advance/complete — simulated, honest (WP3-C)", section_render_queue_advance),
+    ("render cancel + failure retry (WP3-C)", section_render_cancel_retry),
+    ("adversarial safe rendering — project-title surfaces (WP3-D)", section_xss_project_surfaces),
+    ("adversarial safe rendering — asset name upload (WP3-D)", section_xss_asset_name),
+    ("independent-project editing + persistence (WP3-E)", section_isolation_two_projects),
 ]
 
 
-def write_receipt(base, success, extra=None):
+RECEIPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "ux-02-fia-test-receipt.json")
+
+
+def write_receipt(base, success, extra=None, receipt_path=None):
+    """Write the run receipt. Returns (receipt_dict, write_ok). WP4: a
+    receipt-writing failure is reported to the caller so it can NEVER be
+    represented as a successful run."""
     global _receipt_write_problem
+    path = receipt_path or RECEIPT_PATH
     missing = [j for j in REQUIRED_JOURNEYS
                if j not in _journey_outcomes]
     receipt = {
@@ -3006,27 +3573,65 @@ def write_receipt(base, success, extra=None):
                 "If this receipt is absent, the suite did not run.",
     }
     try:
-        with open("validation/ux-02-fia-test-receipt.json", "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8") as f:
             json.dump(receipt, f, indent=2)
-        print("receipt written to validation/ux-02-fia-test-receipt.json")
+        print("receipt written to %s" % path)
+        return receipt, True
     except OSError as exc:
         _receipt_write_problem = str(exc)
-        print("WARNING: could not write receipt: %s" % exc)
-    return receipt
+        receipt["receipt_write_problem"] = str(exc)
+        print("WARNING: could not write receipt to %s: %s" % (path, exc))
+        return receipt, False
 
 
 def main():
     global _launch_failure
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://localhost:8080")
+    ap.add_argument("--auto-serve", action="store_true",
+                    help="WP4 portability: start (and always stop) a local "
+                         "http.server rooted at the prototype directory if "
+                         "--base-url is not reachable yet")
+    ap.add_argument("--receipt-path", default=RECEIPT_PATH,
+                    help="where the run receipt is written (default: next "
+                         "to this runner)")
     args = ap.parse_args()
     base = args.base_url.rstrip("/")
 
+    # WP4: automated local-serving startup procedure with controlled
+    # lifecycle — the server is a child process and is ALWAYS terminated.
+    server_proc = None
+    if not serve_reachable(base) and args.auto_serve:
+        port = urllib.parse.urlparse(base).port or 80
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        server_proc = subprocess.Popen(
+            [sys.executable, "-m", "http.server", str(port),
+             "--bind", "127.0.0.1", "--directory", root],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print("auto-serve: http.server on port %d rooted at %s" % (port, root))
+        deadline = time.time() + 10
+        while time.time() < deadline and not serve_reachable(base):
+            time.sleep(0.25)
+
+        def _stop_server():
+            try:
+                server_proc.terminate()
+                server_proc.wait(timeout=5)
+            except Exception:
+                try:
+                    server_proc.kill()
+                except Exception:
+                    pass
+        import atexit
+        atexit.register(_stop_server)
+
     if not serve_reachable(base):
         print("ERROR: prototype not reachable at %s — start it with: "
-              "python3 -m http.server 8080 (from docs/design/prototype)" % base)
+              "python3 -m http.server 8080 (from docs/design/prototype), "
+              "or pass --auto-serve" % base)
         write_receipt(base, success=False,
-                      extra={"browser": None, "playwright_version": None})
+                      extra={"browser": None, "playwright_version": None},
+                      receipt_path=args.receipt_path)
         print("outcome: SERVER UNREACHABLE (WP5: resource failure = FAIL)")
         return 1
 
@@ -3041,7 +3646,8 @@ def main():
             # never a silent skip.
             _launch_failure = str(exc)
             write_receipt(base, success=False, extra={
-                "browser": None, "playwright_version": None})
+                "browser": None, "playwright_version": None},
+                receipt_path=args.receipt_path)
             print("outcome: BROWSER LAUNCH FAILED (recorded in receipt)")
             return 1
         browser_info = {"name": "chromium", "version": browser.version}
@@ -3072,8 +3678,17 @@ def main():
                        and not missing and not exceptions
                        and _launch_failure is None
                        and _receipt_write_problem is None)
-            write_receipt(base, success, extra={
-                "browser": browser_info, "playwright_version": pw_version})
+            _receipt, write_ok = write_receipt(
+                base, success, extra={
+                    "browser": browser_info, "playwright_version": pw_version},
+                receipt_path=args.receipt_path)
+            # WP4: a receipt-writing failure can never be represented as a
+            # successful run — the final outcome is recomputed AFTER the
+            # write attempt and the exit code follows it.
+            if not write_ok:
+                success = False
+                print("WP4: receipt could not be written — the run is a "
+                      "FAILURE regardless of assertion outcomes")
             print("\n%d/%d assertions passed; unexpected errors: %d"
                   % (passed, len(_results), len(_unexpected)))
             if missing:

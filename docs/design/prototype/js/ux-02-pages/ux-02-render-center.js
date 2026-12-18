@@ -116,6 +116,16 @@ let currentFilter = 'all';
       document.getElementById('stat-completed').textContent = count('completed');
     }
 
+    // UX-02-FI-R4 (WP3-C): the page's inline onclick handlers referenced
+    // `refresh` / `selectJob` / `openDownload` before any of them was
+    // exported — every header/detail-panel control threw on click. The
+    // handlers are now exported globals (real UI repair, journey-verified).
+    function refresh() {
+      populateProjectFilter();
+      render();
+      updateStats();
+    }
+
     function selectJob(id) {
       selectedJobId = id;
       const j = UxState.renderJob(id);
@@ -206,3 +216,8 @@ let currentFilter = 'all';
     // auto-select first completed job so the detail panel shows a preview on load
     const firstCompleted = UxState.renderJobs().find(j => j.state === 'completed');
     if (firstCompleted) selectJob(firstCompleted.id);
+
+    // export inline-onclick handlers (repair — see comment above)
+    globalThis.refresh = refresh;
+    globalThis.selectJob = selectJob;
+    globalThis.openDownload = openDownload;
