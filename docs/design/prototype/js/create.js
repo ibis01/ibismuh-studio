@@ -82,6 +82,10 @@
       return card.getAttribute('data-lane') || card.getAttribute('data-format') || '';
     }
 
+    // R5.1: one Continue press routes exactly once. A double-click (or Enter
+    // repeat) must not create two drafts or fire two navigations.
+    let navigating = false;
+
     function select(card) {
       cards.forEach(c => {
         c.classList.remove('is-selected');
@@ -91,16 +95,16 @@
       card.setAttribute('aria-pressed', 'true');
       const name = card.getAttribute('data-name');
       if (selectedLabel) selectedLabel.textContent = name;
+      // R5.1: the aria-pressed state, the action-bar label and this hint are
+      // the selection feedback — no extra toast (that was a duplicate live
+      // announcement of information already on screen).
       if (actionBarHint) {
         const lane = laneOf(card);
         if (lane === 'whiteboard') {
-          actionBarHint.textContent = 'Opens the dedicated Whiteboard brief → drawing studio flow';
+          actionBarHint.textContent = 'Opens the Whiteboard brief — step-by-step drawings with narration';
         } else {
-          actionBarHint.textContent = 'Opens the ' + name + ' lane overview (dedicated workflow arrives in a later milestone)';
+          actionBarHint.textContent = 'Opens the ' + name + ' workspace';
         }
-      }
-      if (window.App && typeof window.App.toast === 'function') {
-        window.App.toast(name + ' selected', 'neutral');
       }
     }
 
@@ -159,6 +163,7 @@
     // Continue: validate the selection, persist identity, route lane-aware.
     continueBtn.addEventListener('click', (e) => {
       e.preventDefault();
+      if (navigating) return; // R5.1: ignore repeat presses after routing began
       const selected = selectedCard();
       if (!selected) {
         if (window.App) window.App.toast('Pick a production type first', 'error');
@@ -220,6 +225,7 @@
       }
 
       if (window.App && typeof window.App.navigate === 'function') {
+        navigating = true;
         window.App.navigate(route);
       } else {
         // Degraded path (shared shell missing): honest, visible failure —

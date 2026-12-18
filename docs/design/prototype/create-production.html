@@ -69,38 +69,33 @@
         <section class="page__head">
           <div>
             <h1 class="page__title">Create a production</h1>
-            <p class="page__subtitle">Pick a production type to open a dedicated workspace. Each type has its own brief, editor and timeline — there is no shared generic editor. Eight canonical lanes are available.</p>
+            <p class="page__subtitle">Choose a format to get started.</p>
           </div>
           <button class="btn btn--ghost" onclick="App.navigate('dashboard.html')"><i data-lucide="arrow-left" data-size="16"></i> Back</button>
         </section>
 
         <section class="page__section">
-          <!-- Eight canonical production lanes (LANE_ORDER). data-lane is the
-               canonical lane id; data-name is the user-facing label. -->
+          <!-- Eight canonical production formats (LANE_ORDER). data-lane is
+               the canonical id; data-name is the user-facing label.
+               Thumbnails are the owner-supplied AI-generated concept
+               illustrations (SHA-256-verified 832x468 WebP) — they preview a
+               format, they are NOT engine renders and must never imply real
+               output. alt is empty: each card's accessible label already
+               names the format, so the image is decorative. -->
           <div class="create-grid" id="formatGrid">
 
             <!-- 1. Narration (classic) -->
             <article class="format-card" data-lane="classic" data-format="classic" data-name="Narration" tabindex="0" role="button" aria-pressed="false" aria-label="Narration production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <rect x="40" y="30" width="240" height="120" rx="6" fill="#151821" stroke="#292D37"/>
-                  <rect x="50" y="42" width="80" height="10" rx="2" fill="#7568F5"/>
-                  <rect x="50" y="62" width="160" height="5" rx="2" fill="#969CAB"/>
-                  <rect x="50" y="74" width="130" height="5" rx="2" fill="#969CAB"/>
-                  <rect x="50" y="86" width="110" height="5" rx="2" fill="#969CAB"/>
-                  <rect x="50" y="110" width="50" height="22" rx="3" fill="#36C99A"/>
-                  <rect x="110" y="110" width="50" height="22" rx="3" fill="#F0B45B"/>
-                  <circle cx="230" cy="50" r="10" fill="#7568F5" opacity="0.4"/>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/narration.webp" alt="" width="832" height="468" loading="eager" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="file" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Narration</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">Narration-led production — a flowing AI narration with a cover image and metadata, rendered through the classic compositor.</p>
+                <p class="format-card__purpose">Turn an essay or script into a narrated video.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -110,23 +105,16 @@
 
             <!-- 2. Scene Story (story) -->
             <article class="format-card" data-lane="story" data-format="story" data-name="Scene Story" tabindex="0" role="button" aria-pressed="false" aria-label="Scene Story production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <defs><linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7568F5"/><stop offset="1" stop-color="#36C99A"/></linearGradient></defs>
-                  <rect x="0" y="0" width="320" height="120" fill="url(#cg2)" opacity="0.4"/>
-                  <circle cx="270" cy="35" r="14" fill="#F0B45B"/>
-                  <path d="M0 120 Q 80 80 160 100 Q 220 120 320 90 L 320 180 L 0 180 Z" fill="#151821" opacity="0.85"/>
-                  <path d="M0 140 Q 100 120 180 135 Q 240 145 320 125 L 320 180 L 0 180 Z" fill="#0B0D12" opacity="0.6"/>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/scene-story.webp" alt="" width="832" height="468" loading="eager" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="film" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Scene Story</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">Scene-by-scene storytelling with AI-painted art, director-planned shots (Ken Burns pans &amp; zooms), voiceover and music.</p>
+                <p class="format-card__purpose">Tell a story through illustrated scenes, voiceover and music.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -136,30 +124,16 @@
 
             <!-- 3. Whiteboard (whiteboard) — development priority, full prototype -->
             <article class="format-card" data-lane="whiteboard" data-format="whiteboard" data-name="Whiteboard" tabindex="0" role="button" aria-pressed="false" aria-label="Whiteboard production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <circle cx="260" cy="40" r="18" fill="#F0B45B" opacity="0.85"/>
-                  <g stroke="#7568F5" stroke-width="2.4" fill="none" stroke-linecap="round">
-                    <rect x="40" y="80" width="120" height="70" rx="3"/>
-                    <line x1="40" y1="103" x2="160" y2="103"/>
-                    <line x1="40" y1="126" x2="160" y2="126"/>
-                    <line x1="80" y1="80" x2="80" y2="150"/>
-                    <line x1="120" y1="80" x2="120" y2="150"/>
-                  </g>
-                  <g transform="translate(180,110)" stroke="#F4F5F8" stroke-width="2" fill="none" stroke-linecap="round">
-                    <path d="M0 0 q 14 -16 28 0 q 6 8 0 16 q -16 14 -34 0"/>
-                  </g>
-                  <text x="40" y="40" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="16">SCENE 1</text>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/whiteboard.webp" alt="" width="832" height="468" loading="eager" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="pen-tool" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Whiteboard</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">A hand draws every scene in real time — narrated whiteboard animation with semantic drawing order and camera direction.</p>
+                <p class="format-card__purpose">Explain a concept with step-by-step drawings and narration.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -169,27 +143,16 @@
 
             <!-- 4. 2D Motion Graphics (graphics2d) -->
             <article class="format-card" data-lane="graphics2d" data-format="graphics2d" data-name="2D Motion Graphics" tabindex="0" role="button" aria-pressed="false" aria-label="2D Motion Graphics production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <g stroke="#7568F5" stroke-width="2.5" fill="none">
-                    <rect x="40" y="100" width="28" height="50"/>
-                    <rect x="80" y="70" width="28" height="80"/>
-                    <rect x="120" y="40" width="28" height="110"/>
-                    <rect x="160" y="80" width="28" height="70"/>
-                  </g>
-                  <path d="M40 90 L 80 60 L 120 30 L 160 70" stroke="#36C99A" stroke-width="2.5" fill="none"/>
-                  <text x="210" y="60" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="24">+42%</text>
-                  <text x="210" y="80" fill="#969CAB" font-family="JetBrains Mono" font-size="11">Q3 GROWTH</text>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/motion-graphics.webp" alt="" width="832" height="468" loading="eager" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="bar-chart-3" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">2D Motion Graphics</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">A native 2D engine animates headlines, counters, bar charts and icons from a declarative doc — renders natively at $0.</p>
+                <p class="format-card__purpose">Bring diagrams, numbers and ideas to life with animation.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -199,31 +162,16 @@
 
             <!-- 5. Character Animation (character) -->
             <article class="format-card" data-lane="character" data-format="character" data-name="Character Animation" tabindex="0" role="button" aria-pressed="false" aria-label="Character Animation production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <ellipse cx="160" cy="172" rx="90" ry="14" fill="#7568F5" opacity="0.18"/>
-                  <g stroke="#F0B45B" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5">
-                    <path d="M160 20 L160 60"/>
-                    <path d="M160 60 L130 110"/>
-                    <path d="M160 60 L190 110"/>
-                  </g>
-                  <circle cx="160" cy="48" r="16" fill="#F0B45B"/>
-                  <rect x="146" y="66" width="28" height="46" rx="8" fill="#7568F5"/>
-                  <rect x="120" y="74" width="26" height="40" rx="8" fill="#9B8AFF"/>
-                  <rect x="174" y="74" width="26" height="40" rx="8" fill="#9B8AFF"/>
-                  <rect x="146" y="112" width="13" height="30" rx="5" fill="#36C99A"/>
-                  <rect x="161" y="112" width="13" height="30" rx="5" fill="#36C99A"/>
-                  <text x="40" y="40" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="14">CAST</text>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/character-animation.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="users" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Character Animation</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">A Cast character performs the story pose-by-pose through the native rig channel; without a rig, storyboard art carries the scene.</p>
+                <p class="format-card__purpose">Tell a story through characters, gestures and expressions.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -233,28 +181,16 @@
 
             <!-- 6. Keynote Slides (slides) -->
             <article class="format-card" data-lane="slides" data-format="slides" data-name="Keynote Slides" tabindex="0" role="button" aria-pressed="false" aria-label="Keynote Slides production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <g stroke="#292D37" stroke-width="1" fill="#151821">
-                    <rect x="60" y="30" width="200" height="120" rx="6"/>
-                    <rect x="60" y="30" width="200" height="60" rx="6" fill="#1B1F2A"/>
-                  </g>
-                  <rect x="80" y="48" width="120" height="10" rx="2" fill="#7568F5"/>
-                  <rect x="80" y="66" width="80" height="6" rx="2" fill="#969CAB"/>
-                  <circle cx="220" cy="120" r="14" fill="#F0B45B"/>
-                  <rect x="80" y="110" width="60" height="6" rx="2" fill="#36C99A"/>
-                  <rect x="80" y="124" width="90" height="6" rx="2" fill="#6B7180"/>
-                  <rect x="40" y="158" width="240" height="3" rx="1.5" fill="#292D37"/>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/keynote-slides.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="layers" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Keynote Slides</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">A kinetic-typography slide deck — one designed slide per beat, vertical 9:16 geometry, no image generation.</p>
+                <p class="format-card__purpose">Build a narrated presentation with animated slides.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -264,26 +200,16 @@
 
             <!-- 7. Advertisement (advertisement) -->
             <article class="format-card" data-lane="advertisement" data-format="advertisement" data-name="Advertisement" tabindex="0" role="button" aria-pressed="false" aria-label="Advertisement production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <defs><linearGradient id="adbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0B45B" stop-opacity="0.5"/><stop offset="1" stop-color="#F0B45B" stop-opacity="0"/></linearGradient></defs>
-                  <path d="M150 20 L110 170 L210 170 Z" fill="url(#adbeam)"/>
-                  <rect x="120" y="40" width="80" height="20" rx="4" fill="#F0B45B"/>
-                  <rect x="130" y="72" width="60" height="6" rx="2" fill="#969CAB"/>
-                  <rect x="130" y="84" width="90" height="6" rx="2" fill="#969CAB"/>
-                  <rect x="120" y="110" width="80" height="26" rx="6" fill="#7568F5"/>
-                  <text x="140" y="128" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="13">CALL TO ACT</text>
-                  <text x="40" y="160" fill="#6B7180" font-family="JetBrains Mono" font-size="11">SPOTLIGHT · CTA</text>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/advertisement.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="rocket" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Advertisement</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">The spotlight-ad engine — hook, value and proof shots push through to a call to action, rendered natively at $0 on the graphics substrate.</p>
+                <p class="format-card__purpose">Introduce a product and show what makes it useful.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
@@ -293,34 +219,16 @@
 
             <!-- 8. Podcast (podcast) -->
             <article class="format-card" data-lane="podcast" data-format="podcast" data-name="Podcast" tabindex="0" role="button" aria-pressed="false" aria-label="Podcast production type">
-              <div class="format-card__check"><i data-lucide="check" data-size="14"></i></div>
               <div class="format-card__thumb">
-                <svg viewBox="0 0 320 180" class="scene-art" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="320" height="180" fill="#0B0D12"/>
-                  <g stroke="#36C99A" stroke-width="2.5" stroke-linecap="round">
-                    <line x1="40" y1="120" x2="40" y2="120"/>
-                    <line x1="56" y1="100" x2="56" y2="140"/>
-                    <line x1="72" y1="80" x2="72" y2="160"/>
-                    <line x1="88" y1="60" x2="88" y2="180"/>
-                    <line x1="104" y1="90" x2="104" y2="150"/>
-                    <line x1="120" y1="50" x2="120" y2="170"/>
-                    <line x1="136" y1="70" x2="136" y2="150"/>
-                    <line x1="152" y1="100" x2="152" y2="120"/>
-                  </g>
-                  <rect x="190" y="40" width="90" height="100" rx="10" fill="#151821" stroke="#292D37"/>
-                  <circle cx="235" cy="78" r="16" fill="#7568F5"/>
-                  <rect x="215" y="100" width="40" height="6" rx="2" fill="#969CAB"/>
-                  <rect x="220" y="112" width="30" height="6" rx="2" fill="#6B7180"/>
-                  <rect x="225" y="124" width="20" height="6" rx="2" fill="#F0B45B"/>
-                  <text x="40" y="40" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="14">WAVEFORM</text>
-                </svg>
+                <img class="format-card__thumb-img" src="assets/production-previews/podcast.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
               </div>
               <div>
                 <div class="row row--gap-2" style="margin-bottom:6px">
                   <i data-lucide="mic" data-size="18" style="color:var(--primary)"></i>
                   <h3 class="format-card__title">Podcast</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
                 </div>
-                <p class="format-card__purpose">The podcast engine — a conversation becomes speaker turns through the shared TTS stack, with a waveform visualizer compiled from the real audio.</p>
+                <p class="format-card__purpose">Turn a conversation into a visual podcast.</p>
               </div>
               <div class="format-card__usecase">
                 <i data-lucide="target" data-size="12"></i>
