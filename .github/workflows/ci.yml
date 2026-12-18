@@ -474,13 +474,13 @@ jobs:
       - name: Graphics design-system battery (recipes + components)
         run: npm run test:graphics-design
 
-        # GFX-SPRINT-01 — the graphics production-quality gates: deterministic
-        # frame evaluation, exact final states, chart data->pixel mapping,
-        # composition gates (real glyph metrics) and negative fixtures for
-        # every gate (validator refusals + SAFE-AREA/OVERFLOW/READING-TIME/
-        # BAR-SCALE/LABEL-FIT). Media gates run when an artifact exists.
-        - name: Graphics production-quality gates (GFX-SPRINT-01)
-          run: npm run test:gfx-production-quality
+      # GFX-SPRINT-01 — the graphics production-quality gates: deterministic
+      # frame evaluation, exact final states, chart data->pixel mapping,
+      # composition gates (real glyph metrics) and negative fixtures for
+      # every gate (validator refusals + SAFE-AREA/OVERFLOW/READING-TIME/
+      # BAR-SCALE/LABEL-FIT). Media gates run when an artifact exists.
+      - name: Graphics production-quality gates (GFX-SPRINT-01)
+        run: npm run test:gfx-production-quality
       - name: Visual beats (shared beat contract + resolver receipts)
         run: npm run test:visual-beats
       - name: Responsive layout gates (WS8 aspect policies)
