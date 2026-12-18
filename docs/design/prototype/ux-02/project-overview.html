@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Project Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">    <link rel="stylesheet" href="../css/ux-02-pages/ux-02-project-overview.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0" aria-label="Account menu" onclick="App.toast('Account menu','neutral')">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <a href="production-library.html" style="color:var(--text-secondary)">Projects</a>
+        <span class="header__sep">/</span>
+        <strong data-project-crumb>Solar Power System</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search scenes, assets, narration…" aria-label="Search">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Share project" onclick="App.toast('Share link copied','success')" aria-label="Share"><i data-lucide="share"></i></button>
+      <button class="tool-btn" data-tip="Notifications" data-badge="2" onclick="App.toast('2 new notifications','neutral')" aria-label="Notifications"><i data-lucide="bell"></i></button>
+      <button class="tool-btn" data-tip="Help" onclick="App.toast('Opening help center…','neutral')" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="page">
+
+        <a class="back-link" href="production-library.html"><i data-lucide="arrow-left" data-size="14"></i> Back to projects</a>
+
+        <!-- Project hero -->
+        <section class="project-hero">
+          <div class="project-hero__preview" data-whiteboard-chrome>
+            <svg class="scene-art" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="480" height="270" fill="#0B0D12"/>
+              <circle cx="370" cy="62" r="26" fill="#F0B45B" opacity="0.9"/>
+              <g stroke="#7568F5" stroke-width="2.4" fill="none" stroke-linecap="round">
+                <rect x="60" y="120" width="170" height="100" rx="4"/>
+                <line x1="60" y1="146" x2="230" y2="146"/>
+                <line x1="60" y1="172" x2="230" y2="172"/>
+                <line x1="60" y1="198" x2="230" y2="198"/>
+                <line x1="103" y1="120" x2="103" y2="220"/>
+                <line x1="146" y1="120" x2="146" y2="220"/>
+                <line x1="189" y1="120" x2="189" y2="220"/>
+              </g>
+              <g stroke="#36C99A" stroke-width="2" fill="none" stroke-linecap="round">
+                <path d="M230 170 Q 280 170 290 130 Q 300 90 340 90"/>
+                <rect x="340" y="78" width="50" height="26" rx="3"/>
+              </g>
+              <g stroke="#969CAB" stroke-width="1.5" fill="none" stroke-dasharray="4 4"><rect x="280" y="170" width="60" height="50" rx="3"/></g>
+              <text x="240" y="255" fill="#6B7180" font-family="JetBrains Mono" font-size="11">SCENE 02 / 06 — DRAWING</text>
+            </svg>
+            <div class="project-hero__overlay-top">
+              <span class="badge badge--primary" id="stageBadge"><span class="badge__dot is-pulsing"></span> Drawing stage</span>
+              <span class="badge badge--neutral" data-project-lane>Whiteboard</span>
+            </div>
+            <!-- UX-02-FI-A-R (FIA-01): no unconditional Whiteboard navigation in
+                 markup. Every studio/brief entry point carries a data attribute
+                 and is wired identity-aware by ux-02-project-overview.js — a
+                 non-Whiteboard project gets these controls hidden or replaced,
+                 and an unknown identity gets an explicit safe state. -->
+            <button class="project-hero__play" data-studio-nav aria-label="Resume production"><i data-lucide="play" data-size="22"></i></button>
+            <div class="project-hero__overlay-bottom">
+              <span>1920 × 1080 · 24 fps</span>
+              <span>00:42 / 01:18</span>
+            </div>
+          </div>
+          <div class="project-hero__body">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;gap:var(--sp-3)">
+              <h1 class="project-hero__title">How a Solar Power System Works</h1>
+              <div class="save-state"><span class="status-dot status-dot--success"></span> All changes saved · 14s ago</div>
+            </div>
+            <div class="project-hero__chips" data-whiteboard-chrome>
+              <span class="badge badge--neutral">6 scenes</span>
+              <span class="badge badge--neutral">Beginner audience</span>
+              <span class="badge badge--neutral">Target 60–90 s</span>
+              <span class="badge badge--warning"><i data-lucide="alert-triangle" data-size="12"></i> 2 stages outdated</span>
+            </div>
+            <div class="project-hero__meta">
+              <div class="meta-item"><span class="meta-item__label">Format</span><span class="meta-item__value" data-project-format>Whiteboard</span></div>
+              <div class="meta-item"><span class="meta-item__label">Resolution</span><span class="meta-item__value mono" data-project-resolution>1920 × 1080</span></div>
+              <div class="meta-item"><span class="meta-item__label">Frame rate</span><span class="meta-item__value mono" data-project-fps>24 fps</span></div>
+              <div class="meta-item"><span class="meta-item__label">Created</span><span class="meta-item__value">3 days ago</span></div>
+            </div>
+            <div class="project-hero__progress" data-whiteboard-chrome>
+              <div class="project-hero__progress-meta">
+                <span><strong style="color:var(--text)">54%</strong> complete · Scene 2 of 6</span>
+                <span class="mono text-xs text-tertiary">~28 min remaining</span>
+              </div>
+              <div class="progress"><div class="progress__fill" style="width:54%"></div></div>
+            </div>
+            <div class="project-hero__actions">
+              <button class="btn btn--primary btn--lg" data-studio-nav><i data-lucide="play" data-size="14"></i> Resume production</button>
+              <button class="btn btn--secondary" onclick="App.toast('Preview rendering 720p…','neutral')"><i data-lucide="eye" data-size="14"></i> Preview</button>
+              <button class="btn btn--secondary" onclick="App.toast('Share link copied','success')"><i data-lucide="share" data-size="14"></i> Share</button>
+              <button class="btn btn--ghost" onclick="App.toast('Project settings','neutral')"><i data-lucide="settings" data-size="14"></i></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Two-column layout -->
+        <div class="overview-grid">
+
+          <!-- Main column: stages -->
+          <div class="overview-main">
+            <div class="section-head" data-whiteboard-chrome>
+              <h2 class="section-head__title">Production stages</h2>
+              <span class="section-head__meta">7 stages · 3 done · 1 active · 2 outdated</span>
+              <a class="section-head__link" href="#" onclick="App.toast('Opening full timeline view','neutral');return false;">Timeline <i data-lucide="arrow-right" data-size="14"></i></a>
+            </div>
+
+            <!-- UX-02-FI-A-R (FIA-01): non-Whiteboard projects render their own
+                 lane entry panel here and the Whiteboard stage list below is
+                 hidden; unknown identities replace the whole page with a safe
+                 state. -->
+            <div id="laneEntryPanel" hidden></div>
+
+            <div class="stage-list" data-whiteboard-chrome>
+
+              <!-- 1. Brief -->
+              <article class="stage-card is-done" data-stage="brief" data-brief-nav>
+                <div class="stage-card__icon"><i data-lucide="clipboard-list" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">1. Production brief</span>
+                    <span class="badge badge--success"><i data-lucide="check" data-size="12"></i> Done</span>
+                    <span class="badge badge--neutral">Updated 4h ago</span>
+                  </div>
+                  <div class="stage-card__meta">Audience: beginners · 60–90 s · 6 scenes · Whiteboard format</div>
+                  <div class="stage-card__next"><i data-lucide="info" data-size="13"></i> Brief was revised 4h ago — downstream stages need refresh.</div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--ghost btn--sm" data-brief-nav-child><i data-lucide="eye" data-size="12"></i> View</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 2. Script -->
+              <article class="stage-card is-outdated" data-stage="script" onclick="openStageModal('script')">
+                <div class="stage-card__icon"><i data-lucide="file" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">2. Script and teaching plan</span>
+                    <span class="badge badge--warning"><i data-lucide="alert-triangle" data-size="12"></i> Outdated</span>
+                    <span class="badge badge--neutral">Updated 1 day ago</span>
+                  </div>
+                  <div class="stage-card__meta">412 words · 6 scene beats · Reading level: Grade 8</div>
+                  <div class="stage-card__next"><i data-lucide="refresh-cw" data-size="13"></i> Brief revised after script was finalized — regenerate to align.</div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--secondary btn--sm" onclick="event.stopPropagation();openStageModal('script')"><i data-lucide="wand" data-size="12"></i> Regenerate</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 3. Storyboard -->
+              <article class="stage-card is-outdated" data-stage="storyboard" onclick="openStageModal('storyboard')">
+                <div class="stage-card__icon"><i data-lucide="layers" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">3. Visual storyboard</span>
+                    <span class="badge badge--warning"><i data-lucide="alert-triangle" data-size="12"></i> Outdated</span>
+                    <span class="badge badge--primary">1 approval</span>
+                    <span class="badge badge--neutral">Updated 14h ago</span>
+                  </div>
+                  <div class="stage-card__meta">6 scene frames · 12 shot transitions · 2 pending review</div>
+                  <div class="stage-card__next"><i data-lucide="refresh-cw" data-size="13"></i> Scene 2 frame revised by AI Director — approve or regenerate.</div>
+                  <div class="scene-strip">
+                    <span class="scene-pill is-done">1</span>
+                    <span class="scene-pill is-outdated">2</span>
+                    <span class="scene-pill is-done">3</span>
+                    <span class="scene-pill is-done">4</span>
+                    <span class="scene-pill is-done">5</span>
+                    <span class="scene-pill is-done">6</span>
+                  </div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--secondary btn--sm" onclick="event.stopPropagation();App.toast('Opening storyboard editor','neutral')"><i data-lucide="eye" data-size="12"></i> Review</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 4. Assets (ACTIVE) -->
+              <article class="stage-card is-active" data-stage="assets" data-studio-nav>
+                <div class="stage-card__icon"><i data-lucide="pen-tool" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">4. Drawing studio</span>
+                    <span class="badge badge--primary"><span class="badge__dot is-pulsing"></span> Active</span>
+                    <span class="badge badge--neutral">Updated just now</span>
+                  </div>
+                  <div class="stage-card__meta">3 of 6 scenes drawn · 18 illustrations · 4 animations</div>
+                  <div class="stage-card__next"><i data-lucide="play" data-size="13"></i> Continue drawing Scene 2 — Solar panel geometry (54% of scene complete)</div>
+                  <div class="scene-strip">
+                    <span class="scene-pill is-done">1</span>
+                    <span class="scene-pill is-active">2</span>
+                    <span class="scene-pill">3</span>
+                    <span class="scene-pill">4</span>
+                    <span class="scene-pill">5</span>
+                    <span class="scene-pill">6</span>
+                  </div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--primary btn--sm" data-studio-nav-child><i data-lucide="play" data-size="12"></i> Resume</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 5. Narration -->
+              <article class="stage-card is-pending" data-stage="narration" onclick="openStageModal('narration')">
+                <div class="stage-card__icon"><i data-lucide="mic" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">5. Voice and sound</span>
+                    <span class="badge badge--neutral">Pending</span>
+                    <span class="badge badge--warning">1 issue</span>
+                  </div>
+                  <div class="stage-card__meta">VO take 3 awaiting review · 1.2s drift detected</div>
+                  <div class="stage-card__next"><i data-lucide="clock" data-size="13"></i> Blocked by Assets stage — finalize drawings before VO sync.</div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--ghost btn--sm" onclick="event.stopPropagation();openStageModal('narration')"><i data-lucide="eye" data-size="12"></i> Preview</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 6. Quality Review -->
+              <article class="stage-card is-pending" data-stage="qc" onclick="openStageModal('qc')">
+                <div class="stage-card__icon"><i data-lucide="check-circle" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">6. Review and quality control</span>
+                    <span class="badge badge--neutral">Pending</span>
+                  </div>
+                  <div class="stage-card__meta">15 automated checks · WCAG 2.2 AA · Audio levels · Pacing</div>
+                  <div class="stage-card__next"><i data-lucide="clock" data-size="13"></i> Will run automatically when narration is approved.</div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--ghost btn--sm" onclick="event.stopPropagation();openStageModal('qc')"><i data-lucide="info" data-size="12"></i> Details</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+              <!-- 7. Render -->
+              <article class="stage-card" data-stage="render" onclick="openStageModal('render')">
+                <div class="stage-card__icon is-failed" style="background:var(--error-tint);color:var(--error)"><i data-lucide="film" data-size="18"></i></div>
+                <div class="stage-card__body">
+                  <div class="stage-card__head">
+                    <span class="stage-card__title">7. Render and delivery</span>
+                    <span class="badge badge--success">2 running</span>
+                    <span class="badge badge--error">1 failed</span>
+                  </div>
+                  <div class="stage-card__meta">1080p export · 6 scenes · ~3 min remaining for full render</div>
+                  <div class="stage-render-list">
+                    <div class="stage-render-row"><span class="status-dot status-dot--success"></span><strong style="color:var(--text)">Full render</strong><span class="mono">scene 4/6</span><span class="mono">67%</span></div>
+                    <div class="stage-render-row"><span class="status-dot status-dot--success"></span><strong style="color:var(--text)">Scene 2 preview</strong><span class="mono">720p</span><span class="mono">84%</span></div>
+                    <div class="stage-render-row"><span class="status-dot status-dot--error"></span><strong style="color:var(--text)">Scene 5 preview</strong><span class="mono" style="color:var(--error)">OOM · retry ready</span></div>
+                  </div>
+                  <div class="unsupported" style="margin-top:6px;padding:8px 10px">
+                    <i data-lucide="alert-triangle" data-size="14" class="unsupported__icon"></i>
+                    <div>
+                      <div class="unsupported__title" style="font-size:var(--text-body)">Real-time streaming render</div>
+                      <div class="unsupported__desc" style="font-size:var(--text-xs)">Not available on Studio plan — upgrade to Cinematic Pro to stream rendered frames live.</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stage-card__cta">
+                  <button class="btn btn--secondary btn--sm" onclick="event.stopPropagation();retryFailedRender()"><i data-lucide="refresh-cw" data-size="12"></i> Retry failed</button>
+                  <i data-lucide="chevron-right" data-size="16" class="stage-card__chevron"></i>
+                </div>
+              </article>
+
+            </div>
+          </div>
+
+          <!-- Side column: AI Production Director -->
+          <aside class="overview-side">
+            <div class="ai-panel" data-ai_panel>
+              <div class="ai-panel__header">
+                <div class="ai-panel__avatar"><i data-lucide="sparkles" data-size="18"></i></div>
+                <div style="flex:1">
+                  <div class="ai-panel__name">AI Production Director</div>
+                  <div class="ai-panel__status">Watching 6 scenes · 3 active suggestions</div>
+                </div>
+                      <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+
+                <button class="tool-btn" data-tip="Settings" onclick="App.toast('AI Director settings','neutral')"><i data-lucide="settings" data-size="14"></i></button>
+              </div>
+
+              <!-- Recommended next action -->
+              <div class="ai-panel__section" data-ai-whiteboard-section>
+                <div class="ai-panel__section-title">Recommended next action</div>
+                <div class="next-action">
+                  <div class="next-action__label">Highest impact</div>
+                  <div class="next-action__title">Approve Scene 2 storyboard revision</div>
+                  <div class="next-action__desc">AI Director tightened the solar panel geometry to better fit the 16:9 safe area. Approving unblocks Scene 3 drawing.</div>
+                  <div class="row row--gap-2" style="margin-top:6px">
+                    <button class="btn btn--primary btn--sm" onclick="approveRevision()"><i data-lucide="check" data-size="12"></i> Approve</button>
+                    <button class="btn btn--ghost btn--sm" onclick="App.toast('Showing revision diff…','neutral')">View diff</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Suggestions -->
+              <div class="ai-panel__section" data-ai-whiteboard-section>
+                <div class="ai-panel__section-title">Suggestions</div>
+                <div class="suggestion">
+                  <div class="suggestion__head"><i data-lucide="zap" data-size="14" style="color:var(--warning)"></i><span class="suggestion__title">Tighten Scene 2 transition</span></div>
+                  <div class="suggestion__desc">1.3s redundancy detected between panel reveal and arrow flow. Trimming could save 4% of total runtime.</div>
+                  <div class="suggestion__actions">
+                    <button class="btn btn--secondary btn--sm" onclick="App.toast('Applying suggestion…','neutral')">Apply</button>
+                    <button class="btn btn--ghost btn--sm" onclick="App.toast('Snoozed 24h','neutral')">Snooze</button>
+                  </div>
+                </div>
+                <div class="suggestion">
+                  <div class="suggestion__head"><i data-lucide="palette" data-size="14" style="color:var(--primary)"></i><span class="suggestion__title">Add accent color to Scene 3</span></div>
+                  <div class="suggestion__desc">Charge controller uses primary purple throughout. Consider amber for energy flow to align with Scene 2 sun.</div>
+                  <div class="suggestion__actions">
+                    <button class="btn btn--secondary btn--sm" onclick="App.toast('Applying color change…','neutral')">Apply</button>
+                    <button class="btn btn--ghost btn--sm" onclick="App.toast('Dismissed','neutral')">Dismiss</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Outstanding issues -->
+              <div class="ai-panel__section" data-ai-whiteboard-section>
+                <div class="ai-panel__section-title">Outstanding issues <span class="badge badge--warning" style="margin-left:6px">3</span></div>
+                <div class="issue-row">
+                  <i data-lucide="alert-triangle" data-size="14" class="issue-row__icon" style="color:var(--warning)"></i>
+                  <div class="issue-row__body">
+                    <div class="issue-row__title">VO drift in Scene 3</div>
+                    <div class="issue-row__meta">1.2s sync offset · Cloned voice take 3</div>
+                  </div>
+                  <button class="btn btn--ghost btn--sm" onclick="App.toast('Opening VO editor','neutral')">Fix</button>
+                </div>
+                <div class="issue-row">
+                  <i data-lucide="alert-triangle" data-size="14" class="issue-row__icon" style="color:var(--warning)"></i>
+                  <div class="issue-row__body">
+                    <div class="issue-row__title">Brief revised — downstream outdated</div>
+                    <div class="issue-row__meta">2 stages (Script, Storyboard) need refresh</div>
+                  </div>
+                  <button class="btn btn--ghost btn--sm" onclick="App.toast('Opening revision flow','neutral')">Review</button>
+                </div>
+                <div class="issue-row">
+                  <i data-lucide="alert-triangle" data-size="14" class="issue-row__icon" style="color:var(--error)"></i>
+                  <div class="issue-row__body">
+                    <div class="issue-row__title">Scene 5 preview render failed</div>
+                    <div class="issue-row__meta">chromium SIGKILL · OOM at frame 312</div>
+                  </div>
+                  <button class="btn btn--ghost btn--sm" onclick="retryFailedRender()">Retry</button>
+                </div>
+              </div>
+
+              <!-- Recent revisions -->
+              <div class="ai-panel__section" data-ai-whiteboard-section>
+                <div class="ai-panel__section-title">Recent revisions</div>
+                <div class="revision-row">
+                  <span class="revision-row__time">14:32</span>
+                  <span class="revision-row__text"><strong>Storyboard S2</strong> — geometry tightened</span>
+                  <span class="badge badge--primary">Pending</span>
+                </div>
+                <div class="revision-row">
+                  <span class="revision-row__time">13:08</span>
+                  <span class="revision-row__text"><strong>VO take 3</strong> — drift correction</span>
+                  <span class="badge badge--warning">Review</span>
+                </div>
+                <div class="revision-row">
+                  <span class="revision-row__time">11:45</span>
+                  <span class="revision-row__text"><strong>Brief</strong> — audience clarified to beginner</span>
+                  <span class="badge badge--success">Applied</span>
+                </div>
+                <div class="revision-row">
+                  <span class="revision-row__time">10:12</span>
+                  <span class="revision-row__text"><strong>Scene 1</strong> — hook refined</span>
+                  <span class="badge badge--success">Applied</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Stage modal -->
+  <div class="modal-overlay" id="stageModal">
+    <div class="modal" role="dialog" aria-labelledby="stageModalTitle" aria-modal="true">
+      <div class="modal__header">
+        <div class="modal__icon"><i data-lucide="alert-triangle" data-size="18"></i></div>
+        <div><div class="modal__title" id="stageModalTitle">Stage workspace</div><div class="modal__subtitle" id="stageModalSubtitle">Opening stage editor</div></div>
+        <button class="modal__close" onclick="closeModal('stageModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body" id="stageModalBody"></div>
+      <div class="modal__footer" id="stageModalFooter"></div>
+    </div>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>    <script src="../js/ux-02-pages/ux-02-project-overview.js"></script>
+</body>
+</html>

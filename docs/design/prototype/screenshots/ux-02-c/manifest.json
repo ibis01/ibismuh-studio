@@ -1,0 +1,146 @@
+[
+  {
+    "file": "01-refined-dashboard-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/01-refined-dashboard-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "88756bc87f0815b9aeedeed1d1d1783c98d1c3685045306fda3cebb38e559235",
+    "size": 169147
+  },
+  {
+    "file": "02-production-library-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/02-production-library-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "b3c5c8f2e243da24156504c7353ae16bcdfc8d584efdc8922c0098dc831f8722",
+    "size": 124446
+  },
+  {
+    "file": "03-project-overview-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/03-project-overview-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "ea5b148644383ab3bf6d02f89efbc83899a3146691c07b34c232d74fbab77454",
+    "size": 194251
+  },
+  {
+    "file": "04-asset-library-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/04-asset-library-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "5a8f480987a0262afaa1b254e5ecf6d3f87f758b4573849cfba2ca7e1a8b6ae5",
+    "size": 123844
+  },
+  {
+    "file": "05-render-center-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/05-render-center-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "dc9b99b71ff7f3ccf7b8c72ee4b7f52cb90bd56018b08c7e4d8794170d0aa246",
+    "size": 160605
+  },
+  {
+    "file": "06-activity-center-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/06-activity-center-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "6ab5d9eb168020c644a13aa8e02f8316ff5264dc72214a83ca4cbec7d101ce41",
+    "size": 130354
+  },
+  {
+    "file": "07-settings-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/07-settings-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "f28b4f2f84610bcb7c53f12d95eac9d0fb1bc8f34d805815cdd2f32cfeb3118b",
+    "size": 101056
+  },
+  {
+    "file": "08-providers-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/08-providers-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "da459aa34dddff74739e7a340924191660223a7f47eaccb2b36f8f25ee736abf",
+    "size": 155060
+  },
+  {
+    "file": "09-usage-billing-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/09-usage-billing-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "90b938ab83db61ad9dc86f92e051feefd4dbb222d71985f5484699654c744505",
+    "size": 124578
+  },
+  {
+    "file": "10-help-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/10-help-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "dark",
+    "sha256": "d24b8a78fb2c63650db41fef9b3728e25730cf82a7abccfdc6ae9c9b2d402557",
+    "size": 151533
+  },
+  {
+    "file": "11-render-center-light-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/11-render-center-light-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "sha256": "1134fa0fecb307d513113a0c74c891a6b40db5394c8fa22dc0897944e9a9589e",
+    "size": 160369
+  },
+  {
+    "file": "12-settings-light-1440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/12-settings-light-1440.png",
+    "width": 1440,
+    "height": 900,
+    "theme": "light",
+    "sha256": "376e71d164a5b18ef6060dd5df6a601e84c5a5955dacc4d52da716966362cf4f",
+    "size": 101534
+  },
+  {
+    "file": "13-refined-dashboard-tablet-1024.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/13-refined-dashboard-tablet-1024.png",
+    "width": 1024,
+    "height": 768,
+    "theme": "dark",
+    "sha256": "756bb25f7b1026864c5be89fc75392a143872542cb11cbf9415415617e571afa",
+    "size": 116580
+  },
+  {
+    "file": "14-refined-dashboard-mobile-390.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/14-refined-dashboard-mobile-390.png",
+    "width": 390,
+    "height": 844,
+    "theme": "dark",
+    "sha256": "54cf4dc2a80178ceae6edd544bfab8f4d684954d21b0c28de30514d9534d85f4",
+    "size": 44542
+  },
+  {
+    "file": "15-project-overview-ultrawide-3440.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/15-project-overview-ultrawide-3440.png",
+    "width": 3440,
+    "height": 1440,
+    "theme": "dark",
+    "sha256": "1135ed6d75e907523c96ecf6dce281912bb8ac75241138224ce5a6bc4df30ce1",
+    "size": 323000
+  },
+  {
+    "file": "16-render-center-mobile-390.png",
+    "path": "/home/z/my-project/download/ibismuh-studio-prototype/screenshots/ux-02-c/16-render-center-mobile-390.png",
+    "width": 390,
+    "height": 844,
+    "theme": "dark",
+    "sha256": "6701dffa011e18c11808646e2ceff52812e1ea9a84085acb621712b991332606",
+    "size": 61403
+  }
+]

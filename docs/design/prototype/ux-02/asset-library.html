@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Asset Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">    <link rel="stylesheet" href="../css/ux-02-pages/ux-02-asset-library.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0" aria-label="Account menu" onclick="App.toast('Account menu','neutral')">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <span>Library</span><span class="header__sep">/</span><strong>Assets</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search assets, tags, or provenance…" aria-label="Search">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Notifications" data-badge="2" onclick="App.toast('2 new notifications','neutral')" aria-label="Notifications"><i data-lucide="bell"></i></button>
+            <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+
+      <button class="tool-btn" data-tip="Settings" onclick="App.toast('Opening settings…','neutral')" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <button class="tool-btn" data-tip="Help" onclick="App.toast('Opening help center…','neutral')" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="asset-shell">
+
+        <!-- Page head -->
+        <div class="asset-page-head">
+          <div>
+            <div class="asset-page-title">Asset Library</div>
+            <div class="asset-page-meta"><strong id="totalCount">312</strong> assets · 18.4 GB used of 50 GB</div>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--secondary" onclick="App.toast('Opening collections…','neutral')"><i data-lucide="folder"></i> Collections</button>
+            <button class="btn btn--primary" onclick="openModal('uploadModal')"><i data-lucide="upload"></i> Upload asset</button>
+          </div>
+        </div>
+
+        <!-- 3-pane layout -->
+        <div class="asset-app">
+
+          <!-- Sidebar: categories -->
+          <aside class="asset-sidebar">
+            <div class="asset-sidebar__head">
+              <span class="asset-sidebar__title">Categories</span>
+              <span class="asset-sidebar__count" id="catCount">9</span>
+            </div>
+            <div class="asset-sidebar__list">
+              <div class="cat-group">Visual</div>
+              <a class="cat-item is-active" data-cat="illustrations"><i data-lucide="pen-tool" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Illustrations</span><span class="cat-item__count">128</span></a>
+              <a class="cat-item" data-cat="images"><i data-lucide="image" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Images</span><span class="cat-item__count">54</span></a>
+              <a class="cat-item" data-cat="video"><i data-lucide="video" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Video clips</span><span class="cat-item__count">22</span></a>
+              <a class="cat-item" data-cat="drawing-ready"><i data-lucide="brush" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Drawing-ready</span><span class="cat-item__count">38</span></a>
+
+              <div class="cat-group">Audio</div>
+              <a class="cat-item" data-cat="audio"><i data-lucide="mic" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Voice &amp; VO</span><span class="cat-item__count">18</span></a>
+              <a class="cat-item" data-cat="music"><i data-lucide="music" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Music</span><span class="cat-item__count">14</span></a>
+              <a class="cat-item" data-cat="sfx"><i data-lucide="volume-2" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Sound effects</span><span class="cat-item__count">26</span></a>
+
+              <div class="cat-group">Sources</div>
+              <a class="cat-item" data-cat="uploads"><i data-lucide="upload" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">User uploads</span><span class="cat-item__count">9</span></a>
+              <a class="cat-item" data-cat="generated"><i data-lucide="sparkles" data-size="16" class="cat-item__icon"></i><span class="cat-item__label">Generated assets</span><span class="cat-item__count">3</span></a>
+            </div>
+            <div class="asset-sidebar__footer">
+              <button class="btn btn--secondary btn--sm btn--block" onclick="App.toast('Opening storage manager…','neutral')"><i data-lucide="database" data-size="14"></i> Manage storage</button>
+            </div>
+          </aside>
+
+          <!-- Main: toolbar + grid -->
+          <section class="asset-main">
+            <div class="asset-toolbar">
+              <div class="toolbar__search">
+                <i data-lucide="search" data-size="14"></i>
+                <input type="search" id="assetSearch" placeholder="Search within Illustrations…" aria-label="Search assets">
+              </div>
+              <select class="select" aria-label="Sort">
+                <option>Recently added</option>
+                <option>Name A–Z</option>
+                <option>Most used</option>
+                <option>Largest</option>
+              </select>
+              <select class="select" aria-label="Format">
+                <option value="">All formats</option>
+                <option>SVG</option>
+                <option>PNG</option>
+                <option>MP4</option>
+                <option>WAV</option>
+              </select>
+              <span class="filter-chip is-active" data-format="svg">SVG <span class="filter-chip__close" onclick="removeChip(this)"><i data-lucide="x" data-size="11"></i></span></span>
+              <span class="filter-chip is-active" data-tag="scene-2">Scene 2 <span class="filter-chip__close" onclick="removeChip(this)"><i data-lucide="x" data-size="11"></i></span></span>
+              <div class="spacer"></div>
+              <div class="segmented" id="gridDensity">
+                <button class="segmented__btn is-active" data-density="comfortable" aria-label="Comfortable"><i data-lucide="grid" data-size="14"></i></button>
+                <button class="segmented__btn" data-density="compact" aria-label="Compact"><i data-lucide="grip" data-size="14"></i></button>
+              </div>
+            </div>
+
+            <div class="asset-scroll">
+              <div class="results-head">
+                <span class="results-head__title" id="resultsTitle">Illustrations</span>
+                <span class="results-head__meta" id="resultsMeta">128 assets · sorted by recently added</span>
+              </div>
+              <div class="asset-grid" id="assetGrid"></div>
+            </div>
+          </section>
+
+          <!-- Inspector -->
+          <aside class="asset-inspector" id="inspector">
+            <!-- populated by JS -->
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Upload modal. UX-02-FI-R3 (WP6): the OVERLAY carries the id and is the
+       single role=dialog element once UxApp opens it (role + aria-modal +
+       aria-labelledby=uploadTitle applied by the shared machinery). The inner
+       panel keeps no competing dialog role. -->
+  <div class="modal-overlay" id="uploadModal">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__icon"><i data-lucide="upload" data-size="18"></i></div>
+        <div><div class="modal__title" id="uploadTitle">Upload assets</div><div class="modal__subtitle">Drop files or pick a source below</div></div>
+        <button class="modal__close" onclick="closeModal('uploadModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <div style="margin-bottom:12px">
+          <label for="uploadName" style="display:block;font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:6px">Asset name (optional)</label>
+          <input type="text" id="uploadName" maxlength="120" placeholder="Uploaded Asset" aria-label="Asset name" style="width:100%;background:var(--bg-elevated,#151821);border:1px solid var(--border,#292D37);border-radius:8px;color:var(--text-primary,#F4F5F8);padding:8px 10px;font-size:var(--text-body,14px)">
+        </div>
+        <div class="dropzone" id="dropzone" onclick="mockFilePicker()">
+          <div class="dropzone__icon"><i data-lucide="cloud" data-size="22"></i></div>
+          <div class="dropzone__title">Drop files to upload</div>
+          <div class="dropzone__hint">Supports SVG, PNG, JPG, MP4, WAV, MP3 · up to 200 MB per file</div>
+          <button class="btn btn--secondary btn--sm" style="margin-top:8px"><i data-lucide="folder-open" data-size="12"></i> Browse files</button>
+        </div>
+        <div class="upload-options">
+          <div class="upload-option" onclick="App.toast('Importing from Unsplash…','neutral')">
+            <i data-lucide="image" data-size="16"></i>
+            <div><div class="upload-option__title">Stock images</div><div class="upload-option__desc">Unsplash, Pexels, Pixabay</div></div>
+          </div>
+          <div class="upload-option" onclick="App.toast('Importing from Freesound…','neutral')">
+            <i data-lucide="volume-2" data-size="16"></i>
+            <div><div class="upload-option__title">Stock audio</div><div class="upload-option__desc">Freesound, Pixabay Music</div></div>
+          </div>
+          <div class="upload-option" onclick="App.toast('Opening AI asset generator…','neutral')">
+            <i data-lucide="sparkles" data-size="16"></i>
+            <div><div class="upload-option__title">Generate with AI</div><div class="upload-option__desc">Create illustration or voiceover</div></div>
+          </div>
+          <div class="upload-option" onclick="App.toast('Connecting Google Drive…','neutral')">
+            <i data-lucide="cloud" data-size="16"></i>
+            <div><div class="upload-option__title">Cloud import</div><div class="upload-option__desc">Drive, Dropbox, OneDrive</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeModal('uploadModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UX-02-FI-R4 (WP3-B): dependency-refusal dialog. A reusable asset
+       referenced by active scene placements cannot be silently deleted;
+       this shared-machinery dialog names the dependent productions and
+       keeps both the asset and its placements intact. -->
+  <div class="modal-overlay" id="depRefusalModal">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__icon"><i data-lucide="shield-alert" data-size="18"></i></div>
+        <div><div class="modal__title" id="depRefusalTitle">Deletion refused — asset in use</div>
+        <div class="modal__subtitle">This reusable asset is still placed in active scenes</div></div>
+        <button class="modal__close" onclick="closeModal('depRefusalModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <p style="font-size:var(--text-body,14px);color:var(--text-primary);margin-bottom:10px">
+          <strong id="depAssetName"></strong> cannot be deleted while scenes depend on it.
+        </p>
+        <div style="font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:6px">Dependent scene placements:</div>
+        <ul id="depUsageList" style="margin:0 0 8px 18px;font-size:var(--text-body,14px);color:var(--text-primary)"></ul>
+        <div id="depUsageMore" style="font-size:var(--text-xs,12px);color:var(--text-secondary);margin-bottom:10px"></div>
+        <p id="depDistinction" style="font-size:var(--text-body,14px);color:var(--text-secondary)"></p>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeModal('depRefusalModal')">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>    <script src="../js/ux-02-pages/ux-02-asset-library.js"></script>
+</body>
+</html>

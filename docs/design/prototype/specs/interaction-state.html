@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interaction &amp; State Specification — Ibismuh Cinematic Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/spec.css">
+</head>
+<body>
+<div class="spec">
+
+  <header class="spec__header">
+    <div class="spec__eyebrow">Specification · 02 of 03</div>
+    <h1 class="spec__title">Interaction &amp; State Specification</h1>
+    <div class="spec__meta">Whiteboard format · All four pages · Mock data only · Approval-mode workflow</div>
+  </header>
+
+  <h2>1. Navigation graph</h2>
+  <p>Every transition below is wired in the prototype. Back/forward browser buttons and deep links work because each page is a standalone HTML file.</p>
+  <table>
+    <thead><tr><th>From</th><th>Trigger</th><th>To</th><th>Carries</th></tr></thead>
+    <tbody>
+      <tr><td>Dashboard</td><td>Click <strong>Create production</strong> or any shortcut card</td><td>Create production</td><td>Implicit format hint (shortcut)</td></tr>
+      <tr><td>Dashboard</td><td>Click <strong>Continue active production</strong></td><td>Drawing studio</td><td>Project: Solar Power System</td></tr>
+      <tr><td>Dashboard</td><td>Click a recent project card</td><td>Drawing studio</td><td>That project (mock)</td></tr>
+      <tr><td>Create production</td><td>Click a format card · Continue</td><td>Production brief</td><td>Selected format (whiteboard by default)</td></tr>
+      <tr><td>Production brief</td><td>Click <strong>Generate teaching plan</strong></td><td>Drawing studio</td><td>Brief → storyboard → scaffold</td></tr>
+      <tr><td>Drawing studio</td><td>Stage nav click on a <strong>done</strong> stage</td><td>Same page, review mode</td><td>Toast confirmation</td></tr>
+      <tr><td>Drawing studio</td><td>Stage nav click on an <strong>unstarted</strong> downstream stage</td><td>Unsupported-capability modal</td><td>Stage name + capability status</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Workspace interactions</h2>
+
+  <h3>2.1 Sidebar collapse</h3>
+  <p>The global nav collapses from 224 px to 56 px via the <strong>panel-left</strong> button in the header. Labels and group labels hide; icons center. State is per-page (the studio opens collapsed to maximize canvas space). Hover-revealed tooltips on every collapsed item preserve discoverability.</p>
+
+  <h3>2.2 Panel collapse &amp; resize</h3>
+  <p>In the drawing studio, both the scene navigator (left) and the inspector (right) have a hover-revealed <strong>collapse</strong> affordance in their top-right corner. Resizing is via the 4 px drag handles between panels and between the studio body and timeline. The minimum widths are 200 px (left) and 260 px (inspector); the timeline can shrink to 120 px. The canvas absorbs every pixel released.</p>
+
+  <h3>2.3 Seven-stage production navigation</h3>
+  <p>The stage nav shows the seven production stages with explicit done / active / pending states. <strong>Done</strong> stages show a green check and can be revisited in review mode. <strong>Active</strong> shows the stage number on a primary-strong background. <strong>Pending</strong> stages are clickable — if the click targets a downstream stage of the current Drawing stage, the unsupported-capability modal opens with the stage's real capability status (see matrix). A scene-position indicator on the right (<code>Scene 02 / 06</code>) with prev/next chevrons drives scene selection.</p>
+
+  <h3>2.4 Scene selection</h3>
+  <p>Clicking a scene in the scene navigator: highlights the row in <code>--primary-tint</code>, updates the canvas to that scene's illustration, updates the object hierarchy tree root label, and updates the scene-position indicator. Scene statuses (<code>complete</code>, <code>drawing</code>, <code>pending</code>, <code>outdated</code>) are reflected by the status dot.</p>
+
+  <h3>2.5 Object hierarchy &amp; selection</h3>
+  <p>The tree root is the scene. Children are the scene's drawing elements (panel, sun, rays, label, wire). Clicking a child row: selects it (primary-tint background), updates the inspector head with the element name, and shows the element's selection box + handles on the canvas. The root row toggles expand/collapse via its chevron. Outdated elements appear with an <code>outdated</code> badge in their row.</p>
+
+  <h3>2.6 Inspector tabs</h3>
+  <p>Four contextual tabs: <strong>Drawing</strong> (stroke style, width, color, draw timing, ease, tremble, hand), <strong>Transform</strong> (X/Y/W/H, rotation, arrange), <strong>Appearance</strong> (fill, opacity, shadow), <strong>Camera</strong> (framing mode, safe area, keyframes). Switching tabs is a single-tap operation with no page reload. The inspector is <em>selection-driven</em> — empty when nothing is selected, populated with the selected element's values otherwise.</p>
+
+  <h3>2.7 Canvas controls</h3>
+  <p>Top overlay: select / hand-draw / pen-path-edit / text / shape / eraser / hand tool, then safe-area toggle, camera-framing toggle, zoom-out, zoom readout, zoom-in, fit-to-view, fullscreen. Bottom strip: prev-frame / frame counter / next-frame, a live drawing-status badge, and Path-correction + Compare buttons. The safe-area overlay (<code>--warning</code> dashed rectangle) and camera frame (<code>--success</code> dashed rectangle with label) toggle independently.</p>
+
+  <h3>2.8 Timeline modes — Guided vs Advanced</h3>
+  <p>The segmented control at the top-left of the timeline switches between <strong>Guided sequence</strong> and <strong>Advanced timeline</strong> modes.</p>
+  <ul>
+    <li><strong>Guided</strong> — one clip per scene per track, clip labels visible, scene labels visible. Designed for first-time creators: you see the story as a sequence.</li>
+    <li><strong>Advanced</strong> — clip labels hidden, scene labels hidden, per-stroke detail marker appears on the drawing track ("8 strokes · 1.75 s avg"). Designed for precise timing work.</li>
+  </ul>
+  <p>The switch is instantaneous and reversible; the playhead position and selection are preserved across the switch.</p>
+
+  <h3>2.9 Playhead</h3>
+  <p>The playhead is a 2 px primary-colored vertical line spanning every track. It has a 12 × 10 px drag handle at the top and a timecode bubble (<code>--primary-strong</code> background, white mono text). Drag the handle, or click anywhere in the tracks area, to scrub. The header timecode display and the playhead bubble update together. The waveform track is non-interactive but visually anchors the narration timing.</p>
+
+  <h3>2.10 Reorder drawing elements</h3>
+  <p>In the drawing track, clips are HTML5-draggable. Drag one clip onto another to swap their visual positions. The interaction is mock — in the real engine, a reorder would rewrite the start/duration fields of the affected placements and invalidate downstream artifacts. A success toast confirms the reorder.</p>
+
+  <h3>2.11 Adjust illustrative timing values</h3>
+  <p>Selecting a drawing clip in the timeline selects it; selecting the same element in the hierarchy or on the canvas does the same. The Drawing tab in the inspector then shows the element's <strong>Duration</strong> (number input, 0.5 s step), <strong>Start at</strong> (read-only timecode), <strong>Ease</strong> (select: Eased lockstep / Linear / Spring / Anticipation), <strong>Tremble</strong> (switch). Changing the duration does not auto-shift downstream elements — that's a deliberate Approval-mode decision the user makes via the AI Director or the "re-run outdated" action.</p>
+
+  <h2>3. Approval-mode workflow</h2>
+  <p>The AI Director proposes; it never auto-edits. Every AI-driven change follows the same four-step pattern.</p>
+
+  <h3>3.1 Request an AI correction</h3>
+  <p>Triggered from three places: the AI suggestions panel in the inspector ("Request correction"), the canvas footer ("Path correction"), or the toolbar AI Director button. Opens the <strong>AI correction modal</strong>.</p>
+
+  <h3>3.2 Compare proposed vs existing</h3>
+  <p>The modal shows two side-by-side panels. <strong>Current</strong> on the left (neutral badge), <strong>Proposed</strong> on the right (primary badge with primary border). Each panel shows the affected stroke as an SVG mini-preview with the deviation metric (<code>8.2 px</code> current → <code>2.1 px</code> proposed, color-coded error → success).</p>
+
+  <h3>3.3 Downstream impact</h3>
+  <p>A warning callout below the comparison lists which downstream scenes/elements will be marked <code>outdated</code> by accepting the change. In the prototype's mock scenario, accepting the stroke-5 correction marks <strong>scenes 3, 4, 5</strong> as outdated because their reveal timings depend on stroke 5's end.</p>
+
+  <h3>3.4 Accept / reject</h3>
+  <p>Three footer actions: <strong>Reject</strong> (ghost — closes the modal, no change), <strong>Request alternatives</strong> (secondary — mock, asks the AI for another proposal), <strong>Accept correction</strong> (primary — applies the change, marks downstream as outdated, shows success toast).</p>
+
+  <h3>3.5 Outdated downstream propagation</h3>
+  <p>After an upstream edit is accepted, every dependent downstream scene/element is marked visually:</p>
+  <ul>
+    <li>The scene row in the scene navigator changes its status dot to <code>warning</code> and gains an <code>is-outdated</code> class.</li>
+    <li>The element row in the hierarchy shows an <code>outdated</code> badge.</li>
+    <li>The element on the canvas dims to 55% opacity and gains a pulsing <code>Outdated · rerun</code> marker.</li>
+    <li>The timeline clip for the affected scene shows a warning-tinted overlay.</li>
+  </ul>
+  <p>Re-running the outdated stage clears the markers and returns the element to its normal state. This is the visible embodiment of the engine's <em>stale-artifact purge</em> discipline.</p>
+
+  <h2>4. Drawing-path correction (isolated mode)</h2>
+  <p>Triggered from the canvas footer <strong>Path correction</strong> button or the toolbar <strong>pen-line</strong> tool. Opens a full-screen overlay that replaces the studio. It contains only the affected stroke, blown up, with anchor points (purple), Bézier handles (amber), the original path (red dashed) and the live edited path (green solid). The rest of the workspace is hidden to keep focus on the path geometry.</p>
+  <p>Actions: <strong>Cancel</strong> (returns without changes), <strong>Apply</strong> (commits the edit, marks downstream outdated, returns to studio). Anchor toggles and handle toggles are present but their behavior is mock.</p>
+  <p>This pattern — opening an isolated contextual editing mode rather than adding more controls to the main workspace — keeps the main studio uncluttered and matches the design principle of <em>contextual inspector</em> workspaces.</p>
+
+  <h2>5. Unsupported-capability state</h2>
+  <p>Whenever a user attempts to use a control classified as <strong>Proposed</strong> or <strong>Unverified</strong> in the capability matrix, a small modal opens with:</p>
+  <ul>
+    <li>An <code>alert-triangle</code> icon in warning color.</li>
+    <li>A clear title: "<em>{capability} is not yet wired</em>".</li>
+    <li>An honest explanation: what works today, what does not, and what the manual alternative is.</li>
+    <li>The capability's classification from the matrix (Supported / Partially supported / Proposed / Unverified).</li>
+    <li>Two actions: <strong>Dismiss</strong> and <strong>Open capability matrix</strong> (links to the matrix spec).</li>
+  </ul>
+  <p>The state is also demonstrated by the stage nav: clicking <strong>Camera</strong>, <strong>Voice</strong>, <strong>Audio</strong> or <strong>Export</strong> (downstream of the active Drawing stage) opens the unsupported modal with that stage's real status.</p>
+
+  <h2>6. State catalog</h2>
+  <table>
+    <thead><tr><th>Element</th><th>States</th><th>Visual treatment</th></tr></thead>
+    <tbody>
+      <tr><td>Nav item</td><td>default · hover · active</td><td>secondary text → primary-tint bg + primary text + 3 px primary left bar</td></tr>
+      <tr><td>Format card</td><td>default · hover · selected</td><td>border-strong on hover; primary border + glow + check badge on selected</td></tr>
+      <tr><td>Scene item</td><td>default · hover · active · outdated</td><td>primary-tint bg when active; warning status dot when outdated</td></tr>
+      <tr><td>Tree row</td><td>default · hover · selected · outdated</td><td>primary-tint bg selected; error text + outdated badge</td></tr>
+      <tr><td>Timeline clip</td><td>default · hover · selected · outdated · unverified</td><td>primary-strong bg selected; striped error pattern when unverified (proposed SFX)</td></tr>
+      <tr><td>Stage</td><td>done · active · pending</td><td>green check (done); primary-tint bg + primary text (active); muted (pending)</td></tr>
+      <tr><td>Approval item</td><td>pending · applied · rejected</td><td>neutral badge (pending); success badge (applied); removed (rejected)</td></tr>
+      <tr><td>Render job</td><td>running · queued · failed · done</td><td>success dot+pulse (running/queued); error dot+error bg (failed); success dot (done)</td></tr>
+      <tr><td>Suggestion</td><td>pending · applied · dismissed</td><td>ghost Apply button; secondary "Applied" disabled; removed</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Keyboard shortcuts</h2>
+  <table>
+    <thead><tr><th>Shortcut</th><th>Action</th><th>Scope</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘K</code> / <code>Ctrl K</code></td><td>Focus the header search</td><td>Dashboard, Create, Brief</td></tr>
+      <tr><td><code>Space</code></td><td>Play / pause</td><td>Drawing studio (when not typing)</td></tr>
+      <tr><td><code>Esc</code></td><td>Close modal / exit isolated path editor</td><td>Everywhere</td></tr>
+      <tr><td><code>Enter</code> / <code>Space</code></td><td>Activate focused card / button</td><td>Everywhere</td></tr>
+      <tr><td><code>Tab</code> / <code>Shift Tab</code></td><td>Move keyboard focus</td><td>Everywhere; visible focus ring</td></tr>
+      <tr><td><code>V</code></td><td>Select tool (mock)</td><td>Studio (when not typing)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>8. Mobile interactions</h2>
+  <p>On a 390 px viewport the dashboard collapses the sidebar into a bottom tab bar (Home / Create / Projects / Inbox), and the six-format shortcuts become a horizontal-scroll strip. The continue card becomes full-width with a stacked stage-badge row. The production-review screen demonstrates the approval workflow on mobile: scene preview → playback strip → AI proposal card with mini before/after SVG previews → comments → sticky three-button approve bar.</p>
+
+  <h2>9. Mock-data honesty</h2>
+  <div class="callout callout--success">
+    <div class="callout__title">No fake generation</div>
+    <p class="callout__body">Every "Generate", "Render", "AI correction", "Apply" and "Re-run" action in this prototype operates on mock data and shows a confirmation toast. No prototype action claims to invoke a real generation API, a real render, or a real AI model. The capability matrix (next page) is the single source of truth for what the underlying engine actually supports today.</p>
+  </div>
+
+  <footer class="spec__footer">
+    <span>Ibismuh Cinematic Studio · UX-01 design specification</span>
+    <span>Page 2 of 3 · <a href="index.html">Back to index</a> · <a href="capability-matrix.html">Next: capability matrix →</a></span>
+  </footer>
+
+</div>
+<script src="js/icons.js"></script>
+</body>
+</html>

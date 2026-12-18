@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ibismuh Cinematic Studio — Help &amp; Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">
+    <link rel="stylesheet" href="../css/ux-02-pages/ux-02-help.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <aside class="nav" aria-label="Primary">
+      <div class="nav__brand"><div class="nav__logo">iB</div><div class="nav__name">Ibismuh<small>Cinematic Studio</small></div></div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">14</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item is-active" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" onclick="App.toast('Profile menu','neutral')"><div class="nav__avatar">AO</div><div class="nav__user-info"><strong>Ade Olawale</strong><span>Owner · Studio Pro</span></div></div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <div class="header__crumb"><i data-lucide="help-circle" data-size="16"></i><strong>Help &amp; Onboarding</strong></div>
+      <div class="header__spacer"></div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+      <a class="tool-btn" href="activity-center.html" aria-label="Activity center" data-badge="5"><i data-lucide="bell" data-size="18"></i></a>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="page page--wide">
+        <div class="page__hero">
+          <div>
+            <h1 class="page__title">Help &amp; Onboarding</h1>
+            <p class="page__subtitle">Searchable help, the eight production lanes, the Whiteboard seven-stage workflow, keyboard shortcuts and contextual troubleshooting.</p>
+          </div>
+          <div class="page__actions">
+            <button class="btn btn--secondary" id="resume-onboarding"><i data-lucide="play" data-size="14"></i> Resume onboarding</button>
+            <button class="btn btn--ghost" id="dismiss-onboarding"><i data-lucide="x" data-size="14"></i> Dismiss onboarding</button>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div class="help-search" role="search">
+          <i data-lucide="search" data-size="18" style="color: var(--text-secondary)"></i>
+          <input type="search" id="help-search-input" placeholder="Search help — try “render failed” or “podcast”" aria-label="Search help articles">
+          <kbd>⌘K</kbd>
+        </div>
+
+        <div class="help-layout">
+          <!-- Onboarding rail -->
+          <aside class="help-layout__rail" aria-label="Onboarding progress">
+            <div class="card card--pad">
+              <div class="card__title" style="margin-bottom: var(--sp-2); font-size: var(--text-base); font-weight: var(--weight-semibold)">Onboarding progress</div>
+              <p class="text-sm text-secondary" style="margin-bottom: var(--sp-3); line-height: var(--leading-normal)">Resumable. No overlay — your studio stays usable while you walk through these.</p>
+              <div class="onboard-rail" id="onboard-rail"></div>
+              <div class="divider"></div>
+              <div class="text-sm text-secondary" id="onboard-status">0 of 6 steps complete</div>
+            </div>
+          </aside>
+
+          <!-- Content -->
+          <section>
+            <div id="help-content">
+              <!-- First production -->
+              <div class="help-section">
+                <div class="section-head"><div><div class="section-head__title">First production</div><div class="section-head__sub">Get from zero to a finished video in under 5 minutes.</div></div></div>
+                <div class="help-cards">
+                  <div class="help-card" onclick="App.navigate('../create-production.html')">
+                    <div class="help-card__title">1 · Pick a production type</div>
+                    <div class="help-card__desc">Eight canonical lanes — Narration, Scene Story, Whiteboard, 2D Motion Graphics, Character Animation, Keynote Slides, Podcast and Advertisement. Start with Whiteboard for teaching.</div>
+                    <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Create</div>
+                  </div>
+                  <div class="help-card" onclick="App.navigate('../production-brief.html')">
+                    <div class="help-card__title">2 · Write the brief</div>
+                    <div class="help-card__desc">Title, audience, tone, duration. The brief is the contract the AI director reads.</div>
+                    <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Brief</div>
+                  </div>
+                  <div class="help-card" onclick="App.navigate('../drawing-studio.html')">
+                    <div class="help-card__title">3 · Draw &amp; narrate</div>
+                    <div class="help-card__desc">The drawing studio handles scene composition, voice anchoring and camera direction. This is the Whiteboard lane's workspace — every other lane opens its own lane overview.</div>
+                    <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Studio</div>
+                  </div>
+                  <div class="help-card" onclick="App.navigate('render-center.html')">
+                    <div class="help-card__title">4 · Render &amp; deliver</div>
+                    <div class="help-card__desc">Queue a render at your default resolution. Download when complete.</div>
+                    <div class="help-card__meta"><i data-lucide="arrow-right" data-size="12"></i> Open Render Center</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Eight production lanes (rendered from the canonical registry) -->
+              <div class="help-section">
+                <div class="section-head"><div><div class="section-head__title">The eight production lanes</div><div class="section-head__sub">Each lane is a distinct production system with its own brief, editor and pipeline. Content purposes (tutorial, explainer, kinetic typography…) are not lanes — they ride on top of a lane.</div></div></div>
+                <div class="help-grid-2" id="lane-grid"></div>
+              </div>
+
+              <!-- Whiteboard stages -->
+              <div class="help-section">
+                <div class="section-head"><div><div class="section-head__title">The Whiteboard 7-stage workflow</div><div class="section-head__sub">Applies to the Whiteboard lane only — these stages are never imposed on the other seven lanes, which run their own pipelines.</div></div></div>
+                <div id="stages-list" style="display: flex; flex-direction: column; gap: var(--sp-2)"></div>
+              </div>
+
+              <!-- Keyboard shortcuts -->
+              <div class="help-section">
+                <div class="section-head"><div><div class="section-head__title">Keyboard shortcuts</div><div class="section-head__sub">Global and studio-specific.</div></div></div>
+                <div class="card card--pad">
+                  <table class="shortcut-table" aria-label="Keyboard shortcuts">
+                    <tbody>
+                      <tr><td>Command palette</td><td><span class="kbd-combo"><kbd>⌘</kbd><kbd>K</kbd></span> / <span class="kbd-combo"><kbd>Ctrl</kbd><kbd>K</kbd></span></td></tr>
+                      <tr><td>Focus search</td><td><span class="kbd-combo"><kbd>/</kbd></span></td></tr>
+                      <tr><td>New production</td><td><span class="kbd-combo"><kbd>N</kbd></span></td></tr>
+                      <tr><td>Play / pause (studio)</td><td><span class="kbd-combo"><kbd>Space</kbd></span></td></tr>
+                      <tr><td>Step back one frame</td><td><span class="kbd-combo"><kbd>←</kbd></span></td></tr>
+                      <tr><td>Step forward one frame</td><td><span class="kbd-combo"><kbd>→</kbd></span></td></tr>
+                      <tr><td>Jump to scene start</td><td><span class="kbd-combo"><kbd>Shift</kbd><kbd>←</kbd></span></td></tr>
+                      <tr><td>Jump to scene end</td><td><span class="kbd-combo"><kbd>Shift</kbd><kbd>→</kbd></span></td></tr>
+                      <tr><td>Undo</td><td><span class="kbd-combo"><kbd>⌘</kbd><kbd>Z</kbd></span> / <span class="kbd-combo"><kbd>Ctrl</kbd><kbd>Z</kbd></span></td></tr>
+                      <tr><td>Redo</td><td><span class="kbd-combo"><kbd>⌘</kbd><kbd>Shift</kbd><kbd>Z</kbd></span> / <span class="kbd-combo"><kbd>Ctrl</kbd><kbd>Y</kbd></span></td></tr>
+                      <tr><td>Save draft</td><td><span class="kbd-combo"><kbd>⌘</kbd><kbd>S</kbd></span> / <span class="kbd-combo"><kbd>Ctrl</kbd><kbd>S</kbd></span></td></tr>
+                      <tr><td>Toggle theme</td><td><span class="kbd-combo"><kbd>⌘</kbd><kbd>.</kbd></span> / <span class="kbd-combo"><kbd>Ctrl</kbd><kbd>.</kbd></span></td></tr>
+                      <tr><td>Close dialog / menu</td><td><span class="kbd-combo"><kbd>Esc</kbd></span></td></tr>
+                      <tr><td>Activate focused item</td><td><span class="kbd-combo"><kbd>Enter</kbd></span> / <span class="kbd-combo"><kbd>Space</kbd></span></td></tr>
+                      <tr><td>Move focus next</td><td><span class="kbd-combo"><kbd>Tab</kbd></span></td></tr>
+                      <tr><td>Move focus previous</td><td><span class="kbd-combo"><kbd>Shift</kbd><kbd>Tab</kbd></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Troubleshooting -->
+              <div class="help-section">
+                <div class="section-head"><div><div class="section-head__title">Contextual troubleshooting</div><div class="section-head__sub">Common failure modes and their fixes.</div></div></div>
+                <div id="trouble-list"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>
+    <script src="../js/ux-02-pages/ux-02-help.js"></script>
+</body>
+</html>

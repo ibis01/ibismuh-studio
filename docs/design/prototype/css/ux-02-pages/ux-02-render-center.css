@@ -1,0 +1,23 @@
+/* Page-specific styles for ux-02-render-center */
+.render-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: var(--sp-4); align-items: start; }
+    .render-grid__main { min-width: 0; }
+    .render-grid__side { display: flex; flex-direction: column; gap: var(--sp-3); position: sticky; top: var(--sp-4); }
+    .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+    .job-row { cursor: pointer; }
+    .job-row.is-selected { background: var(--primary-tint) !important; }
+    .job-row td { vertical-align: middle; }
+    .progress-cell { min-width: 180px; }
+    .progress-cell .progress { margin-top: 4px; }
+    .progress-cell .mono { font-size: var(--text-xs); color: var(--text-secondary); }
+    .failure-row td { background: var(--error-tint); }
+    .preview-card { aspect-ratio: 16 / 9; background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; position: relative; display: grid; place-items: center; }
+    .preview-card__svg { width: 100%; height: 100%; }
+    .preview-card__badge { position: absolute; top: 8px; left: 8px; z-index: 2; }
+    .preview-card__timecode { position: absolute; bottom: 8px; right: 8px; background: rgba(11,13,18,0.7); color: var(--text); padding: 2px 6px; border-radius: var(--r-xs); font-family: var(--font-mono); font-size: var(--text-xs); z-index: 2; }
+    .preview-empty { color: var(--text-secondary); font-size: var(--text-body); text-align: center; padding: var(--sp-6); }
+    .action-cell { white-space: nowrap; text-align: right; }
+    .action-cell .btn--sm { margin-left: 4px; }
+    .failure-detail { background: var(--error-tint); border: 1px solid rgba(239,107,115,0.32); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+    .failure-detail__title { font-size: var(--text-body); font-weight: var(--weight-semibold); color: var(--error); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .failure-detail__body { font-size: var(--text-body); color: var(--text); line-height: var(--leading-normal); }
+    .stage-pill { font-size: var(--text-xs); color: var(--text-secondary); font-family: var(--font-mono); }

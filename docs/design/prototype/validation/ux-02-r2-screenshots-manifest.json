@@ -1,0 +1,157 @@
+{
+  "manifest": "UX-02-FI-A-R2 visual evidence (WP7)",
+  "revision": "f18f58d29054a366ca6f32e12f23164765311c58",
+  "browser": {
+    "name": "chromium",
+    "version": "143.0.7499.4"
+  },
+  "base_url": "http://127.0.0.1:8127/",
+  "shots": [
+    {
+      "file": "01-dashboard-canonical-routing-1440.png",
+      "path": "docs/design/prototype/dashboard.html",
+      "journey": "desktop dashboard — canonical data-lane/data-project cards",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "5379f5c106d5ec02123bcc91a6c6beb4f2f724691724165ace88a549fc44c250",
+      "size": 132950
+    },
+    {
+      "file": "02-refined-dashboard-canonical-cards-1440.png",
+      "path": "docs/design/prototype/ux-02/refined-dashboard.html",
+      "journey": "refined dashboard — canonical cards + nested Resume",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "176e382c40e843e04e93c6037c38e575830b2297553852956b2167c1037b8fc3",
+      "size": 182809
+    },
+    {
+      "file": "03-production-library-1440.png",
+      "path": "docs/design/prototype/ux-02/production-library.html",
+      "journey": "production library — canonical routing cards",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "88a51017ae92df2a17bde039a5b28d3e9b8dfb0418e3e0b82daa883367252d9a",
+      "size": 134223
+    },
+    {
+      "file": "04-overview-solar-demo-library-p01-1440.png",
+      "path": "docs/design/prototype/ux-02/project-overview.html",
+      "journey": "overview — benchmark demo identity (library:p01)",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "84d726a37d9ba67a0d48d52bacf405ea375eafc8993ac228fc402a53208d0d47",
+      "size": 205137
+    },
+    {
+      "file": "05-overview-lane-project-classic-1440.png",
+      "path": "docs/design/prototype/ux-02/project-overview.html",
+      "journey": "overview — classic project lane entry panel",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "d06be950ac14da255bde82d386ca4f432a2b35c8f720ceb166bf08fc3afdc3ab",
+      "size": 124215
+    },
+    {
+      "file": "06-overview-ambiguous-safe-state-1440.png",
+      "path": "docs/design/prototype/ux-02/project-overview.html",
+      "journey": "overview — ambiguous legacy id safe state (p10)",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "bd62d3315a1c8736f9bb049acf7fd31d29fd38413fd37a84f3f4d597f9610ef9",
+      "size": 83118
+    },
+    {
+      "file": "07-studio-solar-benchmark-1440.png",
+      "path": "docs/design/prototype/drawing-studio.html",
+      "journey": "studio — solar benchmark editor (library:p01)",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "3cfbaa7afb92867643ca5db8a71f8169b212a4cbeee111a31a1bb2c3bafc2a2e",
+      "size": 147272
+    },
+    {
+      "file": "08-studio-deferred-workspace-1440.png",
+      "path": "docs/design/prototype/drawing-studio.html",
+      "journey": "studio — honest deferred workspace (shared:p1)",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "04ddcd8806ee697efef825151e2a13f15522aa0185cbe7c7cb61725e6763dde7",
+      "size": 73891
+    },
+    {
+      "file": "09-brief-solar-demo-1440.png",
+      "path": "docs/design/prototype/production-brief.html",
+      "journey": "brief — solar benchmark demo",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "0791e4caf637fef99cab157b1ed47f4f6121f2798934873043befa86fb2b9429",
+      "size": 180521
+    },
+    {
+      "file": "10-lane-overview-podcast-1440.png",
+      "path": "docs/design/prototype/lane-overview.html",
+      "journey": "lane overview — podcast entry state",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "d4a9bfaae8140dec9b7244565af786431cbf31c97c2e6d6b4ee92ecab84ce1b1",
+      "size": 189928
+    },
+    {
+      "file": "11-render-center-1440.png",
+      "path": "docs/design/prototype/ux-02/render-center.html",
+      "journey": "render center — canonical project filter",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "f13de4d460e8f4fb14297741624e8f488adafabae4cc64344423ce92b091de6f",
+      "size": 166682
+    },
+    {
+      "file": "12-create-eight-lanes-1440.png",
+      "path": "docs/design/prototype/create-production.html",
+      "journey": "create — eight canonical lane cards",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "sha256": "5d6ab50b61168d1515eb7a26f5857d749d12edf24b02fc531b0deeca0cfe4690",
+      "size": 173164
+    },
+    {
+      "file": "13-refined-dashboard-light-1440.png",
+      "path": "docs/design/prototype/ux-02/refined-dashboard.html",
+      "journey": "refined dashboard — light theme",
+      "viewport": "1440x900",
+      "theme": "light",
+      "sha256": "558c6a551520608d90640e62e36dcdf9cd187cdcda1f45aca1d86456847ecb51",
+      "size": 183427
+    },
+    {
+      "file": "14-dashboard-tablet-1024.png",
+      "path": "docs/design/prototype/dashboard.html",
+      "journey": "desktop dashboard — tablet reflow",
+      "viewport": "1024x768",
+      "theme": "dark",
+      "sha256": "fcaf643060a0c35175379beeecb9eebabc1691148c3514aef400b006e0fc0e1b",
+      "size": 90853
+    },
+    {
+      "file": "15-mobile-dashboard-390.png",
+      "path": "docs/design/prototype/mobile-dashboard.html",
+      "journey": "mobile dashboard — canonical recent items",
+      "viewport": "390x844",
+      "theme": "dark",
+      "sha256": "92101f28242f262bf91849133f054e1a7a968788cbb1858470e6822acfb5f6d9",
+      "size": 45667
+    },
+    {
+      "file": "16-overview-mobile-390.png",
+      "path": "docs/design/prototype/ux-02/project-overview.html",
+      "journey": "overview — classic project on mobile",
+      "viewport": "390x844",
+      "theme": "dark",
+      "sha256": "7a4e1e5a552331ce11fc28aeba169bfe245811685e593cc517b1aaebb1548343",
+      "size": 69273
+    }
+  ],
+  "note": "PNG binaries are delivered alongside this manifest (repo byte transport for binaries unavailable in this run); each sha256 pins the exact captured bytes. Every shot waited for a state-specific text marker, so each image evidences the R2 behavior it documents.",
+  "generated_at": "2026-12-17T08:43:32+0000"
+}

@@ -1,0 +1,267 @@
+/* ==========================================================================
+   Ibismuh Cinematic Studio — UX-02 shared styles
+   Layered on top of tokens.css + components.css. Used by every UX-02 page.
+   ========================================================================== */
+
+/* --- Page hero --- */
+.page { padding: var(--sp-6) var(--sp-6) var(--sp-8); max-width: 1280px; margin: 0 auto; }
+.page--wide { max-width: 1440px; }
+.page__hero {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-4); margin-bottom: var(--sp-6); flex-wrap: wrap;
+}
+.page__title {
+  font-size: var(--text-3xl); font-weight: var(--weight-bold);
+  letter-spacing: -0.02em; line-height: var(--leading-tight);
+}
+.page__subtitle { margin-top: 6px; color: var(--text-secondary); font-size: var(--text-md); }
+.page__subtitle strong { color: var(--text); font-weight: var(--weight-semibold); }
+.page__actions { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.page__section { margin-bottom: var(--sp-6); }
+.page__section--split { display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--sp-4); }
+.page__section--triple { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: var(--sp-4); }
+.split-col { min-width: 0; gap: var(--sp-3); display: flex; flex-direction: column; }
+
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--sp-3); gap: var(--sp-3);
+}
+.section-head__title {
+  font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: -0.01em;
+}
+.section-head__sub { font-size: var(--text-body); color: var(--text-secondary); margin-top: 2px; }
+.section-head__link {
+  font-size: var(--text-body); color: var(--primary);
+  display: inline-flex; align-items: center; gap: 4px; font-weight: var(--weight-medium);
+}
+.section-head__link:hover { text-decoration: underline; }
+
+/* --- Theme toggle (in header) --- */
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: var(--r-sm);
+  background: var(--canvas); border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: var(--text-body); font-weight: var(--weight-medium);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover { background: var(--hover); color: var(--text); border-color: var(--border-strong); }
+.theme-toggle .icon { flex-shrink: 0; }
+
+/* --- Filter chips --- */
+.chip-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: var(--text-body); font-weight: var(--weight-medium);
+  color: var(--text-secondary); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease);
+}
+.chip:hover { background: var(--hover); color: var(--text); border-color: var(--border-strong); }
+.chip.is-active {
+  background: var(--primary-tint); color: var(--primary); border-color: var(--primary-tint-strong);
+}
+.chip__count {
+  font-size: var(--text-xs); color: var(--text-tertiary);
+  background: var(--canvas); border-radius: var(--r-pill); padding: 0 6px; line-height: 16px;
+}
+.chip.is-active .chip__count { color: var(--primary); background: var(--surface); }
+
+/* --- Data table --- */
+.data-table {
+  width: 100%; border-collapse: collapse; font-size: var(--text-body);
+}
+.data-table thead th {
+  text-align: left; padding: 10px var(--sp-3); color: var(--text-secondary);
+  font-weight: var(--weight-semibold); font-size: var(--text-body);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+  background: var(--surface); position: sticky; top: 0; z-index: 1;
+}
+.data-table tbody td {
+  padding: 10px var(--sp-3); border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tbody tr:hover { background: var(--hover); }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table .mono { color: var(--text); }
+
+/* --- KV list --- */
+.kv-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--sp-4); }
+.kv-list dt { color: var(--text-secondary); font-size: var(--text-body); }
+.kv-list dd { color: var(--text); font-size: var(--text-body); font-weight: var(--weight-medium); word-break: break-word; }
+
+/* --- Stat tile --- */
+.stat-tile {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: var(--sp-3) var(--sp-4); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.stat-tile__label { font-size: var(--text-body); color: var(--text-secondary); }
+.stat-tile__value { font-size: var(--text-2xl); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
+.stat-tile__delta { font-size: var(--text-xs); color: var(--text-tertiary); }
+
+/* --- Modal --- */
+.modal-backdrop {
+  position: fixed; inset: 0; background: var(--overlay);
+  display: grid; place-items: center; z-index: 800; padding: var(--sp-4);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease);
+}
+.modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); width: min(640px, 100%); max-height: 90vh;
+  overflow-y: auto; box-shadow: var(--shadow-lg);
+}
+.modal--sm { width: min(420px, 100%); }
+.modal--lg { width: min(880px, 100%); }
+.modal__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-4); border-bottom: 1px solid var(--border);
+}
+.modal__title { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.modal__body { padding: var(--sp-4); }
+.modal__footer {
+  display: flex; justify-content: flex-end; gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border);
+  background: var(--canvas);
+}
+.modal [data-close] { cursor: pointer; }
+
+/* --- Setting row --- */
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-row__info { min-width: 0; }
+.setting-row__title { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+.setting-row__desc { font-size: var(--text-body); color: var(--text-secondary); margin-top: 2px; }
+.setting-row__control { flex-shrink: 0; }
+
+/* --- Provider card --- */
+.provider-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+}
+.provider-card.is-degraded { border-color: rgba(240,180,91,0.4); }
+.provider-card.is-unavailable, .provider-card.is-failed { border-color: rgba(239,107,115,0.4); }
+.provider-card.is-unsupported { opacity: 0.62; }
+.provider-card__head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+}
+.provider-card__name { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+.provider-card__meta { font-size: var(--text-body); color: var(--text-secondary); }
+.provider-card__note {
+  font-size: var(--text-body); color: var(--text-secondary);
+  padding: var(--sp-2) var(--sp-3); background: var(--canvas);
+  border-radius: var(--r-sm); border: 1px solid var(--border);
+}
+.provider-card.is-degraded .provider-card__note { border-color: rgba(240,180,91,0.3); background: var(--warning-tint); color: var(--warning); }
+.provider-card.is-unavailable .provider-card__note,
+.provider-card.is-failed .provider-card__note { border-color: rgba(239,107,115,0.3); background: var(--error-tint); color: var(--error); }
+
+/* --- Help article card --- */
+.help-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: var(--sp-4);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  cursor: pointer;
+}
+.help-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+.help-card__title { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+.help-card__desc { font-size: var(--text-body); color: var(--text-secondary); line-height: var(--leading-normal); }
+.help-card__meta { font-size: var(--text-xs); color: var(--text-tertiary); display: flex; gap: var(--sp-2); align-items: center; margin-top: auto; }
+
+/* --- Onboarding rail (sidebar dismissible) --- */
+.onboard-rail {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2);
+}
+.onboard-step {
+  display: flex; align-items: flex-start; gap: var(--sp-2);
+  padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer;
+}
+.onboard-step:hover { background: var(--hover); }
+.onboard-step.is-active { background: var(--primary-tint); }
+.onboard-step__num {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-size: var(--text-xs); font-weight: var(--weight-bold);
+  background: var(--elevated); color: var(--text-secondary);
+}
+.onboard-step.is-active .onboard-step__num { background: var(--primary); color: var(--text-on-brand); }
+.onboard-step.is-done .onboard-step__num { background: var(--success-tint); color: var(--success); }
+.onboard-step__label { font-size: var(--text-body); font-weight: var(--weight-medium); }
+.onboard-step.is-done .onboard-step__label { color: var(--text-secondary); }
+
+/* --- Badge for activity category --- */
+.cat-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--text-xs);
+  font-weight: var(--weight-semibold); white-space: nowrap;
+}
+.cat-pill--approval { background: var(--warning-tint); color: var(--warning); }
+.cat-pill--render { background: var(--primary-tint); color: var(--primary); }
+.cat-pill--generation { background: rgba(155,138,255,0.16); color: #9B8AFF; }
+.cat-pill--asset { background: var(--success-tint); color: var(--success); }
+.cat-pill--provider { background: var(--error-tint); color: var(--error); }
+.cat-pill--usage { background: var(--warning-tint); color: var(--warning); }
+.cat-pill--conflict { background: var(--elevated); color: var(--text-secondary); border: 1px solid var(--border); }
+
+/* --- State label for render jobs --- */
+.state-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--text-xs);
+  font-weight: var(--weight-semibold); white-space: nowrap;
+}
+.state-label--queued { background: var(--elevated); color: var(--text-secondary); border: 1px solid var(--border); }
+.state-label--rendering { background: var(--primary-tint); color: var(--primary); }
+.state-label--completed { background: var(--success-tint); color: var(--success); }
+.state-label--failed { background: var(--error-tint); color: var(--error); }
+.state-label--cancelled { background: var(--elevated); color: var(--text-tertiary); }
+
+/* --- Unread indicator dot --- */
+.unread-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+  flex-shrink: 0;
+}
+
+/* --- Mobile reflow (default below 960px) --- */
+@media (max-width: 960px) {
+  .page__section--split, .page__section--triple { grid-template-columns: 1fr; }
+  .page__hero { flex-direction: column; align-items: flex-start; }
+  .page__actions { width: 100%; }
+}
+
+/* --- Text-scaling support: when the user sets textSize > 1 in Settings, --- */
+/* we apply a root font-multiplier via inline <style> on <html>. The --- */
+/* --text-* tokens are pixel values, so they scale with html { font-size }. --- */
+/* The 12px typography floor is preserved because the smallest token is --- */
+/* --text-xs: 11px → at textSize 1.0 stays 11px, but our UI never relies --- */
+/* on --text-xs for body copy; body uses --text-base (14px) which at the --- */
+/* largest setting (1.2) becomes 16.8px, well above the floor. --- */
+:root[data-text-scale="1.1"] { font-size: 15.4px; }
+:root[data-text-scale="1.2"] { font-size: 16.8px; }
+
+/* --- High-contrast mode (Settings → Accessibility) --- */
+:root[data-high-contrast="true"] {
+  --border: var(--border-strong);
+  --text-secondary: var(--text);
+  --text-tertiary: var(--text-secondary);
+}
+
+/* --- Inert attribute (modal background isolation) ---
+   When a modal is open, background elements get [inert] which prevents
+   pointer events AND removes them from the focus/tab order. This CSS
+   provides a visual cue (reduced opacity) for inert elements. */
+[inert] {
+  pointer-events: none;
+  cursor: default;
+  opacity: 0.55;
+  user-select: none;
+}
+[inert] * {
+  pointer-events: none;
+}

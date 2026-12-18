@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Ibismuh Cinematic Studio — Design Tokens
+   WCAG 2.2 AA validated. Adjustments documented in specs/design-tokens.html
+   ========================================================================== */
+
+:root {
+  /* --- Color: surfaces (unchanged from spec) --- */
+  --canvas: #0B0D12;
+  --surface: #151821;
+  --elevated: #20242F;
+  --border: #292D37;
+  --border-strong: #3A3F4D;
+
+  /* --- Color: brand (primary adjusted for solid-bg AA — see note) --- */
+  --primary: #7568F5;
+  --primary-strong: #6557E8;
+  --primary-tint: rgba(117, 104, 245, 0.14);
+  --primary-tint-strong: rgba(117, 104, 245, 0.22);
+
+  /* --- Color: text --- */
+  --text: #F4F5F8;
+  --text-secondary: #969CAB;
+  --text-tertiary: #6B7180;
+  --text-on-brand: #FFFFFF;
+
+  /* --- Color: status --- */
+  --success: #36C99A;
+  --success-tint: rgba(54, 201, 154, 0.14);
+  --warning: #F0B45B;
+  --warning-tint: rgba(240, 180, 91, 0.14);
+  --error: #EF6B73;
+  --error-strong: #C73E48;
+  --error-tint: rgba(239, 107, 115, 0.14);
+
+  --hover: rgba(255, 255, 255, 0.04);
+  --active: rgba(255, 255, 255, 0.08);
+  --overlay: rgba(11, 13, 18, 0.72);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-xs: 11px; --text-sm: 12px; --text-body: 13px; --text-base: 14px;
+  --text-md: 15px; --text-lg: 16px; --text-xl: 18px; --text-2xl: 22px; --text-3xl: 28px;
+  --leading-tight: 1.2; --leading-normal: 1.45; --leading-relaxed: 1.6;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.24);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.32);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.40);
+  --shadow-glow: 0 0 0 1px rgba(117,104,245,0.32), 0 0 24px rgba(117,104,245,0.24);
+  --nav-expanded: 224px; --nav-collapsed: 56px; --header-h: 56px;
+  --toolbar-h: 48px; --stage-nav-h: 44px; --scene-nav-w: 240px;
+  --inspector-w: 288px; --timeline-h: 240px;
+  --ease: cubic-bezier(0.4,0,0.2,1); --ease-out: cubic-bezier(0.16,1,0.3,1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--primary);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--canvas); color: var(--text); font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-normal); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-feature-settings: 'cv11','ss01','ss03'; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; background: none; border: none; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+img, svg { display: block; max-width: 100%; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--r-pill); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); background-clip: padding-box; }
+.skip-link { position: absolute; left: 8px; top: -40px; z-index: 9999; padding: 8px 12px; background: var(--primary-strong); color: var(--text-on-brand); border-radius: var(--r-sm); font-weight: var(--weight-semibold); transition: top var(--dur-fast) var(--ease); }
+.skip-link:focus { top: 8px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

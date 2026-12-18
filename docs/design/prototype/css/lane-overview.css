@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Lane overview — UX-02-FI-A
+   Shared lane-specific entry state for the seven non-Whiteboard lanes.
+   Lane identity and content are rendered lane-aware by lane-overview.js.
+   ========================================================================== */
+
+.page--lane-overview { padding: var(--sp-6) var(--sp-6) 120px; max-width: 1280px; margin: 0 auto; }
+
+.lane-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+  background: linear-gradient(135deg, rgba(117,104,245,0.12), rgba(54,201,154,0.06));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--sp-6);
+}
+.lane-hero__icon {
+  flex: 0 0 auto;
+  width: 64px; height: 64px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--r-md);
+  background: var(--elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+}
+.lane-hero__title { font-size: var(--text-2xl); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
+.lane-hero__label {
+  display: inline-block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-family: 'JetBrains Mono', monospace;
+}
+.lane-hero__desc { margin-top: var(--sp-2); color: var(--text-secondary); max-width: 760px; line-height: var(--leading-relaxed); }
+.lane-hero__bestfor {
+  margin-top: var(--sp-3);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.lane-body {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--sp-5);
+  align-items: start;
+}
+.lane-body .col { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+.card__title { font-size: var(--text-lg); font-weight: var(--weight-semibold); margin-bottom: var(--sp-3); }
+
+.fact-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.fact-list li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 6px 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.fact-list li:last-child { border-bottom: none; }
+.fact-list .fact-key { color: var(--text-secondary); }
+.fact-list .fact-val { color: var(--text); font-weight: var(--weight-medium); text-align: right; }
+
+.availability-row { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border-radius: var(--r-md); margin-bottom: var(--sp-2); }
+.availability-row--ok { background: rgba(54,201,154,0.08); border: 1px solid rgba(54,201,154,0.25); }
+.availability-row--deferred { background: rgba(240,180,91,0.08); border: 1px solid rgba(240,180,91,0.25); }
+.availability-row__icon { flex: 0 0 auto; }
+.availability-row__body strong { display: block; color: var(--text); font-size: var(--text-sm); }
+.availability-row__body span { color: var(--text-secondary); font-size: var(--text-xs); }
+
+.stage-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.stage-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--elevated); border: 1px solid var(--border);
+  font-size: var(--text-xs); color: var(--text-secondary);
+}
+.stage-chip__num { font-family: 'JetBrains Mono', monospace; color: var(--text-tertiary); }
+
+.lane-error {
+  padding: var(--sp-6);
+  text-align: center;
+  color: var(--text-secondary);
+}
+.lane-error strong { display: block; color: var(--text); margin-bottom: 6px; font-size: var(--text-lg); }
+
+@media (max-width: 980px) {
+  .lane-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .page--lane-overview { padding: var(--sp-4) var(--sp-4) 110px; }
+  .lane-hero { flex-direction: column; align-items: flex-start; padding: var(--sp-4); }
+  .action-bar { flex-direction: column; align-items: stretch; }
+  .action-bar .row { justify-content: flex-end; }
+}

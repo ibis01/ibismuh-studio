@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ibismuh Cinematic Studio — Production Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">    <link rel="stylesheet" href="../css/ux-02-pages/ux-02-production-library.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Cinematic Studio</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item is-active" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">14</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0" aria-label="Account menu" onclick="App.toast('Account menu','neutral')">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <span>Workspace</span><span class="header__sep">/</span><strong>Projects</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search projects, scenes, assets…" aria-label="Search">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Notifications" data-badge="3" onclick="App.toast('3 new notifications','neutral')" aria-label="Notifications"><i data-lucide="bell"></i></button>
+            <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+
+      <button class="tool-btn" data-tip="Settings" onclick="App.toast('Opening settings…','neutral')" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <button class="tool-btn" data-tip="Help" onclick="App.toast('Opening help center…','neutral')" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="page">
+
+        <!-- Header -->
+        <section class="library-head">
+          <div>
+            <h1 class="library-head__title">Projects</h1>
+            <p class="library-head__meta"><strong id="projectCount">14</strong> projects · 9 active · 5 published · 1 failed</p>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--secondary" onclick="App.toast('Import project…','neutral')"><i data-lucide="upload"></i> Import</button>
+            <button class="btn btn--primary btn--lg" onclick="App.navigate('../create-production.html')"><i data-lucide="plus"></i> Create</button>
+          </div>
+        </section>
+
+        <!-- Toolbar -->
+        <section class="toolbar">
+          <div class="toolbar__search">
+            <i data-lucide="search" data-size="14"></i>
+            <input type="search" id="libSearch" placeholder="Search by name, tag, or scene…" aria-label="Search library">
+          </div>
+          <!-- Canonical eight-lane production-type filter (LANE_ORDER ids) -->
+          <select class="select" id="filterType" aria-label="Filter by production type">
+            <option value="">All types</option>
+            <option value="whiteboard">Whiteboard</option>
+            <option value="story">Scene Story</option>
+            <option value="classic">Narration</option>
+            <option value="graphics2d">2D Motion Graphics</option>
+            <option value="character">Character Animation</option>
+            <option value="slides">Keynote Slides</option>
+            <option value="podcast">Podcast</option>
+            <option value="advertisement">Advertisement</option>
+          </select>
+          <select class="select" id="filterStage" aria-label="Filter by stage">
+            <option value="">All stages</option>
+            <option value="brief">Brief</option>
+            <option value="script">Script</option>
+            <option value="storyboard">Storyboard</option>
+            <option value="assets">Assets</option>
+            <option value="drawing">Drawing</option>
+            <option value="narration">Narration</option>
+            <option value="qc">Quality Review</option>
+            <option value="render">Render</option>
+          </select>
+          <select class="select" id="filterStatus" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="drawing">Drawing</option>
+            <option value="queued">Queued</option>
+            <option value="published">Published</option>
+            <option value="failed">Failed</option>
+            <option value="ready">Ready</option>
+            <option value="draft">Draft</option>
+          </select>
+          <select class="select" id="filterModified" aria-label="Filter by last modified">
+            <option value="">Last modified</option>
+            <option value="today">Today</option>
+            <option value="week">This week</option>
+            <option value="month">This month</option>
+            <option value="older">Older</option>
+          </select>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" id="showArchived"><span class="switch__track"><span class="switch__thumb"></span></span></label>
+            <span>Archived</span>
+          </div>
+          <div class="spacer"></div>
+          <div class="segmented" id="viewToggle">
+            <button class="segmented__btn is-active" data-view="grid" aria-label="Grid view"><i data-lucide="grid" data-size="14"></i></button>
+            <button class="segmented__btn" data-view="list" aria-label="List view"><i data-lucide="list" data-size="14"></i></button>
+          </div>
+        </section>
+
+        <!-- Active filter chips -->
+        <section class="row row--gap-2" id="activeChips" style="margin-bottom:var(--sp-4);flex-wrap:wrap"></section>
+
+        <!-- Grid view -->
+        <section id="gridView">
+          <div class="project-grid" id="projectGrid"></div>
+        </section>
+
+        <!-- List view -->
+        <section id="listView" hidden>
+          <div class="library-table">
+            <div class="library-table__head">
+              <span></span>
+              <span>Name</span>
+              <span>Type</span>
+              <span>Duration</span>
+              <span>Stage</span>
+              <span>Status</span>
+              <span>Modified</span>
+              <span></span>
+            </div>
+            <div id="projectList"></div>
+          </div>
+        </section>
+
+        <!-- Empty state -->
+        <div class="empty-results card" id="emptyState" hidden>
+          <div class="empty-state">
+            <div class="empty-state__icon"><i data-lucide="search" data-size="20"></i></div>
+            <div class="empty-state__title">No projects match your filters</div>
+            <div class="empty-state__desc">Try clearing filters or searching with a different term.</div>
+            <button class="btn btn--secondary btn--sm" onclick="clearAllFilters()"><i data-lucide="x" data-size="12"></i> Clear filters</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Contextual menu -->
+  <div class="context-menu" id="ctxMenu" role="menu" aria-label="Project actions">
+    <button class="context-menu__item" data-action="open" role="menuitem"><i data-lucide="arrow-right" data-size="14"></i> Open project <span class="context-menu__shortcut">↵</span></button>
+    <button class="context-menu__item" data-action="rename" role="menuitem"><i data-lucide="pen-line" data-size="14"></i> Rename <span class="context-menu__shortcut">F2</span></button>
+    <button class="context-menu__item" data-action="duplicate" role="menuitem"><i data-lucide="copy" data-size="14"></i> Duplicate <span class="context-menu__shortcut">⌘D</span></button>
+    <button class="context-menu__item" data-action="archive" role="menuitem"><i data-lucide="folder" data-size="14"></i> Archive</button>
+    <button class="context-menu__item" data-action="export" role="menuitem"><i data-lucide="download" data-size="14"></i> Export…</button>
+    <div class="context-menu__sep"></div>
+    <button class="context-menu__item context-menu__item--danger" data-action="delete" role="menuitem"><i data-lucide="trash" data-size="14"></i> Delete</button>
+  </div>
+
+  <!-- Rename modal -->
+  <div class="modal-overlay" id="renameModal">
+    <div class="modal" role="dialog" aria-labelledby="renameTitle" aria-modal="true">
+      <div class="modal__header">
+        <div class="modal__icon" style="background:var(--primary-tint);color:var(--primary)"><i data-lucide="pen-line" data-size="18"></i></div>
+        <div><div class="modal__title" id="renameTitle">Rename project</div><div class="modal__subtitle">Enter a new name for this project</div></div>
+        <button class="modal__close" onclick="closeModal('renameModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <label class="label" for="renameInput">Project name</label>
+        <input type="text" class="input" id="renameInput" placeholder="Project name">
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeModal('renameModal')">Cancel</button>
+        <button class="btn btn--primary" onclick="confirmRename()"><i data-lucide="check" data-size="14"></i> Save name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal" role="dialog" aria-labelledby="deleteTitle" aria-modal="true">
+      <div class="modal__header">
+        <div class="modal__icon"><i data-lucide="alert-triangle" data-size="18"></i></div>
+        <div><div class="modal__title" id="deleteTitle">Delete project?</div><div class="modal__subtitle">This action cannot be undone</div></div>
+        <button class="modal__close" onclick="closeModal('deleteModal')"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body">
+        <p>You're about to permanently delete <strong id="deleteName">this project</strong>, including all scenes, assets, voice takes, render history, and analytics. Render credits used for this project will not be refunded.</p>
+        <div class="modal__asset-preview">
+          <div class="modal__asset-thumb" id="deleteThumb"></div>
+          <div>
+            <div style="font-weight:var(--weight-semibold)" id="deleteNameInline">Project name</div>
+            <div class="text-xs text-tertiary" id="deleteMeta">Type · duration · scenes</div>
+          </div>
+        </div>
+        <label class="modal__checkbox-row"><input type="checkbox" id="confirmDelete"> I understand this action is permanent</label>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeModal('deleteModal')">Cancel</button>
+        <button class="btn btn--danger" id="confirmDeleteBtn" onclick="confirmDeleteAction()" disabled><i data-lucide="trash" data-size="14"></i> Delete forever</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>    <script src="../js/ux-02-pages/ux-02-production-library.js"></script>
+</body>
+</html>

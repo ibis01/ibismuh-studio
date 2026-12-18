@@ -35,7 +35,7 @@ commits = [
   # suite's per-run fixtures (s24-e2e-*@e2e.local, throwaway passwords, fake
   # Stripe shapes against fetch fakes). Session-only by the S23 account law.
   "9d82cf1bdf4dbdad657e223ccafd35b6af364d16",
-  # S25 (2026-11-04) — s25-route-e2e.mjs + s25-unit-probe.mts: the same
+  # S25 (2026-11-04) — s25-route-e2e.mjs + s25-unit-probe.mjs: the same
   # fixture class (per-run emails/passwords, fetch-fake provider shapes).
   "a98737991d8665de42bcf0f6de5d10ce251cf550",
   # S28 (2026-11-04) — s28-route-e2e.mjs: per-run fixture credentials for
@@ -112,4 +112,27 @@ commits = [
   # so HEAD carries no token-shaped literal; c89f478 remains the INTRODUCING
   # commit the range/full-history scans read.
   "c89f478279cd08e02b6a8e3adfd2c943659d6957",
+  # 3a00993 (2026-12-16, UX-02-FI-A, PR #129) — docs/design/prototype/js/create.js
+  # L19: the prototype's pending-draft storage-slot constant — the generic-api-key
+  # FALSE POSITIVE class (the S116 shape: a *_KEY-style identifier assigned a
+  # plain UI slug). The value names the localStorage slot holding the ONE
+  # pending-creation draft (lane + project id + title) — 'ibismuh-ux02-pending-creation'
+  # is a UI slug, not a credential: nothing to rotate, nothing it grants access to.
+  # Root-killed in the UX-02-FI-A-R corrective package (PR #129): the slot is
+  # renamed to 'ibismuh-ux02-pending-draft', the accessor moved to the single
+  # authoritative module (js/ux-02-state.js — pendingCreation()/setPendingCreation())
+  # with legacy-slot migration on read, and create.js no longer declares any
+  # key-style-named constant — HEAD carries no flagged shape. Historic-only:
+  # 3a00993 remains the INTRODUCING commit the full-history scan reads.
+  "3a00993a7d97b9660dc084bcb581b27cbc9722ae",
+  # efd970d (2026-12-16, UX-02-FI-A, PR #129) — docs/design/prototype/js/lane-overview.js
+  # L293: the pendingTitle() reader of the SAME prototype storage slot — the
+  # identical generic-api-key FALSE POSITIVE class (the S116 shape: a *_KEY-style
+  # global name next to the same UI slug 'ibismuh-ux02-pending-creation'). Same
+  # receipt as 3a00993: the slot holds a UI draft record, never a credential.
+  # Root-killed in the same UX-02-FI-A-R package (lane-overview now reads the
+  # draft exclusively through UxState.pendingCreation(); the key-style global
+  # and the flagged assignment shape are gone from HEAD). Historic-only:
+  # efd970d remains the INTRODUCING commit the full-history scan reads.
+  "efd970d18e9d24b9b74bddecd2f07dfe1cd19253",
 ]

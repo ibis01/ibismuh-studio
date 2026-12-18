@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ibismuh Cinematic Studio — Drawing Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+  <a class="skip-link" href="#canvas">Skip to canvas</a>
+  <div class="app app--studio nav-collapsed" id="app">
+
+    <!-- ============ Global navigation (collapsed) ============ -->
+    <aside class="nav nav-collapsed" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+      </div>
+      <nav class="nav__section">
+        <a class="nav__item" href="dashboard.html" data-tip="Dashboard" aria-label="Dashboard"><i data-lucide="layout-dashboard"></i></a>
+        <a class="nav__item" href="create-production.html" data-tip="Create" aria-label="Create"><i data-lucide="plus"></i></a>
+        <a class="nav__item is-active" href="#" data-tip="Projects" aria-label="Projects"><i data-lucide="folder-open"></i></a>
+        <a class="nav__item" href="#" data-tip="Approvals" aria-label="Approvals"><i data-lucide="inbox"></i></a>
+        <a class="nav__item" href="#" data-tip="Publish" aria-label="Publish"><i data-lucide="youtube"></i></a>
+        <div style="height:8px"></div>
+        <a class="nav__item" href="#" data-tip="Assets" aria-label="Assets"><i data-lucide="image"></i></a>
+        <a class="nav__item" href="#" data-tip="World" aria-label="World"><i data-lucide="users"></i></a>
+        <a class="nav__item" href="#" data-tip="Voices" aria-label="Voices"><i data-lucide="mic"></i></a>
+        <a class="nav__item" href="#" data-tip="Audio" aria-label="Audio"><i data-lucide="music"></i></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0" aria-label="Account">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Header -->
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Expand sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <a href="dashboard.html" style="color:var(--text-secondary)">Projects</a>
+        <i data-lucide="chevron-right" data-size="14"></i>
+        <strong>How a Solar Power System Works</strong>
+        <span class="badge badge--primary" style="margin-left:8px"><i data-lucide="pen-tool" data-size="12"></i> Whiteboard</span>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="row row--gap-2">
+        <span class="save-status"><span class="status-dot status-dot--success"></span> All changes saved · 14:32</span>
+        <button class="tool-btn" data-tip="Share" aria-label="Share"><i data-lucide="share"></i></button>
+        <button class="tool-btn" data-tip="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+        <button class="btn btn--secondary btn--sm"><i data-lucide="play" data-size="12"></i> Preview</button>
+        <button class="btn btn--primary btn--sm"><i data-lucide="rocket" data-size="14"></i> Render</button>
+      </div>
+    </header>
+
+    <!-- ============ Main: studio workspace ============ -->
+    <main class="main main--studio" id="main">
+      <div class="studio">
+
+        <!-- Project toolbar (48px) -->
+        <div class="studio__toolbar">
+          <div class="toolbar__group">
+            <button class="tool-btn" data-tip="Undo · ⌘Z" aria-label="Undo" id="undoBtn"><i data-lucide="undo"></i></button>
+            <button class="tool-btn" data-tip="Redo · ⌘⇧Z" aria-label="Redo" id="redoBtn"><i data-lucide="redo"></i></button>
+            <div class="divider divider--v"></div>
+            <button class="tool-btn" data-tip="Save · ⌘S" aria-label="Save"><i data-lucide="save"></i></button>
+            <button class="tool-btn" data-tip="History" aria-label="History"><i data-lucide="history"></i></button>
+          </div>
+
+          <div class="toolbar__group toolbar__playback">
+            <button class="tool-btn" data-tip="Skip to start" aria-label="Skip to start"><i data-lucide="skip-back"></i></button>
+            <button class="tool-btn tool-btn--play" data-tip="Play / Pause · Space" aria-label="Play" id="playBtn"><i data-lucide="play"></i></button>
+            <button class="tool-btn" data-tip="Skip to end" aria-label="Skip to end"><i data-lucide="skip-forward"></i></button>
+            <div class="timecode-display">
+              <span class="mono timecode" id="tcCurrent">00:14.20</span>
+              <span class="text-tertiary">/</span>
+              <span class="mono timecode text-secondary">01:18.00</span>
+            </div>
+          </div>
+
+          <div class="toolbar__group">
+            <button class="tool-btn" data-tip="Add marker" aria-label="Add marker"><i data-lucide="flag"></i></button>
+            <button class="tool-btn" data-tip="Loop region" aria-label="Loop"><i data-lucide="refresh-cw"></i></button>
+            <div class="divider divider--v"></div>
+            <button class="tool-btn" data-tip="AI Director" aria-label="AI Director" id="aiBtn"><i data-lucide="sparkles"></i></button>
+            <button class="tool-btn" data-tip="Compare versions" aria-label="Compare versions"><i data-lucide="git-compare"></i></button>
+            <div class="divider divider--v"></div>
+            <button class="btn btn--ghost btn--sm"><i data-lucide="eye" data-size="14"></i> Review</button>
+          </div>
+        </div>
+
+        <!-- Seven-stage production navigation (44px) -->
+        <nav class="stage-nav" aria-label="Production stages">
+          <ol class="stage-nav__list">
+            <li class="stage is-done" data-stage="brief">
+              <span class="stage__num"><i data-lucide="check" data-size="12"></i></span>
+              <span class="stage__name">Brief</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage is-done" data-stage="storyboard">
+              <span class="stage__num"><i data-lucide="check" data-size="12"></i></span>
+              <span class="stage__name">Storyboard</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage is-active" data-stage="drawing">
+              <span class="stage__num">3</span>
+              <span class="stage__name">Drawing</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage" data-stage="camera">
+              <span class="stage__num">4</span>
+              <span class="stage__name">Camera</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage" data-stage="voice">
+              <span class="stage__num">5</span>
+              <span class="stage__name">Voice</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage" data-stage="audio">
+              <span class="stage__num">6</span>
+              <span class="stage__name">Audio</span>
+            </li>
+            <li class="stage__sep"><i data-lucide="chevron-right" data-size="14"></i></li>
+            <li class="stage" data-stage="export">
+              <span class="stage__num">7</span>
+              <span class="stage__name">Export</span>
+            </li>
+          </ol>
+          <div class="stage-nav__right">
+            <button class="tool-btn" data-tip="Previous scene" aria-label="Previous scene"><i data-lucide="chevron-left"></i></button>
+            <span class="stage-nav__position mono">Scene <strong>02</strong> / 06</span>
+            <button class="tool-btn" data-tip="Next scene" aria-label="Next scene"><i data-lucide="chevron-right"></i></button>
+          </div>
+        </nav>
+
+        <!-- Studio body: scene-nav | canvas | inspector -->
+        <div class="studio__body" id="studioBody">
+
+          <!-- Left: scene navigator + object hierarchy + asset library -->
+          <aside class="left-panel" id="leftPanel">
+            <div class="left-panel__tabs">
+              <button class="lp-tab is-active" data-lp-tab="scenes"><i data-lucide="layers" data-size="14"></i> Scenes</button>
+              <button class="lp-tab" data-lp-tab="assets"><i data-lucide="image" data-size="14"></i> Assets</button>
+            </div>
+
+            <div class="lp-content">
+
+              <!-- Scenes tab -->
+              <div class="lp-pane" data-lp-pane="scenes">
+                <div class="lp-pane__head">
+                  <span id="sceneListMeta">6 scenes · 01:18</span>
+                  <button class="tool-btn tool-btn--sm" data-tip="Add scene" aria-label="Add scene"><i data-lucide="plus" data-size="14"></i></button>
+                </div>
+                <ul class="scene-list" id="sceneList">
+                  <li class="scene-item" data-scene="1">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><text x="6" y="14" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="7">SOLAR</text><text x="6" y="22" fill="#7568F5" font-family="Inter" font-weight="700" font-size="7">POWER</text></svg></div>
+                    <div class="scene-item__info">
+                      <strong>1 · Opening hook</strong>
+                      <span class="mono">00:00 → 00:10</span>
+                    </div>
+                    <span class="status-dot status-dot--success" data-tip="Complete"></span>
+                  </li>
+                  <li class="scene-item is-active" data-scene="2">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><circle cx="62" cy="14" r="6" fill="#F0B45B"/><rect x="14" y="18" width="40" height="22" fill="none" stroke="#7568F5" stroke-width="1.5"/><line x1="14" y1="25" x2="54" y2="25"/><line x1="14" y1="32" x2="54" y2="32"/><line x1="27" y1="18" x2="27" y2="40"/><line x1="40" y1="18" x2="40" y2="40"/></svg></div>
+                    <div class="scene-item__info">
+                      <strong>2 · Solar panel</strong>
+                      <span class="mono">00:10 → 00:24</span>
+                    </div>
+                    <span class="status-dot status-dot--success is-pulsing" data-tip="Drawing"></span>
+                  </li>
+                  <li class="scene-item" data-scene="3">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><rect x="28" y="14" width="24" height="20" fill="none" stroke="#36C99A" stroke-width="1.5"/><path d="M14 24 L 28 24" stroke="#36C99A" stroke-width="1.5"/></svg></div>
+                    <div class="scene-item__info">
+                      <strong>3 · Charge controller</strong>
+                      <span class="mono">00:24 → 00:38</span>
+                    </div>
+                    <span class="status-dot status-dot--neutral" data-tip="Pending"></span>
+                  </li>
+                  <li class="scene-item" data-scene="4">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><rect x="28" y="12" width="22" height="24" fill="none" stroke="#F0B45B" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="32" y1="20" x2="46" y2="20" stroke="#F0B45B" stroke-width="1.5"/><line x1="32" y1="28" x2="46" y2="28" stroke="#F0B45B" stroke-width="1.5"/></svg></div>
+                    <div class="scene-item__info">
+                      <strong>4 · Battery storage</strong>
+                      <span class="mono">00:38 → 00:52</span>
+                    </div>
+                    <span class="status-dot status-dot--neutral" data-tip="Pending"></span>
+                  </li>
+                  <li class="scene-item" data-scene="5">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><rect x="14" y="20" width="20" height="14" fill="none" stroke="#7568F5" stroke-width="1.5"/><path d="M40 27 L 56 27" stroke="#EF6B73" stroke-width="1.5"/><rect x="56" y="20" width="14" height="14" fill="none" stroke="#EF6B73" stroke-width="1.5"/></svg></div>
+                    <div class="scene-item__info">
+                      <strong>5 · Inverter & load</strong>
+                      <span class="mono">00:52 → 01:08</span>
+                    </div>
+                    <span class="status-dot status-dot--neutral" data-tip="Pending"></span>
+                  </li>
+                  <li class="scene-item" data-scene="6">
+                    <div class="scene-item__thumb"><svg viewBox="0 0 80 45"><rect width="80" height="45" fill="#0B0D12"/><text x="14" y="26" fill="#36C99A" font-family="Inter" font-weight="700" font-size="9">RECAP</text></svg></div>
+                    <div class="scene-item__info">
+                      <strong>6 · Conclusion</strong>
+                      <span class="mono">01:08 → 01:18</span>
+                    </div>
+                    <span class="status-dot status-dot--neutral" data-tip="Pending"></span>
+                  </li>
+                </ul>
+
+                <!-- Object hierarchy -->
+                <div class="hierarchy">
+                  <div class="hierarchy__head">
+                    <span>Object hierarchy</span>
+                    <div class="row row--gap-1">
+                      <button class="tool-btn tool-btn--sm" id="objInsertBtn" data-tip="Insert object" aria-label="Insert object"><i data-lucide="plus" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objDuplicateBtn" data-tip="Duplicate object" aria-label="Duplicate object"><i data-lucide="copy" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objVisibilityBtn" data-tip="Toggle visibility" aria-label="Toggle object visibility"><i data-lucide="eye" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="objDeleteBtn" data-tip="Delete object" aria-label="Delete object"><i data-lucide="x" data-size="12"></i></button>
+                      <button class="tool-btn tool-btn--sm" id="assetPlaceBtn" data-tip="Place asset from library" aria-label="Place asset from library"><i data-lucide="image" data-size="12"></i></button>
+                    </div>
+                  </div>
+                  <ul class="hierarchy__tree" id="hierarchyTree">
+                    <li class="tree-item tree-item--root is-expanded">
+                      <div class="tree-item__row">
+                        <i data-lucide="chevron-down" data-size="12" class="tree-chev"></i>
+                        <i data-lucide="folder" data-size="14"></i>
+                        <span>Scene 2 · Solar panel</span>
+                      </div>
+                      <ul>
+                        <li class="tree-item" data-obj="panel" data-selected="true">
+                          <div class="tree-item__row is-selected">
+                            <span class="tree-spacer"></span>
+                            <i data-lucide="square" data-size="14"></i>
+                            <span>Solar panel</span>
+                            <span class="tree-badge mono">14s</span>
+                          </div>
+                        </li>
+                        <li class="tree-item" data-obj="sun">
+                          <div class="tree-item__row">
+                            <span class="tree-spacer"></span>
+                            <i data-lucide="sun" data-size="14"></i>
+                            <span>Sun</span>
+                            <span class="tree-badge mono">2s</span>
+                          </div>
+                        </li>
+                        <li class="tree-item" data-obj="rays">
+                          <div class="tree-item__row">
+                            <span class="tree-spacer"></span>
+                            <i data-lucide="zap" data-size="14"></i>
+                            <span>Sunlight rays (×4)</span>
+                            <span class="tree-badge mono">3s</span>
+                          </div>
+                        </li>
+                        <li class="tree-item" data-obj="label">
+                          <div class="tree-item__row">
+                            <span class="tree-spacer"></span>
+                            <i data-lucide="type" data-size="14"></i>
+                            <span>“PV Panel” label</span>
+                            <span class="tree-badge mono">1s</span>
+                          </div>
+                        </li>
+                        <li class="tree-item" data-obj="wire">
+                          <div class="tree-item__row is-outdated">
+                            <span class="tree-spacer"></span>
+                            <i data-lucide="git-branch" data-size="14"></i>
+                            <span>Output wire</span>
+                            <span class="badge badge--warning">outdated</span>
+                          </div>
+                        </li>
+                      </ul>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Assets tab -->
+              <div class="lp-pane" data-lp-pane="assets" hidden>
+                <div class="lp-pane__head">
+                  <span>Asset library</span>
+                  <button class="tool-btn tool-btn--sm" data-tip="Upload SVG" aria-label="Upload SVG"><i data-lucide="upload" data-size="14"></i></button>
+                </div>
+                <div class="asset-search">
+                  <i data-lucide="search" data-size="12"></i>
+                  <input type="search" placeholder="Filter assets…">
+                </div>
+                <div class="asset-grid">
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" fill="none" stroke="#7568F5" stroke-width="1.5"/><line x1="6" y1="17" x2="34" y2="17" stroke="#7568F5" stroke-width="1"/><line x1="6" y1="24" x2="34" y2="24" stroke="#7568F5" stroke-width="1"/><line x1="15" y1="10" x2="15" y2="30" stroke="#7568F5" stroke-width="1"/><line x1="24" y1="10" x2="24" y2="30" stroke="#7568F5" stroke-width="1"/></svg><span>solar-panel</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="none" stroke="#F0B45B" stroke-width="1.5"/><line x1="20" y1="6" x2="20" y2="10" stroke="#F0B45B" stroke-width="1.5"/><line x1="20" y1="30" x2="20" y2="34" stroke="#F0B45B" stroke-width="1.5"/><line x1="6" y1="20" x2="10" y2="20" stroke="#F0B45B" stroke-width="1.5"/><line x1="30" y1="20" x2="34" y2="20" stroke="#F0B45B" stroke-width="1.5"/></svg><span>sun</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" fill="none" stroke="#36C99A" stroke-width="1.5"/><line x1="14" y1="16" x2="26" y2="16" stroke="#36C99A" stroke-width="1"/><line x1="14" y1="20" x2="26" y2="20" stroke="#36C99A" stroke-width="1"/><line x1="14" y1="24" x2="26" y2="24" stroke="#36C99A" stroke-width="1"/></svg><span>controller</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><rect x="12" y="8" width="16" height="24" fill="none" stroke="#F0B45B" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="16" y1="14" x2="24" y2="14" stroke="#F0B45B" stroke-width="1"/><line x1="16" y1="20" x2="24" y2="20" stroke="#F0B45B" stroke-width="1"/><line x1="16" y1="26" x2="24" y2="26" stroke="#F0B45B" stroke-width="1"/></svg><span>battery</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><rect x="6" y="14" width="14" height="12" fill="none" stroke="#EF6B73" stroke-width="1.5"/><path d="M22 20 L 32 20" stroke="#EF6B73" stroke-width="1.5" stroke-dasharray="2 2"/><rect x="28" y="14" width="8" height="12" fill="none" stroke="#EF6B73" stroke-width="1.5"/></svg><span>inverter</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><path d="M20 6 L 24 16 L 34 16 L 26 22 L 30 32 L 20 26 L 10 32 L 14 22 L 6 16 L 16 16 Z" fill="none" stroke="#F0B45B" stroke-width="1.5"/></svg><span>spark</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><path d="M8 32 Q 20 12 32 32" fill="none" stroke="#7568F5" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#7568F5"/></svg><span>wire</span></button>
+                  <button class="asset-tile"><svg viewBox="0 0 40 40"><rect x="8" y="14" width="24" height="14" fill="none" stroke="#969CAB" stroke-width="1.5"/><line x1="14" y1="21" x2="26" y2="21" stroke="#969CAB" stroke-width="1"/></svg><span>house</span></button>
+                </div>
+                <div class="drawing-readiness">
+                  <div class="drawing-readiness__head">
+                    <i data-lucide="check-circle" data-size="14" style="color:var(--success)"></i>
+                    <strong>Drawing readiness</strong>
+                  </div>
+                  <ul class="readiness-list">
+                    <li><i data-lucide="check" data-size="12"></i> 8/8 assets sanitized</li>
+                    <li><i data-lucide="check" data-size="12"></i> Path commands within budget (≤512/path)</li>
+                    <li><i data-lucide="check" data-size="12"></i> Native render $0 · engine ready</li>
+                    <li><i data-lucide="check" data-size="12"></i> 6/6 scenes storyboarded</li>
+                  </ul>
+                </div>
+              </div>
+
+            </div>
+
+            <button class="left-panel__collapse" data-tip="Collapse panel" aria-label="Collapse panel"><i data-lucide="panel-left"></i></button>
+          </aside>
+
+          <!-- Resize handle -->
+          <div class="resize-handle resize-handle--h" id="leftResize"></div>
+
+          <!-- Center: canvas -->
+          <section class="canvas-area" id="canvasArea">
+
+            <!-- Canvas toolbar (overlay top) -->
+            <div class="canvas-toolbar">
+              <div class="canvas-toolbar__group">
+                <button class="tool-btn is-active" data-tip="Select · V" aria-label="Select"><i data-lucide="mouse-pointer"></i></button>
+                <button class="tool-btn" data-tip="Hand draw · P" aria-label="Hand draw"><i data-lucide="pen-tool"></i></button>
+                <button class="tool-btn" data-tip="Pen path edit" aria-label="Pen path edit" id="pathEditBtn"><i data-lucide="pen-line"></i></button>
+                <button class="tool-btn" data-tip="Text · T" aria-label="Text"><i data-lucide="type"></i></button>
+                <button class="tool-btn" data-tip="Shape · R" aria-label="Shape"><i data-lucide="square"></i></button>
+                <button class="tool-btn" data-tip="Eraser · E" aria-label="Eraser"><i data-lucide="eraser"></i></button>
+                <div class="divider divider--v"></div>
+                <button class="tool-btn" data-tip="Hand tool · H" aria-label="Hand tool"><i data-lucide="hand"></i></button>
+              </div>
+              <div class="canvas-toolbar__spacer"></div>
+              <div class="canvas-toolbar__group">
+                <button class="tool-btn" data-tip="Safe-area overlay" aria-label="Safe area" id="safeAreaBtn"><i data-lucide="maximize"></i></button>
+                <button class="tool-btn" data-tip="Camera framing" aria-label="Camera framing" id="cameraFrameBtn"><i data-lucide="camera"></i></button>
+                <div class="divider divider--v"></div>
+                <button class="tool-btn" data-tip="Zoom out" aria-label="Zoom out"><i data-lucide="zoom-out"></i></button>
+                <span class="mono zoom-display" id="zoomDisplay">68%</span>
+                <button class="tool-btn" data-tip="Zoom in" aria-label="Zoom in"><i data-lucide="zoom-in"></i></button>
+                <button class="tool-btn" data-tip="Fit to view · 0" aria-label="Fit to view"><i data-lucide="minimize"></i></button>
+                <button class="tool-btn" data-tip="Fullscreen preview · F" aria-label="Fullscreen"><i data-lucide="maximize"></i></button>
+              </div>
+            </div>
+
+            <!-- Canvas stage -->
+            <div class="canvas-stage" id="canvasStage">
+              <div class="canvas-stage__inner" id="canvasInner" style="transform: scale(0.68)">
+
+                <!-- The whiteboard SVG scene -->
+                <svg class="board" viewBox="0 0 1920 1080" id="board" aria-label="Whiteboard canvas — Scene 2 Solar Panel">
+                  <!-- Subtle grid background -->
+                  <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                      <path d="M40 0 L 0 0 0 40" fill="none" stroke="#151821" stroke-width="1"/>
+                    </pattern>
+                    <linearGradient id="sunGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0B45B"/><stop offset="1" stop-color="#F0B45B" stop-opacity="0.6"/></linearGradient>
+                  </defs>
+                  <rect width="1920" height="1080" fill="#0B0D12"/>
+                  <rect width="1920" height="1080" fill="url(#grid)" opacity="0.5"/>
+
+                  <!-- Camera framing rectangle -->
+                  <g id="cameraFrame" class="camera-frame">
+                    <rect x="160" y="120" width="1600" height="840" fill="none" stroke="#36C99A" stroke-width="2" stroke-dasharray="8 6" opacity="0.7"/>
+                    <text x="180" y="148" fill="#36C99A" font-family="JetBrains Mono" font-size="20" opacity="0.85">CAMERA · 16:9</text>
+                  </g>
+
+                  <!-- Safe area overlay -->
+                  <g id="safeArea" class="safe-area" hidden>
+                    <rect x="240" y="200" width="1440" height="680" fill="none" stroke="#F0B45B" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>
+                    <text x="260" y="228" fill="#F0B45B" font-family="JetBrains Mono" font-size="14" opacity="0.7">SAFE AREA</text>
+                  </g>
+
+                  <!-- Title text -->
+                  <text x="240" y="260" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="64" letter-spacing="-0.02em">How a Solar Power System Works</text>
+                  <text x="240" y="320" fill="#969CAB" font-family="Inter" font-weight="500" font-size="32">Scene 2 · The solar panel turns sunlight into electricity</text>
+
+                  <!-- Sun -->
+                  <g class="board-element" data-obj="sun">
+                    <circle cx="1480" cy="280" r="80" fill="url(#sunGlow)"/>
+                    <g stroke="#F0B45B" stroke-width="6" stroke-linecap="round">
+                      <line x1="1480" y1="160" x2="1480" y2="200"/>
+                      <line x1="1480" y1="360" x2="1480" y2="400"/>
+                      <line x1="1360" y1="280" x2="1400" y2="280"/>
+                      <line x1="1560" y1="280" x2="1600" y2="280"/>
+                      <line x1="1395" y1="195" x2="1420" y2="220"/>
+                      <line x1="1540" y1="340" x2="1565" y2="365"/>
+                      <line x1="1395" y1="365" x2="1420" y2="340"/>
+                      <line x1="1540" y1="220" x2="1565" y2="195"/>
+                    </g>
+                  </g>
+
+                  <!-- Sunlight rays -->
+                  <g class="board-element" data-obj="rays" stroke="#F0B45B" stroke-width="4" stroke-linecap="round" opacity="0.6" stroke-dasharray="20 14">
+                    <line x1="1380" y1="360" x2="780" y2="640"/>
+                    <line x1="1420" y1="380" x2="880" y2="660"/>
+                    <line x1="1480" y1="380" x2="980" y2="660"/>
+                    <line x1="1540" y1="380" x2="1080" y2="660"/>
+                  </g>
+
+                  <!-- Solar panel (selected) -->
+                  <g class="board-element is-selected" data-obj="panel" id="panelGroup">
+                    <!-- Selection bounding box -->
+                    <rect class="selection-box" x="640" y="540" width="640" height="320" fill="none" stroke="#7568F5" stroke-width="2" stroke-dasharray="6 4"/>
+                    <!-- Selection handles -->
+                    <rect class="handle" x="632" y="532" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle" x="1272" y="532" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle" x="632" y="852" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle" x="1272" y="852" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle handle--mid" x="952" y="532" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle handle--mid" x="952" y="852" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle handle--mid" x="632" y="692" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <rect class="handle handle--mid" x="1272" y="692" width="16" height="16" fill="#7568F5" stroke="#F4F5F8" stroke-width="2"/>
+                    <!-- The actual panel -->
+                    <g stroke="#7568F5" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="640" y="540" width="640" height="320" rx="8"/>
+                      <line x1="640" y1="628" x2="1280" y2="628"/>
+                      <line x1="640" y1="716" x2="1280" y2="716"/>
+                      <line x1="640" y1="804" x2="1280" y2="804"/>
+                      <line x1="800" y1="540" x2="800" y2="860"/>
+                      <line x1="960" y1="540" x2="960" y2="860"/>
+                      <line x1="1120" y1="540" x2="1120" y2="860"/>
+                    </g>
+                    <!-- In-progress stroke (animated) -->
+                    <g class="active-stroke" stroke="#F4F5F8" stroke-width="8" fill="none" stroke-linecap="round">
+                      <path d="M640 892 L 700 892" opacity="0.5"/>
+                    </g>
+                    <!-- Drawing hand -->
+                    <g class="drawing-hand" transform="translate(700, 892)">
+                      <path d="M -10 -8 Q -20 -20 -8 -28 Q 4 -32 12 -22 L 24 -16 L 24 8 Q 24 18 14 18 L 6 18 Q -2 18 -4 12 L -6 6 Q -14 4 -14 -4 Z"
+                            fill="#F4F5F8" stroke="#151821" stroke-width="2"/>
+                      <path d="M 0 -12 L 16 -12" stroke="#151821" stroke-width="3"/>
+                    </g>
+                  </g>
+
+                  <!-- Label -->
+                  <g class="board-element" data-obj="label">
+                    <rect x="820" y="900" width="240" height="56" rx="6" fill="#151821" stroke="#292D37"/>
+                    <text x="940" y="938" fill="#F4F5F8" font-family="Inter" font-weight="600" font-size="28" text-anchor="middle">PV Panel</text>
+                  </g>
+
+                  <!-- Output wire (outdated) -->
+                  <g class="board-element is-outdated" data-obj="wire">
+                    <path d="M1280 700 Q 1380 700 1380 600 Q 1380 500 1480 500" fill="none" stroke="#EF6B73" stroke-width="6" stroke-dasharray="12 8"/>
+                    <circle cx="1480" cy="500" r="10" fill="#EF6B73" opacity="0.4"/>
+                  </g>
+
+                  <!-- Outdated badge floating near wire -->
+                  <g class="outdated-marker" transform="translate(1400, 460)">
+                    <rect x="0" y="0" width="120" height="28" rx="14" fill="#EF6B73" opacity="0.95"/>
+                    <text x="60" y="19" fill="#FFFFFF" font-family="Inter" font-weight="600" font-size="14" text-anchor="middle">Outdated · rerun</text>
+                  </g>
+
+                  <!-- Scene label top-right -->
+                  <g transform="translate(1640, 980)">
+                    <rect x="0" y="0" width="180" height="48" rx="6" fill="#151821" stroke="#292D37"/>
+                    <text x="14" y="20" fill="#969CAB" font-family="JetBrains Mono" font-size="12">SCENE</text>
+                    <text x="14" y="40" fill="#F4F5F8" font-family="Inter" font-weight="600" font-size="18">02 / 06</text>
+                  </g>
+                </svg>
+
+                <!-- Floating selection info -->
+                <div class="selection-info">
+                  <strong>Solar panel</strong>
+                  <span class="mono">640 × 320 · 8 strokes · 14.0 s draw</span>
+                </div>
+              </div>
+
+              <!-- Canvas footer controls -->
+              <div class="canvas-controls">
+                <div class="canvas-controls__left">
+                  <button class="tool-btn tool-btn--sm" data-tip="Previous frame" aria-label="Previous frame"><i data-lucide="chevron-left" data-size="14"></i></button>
+                  <span class="mono text-xs">frame 312 / 1872</span>
+                  <button class="tool-btn tool-btn--sm" data-tip="Next frame" aria-label="Next frame"><i data-lucide="chevron-right" data-size="14"></i></button>
+                </div>
+                <div class="canvas-controls__center">
+                  <span class="badge badge--primary"><span class="badge__dot is-pulsing"></span> Drawing solar panel · stroke 5 / 8</span>
+                </div>
+                <div class="canvas-controls__right">
+                  <button class="btn btn--ghost btn--sm" id="pathCorrectBtn"><i data-lucide="wand-2" data-size="12"></i> Path correction</button>
+                  <button class="btn btn--ghost btn--sm"><i data-lucide="git-compare" data-size="12"></i> Compare</button>
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- Resize handle -->
+          <div class="resize-handle resize-handle--h" id="rightResize"></div>
+
+          <!-- Right: inspector -->
+          <aside class="inspector" id="inspector">
+            <div class="inspector__head">
+              <div class="row row--gap-2">
+                <i data-lucide="square" data-size="14" style="color:var(--primary)"></i>
+                <strong>Solar panel</strong>
+              </div>
+              <button class="tool-btn tool-btn--sm" data-tip="Pin" aria-label="Pin"><i data-lucide="bookmark" data-size="12"></i></button>
+            </div>
+
+            <div class="inspector__tabs">
+              <button class="insp-tab is-active" data-insp-tab="drawing">Drawing</button>
+              <button class="insp-tab" data-insp-tab="transform">Transform</button>
+              <button class="insp-tab" data-insp-tab="appearance">Appearance</button>
+              <button class="insp-tab" data-insp-tab="camera">Camera</button>
+            </div>
+
+            <div class="inspector__body">
+
+              <!-- Drawing tab -->
+              <div class="insp-pane" data-insp-pane="drawing">
+                <div class="insp-group">
+                  <div class="insp-group__label">Stroke</div>
+                  <div class="insp-row">
+                    <span>Style</span>
+                    <div class="segmented">
+                      <button class="segmented__btn is-active">Ink</button>
+                      <button class="segmented__btn">Sketch</button>
+                      <button class="segmented__btn">Marker</button>
+                    </div>
+                  </div>
+                  <div class="insp-row">
+                    <span>Width</span>
+                    <div class="row row--gap-2">
+                      <input type="range" min="1" max="20" value="6" class="range range--sm">
+                      <span class="mono text-xs" style="width:32px">6 px</span>
+                    </div>
+                  </div>
+                  <div class="insp-row">
+                    <span>Color</span>
+                    <div class="color-row">
+                      <button class="color-swatch is-active" style="background:#7568F5" aria-label="Purple"></button>
+                      <button class="color-swatch" style="background:#F4F5F8" aria-label="White"></button>
+                      <button class="color-swatch" style="background:#F0B45B" aria-label="Amber"></button>
+                      <button class="color-swatch" style="background:#36C99A" aria-label="Green"></button>
+                      <button class="color-swatch" style="background:#EF6B73" aria-label="Red"></button>
+                      <button class="color-swatch color-swatch--add" aria-label="More"><i data-lucide="plus" data-size="10"></i></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-group__label">Draw timing</div>
+                  <div class="insp-row">
+                    <span>Duration</span>
+                    <div class="row row--gap-2">
+                      <input type="number" id="insp-duration" class="input input--sm mono" value="14.0" step="0.5" min="0.1" style="width:72px" aria-label="Drawing duration in seconds">
+                      <span class="text-xs text-tertiary">seconds</span>
+                    </div>
+                  </div>
+                  <div class="insp-row">
+                    <span>Draw order</span>
+                    <div class="row row--gap-2">
+                      <input type="number" id="insp-draw-order" class="input input--sm mono" value="0" step="1" min="0" style="width:72px" aria-label="Drawing order within the scene">
+                      <span class="text-xs text-tertiary">index</span>
+                    </div>
+                  </div>
+                  <div class="insp-row">
+                    <span>Start at</span>
+                    <span class="mono text-body" id="insp-start">00:10.00</span>
+                  </div>
+                  <div class="insp-row">
+                    <span>Ease</span>
+                    <select class="select select--sm">
+                      <option>Eased lockstep</option>
+                      <option>Linear</option>
+                      <option>Spring</option>
+                      <option>Anticipation</option>
+                    </select>
+                  </div>
+                  <div class="insp-row">
+                    <span>Tremble</span>
+                    <label class="switch"><input type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span></label>
+                  </div>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-group__label">Hand</div>
+                  <div class="insp-row">
+                    <span>Style</span>
+                    <select class="select select--sm">
+                      <option>Studio right</option>
+                      <option>Studio left</option>
+                      <option>Marker right</option>
+                      <option>None</option>
+                    </select>
+                  </div>
+                  <div class="insp-row">
+                    <span>Pen-up travel</span>
+                    <label class="switch"><input type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span></label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Transform tab -->
+              <div class="insp-pane" data-insp-pane="transform" hidden>
+                <div class="insp-group">
+                  <div class="insp-group__label">Position</div>
+                  <div class="insp-grid-2">
+                    <div><label class="label" for="insp-x">X</label><input type="number" id="insp-x" class="input input--sm mono" value="640" aria-label="Position X"></div>
+                    <div><label class="label" for="insp-y">Y</label><input type="number" id="insp-y" class="input input--sm mono" value="540" aria-label="Position Y"></div>
+                  </div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Size</div>
+                  <div class="insp-grid-2">
+                    <div><label class="label" for="insp-w">W</label><input type="number" id="insp-w" class="input input--sm mono" value="640" min="1" aria-label="Width"></div>
+                    <div><label class="label" for="insp-h">H</label><input type="number" id="insp-h" class="input input--sm mono" value="320" min="1" aria-label="Height"></div>
+                  </div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Rotation</div>
+                  <div class="insp-row">
+                    <input type="range" id="insp-rotation" min="-180" max="180" value="0" class="range range--sm" style="flex:1" aria-label="Rotation in degrees">
+                    <span class="mono text-xs" style="width:48px" id="insp-rotation-val">0°</span>
+                  </div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Arrange</div>
+                  <div class="row row--gap-2">
+                    <button class="tool-btn tool-btn--sm" id="insp-layer-up" data-tip="Bring forward one layer" aria-label="Bring forward one layer"><i data-lucide="chevron-up" data-size="14"></i></button>
+                    <button class="tool-btn tool-btn--sm" id="insp-layer-down" data-tip="Send back one layer" aria-label="Send back one layer"><i data-lucide="chevron-down" data-size="14"></i></button>
+                    <button class="tool-btn tool-btn--sm" id="insp-visibility" data-tip="Toggle object visibility" aria-label="Toggle object visibility"><i data-lucide="eye" data-size="14"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Appearance tab -->
+              <div class="insp-pane" data-insp-pane="appearance" hidden>
+                <div class="insp-group">
+                  <div class="insp-group__label">Fill</div>
+                  <div class="insp-row"><span>None</span><label class="switch"><input type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span></label></div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Opacity</div>
+                  <div class="insp-row">
+                    <input type="range" id="insp-opacity" min="0" max="100" value="100" class="range range--sm" style="flex:1" aria-label="Object opacity percent">
+                    <span class="mono text-xs" style="width:40px" id="insp-opacity-val">100%</span>
+                  </div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Shadow</div>
+                  <div class="insp-row"><span>Drop shadow</span><label class="switch"><input type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span></label></div>
+                </div>
+              </div>
+
+              <!-- Camera tab -->
+              <div class="insp-pane" data-insp-pane="camera" hidden>
+                <div class="insp-group">
+                  <div class="insp-group__label">Camera framing</div>
+                  <div class="insp-row"><span>Mode</span><select class="select select--sm"><option>Static 16:9</option><option>Slow pull</option><option>Pan</option></select></div>
+                  <div class="insp-row"><span>Safe area</span><label class="switch"><input type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span></label></div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-group__label">Keys</div>
+                  <div class="insp-row"><span>Keyframes</span><span class="mono">2 / 32 budget</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI suggestions -->
+            <div class="inspector__ai">
+              <div class="insp-ai__head">
+                <i data-lucide="sparkles" data-size="14" style="color:var(--primary)"></i>
+                <strong>AI suggestions</strong>
+                <span class="badge badge--neutral">3</span>
+              </div>
+              <ul class="insp-ai__list">
+                <li class="insp-ai__item">
+                  <span>The panel's bottom row aligns with the sun-ray endpoints. Snap to anchor?</span>
+                  <div class="row row--gap-2">
+                    <button class="btn btn--ghost btn--sm">Apply</button>
+                    <button class="btn btn--ghost btn--sm" aria-label="Dismiss"><i data-lucide="x" data-size="12"></i></button>
+                  </div>
+                </li>
+                <li class="insp-ai__item">
+                  <span>Move panel reveal 0.4 s earlier to land on the word "panel" in the narration.</span>
+                  <div class="row row--gap-2">
+                    <button class="btn btn--ghost btn--sm">Apply</button>
+                    <button class="btn btn--ghost btn--sm" aria-label="Dismiss"><i data-lucide="x" data-size="12"></i></button>
+                  </div>
+                </li>
+                <li class="insp-ai__item insp-ai__item--correction">
+                  <span>Stroke 5 has a jitter spike near (700, 892). Smooth the path?</span>
+                  <div class="row row--gap-2">
+                    <button class="btn btn--primary btn--sm" id="aiCorrectBtn">Request correction</button>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Resize handle (vertical) -->
+        <div class="resize-handle resize-handle--v" id="timelineResize"></div>
+
+        <!-- ============ Timeline ============ -->
+        <section class="timeline" id="timelineArea">
+          <div class="timeline__head">
+            <div class="row row--gap-2">
+              <div class="segmented" id="timelineMode">
+                <button class="segmented__btn is-active" data-mode="guided">Guided sequence</button>
+                <button class="segmented__btn" data-mode="advanced">Advanced timeline</button>
+              </div>
+              <div class="divider divider--v"></div>
+              <span class="mono text-xs text-secondary" id="tlTotal">01:18 total · 6 scenes</span>
+            </div>
+            <div class="row row--gap-2">
+              <button class="tool-btn tool-btn--sm" data-tip="Add track" aria-label="Add track"><i data-lucide="plus" data-size="12"></i></button>
+              <button class="tool-btn tool-btn--sm" data-tip="Snap" aria-label="Snap"><i data-lucide="move" data-size="12"></i></button>
+              <div class="divider divider--v"></div>
+              <button class="tool-btn tool-btn--sm" data-tip="Zoom out" aria-label="Zoom out"><i data-lucide="zoom-out" data-size="12"></i></button>
+              <span class="mono text-xs" id="timelineZoom">100%</span>
+              <button class="tool-btn tool-btn--sm" data-tip="Zoom in" aria-label="Zoom in"><i data-lucide="zoom-in" data-size="12"></i></button>
+              <button class="tool-btn tool-btn--sm" data-tip="Fit" aria-label="Fit"><i data-lucide="minimize" data-size="12"></i></button>
+            </div>
+          </div>
+
+          <!-- Guided sequence view -->
+          <div class="timeline__body" id="guidedView">
+            <div class="tl-ruler">
+              <div class="tl-ruler__track" id="tlRuler">
+                <span class="mono" style="left:0%">00:00</span>
+                <span class="mono" style="left:12.8%">00:10</span>
+                <span class="mono" style="left:30.7%">00:24</span>
+                <span class="mono" style="left:48.7%">00:38</span>
+                <span class="mono" style="left:66.6%">00:52</span>
+                <span class="mono" style="left:87.1%">01:08</span>
+                <span class="mono" style="left:97.4%;right:auto">01:18</span>
+              </div>
+            </div>
+
+            <div class="tl-tracks" id="tlTracks">
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="layers" data-size="12"></i>
+                  <span>Scene</span>
+                </div>
+                <div class="tl-track-area" id="sceneTrack">
+                  <div class="tl-clip tl-clip--scene" style="left:0%;width:12.8%"><span>1 · Hook</span></div>
+                  <div class="tl-clip tl-clip--scene is-active" style="left:12.8%;width:17.9%"><span>2 · Solar panel</span></div>
+                  <div class="tl-clip tl-clip--scene" style="left:30.7%;width:17.9%"><span>3 · Controller</span></div>
+                  <div class="tl-clip tl-clip--scene" style="left:48.7%;width:17.9%"><span>4 · Battery</span></div>
+                  <div class="tl-clip tl-clip--scene" style="left:66.6%;width:20.5%"><span>5 · Inverter</span></div>
+                  <div class="tl-clip tl-clip--scene" style="left:87.1%;width:12.8%"><span>6 · Recap</span></div>
+                </div>
+              </div>
+
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="pen-tool" data-size="12"></i>
+                  <span>Drawing</span>
+                </div>
+                <div class="tl-track-area" id="drawingTrack">
+                  <div class="tl-clip tl-clip--draw" style="left:0%;width:12.8%" data-tip="Title card"></div>
+                  <div class="tl-clip tl-clip--draw is-selected" style="left:12.8%;width:17.9%" data-tip="Solar panel — 8 strokes · 14s">
+                    <span class="tl-clip__label">Panel · 8 strokes</span>
+                  </div>
+                  <div class="tl-clip tl-clip--draw" style="left:30.7%;width:17.9%"></div>
+                  <div class="tl-clip tl-clip--draw" style="left:48.7%;width:17.9%"></div>
+                  <div class="tl-clip tl-clip--draw" style="left:66.6%;width:20.5%"></div>
+                  <div class="tl-clip tl-clip--draw" style="left:87.1%;width:12.8%"></div>
+                </div>
+              </div>
+
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="camera" data-size="12"></i>
+                  <span>Camera</span>
+                </div>
+                <div class="tl-track-area">
+                  <div class="tl-clip tl-clip--cam" style="left:0%;width:30.7%"><span class="tl-clip__label">Static wide</span></div>
+                  <div class="tl-keyframe" style="left:2%"></div>
+                  <div class="tl-keyframe" style="left:30%"></div>
+                  <div class="tl-clip tl-clip--cam" style="left:30.7%;width:36%"><span class="tl-clip__label">Slow pull to panel</span></div>
+                  <div class="tl-keyframe" style="left:35%"></div>
+                  <div class="tl-keyframe" style="left:60%"></div>
+                  <div class="tl-clip tl-clip--cam" style="left:66.6%;width:30.7%"><span class="tl-clip__label">Pan to load</span></div>
+                  <div class="tl-keyframe" style="left:67%"></div>
+                  <div class="tl-keyframe" style="left:95%"></div>
+                </div>
+              </div>
+
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="mic" data-size="12"></i>
+                  <span>Narration</span>
+                </div>
+                <div class="tl-track-area">
+                  <svg class="waveform" viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0 16 L 20 14 L 40 18 L 60 10 L 80 22 L 100 8 L 120 24 L 140 12 L 160 20 L 180 14 L 200 18 L 220 10 L 240 22 L 260 14 L 280 18 L 300 16 L 320 14 L 340 22 L 360 8 L 380 24 L 400 12 L 420 20 L 440 14 L 460 18 L 480 10 L 500 22 L 520 14 L 540 20 L 560 8 L 580 24 L 600 16 L 620 14 L 640 18 L 660 10 L 680 22 L 700 14 L 720 20 L 740 12 L 760 18 L 780 14 L 800 22 L 820 8 L 840 24 L 860 14 L 880 18 L 900 10 L 920 22 L 940 16 L 960 14 L 980 18 L 1000 16 L 1000 32 L 0 32 Z"
+                          fill="#7568F5" opacity="0.55"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="music" data-size="12"></i>
+                  <span>Music</span>
+                </div>
+                <div class="tl-track-area">
+                  <div class="tl-clip tl-clip--music" style="left:0%;width:100%"><span class="tl-clip__label">Soft ambient bed · −16 LUFS</span></div>
+                </div>
+              </div>
+
+              <div class="tl-track-row">
+                <div class="tl-track-label">
+                  <i data-lucide="zap" data-size="12"></i>
+                  <span>SFX</span>
+                </div>
+                <div class="tl-track-area">
+                  <div class="tl-clip tl-clip--sfx" style="left:13%;width:2%" data-tip="Pen scratch"></div>
+                  <div class="tl-clip tl-clip--sfx" style="left:20%;width:1.5%" data-tip="Pen scratch"></div>
+                  <div class="tl-clip tl-clip--sfx tl-clip--unverified" style="left:31%;width:2%" data-tip="Pen scratch (proposed)"></div>
+                  <div class="tl-clip tl-clip--sfx tl-clip--unverified" style="left:38%;width:1.5%"></div>
+                </div>
+              </div>
+
+              <!-- Playhead -->
+              <div class="tl-playhead" id="playhead" style="left:18.2%">
+                <div class="tl-playhead__handle"></div>
+                <div class="tl-playhead__line"></div>
+                <span class="tl-playhead__time mono">00:14.20</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ AI Correction modal ============ -->
+  <div class="modal-overlay" id="aiModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+      <div class="modal__head">
+        <div class="row row--gap-2">
+          <i data-lucide="sparkles" data-size="18" style="color:var(--primary)"></i>
+          <h2 id="aiModalTitle">AI correction proposal</h2>
+        </div>
+        <button class="tool-btn" aria-label="Close" onclick="Studio.closeModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal__body">
+        <p class="text-body text-secondary" style="margin-bottom:var(--sp-3)">The AI director detected a jitter spike on stroke 5 of the solar panel illustration and proposes a smoothed replacement. Compare both versions before accepting.</p>
+
+        <div class="compare-grid">
+          <div class="compare-cell">
+            <div class="compare-cell__head">
+              <span class="badge badge--neutral">Current</span>
+              <span class="mono text-xs text-tertiary">stroke 5 · 640→700, y=892</span>
+            </div>
+            <div class="compare-cell__art">
+              <svg viewBox="0 0 240 120">
+                <rect width="240" height="120" fill="#0B0D12"/>
+                <path d="M20 80 L 50 78 L 80 86 L 110 70 L 140 92 L 170 76 L 200 88 L 220 82" fill="none" stroke="#EF6B73" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="110" cy="70" r="4" fill="#EF6B73"/>
+                <text x="100" y="60" fill="#EF6B73" font-family="JetBrains Mono" font-size="9">JITTER</text>
+              </svg>
+            </div>
+            <div class="compare-cell__meta">
+              <span class="text-xs text-tertiary">Max deviation <strong class="mono" style="color:var(--error)">8.2 px</strong></span>
+            </div>
+          </div>
+          <div class="compare-cell compare-cell--proposed">
+            <div class="compare-cell__head">
+              <span class="badge badge--primary">Proposed</span>
+              <span class="mono text-xs text-tertiary">smoothed · ease-in-out</span>
+            </div>
+            <div class="compare-cell__art">
+              <svg viewBox="0 0 240 120">
+                <rect width="240" height="120" fill="#0B0D12"/>
+                <path d="M20 80 L 50 78 L 80 86 L 110 70 L 140 92 L 170 76 L 200 88 L 220 82" fill="none" stroke="#EF6B73" stroke-width="1" stroke-dasharray="3 3" opacity="0.4"/>
+                <path d="M20 80 Q 50 76 80 84 Q 110 68 140 88 Q 170 74 200 86 Q 210 84 220 82" fill="none" stroke="#36C99A" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="100" y="60" fill="#36C99A" font-family="JetBrains Mono" font-size="9">SMOOTHED</text>
+              </svg>
+            </div>
+            <div class="compare-cell__meta">
+              <span class="text-xs text-tertiary">Max deviation <strong class="mono" style="color:var(--success)">2.1 px</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="unsupported" style="margin-top:var(--sp-3)">
+          <i data-lucide="info" data-size="16" class="unsupported__icon"></i>
+          <div>
+            <div class="unsupported__title">Downstream impact</div>
+            <div class="unsupported__desc">Accepting this correction will mark scenes <strong>3, 4, 5</strong> as outdated (their reveal timings depend on stroke 5's end). You can re-run them from the timeline.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" onclick="Studio.rejectCorrection()">Reject</button>
+        <button class="btn btn--secondary" onclick="Studio.closeModal()">Request alternatives</button>
+        <button class="btn btn--primary" onclick="Studio.acceptCorrection()"><i data-lucide="check" data-size="14"></i> Accept correction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Path correction isolated mode ============ -->
+  <div class="path-editor" id="pathEditor" hidden>
+    <div class="path-editor__bar">
+      <div class="row row--gap-2">
+        <i data-lucide="pen-line" data-size="16" style="color:var(--primary)"></i>
+        <strong>Drawing-path correction · isolated mode</strong>
+        <span class="badge badge--primary">Stroke 5 of 8</span>
+      </div>
+      <div class="row row--gap-2">
+        <button class="tool-btn tool-btn--sm" data-tip="Toggle anchors"><i data-lucide="circle" data-size="14"></i></button>
+        <button class="tool-btn tool-btn--sm" data-tip="Toggle handles"><i data-lucide="move" data-size="14"></i></button>
+        <div class="divider divider--v"></div>
+        <button class="btn btn--ghost btn--sm" onclick="Studio.closePathEditor()">Cancel</button>
+        <button class="btn btn--primary btn--sm" onclick="Studio.applyPathEdit()"><i data-lucide="check" data-size="12"></i> Apply</button>
+      </div>
+    </div>
+    <div class="path-editor__canvas">
+      <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet">
+        <rect width="1200" height="600" fill="#0B0D12"/>
+        <pattern id="pathGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 L 0 0 0 20" fill="none" stroke="#151821" stroke-width="1"/></pattern>
+        <rect width="1200" height="600" fill="url(#pathGrid)" opacity="0.6"/>
+        <!-- Original path (red) -->
+        <path d="M100 300 L 200 296 L 300 308 L 400 280 L 500 320 L 600 286 L 700 312 L 800 296 L 900 304 L 1000 296 L 1100 304" fill="none" stroke="#EF6B73" stroke-width="2" stroke-dasharray="4 4" opacity="0.5"/>
+        <!-- Smoothed path (green) -->
+        <path d="M100 300 Q 200 294 300 304 Q 400 278 500 314 Q 600 282 700 308 Q 800 292 900 300 Q 1000 294 1100 300" fill="none" stroke="#36C99A" stroke-width="3"/>
+        <!-- Anchor points -->
+        <g fill="#7568F5" stroke="#F4F5F8" stroke-width="2">
+          <circle cx="100" cy="300" r="6"/>
+          <circle cx="300" cy="304" r="6"/>
+          <circle cx="500" cy="314" r="6"/>
+          <circle cx="700" cy="308" r="6"/>
+          <circle cx="900" cy="300" r="6"/>
+          <circle cx="1100" cy="300" r="6"/>
+        </g>
+        <!-- Handles -->
+        <g stroke="#7568F5" stroke-width="1.5" fill="none" opacity="0.6">
+          <line x1="100" y1="300" x2="180" y2="290"/>
+          <line x1="300" y1="304" x2="240" y2="298"/>
+          <line x1="300" y1="304" x2="380" y2="290"/>
+        </g>
+        <g fill="#F0B45B" stroke="#F4F5F8" stroke-width="1.5">
+          <circle cx="180" cy="290" r="4"/>
+          <circle cx="240" cy="298" r="4"/>
+          <circle cx="380" cy="290" r="4"/>
+        </g>
+        <text x="60" y="40" fill="#F4F5F8" font-family="Inter" font-weight="600" font-size="18">Stroke 5 · 11 anchors · 6 handles</text>
+        <text x="60" y="62" fill="#969CAB" font-family="JetBrains Mono" font-size="11">DRAG ANCHORS · ALT-CLICK TO ADD · DEL TO REMOVE</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ============ Unsupported capability modal ============ -->
+  <div class="modal-overlay" id="unsupportedModal" hidden>
+    <div class="modal modal--sm" role="dialog" aria-modal="true" aria-labelledby="unsupportedTitle">
+      <div class="modal__head">
+        <div class="row row--gap-2">
+          <i data-lucide="alert-triangle" data-size="18" style="color:var(--warning)"></i>
+          <h2 id="unsupportedTitle">Unsupported capability</h2>
+        </div>
+        <button class="tool-btn" aria-label="Close" onclick="Studio.closeUnsupportedModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal__body">
+        <p class="text-body text-secondary" style="margin-bottom:var(--sp-3)">The <strong>Auto Mix &amp; Master</strong> capability is proposed for a future engine stage. The audio bed today is normalized to <span class="mono">−16 LUFS</span> statically; per-scene loudness compensation is not yet wired.</p>
+        <div class="unsupported">
+          <i data-lucide="info" data-size="16" class="unsupported__icon"></i>
+          <div>
+            <div class="unsupported__title">Capability status</div>
+            <div class="unsupported__desc">Classified as <strong>Proposed</strong> in the current-engine capability matrix. Manual mix staging remains supported.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" onclick="Studio.closeUnsupportedModal()">Dismiss</button>
+        <button class="btn btn--secondary" onclick="Studio.closeUnsupportedModal()">Open capability matrix</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* WP5.6/UX-A07 — asset picker palette (self-contained styles) */
+    .asset-palette {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3, 12px);
+      margin-top: var(--sp-3, 12px);
+    }
+    .asset-palette__item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 8px; border: 1px solid rgba(118,104,245,0.35); border-radius: 10px;
+      background: #151821; color: var(--text-secondary, #A6ACBC); cursor: pointer;
+      font-size: 12px; font-family: inherit;
+    }
+    .asset-palette__item:hover, .asset-palette__item:focus-visible {
+      border-color: var(--primary, #7568F5); color: var(--text, #F4F5F8);
+    }
+    .asset-palette__item svg { width: 64px; height: 64px; border-radius: 8px; background: #0B0D12; }
+  </style>
+
+  <div class="modal-overlay" id="assetPickerModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assetPickerTitle">
+      <div class="modal__head">
+        <div class="row row--gap-2">
+          <i data-lucide="image" data-size="18" style="color:var(--primary)"></i>
+          <h2 id="assetPickerTitle">Place asset from library</h2>
+        </div>
+        <button class="tool-btn" aria-label="Close asset picker" data-close-asset-picker><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal__body">
+        <p class="text-body text-secondary" style="margin-bottom:var(--sp-2, 8px)">Placing an asset adds a real object to the current scene with a stable placement id. Removal rides the standard delete control; the step is undoable and persisted.</p>
+        <div class="asset-palette" id="assetPaletteGrid" role="listbox" aria-label="Asset palette"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <!-- UX-02-FI-A-R (FIA-04 completion): the identity gate in studio.js
+       resolves through the ONE authoritative resolver — the state module
+       MUST be present, otherwise the gate silently degrades to demo mode
+       and a wrong-lane/unknown project could open the workspace.
+       UX-02-FI (WP5): studio-interactions.js layers the behavioral
+       simulation on top of the SAME resolved identity — both includes are
+       required; removing the resolver re-introduces the silent-degradation
+       defect (restored in UX-02-FI-A-R2 after the WP5 edit dropped it). -->
+  <script src="js/ux-02-state.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/studio-interactions.js"></script>
+</body>
+</html>
