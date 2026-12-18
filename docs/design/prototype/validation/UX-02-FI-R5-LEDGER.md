@@ -38,6 +38,12 @@ Continuation of `UX-02-FI-R4-LEDGER.md`. Every entry records what ran, where, ag
 - M1 root cause: `test:whiteboard-wb01-production-contract` registered by `6cade536`, merged to `main` via PR #111 (`00b19bb6`), never registered in `ci.yml`, never excluded. Inputs byte-identical across main/branch. Latent on both (typography aborted at step 25); exposed here by the fix. `main` push CI red since 2026-12-15 (`49469330037`); main's "green" runs are schedule events running only E2E + Route-probe.
 - Battery proven 113/113 locally → remedy is registration, not exclusion. Both fix sites outside the authorized boundary → left red, scoped proposal in `UX-02-FI-R5-ACCEPTANCE.md` §6.
 
+## WP7 — final CI record (docs tip `619f5a70`)
+
+- Run `50331889909` (2026-12-18T15:54Z): **6 success / 2 skipped / 1 failure** — Production build, Clean-clone bootstrap, PostgreSQL integration, Release-gate governance, Secret scan, Money-path all success; E2E (Playwright) skipped via `needs: check` cascade and Docker production smoke strategic-skipped (both honestly recorded, skip ≠ success); the sole failure is the check job.
+- The check-job failure profile is identical to run `50327006854` **by construction**: `96fe7f79..619f5a70` touches `docs/design/**` exclusively (0 non-docs files, proven), so the typography battery's `src/**` scan and M1's `package.json`/`ci.yml`/`scripts` inputs are unchanged — typography green, M1 red. Locally reproduced on the same inputs: exactly 1 registration-drift violation.
+- Final disposition: **CONDITIONAL PASS** — AC-11 (typography) CLOSED and CI-proven; the M1 registration drift is the sole remaining red, awaiting the one-line owner-authorized ci.yml registration proposed in `UX-02-FI-R5-ACCEPTANCE.md` §6.
+
 ## Verdict
 
 **CONDITIONAL PASS** — R4 blocker AC-11 CLOSED (typography, CI-proven green); sole remaining red is the inherited M1 registration drift requiring a one-line owner-authorized ci.yml addition. E2E real execution is queued behind it (`needs: check`).
