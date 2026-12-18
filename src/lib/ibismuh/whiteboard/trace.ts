@@ -59,8 +59,12 @@ export const TRACED_REJECT_CLASSES: readonly TraceQualityClass[] = ["blank", "de
 export interface TraceOptions {
   /** Longest working-axis edge (working px). Default 1024. */
   maxWorkingSize?: number;
-  /** "otsu" (default) or a fixed 0-255 cutoff (ink = gray < threshold). */
-  threshold?: "otsu" | number;
+  /** "otsu" (default), "adaptive" (WB-03C S1 — Bradley–Roth local-mean
+   *  thresholding over the integral image), or a fixed 0-255 cutoff
+   *  (ink = gray < threshold). Additive: the default and the fixed mode
+   *  are byte-identical to the pre-WB-03C behavior (the additive-absent
+   *  law — the threshold battery pins both legacy modes). */
+  threshold?: "otsu" | "adaptive" | number;
   /** Douglas-Peucker epsilon in working px. Default 1.2. */
   simplifyEpsilon?: number;
   /** Strokes shorter than this (working px of arc length) drop. Default 6. */
@@ -80,7 +84,11 @@ export interface TraceReceipt {
   sourceBytes: number;
   sourceSize: { w: number; h: number };
   workingSize: { w: number; h: number };
-  thresholdMode: "otsu" | "fixed";
+  /** WB-03C S1: "adaptive" joins the receipt vocabulary. An adaptive
+   *  trace has NO single global cutoff — thresholdUsed carries the
+   *  WB_ADAPTIVE_NO_GLOBAL_THRESHOLD sentinel (−1) so a receipt can never
+   *  dress a local-mean decision up as a global one (honest provenance). */
+  thresholdMode: "otsu" | "fixed" | "adaptive";
   thresholdUsed: number;
   inkRatio: number;
   components: number;
@@ -228,8 +236,14 @@ export interface BinaryMask {
   thresholdUsed: number;
 }
 
-/** Ink = gray strictly below the threshold (dark ink on white paper). */
-export function binaryMask(gray: Uint8Array, w: number, h: number, threshold: "otsu" | number): BinaryMask {
+/** Ink = gray strictly below the threshold (dark ink on white paper).
+ *  WB-03C S1: "adaptive" rides the Bradley–Roth local-mean law below; the
+ *  legacy "otsu" and fixed-cutoff paths are UNTOUCHED (byte-identity). */
+export function binaryMask(gray: Uint8Array, w: number, h: number, threshold: "otsu" | "adaptive" | number): BinaryMask {
+  if (threshold === "adaptive") {
+    const m = adaptiveThresholdMask(gray, w, h);
+    return { mask: m.mask, inkRatio: m.inkRatio, thresholdUsed: WB_ADAPTIVE_NO_GLOBAL_THRESHOLD };
+  }
   const t = threshold === "otsu" ? otsuThreshold(gray) : Math.max(0, Math.min(255, Math.round(threshold)));
   const mask = new Uint8Array(w * h);
   let ink = 0;
@@ -240,6 +254,105 @@ export function binaryMask(gray: Uint8Array, w: number, h: number, threshold: "o
     }
   }
   return { mask, inkRatio: ink / (w * h), thresholdUsed: t };
+}
+
+// ---------------------------------------------------------------------------
+// WB-03C S1 — Bradley–Roth adaptive thresholding (the binarization-stage
+// remedy candidate for shaded scans and unevenly lit photographs).
+//
+// Method: D. Bradley & G. Roth, "Adaptive Thresholding Using the Integral
+// Image", Journal of Graphics Tools 12(2), 2007 — the classical method's
+// CONCEPTS re-implemented here per the license matrix's independent-
+// implementation law (no OpenCV / no external CV dependency).
+//
+// Law: with T = the local mean of the (2s+1)-square window centered on the
+// pixel (s = floor(w / windowDivisor), clamped ≥ 1), the pixel is INK iff
+//   gray[p] < T × (1 − t)      (default t = 0.15, clamped to [0, 0.5])
+// A uniform region (gray ≡ T) therefore yields ~zero ink — the method
+// survives large illumination gradients that drive a global Otsu cutoff
+// to lose one side of the image. Deterministic: integer window bounds,
+// fixed integral-image math, no randomness. Bounded: two linear passes
+// (integral + decision) — no per-pixel all-pairs scan.
+// ---------------------------------------------------------------------------
+
+/** The receipt sentinel for the adaptive mode: an adaptive trace has no
+ *  single global cutoff, so `thresholdUsed` carries −1 (never a fabricated
+ *  global value — honest threshold provenance, pinned by the battery). */
+export const WB_ADAPTIVE_NO_GLOBAL_THRESHOLD = -1;
+
+/** The Bradley–Roth parameter defaults (the paper's own values, recorded). */
+export const ADAPTIVE_THRESHOLD_DEFAULTS = { t: 0.15, windowDivisor: 16 } as const;
+
+export interface AdaptiveThresholdOptions {
+  /** The mean-offset fraction t of the Bradley–Roth law (default 0.15,
+   *  clamped to [0, 0.5]). Higher t → stricter ink. */
+  t?: number;
+  /** The window scale divisor: half-window s = floor(w / divisor) working
+   *  px (default 16 — the paper's width/16 choice), clamped ≥ 1. */
+  windowDivisor?: number;
+}
+
+export interface AdaptiveThresholdResult {
+  mask: Uint8Array;
+  inkRatio: number;
+  /** The effective half-window in working px (the pinned parameter). */
+  window: number;
+  /** The effective (clamped) t. */
+  t: number;
+}
+
+/** The summed-area table (integral image) of the grayscale plane: W has
+ *  (w+1)×(h+1) entries with a zero top/left border, W[y][x] = Σ gray over
+ *  rows < y, cols < x. One linear pass, row-major — deterministic. */
+export function integralImage(gray: Uint8Array, w: number, h: number): Float64Array {
+  const W = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < w; x++) {
+      rowSum += gray[y * w + x];
+      W[(y + 1) * (w + 1) + (x + 1)] = W[y * (w + 1) + (x + 1)] + rowSum;
+    }
+  }
+  return W;
+}
+
+/** The Bradley–Roth adaptive mask: ink iff gray[p] < localMean × (1 − t).
+ *  Deterministic double-run byte-identity is battery-pinned. */
+export function adaptiveThresholdMask(
+  gray: Uint8Array,
+  w: number,
+  h: number,
+  opts: AdaptiveThresholdOptions = {}
+): AdaptiveThresholdResult {
+  const tRaw = Number.isFinite(opts.t) ? (opts.t as number) : ADAPTIVE_THRESHOLD_DEFAULTS.t;
+  const t = Math.max(0, Math.min(0.5, tRaw));
+  const divRaw = Number.isFinite(opts.windowDivisor) ? (opts.windowDivisor as number) : ADAPTIVE_THRESHOLD_DEFAULTS.windowDivisor;
+  const s = Math.max(1, Math.floor(w / Math.max(1, divRaw)));
+  const W = integralImage(gray, w, h);
+  const stride = w + 1;
+  const mask = new Uint8Array(w * h);
+  let ink = 0;
+  const keep = 1 - t;
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - s);
+    const y1 = Math.min(h - 1, y + s);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - s);
+      const x1 = Math.min(w - 1, x + s);
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const sum =
+        W[(y1 + 1) * stride + (x1 + 1)] -
+        W[y0 * stride + (x1 + 1)] -
+        W[(y1 + 1) * stride + x0] +
+        W[y0 * stride + x0];
+      const mean = sum / area;
+      if (gray[y * w + x] < mean * keep) {
+        mask[y * w + x] = 1;
+        ink++;
+      }
+    }
+  }
+  return { mask, inkRatio: ink / (w * h), window: s, t };
 }
 
 /** Remove isolated ink pixels (no ink neighbor in the 8-neighborhood) —
@@ -1171,7 +1284,7 @@ export async function traceRasterToStrokes(bytes: Buffer, opts: TraceOptions = {
     sourceBytes: bytes.length,
     sourceSize: { w: img.sourceW, h: img.sourceH },
     workingSize: { w: img.w, h: img.h },
-    thresholdMode: thresholdOpt === "otsu" ? "otsu" : "fixed",
+    thresholdMode: thresholdOpt === "otsu" ? "otsu" : thresholdOpt === "adaptive" ? "adaptive" : "fixed",
     thresholdUsed,
     inkRatio,
     components,
