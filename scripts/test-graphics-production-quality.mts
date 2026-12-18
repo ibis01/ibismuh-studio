@@ -130,6 +130,37 @@ async function main() {
   const doc = validated(buildSolarDoc());
 
   // ------------------------------------------------------------------
+  section("Wipe clips cover painted polylines in local space");
+  const cases: Record<string, number[][]> = {
+    horizontal: [[-260, 0], [260, 0]],
+    vertical: [[0, -100], [0, 100]],
+    offset: [[20, 30], [200, 30]],
+    diagonal: [[-40, -60], [40, 60]],
+    bend: [[0, 0], [60, 0], [60, -50]],
+  };
+  for (const [name, coords] of Object.entries(cases)) {
+    const points = coords.map(([x, y]) => ({ x, y }));
+    const fixture = validated({
+      ...doc, nativeTransitions: undefined,
+      scenes: [{
+        id: "probe", background: "#ffffff", narration: "Test", durationMs: 3000,
+        elements: [{
+          id: "ray", kind: "shape",
+          at: { x: 800, y: 450, scale: 1, rotateDeg: -28 },
+          shape: { kind: "polyline", points, stroke: "#ffaa00", strokeWidth: 6 },
+          enter: { kind: "wipe", delayMs: 100, durationMs: 500, ease: "linear" },
+        }],
+      }],
+    });
+    const { html } = composeGraphicsScene(fixture.scenes[0], fixture);
+    const rect = html.match(/<clipPath id="ge-ray--wipe"><rect ([^>]+)>/)?.[1] ?? "";
+    const attr = (key: string) => Number(rect.match(new RegExp('(?:^| )' + key + '="([^"]+)"'))?.[1]);
+    const x = attr("x"), y = attr("y"), w = attr("width"), h = attr("height");
+    ok(w > 0 && h > 0 && attr("data-w") === w && points.every(p =>
+      x <= p.x - 3 && y <= p.y - 3 && x + w >= p.x + 3 && y + h >= p.y + 3
+    ), name + " wipe covers the full stroke and preserves the applier width");
+  }
+
   section("1. the project document is valid and deterministic");
   ok(doc.scenes.length === 8, `the flagship doc parses: 8 scenes, 0 errors, 0 warnings`);
   {
