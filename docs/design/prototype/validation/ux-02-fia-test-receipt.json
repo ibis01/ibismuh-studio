@@ -125,8 +125,8 @@
     "create:graphics2d": "executed",
     "create:character": "executed",
     "create:slides": "executed",
-    "create:podcast": "executed",
     "create:advertisement": "executed",
+    "create:podcast": "executed",
     "identity:1440x900": "executed",
     "identity:1920x1080": "executed",
     "pending-title": "executed",
@@ -618,7 +618,7 @@
     },
     {
       "journey": "create:character",
-      "viewport": "1024x768",
+      "viewport": "1440x900",
       "name": "character: pending slot uses the renamed key (legacy slot absent)",
       "pass": true,
       "detail": ""
@@ -1979,7 +1979,7 @@
       "viewport": "1440x900",
       "name": "seek to 65s shows 01:05.00",
       "pass": true,
-      "detail": "tc=01:05.00"
+      "detail": ""
     },
     {
       "journey": "studio:seek-timecode-updates",
