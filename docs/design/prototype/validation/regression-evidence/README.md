@@ -1,5 +1,19 @@
 # UX-02-FI-R3 — three-revision regression evidence (WP10/WP11)
 
+> **R4 update (WP1/WP2).** The receipt checker has been replaced by the
+> hardened `validation/receipt-integrity-check.py` (six verification layers,
+> explicit modes `structural` / `regression` / `acceptance` / `artifacts`,
+> governed requirements in `validation/acceptance-manifest.json`). The
+> historical receipts below remain valid under the new checker at
+> `--mode regression` (inventory generation v1, runner sha
+> `a2f001f4…`); they are NOT acceptance evidence. For historical receipts,
+> pass the v1 runner bytes (extract from git history, e.g.
+> `git show e72b16fa:docs/design/prototype/validation/ux-02-fia-browser-tests.py`)
+> as `--runner`. The adversarial battery
+> `validation/verifier-adversarial-tests.py` proves the checker rejects 18
+> reproduced forgery classes and accepts only honest evidence. See
+> `validation/receipt-integrity-check.py --help`.
+
 All three receipts below were produced by the **same frozen runner bytes**
 (`sha256 = a2f001f4bf6a96df81f3d3139095dd5835505a99bef3d13a15b305f3459f7f43`,
 `validation/ux-02-fia-browser-tests.py`), executed for real in Chromium via
