@@ -388,7 +388,7 @@ function overlapFraction(a: EstimatedBox, b: EstimatedBox): number {
 // ---------------------------------------------------------------------------
 
 export type LayoutGateId = "SAFE-AREA" | "MIN-SIZE" | "OVERFLOW";
-export type LayoutNoteId = "COLLISION" | "DENSITY" | "LABEL-FIT";
+export type LayoutNoteId = "COLLISION" | "DENSITY" | "LABEL-FIT" | "READING-TIME" | "BAR-SCALE";
 
 export interface LayoutFinding {
   sceneId: string;
@@ -536,6 +536,56 @@ export function solveGraphicsLayout(doc: GraphicsDoc): LayoutSolveReport {
     // the SAME constants compose draws with), never a fail. The labels are
     // the payload's own data, so the fix is an authoring act (shorten or
     // split the labels) — repair.ts declares this note unrepairable.
+    // NOTE — BAR-SCALE (sprint 01, WP5 negative-fixture law): a bar whose
+    // value exceeds the payload's declared scale overshoots its box — the
+    // chart would draw past the scale it announces (distortion risk). The
+    // render draws the overshoot honestly; the note asks for a sane
+    // payload (raise max or lower the value).
+    for (const el of visible) {
+      if (el.kind !== "barChart" && el.kind !== "bar") continue;
+      const barData = el.bar?.data ?? [];
+      const scaleMax = el.bar?.max;
+      if (scaleMax === undefined || scaleMax <= 0) continue;
+      const over = barData.filter((r) => r.value > scaleMax);
+      if (over.length > 0) {
+        findings.push({
+          sceneId: scene.id,
+          elementId: el.id,
+          gate: "BAR-SCALE",
+          detail: `${over.length} bar value(s) exceed the declared scale ${scaleMax} (${over.map((r) => `${r.label}=${r.value}`).join(", ")}) — the bars overshoot their box; raise max or lower the values`,
+        });
+      }
+    }
+
+    // NOTE — READING-TIME (sprint 01, WP4/WP8): text must stay visible
+    // long enough to be read. The visible window is the explicit scene
+    // clock minus the enter completion and the exit start; below the
+    // word-count floor is a note (a design judgment, never a render
+    // refusal — fast ticker text is legal, it must SAY so). Scenes
+    // without an explicit clock are skipped (the estimate is not a
+    // schedule).
+    const sceneMs = scene.durationMs !== undefined && scene.durationMs > 0 ? scene.durationMs : null;
+    if (sceneMs !== null) {
+      for (const el of visible) {
+        const hasText = el.text !== undefined || el.counter !== undefined;
+        if (!hasText) continue;
+        const enter = el.enter;
+        const enterDone = enter.delayMs + enter.durationMs;
+        const exitStart = el.exit !== undefined ? el.exit.delayMs : sceneMs;
+        const visibleMs = exitStart - enterDone;
+        const words = (el.text?.text ?? el.counter?.unit ?? "").split(/\s+/).filter(Boolean).length;
+        const minMs = 1200 + Math.max(0, words - 4) * 150;
+        if (visibleMs < minMs) {
+          findings.push({
+            sceneId: scene.id,
+            elementId: el.id,
+            gate: "READING-TIME",
+            detail: `visible ${Math.max(0, Math.round(visibleMs))}ms < the ${minMs}ms reading floor (${words} words) — extend the hold or shorten the text`,
+          });
+        }
+      }
+    }
+
     for (const el of visible) {
       if (el.kind !== "barChart" && el.kind !== "bar") continue;
       const data = el.bar?.data ?? [];
