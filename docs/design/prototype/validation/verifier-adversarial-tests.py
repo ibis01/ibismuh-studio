@@ -42,6 +42,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKER = os.path.join(HERE, "receipt-integrity-check.py")
@@ -83,7 +84,7 @@ def minimal_png():
     sig = b"\x89PNG\r\n\x1a\n"
     def chunk(typ, data):
         c = struct.pack(">I", len(data)) + typ + data
-        return c + struct.pack(">I", hashlib.crc32(typ + data) & 0xFFFFFFFF)
+        return c + struct.pack(">I", zlib.crc32(typ + data) & 0xFFFFFFFF)
     ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
     idat = b"\x78\x9c\x63\x60\x60\x60\x00\x00\x00\x04\x00\x01"
     return sig + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
@@ -339,8 +340,9 @@ def main():
 
     if ev_manifest_abs and os.path.isfile(ev_manifest_abs):
         am = load(ev_manifest_abs)
-        art_dir = os.path.join(os.path.dirname(ev_manifest_abs),
-                               art.get("screenshot_dir", ""))
+        # screenshot_dir is relative to the GOVERNANCE manifest's directory
+        art_dir = os.path.join(os.path.dirname(
+            os.path.abspath(args.manifest)), art.get("screenshot_dir", ""))
         fx = os.path.join(tmp, "artfx", "evidence")
         os.makedirs(os.path.join(fx, "screenshots"), exist_ok=True)
         shots = copy.deepcopy(am["screenshots"])

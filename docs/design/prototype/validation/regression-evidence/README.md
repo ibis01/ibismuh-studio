@@ -62,3 +62,42 @@ python3 validation/receipt-integrity-check.py --runner \
 
 Expected: `consistent (outcome=FAIL)` twice, `consistent (outcome=PASS)`
 once, exit 0.
+
+---
+
+# UX-02-FI-R4 (WP4) — identical-runner three-revision regression, second generation
+
+The R4 runner (71 journeys) was frozen at the implementation commit
+`a71be14` and executed byte-identically against all three revisions.
+Runner SHA-256 for ALL THREE receipts below:
+
+`dbfad5c8a0579365a6da4581cec5d24d05cf91d74268c84e7d198e5e33738687`
+
+| Revision | Assertions | Journeys | Outcome |
+| --- | --- | ---: | --- |
+| `d884bd4f` | 188/300 | 71 attempted, 43 raised, 0 missing | **FAIL** (exit 1) — frozen suite detects the defect class |
+| `fcbdbf35` | 233/317 | 71 attempted, 37 raised, 0 missing | **FAIL** (exit 1) |
+| `a71be14` | **453/453** | 71/71 executed, 0 raised, 0 missing | **PASS** (exit 0), all five mandated viewports incl. 3440×1440 |
+
+Files: `d884bd4f-receipt-r4.json`, `fcbdbf35-receipt-r4.json`,
+`a71be14-receipt.json`. The first-generation receipts above (runner
+`a2f001f4…`, 64 journeys) remain as historical v1 evidence — neither
+generation's numbers may be reused as a hardcoded target.
+
+## R4 verification
+
+```
+git show a71be14:docs/design/prototype/validation/ux-02-fia-browser-tests.py > /tmp/runner-frozen.py
+python3 validation/receipt-integrity-check.py --mode regression \
+  --runner /tmp/runner-frozen.py --manifest validation/acceptance-manifest.json \
+  validation/regression-evidence/d884bd4f-receipt-r4.json \
+  validation/regression-evidence/fcbdbf35-receipt-r4.json \
+  validation/regression-evidence/a71be14-receipt.json
+python3 validation/receipt-integrity-check.py --mode acceptance \
+  --runner validation/ux-02-fia-browser-tests.py --manifest validation/acceptance-manifest.json \
+  --expect-revision a71be14fa38ddfefa2a2cd4ef4bed4ce31aa1128 \
+  validation/regression-evidence/a71be14-receipt.json
+```
+
+Expected: two `REGRESSION EVIDENCE VALID (outcome=FAIL)`, one
+`REGRESSION EVIDENCE VALID (outcome=PASS)`, then `ACCEPTANCE VERIFIED`.
