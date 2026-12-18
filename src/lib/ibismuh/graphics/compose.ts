@@ -552,14 +552,18 @@ function wipeClip(el: GraphicsElement): string {
       break;
     }
     case "polyline": {
-      // GFX-A05 (sprint 01) — the clip is the vertex bbox.
+      // The clip lives in local coordinates before rotation. A horizontal
+      // or vertical centreline has zero area, but its painted stroke does not.
+      // Include joins (SVG default miter limit 4) and keep the wipe local.
       const pts = p.points ?? [];
+      if (pts.length < 2) return "";
+      const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * (pts.length > 2 ? 2 : 0.5);
       const xs = pts.map((pt) => pt.x);
       const ys = pts.map((pt) => pt.y);
-      x = Math.min(...xs, 0);
-      y = Math.min(...ys, 0);
-      w = Math.max(...xs, 0) - x;
-      h = Math.max(...ys, 0) - y;
+      x = Math.min(...xs) - pad;
+      y = Math.min(...ys) - pad;
+      w = Math.max(...xs) + pad - x;
+      h = Math.max(...ys) + pad - y;
       break;
     }
   }
