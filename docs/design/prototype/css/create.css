@@ -27,6 +27,56 @@
   gap: var(--sp-4);
 }
 
+/* ---- R5.1 production thumbnails ------------------------------------------
+   The eight owner-supplied AI-generated concept illustrations sit edge to
+   edge in the card's 16:9 frame. Explicit 832x468 dimensions live on the
+   <img> (intrinsic size, prevents layout shift); object-fit: cover crops
+   rather than distorts. Rounded top corners only — the frame bleeds to the
+   card's top edge like a hero image. If an image fails to load, the frame
+   keeps its aspect-ratio box and the card layout is unchanged. */
+.page--create .format-card { padding-top: 0; }
+.page--create .format-card__thumb {
+  margin: 0 calc(-1 * var(--sp-4)) 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--elevated);
+}
+.format-card__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Selection: a clear violet outline + checkmark, with the check rendered in
+   the title row (moved next to the title) so the thumbnail stays unobstructed.
+   The old absolutely-positioned ::after badge (which overlapped the artwork)
+   is suppressed here — one outline, one checkmark. */
+.page--create .format-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary), var(--shadow-glow);
+}
+.page--create .format-card.is-selected::after { content: none; }
+.page--create .format-card__check {
+  position: static;
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--primary-strong);
+  color: var(--text-on-brand);
+}
+
+/* Keyboard focus must stay visible on the card grid (WCAG 2.4.7). */
+.page--create .format-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* 12px legibility floor on this page: the prototype-wide --text-xs token is
+   11px, so both sub-12px usages on the create page are pinned to --text-sm. */
+.page--create .format-card__usecase,
+.page--create .action-bar__info .text-xs { font-size: var(--text-sm); }
+
 /* Action bar — sticky at bottom */
 .action-bar {
   position: sticky;
