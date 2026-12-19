@@ -1,0 +1,1294 @@
+{
+  "probe": "wb02a-fixture-manifest",
+  "generatorVersion": "wb02a-fixtures-1.0.0",
+  "tolerance": {
+    "armCoverageMin": 0.95,
+    "armTolerancePx": 2,
+    "connectivity": "foreground 8-connected / background 4-connected"
+  },
+  "freezeDiscipline": "annotations and the 95% floor were fixed from the specification BEFORE held-out evaluation; annotation self-consistency is pinned in the battery; no threshold was tuned after examining held-out results",
+  "dev": [
+    {
+      "id": "basic-h-line-3px",
+      "category": "basic",
+      "description": "horizontal line, 3px stroke",
+      "w": 48,
+      "h": 24,
+      "inputSha256": "25c819cc0a14121d6adbd792b83a41a3bbcf08380db1fdc9e0d8b8ac0757e22b",
+      "foregroundPixels": 126,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-h-line-5px",
+      "category": "basic",
+      "description": "horizontal line, 5px stroke",
+      "w": 48,
+      "h": 24,
+      "inputSha256": "98a5bbb49ee4e7b7a7aba89a4d6020d6f89d3d11a99ea72d486ddac2acc00bd6",
+      "foregroundPixels": 220,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-v-line-4px",
+      "category": "basic",
+      "description": "vertical line, 4px stroke",
+      "w": 24,
+      "h": 48,
+      "inputSha256": "92216c3b1becc52150ec89729d934eb6f3e5dcf6d9c21a07388e24470d451ddb",
+      "foregroundPixels": 270,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-diagonal-3px",
+      "category": "basic",
+      "description": "45° diagonal, 3px stroke",
+      "w": 40,
+      "h": 40,
+      "inputSha256": "959f4252e6c1d00b2e122904927161fbb3ca4b14a912b519d562386fad4e3eee",
+      "foregroundPixels": 164,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-diagonal-1px",
+      "category": "basic",
+      "description": "1px 45° staircase diagonal (the thin-linework class)",
+      "w": 40,
+      "h": 40,
+      "inputSha256": "3ce9af915ef6fb3ff16fefc639bd1db264e48475c05a091c485a6af39d709da0",
+      "foregroundPixels": 32,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-curve-4px",
+      "category": "basic",
+      "description": "quadratic curve, 4px stroke",
+      "w": 48,
+      "h": 40,
+      "inputSha256": "fbfa37453cd4c8961b8f54de55eb4674640b29f36f657b064127f5419fd188a0",
+      "foregroundPixels": 233,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arc",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "basic-single-pixel-marks",
+      "category": "basic",
+      "description": "three isolated single pixels + a 4px 1px mark",
+      "w": 32,
+      "h": 32,
+      "inputSha256": "6bf0c45783a3c1271310c5ea2075f556053dcc6934b4b1c9fd7f5cc64fbd0321",
+      "foregroundPixels": 7,
+      "requiredTopology": {
+        "foregroundComponents": 4,
+        "holes": 0
+      },
+      "requiredArms": [],
+      "expectations": null
+    },
+    {
+      "id": "basic-thick-bar-12px",
+      "category": "basic",
+      "description": "solid 12px bar (fill-ratio class; the axis arm is ADVISORY — canonical thinning legitimately erodes filled-region endpoints at the 45° corners, measured 0.81 on both algorithms; the certified requirement is the topology)",
+      "w": 48,
+      "h": 32,
+      "inputSha256": "ba1870bb63fac17740b2e602148a1371679251ab4521b844272e1898783d5c2e",
+      "foregroundPixels": 480,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "axis",
+          "samples": 21,
+          "anchored": false,
+          "advisory": true
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-t-6px",
+      "category": "junction",
+      "description": "T-junction, 6px arms",
+      "w": 48,
+      "h": 40,
+      "inputSha256": "78edfb3a85f2ab01a51ce48b8889af6ff1a9444b233d89df1c049a30bdf6ec3a",
+      "foregroundPixels": 560,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-stem",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-x-5px",
+      "category": "junction",
+      "description": "X-junction, 5px arms",
+      "w": 48,
+      "h": 48,
+      "inputSha256": "c797795aaca9a63ac4b07b1e05fd6aeeddc39e16ed20fe35f3a3c4db82caa6ed",
+      "foregroundPixels": 712,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "diag-1",
+          "samples": 29,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "diag-2",
+          "samples": 29,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-y-4px",
+      "category": "junction",
+      "description": "Y-junction, 4px arms",
+      "w": 48,
+      "h": 44,
+      "inputSha256": "2388a3ddd5463ba0b433b9e49fe9047370fad76cb7efb7af5bd0cd372d3d2ee0",
+      "foregroundPixels": 468,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-stem",
+          "samples": 7,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-upper-left",
+          "samples": 10,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-upper-right",
+          "samples": 10,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-plus-6px",
+      "category": "junction",
+      "description": "plus junction, 6px arms",
+      "w": 52,
+      "h": 52,
+      "inputSha256": "88e8157fde4fa7bbe264bf3f3ba994a11cdc1a3cc94dfaa060098aa94f96da10",
+      "foregroundPixels": 752,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 12,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 12,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-top",
+          "samples": 12,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-bottom",
+          "samples": 12,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-acute-30",
+      "category": "junction",
+      "description": "acute-angle intersection (30°)",
+      "w": 48,
+      "h": 40,
+      "inputSha256": "cae9b8e17fecfd4cca494d8aec13e309821ba27e386bbfd7451b1bfe8808fd5f",
+      "foregroundPixels": 261,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-low",
+          "samples": 19,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-rise",
+          "samples": 22,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-obtuse-150",
+      "category": "junction",
+      "description": "obtuse-angle intersection (150°)",
+      "w": 48,
+      "h": 40,
+      "inputSha256": "0ab17131ee970ee12f04da136040433458ed2b2b7fdb0b7c5b85111b7196f85a",
+      "foregroundPixels": 315,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-desc",
+          "samples": 23,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-rise",
+          "samples": 23,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-closely-spaced",
+      "category": "junction",
+      "description": "two T-junctions 10px apart",
+      "w": 72,
+      "h": 36,
+      "inputSha256": "56fdacf9ea97773d9fb767ff3b520b80148fc2601691d9a14edd3e9a4d5827d6",
+      "foregroundPixels": 630,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-t1-stem",
+          "samples": 10,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-t2-stem",
+          "samples": 10,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "rail",
+          "samples": 33,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-asymmetric-branches",
+      "category": "junction",
+      "description": "T with asymmetric branch lengths (30/8/16)",
+      "w": 56,
+      "h": 40,
+      "inputSha256": "936c64e72c99b34cbcaa17d705c89f7b26552c59d7ad260c59cc7160c9348932",
+      "foregroundPixels": 444,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-long-left",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-stem",
+          "samples": 12,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "junction-thick-to-thin",
+      "category": "junction",
+      "description": "thick (6px) trunk to thin (2px) branch",
+      "w": 52,
+      "h": 40,
+      "inputSha256": "58be3cf7d2155dfd404ad38b2dc39c5a86ab0ec563035379cd0817189f29cd54",
+      "foregroundPixels": 456,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "trunk",
+          "samples": 22,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "branch",
+          "samples": 9,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-circle-3px",
+      "category": "cycle",
+      "description": "circle r=14, 3px ring (reference samples on the drawn annulus's true centerline r=12.5)",
+      "w": 44,
+      "h": 44,
+      "inputSha256": "d3a009ffe0b496708bc9be25fd587f2ddf5d92bb34bddec2645391d9b780b302",
+      "foregroundPixels": 240,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 1
+      },
+      "requiredArms": [
+        {
+          "id": "ring",
+          "samples": 39,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-rect-3px",
+      "category": "cycle",
+      "description": "rectangle outline, 3px",
+      "w": 44,
+      "h": 34,
+      "inputSha256": "ba863b6ec99e922ca9f23e78022d1fc61a6c9f3956d31cdd2a26fd35bf30593c",
+      "foregroundPixels": 216,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 1
+      },
+      "requiredArms": [
+        {
+          "id": "edge-top",
+          "samples": 19,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "edge-bottom",
+          "samples": 19,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-triangle-3px",
+      "category": "cycle",
+      "description": "triangle outline, 3px",
+      "w": 44,
+      "h": 40,
+      "inputSha256": "015ed9644ef3bf5791d4fca17f3e1576167fd4d9466576bb082302e51882e122",
+      "foregroundPixels": 354,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 1
+      },
+      "requiredArms": [
+        {
+          "id": "edge-left",
+          "samples": 18,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "edge-right",
+          "samples": 18,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-figure-eight",
+      "category": "cycle",
+      "description": "figure eight (two tangent circles; reference centerlines r=10.5)",
+      "w": 56,
+      "h": 40,
+      "inputSha256": "a4be8bfac6aa4da7e702de37000fdbc65ee75ba0390daea55aa941ac8f2968b2",
+      "foregroundPixels": 373,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 2
+      },
+      "requiredArms": [
+        {
+          "id": "loop-left",
+          "samples": 33,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "loop-right",
+          "samples": 33,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-two-loops-connected",
+      "category": "cycle",
+      "description": "two loops joined by a connector (reference centerlines r=8.5)",
+      "w": 64,
+      "h": 40,
+      "inputSha256": "24ee0c858e0f6c29fc7ecf5893cb63c9dcd6e29200649a930a89c04520a95586",
+      "foregroundPixels": 387,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 2
+      },
+      "requiredArms": [
+        {
+          "id": "loop-left",
+          "samples": 27,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "loop-right",
+          "samples": 27,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "connector",
+          "samples": 8,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-loop-with-branch",
+      "category": "cycle",
+      "description": "circle with an attached radial branch (reference centerline r=11.5)",
+      "w": 48,
+      "h": 44,
+      "inputSha256": "c85c49568a1fd372caf2f3b7ceb7da60f24a03e5f28b0e725ebb12174dc1b558",
+      "foregroundPixels": 256,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 1
+      },
+      "requiredArms": [
+        {
+          "id": "ring",
+          "samples": 36,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "branch",
+          "samples": 6,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "cycle-nested-rings",
+      "category": "cycle",
+      "description": "nested foreground and background structures (reference centerlines r=18.5 and r=8)",
+      "w": 52,
+      "h": 52,
+      "inputSha256": "0511f8354d2088c62c7fc209d62611d98fda1c2aad08eb43d155c1e8d679ddd5",
+      "foregroundPixels": 476,
+      "requiredTopology": {
+        "foregroundComponents": 2,
+        "holes": 2
+      },
+      "requiredArms": [
+        {
+          "id": "ring-outer",
+          "samples": 58,
+          "anchored": false,
+          "advisory": false
+        },
+        {
+          "id": "ring-inner",
+          "samples": 25,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "architecture-house",
+      "category": "architecture",
+      "description": "house: roof, walls, door, window, chimney",
+      "w": 64,
+      "h": 64,
+      "inputSha256": "223ff5a0da025568408008d677ffb55ed25e365ce66f56c7c91efdf5ad398d14",
+      "foregroundPixels": 743,
+      "requiredTopology": {
+        "foregroundComponents": 3,
+        "holes": 5
+      },
+      "requiredArms": [
+        {
+          "id": "roof-left",
+          "samples": 18,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "roof-right",
+          "samples": 18,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "wall-left",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "wall-right",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "window-cross-v",
+          "samples": 6,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "engineering-circuit",
+      "category": "engineering",
+      "description": "circuit: battery, resistor, switch, ground, dots, crossing-without-junction",
+      "w": 80,
+      "h": 56,
+      "inputSha256": "cc99d84f97d2054b36bfb0d3ec937b41f8b28387b8ea45c57a75f47428cbe759",
+      "foregroundPixels": 980,
+      "requiredTopology": {
+        "foregroundComponents": 5,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "wire-left",
+          "samples": 14,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "wire-right",
+          "samples": 18,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "ground-drop",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "resistor-drop",
+          "samples": 8,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "crossing-v",
+          "samples": 10,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-border-touching-line",
+      "category": "robustness",
+      "description": "3px line touching the top border",
+      "w": 48,
+      "h": 24,
+      "inputSha256": "b77e04ead23fe43b2743618f08aded966e74110762a33ff1391f1adbe67d9c03",
+      "foregroundPixels": 84,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-thin-isolated-diagonal",
+      "category": "robustness",
+      "description": "thin isolated 1px diagonal",
+      "w": 32,
+      "h": 32,
+      "inputSha256": "4c7b96670e31775f75ac7d98732dc1d34457b156936d67865943f27c84b242a2",
+      "foregroundPixels": 23,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 17,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-small-dots",
+      "category": "robustness",
+      "description": "two 2px dots + one 3px dot — the tiny-feature class: Zhang–Suen legitimately collapses 2×2 dots to zero px (measured, oracle-arbitrated canonical behavior); Guo–Hall preserves every component",
+      "w": 32,
+      "h": 32,
+      "inputSha256": "4b3875a81ea0f5cb51a63fcc663b6dc736995a1ab591d70e0142bf49f8f51d7e",
+      "foregroundPixels": 13,
+      "requiredTopology": {
+        "foregroundComponents": 3,
+        "holes": 0
+      },
+      "requiredArms": [],
+      "expectations": {
+        "zhang-suen": "known-collapse",
+        "guo-hall": "pass"
+      }
+    },
+    {
+      "id": "robust-near-touching-lines",
+      "category": "robustness",
+      "description": "two 3px lines with a 1px gap",
+      "w": 48,
+      "h": 32,
+      "inputSha256": "cf82701606abed29b72d9f884f370ced6bae2bfacdc53adb1aebcbc371925aab",
+      "foregroundPixels": 252,
+      "requiredTopology": {
+        "foregroundComponents": 2,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "line-top",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        },
+        {
+          "id": "line-bottom",
+          "samples": 21,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-speckles-plus-line",
+      "category": "robustness",
+      "description": "seeded speckle field + one real 3px line",
+      "w": 64,
+      "h": 32,
+      "inputSha256": "adaa3aa35cc6b4d6eddedfaac78e3081e90051c649b16b8b53d8b38a9c603a5d",
+      "foregroundPixels": 228,
+      "requiredTopology": {
+        "foregroundComponents": 30,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "line",
+          "samples": 29,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-uneven-thickness",
+      "category": "robustness",
+      "description": "line with 3→6→3px thickness",
+      "w": 64,
+      "h": 28,
+      "inputSha256": "ef6b2e3dcf1066ffe8828f27db3dfa8f4c3f6926e0b1e206432be7247aafa497",
+      "foregroundPixels": 324,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 29,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-thick-junction",
+      "category": "robustness",
+      "description": "12px disk with four 4px arms",
+      "w": 56,
+      "h": 56,
+      "inputSha256": "a4617f062b5a6be2265e1a7a9fce546a4d2ea88abb678e5ded30493a53eba9c6",
+      "foregroundPixels": 613,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-top",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-bottom",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "robust-staircase-diagonal",
+      "category": "robustness",
+      "description": "coarse staircase diagonal, 3px",
+      "w": 40,
+      "h": 40,
+      "inputSha256": "07a63b5d7113bae0ac40dc94563c904a872feadb4e61dd38fae750064a547620",
+      "foregroundPixels": 169,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 24,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "diagnostic-convergence-regression",
+      "category": "diagnostic",
+      "description": "seeded 6x6 blob: canonical cycle 2 deletes 0 in sub1 and 1 in sub2 (spec §14) — legacy's early break stops there (25 px) while canonical continues to full convergence (22 px)",
+      "w": 6,
+      "h": 6,
+      "inputSha256": "37e12f4aa6c1dc4693b166f5eee2ad46771ab2fe388ac5bdc9694b3c5cc545f6",
+      "foregroundPixels": 26,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 3
+      },
+      "requiredArms": [],
+      "expectations": null
+    },
+    {
+      "id": "diagonal-staircase-2px",
+      "category": "diagnostic",
+      "description": "pure-binary 2px 45° band — MEASURED at freeze: thins cleanly to the 1px diagonal under BOTH canonical algorithms (coverage 1.0). The published M1-C collapse class is the ANTIALIASED band's binarization phase (grayscale → Otsu, upstream of thinning); a pure-binary mask cannot reproduce it — see docs/demos/wb02a-canonical-thinning/comparison.md",
+      "w": 40,
+      "h": 40,
+      "inputSha256": "4930f45721f54ad3a4e79f9309608ce73f924fe25276e55d37d369adc1d364f9",
+      "foregroundPixels": 233,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    }
+  ],
+  "heldOut": [
+    {
+      "id": "heldout-h-line-4px",
+      "category": "basic",
+      "description": "held-out horizontal line, 4px",
+      "w": 56,
+      "h": 24,
+      "inputSha256": "9ba24d70c0de613abf02186246ea110cec8cbf4b435219a7b9222d68351dc401",
+      "foregroundPixels": 294,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-diagonal-4px",
+      "category": "basic",
+      "description": "held-out 45° diagonal, 4px",
+      "w": 44,
+      "h": 44,
+      "inputSha256": "85738e75ed8dc6b251726d992ca30b419f6a08db71db722faa68fc9695c37e0f",
+      "foregroundPixels": 399,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 24,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-t-5px",
+      "category": "junction",
+      "description": "held-out T-junction, 5px arms",
+      "w": 52,
+      "h": 40,
+      "inputSha256": "5878fd31b62243c73ca81b5769dfde3e84863dc0f20d2f1600ccac903c69e681",
+      "foregroundPixels": 320,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-stem",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-x-4px",
+      "category": "junction",
+      "description": "held-out X-junction, 4px arms",
+      "w": 44,
+      "h": 44,
+      "inputSha256": "5d1d8a218f794646818ecd5961e211ae445d099c86df13b1b2d28f2b6d178922",
+      "foregroundPixels": 769,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "diag-1",
+          "samples": 26,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "diag-2",
+          "samples": 26,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-plus-5px",
+      "category": "junction",
+      "description": "held-out plus junction, 5px",
+      "w": 48,
+      "h": 48,
+      "inputSha256": "0519a2dee3d6689ff2196f94d473908da7919bf92b52ca2ae5ce9598d47f76fe",
+      "foregroundPixels": 415,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-top",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-bottom",
+          "samples": 11,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-circle-4px",
+      "category": "cycle",
+      "description": "held-out circle r=12, 4px (reference centerline r=10)",
+      "w": 44,
+      "h": 44,
+      "inputSha256": "96987cecb0acfb888f998d1517eb90374ed3c8714dfe71f1533f6e6adcb059d1",
+      "foregroundPixels": 248,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 1
+      },
+      "requiredArms": [
+        {
+          "id": "ring",
+          "samples": 31,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-figure-eight",
+      "category": "cycle",
+      "description": "held-out figure eight (reference centerlines r=11.5)",
+      "w": 60,
+      "h": 44,
+      "inputSha256": "c943cf5ca9fbeb2cee86b96e1befad651d2444f9fee08d4977a601f0e1b7cf26",
+      "foregroundPixels": 446,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 2
+      },
+      "requiredArms": [
+        {
+          "id": "loop-left",
+          "samples": 36,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "loop-right",
+          "samples": 36,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-near-touching",
+      "category": "robustness",
+      "description": "held-out near-touching pair (1px gap)",
+      "w": 52,
+      "h": 32,
+      "inputSha256": "c9e4b7a862fbbfe1a951bf9632d59fc28540c3a29489920ff17bb4563f778f67",
+      "foregroundPixels": 276,
+      "requiredTopology": {
+        "foregroundComponents": 2,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "line-top",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        },
+        {
+          "id": "line-bottom",
+          "samples": 23,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-staircase",
+      "category": "robustness",
+      "description": "held-out coarse staircase, 2px",
+      "w": 44,
+      "h": 44,
+      "inputSha256": "9eed3598478051bb1f1a6b96fd69aa41da5d139eae727e2bd41d1a5c72e5600e",
+      "foregroundPixels": 268,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 26,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-thick-junction",
+      "category": "robustness",
+      "description": "held-out 10px disk with three arms",
+      "w": 56,
+      "h": 56,
+      "inputSha256": "bade22de3a7abe6227e7d5dec04659f314576b3bee456a5eb1deea570b237ea9",
+      "foregroundPixels": 468,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "arm-left",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-right",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        },
+        {
+          "id": "arm-top",
+          "samples": 13,
+          "anchored": true,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    },
+    {
+      "id": "heldout-uneven-thickness",
+      "category": "robustness",
+      "description": "held-out 4→7→4px line",
+      "w": 64,
+      "h": 32,
+      "inputSha256": "0a09abd55682bf257680b17640b931f1252d9f6060627f2543e01b801a34d391",
+      "foregroundPixels": 395,
+      "requiredTopology": {
+        "foregroundComponents": 1,
+        "holes": 0
+      },
+      "requiredArms": [
+        {
+          "id": "run",
+          "samples": 29,
+          "anchored": false,
+          "advisory": false
+        }
+      ],
+      "expectations": null
+    }
+  ]
+}

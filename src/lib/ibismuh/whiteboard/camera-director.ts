@@ -187,7 +187,11 @@ function declaredRectForBeat(
   return u;
 }
 
-function padRect(r: CameraFocusRect): CameraFocusRect {
+/** WB-03B §10 — exported so an AUTHORED camera sequence (the benchmark's
+ *  directed arm) frames its regions through the director's OWN padding law
+ *  (one pad derivation — the authored keys and the derived keys agree by
+ *  construction). Pure. */
+export function padRect(r: CameraFocusRect): CameraFocusRect {
   const pad = Math.max(CAMERA_RECT_PAD_MIN, CAMERA_RECT_PAD_RATIO * Math.max(r.x1 - r.x0, r.y1 - r.y0));
   return { x0: r.x0 - pad, y0: r.y0 - pad, x1: r.x1 + pad, y1: r.y1 + pad };
 }

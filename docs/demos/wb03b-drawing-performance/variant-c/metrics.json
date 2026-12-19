@@ -1,0 +1,11 @@
+{
+  "variant": "c",
+  "frames": 720,
+  "containerDurationSec": 30.02322,
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "mp4Sha256": "d1e8c5d78c7df5f94dcdb0600a66bd5209b2145ffd6d0a13d2c3a1ade6f4becf",
+  "mp4Bytes": 13608095,
+  "renderWallSeconds": 213.8
+}

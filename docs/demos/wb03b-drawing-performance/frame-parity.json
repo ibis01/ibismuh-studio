@@ -1,0 +1,29 @@
+{
+  "frames": [
+    {
+      "tMs": 3000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 12000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 22000,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    },
+    {
+      "tMs": 29500,
+      "scheduleIdentical": true,
+      "handDeltaPx": 0,
+      "cameraIdentical": true
+    }
+  ],
+  "note": "the editor runtime's schedule and the export loop's derivation are the same functions (beatSceneEvents + frameAt) — one compose + one applier render both surfaces"
+}

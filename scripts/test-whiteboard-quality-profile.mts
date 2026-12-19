@@ -50,6 +50,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 
 import {
+  WB03B_LAW_NAMES,
   WHITEBOARD_QUALITY_PROFILES,
   WHITEBOARD_QUALITY_PROFILE_IDS,
   buildWhiteboardQualityRecord,
@@ -57,13 +58,14 @@ import {
   resolveWhiteboardQualityProfile,
   type WhiteboardQualityLaws,
 } from "../src/lib/ibismuh/whiteboard/quality-profile";
-import { validateWhiteboardProject, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { validateWhiteboardProject, WB_BUDGETS, type WhiteboardScene } from "../src/lib/ibismuh/whiteboard/storyboard";
 import {
   frameAt,
   handAt,
   handParkPoint,
   handParkPointAvoiding,
   handPoseFamily,
+  HAND_POSE_FAMILIES,
   payloadDetourBulge,
   premiumHandTilt,
   premiumTravelState,
@@ -160,20 +162,60 @@ function frameStrings(qualityProfile: string | undefined, scene: WhiteboardScene
 // ---------------------------------------------------------------------------
 
 console.log("\n◆ quality profiles — the registry (spec step 1)");
-pin("the roster is the closed three-tier set", () => {
-  assert.deepEqual([...WHITEBOARD_QUALITY_PROFILE_IDS].sort(), ["whiteboard-legacy-v1", "whiteboard-premium-v1", "whiteboard-standard-v1"]);
+pin("the roster is the closed tier set (3 P0 tiers + the 2 WB-03B drawing-performance tiers + the WB-03B-S capacity tier)", () => {
+  assert.deepEqual([...WHITEBOARD_QUALITY_PROFILE_IDS].sort(), [
+    "whiteboard-legacy-v1",
+    "whiteboard-premium-v1",
+    "whiteboard-standard-v1",
+    "whiteboard-wb03b-directed-v1",
+    "whiteboard-wb03b-performance-v1",
+    "whiteboard-wb03bs-capacity-v1",
+  ]);
   for (const id of WHITEBOARD_QUALITY_PROFILE_IDS) {
     assert.ok(WHITEBOARD_QUALITY_PROFILES[id], `${id} resolves`);
     assert.equal(WHITEBOARD_QUALITY_PROFILES[id].id, id);
   }
 });
-pin("legacy rides every law off; premium rides every law on", () => {
+pin("legacy rides every law off; premium rides every P0 law on (the WB-03B additive laws stay OFF in premium — the tier's meaning is frozen)", () => {
   const legacy = WHITEBOARD_QUALITY_PROFILES["whiteboard-legacy-v1"].laws;
   const premium = WHITEBOARD_QUALITY_PROFILES["whiteboard-premium-v1"].laws;
   for (const k of Object.keys(legacy) as (keyof WhiteboardQualityLaws)[]) {
     assert.equal(legacy[k], false, `legacy ${k} off`);
-    assert.equal(premium[k], true, `premium ${k} on`);
+    if (!(WB03B_LAW_NAMES as readonly string[]).includes(k)) {
+      assert.equal(premium[k], true, `premium ${k} on`);
+    } else {
+      assert.equal(premium[k], false, `premium ${k} stays OFF (the WB-03B law set is the new tiers', not premium's)`);
+    }
   }
+});
+pin("the WB-03B tiers carry their own law sets (C = natural motion; D = C + presentation + exit)", () => {
+  const perf = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-performance-v1"].laws;
+  assert.equal(perf.naturalVelocity, true);
+  assert.equal(perf.connectedPenFlow, true);
+  assert.equal(perf.fillSweeps, true);
+  assert.equal(perf.tangentOrientation, true);
+  assert.equal(perf.poseFamilies, true);
+  assert.equal(perf.easedTravel, true);
+  assert.equal(perf.handExit, false, "arm C keeps the parked hand (exit is the directed arm's)");
+  assert.equal(perf.contactShadow, false);
+  const dir = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-directed-v1"].laws;
+  for (const k of Object.keys(perf) as (keyof WhiteboardQualityLaws)[]) {
+    if (perf[k]) assert.equal(dir[k], true, `directed ${k} is a superset of performance`);
+  }
+  assert.equal(dir.handExit, true, "arm D exits the hand (the final presentation law)");
+  assert.equal(dir.cameraArrivalHold, true);
+  assert.equal(dir.cameraDistanceTravel, true);
+});
+pin("the WB-03B-S capacity tier = directed + the capacity scheduler law (and premium never adopts it)", () => {
+  const cap = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03bs-capacity-v1"].laws;
+  assert.equal(cap.capacityAwareScheduling, true, "the capacity negotiation rides");
+  assert.equal(cap.naturalVelocity, true, "the ONE LUT rides (the capacity law's precondition)");
+  assert.equal(cap.handExit, true, "the presentation hold + exit ride");
+  const dir = WHITEBOARD_QUALITY_PROFILES["whiteboard-wb03b-directed-v1"].laws;
+  for (const k of Object.keys(dir) as (keyof WhiteboardQualityLaws)[]) {
+    if (dir[k]) assert.equal(cap[k], true, `capacity ${k} is a superset of directed`);
+  }
+  assert.equal(WHITEBOARD_QUALITY_PROFILES["whiteboard-premium-v1"].laws.capacityAwareScheduling, false, "premium's meaning stays frozen");
 });
 pin("standard adopts only the low-risk subset (no geometry/glyph/timing change)", () => {
   const std = WHITEBOARD_QUALITY_PROFILES["whiteboard-standard-v1"].laws;
@@ -314,6 +356,46 @@ pin("a horizontal stroke leans further than a tight arc (the family table)", () 
   const horiz = premiumHandTilt((80 * Math.PI) / 180, 0, "draw");
   const tight = premiumHandTilt((80 * Math.PI) / 180, 80, "draw");
   assert.ok(Math.abs(horiz - -32) > Math.abs(tight - -32), `horiz ${horiz} vs tight ${tight}`);
+});
+// Issue #123 — the DELIBERATE re-baseline pins: the premium tier's wrist
+// law was rewritten (raw-heading lean → wrap-safe sway, WB-03B §7 / audit
+// F-6) and the repo's re-baseline law demands the change be pinned, not
+// silent. The measured receipt (docs/wb-sprint-01b/tilt-rebaseline/receipt.json,
+// produced by scripts/wb-sprint01b-tilt-rebaseline.mts) carries the full
+// before/after; these pins hold its verdicts.
+pin("the wrist law is wrap-safe: across the ±180° tangent seam the tilt is CONTINUOUS (Issue #123)", () => {
+  // One closed revolution at 0.25° steps — the circle fixture the defect
+  // names; the seam's two endpoints are the SAME physical tangent.
+  const rads: number[] = [];
+  for (let d = -180; d <= 180; d += 0.25) rads.push((d * Math.PI) / 180);
+  const series = rads.map((r) => premiumHandTilt(r, 0, "draw"));
+  const seam = Math.abs(series[series.length - 1] - series[0]);
+  // The analytic seam value is 0 (sin(±2π) = 0); the measured residue is
+  // IEEE-754 noise (1e-14 here) — the epsilon is the honest bound.
+  assert.ok(seam <= 1e-9, `seam swing ${seam}° — the sway is zero at BOTH ±180° endpoints (residue ≤ 1e-9)`);
+  let worst = 0;
+  for (let i = 1; i < series.length; i++) worst = Math.max(worst, Math.abs(series[i] - series[i - 1]));
+  assert.ok(worst <= 6 + 1e-9, `max swing/frame ${worst}° — the family-clamp seam (30↔24) only; no 2·maxDeg spin`);
+});
+pin("the REPLACED law's defect is recorded: the raw-heading lean spun 60°/frame at the wrap (Issue #123)", () => {
+  // The pre-WB-03B math (deg · gain, same family table + clamp) —
+  // replicated verbatim so the pin holds WHAT was replaced, not a strawman.
+  const legacyTilt = (deg: number): number => {
+    const f = HAND_POSE_FAMILIES[handPoseFamily(deg, 0)];
+    return -32 + Math.max(-f.maxDeg, Math.min(f.maxDeg, deg * f.gain));
+  };
+  const seam = Math.abs(legacyTilt(180) - legacyTilt(-180));
+  assert.equal(seam, 60, `legacy seam swing ${seam}° — the 2·maxDeg spin the sway replaced`);
+});
+pin("the 900s scene wall is a DELIBERATE policy (Issue #123): 121s — refused by the old 120s wall — now validates", () => {
+  assert.equal(WB_BUDGETS.sceneDurationMsMax, 900_000, "the wall rides the project-explicit budget (ONE scene may ride the whole wall — the §4 option-6 alignment)");
+  const { scene } = mkScene();
+  const long: WhiteboardScene = { ...scene, durationMs: 121_000 };
+  const validated = validateWhiteboardProject(
+    { title: "t", width: 1920, height: 1080, fps: 24, hand: { style: "marker", scale: 1 }, scenes: [long] },
+    lib.libraryIndex
+  );
+  assert.equal(validated.project !== null, true, "a 121s scene — refused by the pre-WB-03B 120s wall — now validates");
 });
 
 // ---------------------------------------------------------------------------

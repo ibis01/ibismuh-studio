@@ -1,0 +1,187 @@
+{
+  "milestone": "WB-03B-S (the capacity-aware semantic drawing scheduler over the WB-03B-R a50e402 baseline)",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
+  "qualityPolicyVersion": "wbq-v1",
+  "baseline": {
+    "recoveredFrom": "download/wb03b-r-acceptance-closure/wb03br-commit.bundle",
+    "head": "a50e40233f153e4c36ca6624067a75ff5cac87ab",
+    "preserved": "registered-ink coverage · object isolation · the photographic raster hand · pen-tip calibration · deterministic rendering · preview/export parity · hand exit · mid-scene browser recycling · legacy compatibility"
+  },
+  "capacity": {
+    "profile": "whiteboard-wb03bs-capacity-v1",
+    "houseRequiredClockMs": 154202,
+    "houseClockConvergenceIterations": 0,
+    "fixtureRequiredClockMs": 43359,
+    "fixtureClockConvergenceIterations": 28,
+    "presentationHoldMs": 2800,
+    "fps": 24,
+    "note": "the required clock (the §4 option-6 probe) is converged to the compiled schedule's own tail + the 2.8 s presentation hold — the frame-observability contract's renderable fixed point"
+  },
+  "benchmark": {
+    "narrations": {
+      "house": {
+        "text": "Every great building begins as a drawing. Watch the outline rise first, then the roof and its shingles. The door and windows follow, each frame drawn line by line. Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves. Registered ink reveals the finished illustration exactly as it was authored.",
+        "durationSec": 20.737642,
+        "wavSha256": "05cb9de58e41e484c37efb0248e02885bad6dfdc69bc7c6d5e8c93263e5a4671",
+        "synth": "the DELIVERED WB-03B-R narration.wav bytes (committed at docs/demos/wb03b-drawing-performance/narration.wav) — the frozen-narration law"
+      },
+      "fixtures": {
+        "text": "Meet the team. The engineer sketches the person who runs it. Power flows through the circuit that lights the lamp. The sun charges the panels that feed the house. And the process ties every step together from start to finish.",
+        "durationSec": 13.458639,
+        "wavSha256": "6fba633e8a16d61ed8d30458152512e7b8836f048aef6c054b7b5a0bc092901d",
+        "synth": "espeak-ng voice en-us+f3 s165 p48 a180 → 44.1kHz 16-bit mono PCM (the WB-03A synth parameters), synthesized once"
+      }
+    },
+    "artwork": {
+      "house": {
+        "svgSha256": "53c9eafde3327aa890eb0e2d631f924527d3e0cb04029b9eeea945cbe10f471e",
+        "viewBox": {
+          "w": 1600,
+          "h": 1000
+        },
+        "objects": [
+          "walls",
+          "roof",
+          "door",
+          "windows",
+          "chimney",
+          "brick",
+          "land",
+          "shade"
+        ]
+      },
+      "fixtures": {
+        "person": {
+          "id": "wb03bs-person",
+          "category": "human character",
+          "notes": "long smooth contours (head/torso/arms) + short fine detail (fingers, face) + 2 wash fills",
+          "svgSha256": "2e30cab010e85eeb6197f690300b5036b18f8121f805a2b59a290d904a3b7017",
+          "viewBox": {
+            "w": 300,
+            "h": 360
+          },
+          "provenance": "ORIGINAL artwork authored by this milestone (simple geometric primitives — no third-party artwork, no extracted pixels); rides the repository's license"
+        },
+        "circuit": {
+          "id": "wb03bs-circuit",
+          "category": "electrical circuit diagram",
+          "notes": "long straight wires + sharp corners + a high-curvature resistor zigzag + junction instant detail + a glow wash",
+          "svgSha256": "22581cf3502b223207ed30577df67a4c5b7e5c83a68a195deffd90335db7d4fe",
+          "viewBox": {
+            "w": 300,
+            "h": 300
+          },
+          "provenance": "ORIGINAL artwork authored by this milestone (simple geometric primitives — no third-party artwork, no extracted pixels); rides the repository's license"
+        },
+        "solar": {
+          "id": "wb03bs-solar",
+          "category": "solar energy system",
+          "notes": "radial ray density + a tilted panel grid + connector arrow + cell washes",
+          "svgSha256": "ac66c8fdf24b32250355e1a69e2a48b5bd04523497d10674ec9f600d3e018013",
+          "viewBox": {
+            "w": 300,
+            "h": 260
+          },
+          "provenance": "ORIGINAL artwork authored by this milestone (simple geometric primitives — no third-party artwork, no extracted pixels); rides the repository's license"
+        },
+        "process": {
+          "id": "wb03bs-process",
+          "category": "business-process illustration",
+          "notes": "boxes + decision diamond + connectors + TEXT labels (write_text) + a highlight wash",
+          "svgSha256": "d1b6be9e80e71958465e33e3fe4a160e12214dde184218ab034643443d61214b",
+          "viewBox": {
+            "w": 310,
+            "h": 270
+          },
+          "provenance": "ORIGINAL artwork authored by this milestone (simple geometric primitives — no third-party artwork, no extracted pixels); rides the repository's license"
+        }
+      }
+    },
+    "scene": {
+      "house": {
+        "durationMs": 30000,
+        "expectedFrames": 720,
+        "placement": {
+          "x": 140,
+          "y": 40,
+          "scale": 1.02,
+          "rotateDeg": 0
+        }
+      }
+    }
+  },
+  "variants": {
+    "a": {
+      "variant": "a",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "mp4Sha256": "fb9599318df76773e4d2e021180eb13c50ae11d83deab965ebb92e871fabe681",
+      "mp4Bytes": 15574063,
+      "renderWallSeconds": 264.3,
+      "peakRssMb": 553
+    },
+    "b": {
+      "variant": "b",
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "mp4Sha256": "df5f2b9edb257cfb98a3c79c175649a2238241b68ab8773b2006daf1e7f152cf",
+      "mp4Bytes": 15606159,
+      "renderWallSeconds": 219.5,
+      "peakRssMb": 349
+    },
+    "c": {
+      "variant": "c",
+      "frames": 3701,
+      "containerDurationSec": 154.231364,
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "mp4Sha256": "2db73dba623f2df4144f6ed42150095e21513a0bedefdf8e8f8739ab44cd0bbc",
+      "mp4Bytes": 62110083,
+      "renderWallSeconds": 1127,
+      "peakRssMb": 418
+    },
+    "d": {
+      "variant": "d",
+      "frames": 1041,
+      "containerDurationSec": 43.398231,
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "mp4Sha256": "dab01c388e99ee0eefdc64df863e3d949354b5c4abf4da0c2626c52f84fe873e",
+      "mp4Bytes": 20027040,
+      "renderWallSeconds": 89.3,
+      "peakRssMb": 687
+    }
+  },
+  "knownLimitations": [
+    "arm D's presentation hold is 3727 ms (the 2-3 s spec's band exceeded): the window-anchored semantic structure floors the last beat's span at its capacity demand — a shorter clock TYPES a ceiling violation (the walk's honest floor). The remaining levers are the option-7 creative decisions (a tighter fixture narration, or per-object window rebalancing); the schedule itself rides zero conflicts and zero schedule-made sub-frame strokes.",
+    "arm B (the 30 s duration-matched house) is TYPED INFEASIBLE: MOTION_CEILING_EXCEEDED(261) — the certified ink mass needs 144s at the law's own speeds; the authorized answer is arm C's 154s natural duration (the §4 option-6 authorization), not a lowered threshold."
+  ],
+  "frames": {
+    "a": 720,
+    "b": 720,
+    "c": 3701,
+    "d": 1041
+  },
+  "evidence": [
+    "feasibility-arm-bcd.json",
+    "scheduled-motion-receipts.json",
+    "duration-distributions.json",
+    "duration-distributions.svg",
+    "semantic-anchors.json",
+    "occlusion-measurements.json",
+    "tip-error-report.json",
+    "frame-parity.json",
+    "final-frame-comparison.json",
+    "baseline-identity.json",
+    "regression-results.json",
+    "coverage-receipt.json"
+  ]
+}

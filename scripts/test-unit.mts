@@ -9133,13 +9133,16 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
   eq(p.scenes[1].board?.exit, "fade", "the carried ink leaves as a DELIBERATE fade, never a passive crop (G15b)");
   eq(p.scenes[1].board?.transitionMs, 1600, "the exit fade is a graceful 1.6s (G15b)");
   eq(p.scenes[3].board?.mode, "continuous", "middle scenes stay continuous (G12)");
-  // G13→G14a→G2 — the scaffolded hand rides the GATE-CALIBRATED default
-  // (WB_HAND_SCALE_DEFAULT, 1.8). History: the 0.85 experiment read as a
-  // speck with a glitch-arm (reverted to 1.0); the Real Hand Visual Gate
-  // then measured 1.0 under the readability wall on every pose even with
-  // the G2 art filling its viewBox, and 1.8 is the calibrated raise (the
-  // const's receipt in whiteboard-planner.ts carries the numbers).
-  eq(p.hand.scale, 1.8, "the scaffolded hand rides the gate-calibrated scale (G14a→G2)");
+  // G13→G14a→G2→WP3 — the scaffolded hand rides the EVIDENCE-CALIBRATED
+  // default (WB_HAND_SCALE_DEFAULT, 1.5). History: the 0.85 experiment
+  // read as a speck with a glitch-arm (reverted to 1.0); the Real Hand
+  // Visual Gate measured 1.0 under the readability wall and calibrated
+  // 1.8; the WB-SPRINT-01B WP3 sweep then re-measured the integrated
+  // photographic hand per scale and moved the default to 1.5 (occlusion
+  // P95 10.0% at the §7 proposal, bbox median 295px inside the genre
+  // norm — the const's receipt in whiteboard-planner.ts and
+  // docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md carry the numbers).
+  eq(p.hand.scale, 1.5, "the scaffolded hand rides the evidence-calibrated scale (WP3)");
   // The rich doc validates clean against the MERGED library (built-ins + cards).
   const lib = loadLibrary(cards);
   ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);
@@ -16053,17 +16056,22 @@ await test("W2: the seams and the one-source constants are wired (source pins)",
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   const canvasSrc = fs.readFileSync("src/components/ibismuh/whiteboard/wb-canvas.tsx", "utf8");
   ok(
+    // WB-03B-S — the capacity options ride BOTH surfaces identically (the
+    // same project fps) — the one-source law holds; the pin names the new
+    // call shape.
     renderSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags") &&
-      renderSrc.includes("anchorsBySceneId.get(scene.id)"),
-    "the renderer schedules through beatSceneEvents (the one-source law; W4 adds the spoken-window anchors)"
+      renderSrc.includes("anchorsBySceneId.get(scene.id)") &&
+      renderSrc.includes("resolveQualityLaws(project.qualityProfile), { fps: project.fps })"),
+    "the renderer schedules through beatSceneEvents (the one-source law; W4 adds the spoken-window anchors; WB-03B-S adds the capacity options — the same on both surfaces)"
   );
   ok(
     // Slice 4 — the preview consumes the SAME anchors the renderer passes:
     // the spoken-window schedule the editor shows is the one the MP4
     // delivers (no bare-undefined lie). Absent anchors keep the estimator.
-    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile))") &&
+    // WB-03B-S — the SAME capacity options ride here (the parity law).
+    canvasSrc.includes("beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile), { fps: project.fps })") &&
       canvasSrc.includes("tracedSplitForScene(scene, geometry, assetTags, durationMs, anchorsForScene)"),
-    "the editor preview schedules through beatSceneEvents with the same meta AND anchors the renderer passes (preview ≡ final, S147 + slice 4; the quality laws ride the same one-source call)"
+    "the editor preview schedules through beatSceneEvents with the same meta AND anchors the renderer passes (preview ≡ final, S147 + slice 4 + WB-03B-S capacity options; the quality laws ride the same one-source call)"
   );
   // The beat compiler imports the fill law's constants — never a second
   // implementation of the schedule math.
@@ -17534,7 +17542,7 @@ await test("W4 voice anchors: the render seam and the caller are wired (compile-
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
   ok(renderSrc.includes('import { computeWhiteboardAnchors } from "./anchors-service"'), "render.ts rides the ONE anchors service (slice 4: preview ≡ final)");
   ok(renderSrc.includes("anchorsBySceneId"), "render.ts carries the per-scene anchors map");
-  ok(/beatSceneEvents\(scene,\s*durationMs,\s*geometry,\s*assetTags,\s*anchorsBySceneId\.get\(scene\.id\),\s*assetMeta,\s*resolveQualityLaws\(project\.qualityProfile\)\)/.test(renderSrc), "the beat plan receives the scene's anchors (and the S147 meta; the quality laws ride the same call)");
+  ok(/beatSceneEvents\(scene,\s*durationMs,\s*geometry,\s*assetTags,\s*anchorsBySceneId\.get\(scene\.id\),\s*assetMeta,\s*resolveQualityLaws\(project\.qualityProfile\),\s*\{\s*fps:\s*project\.fps\s*\}\)/.test(renderSrc), "the beat plan receives the scene's anchors (and the S147 meta; the quality laws ride the same call; WB-03B-S adds the capacity options — identical on both surfaces)");
   // The lane caller opts in on BOTH paths (preview + full render).
   const jobsSrc = fs.readFileSync("src/lib/ibismuh/video-jobs.ts", "utf8");
   const calls = jobsSrc.match(/renderWhiteboard\((\w+),\s*\{[^}]*\}\)/gs) ?? [];

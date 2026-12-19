@@ -1,0 +1,58 @@
+{
+  "milestone": "WB-03B-R (acceptance closure over the WB-03B f50a0c4f baseline)",
+  "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g3-photo-v1|camera:camera-policy-g8-v1|fp:1",
+  "qualityPolicyVersion": "wbq-v1",
+  "benchmark": {
+    "narration": {
+      "text": "Every great building begins as a drawing. Watch the outline rise first, then the roof and its shingles. The door and windows follow, each frame drawn line by line. Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves. Registered ink reveals the finished illustration exactly as it was authored.",
+      "wavSha256": "05cb9de58e41e484c37efb0248e02885bad6dfdc69bc7c6d5e8c93263e5a4671",
+      "durationSec": 20.737642,
+      "synth": "espeak-ng voice en-us+f3 s165 p48 a180 → 44.1kHz 16-bit mono PCM (the WB-03A synth parameters)"
+    },
+    "artwork": {
+      "generator": "scripts/wb03a-house-fixture.mts (deterministic, unchanged)",
+      "svgSha256": "53c9eafde3327aa890eb0e2d631f924527d3e0cb04029b9eeea945cbe10f471e",
+      "viewBox": {
+        "w": 1600,
+        "h": 1000
+      },
+      "objects": [
+        "walls",
+        "roof",
+        "door",
+        "windows",
+        "chimney",
+        "brick",
+        "land",
+        "shade"
+      ]
+    },
+    "scene": {
+      "id": "wb03b-house",
+      "durationMs": 30000,
+      "fps": 24,
+      "expectedFrames": 720,
+      "output": {
+        "width": 1920,
+        "height": 1080
+      },
+      "placement": {
+        "x": 140,
+        "y": 40,
+        "scale": 1.02,
+        "rotateDeg": 0
+      }
+    },
+    "handPolicy": {
+      "photoScale": 1.8,
+      "provenance": "WB-03B-R WP1: the photo style rides the PHOTOGRAPHIC raster (photo-hand-raster.ts, pngSha256 pinned in the module) — an ORIGINAL AI-generated studio photograph (2026-12-15, prompt + model in docs/demos/wb03b-r-acceptance-closure/hand-provenance.json), NOT extracted from VideoScribe/Doodly or any third-party library; AI-generated imagery carries no third-party rights (commercially usable). Processing pipeline (scripts/wb03br-hand-stage1.py + wb03br-hand-stage2.py, seeds pinned): chroma-key → despill → frame-line texture transplant → 10° CCW scribe-pose rotation → forearm extension to the canvas corner (off-board bleed for every on-board nib) → screen-1:1 pass. The nib contact point is measured and the image is placed so it lands exactly on HAND_TIP(70,150); the fist renders ~270 px (the scribe norm) where the traced fist rendered ~450 px — a genre-real size, not a shrink trick. The traced vector family (photo-hand-art.ts) stays registered for validation and every non-photo style."
+    }
+  },
+  "variants": {},
+  "knownLimitations": [
+    "Narration audio is synthesized locally (espeak-ng) — no TTS provider key exists in the render environment; the SAME wav rides every arm.",
+    "WP4 scheduling conflict (REPORTED, redistributed to the policy limit): the certified guide set carries more ink than the narration window can traverse at the §5 law's own ceiling — the schedule compresses and the effective velocities exceed the law's ceiling; the capacity redistribution (beat-plan.ts, law-gated) recovered the window the floor policy allows (strokes ~2× longer, the 48% idle tail eliminated). See scheduled-velocity-audit.json.",
+    "CI status is NOT re-executed in this environment — the batteries are local runs (WB-03B 50/0, WB-03A 70/0, WB-01 113/0).",
+    "Arms A/B keep the parked hand through the final hold by design (the frozen-baseline behavior + variable isolation); arm C rides the corrected pacing (the draw fills the narration window) but parks the hand (the frozen tail law); only arm D carries the hand exit + the 2.5s presentation hold."
+  ]
+}

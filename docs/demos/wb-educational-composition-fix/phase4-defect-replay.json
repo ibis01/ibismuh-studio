@@ -1,0 +1,44 @@
+{
+  "probe": "wb-educational-v2 phase4 defect replay",
+  "originalScript": "scripts/wb-integration-render-evidence.mts (WB-INTEGRATION-01)",
+  "rootCause": "fixture sizing (eduScale 5 on 200×200 viewBoxes → 1000×1000 px boxes, 242% of board area) + a silent min/max clamp that packed the impossible layout into the safe band instead of failing",
+  "engineVerdict": "wb-page.ts composeScene translate(x,y) rotate(r) scale(s) — honored the placements exactly; the defect is NOT in the production engine",
+  "oversubscription": 2.4112654320987654,
+  "clampedBoxes": [
+    {
+      "id": "open-book",
+      "x": 20,
+      "y": 60,
+      "w": 1000,
+      "h": 1000
+    },
+    {
+      "id": "lightbulb",
+      "x": 200,
+      "y": 20,
+      "w": 1000,
+      "h": 1000
+    },
+    {
+      "id": "gear",
+      "x": 640,
+      "y": 60,
+      "w": 1000,
+      "h": 1000
+    },
+    {
+      "id": "arrow-growth",
+      "x": 900,
+      "y": 20,
+      "w": 1000,
+      "h": 1000
+    },
+    {
+      "id": "graduation-cap",
+      "x": 460,
+      "y": 60,
+      "w": 1000,
+      "h": 1000
+    }
+  ]
+}

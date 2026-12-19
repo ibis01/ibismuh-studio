@@ -36,6 +36,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
+import { handPoseSvgFor } from "@/lib/ibismuh/whiteboard/photo-hand-raster";
+// WB-03B-S — the registered-ink guide metadata enrichment (the capacity
+// scheduler's semantic vocabulary — the SAME rows the render builds; the
+// parity law).
+import { guideMetaFromAsset } from "@/lib/ibismuh/whiteboard/registered-ink";
 import { composeScene, framePayload, APPLY_FRAME_FN } from "@/lib/ibismuh/whiteboard/wb-page";
 import {
   buildGeometry,
@@ -158,7 +163,7 @@ export function sceneRuntime(
   const productionConfig = resolveWhiteboardProductionConfig(project);
   const productionLaws = productionConfig.effectiveQualityLaws;
   const builtGeometry = buildGeometry(
-    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
+    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths, guides: guideMetaFromAsset(ex.asset) }))
   );
   const scene = project.scenes[sceneIndex];
   // P2B — THE PREPARATION SEAM: when the scene opts in, the Compiled Stroke
@@ -251,7 +256,7 @@ export function sceneRuntime(
   // ADMISSION-resolution equality is pinned by the WB-01 battery (D2), and
   // the camera seam below passes the admission-resolved laws (one
   // arithmetic, both surfaces — preview ≡ final).
-  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile));
+  const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsForScene, assetMeta, resolveQualityLaws(project.qualityProfile), { fps: project.fps });
   const carryRect = carryRectFor(scene, prevScene, geometry);
   // WB-01 — the resolved laws ride the camera seam NOW, exactly like the
   // render path (the Phase 0 audit's configured-but-never-executed
@@ -458,13 +463,15 @@ export default function WbCanvas({
       const pointHand = rt.lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
       const restHand = rt.lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
       const eraserHand = rt.lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
+      // WB-03B-R WP1 — the pose-art swap rides THE ONE selector (the same
+      // function the renderer's setup pass stamps — preview ≡ export).
       const hands: Record<string, string> = {
-        write: toolHand?.svg ?? "",
-        draw: toolHand?.svg ?? "",
-        point: pointHand?.svg ?? "",
-        circle: pointHand?.svg ?? "",
-        rest: restHand?.svg ?? "",
-        erase: eraserHand?.svg ?? "",
+        write: toolHand ? handPoseSvgFor(toolHand, toolHand.svg) : "",
+        draw: toolHand ? handPoseSvgFor(toolHand, toolHand.svg) : "",
+        point: pointHand ? handPoseSvgFor(toolHand ?? pointHand, pointHand.svg) : "",
+        circle: pointHand ? handPoseSvgFor(toolHand ?? pointHand, pointHand.svg) : "",
+        rest: restHand ? handPoseSvgFor(toolHand ?? restHand, restHand.svg) : "",
+        erase: eraserHand ? handPoseSvgFor(toolHand ?? eraserHand, eraserHand.svg) : "",
       };
       for (const [pose, svg] of Object.entries(hands)) {
         const el = hand.querySelector(`[data-pose="${pose}"]`);
