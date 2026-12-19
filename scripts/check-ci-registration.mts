@@ -157,7 +157,19 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["test:whiteboard-wb03c-s1-adaptive-threshold", "check-chain-local", "rides the local check chain — the WB-03C S1 Bradley–Roth adaptive-threshold battery (28 pins); the ci.yml wb-acceptance step is pending an authorized transport (the workflows-scope 403, PR #92 precedent) — recorded here per the drift law, never silently"],
   ["test:whiteboard-wb04a-centerline-handwriting", "check-chain-local", "rides the local check chain — the WB-04a centerline-handwriting battery (44 pins); the ci.yml wb-acceptance step is pending an authorized transport (the workflows-scope 403, PR #92 precedent) — recorded here per the drift law, never silently"],
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
-  ["test:whiteboard-wb01-production-contract", "check-chain-local", "rides the local check chain (the WB-01 milestone battery: pure, no DB/DOM; CI-widening is a per-suite decision recorded HERE when made)"],
+  // WB-SPRINT-01B-R4 widening reconciliation (recorded): main widened the
+  // WB-01 battery into ci.yml (via the PR #116/#129 merge lineage — main's
+  // ci.yml carries the step while this branch's ci.yml copy predates it).
+  // On the pull_request MERGE tree the step exists, so the chain-local row
+  // below it claimed against STALE reality and this checker's own drift law
+  // fired on CI ("claims chain-only but ci.yml now runs it — prune the
+  // entry and record it"). The row is PRUNED per the law; on a branch-only
+  // checkout (whose ci.yml still predates main's widening) the battery is
+  // accounted by main's ci.yml step through the merge — and the recovery
+  // artifact (docs/wb-sprint-01b lineage) carries main's ci.yml verbatim
+  // plus the two R4 milestone steps, so the pruned state holds everywhere.
+  // (The one-command completion for the two R4 batteries rides an
+  // authorized transport — the workflows-scope 403 recorded above.)
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
