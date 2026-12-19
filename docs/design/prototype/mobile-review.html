@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Ibismuh Cinematic Studio — Mobile Production Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/mobile.css">
+  <link rel="stylesheet" href="css/mobile-review.css">
+</head>
+<body>
+  <div class="mobile" style="width:390px; height:844px; margin:0 auto; overflow-y:auto; background:var(--canvas); border:1px solid #000; position:relative;">
+
+    <!-- Status bar -->
+    <div class="m-status-bar">
+      <span class="mono">9:41</span>
+      <div class="row row--gap-2">
+        <i data-lucide="volume-2" data-size="12"></i>
+        <i data-lucide="wifi" data-size="12"></i>
+        <span class="m-status-bar__battery"></span>
+      </div>
+    </div>
+
+    <!-- Top bar with back -->
+    <header class="m-top-bar">
+      <button class="tool-btn" aria-label="Back"><i data-lucide="arrow-left"></i></button>
+      <div style="text-align:center">
+        <strong style="display:block;font-size:13px">Solar Power System</strong>
+        <span class="text-xs text-tertiary">Scene 2 · Review</span>
+      </div>
+      <button class="tool-btn" aria-label="Share"><i data-lucide="share"></i></button>
+    </header>
+
+    <div class="m-content m-review">
+
+      <!-- Scene preview -->
+      <div class="m-preview">
+        <svg viewBox="0 0 350 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="width:100%;height:100%;display:block">
+          <rect width="350" height="200" fill="#0B0D12"/>
+          <text x="20" y="36" fill="#F4F5F8" font-family="Inter" font-weight="700" font-size="14">How a Solar Power System Works</text>
+          <text x="20" y="54" fill="#969CAB" font-family="Inter" font-size="10">Scene 2 · Solar panel</text>
+          <circle cx="270" cy="70" r="14" fill="#F0B45B"/>
+          <g stroke="#F0B45B" stroke-width="1.5" opacity="0.5" stroke-dasharray="4 3">
+            <line x1="260" y1="84" x2="170" y2="124"/>
+            <line x1="270" y1="86" x2="180" y2="126"/>
+          </g>
+          <g stroke="#7568F5" stroke-width="2" fill="none">
+            <rect x="100" y="120" width="110" height="50" rx="2"/>
+            <line x1="100" y1="136" x2="210" y2="136"/>
+            <line x1="100" y1="152" x2="210" y2="152"/>
+            <line x1="136" y1="120" x2="136" y2="170"/>
+            <line x1="173" y1="120" x2="173" y2="170"/>
+          </g>
+          <rect x="98" y="118" width="114" height="54" fill="none" stroke="#7568F5" stroke-width="1" stroke-dasharray="3 2"/>
+          <rect x="94" y="114" width="6" height="6" fill="#7568F5"/>
+          <rect x="210" y="114" width="6" height="6" fill="#7568F5"/>
+          <rect x="94" y="170" width="6" height="6" fill="#7568F5"/>
+          <rect x="210" y="170" width="6" height="6" fill="#7568F5"/>
+        </svg>
+        <span class="badge badge--primary thumb__badge"><span class="badge__dot is-pulsing"></span> Reviewing</span>
+        <span class="thumb__duration">00:14 / 00:24</span>
+      </div>
+
+      <!-- Playback strip -->
+      <div class="m-playback">
+        <button class="tool-btn" aria-label="Skip back"><i data-lucide="skip-back" data-size="16"></i></button>
+        <button class="m-play-btn" aria-label="Play"><i data-lucide="play" data-size="20"></i></button>
+        <button class="tool-btn" aria-label="Skip forward"><i data-lucide="skip-forward" data-size="16"></i></button>
+        <div class="m-scrub">
+          <div class="m-scrub__track"><div class="m-scrub__fill" style="width:58%"></div></div>
+          <div class="m-scrub__handle" style="left:58%"></div>
+        </div>
+        <span class="mono text-xs text-secondary">00:14</span>
+      </div>
+
+      <!-- Scene info -->
+      <div class="m-scene-info">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Scene 2 · Solar panel</strong>
+          <span class="badge badge--primary">Whiteboard</span>
+        </div>
+        <p class="text-xs text-secondary" style="margin-top:4px;line-height:var(--leading-normal)">
+          8 strokes · 14 s draw · 1 outdated downstream element
+        </p>
+      </div>
+
+      <!-- AI proposal card -->
+      <div class="m-ai-proposal">
+        <div class="m-ai-proposal__head">
+          <i data-lucide="sparkles" data-size="16" style="color:var(--primary)"></i>
+          <strong>AI correction proposal</strong>
+          <span class="badge badge--warning">1 new</span>
+        </div>
+        <p class="text-body text-secondary" style="line-height:var(--leading-normal);margin:var(--sp-2) 0">
+          Stroke 5 has a jitter spike near (700, 892). The AI director proposes a smoothed replacement reducing max deviation from <strong class="mono" style="color:var(--error)">8.2 px</strong> to <strong class="mono" style="color:var(--success)">2.1 px</strong>.
+        </p>
+        <div class="m-compare">
+          <div class="m-compare__cell">
+            <div class="m-compare__label">Current</div>
+            <svg viewBox="0 0 120 40" aria-hidden="true"><rect width="120" height="40" fill="#0B0D12"/><path d="M10 28 L 25 26 L 40 30 L 55 22 L 70 32 L 85 24 L 100 30 L 110 26" fill="none" stroke="#EF6B73" stroke-width="2"/></svg>
+          </div>
+          <div class="m-compare__cell m-compare__cell--proposed">
+            <div class="m-compare__label" style="color:var(--success)">Proposed</div>
+            <svg viewBox="0 0 120 40" aria-hidden="true"><rect width="120" height="40" fill="#0B0D12"/><path d="M10 28 Q 25 24 40 28 Q 55 20 70 30 Q 85 22 100 28 Q 105 27 110 26" fill="none" stroke="#36C99A" stroke-width="2"/></svg>
+          </div>
+        </div>
+        <div class="row row--gap-2" style="margin-top:var(--sp-3)">
+          <button class="btn btn--ghost btn--sm" style="flex:1">Reject</button>
+          <button class="btn btn--secondary btn--sm" style="flex:1">Preview</button>
+          <button class="btn btn--primary btn--sm" style="flex:1"><i data-lucide="check" data-size="12"></i> Accept</button>
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div class="m-comments">
+        <div class="m-section-head">
+          <strong>Comments</strong>
+          <span class="text-xs text-tertiary">2</span>
+        </div>
+        <ul class="m-comment-list">
+          <li class="m-comment">
+            <div class="m-comment__avatar" style="background:linear-gradient(135deg,#36C99A,#2BA47D)">MK</div>
+            <div class="m-comment__body">
+              <div class="row" style="justify-content:space-between">
+                <strong>Maya K.</strong>
+                <span class="text-xs text-tertiary">2m</span>
+              </div>
+              <p>The panel reveal lands well before the VO says "panel". Tighten by 0.4 s?</p>
+            </div>
+          </li>
+          <li class="m-comment">
+            <div class="m-comment__avatar" style="background:linear-gradient(135deg,#7568F5,#9B8AFF)">IS</div>
+            <div class="m-comment__body">
+              <div class="row" style="justify-content:space-between">
+                <strong>Ismail</strong>
+                <span class="text-xs text-tertiary">just now</span>
+              </div>
+              <p>Agreed — applied via AI suggestion.</p>
+            </div>
+          </li>
+        </ul>
+        <div class="m-comment-input">
+          <input type="text" placeholder="Add a comment…">
+          <button class="tool-btn" aria-label="Send"><i data-lucide="send" data-size="14"></i></button>
+        </div>
+      </div>
+
+      <!-- Approval actions -->
+      <div class="m-approval-actions">
+        <button class="btn btn--ghost btn--lg" style="flex:1">
+          <i data-lucide="x"></i> Reject
+        </button>
+        <button class="btn btn--secondary btn--lg" style="flex:1">
+          <i data-lucide="refresh-cw"></i> Changes
+        </button>
+        <button class="btn btn--primary btn--lg" style="flex:1">
+          <i data-lucide="check"></i> Approve
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/icons.js"></script>
+</body>
+</html>

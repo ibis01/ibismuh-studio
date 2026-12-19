@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ibismuh Cinematic Studio — Create Production</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/create.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <!-- ============ Global navigation ============ -->
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Cinematic Studio</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item is-active" href="create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="ux-02/production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">14</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="inbox"></i><span class="nav__label">Approvals</span><span class="nav__badge-wrap"><span class="badge badge--warning">3</span></span></a>
+        <a class="nav__item" href="#"><i data-lucide="youtube"></i><span class="nav__label">Publish</span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="ux-02/asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#"><i data-lucide="users"></i><span class="nav__label">World</span></a>
+        <a class="nav__item" href="#"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Insight</div>
+        <a class="nav__item" href="#"><i data-lucide="trending-up"></i><span class="nav__label">Analytics</span></a>
+        <a class="nav__item" href="#"><i data-lucide="cpu"></i><span class="nav__label">Creator Intelligence</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Header -->
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <a href="dashboard.html" style="color:var(--text-secondary)">Dashboard</a>
+        <i data-lucide="chevron-right" data-size="14"></i>
+        <strong>Create production</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search production types…" aria-label="Search production types" id="formatSearch">
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="tool-btn" data-tip="Help" aria-label="Help" onclick="App.navigate('ux-02/help.html')"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <!-- Main -->
+    <main class="main" id="main">
+      <div class="page page--create">
+
+        <section class="page__head">
+          <div>
+            <h1 class="page__title">Create a production</h1>
+            <p class="page__subtitle">Choose a format to get started.</p>
+          </div>
+          <button class="btn btn--ghost" onclick="App.navigate('dashboard.html')"><i data-lucide="arrow-left" data-size="16"></i> Back</button>
+        </section>
+
+        <section class="page__section">
+          <!-- Eight canonical production formats (LANE_ORDER). data-lane is
+               the canonical id; data-name is the user-facing label.
+               Thumbnails are the owner-supplied AI-generated concept
+               illustrations (SHA-256-verified 832x468 WebP) — they preview a
+               format, they are NOT engine renders and must never imply real
+               output. alt is empty: each card's accessible label already
+               names the format, so the image is decorative. -->
+          <div class="create-grid" id="formatGrid">
+
+            <!-- 1. Narration (classic) -->
+            <article class="format-card" data-lane="classic" data-format="classic" data-name="Narration" tabindex="0" role="button" aria-pressed="false" aria-label="Narration production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/narration.webp" alt="" width="832" height="468" loading="eager" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="file" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Narration</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Turn an essay or script into a narrated video.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: essays, explainers, listicles with a cover image
+              </div>
+            </article>
+
+            <!-- 2. Scene Story (story) -->
+            <article class="format-card" data-lane="story" data-format="story" data-name="Scene Story" tabindex="0" role="button" aria-pressed="false" aria-label="Scene Story production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/scene-story.webp" alt="" width="832" height="468" loading="eager" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="film" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Scene Story</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Tell a story through illustrated scenes, voiceover and music.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: YouTube narratives, documentaries, brand stories
+              </div>
+            </article>
+
+            <!-- 3. Whiteboard (whiteboard) — development priority, full prototype -->
+            <article class="format-card" data-lane="whiteboard" data-format="whiteboard" data-name="Whiteboard" tabindex="0" role="button" aria-pressed="false" aria-label="Whiteboard production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/whiteboard.webp" alt="" width="832" height="468" loading="eager" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="pen-tool" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Whiteboard</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Explain a concept with step-by-step drawings and narration.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: explainers, lessons, concept walkthroughs
+              </div>
+            </article>
+
+            <!-- 4. 2D Motion Graphics (graphics2d) -->
+            <article class="format-card" data-lane="graphics2d" data-format="graphics2d" data-name="2D Motion Graphics" tabindex="0" role="button" aria-pressed="false" aria-label="2D Motion Graphics production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/motion-graphics.webp" alt="" width="832" height="468" loading="eager" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="bar-chart-3" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">2D Motion Graphics</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Bring diagrams, numbers and ideas to life with animation.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: data highlights, stat reels, intros
+              </div>
+            </article>
+
+            <!-- 5. Character Animation (character) -->
+            <article class="format-card" data-lane="character" data-format="character" data-name="Character Animation" tabindex="0" role="button" aria-pressed="false" aria-label="Character Animation production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/character-animation.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="users" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Character Animation</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Tell a story through characters, gestures and expressions.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: a recurring host or mascot presenting your story
+              </div>
+            </article>
+
+            <!-- 6. Keynote Slides (slides) -->
+            <article class="format-card" data-lane="slides" data-format="slides" data-name="Keynote Slides" tabindex="0" role="button" aria-pressed="false" aria-label="Keynote Slides production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/keynote-slides.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="layers" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Keynote Slides</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Build a narrated presentation with animated slides.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: quotes, tips, headlines as a 9:16 deck for Shorts
+              </div>
+            </article>
+
+            <!-- 7. Advertisement (advertisement) -->
+            <article class="format-card" data-lane="advertisement" data-format="advertisement" data-name="Advertisement" tabindex="0" role="button" aria-pressed="false" aria-label="Advertisement production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/advertisement.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="rocket" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Advertisement</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Introduce a product and show what makes it useful.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: product spotlights, offers, launch announcements
+              </div>
+            </article>
+
+            <!-- 8. Podcast (podcast) -->
+            <article class="format-card" data-lane="podcast" data-format="podcast" data-name="Podcast" tabindex="0" role="button" aria-pressed="false" aria-label="Podcast production type">
+              <div class="format-card__thumb">
+                <img class="format-card__thumb-img" src="assets/production-previews/podcast.webp" alt="" width="832" height="468" loading="lazy" decoding="async">
+              </div>
+              <div>
+                <div class="row row--gap-2" style="margin-bottom:6px">
+                  <i data-lucide="mic" data-size="18" style="color:var(--primary)"></i>
+                  <h3 class="format-card__title">Podcast</h3>
+                  <div class="format-card__check" aria-hidden="true"><i data-lucide="check" data-size="14"></i></div>
+                </div>
+                <p class="format-card__purpose">Turn a conversation into a visual podcast.</p>
+              </div>
+              <div class="format-card__usecase">
+                <i data-lucide="target" data-size="12"></i>
+                Best for: two-host conversations, interview-style shows
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- Primary action bar -->
+        <section class="action-bar" id="actionBar">
+          <div class="action-bar__info">
+            <div class="row row--gap-2">
+              <i data-lucide="check-circle" data-size="18" style="color:var(--success)"></i>
+              <span><strong id="selectedFormat">No production type selected</strong></span>
+            </div>
+            <span class="text-xs text-tertiary">Pick a production type above to continue</span>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--ghost" onclick="App.navigate('dashboard.html')">Cancel</button>
+            <button class="btn btn--primary btn--lg" id="continueBtn">
+              Continue
+              <i data-lucide="arrow-right" data-size="16"></i>
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ux-02-state.js"></script>
+  <script src="js/create.js"></script>
+</body>
+</html>

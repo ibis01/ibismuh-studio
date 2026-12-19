@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Provider Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ux-02.css">
+  <style>
+    .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-3); }
+    .provider-card { padding: var(--sp-4); }
+    .provider-card__head { margin-bottom: var(--sp-2); }
+    .provider-card__row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+    .provider-card__latency { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); }
+    .provider-config {
+      background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--text-xs);
+      color: var(--text-secondary); margin-top: var(--sp-2);
+    }
+    .provider-config dt { color: var(--text-tertiary); margin-top: 4px; }
+    .provider-config dd { color: var(--text); }
+    .provider-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); flex-wrap: wrap; }
+    .test-row { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--sp-2); }
+    .test-row.is-ok { color: var(--success); }
+    .test-row.is-bad { color: var(--error); }
+    .test-row.is-warn { color: var(--warning); }
+    .category-tabs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+    .provider-card[data-status="unavailable"], .provider-card[data-status="degraded"] { border-color: rgba(240,180,91,0.4); }
+    .provider-card[data-status="failed"] { border-color: rgba(239,107,115,0.4); }
+    .provider-card[data-status="unsupported"] { opacity: 0.62; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <aside class="nav" aria-label="Primary">
+      <div class="nav__brand"><div class="nav__logo">iB</div><div class="nav__name">Ibismuh<small>Cinematic Studio</small></div></div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="refined-dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item" href="../create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="production-library.html"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span><span class="nav__badge-wrap"><span class="badge badge--neutral">12</span></span></a>
+        <a class="nav__item" href="activity-center.html"><i data-lucide="inbox"></i><span class="nav__label">Activity</span><span class="nav__badge-wrap" id="nav-activity-badge"><span class="badge badge--warning">5</span></span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="asset-library.html"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Voice library coming soon','neutral');return false;"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#" onclick="App.toast('Audio library coming soon','neutral');return false;"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Platform</div>
+        <a class="nav__item" href="render-center.html"><i data-lucide="youtube"></i><span class="nav__label">Render &amp; Delivery</span></a>
+        <a class="nav__item is-active" href="providers.html"><i data-lucide="cpu"></i><span class="nav__label">Providers</span></a>
+        <a class="nav__item" href="usage-billing.html"><i data-lucide="bar-chart-3"></i><span class="nav__label">Usage &amp; Billing</span></a>
+        <a class="nav__item" href="settings.html"><i data-lucide="settings"></i><span class="nav__label">Settings</span></a>
+        <a class="nav__item" href="help.html"><i data-lucide="help-circle"></i><span class="nav__label">Help</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" onclick="App.toast('Profile menu','neutral')"><div class="nav__avatar">AO</div><div class="nav__user-info"><strong>Ade Olawale</strong><span>Owner · Studio Pro</span></div></div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <div class="header__crumb"><i data-lucide="cpu" data-size="16"></i><strong>Provider Management</strong></div>
+      <div class="header__spacer"></div>
+      <div class="header__search">
+        <i data-lucide="search" data-size="14"></i>
+        <input type="search" placeholder="Search providers…" aria-label="Search providers">
+      </div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+        <i data-lucide="moon" data-size="14" data-theme-icon></i><span data-theme-label>Dark</span>
+      </button>
+      <a class="tool-btn" href="activity-center.html" aria-label="Activity center" data-badge="5"><i data-lucide="bell" data-size="18"></i></a>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="page page--wide">
+        <div class="page__hero">
+          <div>
+            <h1 class="page__title">Provider Management</h1>
+            <p class="page__subtitle"><strong>17</strong> providers across 6 categories. API keys are masked; connection tests are simulated. <strong>No real connection is opened.</strong></p>
+          </div>
+          <div class="page__actions">
+            <button class="btn btn--secondary" onclick="App.toast('Connection test sent to all configured providers (mock)','neutral'); testAll()"><i data-lucide="wifi" data-size="14"></i> Test all configured</button>
+            <button class="btn btn--primary" onclick="App.toast('Add-provider modal — not implemented in prototype','neutral')"><i data-lucide="plus" data-size="14"></i> Add provider</button>
+          </div>
+        </div>
+
+        <div class="unsupported" style="margin-bottom: var(--sp-4)">
+          <div class="unsupported__icon"><i data-lucide="info" data-size="18"></i></div>
+          <div>
+            <div class="unsupported__title">All configuration is mock data</div>
+            <div class="unsupported__desc">API keys below are masked placeholders. Connection tests are simulated client-side. The studio does not claim successful connections to any real provider endpoint, and no provider prices are listed here — see <a href="usage-billing.html" style="color: var(--primary)">Usage &amp; Billing</a> for plan-level allowances.</div>
+          </div>
+        </div>
+
+        <div class="category-tabs" data-chip-group="category" role="group" aria-label="Filter by provider category"></div>
+
+        <div class="provider-grid" id="provider-grid"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Provider detail modal -->
+  <div class="modal-backdrop" id="provider-modal" role="dialog" aria-modal="true" aria-labelledby="provider-modal-title" aria-hidden="true">
+    <div class="modal modal--lg">
+      <div class="modal__header">
+        <h3 class="modal__title" id="provider-modal-title">Provider</h3>
+        <button class="tool-btn" data-close onclick="UxApp.closeModal('provider-modal')" aria-label="Close"><i data-lucide="x" data-size="16"></i></button>
+      </div>
+      <div class="modal__body" id="provider-modal-body"></div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" data-close onclick="UxApp.closeModal('provider-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/icons.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/ux-02-state.js"></script>
+  <script src="../js/ux-02-app.js"></script>
+  <script>
+    const CATEGORIES = [
+      { id: 'all',              label: 'All',              icon: 'layers' },
+      { id: 'language-model',   label: 'Language models',  icon: 'message-square' },
+      { id: 'image',            label: 'Image generation', icon: 'image' },
+      { id: 'tts',              label: 'Text-to-speech',   icon: 'mic' },
+      { id: 'music',            label: 'Music',            icon: 'music' },
+      { id: 'asset-retrieval',  label: 'Asset retrieval',  icon: 'download' },
+      { id: 'rendering',        label: 'Rendering',        icon: 'cpu' }
+    ];
+    const STATUS_LABEL = {
+      configured:  { label: 'Configured',  cls: 'badge--success' },
+      unavailable: { label: 'Unavailable', cls: 'badge--error' },
+      degraded:    { label: 'Degraded',    cls: 'badge--warning' },
+      disabled:    { label: 'Disabled',    cls: 'badge--neutral' },
+      unsupported: { label: 'Unsupported', cls: 'badge--neutral' }
+    };
+    const CATEGORY_LABEL = {
+      'language-model': 'Language model',
+      'image': 'Image generation',
+      'tts': 'Text-to-speech',
+      'music': 'Music',
+      'asset-retrieval': 'Asset retrieval',
+      'rendering': 'Rendering'
+    };
+    // masked mock API key per provider id (deterministic, derived)
+    function mockKey(id) {
+      const seed = id.split('').reduce((a,c) => a + c.charCodeAt(0), 0);
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let k = 'sk-';
+      for (let i = 0; i < 4; i++) k += letters[(seed + i*7) % letters.length];
+      k += '-••••••-';
+      for (let i = 0; i < 4; i++) k += letters[(seed*3 + i*11) % letters.length];
+      return k;
+    }
+
+    let currentCat = 'all';
+
+    function renderTabs() {
+      const counts = { all: UxState.providers().length };
+      UxState.providers().forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
+      const tabs = document.querySelector('.category-tabs');
+      tabs.innerHTML = CATEGORIES.map(c => `
+        <button class="chip ${currentCat === c.id ? 'is-active' : ''}" data-filter="${c.id}" role="button" tabindex="0">
+          <i data-lucide="${c.icon}" data-size="14"></i>${c.label}<span class="chip__count">${counts[c.id] || 0}</span>
+        </button>`).join('');
+      renderIcons(tabs);
+    }
+
+    function filteredProviders() {
+      return UxState.providers().filter(p => currentCat === 'all' || p.category === currentCat);
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('provider-grid');
+      const items = filteredProviders();
+      grid.innerHTML = items.map(p => {
+        const st = STATUS_LABEL[p.status] || STATUS_LABEL.disabled;
+        const cls = (p.status === 'unavailable' || p.status === 'degraded' || p.status === 'unsupported') ? `is-${p.status}` : '';
+        const testIcon = p.status === 'configured' ? 'check-circle' : p.status === 'degraded' ? 'alert-triangle' : p.status === 'unavailable' ? 'x' : 'minus';
+        const testCls = p.status === 'configured' ? 'is-ok' : p.status === 'degraded' ? 'is-warn' : p.status === 'unavailable' ? 'is-bad' : '';
+        const testText = p.status === 'configured' ? 'Last simulated test: OK (no real call made)' :
+                         p.status === 'degraded' ? 'Last simulated test: degraded latency (no real call made)' :
+                         p.status === 'unavailable' ? 'Last simulated test: unreachable (no real call made)' :
+                         p.status === 'disabled' ? 'Disabled by owner — no test issued' :
+                         'No adapter shipped — cannot test';
+        return `<div class="provider-card ${cls}" data-status="${p.status}" data-id="${p.id}" role="button" tabindex="0">
+          <div class="provider-card__head">
+            <div class="provider-card__row">
+              <div class="provider-card__name">${p.name}</div>
+              <span class="badge ${st.cls}">${st.label}</span>
+            </div>
+            <div class="provider-card__row" style="margin-top: 4px">
+              <span class="text-sm text-secondary">${CATEGORY_LABEL[p.category]}</span>
+              <span class="provider-card__latency">latency ${p.latency}</span>
+            </div>
+          </div>
+          <div class="provider-card__note">${p.note}</div>
+          <dl class="provider-config">
+            <dt>API key</dt><dd>${mockKey(p.id)}</dd>
+            <dt>Endpoint</dt><dd>${p.id}.providers.ibismuh.local</dd>
+          </dl>
+          <div class="provider-actions">
+            ${p.status === 'configured' || p.status === 'degraded' ? `<button class="btn btn--secondary btn--sm" data-test="${p.id}"><i data-lucide="wifi" data-size="12"></i> Test connection</button>` : ''}
+            <button class="btn btn--ghost btn--sm" data-detail="${p.id}"><i data-lucide="info" data-size="12"></i> Details</button>
+          </div>
+          <div class="test-row ${testCls}"><i data-lucide="${testIcon}" data-size="12"></i> ${testText}</div>
+        </div>`;
+      }).join('');
+      renderIcons(grid);
+      grid.querySelectorAll('.provider-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-test]') || e.target.closest('[data-detail]')) return;
+          openProviderDetail(card.getAttribute('data-id'));
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProviderDetail(card.getAttribute('data-id')); }
+        });
+      });
+      grid.querySelectorAll('[data-test]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-test');
+          const p = UxState.providers().find(x => x.id === id);
+          const ok = p.status === 'configured';
+          const msg = ok ? `Simulated test of ${p.name}: OK (no real connection)` : `Simulated test of ${p.name}: ${p.status} (no real connection)`;
+          App.toast(msg, ok ? 'success' : 'warning');
+        });
+      });
+      grid.querySelectorAll('[data-detail]').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); openProviderDetail(btn.getAttribute('data-detail')); });
+      });
+    }
+
+    function openProviderDetail(id) {
+      const p = UxState.providers().find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('provider-modal-title').textContent = p.name;
+      const st = STATUS_LABEL[p.status] || STATUS_LABEL.disabled;
+      const fallbacks = UxState.providers().filter(x => x.category === p.category && x.id !== p.id && (x.status === 'configured' || x.status === 'degraded'));
+      const body = document.getElementById('provider-modal-body');
+      body.innerHTML = `
+        <div class="row row--gap-3" style="margin-bottom: var(--sp-3)">
+          <span class="badge ${st.cls}">${st.label}</span>
+          <span class="badge badge--neutral">${CATEGORY_LABEL[p.category]}</span>
+          <span class="badge badge--neutral mono">latency ${p.latency}</span>
+        </div>
+        <p style="font-size: var(--text-body); color: var(--text-secondary); margin-bottom: var(--sp-3)">${p.note}</p>
+        <dl class="kv-list" style="margin-bottom: var(--sp-3)">
+          <dt>Provider id</dt><dd class="mono">${p.id}</dd>
+          <dt>Masked API key</dt><dd class="mono">${mockKey(p.id)}</dd>
+          <dt>Mock endpoint</dt><dd class="mono">${p.id}.providers.ibismuh.local</dd>
+          <dt>Health probe</dt><dd>${p.status === 'configured' ? 'Simulated OK — no real probe sent' : p.status === 'degraded' ? 'Simulated degraded — no real probe sent' : p.status === 'unavailable' ? 'Simulated unreachable — no real probe sent' : p.status === 'disabled' ? 'Disabled by owner — no probe issued' : 'No adapter — cannot probe'}</dd>
+        </dl>
+        <h4 style="font-size: var(--text-base); font-weight: var(--weight-semibold); margin-bottom: var(--sp-2)">Fallback chain</h4>
+        ${fallbacks.length > 0
+          ? `<ul style="display: flex; flex-direction: column; gap: 6px">${fallbacks.map(f => `<li class="row row--gap-2" style="font-size: var(--text-body)"><span class="badge ${STATUS_LABEL[f.status].cls}">${STATUS_LABEL[f.status].label}</span><strong>${f.name}</strong><span class="text-sm text-secondary">— used when ${p.name} is unavailable</span></li>`).join('')}</ul>`
+          : `<p class="text-sm text-secondary">No other configured providers in this category. Failures here will block the workflow step.</p>`}
+        <div class="divider"></div>
+        <div class="unsupported" style="margin-bottom: 0">
+          <div class="unsupported__icon"><i data-lucide="info" data-size="16"></i></div>
+          <div>
+            <div class="unsupported__title" style="font-size: var(--text-body)">Mock configuration</div>
+            <div class="unsupported__desc" style="font-size: var(--text-body)">The studio does not store real credentials in the prototype. No real connection was opened. Provider prices are not listed here.</div>
+          </div>
+        </div>`;
+      renderIcons(body);
+      UxApp.openModal('provider-modal');
+    }
+
+    function testAll() {
+      const configured = UxState.providers().filter(p => p.status === 'configured' || p.status === 'degraded');
+      let ok = 0, bad = 0;
+      configured.forEach(p => { if (p.status === 'configured') ok++; else bad++; });
+      App.toast(`Simulated test of ${configured.length} providers: ${ok} OK · ${bad} degraded (no real calls)`, ok > bad ? 'success' : 'warning');
+    }
+
+    document.addEventListener('ibismuh:filter', (e) => {
+      if (e.detail.group === 'category') { currentCat = e.detail.filter; renderTabs(); renderGrid(); }
+    });
+
+    renderTabs();
+    renderGrid();
+  </script>
+</body>
+</html>

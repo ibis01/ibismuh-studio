@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>Ibismuh Cinematic Studio — Whiteboard Brief</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/brief.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app" id="app">
+
+    <aside class="nav" aria-label="Primary navigation">
+      <div class="nav__brand">
+        <div class="nav__logo" aria-hidden="true">Ib</div>
+        <div class="nav__name">Ibismuh Studio<small>Ken Burns</small></div>
+      </div>
+      <nav class="nav__section">
+        <div class="nav__group-label">Workspace</div>
+        <a class="nav__item" href="dashboard.html"><i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span></a>
+        <a class="nav__item is-active" href="create-production.html"><i data-lucide="plus"></i><span class="nav__label">Create</span></a>
+        <a class="nav__item" href="#"><i data-lucide="folder-open"></i><span class="nav__label">Projects</span></a>
+        <a class="nav__item" href="#"><i data-lucide="inbox"></i><span class="nav__label">Approvals</span></a>
+        <a class="nav__item" href="#"><i data-lucide="youtube"></i><span class="nav__label">Publish</span></a>
+        <div class="nav__group-label">Library</div>
+        <a class="nav__item" href="#"><i data-lucide="image"></i><span class="nav__label">Assets</span></a>
+        <a class="nav__item" href="#"><i data-lucide="users"></i><span class="nav__label">World</span></a>
+        <a class="nav__item" href="#"><i data-lucide="mic"></i><span class="nav__label">Voices</span></a>
+        <a class="nav__item" href="#"><i data-lucide="music"></i><span class="nav__label">Audio</span></a>
+        <div class="nav__group-label">Insight</div>
+        <a class="nav__item" href="#"><i data-lucide="trending-up"></i><span class="nav__label">Analytics</span></a>
+        <a class="nav__item" href="#"><i data-lucide="cpu"></i><span class="nav__label">Creator Intelligence</span></a>
+      </nav>
+      <div class="nav__footer">
+        <div class="nav__user" role="button" tabindex="0">
+          <div class="nav__avatar" aria-hidden="true">IS</div>
+          <div class="nav__user-info"><strong>Ismail Ibrahim</strong><span>Studio · Owner</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="header" role="banner">
+      <button class="tool-btn" data-tip="Collapse sidebar" onclick="App.toggleNav()" aria-label="Toggle sidebar"><i data-lucide="panel-left"></i></button>
+      <div class="header__crumb">
+        <a href="dashboard.html" style="color:var(--text-secondary)">Dashboard</a>
+        <i data-lucide="chevron-right" data-size="14"></i>
+        <a href="create-production.html" style="color:var(--text-secondary)">Create</a>
+        <i data-lucide="chevron-right" data-size="14"></i>
+        <strong>Whiteboard Brief</strong>
+      </div>
+      <div class="header__spacer"></div>
+      <span class="badge badge--primary"><i data-lucide="pen-tool" data-size="12"></i> Whiteboard format</span>
+      <!-- UX-02-FI-A-R (FIA-04): the carried project identity is shown here by
+           brief.js (valid identity / redirect notice / demo mode). -->
+      <span class="badge badge--neutral" id="briefProjectBadge" hidden></span>
+      <div class="divider divider--v"></div>
+      <button class="tool-btn" data-tip="Save draft" aria-label="Save draft"><i data-lucide="save"></i></button>
+      <button class="tool-btn" data-tip="Help" aria-label="Help"><i data-lucide="help-circle"></i></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="page page--brief">
+
+        <section class="page__head">
+          <div>
+            <h1 class="page__title">Whiteboard production brief</h1>
+            <p class="page__subtitle">Tell the AI production director what to teach. It returns a structured teaching plan and scene storyboard you can refine before drawing.</p>
+          </div>
+          <div class="row row--gap-2">
+            <button class="btn btn--ghost" onclick="App.navigate('create-production.html')"><i data-lucide="arrow-left" data-size="16"></i> Back</button>
+            <button class="btn btn--secondary"><i data-lucide="save" data-size="14"></i> Save draft</button>
+          </div>
+        </section>
+
+        <div class="brief-grid">
+
+          <!-- ============ Main column ============ -->
+          <div class="brief-main">
+
+            <!-- Idea/script input -->
+            <section class="card card--pad brief-section">
+              <div class="brief-section__head">
+                <i data-lucide="lightbulb" data-size="18" style="color:var(--primary)"></i>
+                <div>
+                  <h2 class="brief-section__title">Idea or script</h2>
+                  <p class="brief-section__hint">Paste a script, write a one-line idea, or describe the topic. The director will expand it.</p>
+                </div>
+              </div>
+              <textarea class="textarea" id="ideaInput" data-solar-default="How a solar power system works — for someone who has never seen one. Walk through sunlight hitting the panel, the charge controller protecting the battery, the battery storing energy, and the inverter converting DC to AC for household loads. End with why this matters." placeholder="Describe the idea for this production — the solar text belongs to the benchmark demo only…">How a solar power system works — for someone who has never seen one. Walk through sunlight hitting the panel, the charge controller protecting the battery, the battery storing energy, and the inverter converting DC to AC for household loads. End with why this matters.</textarea>
+              <div class="row row--gap-2" style="margin-top:8px">
+                <button class="btn btn--ghost btn--sm"><i data-lucide="wand-2" data-size="12"></i> Expand idea</button>
+                <button class="btn btn--ghost btn--sm"><i data-lucide="file" data-size="12"></i> Paste script</button>
+                <div class="spacer"></div>
+                <span class="text-xs text-tertiary mono" id="ideaCount">324 chars · ~58 s narration</span>
+              </div>
+            </section>
+
+            <!-- Source attachments -->
+            <section class="card card--pad brief-section">
+              <div class="brief-section__head">
+                <i data-lucide="paperclip" data-size="18" style="color:var(--primary)"></i>
+                <div>
+                  <h2 class="brief-section__title">Source attachments</h2>
+                  <p class="brief-section__hint">Reference PDFs, images, lesson notes or existing scene SVGs. Optional.</p>
+                </div>
+              </div>
+              <div class="attachments" data-solar-content>
+                <div class="attachment">
+                  <i data-lucide="file" data-size="20"></i>
+                  <div class="attachment__info">
+                    <strong>solar-basics.pdf</strong>
+                    <span>2.1 MB · referenced for scene 2–4</span>
+                  </div>
+                  <button class="tool-btn" aria-label="Remove"><i data-lucide="x" data-size="14"></i></button>
+                </div>
+                <div class="attachment">
+                  <i data-lucide="image" data-size="20"></i>
+                  <div class="attachment__info">
+                    <strong>panel-diagram.svg</strong>
+                    <span>vector · used as drawing reference</span>
+                  </div>
+                  <button class="tool-btn" aria-label="Remove"><i data-lucide="x" data-size="14"></i></button>
+                </div>
+                <button class="attachment attachment--add">
+                  <i data-lucide="plus" data-size="20"></i>
+                  <span>Add attachment</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Audience + Educational objective -->
+            <section class="brief-2col">
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="users" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Audience</h2>
+                </div>
+                <div class="chips" role="radiogroup" aria-label="Audience">
+                  <button class="chip is-active" role="radio" aria-checked="true">Beginner</button>
+                  <button class="chip" role="radio" aria-checked="false">Intermediate</button>
+                  <button class="chip" role="radio" aria-checked="false">Advanced</button>
+                  <button class="chip" role="radio" aria-checked="false">K-12</button>
+                  <button class="chip" role="radio" aria-checked="false">Higher-ed</button>
+                  <button class="chip" role="radio" aria-checked="false">General public</button>
+                </div>
+              </div>
+
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="target" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Educational objective</h2>
+                </div>
+                <div class="chips" role="radiogroup" aria-label="Objective">
+                  <button class="chip is-active" role="radio" aria-checked="true">Explain</button>
+                  <button class="chip" role="radio" aria-checked="false">Demonstrate</button>
+                  <button class="chip" role="radio" aria-checked="false">Compare</button>
+                  <button class="chip" role="radio" aria-checked="false">Recap</button>
+                  <button class="chip" role="radio" aria-checked="false">Tell a story</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Duration + Language + Aspect + Visual direction -->
+            <section class="brief-2col">
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="clock" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Target duration</h2>
+                </div>
+                <div class="row row--gap-3" style="align-items:flex-end">
+                  <div style="flex:1">
+                    <label class="label">Seconds <span class="label__hint">60–90 recommended</span></label>
+                    <div class="row row--gap-2">
+                      <input class="input" type="number" value="78" min="10" max="900" id="durationInput">
+                      <span class="mono text-secondary">/ 900 max</span>
+                    </div>
+                  </div>
+                </div>
+                <input type="range" min="10" max="180" value="78" class="range" id="durationRange" aria-label="Duration slider">
+              </div>
+
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="globe" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Language</h2>
+                </div>
+                <select class="select">
+                  <option>English (US)</option>
+                  <option>English (UK)</option>
+                  <option>Arabic</option>
+                  <option>French</option>
+                  <option>Spanish</option>
+                  <option>Portuguese (BR)</option>
+                  <option>Hindi</option>
+                </select>
+                <div class="row row--gap-2" style="margin-top:8px">
+                  <i data-lucide="info" data-size="12" style="color:var(--text-tertiary)"></i>
+                  <span class="text-xs text-tertiary">VO cloned voices are available in this language</span>
+                </div>
+              </div>
+
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="aspect-ratio" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Aspect ratio</h2>
+                </div>
+                <div class="ratio-grid">
+                  <button class="ratio-card is-active" role="radio" aria-checked="true">
+                    <div class="ratio-card__shape" style="aspect-ratio:16/9"></div>
+                    <strong>16:9</strong>
+                    <span>1920 × 1080</span>
+                  </button>
+                  <button class="ratio-card" role="radio" aria-checked="false">
+                    <div class="ratio-card__shape" style="aspect-ratio:9/16"></div>
+                    <strong>9:16</strong>
+                    <span>Shorts</span>
+                  </button>
+                  <button class="ratio-card" role="radio" aria-checked="false">
+                    <div class="ratio-card__shape" style="aspect-ratio:1/1"></div>
+                    <strong>1:1</strong>
+                    <span>1080 × 1080</span>
+                  </button>
+                  <button class="ratio-card" role="radio" aria-checked="false">
+                    <div class="ratio-card__shape" style="aspect-ratio:21/9"></div>
+                    <strong>21:9</strong>
+                    <span>Ken Burns</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card card--pad brief-section">
+                <div class="brief-section__head">
+                  <i data-lucide="palette" data-size="18" style="color:var(--primary)"></i>
+                  <h2 class="brief-section__title">Visual direction</h2>
+                </div>
+                <select class="select" id="visualDirection">
+                  <option>Studio default (brand purple + warm accent)</option>
+                  <option>High-contrast technical (blueprint)</option>
+                  <option>Warm educational (amber + ink)</option>
+                  <option>Minimal monochrome (ink only)</option>
+                  <option>Soft pastel (kindergarten)</option>
+                </select>
+                <div class="palette-preview">
+                  <div class="palette-swatch" style="background:#7568F5"></div>
+                  <div class="palette-swatch" style="background:#F0B45B"></div>
+                  <div class="palette-swatch" style="background:#36C99A"></div>
+                  <div class="palette-swatch" style="background:#EF6B73"></div>
+                  <div class="palette-swatch" style="background:#F4F5F8"></div>
+                  <div class="palette-swatch" style="background:#0B0D12"></div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- ============ Secondary column ============ -->
+          <aside class="brief-aside">
+
+            <!-- AI production director -->
+            <section class="card director">
+              <div class="card__header">
+                <div class="row row--gap-2">
+                  <i data-lucide="sparkles" data-size="16" style="color:var(--primary)"></i>
+                  <span class="card__title">AI production director</span>
+                </div>
+                <span class="badge badge--success"><span class="badge__dot is-pulsing"></span> Ready</span>
+              </div>
+              <div class="card__body director__body">
+                <p class="director__msg" data-solar-content>I have a clear read on this brief. I can generate a 6-scene teaching plan with the standard solar setup flow, each scene timed to its narration, default hand and camera. Want me to go ahead?</p>
+                <p class="director__msg" data-deferred-note hidden>This project has no stored brief content in the prototype yet — the persisted project store arrives in UX-02-FI-B. The solar suggestion shown elsewhere belongs to the benchmark demo project only.</p>
+                <div class="director__bullets">
+                  <div class="director-bullet"><i data-lucide="check" data-size="14"></i> 6 scenes planned</div>
+                  <div class="director-bullet"><i data-lucide="check" data-size="14"></i> ~78 s narration budget</div>
+                  <div class="director-bullet"><i data-lucide="check" data-size="14"></i> Native $0 render</div>
+                  <div class="director-bullet director-bullet--muted"><i data-lucide="info" data-size="14"></i> VO verification gated</div>
+                </div>
+                <!-- UX-02-FI-A-R (FIA-04): no bare inline navigation. brief.js
+                     owns the route and carries lane=whiteboard&project=<id>
+                     through to the drawing studio after identity validation. -->
+                <button class="btn btn--primary btn--block" id="generateBtn">
+                  <i data-lucide="sparkles" data-size="14"></i> Generate teaching plan
+                </button>
+                <div class="row" style="justify-content:space-between;margin-top:8px">
+                  <button class="btn btn--ghost btn--sm"><i data-lucide="refresh-cw" data-size="12"></i> Regenerate</button>
+                  <button class="btn btn--ghost btn--sm"><i data-lucide="history" data-size="12"></i> History (3)</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Production summary -->
+            <section class="card card--pad">
+              <div class="row row--gap-2" style="margin-bottom:var(--sp-3)">
+                <i data-lucide="clipboard-list" data-size="16" style="color:var(--text-secondary)"></i>
+                <h2 class="summary-title">Production summary</h2>
+              </div>
+              <dl class="summary">
+                <div class="summary__row"><dt>Format</dt><dd>Whiteboard</dd></div>
+                <div class="summary__row"><dt>Duration</dt><dd class="mono">78 s</dd></div>
+                <div class="summary__row"><dt>Resolution</dt><dd class="mono">1920 × 1080</dd></div>
+                <div class="summary__row"><dt>FPS</dt><dd class="mono">24</dd></div>
+                <div class="summary__row"><dt>Audience</dt><dd>Beginner</dd></div>
+                <div class="summary__row"><dt>Objective</dt><dd>Explain</dd></div>
+                <div class="summary__row"><dt>Language</dt><dd>English (US)</dd></div>
+                <div class="summary__row"><dt>Scenes</dt><dd>6 planned</dd></div>
+                <div class="summary__row"><dt>Render cost</dt><dd><span class="badge badge--success">$0 native</span></dd></div>
+              </dl>
+            </section>
+
+            <!-- Suggestions -->
+            <section class="card card--pad">
+              <div class="row row--gap-2" style="margin-bottom:var(--sp-3)">
+                <i data-lucide="lightbulb" data-size="16" style="color:var(--warning)"></i>
+                <h2 class="summary-title">Relevant suggestions</h2>
+              </div>
+              <ul class="suggestions">
+                <li class="suggestion">
+                  <i data-lucide="wand-2" data-size="14" style="color:var(--primary)"></i>
+                  <span>Add a recap card at the end of scene 6 to reinforce the energy-flow loop.</span>
+                  <button class="btn btn--ghost btn--sm">Apply</button>
+                </li>
+                <li class="suggestion">
+                  <i data-lucide="camera" data-size="14" style="color:var(--primary)"></i>
+                  <span>Slow camera pull on scene 1 to set context before the panel reveal.</span>
+                  <button class="btn btn--ghost btn--sm">Apply</button>
+                </li>
+                <li class="suggestion">
+                  <i data-lucide="volume-2" data-size="14" style="color:var(--primary)"></i>
+                  <span>Use the cloned "Ismail" voice for a consistent narrator across scenes.</span>
+                  <button class="btn btn--ghost btn--sm">Apply</button>
+                </li>
+                <li class="suggestion suggestion--unverified">
+                  <i data-lucide="zap" data-size="14" style="color:var(--warning)"></i>
+                  <span>Auto-generate per-scene whiteboard SFX (pen scratches).</span>
+                  <span class="badge badge--warning">Off by default</span>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Approval-mode explanation -->
+            <section class="card card--pad approval-mode">
+              <div class="row row--gap-2" style="margin-bottom:var(--sp-2)">
+                <i data-lucide="git-branch" data-size="16" style="color:var(--success)"></i>
+                <h2 class="summary-title">Approval mode is on</h2>
+              </div>
+              <p class="text-body text-secondary" style="line-height:var(--leading-relaxed)">
+                The AI director proposes; it never auto-edits. Every storyboard change, VO take, scene edit, and AI correction lands as a proposal you accept or reject. Downstream stages that depend on an accepted change are marked <span class="badge badge--warning" style="margin:0 2px">outdated</span> until you re-run them.
+              </p>
+              <a href="#" class="approval-mode__link">Read the approval workflow <i data-lucide="arrow-right" data-size="12"></i></a>
+            </section>
+
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ux-02-state.js"></script>
+  <script src="js/brief.js"></script>
+</body>
+</html>

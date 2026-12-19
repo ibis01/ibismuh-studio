@@ -1,0 +1,3366 @@
+{
+  "suite": "UX-02-FI-A-R2 browser tests (WP5/WP6 rebuild)",
+  "success": true,
+  "revision": "96fe7f7986e2aac90ff975441d06765b9e71cfbc",
+  "runner_checksum_sha256": "dbfad5c8a0579365a6da4581cec5d24d05cf91d74268c84e7d198e5e33738687",
+  "browser": {
+    "name": "chromium",
+    "version": "143.0.7499.4"
+  },
+  "playwright_version": "1.57.0",
+  "python_version": "3.12.16",
+  "platform": "Linux-5.10.134-013.15.kangaroo.al8.x86_64-x86_64-with-glibc2.41",
+  "base_url": "http://localhost:8080",
+  "viewports": [
+    "1920x1080",
+    "1440x900",
+    "1024x768",
+    "390x844",
+    "3440x1440"
+  ],
+  "assertions_total": 453,
+  "assertions_passed": 453,
+  "assertions_failed": 0,
+  "journeys_required": 71,
+  "journeys_executed": 71,
+  "journey_categories": {
+    "identity routing": 12,
+    "production lifecycle": 10,
+    "workflow / drawing studio": 20,
+    "asset lifecycle": 6,
+    "platform / accessibility": 10,
+    "responsive navigation": 5,
+    "responsive ultrawide viewport (mandated 3440x1440)": 1,
+    "R4 asset placement persistence": 1,
+    "R4 asset dependency guard": 1,
+    "R4 render-center queue transitions (simulated, honest)": 2,
+    "R4 adversarial safe rendering": 2,
+    "R4 independent-project isolation": 1
+  },
+  "exit_code": 0,
+  "unexpected_errors": [],
+  "launch_failure": null,
+  "receipt_write_problem": null,
+  "required_journeys": [
+    "registry+structure",
+    "canonical-identity-matrix",
+    "legacy-ambiguity",
+    "collision-regressions",
+    "create:classic",
+    "create:story",
+    "create:whiteboard",
+    "create:graphics2d",
+    "create:character",
+    "create:slides",
+    "create:podcast",
+    "create:advertisement",
+    "pending-title",
+    "refined-dashboard-routing",
+    "library-routing",
+    "lifecycle:rename",
+    "lifecycle:duplicate",
+    "lifecycle:archive-restore",
+    "lifecycle:delete-fixture-guard",
+    "lifecycle:delete-user-project",
+    "lifecycle:multi-draft-isolation",
+    "lifecycle:persistence-reload",
+    "studio:open-admitted-lane",
+    "studio:scenes-model-driven",
+    "studio:select-scene",
+    "studio:play-clock-advances",
+    "studio:pause-resume",
+    "studio:seek-no-throw",
+    "studio:seek-timecode-updates",
+    "studio:restart-from-zero",
+    "studio:end-of-timeline-resets",
+    "studio:inspector-loads-actual",
+    "studio:inspector-geometry-edit",
+    "studio:inspector-duration-validation",
+    "studio:inspector-opacity-edit",
+    "studio:inspector-draw-order-edit",
+    "studio:object-insert",
+    "studio:object-duplicate",
+    "studio:object-delete",
+    "studio:object-reorder-visibility",
+    "studio:undo-first-scene-and-multistep",
+    "studio:ai-corrections-accept-reject",
+    "asset:category-browse",
+    "asset:search-filter",
+    "asset:select-inspector",
+    "asset:upload-mock",
+    "asset:delete-asset",
+    "asset:studio-place-remove",
+    "nested-keyboard-routing",
+    "whiteboard-content-identity",
+    "non-whiteboard-controls",
+    "degraded-shared-state",
+    "platform:dialog-focus-trap",
+    "platform:dialog-esc-restores",
+    "platform:aria-dialog-semantics",
+    "platform:toast-live-region",
+    "platform:unknown-project-explicit",
+    "platform:theme-toggle-persists",
+    "identity:1440x900",
+    "identity:1920x1080",
+    "dash:1920x1080",
+    "dash:1024x768",
+    "mobile-dashboard",
+    "responsive:ultrawide-3440",
+    "asset:studio-place-persist",
+    "asset:dependency-guard",
+    "render:queue-advance-complete",
+    "render:cancel-and-retry",
+    "xss:project-title-surfaces",
+    "xss:asset-name-upload",
+    "isolation:two-projects"
+  ],
+  "journey_outcomes": {
+    "registry+structure": "executed",
+    "canonical-identity-matrix": "executed",
+    "legacy-ambiguity": "executed",
+    "collision-regressions": "executed",
+    "create:classic": "executed",
+    "create:story": "executed",
+    "create:whiteboard": "executed",
+    "create:graphics2d": "executed",
+    "create:character": "executed",
+    "create:slides": "executed",
+    "create:advertisement": "executed",
+    "create:podcast": "executed",
+    "identity:1440x900": "executed",
+    "identity:1920x1080": "executed",
+    "pending-title": "executed",
+    "dash:1920x1080": "executed",
+    "dash:1024x768": "executed",
+    "refined-dashboard-routing": "executed",
+    "nested-keyboard-routing": "executed",
+    "mobile-dashboard": "executed",
+    "library-routing": "executed",
+    "whiteboard-content-identity": "executed",
+    "non-whiteboard-controls": "executed",
+    "degraded-shared-state": "executed",
+    "lifecycle:rename": "executed",
+    "lifecycle:duplicate": "executed",
+    "lifecycle:archive-restore": "executed",
+    "lifecycle:delete-fixture-guard": "executed",
+    "lifecycle:delete-user-project": "executed",
+    "lifecycle:multi-draft-isolation": "executed",
+    "lifecycle:persistence-reload": "executed",
+    "studio:open-admitted-lane": "executed",
+    "studio:scenes-model-driven": "executed",
+    "studio:select-scene": "executed",
+    "studio:play-clock-advances": "executed",
+    "studio:pause-resume": "executed",
+    "studio:seek-no-throw": "executed",
+    "studio:seek-timecode-updates": "executed",
+    "studio:restart-from-zero": "executed",
+    "studio:end-of-timeline-resets": "executed",
+    "studio:inspector-loads-actual": "executed",
+    "studio:inspector-geometry-edit": "executed",
+    "studio:inspector-duration-validation": "executed",
+    "studio:inspector-opacity-edit": "executed",
+    "studio:inspector-draw-order-edit": "executed",
+    "studio:object-insert": "executed",
+    "studio:object-duplicate": "executed",
+    "studio:object-delete": "executed",
+    "studio:object-reorder-visibility": "executed",
+    "studio:undo-first-scene-and-multistep": "executed",
+    "studio:ai-corrections-accept-reject": "executed",
+    "asset:category-browse": "executed",
+    "asset:search-filter": "executed",
+    "asset:select-inspector": "executed",
+    "asset:upload-mock": "executed",
+    "asset:delete-asset": "executed",
+    "asset:studio-place-remove": "executed",
+    "platform:dialog-focus-trap": "executed",
+    "platform:dialog-esc-restores": "executed",
+    "platform:aria-dialog-semantics": "executed",
+    "platform:toast-live-region": "executed",
+    "platform:unknown-project-explicit": "executed",
+    "platform:theme-toggle-persists": "executed",
+    "responsive:ultrawide-3440": "executed",
+    "asset:studio-place-persist": "executed",
+    "asset:dependency-guard": "executed",
+    "render:queue-advance-complete": "executed",
+    "render:cancel-and-retry": "executed",
+    "xss:project-title-surfaces": "executed",
+    "xss:asset-name-upload": "executed",
+    "isolation:two-projects": "executed"
+  },
+  "missing_journeys": [],
+  "results": [
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "registry exposes exactly the eight canonical lanes in order",
+      "pass": true,
+      "detail": "got ['classic', 'story', 'whiteboard', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "creation page renders exactly eight canonical lane cards",
+      "pass": true,
+      "detail": "got ['classic', 'story', 'whiteboard', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "continue button has NO inline navigation onclick",
+      "pass": true,
+      "detail": "onclick=None"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "resolver publishes the 28-record canonical identity index",
+      "pass": true,
+      "detail": "index=28"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "valid ?lane=podcast deep link preselects the podcast card",
+      "pass": true,
+      "detail": "selected=['podcast']"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "invalid ?lane deep link preselects NOTHING",
+      "pass": true,
+      "detail": "selected=[]"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "invalid ?lane deep link reports in-page (no console) message",
+      "pass": true,
+      "detail": "hint='\"not-a-lane\" is not a valid production type \u2014 pick one below'"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "keyboard Enter selects a card (aria-pressed=true)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "registry+structure",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "canonical-identity-matrix",
+      "viewport": "1440x900",
+      "name": "all 28 fixture identities resolve to their own canonical record",
+      "pass": true,
+      "detail": "bad=[]"
+    },
+    {
+      "journey": "canonical-identity-matrix",
+      "viewport": "1440x900",
+      "name": "canonical ids globally unique in the live workspace (no two records share one)",
+      "pass": true,
+      "detail": "dup=None"
+    },
+    {
+      "journey": "canonical-identity-matrix",
+      "viewport": "1440x900",
+      "name": "solar benchmark demo bound to exactly library:p01",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "canonical-identity-matrix",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "bare p10..p14 resolve to explicit ambiguity with both candidates",
+      "pass": true,
+      "detail": "got [{'b': 'p10', 'exists': False, 'ambiguous': True, 'cands': ['library:p10', 'shared:p10']}, {'b': 'p11', 'exists': False, 'ambiguous': True, 'cands': ['library:p11', 'shared:p11']}, {'b': 'p12', 'exists': False, 'ambiguous': True, 'cands': ['library:p12', 'shared:p12']}, {'b': 'p13', 'exists': False, 'ambiguous': True, 'cands': ['library:p13', 'shared:p13']}, {'b': 'p14', 'exists': False, 'ambiguous': True, 'cands': ['library:p14', 'shared:p14']}]"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "unambiguous legacy links keep working with correct families",
+      "pass": true,
+      "detail": "got [['p1', 'shared'], ['p5', 'shared'], ['p9', 'shared'], ['p01', 'library'], ['p05', 'library'], ['p09', 'library']]"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "families never normalized (shared:p01 and library:p1 do not exist)",
+      "pass": true,
+      "detail": "got [False, False]"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "ambiguous ?project=p10 renders the ambiguous safe state",
+      "pass": true,
+      "detail": "safe=True"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "ambiguous legacy id never silently resolves to a first match",
+      "pass": true,
+      "detail": "h1=''"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "studio blocks an ambiguous legacy id naming both candidates",
+      "pass": true,
+      "detail": "body='\\n  Skip to canvas\\n  \\n\\n    \\n    \\n      \\n        Ib\\n      \\n      \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n        \\n          IS\\n        \\n '"
+    },
+    {
+      "journey": "legacy-ambiguity",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p10 click routes with the CANONICAL library id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap10"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p10 lands on ITS OWN overview (Introduction to Solar Energy, classic)",
+      "pass": true,
+      "detail": "h1='Introduction to Solar Energy' chip='library:p10'"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p10 overview never shows the shared family's content",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p11 click opens the studio carrying library:p11",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap11"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "studio shows library:p11's OWN identity \u2014 not the shared Stoichiometry fixture",
+      "pass": true,
+      "detail": "body='\\n  Skip to canvas\\n  \\n\\n    \\n    \\n      \\n        Ib\\n      \\n      \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n        \\n          IS\\n        \\n      \\n    \\n\\n    \\n   '"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p12 click opens its lane-aware overview carrying library:p12",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=story&project=library%3Ap12"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "library p12 lands on Old Demo Reel \u2014 2024 (story)",
+      "pass": true,
+      "detail": "h1='Old Demo Reel \u2014 2024'"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "dashboard podcast card routes with the canonical library id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "dashboard podcast card lands on the library Build Podcast record",
+      "pass": true,
+      "detail": "h1='The Build Podcast \u2014 Ep. 04' chip='library:p13'"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "render-center project filter resolves the canonical shared:p11 job",
+      "pass": true,
+      "detail": "rows=1 stoichiometry=True"
+    },
+    {
+      "journey": "collision-regressions",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=user%3Ap_f302220e13a8465db6c0ae88"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'classic', 'project': 'p_f302220e13a8465db6c0ae88', 'title': 'Narration', 'createdAt': '2026-12-18T14:56:30.590Z'} url_id=user:p_f302220e13a8465db6c0ae88"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "classic lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Narration' want='Narration'"
+    },
+    {
+      "journey": "create:classic",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=story&project=user%3Ap_de38223a26b843b69eb3519c"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'story', 'project': 'p_de38223a26b843b69eb3519c', 'title': 'Scene Story', 'createdAt': '2026-12-18T14:56:31.555Z'} url_id=user:p_de38223a26b843b69eb3519c"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "story lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Scene Story' want='Scene Story'"
+    },
+    {
+      "journey": "create:story",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard journey lands on its dedicated brief carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/production-brief.html?lane=whiteboard&project=user%3Ap_ed6d0147e4c3414db241e189"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'whiteboard', 'project': 'p_ed6d0147e4c3414db241e189', 'title': 'Whiteboard', 'createdAt': '2026-12-18T14:56:32.489Z'} url_id=user:p_ed6d0147e4c3414db241e189"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "whiteboard: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief displays the resolved Whiteboard identity badge (canonical draft id)",
+      "pass": true,
+      "detail": "badge='Project: Whiteboard \u00b7 user:p_ed6d0147e4c3414db241e189'"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief Generate enabled for a verified Whiteboard project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "brief Generate carries SAME identity into drawing-studio",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=user%3Ap_ed6d0147e4c3414db241e189"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "studio identity chip names the created draft",
+      "pass": true,
+      "detail": "chip='Project: Whiteboard \u00b7 user:p_ed6d0147e4c3414db241e189 \u00b7 Whiteboard'"
+    },
+    {
+      "journey": "create:whiteboard",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=graphics2d&project=user%3Ap_b64d11cc261340bd8929e1fc"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'graphics2d', 'project': 'p_b64d11cc261340bd8929e1fc', 'title': '2D Motion Graphics', 'createdAt': '2026-12-18T14:56:33.904Z'} url_id=user:p_b64d11cc261340bd8929e1fc"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "graphics2d lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='2D Motion Graphics' want='2D Motion Graphics'"
+    },
+    {
+      "journey": "create:graphics2d",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=character&project=user%3Ap_2a965efc0a2f46f8a56a07fe"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'character', 'project': 'p_2a965efc0a2f46f8a56a07fe', 'title': 'Character Animation', 'createdAt': '2026-12-18T14:56:34.804Z'} url_id=user:p_2a965efc0a2f46f8a56a07fe"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "character lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Character Animation' want='Character Animation'"
+    },
+    {
+      "journey": "create:character",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=slides&project=user%3Ap_3c2813894e9d44c7865cfc2b"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'slides', 'project': 'p_3c2813894e9d44c7865cfc2b', 'title': 'Keynote Slides', 'createdAt': '2026-12-18T14:56:35.620Z'} url_id=user:p_3c2813894e9d44c7865cfc2b"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "slides lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Keynote Slides' want='Keynote Slides'"
+    },
+    {
+      "journey": "create:slides",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=advertisement&project=user%3Ap_4783778350974415ad8cd392"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'advertisement', 'project': 'p_4783778350974415ad8cd392', 'title': 'Advertisement', 'createdAt': '2026-12-18T14:56:36.437Z'} url_id=user:p_4783778350974415ad8cd392"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "advertisement lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Advertisement' want='Advertisement'"
+    },
+    {
+      "journey": "create:advertisement",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: card click selects it (aria-pressed)",
+      "pass": true,
+      "detail": "aria-pressed='true'"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast journey lands on lane-overview carrying lane+canonical draft id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=podcast&project=user%3Ap_555a60250c3442a3b4c27001"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: pending draft slot matches the created lane+project",
+      "pass": true,
+      "detail": "pending={'lane': 'podcast', 'project': 'p_555a60250c3442a3b4c27001', 'title': 'Podcast', 'createdAt': '2026-12-18T14:56:37.337Z'} url_id=user:p_555a60250c3442a3b4c27001"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast: pending slot uses the renamed key (legacy slot absent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "podcast lane-overview shows the created draft's own identity",
+      "pass": true,
+      "detail": "state='matched' title='Podcast' want='Podcast'"
+    },
+    {
+      "journey": "create:podcast",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "p01 (library, leading zero) resolves as whiteboard \u2014 no zero-stripping to p1",
+      "pass": true,
+      "detail": "data-lane='whiteboard'"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "p1 and p01 resolve to DIFFERENT records (families kept apart)",
+      "pass": true,
+      "detail": "p1='Intro to Linear Algebra' p01='How a Solar Power System Works'"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "canonical library:p01 opens the solar benchmark overview with its identity",
+      "pass": true,
+      "detail": "h1='How a Solar Power System Works' chip='Canonical id: library:p01 \u00b7 benchmark demo'"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "unknown ?project=p99 renders an explicit safe state",
+      "pass": true,
+      "detail": "safe-state present=True"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "unknown project never falls back to the solar benchmark",
+      "pass": true,
+      "detail": "h1=''"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "invalid ?lane on project-overview renders a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "classic project at the Whiteboard brief is redirected to its own lane entry with its canonical id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "garbage lane param with a valid classic project still redirects to the project's own lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "studio with ?lane=classic redirects to the classic lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "studio blocks an unknown project id with an explicit state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "studio blocks an invalid lane param with a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1440x900",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "p01 (library, leading zero) resolves as whiteboard \u2014 no zero-stripping to p1",
+      "pass": true,
+      "detail": "data-lane='whiteboard'"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "p1 and p01 resolve to DIFFERENT records (families kept apart)",
+      "pass": true,
+      "detail": "p1='Intro to Linear Algebra' p01='How a Solar Power System Works'"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "canonical library:p01 opens the solar benchmark overview with its identity",
+      "pass": true,
+      "detail": "h1='How a Solar Power System Works' chip='Canonical id: library:p01 \u00b7 benchmark demo'"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "unknown ?project=p99 renders an explicit safe state",
+      "pass": true,
+      "detail": "safe-state present=True"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "unknown project never falls back to the solar benchmark",
+      "pass": true,
+      "detail": "h1=''"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "invalid ?lane on project-overview renders a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "classic project at the Whiteboard brief is redirected to its own lane entry with its canonical id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "garbage lane param with a valid classic project still redirects to the project's own lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "studio with ?lane=classic redirects to the classic lane entry",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "studio blocks an unknown project id with an explicit state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "studio blocks an invalid lane param with a safe state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "identity:1920x1080",
+      "viewport": "1920x1080",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "pending title shows when lane AND project both match",
+      "pass": true,
+      "detail": "state='matched' title='Story Pending Draft'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "lane overview publishes the draft's canonical id",
+      "pass": true,
+      "detail": "canonical='user:p_story42'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "wrong-lane pending data is never displayed (unmatched)",
+      "pass": true,
+      "detail": "state='unmatched' title='No matching production for this project id on this lane \u2014 missing, stale, wrong-'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "unknown project id renders the unmatched pending state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "ambiguous legacy id on a lane page names both candidates (never guesses)",
+      "pass": true,
+      "detail": "state='ambiguous' title='Ambiguous legacy id \u2014 candidates: shared:p10 (Spanish Subjunctive Mood) \u00b7 library:p10 (Introduction to Solar Energy) \u2014 t'"
+    },
+    {
+      "journey": "pending-title",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "dashboard cards expose canonical data-lane attributes",
+      "pass": true,
+      "detail": "cards=8 lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "dashboard cards declare CANONICAL project identities",
+      "pass": true,
+      "detail": "projects=['library:p01', 'library:p02', 'library:p03', 'library:p04', 'library:p05', 'library:p06', 'library:p13', 'library:p14']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "dashboard empty state element exists (honest-state wiring)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "whiteboard filter hides every non-whiteboard record",
+      "pass": true,
+      "detail": "visible=['whiteboard']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "non-empty filter keeps the empty state hidden",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "character filter shows exactly the character record",
+      "pass": true,
+      "detail": "visible=['character']"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "All resets the filter (all records visible again)",
+      "pass": true,
+      "detail": "visible=8"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "no dashboard card carries a bare legacy project id",
+      "pass": true,
+      "detail": "legacy=[]"
+    },
+    {
+      "journey": "dash:1920x1080",
+      "viewport": "1920x1080",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "dashboard cards expose canonical data-lane attributes",
+      "pass": true,
+      "detail": "cards=8 lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "dashboard cards declare CANONICAL project identities",
+      "pass": true,
+      "detail": "projects=['library:p01', 'library:p02', 'library:p03', 'library:p04', 'library:p05', 'library:p06', 'library:p13', 'library:p14']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "dashboard empty state element exists (honest-state wiring)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "whiteboard filter hides every non-whiteboard record",
+      "pass": true,
+      "detail": "visible=['whiteboard']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "non-empty filter keeps the empty state hidden",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "character filter shows exactly the character record",
+      "pass": true,
+      "detail": "visible=['character']"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "All resets the filter (all records visible again)",
+      "pass": true,
+      "detail": "visible=8"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "no dashboard card carries a bare legacy project id",
+      "pass": true,
+      "detail": "legacy=[]"
+    },
+    {
+      "journey": "dash:1024x768",
+      "viewport": "1024x768",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "refined dashboard exposes data-open-project cards with canonical ids",
+      "pass": true,
+      "detail": "cards=['library:p01', 'library:p01', 'library:p01', 'library:p02', 'library:p03', 'library:p04', 'library:p05', 'library:p06', 'library:p13', 'library:p14']"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "no refined-dashboard card carries a bare legacy id",
+      "pass": true,
+      "detail": "legacy=[]"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "refined continue card opens the studio carrying lane=whiteboard",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "studio target shows the SOLAR DEMO project for library:p01",
+      "pass": true,
+      "detail": "booted=True waited=True chip='Project: How a Solar Power System Works \u00b7 library:p01 \u00b7 Whiteboard'"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "refined story card opens its lane-aware overview carrying lane+canonical id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=story&project=library%3Ap02"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "overview target shows The Quiet Power of Compounding",
+      "pass": true,
+      "detail": "h1='The Quiet Power of Compounding'"
+    },
+    {
+      "journey": "refined-dashboard-routing",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "nested Resume action opens the studio with lane+canonical id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "keyboard Enter on the desktop whiteboard card opens the studio",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "keyboard Space on the desktop classic card opens its overview",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "keyboard-routed overview shows Photosynthesis \u2014 Step by Step",
+      "pass": true,
+      "detail": "h1='Photosynthesis \u2014 Step by Step'"
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "keyboard Enter on the refined character card opens its overview",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=character&project=library%3Ap05"
+    },
+    {
+      "journey": "nested-keyboard-routing",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile start-new shortcuts cover exactly the eight canonical lanes",
+      "pass": true,
+      "detail": "lanes=['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'advertisement', 'podcast']"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile recent items expose data-lane + data-project records",
+      "pass": true,
+      "detail": "items=3"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile cards declare canonical project identities",
+      "pass": true,
+      "detail": "projects=['library:p01', 'library:p01', 'library:p03', 'library:p13']"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile podcast filter hides non-podcast records",
+      "pass": true,
+      "detail": "visible=['podcast']"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile character filter (0 records) shows the honest empty state",
+      "pass": true,
+      "detail": "empty={'hidden': False, 'label': 'Character Animation'}"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile empty-state reset restores all records",
+      "pass": true,
+      "detail": "visible=3"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile whiteboard item opens the studio carrying lane+canonical id",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile-routed studio shows the solar demo's own identity",
+      "pass": true,
+      "detail": "target text=True"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile classic item opens its lane-aware overview",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile-routed overview shows Photosynthesis \u2014 Step by Step",
+      "pass": true,
+      "detail": "h1='Photosynthesis \u2014 Step by Step'"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile podcast item routes with canonical library:p13",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=podcast&project=library%3Ap13"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile unknown identity: no navigation, explicit error toast",
+      "pass": true,
+      "detail": "url=http://localhost:8080/mobile-dashboard.html toast='Unknown project identity \"p_missing\" \u2014 nothing opened'"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile ambiguous legacy id: honest toast naming candidates, no navigation",
+      "pass": true,
+      "detail": "toast='Ambiguous legacy id \"p12\" \u2014 candidates: shared:p12 (Onboarding \u2014 How to Sketch) \u00b7 library:p12 (Old Demo Reel \u2014 2024) \u2014 reopen from the libra'"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "mobile keyboard Enter on the continue card opens the studio",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "mobile-dashboard",
+      "viewport": "390x844",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library type filter offers exactly the eight canonical options",
+      "pass": true,
+      "detail": "got ['whiteboard', 'story', 'classic', 'graphics2d', 'character', 'slides', 'podcast', 'advertisement']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library whiteboard filter leaves only whiteboard cards",
+      "pass": true,
+      "detail": "lanes=['whiteboard', 'whiteboard', 'whiteboard']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library p01 card opens the studio carrying lane=whiteboard&project=library:p01",
+      "pass": true,
+      "detail": "url=http://localhost:8080/drawing-studio.html?lane=whiteboard&project=library%3Ap01"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "studio target boots the solar demo for library:p01",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library p03 card opens the classic lane-aware overview",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library p05 card routes with its canonical character identity",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=character&project=library%3Ap05"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library unknown identity: explicit error toast, no navigation",
+      "pass": true,
+      "detail": "toast='Unknown project identity \"p_ghost\" \u2014 nothing opened'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "library unknown identity: explicit error toast, no navigation",
+      "pass": true,
+      "detail": "toast='Unknown project identity \"zz_foreign\" \u2014 nothing opened'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "lane-overview renders the Podcast identity (registry-driven)",
+      "pass": true,
+      "detail": "hero='Podcast'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "lane-overview invalid lane renders the safe error state",
+      "pass": true,
+      "detail": "hero='No production type selectedOpen the Create page and pick one'"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "non-Whiteboard lane shows deferred note and no studio link",
+      "pass": true,
+      "detail": "links=['#main', 'dashboard.html', 'create-production.html', 'ux-02/production-library.html', '#', '#']"
+    },
+    {
+      "journey": "library-routing",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "library:p01 opens the full solar editor with its identity chip",
+      "pass": true,
+      "detail": "chip='Project: How a Solar Power System Works \u00b7 library:p01 \u00b7 Whiteboard'"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "shared:p1 gets the honest deferred workspace naming its identity",
+      "pass": true,
+      "detail": "chip='Project: Intro to Linear Algebra \u00b7 shared:p1 \u00b7 content deferred' deferred=True"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "solar benchmark content is never presented as shared:p1's own",
+      "pass": true,
+      "detail": "body='\\n  Skip to canvas\\n  \\n\\n    \\n    \\n      \\n        Ib\\n      \\n      \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n        \\n          IS\\n        \\n '"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "library:p07 gets the deferred workspace, solar content stays out",
+      "pass": true,
+      "detail": "deferred=True body='\\n  Skip to canvas\\n  \\n\\n    \\n    \\n      \\n        Ib\\n      \\n      \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      '"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "fresh draft's brief hides the solar attachments (honest empty state)",
+      "pass": true,
+      "detail": "badge=True idea='' solar_hidden=True"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "draft\u2192studio chain keeps identity and boots the project's OWN starter scene",
+      "pass": true,
+      "detail": "deferred=False chip='Project: Whiteboard \u00b7 user:p_dab31001b8c94c2c9ef50662 \u00b7 Whiteboard' scene='Scene 1 \u2014 Whiteboard' text='Whiteboard'"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "starter content is the project's own title \u2014 never the benchmark art",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "param-less studio stays the labelled benchmark demo (solar content allowed only there)",
+      "pass": true,
+      "detail": "chip='Benchmark demo \u2014 no project identity'"
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "param-less overview carries the explicit benchmark-demo notice",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "whiteboard-content-identity",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "whiteboard chrome hidden for a classic project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "classic project shows the lane entry panel instead",
+      "pass": true,
+      "detail": "panel=True text=True"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "overview shows the classic project's own name",
+      "pass": true,
+      "detail": "h1='Photosynthesis \u2014 Step by Step'"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "classic project CTA opens the lane entry (never the studio)",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "no visible anchor on a classic project's overview routes into the studio",
+      "pass": true,
+      "detail": "links=['#main', 'refined-dashboard.html', '../create-production.html', 'production-library.html', 'activity-center.html', 'asset-library.html', '#', '#']"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "story project hides whiteboard chrome and shows its own name",
+      "pass": true,
+      "detail": "h1='The Quiet Power of Compounding'"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "scene pills never route a non-Whiteboard project into the studio",
+      "pass": true,
+      "detail": "url=http://localhost:8080/lane-overview.html?lane=story&project=library%3Ap02"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "podcast project gets lane isolation with its own name",
+      "pass": true,
+      "detail": "h1='The Build Podcast \u2014 Ep. 04'"
+    },
+    {
+      "journey": "non-whiteboard-controls",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "overview with missing state renders a safe state for a project request",
+      "pass": true,
+      "detail": "safe=True body='\\n  Skip to content\\n  \\n\\n    \\n      \\n        Ib\\n        Ibismuh StudioKen Burns\\n      \\n      \\n        Workspace\\n        Dashboard\\n        Crea'"
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "missing state never silently initializes the benchmark for a project request",
+      "pass": true,
+      "detail": "h1=''"
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "studio blocks a project request when state is missing",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "brief blocks a project request when state is missing",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "degraded dashboard routes the classic card with ITS declared identity",
+      "pass": true,
+      "detail": "url=http://localhost:8080/ux-02/project-overview.html?lane=classic&project=library%3Ap03"
+    },
+    {
+      "journey": "degraded-shared-state",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:rename",
+      "viewport": "1440x900",
+      "name": "rename dialog opens through the shared WCAG machinery",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:rename",
+      "viewport": "1440x900",
+      "name": "rename dialog closed after confirm",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:rename",
+      "viewport": "1440x900",
+      "name": "dashboard card shows the new title",
+      "pass": true,
+      "detail": "card=Renamed Production Alpha"
+    },
+    {
+      "journey": "lifecycle:rename",
+      "viewport": "1440x900",
+      "name": "authoritative store persists the rename",
+      "pass": true,
+      "detail": "store=Renamed Production Alpha"
+    },
+    {
+      "journey": "lifecycle:rename",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:duplicate",
+      "viewport": "1440x900",
+      "name": "duplicate creates a second persisted production",
+      "pass": true,
+      "detail": "rows=[{'id': 'user:p_60731ef48931405a823855eb', 'title': 'Lifecycle Duplicate Seed', 'lane': 'whiteboard'}, {'id': 'user:p_fb0df357270842dabff4f883', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
+    },
+    {
+      "journey": "lifecycle:duplicate",
+      "viewport": "1440x900",
+      "name": "the copy carries a NEW canonical id in the same lane",
+      "pass": true,
+      "detail": "copy=[{'id': 'user:p_fb0df357270842dabff4f883', 'title': 'Lifecycle Duplicate Seed (Copy)', 'lane': 'whiteboard'}]"
+    },
+    {
+      "journey": "lifecycle:duplicate",
+      "viewport": "1440x900",
+      "name": "copy renders as its own dashboard card",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:duplicate",
+      "viewport": "1440x900",
+      "name": "duplicate studio boots the cloned starter scene",
+      "pass": true,
+      "detail": "text=Your production starts here"
+    },
+    {
+      "journey": "lifecycle:duplicate",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "archive marks the production archived in the store",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "archived card meta says Archived",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "archive action button flips to Restore",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "restore returns the production to active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "restored card meta says Draft again",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:archive-restore",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-fixture-guard",
+      "viewport": "1440x900",
+      "name": "fixture cards expose NO lifecycle actions",
+      "pass": true,
+      "detail": "fixtures=8 with_actions=0"
+    },
+    {
+      "journey": "lifecycle:delete-fixture-guard",
+      "viewport": "1440x900",
+      "name": "deleteProject refuses the solar benchmark fixture honestly",
+      "pass": true,
+      "detail": "refusal={'ok': False, 'error': 'fixture-project'}"
+    },
+    {
+      "journey": "lifecycle:delete-fixture-guard",
+      "viewport": "1440x900",
+      "name": "library:p01 still resolves after the refused delete",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-fixture-guard",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "delete confirm dialog opens naming the production",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "deleted production is removed from the store",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "deleted production identity no longer resolves",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "dashboard no longer renders the deleted card",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "its persisted production state is gone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:delete-user-project",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "draft A boots its OWN starter scene (benchmark exclusivity)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "draft A identity chip names the project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "draft A edit landed in its own model",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "draft B is unaffected by draft A's edit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "draft B chip names B, not A",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:multi-draft-isolation",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:persistence-reload",
+      "viewport": "1440x900",
+      "name": "pre-reload edit applied",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:persistence-reload",
+      "viewport": "1440x900",
+      "name": "scene edit persists across a full reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:persistence-reload",
+      "viewport": "1440x900",
+      "name": "rename persists across navigation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "lifecycle:persistence-reload",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:open-admitted-lane",
+      "viewport": "1440x900",
+      "name": "identity chip names library:p01 and the Whiteboard lane",
+      "pass": true,
+      "detail": "chip=Project: How a Solar Power System Works \u00b7 library:p01 \u00b7 Whiteboard"
+    },
+    {
+      "journey": "studio:open-admitted-lane",
+      "viewport": "1440x900",
+      "name": "editor body initialized (not a deferred/unknown state)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:open-admitted-lane",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:scenes-model-driven",
+      "viewport": "1440x900",
+      "name": "scene list renders exactly the model's 6 scenes",
+      "pass": true,
+      "detail": "model=6 dom=6"
+    },
+    {
+      "journey": "studio:scenes-model-driven",
+      "viewport": "1440x900",
+      "name": "scene titles come from the model in order",
+      "pass": true,
+      "detail": "titles=['1 \u00b7 Introduction', '2 \u00b7 Solar panels', '3 \u00b7 Charge controller', '4 \u00b7 Battery storage', '5 \u00b7 Inverter and household electricity', '6 \u00b7 Complete system overview']"
+    },
+    {
+      "journey": "studio:scenes-model-driven",
+      "viewport": "1440x900",
+      "name": "timeline total is model-computed (01:08 \u00b7 6 scenes), not the stale fixture text",
+      "pass": true,
+      "detail": "total=01:08.00 total \u00b7 6 scenes"
+    },
+    {
+      "journey": "studio:scenes-model-driven",
+      "viewport": "1440x900",
+      "name": "scene list meta is model-computed",
+      "pass": true,
+      "detail": "meta=6 scenes \u00b7 01:08.00"
+    },
+    {
+      "journey": "studio:scenes-model-driven",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:select-scene",
+      "viewport": "1440x900",
+      "name": "canvas label switches to SCENE 2",
+      "pass": true,
+      "detail": "label=SCENE 2 / 6 \u2014 SOLAR PANELS"
+    },
+    {
+      "journey": "studio:select-scene",
+      "viewport": "1440x900",
+      "name": "hierarchy root names scene 2",
+      "pass": true,
+      "detail": "root=Scene 2 \u00b7 Solar panels"
+    },
+    {
+      "journey": "studio:select-scene",
+      "viewport": "1440x900",
+      "name": "scene 2 clip becomes active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:select-scene",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:play-clock-advances",
+      "viewport": "1440x900",
+      "name": "clock starts at 00:00.00",
+      "pass": true,
+      "detail": "t0=00:00.00"
+    },
+    {
+      "journey": "studio:play-clock-advances",
+      "viewport": "1440x900",
+      "name": "clock advanced to ~1s of real elapsed time (0.7s-3s tolerance window)",
+      "pass": true,
+      "detail": "t1=00:01.00 (1000ms)"
+    },
+    {
+      "journey": "studio:play-clock-advances",
+      "viewport": "1440x900",
+      "name": "playhead reflects the elapsed fraction",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:play-clock-advances",
+      "viewport": "1440x900",
+      "name": "playing state observable (aria-label + is-active)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:play-clock-advances",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:pause-resume",
+      "viewport": "1440x900",
+      "name": "pause restores the Play aria-label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:pause-resume",
+      "viewport": "1440x900",
+      "name": "clock is frozen while paused",
+      "pass": true,
+      "detail": "paused=00:01.01 now=00:01.01"
+    },
+    {
+      "journey": "studio:pause-resume",
+      "viewport": "1440x900",
+      "name": "resume continues from the paused position (no reset to zero)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:pause-resume",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:seek-no-throw",
+      "viewport": "1440x900",
+      "name": "seekTo(1000) lands the clock at 00:01.00 without throwing",
+      "pass": true,
+      "detail": "tc=00:01.00"
+    },
+    {
+      "journey": "studio:seek-no-throw",
+      "viewport": "1440x900",
+      "name": "no page exception was captured by the error net",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:seek-no-throw",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:seek-timecode-updates",
+      "viewport": "1440x900",
+      "name": "seek to 65s shows 01:05.00",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:seek-timecode-updates",
+      "viewport": "1440x900",
+      "name": "playhead fraction matches the seek target",
+      "pass": true,
+      "detail": "left=95.6"
+    },
+    {
+      "journey": "studio:seek-timecode-updates",
+      "viewport": "1440x900",
+      "name": "scene selection syncs to the seek position (scene 6)",
+      "pass": true,
+      "detail": "active=6"
+    },
+    {
+      "journey": "studio:seek-timecode-updates",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:restart-from-zero",
+      "viewport": "1440x900",
+      "name": "restart lands the clock at 00:00.00",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:restart-from-zero",
+      "viewport": "1440x900",
+      "name": "playhead is back at the start",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:restart-from-zero",
+      "viewport": "1440x900",
+      "name": "scene 1 is selected again",
+      "pass": true,
+      "detail": "active=1"
+    },
+    {
+      "journey": "studio:restart-from-zero",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:end-of-timeline-resets",
+      "viewport": "1440x900",
+      "name": "playback stopped at the end of the timeline",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:end-of-timeline-resets",
+      "viewport": "1440x900",
+      "name": "clock shows the full model total 01:08.00",
+      "pass": true,
+      "detail": "tc=01:08.00"
+    },
+    {
+      "journey": "studio:end-of-timeline-resets",
+      "viewport": "1440x900",
+      "name": "playing state reset \u2014 button back to Play",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:end-of-timeline-resets",
+      "viewport": "1440x900",
+      "name": "honest end-of-timeline toast fired",
+      "pass": true,
+      "detail": "toasts=['Selected scene 1: Introduction', 'Seeked to 01:07.12', 'Playback started', 'Playback complete \u2014 reached the end of the timeline']"
+    },
+    {
+      "journey": "studio:end-of-timeline-resets",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-loads-actual",
+      "viewport": "1440x900",
+      "name": "inspector head shows the object name",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-loads-actual",
+      "viewport": "1440x900",
+      "name": "position fields carry the real model values (40/120/360/48)",
+      "pass": true,
+      "detail": "vals={'x': '40', 'y': '120', 'w': '360', 'h': '48', 'dur': '2.0', 'order': '0', 'start': '00:00.00'}"
+    },
+    {
+      "journey": "studio:inspector-loads-actual",
+      "viewport": "1440x900",
+      "name": "duration and draw order are the real values (2.0s / 0)",
+      "pass": true,
+      "detail": "vals={'x': '40', 'y': '120', 'w': '360', 'h': '48', 'dur': '2.0', 'order': '0', 'start': '00:00.00'}"
+    },
+    {
+      "journey": "studio:inspector-loads-actual",
+      "viewport": "1440x900",
+      "name": "timeline start position is computed (00:00.00)",
+      "pass": true,
+      "detail": "start=00:00.00"
+    },
+    {
+      "journey": "studio:inspector-loads-actual",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-geometry-edit",
+      "viewport": "1440x900",
+      "name": "model x updated to 90",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 90, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:inspector-geometry-edit",
+      "viewport": "1440x900",
+      "name": "canvas text node reflects the new position",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-geometry-edit",
+      "viewport": "1440x900",
+      "name": "undo stack gained the edit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-geometry-edit",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-duration-validation",
+      "viewport": "1440x900",
+      "name": "rejection toast fired for the 50ms duration",
+      "pass": true,
+      "detail": "toasts=['Selected scene 1: Introduction', 'Rejected \u2014 duration must be at least 0.1s']"
+    },
+    {
+      "journey": "studio:inspector-duration-validation",
+      "viewport": "1440x900",
+      "name": "model duration unchanged (2000ms)",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:inspector-duration-validation",
+      "viewport": "1440x900",
+      "name": "no undo entry for a rejected edit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-duration-validation",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-opacity-edit",
+      "viewport": "1440x900",
+      "name": "model opacity updated to 0.55",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0, 'opacity': 0.55}"
+    },
+    {
+      "journey": "studio:inspector-opacity-edit",
+      "viewport": "1440x900",
+      "name": "opacity value label shows 55%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-opacity-edit",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:inspector-draw-order-edit",
+      "viewport": "1440x900",
+      "name": "model drawOrder updated to 3",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 3}"
+    },
+    {
+      "journey": "studio:inspector-draw-order-edit",
+      "viewport": "1440x900",
+      "name": "semantic drawing events re-ordered (title now draws last)",
+      "pass": true,
+      "detail": "events=['obj-sun', 'obj-arrow', 'obj-title']"
+    },
+    {
+      "journey": "studio:inspector-draw-order-edit",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-insert",
+      "viewport": "1440x900",
+      "name": "object count grew by one",
+      "pass": true,
+      "detail": "3 -> 4"
+    },
+    {
+      "journey": "studio:object-insert",
+      "viewport": "1440x900",
+      "name": "the new object is selected",
+      "pass": true,
+      "detail": "selected=obj-ty070"
+    },
+    {
+      "journey": "studio:object-insert",
+      "viewport": "1440x900",
+      "name": "undo enabled after insert",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-insert",
+      "viewport": "1440x900",
+      "name": "hierarchy lists the inserted object",
+      "pass": true,
+      "detail": "hierarchy=['obj-title', 'obj-sun', 'obj-arrow', 'obj-ty070']"
+    },
+    {
+      "journey": "studio:object-insert",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-duplicate",
+      "viewport": "1440x900",
+      "name": "object count grew by one",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-duplicate",
+      "viewport": "1440x900",
+      "name": "the copy carries its own id and a (copy) name",
+      "pass": true,
+      "detail": "copy=Title text (copy)"
+    },
+    {
+      "journey": "studio:object-duplicate",
+      "viewport": "1440x900",
+      "name": "copy inherits the source properties",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-duplicate",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-delete",
+      "viewport": "1440x900",
+      "name": "object count shrank by one",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-delete",
+      "viewport": "1440x900",
+      "name": "the deleted object is gone from the model",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-delete",
+      "viewport": "1440x900",
+      "name": "selection cleared",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-delete",
+      "viewport": "1440x900",
+      "name": "deleted object is gone from the hierarchy DOM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-delete",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-reorder-visibility",
+      "viewport": "1440x900",
+      "name": "layer-up raises drawOrder to 1",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 1}"
+    },
+    {
+      "journey": "studio:object-reorder-visibility",
+      "viewport": "1440x900",
+      "name": "layer-down restores drawOrder to 0",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:object-reorder-visibility",
+      "viewport": "1440x900",
+      "name": "visibility toggle hides the object in the model",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0, 'visible': False}"
+    },
+    {
+      "journey": "studio:object-reorder-visibility",
+      "viewport": "1440x900",
+      "name": "hidden object dimmed in the hierarchy",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:object-reorder-visibility",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "undo disabled on a fresh boot",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "both edits landed on the FIRST scene's model",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 150, 'y': 200, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "edits produced undo entries",
+      "pass": true,
+      "detail": "undo=3"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "undo restores the pristine FIRST-scene state (scene index 0 works)",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 40, 'y': 120, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "redo holds the undone steps",
+      "pass": true,
+      "detail": "redo=4"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "redo re-applies the edits",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 150, 'y': 200, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "divergent edit clears the redo stack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "undo after the divergent edit returns to the redone state",
+      "pass": true,
+      "detail": "obj={'id': 'obj-title', 'name': 'Title text', 'type': 'text', 'x': 150, 'y': 200, 'w': 360, 'h': 48, 'text': 'How a Solar Power System Works', 'durationMs': 2000, 'drawOrder': 0}"
+    },
+    {
+      "journey": "studio:undo-first-scene-and-multistep",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "AI modal opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "accepted proposal mutated the real model (opacity 0.9)",
+      "pass": true,
+      "detail": "obj={'id': 'obj-label', 'name': 'Label: PV cell', 'type': 'text', 'x': 80, 'y': 230, 'w': 160, 'h': 24, 'text': 'Photovoltaic cell', 'durationMs': 600, 'drawOrder': 2, 'opacity': 0.9}"
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "accept is undoable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "rejected proposal mutated NOTHING",
+      "pass": true,
+      "detail": "obj={'id': 'obj-label', 'name': 'Label: PV cell', 'type': 'text', 'x': 80, 'y': 230, 'w': 160, 'h': 24, 'text': 'Photovoltaic cell', 'durationMs': 600, 'drawOrder': 2, 'opacity': 0.9}"
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "reject produced no undo entry (state count unchanged)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "studio:ai-corrections-accept-reject",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:category-browse",
+      "viewport": "1440x900",
+      "name": "default category (illustrations) renders cards",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:category-browse",
+      "viewport": "1440x900",
+      "name": "switching category updates the results title",
+      "pass": true,
+      "detail": "title=Images"
+    },
+    {
+      "journey": "asset:category-browse",
+      "viewport": "1440x900",
+      "name": "results meta reports the new category count",
+      "pass": true,
+      "detail": "meta=5 assets \u00b7 sorted by recently added"
+    },
+    {
+      "journey": "asset:category-browse",
+      "viewport": "1440x900",
+      "name": "uploads category renders its manual assets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:category-browse",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:search-filter",
+      "viewport": "1440x900",
+      "name": "typing a real asset name keeps at least the matching card visible",
+      "pass": true,
+      "detail": "visible=1 total=18"
+    },
+    {
+      "journey": "asset:search-filter",
+      "viewport": "1440x900",
+      "name": "a non-matching query hides every card",
+      "pass": true,
+      "detail": "visible=0"
+    },
+    {
+      "journey": "asset:search-filter",
+      "viewport": "1440x900",
+      "name": "clearing the query restores the full grid",
+      "pass": true,
+      "detail": "visible=18 total=18"
+    },
+    {
+      "journey": "asset:search-filter",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:select-inspector",
+      "viewport": "1440x900",
+      "name": "selected card is marked is-selected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:select-inspector",
+      "viewport": "1440x900",
+      "name": "inspector shows the selected asset name",
+      "pass": true,
+      "detail": "name=Solar Panel Array"
+    },
+    {
+      "journey": "asset:select-inspector",
+      "viewport": "1440x900",
+      "name": "inspector shows format/provenance metadata",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:select-inspector",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:upload-mock",
+      "viewport": "1440x900",
+      "name": "upload modal opens with dialog semantics",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:upload-mock",
+      "viewport": "1440x900",
+      "name": "mock upload adds exactly one asset to the grid",
+      "pass": true,
+      "detail": "18 -> 19"
+    },
+    {
+      "journey": "asset:upload-mock",
+      "viewport": "1440x900",
+      "name": "the uploaded asset appears first as 'Uploaded Asset N'",
+      "pass": true,
+      "detail": "name=Uploaded Asset 37"
+    },
+    {
+      "journey": "asset:upload-mock",
+      "viewport": "1440x900",
+      "name": "honest success toast fired",
+      "pass": true,
+      "detail": "toasts=['File picker opened \u2014 select files to upload', 'Uploaded \"Uploaded Asset 37\"']"
+    },
+    {
+      "journey": "asset:upload-mock",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:delete-asset",
+      "viewport": "1440x900",
+      "name": "deleted asset removed from the grid",
+      "pass": true,
+      "detail": "18 -> 17"
+    },
+    {
+      "journey": "asset:delete-asset",
+      "viewport": "1440x900",
+      "name": "the deleted asset's name no longer renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:delete-asset",
+      "viewport": "1440x900",
+      "name": "delete toast fired",
+      "pass": true,
+      "detail": "toasts=['Asset deleted']"
+    },
+    {
+      "journey": "asset:delete-asset",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "asset picker opens with the palette rendered",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "placement added exactly one model object",
+      "pass": true,
+      "detail": "3 -> 4"
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "the placement carries a stable place-* id and the asset binding",
+      "pass": true,
+      "detail": "placement=place-hsvxs5"
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "placement id is rendered into the hierarchy DOM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "picker closed after placement",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "removal rides the standard delete control",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-remove",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-focus-trap",
+      "viewport": "1440x900",
+      "name": "initial focus lands inside the dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-focus-trap",
+      "viewport": "1440x900",
+      "name": "Tab cycles stay inside the dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-focus-trap",
+      "viewport": "1440x900",
+      "name": "Shift+Tab stays inside the dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-focus-trap",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-esc-restores",
+      "viewport": "1440x900",
+      "name": "dialog open before Escape",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-esc-restores",
+      "viewport": "1440x900",
+      "name": "Escape closes the dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-esc-restores",
+      "viewport": "1440x900",
+      "name": "focus restored to the opening trigger",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:dialog-esc-restores",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:aria-dialog-semantics",
+      "viewport": "1440x900",
+      "name": "rename dialog carries role=dialog + aria-modal=true",
+      "pass": true,
+      "detail": "attrs={'role': 'dialog', 'modal': 'true', 'label': 'projRenameTitle'}"
+    },
+    {
+      "journey": "platform:aria-dialog-semantics",
+      "viewport": "1440x900",
+      "name": "accessible name resolves to a real element",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:aria-dialog-semantics",
+      "viewport": "1440x900",
+      "name": "upload modal carries static dialog semantics too",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:aria-dialog-semantics",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:toast-live-region",
+      "viewport": "1440x900",
+      "name": "toast element carries role=status",
+      "pass": true,
+      "detail": "attrs={'role': 'status', 'live': 'polite'}"
+    },
+    {
+      "journey": "platform:toast-live-region",
+      "viewport": "1440x900",
+      "name": "toast element carries aria-live=polite",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:toast-live-region",
+      "viewport": "1440x900",
+      "name": "toast text is real text content (textContent, never innerHTML)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:toast-live-region",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:unknown-project-explicit",
+      "viewport": "1440x900",
+      "name": "explicit safe state replaces the workspace",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:unknown-project-explicit",
+      "viewport": "1440x900",
+      "name": "the safe state names the problem (Unknown project)",
+      "pass": true,
+      "detail": "body=Skip to content\nIb\nIbismuh Studio\nKEN BURNS\nWORKSPACE\nDashboard\nCreate\nProjects\n12\nActivity\n5\nLIBRARY\nAssets\nVoices\nAudio\nPLATFORM\nRender & Delivery\nProviders\nU"
+    },
+    {
+      "journey": "platform:unknown-project-explicit",
+      "viewport": "1440x900",
+      "name": "the solar benchmark is NOT presented as this project's content",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:unknown-project-explicit",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:theme-toggle-persists",
+      "viewport": "1440x900",
+      "name": "toggle flips the persisted theme",
+      "pass": true,
+      "detail": "dark -> light"
+    },
+    {
+      "journey": "platform:theme-toggle-persists",
+      "viewport": "1440x900",
+      "name": "theme survives a reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "platform:theme-toggle-persists",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "responsive:ultrawide-3440",
+      "viewport": "3440x1440",
+      "name": "ultrawide viewport honored (clientWidth = 3440)",
+      "pass": true,
+      "detail": "client=3440"
+    },
+    {
+      "journey": "responsive:ultrawide-3440",
+      "viewport": "3440x1440",
+      "name": "no horizontal overflow at 3440px",
+      "pass": true,
+      "detail": "scroll=3440 client=3440"
+    },
+    {
+      "journey": "responsive:ultrawide-3440",
+      "viewport": "3440x1440",
+      "name": "lane filter still filters correctly at ultrawide",
+      "pass": true,
+      "detail": "lanes=['whiteboard']"
+    },
+    {
+      "journey": "responsive:ultrawide-3440",
+      "viewport": "3440x1440",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: placement created with stable place-* id",
+      "pass": true,
+      "detail": "pid=place-vo39ny"
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: property modification rides the inspector (x=210)",
+      "pass": true,
+      "detail": "x=210"
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: SAME placement identity survives reload",
+      "pass": true,
+      "detail": "pid=place-vo39ny"
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: modified property persists (x=210)",
+      "pass": true,
+      "detail": "x=210"
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: visible canvas reflects the persisted placement",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: removal through the standard delete control",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: removal persists across reload (model + canvas)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "WP3-A: scene object count restored after removal",
+      "pass": true,
+      "detail": "1 -> 1"
+    },
+    {
+      "journey": "asset:studio-place-persist",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: real dependency exists (palette placement maps to library a05)",
+      "pass": true,
+      "detail": "usage=[{'canonicalId': 'user:p_1970b25ca2b34c4a88cbee76', 'projectTitle': 'Dependency Probe Production', 'sceneIndex': 0, 'objectId': 'place-noipzy', 'assetId': 'asset-sun'}]"
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: deletion REFUSED \u2014 dependency dialog opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: refusal names the referenced reusable asset",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: refusal names the dependent production and placement",
+      "pass": true,
+      "detail": "listed=['Dependency Probe Production \u2014 scene 1, placement place-noipzy (asset asset-sun)']"
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: refusal distinguishes the reusable asset from its scene placements",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: refusal toast fired (not a success toast)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: grid keeps the asset (no silent deletion)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: referenced scene keeps its placement intact",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: placement removal is permitted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: after placement removal the asset deletes through the same UI",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "WP3-B: success toast fired for the unreferenced delete",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "asset:dependency-guard",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: honest simulation labeling present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: r4 starts queued (stored)",
+      "pass": true,
+      "detail": "state=queued"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: r4 row renders 'Queued'",
+      "pass": true,
+      "detail": "row='Queued'"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: queued \u2192 rendering (stored)",
+      "pass": true,
+      "detail": "state=rendering prog=0.15"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: rendering is visible in the row",
+      "pass": true,
+      "detail": "row='Rendering'"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: running \u2192 progress advances (still rendering)",
+      "pass": true,
+      "detail": "prog=0.6"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: running \u2192 completed (stored)",
+      "pass": true,
+      "detail": "state=completed"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: completed is visible in the row",
+      "pass": true,
+      "detail": "row='Completed'"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "WP3-C: completed state persists across reload (stored + visible)",
+      "pass": true,
+      "detail": "state=completed row='Completed'"
+    },
+    {
+      "journey": "render:queue-advance-complete",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: r2 starts rendering (pristine fixture queue)",
+      "pass": true,
+      "detail": "state=rendering"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: cancellation stored (state=cancelled)",
+      "pass": true,
+      "detail": "state=cancelled"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: cancelled job renders 'Cancelled' visibly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: cancellation persists across reload",
+      "pass": true,
+      "detail": "state=cancelled"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: r10 starts failed with a recorded failure",
+      "pass": true,
+      "detail": "state=failed"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: retry stores state=queued and clears the failure",
+      "pass": true,
+      "detail": "state=queued prog=0"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: retried job renders 'Queued' visibly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "WP3-C: retry persists across reload (queued, failure cleared)",
+      "pass": true,
+      "detail": "state=queued"
+    },
+    {
+      "journey": "render:cancel-and-retry",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: rename toast renders the payload as inert TEXT",
+      "pass": true,
+      "detail": "toasts=['Renamed to \"<img src=x onerror=\"window.__xssFlag=1\"><script>window.__xssFlag2=1<']"
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "dashboard after rename: no unauthorized <img src=x> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "dashboard after rename: no injected <script> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "dashboard after rename: onerror handler never executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: dashboard card title is the payload TEXT exactly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: store keeps the payload as data (no mutation)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: studio identity chip renders the payload as text",
+      "pass": true,
+      "detail": "chip='Project: <img src=x onerror=\"window.__xssFlag=1\"><script>window.__xssFlag2=1</script> \u00b7 user:p_f4f7ac8ca66545428dffe415 '"
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "drawing studio: no unauthorized <img src=x> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "drawing studio: no injected <script> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "drawing studio: onerror handler never executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: delete confirmation renders the payload as text",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "delete dialog: no unauthorized <img src=x> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "delete dialog: no injected <script> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "delete dialog: onerror handler never executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "WP3-D: payload-titled project deleted through the real flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:project-title-surfaces",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "WP3-D: uploaded asset name renders the payload as TEXT",
+      "pass": true,
+      "detail": "names=['<img src=x onerror=\"window.__xssFlag=1\"><b>bold-asset-name</', 'Solar Panel Array', 'Charge Controller Box', 'Battery Stack']"
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "asset library: no unauthorized <img src=x> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "asset library: no injected <script> node exists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "asset library: onerror handler never executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "WP3-D: upload modal closed after the upload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "WP3-D: unreferenced uploaded asset deletes through the UI",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "WP3-D: delete success toast fired",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "xss:asset-name-upload",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: different canonical identities (user family)",
+      "pass": true,
+      "detail": "a=user:p_feddf078ffe24a3ebd6af84e b=user:p_a7ce6aaff55d46b2aa13a138"
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Alpha holds starter + inserted object + placement",
+      "pass": true,
+      "detail": "objects=3"
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Alpha undo history accumulated its own edits",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Beta's fresh workspace has empty history (independent)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Beta starts with ONLY its own starter object",
+      "pass": true,
+      "detail": "objects=1"
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Beta's edit stays independent of Alpha's model",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Alpha persists its 3 objects incl. placement after reload",
+      "pass": true,
+      "detail": "objects=3"
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Alpha contains none of Beta's objects after reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Beta persists its 2 objects after reload",
+      "pass": true,
+      "detail": "objects=2"
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: Beta contains none of Alpha's objects after reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "WP3-E: no benchmark-content leakage in either project",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "journey": "isolation:two-projects",
+      "viewport": "1440x900",
+      "name": "no unexpected page errors, console errors or failed resources",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-12-18T14:58:26+0000",
+  "note": "Every result line was produced by a real browser assertion in this run. A journey missing from journey_outcomes counts as a failure (WP5: no skipped journey is ever a success). If this receipt is absent, the suite did not run."
+}

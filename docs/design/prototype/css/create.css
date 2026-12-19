@@ -1,0 +1,117 @@
+/* Create production page — UX-02-FI-A
+   Eight-lane responsive selection grid. Layout adapts to available space
+   rather than forcing a fixed 1440px design width. */
+
+.page--create { padding: var(--sp-6) var(--sp-6) 120px; max-width: 1280px; margin: 0 auto; }
+
+.page__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.page__head .page__title { font-size: var(--text-3xl); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
+.page__head .page__subtitle {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  max-width: 720px;
+  line-height: var(--leading-relaxed);
+}
+
+/* Eight-card grid — 4 / 3 / 2 / 1 columns. */
+.create-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-4);
+}
+
+/* ---- R5.1 production thumbnails ------------------------------------------
+   The eight owner-supplied AI-generated concept illustrations sit edge to
+   edge in the card's 16:9 frame. Explicit 832x468 dimensions live on the
+   <img> (intrinsic size, prevents layout shift); object-fit: cover crops
+   rather than distorts. Rounded top corners only — the frame bleeds to the
+   card's top edge like a hero image. If an image fails to load, the frame
+   keeps its aspect-ratio box and the card layout is unchanged. */
+.page--create .format-card { padding-top: 0; }
+.page--create .format-card__thumb {
+  margin: 0 calc(-1 * var(--sp-4)) 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--elevated);
+}
+.format-card__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Selection: a clear violet outline + checkmark, with the check rendered in
+   the title row (moved next to the title) so the thumbnail stays unobstructed.
+   The old absolutely-positioned ::after badge (which overlapped the artwork)
+   is suppressed here — one outline, one checkmark. */
+.page--create .format-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary), var(--shadow-glow);
+}
+.page--create .format-card.is-selected::after { content: none; }
+.page--create .format-card__check {
+  position: static;
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--primary-strong);
+  color: var(--text-on-brand);
+}
+
+/* Keyboard focus must stay visible on the card grid (WCAG 2.4.7). */
+.page--create .format-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* 12px legibility floor on this page: the prototype-wide --text-xs token is
+   11px, so both sub-12px usages on the create page are pinned to --text-sm. */
+.page--create .format-card__usecase,
+.page--create .action-bar__info .text-xs { font-size: var(--text-sm); }
+
+/* Action bar — sticky at bottom */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: var(--sp-6);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  box-shadow: var(--shadow-lg);
+  z-index: 5;
+}
+.action-bar__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.action-bar__info strong { color: var(--text); font-weight: var(--weight-semibold); font-size: var(--text-base); }
+
+/* Responsive reflow — no unintended horizontal overflow, no clipped cards. */
+@media (max-width: 1280px) {
+  .create-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 980px) {
+  .create-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 620px) {
+  .page--create { padding: var(--sp-4) var(--sp-4) 110px; }
+  .create-grid { grid-template-columns: 1fr; gap: var(--sp-3); }
+  .page__head { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  .action-bar { flex-direction: column; align-items: stretch; }
+  .action-bar .row { justify-content: flex-end; }
+}

@@ -1,0 +1,68 @@
+{
+  "manifest": "UX-02-FI-R5.1 companion Playwright evidence (Create a production thumbnails)",
+  "revision": "1a5a1812888dfa333d02e02c08a39dd0d6c12c20",
+  "browser": {
+    "name": "chromium",
+    "version": "143.0.7499.4"
+  },
+  "base_url": "http://127.0.0.1:41057/",
+  "viewports": [
+    "390x844",
+    "1024x768",
+    "1440x900",
+    "1920x1080",
+    "3440x1440"
+  ],
+  "totals": {
+    "checks": 105,
+    "passed": 105,
+    "failed": 0
+  },
+  "shots": [
+    {
+      "file": "create-1024.png",
+      "sha256": "1501f3b2be3cef1162d68dc7f377de40e7074aec8fd54fe1e0d85bce0ceea882",
+      "size": 238629
+    },
+    {
+      "file": "create-1440-2d-selected.png",
+      "sha256": "6bbcc6aa6c3a57a2cb2de4a770c66e43d4ddeb732dfa3c47b90951fd80c916fa",
+      "size": 673798
+    },
+    {
+      "file": "create-1440-focus-visible.png",
+      "sha256": "91658705b3bbbe5f03cefd888251d0c97cc65ecd3b6e436fea98821c275cf844",
+      "size": 673222
+    },
+    {
+      "file": "create-1440-whiteboard-selected.png",
+      "sha256": "022826fd3ac1d4d648181582d8384ebc0b92c32234e4062a7db715b7e846a7a1",
+      "size": 674139
+    },
+    {
+      "file": "create-1440.png",
+      "sha256": "d403e29058087c66983fe6c8edecab541cd45097b2b549edfd4cbd9917f2fb48",
+      "size": 657243
+    },
+    {
+      "file": "create-1920.png",
+      "sha256": "3dd50973a1400923d2d62ef0d897d77583195c98667c7333db27be134aacf75d",
+      "size": 734913
+    },
+    {
+      "file": "create-3440.png",
+      "sha256": "4e26957edeaea954c8062da382ea547044cb9ba822eb6a9fcd2e45ab5e833b1e",
+      "size": 755757
+    },
+    {
+      "file": "create-390-whiteboard-selected.png",
+      "sha256": "422c48e02e37d9172924311ba914a1d87283ff6b7122ca4574dcfb76cb853a2d",
+      "size": 213039
+    },
+    {
+      "file": "create-390.png",
+      "sha256": "08906377e40167a96b486bc5ef7e8fcd10699be50be77c81e8ceac8bce87817b",
+      "size": 110291
+    }
+  ]
+}
