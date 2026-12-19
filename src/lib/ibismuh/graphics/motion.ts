@@ -304,11 +304,16 @@ export function placedElementBox(scene: GraphicsScene, el: GraphicsElement): Box
     if (p?.kind === "circle") { const r = p.r ?? D.shapeR; return { x: at.x - r, y: at.y - r, w: 2 * r, h: 2 * r }; }
     if (p?.kind === "line") { const w = p.w ?? D.lineW, h = p.h ?? 0; return { x: at.x - w / 2, y: at.y - h / 2, w, h: Math.max(h, 8) }; }
     if (p?.kind === "polyline") {
+      // Pure extrema + the stroke pad — the SAME geometry the corrected
+      // wipeClip (c2acaca) bakes. The v1 "include the origin" fallback is a
+      // bug here: it blows the box up to cover the whole top-left quadrant
+      // whenever every vertex is positive, flagging phantom collisions.
       const pts = p.points ?? [];
+      if (pts.length < 2) return { x: at.x, y: at.y, w: 0, h: 0 };
       const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
       const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * (pts.length > 2 ? 2 : 0.5);
-      const minX = Math.min(...xs, 0) - pad, minY = Math.min(...ys, 0) - pad;
-      return { x: at.x + minX, y: at.y + minY, w: Math.max(...xs, 0) - minX, h: Math.max(...ys, 0) - minY };
+      const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+      return { x: at.x + minX, y: at.y + minY, w: Math.max(...xs) + pad - minX, h: Math.max(...ys) + pad - minY };
     }
   }
   if (el.kind === "callout") {
