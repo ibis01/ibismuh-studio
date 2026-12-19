@@ -21,7 +21,7 @@ export interface CompileResult {
   drawOrder: string[];
   penGroups: Record<string, string[]>;
   role: AssetRole;
-  textMode?: "glyph" | "marker";
+  textMode?: "glyph" | "hand" | "marker";
 }
 
 /** Compile the manifest into the existing WhiteboardAsset fields. PURE.
