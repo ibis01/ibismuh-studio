@@ -21,6 +21,10 @@ import { composeGraphicsScene } from "../src/lib/ibismuh/graphics/compose";
 import { solveGraphicsLayout } from "../src/lib/ibismuh/graphics/layout";
 import { installGraphicsFontMetrics } from "../src/lib/ibismuh/graphics/font-metrics";
 import { framePlanWindows } from "../src/lib/ibismuh/anim/clock";
+import {
+  compilePathFollow, sequentialDrawWindows, buildSequentialIcon,
+  resolveCalloutTarget, solveCalloutPlacement, detectCollisions,
+} from "../src/lib/ibismuh/graphics/motion";
 
 const execFileP = promisify(execFile);
 
@@ -159,6 +163,152 @@ async function main() {
     ok(w > 0 && h > 0 && attr("data-w") === w && points.every(p =>
       x <= p.x - 3 && y <= p.y - 3 && x + w >= p.x + 3 && y + h >= p.y + 3
     ), name + " wipe covers the full stroke and preserves the applier width");
+  }
+
+  // ------------------------------------------------------------------
+  section("Path-follow rides the route exactly (the ONE table law)");
+  {
+    const route = [
+      { x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 220, y: 80 },
+    ];
+    const fixture = validated({
+      ...doc, nativeTransitions: undefined,
+      scenes: [{
+        id: "route", background: "#ffffff", narration: "Route", durationMs: 4000,
+        elements: [{
+          id: "mover", kind: "icon", at: { x: 100, y: 200, scale: 1, rotateDeg: 0 },
+          icon: { paths: ["M 12 2 L 12 22"], sizePx: 40, strokeWidth: 3 },
+          enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "linear" },
+          tweens: [compilePathFollow({ points: route, delayMs: 500, durationMs: 1600 })],
+        }],
+      }],
+    });
+    const el = fixture.scenes[0]?.elements[0];
+    if (el === undefined) throw new Error("route fixture lost its mover");
+    let onRoute = true;
+    let detail = "";
+    for (const t of [600, 900, 1300, 1700, 2100]) {
+      const f = frameAt(fixture, t).elements.find((e) => e.id === "mover");
+      if (f === undefined) throw new Error("route frame lost the mover");
+      const px = f.x - el.at.x;
+      const py = f.y - el.at.y;
+      let best = Infinity;
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1];
+        const b = route[i];
+        if (a === undefined || b === undefined) continue;
+        const vx = b.x - a.x, vy = b.y - a.y;
+        const u = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / (vx * vx + vy * vy || 1)));
+        best = Math.min(best, Math.hypot(px - (a.x + vx * u), py - (a.y + vy * u)));
+      }
+      if (best > 2) { onRoute = false; detail = `t=${t}ms tip off route by ${best.toFixed(2)}px`; }
+    }
+    ok(onRoute, `the compiled tip stays within 2px of the route (corners included)${detail ? " — " + detail : ""}`);
+    const last = frameAt(fixture, 500 + 1600).elements.find((e) => e.id === "mover");
+    ok(last !== undefined && Math.abs((last.x - el.at.x) - 220) < 0.01 && Math.abs((last.y - el.at.y) - 80) < 0.01,
+      "the last frame of the route holds the exact end point");
+    const early = frameAt(fixture, 900).elements.find((e) => e.id === "mover");
+    const late = frameAt(fixture, 1500).elements.find((e) => e.id === "mover");
+    ok(early !== undefined && late !== undefined && late.x > early.x,
+      "reverse seeks re-evaluate the same pure keys (earlier t → earlier point)");
+  }
+
+  // ------------------------------------------------------------------
+  section("Sequential stroke reveal partitions the window (TrimModifier law)");
+  {
+    const windows = sequentialDrawWindows([20, 60, 20], 200, 1200);
+    ok(windows.length === 3, "one window per path");
+    ok(windows[0] !== undefined && windows[0].delayMs === 200, "the first window starts at the global start");
+    ok(windows[2] !== undefined && windows[2].delayMs + windows[2].durationMs === 1400, "the last window ends at the global end");
+    let contiguous = true;
+    for (let i = 1; i < windows.length; i++) {
+      const prev = windows[i - 1];
+      const curr = windows[i];
+      if (prev === undefined || curr === undefined) continue;
+      if (Math.abs(prev.delayMs + prev.durationMs - curr.delayMs) > 1) contiguous = false;
+    }
+    ok(contiguous, "windows partition the span with no gap and no overlap");
+    const s0 = windows[0]?.durationMs;
+    const s1 = windows[1]?.durationMs;
+    ok(s0 !== undefined && s1 !== undefined && s1 === s0 * 3, "window shares follow the length shares (20/60/20)");
+    // The authored semantic group validates and plays in sequence.
+    const seqEls = buildSequentialIcon({
+      id: "seq-art",
+      paths: ["M 2 22 L 22 2", "M 2 12 L 12 2 L 22 12", "M 6 22 L 18 10"],
+      at: { x: 400, y: 500, scale: 1, rotateDeg: 0 },
+      sizePx: 160, color: "#ffaa00", strokeWidth: 2, delayMs: 200, durationMs: 1200,
+    });
+    const seqDoc = validated({
+      ...doc, nativeTransitions: undefined,
+      scenes: [{ id: "seq", background: "#ffffff", narration: "Seq", durationMs: 4000, elements: seqEls }],
+    });
+    ok(seqEls.length === 4, "the sequential artwork is one group claiming its per-path children");
+    const first = frameAt(seqDoc, 250).elements.find((e) => e.id === "seq-art-stroke-1");
+    const third = frameAt(seqDoc, 1100).elements.find((e) => e.id === "seq-art-stroke-3");
+    const thirdEnd = frameAt(seqDoc, 1400).elements.find((e) => e.id === "seq-art-stroke-3");
+    ok(first !== undefined && third !== undefined && thirdEnd !== undefined
+      && first.progress > 0 && third.progress === 0 && thirdEnd.progress === 1,
+      "strokes draw strictly in sequence (next waits its share; all complete at the end)");
+  }
+
+  // ------------------------------------------------------------------
+  section("Callout targets resolve by element id; sides rank stably");
+  {
+    const probeScene = {
+      id: "anchors", background: "#ffffff", narration: "Anchors", durationMs: 4000,
+      elements: [
+        { id: "tgt", kind: "icon", at: { x: 800, y: 400, scale: 1, rotateDeg: 0 },
+          icon: { paths: ["M 4 20 L 12 4 L 20 20 Z"], sizePx: 120, strokeWidth: 2 },
+          enter: { kind: "draw", durationMs: 600, delayMs: 0, ease: "ease-out" } },
+        { id: "occ", kind: "bullet", at: { x: 800, y: 760, scale: 1, rotateDeg: 0 },
+          text: { text: "Occupant below the target", sizePx: 40, weight: 600, align: "center" },
+          enter: { kind: "fade", durationMs: 400, delayMs: 100, ease: "ease-out" } },
+        { id: "cap", kind: "callout", at: { x: 1200, y: 400, scale: 1, rotateDeg: 0 },
+          callout: { text: "Target label", pointsAt: { x: 920, y: 460 } },
+          enter: { kind: "fade", durationMs: 400, delayMs: 200, ease: "ease-out" } },
+      ],
+    } as GraphicsDoc["scenes"][number];
+    const anchorDoc = validated({ ...doc, nativeTransitions: undefined, scenes: [JSON.parse(JSON.stringify(probeScene)) as GraphicsDoc["scenes"][number]] });
+    const anchorScene = anchorDoc.scenes[0];
+    if (anchorScene === undefined) throw new Error("anchor fixture lost its scene");
+    const right = resolveCalloutTarget(anchorScene, "tgt", "right");
+    ok(Math.abs(right.x - 920) < 0.01 && Math.abs(right.y - 460) < 0.01,
+      "anchor 'right' resolves to the placed box edge (the icon top-left box law)");
+    const bottom = resolveCalloutTarget(anchorScene, "tgt", "bottom");
+    ok(Math.abs(bottom.y - 520) < 0.01, "anchor 'bottom' resolves to the box's bottom edge");
+    const place = solveCalloutPlacement(anchorScene, anchorDoc, "cap", "tgt");
+    ok(place.collisionArea === 0, `the chosen side has zero collision area (got ${place.collisionArea})`);
+    ok(place.side === "bottom", `ties keep the reading-gravity side (stable-side law; got ${place.side})`);
+  }
+
+  // ------------------------------------------------------------------
+  section("Collision detection flags partial overlaps, permits containment");
+  {
+    const baseScene = {
+      id: "collide", background: "#ffffff", narration: "Collide", durationMs: 4000,
+      elements: [
+        { id: "house", kind: "shape", at: { x: 800, y: 460, scale: 1, rotateDeg: 0 },
+          shape: { kind: "rect", w: 320, h: 240, fill: "#ffffff", stroke: "#111111", strokeWidth: 4 },
+          enter: { kind: "grow", durationMs: 400, delayMs: 0, ease: "ease-out" } },
+        { id: "window", kind: "icon", at: { x: 750, y: 380, scale: 1, rotateDeg: 0 },
+          icon: { paths: ["M 4 4 L 20 4 L 20 20 L 4 20 Z"], sizePx: 60, strokeWidth: 2 },
+          enter: { kind: "fade", durationMs: 300, delayMs: 100, ease: "ease-out" } },
+        { id: "far", kind: "bullet", at: { x: 1500, y: 300, scale: 1, rotateDeg: 0 },
+          text: { text: "Elsewhere", sizePx: 40, weight: 600, align: "center" },
+          enter: { kind: "fade", durationMs: 300, delayMs: 100, ease: "ease-out" } },
+      ],
+    } as GraphicsDoc["scenes"][number];
+    const cleanDoc = validated({ ...doc, nativeTransitions: undefined, scenes: [JSON.parse(JSON.stringify(baseScene)) as GraphicsDoc["scenes"][number]] });
+    ok(detectCollisions(cleanDoc, "collide").length === 0, "a clean scene has no collision findings (containment permitted: window inside house)");
+    const dirty = JSON.parse(JSON.stringify(baseScene)) as GraphicsDoc["scenes"][number];
+    dirty.elements.push({
+      id: "intruder", kind: "bullet", at: { x: 860, y: 460, scale: 1, rotateDeg: 0 },
+      text: { text: "Overlaps the house edge", sizePx: 40, weight: 600, align: "center" },
+      enter: { kind: "fade", durationMs: 300, delayMs: 100, ease: "ease-out" },
+    });
+    const dirtyDoc = validated({ ...doc, nativeTransitions: undefined, scenes: [dirty] });
+    const findings = detectCollisions(dirtyDoc, "collide");
+    ok(findings.some((f) => f.a === "intruder" || f.b === "intruder"), "a partial overlap is flagged (note-class, editorial reviews)");
   }
 
   section("1. the project document is valid and deterministic");
