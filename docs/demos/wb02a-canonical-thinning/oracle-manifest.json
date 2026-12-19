@@ -1,0 +1,33 @@
+{
+  "probe": "wb02a-opencv-differential",
+  "status": "SHA_VERIFIED",
+  "oracle": {
+    "implementation": "OpenCV Contrib ximgproc.thinning (cv2.ximgproc)",
+    "version": "5.1.0",
+    "pinned": "5.1.0",
+    "numpyVersion": "2.1.3",
+    "script": "scripts/wb02a_cv2_oracle.py",
+    "productionDependency": false
+  },
+  "protocol": {
+    "padding": "one-pixel zero border applied IDENTICALLY on both sides (spec §8.2); the oracle result is border-stripped before comparison",
+    "foreground": "oracle input 0/255, canonical module input 0/1 (both normalized; spec §12)",
+    "comparison": "exact SHA-256 byte equality of the unpadded skeleton (spec §12.1)",
+    "convergence": "both sides run to full-cycle convergence (maxCycles 4096)"
+  },
+  "decisionTable": {
+    "bitOrder": "bit0 = p2 (N) … bit7 = p9 (NW) — canonical-thinning.ts THINNING_BIT_ORDER; OpenCV's LUT byte order differs (bit0 = p9 … bit7 = p8, thinning.cpp@5.1.0) and is translated SEMANTICALLY, never compared raw (spec §8.3)",
+    "cases": 256,
+    "comparisons": 512,
+    "byteEqual": 512,
+    "mismatches": 0
+  },
+  "fixtures": {
+    "corpusGenerator": "wb02a-fixtures-1.0.0",
+    "cases": 47,
+    "comparisons": 94,
+    "byteEqual": 94,
+    "mismatches": 0
+  },
+  "recordedAt": "2026-12-15T02:39:03.519Z"
+}
