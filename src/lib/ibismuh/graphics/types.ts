@@ -294,6 +294,12 @@ export interface CounterPayload {
   /** "%", "×", "k" … rendered after the number. */
   unit?: string;
   decimals?: 0 | 1 | 2;
+  /** GFX-A08 (sprint 01) — opt-in drawn size (px). Absent = the compose
+   * default 48 (byte-identical v1); present, clamped 12..288 like text. */
+  sizePx?: number;
+  /** GFX (sprint 01) — opt-in fill (#rrggbb). Absent = the compose ink
+   * (byte-identical v1); the cinematic dark surfaces need light ink. */
+  color?: string;
   /** Master plan Phase 6 — DATA PROVENANCE: where this number comes from
    *  (a citation, a dataset name, a scene-narration reference). Optional
    *  (absent = the author owes the audience nothing machine-checkable
@@ -307,9 +313,12 @@ export interface BarDatum {
   /** finite, ≥ 0. */
   value: number;
   /** Master plan Phase 6 — DATA PROVENANCE: where this row's number comes
-   *  from (bounded by the provenance wall, 200 chars). Optional; carried
-   *  intact by the validator; visible to QC by its absence. */
+   * from (bounded by the provenance wall, 200 chars). Optional; carried
+   * intact by the validator; visible to QC by its absence. */
   source?: string;
+  /** GFX-A03 (sprint 01) — opt-in per-row fill (#rrggbb). Absent = the
+   * compose ink (v1 byte-identical). */
+  color?: string;
 }
 
 export interface BarPayload {
@@ -320,15 +329,32 @@ export interface BarPayload {
   max?: number;
   /** default false. */
   horizontal?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in value labels at the bar ends (formatted
+   * with `unit`). Absent = no value labels (v1 byte-identical). */
+  showValues?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in baseline axis line at the chart's value
+   * origin. Absent = no axis (v1 byte-identical). */
+  axis?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in chart-wide fills (#rrggbb), cycling per
+   * row; a row's own `color` wins. Absent = the compose ink. */
+  palette?: string[];
+  /** GFX (sprint 01) — opt-in label/axis ink (#rrggbb): category labels,
+   * value labels and the axis line. Absent = the compose ink (v1
+   * byte-identical); dark surfaces need light ink. */
+  labelColor?: string;
 }
 
 export interface IconPayload {
   /** SVG path `d` strings — parsed (command budget; countPathCommands is
-   *  the unit of account) at validation; sanitized at compose time (G1.3,
-   *  svg.ts#sanitizeSvg). */
+   * the unit of account) at validation; sanitized at compose time (G1.3,
+   * svg.ts#sanitizeSvg). */
   paths: string[];
   color?: string;
   strokeWidth?: number;
+  /** GFX-A01 (sprint 01) — opt-in drawn box (px): the library's 24-unit
+   * design box scales to this size, preserving the authored relative
+   * stroke weight. Absent = the raw path units (v1 byte-identical). */
+  sizePx?: number;
 }
 
 export interface CalloutPayload {
@@ -338,10 +364,13 @@ export interface CalloutPayload {
 }
 
 export interface ShapePayload {
-  kind: "rect" | "line" | "circle";
+  kind: "rect" | "line" | "circle" | "polyline";
   w?: number;  // rect / line extent
   h?: number;  // rect
   r?: number;  // circle
+  /** GFX-A05 (sprint 01) — polyline vertices (scene units, element-local),
+   * ≥ 2 points, ≤ shapePointsMax. Required for kind "polyline". */
+  points?: { x: number; y: number }[];
   stroke?: string;
   fill?: string;
   strokeWidth?: number;
@@ -564,8 +593,12 @@ export const GRAPHICS_BUDGETS = {
    *  belongs in the planner (decorations beyond the wall warn-drop). */
   eventsPerSceneMax: 16,
   /** S131 — max chars per event label (optional decoration; junk drops,
-   *  the event stays). */
+   * the event stays). */
   eventLabelMax: 64,
+  /** GFX-A05 (sprint 01) — max vertices per polyline shape. More points
+   * than this and the art belongs in an icon path (the icon command
+   * budget is the right wall for path data). */
+  shapePointsMax: 64,
 } as const;
 
 /** Borrowed readable-ink wall (the whiteboard's WB_STROKE_WIDTH_MAX
@@ -637,11 +670,11 @@ function parseRecipeField(raw: unknown, where: string, errors: string[]): string
 const ROUTING_KEYS = new Set(["suggestedEngine", "confidence", "reason"]);
 
 const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align"]);
-const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "source"]);
-const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "source"]);
-const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth"]);
+const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx", "color", "source"]);
+const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source"]);
+const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx"]);
 const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt"]);
-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "stroke", "fill", "strokeWidth"]);
+const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth"]);
 const GROUP_PAYLOAD_KEYS = new Set(["children"]);
 const SPRITE_PAYLOAD_KEYS = new Set(["assetKey", "layout", "frames", "fps", "frameW", "frameH"]);
 
@@ -1188,6 +1221,15 @@ function parseCounterPayload(raw: unknown, where: string, warnings: string[], er
     );
   } else if (unit !== null) out.unit = unit;
   else if (raw.unit !== undefined) warnings.push(`${where}: unit dropped — not a string`);
+  const cSize = num(raw.sizePx);
+  if (cSize !== null) {
+    if (cSize < 12 || cSize > 288) {
+      warnings.push(`${where}: counter sizePx ${cSize} clamped to 12..288`);
+      out.sizePx = clamp(cSize, 12, 288);
+    } else out.sizePx = cSize;
+  } else if (raw.sizePx !== undefined) warnings.push(`${where}: counter sizePx dropped — not a finite number`);
+  const cColor = parseColor(raw.color, where, "color", warnings);
+  if (cColor !== undefined) out.color = cColor;
   const decimals = num(raw.decimals);
   if (decimals === 0 || decimals === 1 || decimals === 2) out.decimals = decimals;
   else if (raw.decimals !== undefined) warnings.push(`${where}: decimals dropped — must be 0|1|2`);
@@ -1236,7 +1278,12 @@ function parseBarPayload(raw: unknown, where: string, warnings: string[], errors
     if (rowSource !== null && rowSource.length > GRAPHICS_BUDGETS.provenanceCharsMax) {
       warnings.push(`${where}: bar row source dropped — ${rowSource.length} chars exceeds the provenance wall (${GRAPHICS_BUDGETS.provenanceCharsMax})`);
     }
-    data.push({ label, value, ...(rowSource !== null && rowSource.length <= GRAPHICS_BUDGETS.provenanceCharsMax ? { source: rowSource } : {}) });
+    const rowColor = parseColor(row.color, `${where} bar row "${label}"`, "color", warnings);
+    data.push({
+      label, value,
+      ...(rowSource !== null && rowSource.length <= GRAPHICS_BUDGETS.provenanceCharsMax ? { source: rowSource } : {}),
+      ...(rowColor !== undefined ? { color: rowColor } : {}),
+    });
   }
   const out: BarPayload = { data };
   const unit = str(raw.unit);
@@ -1251,6 +1298,23 @@ function parseBarPayload(raw: unknown, where: string, warnings: string[], errors
   else if (raw.max !== undefined) warnings.push(`${where}: max dropped — must be finite > 0`);
   if (typeof raw.horizontal === "boolean") out.horizontal = raw.horizontal;
   else if (raw.horizontal !== undefined) warnings.push(`${where}: horizontal dropped — not a boolean`);
+  if (typeof raw.showValues === "boolean") out.showValues = raw.showValues;
+  else if (raw.showValues !== undefined) warnings.push(`${where}: showValues dropped — not a boolean`);
+  if (typeof raw.axis === "boolean") out.axis = raw.axis;
+  else if (raw.axis !== undefined) warnings.push(`${where}: axis dropped — not a boolean`);
+  if (Array.isArray(raw.palette)) {
+    const palette: string[] = [];
+    let paletteJunk = false;
+    for (const c of raw.palette) {
+      const color = parseColor(c, `${where} palette`, "color", warnings);
+      if (color !== undefined) palette.push(color);
+      else paletteJunk = true;
+    }
+    if (palette.length > 0) out.palette = palette;
+    else if (paletteJunk) warnings.push(`${where}: palette dropped — no well-formed colors`);
+  } else if (raw.palette !== undefined) warnings.push(`${where}: palette dropped — not an array`);
+  const labelColor = parseColor(raw.labelColor, `${where} bar payload`, "labelColor", warnings);
+  if (labelColor !== undefined) out.labelColor = labelColor;
   warnUnknownKeys(raw, BAR_PAYLOAD_KEYS, `${where} bar payload`, warnings);
   return out;
 }
@@ -1293,6 +1357,13 @@ function parseIconPayload(raw: unknown, where: string, warnings: string[], error
   if (color !== undefined) out.color = color;
   const strokeWidth = parseStrokeWidth(raw.strokeWidth, where, warnings);
   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
+  const iSize = num(raw.sizePx);
+  if (iSize !== null) {
+    if (iSize < 24 || iSize > 1024) {
+      warnings.push(`${where}: icon sizePx ${iSize} clamped to 24..1024 (the drawn-box law)`);
+      out.sizePx = clamp(iSize, 24, 1024);
+    } else out.sizePx = iSize;
+  } else if (raw.sizePx !== undefined) warnings.push(`${where}: icon sizePx dropped — not a finite number`);
   warnUnknownKeys(raw, ICON_PAYLOAD_KEYS, `${where} icon payload`, warnings);
   return out;
 }
@@ -1326,11 +1397,35 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (raw === undefined) return null; // absent — the caller warns; tolerant parse never refuses
   if (!isObj(raw)) { errors.push(`${where}: shape payload unreadable — not an object`); return null; }
   const kind = str(raw.kind);
-  if (kind !== "rect" && kind !== "line" && kind !== "circle") {
-    errors.push(`${where}: shape payload requires kind rect|line|circle — got "${String(raw.kind)}"`);
+  if (kind !== "rect" && kind !== "line" && kind !== "circle" && kind !== "polyline") {
+    errors.push(`${where}: shape payload requires kind rect|line|circle|polyline — got "${String(raw.kind)}"`);
     return null;
   }
   const out: ShapePayload = { kind };
+  if (kind === "polyline") {
+    if (!Array.isArray(raw.points) || raw.points.length < 2) {
+      errors.push(`${where}: polyline requires a "points" array of >= 2 vertices`);
+      return null;
+    }
+    if (raw.points.length > GRAPHICS_BUDGETS.shapePointsMax) {
+      errors.push(
+        `${where}: ${raw.points.length} polyline points exceeds the shapePointsMax wall (${GRAPHICS_BUDGETS.shapePointsMax})`,
+      );
+      return null;
+    }
+    const points: { x: number; y: number }[] = [];
+    for (const pt of raw.points) {
+      if (!isObj(pt)) { errors.push(`${where}: polyline vertex unreadable — not an object`); return null; }
+      const x = num(pt.x);
+      const y = num(pt.y);
+      if (x === null || y === null) {
+        errors.push(`${where}: polyline vertices require finite "x" and "y"`);
+        return null;
+      }
+      points.push({ x, y });
+    }
+    out.points = points;
+  }
   for (const dim of ["w", "h", "r"] as const) {
     const v = num(raw[dim]);
     if (v !== null && v > 0) out[dim] = v;
@@ -1979,6 +2074,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const out: Rec = { from: p.from, to: p.to };
       if (p.unit !== undefined) out.unit = p.unit;
       if (p.decimals !== undefined) out.decimals = p.decimals;
+      if (p.sizePx !== undefined) out.sizePx = p.sizePx;
+      if (p.color !== undefined) out.color = p.color;
       if (p.source !== undefined) out.source = p.source;
       return out;
     }
@@ -1987,11 +2084,19 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (el.bar === undefined) return null;
       const p = el.bar;
       const out: Rec = {
-        data: p.data.map((d) => ({ label: d.label, value: d.value, ...(d.source !== undefined ? { source: d.source } : {}) })),
+        data: p.data.map((d) => ({
+          label: d.label, value: d.value,
+          ...(d.source !== undefined ? { source: d.source } : {}),
+          ...(d.color !== undefined ? { color: d.color } : {}),
+        })),
       };
       if (p.unit !== undefined) out.unit = p.unit;
       if (p.max !== undefined) out.max = p.max;
       if (p.horizontal !== undefined) out.horizontal = p.horizontal;
+      if (p.showValues !== undefined) out.showValues = p.showValues;
+      if (p.axis !== undefined) out.axis = p.axis;
+      if (p.palette !== undefined) out.palette = [...p.palette];
+      if (p.labelColor !== undefined) out.labelColor = p.labelColor;
       return out;
     }
     case "icon": {
@@ -2000,6 +2105,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const out: Rec = { paths: [...p.paths] };
       if (p.color !== undefined) out.color = p.color;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
+      if (p.sizePx !== undefined) out.sizePx = p.sizePx;
       return out;
     }
     case "callout": {
@@ -2016,6 +2122,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.w !== undefined) out.w = p.w;
       if (p.h !== undefined) out.h = p.h;
       if (p.r !== undefined) out.r = p.r;
+      if (p.points !== undefined) out.points = p.points.map((pt) => ({ x: pt.x, y: pt.y }));
       if (p.stroke !== undefined) out.stroke = p.stroke;
       if (p.fill !== undefined) out.fill = p.fill;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;

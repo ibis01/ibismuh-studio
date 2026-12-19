@@ -1,0 +1,77 @@
+{
+  "sprint": "GFX-SPRINT-01",
+  "postOnly": false,
+  "kind": "fixture",
+  "style": "cinematic-tech",
+  "topic": "How Solar Energy Becomes Electricity",
+  "doc": {
+    "title": "How Solar Energy Becomes Electricity",
+    "scenes": 2,
+    "sceneDurationsMs": [
+      9000,
+      10000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 456,
+    "deliveredSec": 19,
+    "strictWriteSha256": "b682b8984a8d2b159628528d2d5bde7195ef07d4f75a1414584324b086c7ffe2"
+  },
+  "render": {
+    "wallSec": 14.3,
+    "screenshotsTaken": 6,
+    "reusedFrames": 200,
+    "scenes": [
+      {
+        "sceneId": "scene-4",
+        "frames": 204,
+        "durationMs": 9000,
+        "dedup": {
+          "reusedFrames": 72,
+          "screenshotsTaken": 2
+        }
+      },
+      {
+        "sceneId": "scene-6",
+        "frames": 240,
+        "durationMs": 10000,
+        "dedup": {
+          "reusedFrames": 128,
+          "screenshotsTaken": 4
+        }
+      }
+    ],
+    "events": 0
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 249212,
+    "sha256": "3fac2b76befea5e54fabe992cd5c66da17b18117a30d13deb95861a7027f88eb",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 19,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "representativeFrames": [
+    {
+      "scene": "scene-4",
+      "tSec": 6.3,
+      "file": "frames/01-scene-4.png"
+    },
+    {
+      "scene": "scene-6",
+      "tSec": 16,
+      "file": "frames/02-scene-6.png"
+    }
+  ],
+  "sourceRevision": {
+    "note": "recorded by the driver at render time",
+    "commit": "00b19bb6ffacf3cefb228073910458d1bd99bc9b"
+  }
+}

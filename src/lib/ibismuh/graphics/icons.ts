@@ -37,6 +37,27 @@ export const GRAPHICS_ICON_LIBRARY: Readonly<Record<string, GraphicsIcon>> = {
   // The starter four (verbatim from the G1.4 scaffold — ids and tags
   // are contract: stored docs reference them).
   // ------------------------------------------------------------------
+  // GFX-A10 (sprint 01) — the energy set: original 24-grid art for the
+  // solar/energy explainers (the baseline benchmark's missing vocabulary).
+  inverter: {
+    paths: [
+      "M 3 4 L 21 4 L 21 20 L 3 20 Z",
+      "M 6 16 L 9 8 L 12 16",                      // DC ramp inside
+      "M 14.5 14 C 15.5 10, 17.5 10, 18.5 14",     // AC hump inside
+      "M 3 12 L 0.5 12", "M 21 12 L 23.5 12",      // in/out stubs
+    ],
+    tags: ["inverter", "converter", "ac", "dc", "electricity"],
+  },
+  grid: {
+    paths: [
+      "M 12 2 L 12 22",
+      "M 4 6 L 12 2 L 20 6",
+      "M 4 18 L 12 22 L 20 18",
+      "M 4 6 L 4 18", "M 20 6 L 20 18",
+      "M 8.5 9.5 L 12 12 L 15.5 9.5", "M 8.5 14.5 L 12 12 L 15.5 14.5",
+    ],
+    tags: ["grid", "network", "power", "distribution", "electricity"],
+  },
   check: { paths: ["M 3 13 L 9 19 L 21 5"], tags: ["check", "verify", "done", "proven"] },
   "arrow-up": { paths: ["M 12 21 L 12 5", "M 5 12 L 12 5 L 19 12"], tags: ["growth", "rise", "trend", "more"] },
   bolt: { paths: ["M 13 2 L 5 14 L 11 14 L 10 22 L 19 9 L 13 9 Z"], tags: ["fast", "energy", "power", "instant"] },
