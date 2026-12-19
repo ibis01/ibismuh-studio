@@ -897,7 +897,12 @@ export async function renderWhiteboard(
   // D6 — the library's glyph-mode assets (their draw_path events are
   // handwriting contours, counted as genuine strokes AND handwriting).
   const glyphAssets = new Set(
-    [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
+    [...lib.assets.values()]
+      // WB-04a — the handwriting accounting: glyph-OUTLINE contours AND
+      // Hershey centerline strokes are both genuine stroke drawing —
+      // counted in BOTH genuineness numbers (the D6 law).
+      .filter((a) => a.textMode === "glyph" || a.textMode === "hand")
+      .map((a) => a.id)
   );
   // WB-P3 — the geometry was built at the pre-flight (the ink floors rode
   // it); the loop reads the SAME map (one build, one truth). P2B: this is
