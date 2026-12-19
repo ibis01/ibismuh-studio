@@ -24,17 +24,16 @@
 //   - compilePathFollow: the letter (conveyor) and the truck (road) ride
 //     ONE cumulative route table each (uneven segments, corners, ≤2px tip).
 //   - buildSequentialIcon: the sorting-hub scan lane draws stroke by stroke.
-//   - solveCalloutPlacement / resolveCalloutTarget: every callout is placed
-//     by the ranking solver (bottom → top → right → left, collision area
-//     first) with its target resolved by element id + named anchor.
+//   - solveCalloutPlacement: every callout is placed by the ranking solver
+//     (bottom → top → right → left, collision area first) with its target
+//     resolved from the element's placed box.
 //
 // All builders stay inside the grammar walls: ≤32 elements per scene,
 // legal motion kinds per element, explicit durationMs, 4s scene floor.
 import type { GraphicsDoc, GraphicsElement } from "../src/lib/ibismuh/graphics/types";
 import { GRAPHICS_ICON_LIBRARY } from "../src/lib/ibismuh/graphics/icons";
 import {
-  compilePathFollow, buildSequentialIcon,
-  resolveCalloutTarget, solveCalloutPlacement,
+  compilePathFollow, buildSequentialIcon, solveCalloutPlacement,
 } from "../src/lib/ibismuh/graphics/motion";
 
 function iconPaths(id: string): string[] {
