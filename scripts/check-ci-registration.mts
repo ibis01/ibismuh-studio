@@ -143,6 +143,19 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   // from chain-only to REAL CI steps in the dedicated `wb-acceptance` job
   // (ci.yml) — their exclusion rows were PRUNED per this checker's own
   // drift law (a claimed-claim must match reality).
+  // WB-SPRINT-01B-R4 (recorded): the TWO milestone batteries (wb03c-s1-
+  // adaptive-threshold, wb04a-centerline-handwriting) are registered +
+  // chain-only because the ci.yml step write is BLOCKED at the transport:
+  // the connected GitHub App lacks the `workflows` permission — writing
+  // .github/workflows/ci.yml refuses with 403 "Resource not accessible by
+  // integration" (the exact PR #92/M1 precedent, measured twice this
+  // sprint: the two-file push silently dropped the ci.yml body, and the
+  // single-file push refused). The rows hold while the scripts stay in the
+  // chain and OUT of ci.yml; the CI-widening decision (adding the two
+  // wb-acceptance steps and pruning these rows) rides an authorized
+  // transport — recorded HERE, never silently.
+  ["test:whiteboard-wb03c-s1-adaptive-threshold", "check-chain-local", "rides the local check chain — the WB-03C S1 Bradley–Roth adaptive-threshold battery (28 pins); the ci.yml wb-acceptance step is pending an authorized transport (the workflows-scope 403, PR #92 precedent) — recorded here per the drift law, never silently"],
+  ["test:whiteboard-wb04a-centerline-handwriting", "check-chain-local", "rides the local check chain — the WB-04a centerline-handwriting battery (44 pins); the ci.yml wb-acceptance step is pending an authorized transport (the workflows-scope 403, PR #92 precedent) — recorded here per the drift law, never silently"],
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
   ["test:whiteboard-wb01-production-contract", "check-chain-local", "rides the local check chain (the WB-01 milestone battery: pure, no DB/DOM; CI-widening is a per-suite decision recorded HERE when made)"],
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
