@@ -11,7 +11,7 @@
 // (see each viewBox); the scene places them via Placement.
 import { countPathCommands, reversePathD, sanitizeSvg } from "./svg";
 import { ASSET_SIZES_BY_ID, TEXT_CHARS_BY_ID, TEXT_IDS_BY_ASSET, TEXT_ANCHORS } from "./timing";
-import { applyGlyphTextMode } from "./text-draw";
+import { applyGlyphTextMode, applyHandTextMode } from "./text-draw";
 import { withSketchPasses } from "./sketch";
 import { validWhiteboardId } from "./storyboard";
 import { WB_COMPOUND_INDEX } from "./compounds";
@@ -59,8 +59,10 @@ export interface WhiteboardAsset {
   a11y?: string;
   /** W4 slice 2: "glyph" replaces this asset's <text> elements with the
    *  committed handwriting outlines at registration (the single-face law);
+   *  WB-04a: "hand" replaces them with Hershey centerline pen strokes (the
+   *  refusal-grade route — uncovered characters throw, never a wipe);
    *  absent/"marker" keeps the marker wipe byte-for-byte. */
-  textMode?: "glyph" | "marker";
+  textMode?: "glyph" | "hand" | "marker";
   /** S164 — the Rough.js hand-drawn knobs. Either one present switches the
    *  asset's geometry to the roughened pass (bowing double-stroke lines,
    *  rough Catmull-Rom, polygon-clipped hachure); BOTH absent keeps the
@@ -890,6 +892,19 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
       // replaced texts leave ex.texts — re-register their anchors so
       // checkReadability and the W5 framing policy still measure them
       for (const t of glyph.replacedAnchors) {
+        TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
+      }
+    }
+    // WB-04a — the centerline handwriting mode: the same seam, the Hershey
+    // pen-stroke route. The transform is REFUSAL-GRADE — an uncovered or
+    // out-of-range character throws the typed Hershey error here at
+    // registration (the no-wipe law: a silent fallback would leave the
+    // placement pointing at ink that never draws), so a hand asset that
+    // registers is a hand asset that draws.
+    if (a.textMode === "hand") {
+      const hand = applyHandTextMode(a.svg, { underline: a.underline === true });
+      effective = { ...a, svg: hand.svg };
+      for (const t of hand.replacedAnchors) {
         TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
       }
     }
