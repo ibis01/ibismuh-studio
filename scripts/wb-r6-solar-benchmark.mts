@@ -184,7 +184,8 @@ function cameraKeysFor(beat: BeatSpec, durationMs: number): CameraEvent[] {
  *  ≥5% margins); secondaries sit in the right/bottom quadrant band. */
 function placementsFor(beat: BeatSpec, lib: Map<string, { viewBox: { w: number; h: number } }>): Array<{ assetId: string; placementId: string; placement: { x: number; y: number; scale: number; rotateDeg: number }; order: number }> {
   const hero = beat.subjects[0];
-  const a = lib.get(hero.assetId)!;
+  const a = lib.get(hero.assetId);
+  if (!a) throw new Error(`missing hero asset ${hero.assetId}`);
   const cap = captionAsset(`${beat.id}-cap`, beat.caption);
   const plan = planHeroComposition({
     canvasW: 1920,
@@ -204,7 +205,8 @@ function placementsFor(beat: BeatSpec, lib: Map<string, { viewBox: { w: number; 
   const secondaries = beat.subjects.filter((s) => s.secondary);
   let sy = plan.bounds.y1 + 60;
   for (const s of secondaries) {
-    const sa = lib.get(s.assetId)!;
+    const sa = lib.get(s.assetId);
+    if (!sa) throw new Error(`missing secondary asset ${s.assetId}`);
     const scale = Math.min((1920 - plan.bounds.x1 - 80) / sa.viewBox.w, (1080 * 0.9 - sy) / sa.viewBox.h, 1.0);
     if (scale <= 0.2) break;
     out.push({
