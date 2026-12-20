@@ -187,15 +187,24 @@ function cameraKeysFor(beat: Beat, durationMs: number): CameraEvent[] {
 }
 
 async function main(): Promise<void> {
-  const custom = BEATS.filter((b) => b.customSvg).map((b) => ({
-    id: `${b.id}-board`,
-    svg: b.customSvg!,
-    viewBox: b.customViewBox!,
-    tags: ["board"],
-    textMode: "hand" as const,
-    ...(b.underline ? { underline: true } : {}),
-  }));
-  const caps = BEATS.filter((b) => b.caption).map((b) => captionAsset(`${b.id}-cap`, b.caption!, b.captionScale));
+  const custom = BEATS.filter((b) => b.customSvg).map((b) => {
+    const svg = b.customSvg;
+    const box = b.customViewBox;
+    if (!svg || !box) throw new Error(`beat ${b.id} carries customSvg without its viewBox`);
+    return {
+      id: `${b.id}-board`,
+      svg,
+      viewBox: box,
+      tags: ["board"],
+      textMode: "hand" as const,
+      ...(b.underline ? { underline: true } : {}),
+    };
+  });
+  const caps = BEATS.filter((b) => b.caption).map((b) => {
+    const text = b.caption;
+    if (!text) throw new Error(`beat ${b.id} carries the caption flag without text`);
+    return captionAsset(`${b.id}-cap`, text, b.captionScale);
+  });
   const lib = await loadLibrary([...custom, ...caps] as never);
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
@@ -208,7 +217,8 @@ async function main(): Promise<void> {
     const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", wav], { encoding: "utf8" });
     const voSec = Number(JSON.parse(probe.stdout).format.duration);
     const durationMs = Math.round((voSec + 4.2) * 1000);
-    const boardId = beat.customSvg ? `${beat.id}-board` : beat.assetId!;
+    const boardId = beat.customSvg ? `${beat.id}-board` : beat.assetId;
+    if (!boardId) throw new Error(`beat ${beat.id} carries neither customSvg nor assetId`);
     const board = lib.assets.get(boardId);
     if (!board) throw new Error(`missing board asset ${boardId}`);
     const isWide = board.viewBox.w > 600;

@@ -17,7 +17,8 @@ const ids = [...lib.assets.keys()].filter((i) => i.startsWith("wb6-")).sort();
 console.log("wb6 assets:", ids.join(", "));
 
 const cells = ids.map((id) => {
-  const a = lib.assets.get(id)!;
+  const a = lib.assets.get(id);
+  if (!a) throw new Error(`missing asset ${id}`);
   const s = Math.min((CELL_W - 20) / a.viewBox.w, (CELL_H - 34) / a.viewBox.h);
   const w = a.viewBox.w * s, h = a.viewBox.h * s;
   const label = id;
