@@ -256,6 +256,14 @@ export interface MotionEvent {
   easing: EaseIntent;
   dependencies: string[];
   purpose: MotionPurpose;
+  /** The `after(eventId, delayFrames)` op's delay: the event's scheduled
+   *  start = max(startFrame, dependency ends + THIS delay). Integer
+   *  frames, default 0. */
+  delayAfterDependencies?: number;
+  /** The `followPath(targetId, waypoints)` op's payload: the world-space
+   *  waypoints the position tween rides (smoothed quadratically at
+   *  compile). Only legal on position.* properties. */
+  waypoints?: Vec2[];
 }
 
 // ---------------------------------------------------------------------------

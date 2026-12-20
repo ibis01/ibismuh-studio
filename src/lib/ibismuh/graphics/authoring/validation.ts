@@ -81,6 +81,7 @@ const SCENE_INSTANCE_KEYS = [
 const MOTION_EVENT_KEYS = [
   "id", "targetId", "property", "from", "to", "startFrame",
   "durationFrames", "easing", "dependencies", "purpose",
+  "delayAfterDependencies", "waypoints",
 ] as const;
 
 const LABEL_KEYS = [
@@ -342,6 +343,17 @@ function validateScene(
     }
     if (!PURPOSES.has(ev.purpose)) {
       err("AUTH-087", `${where}.purpose`, `"${String(ev.purpose)}" is not a motion purpose — every event carries a narrative purpose`);
+    }
+    if (ev.delayAfterDependencies !== undefined && (!isInt(ev.delayAfterDependencies) || ev.delayAfterDependencies < 0)) {
+      err("AUTH-094", `${where}.delayAfterDependencies`, "delayAfterDependencies must be a non-negative integer");
+    }
+    if (ev.waypoints !== undefined) {
+      if (!ev.property.startsWith("position.")) {
+        err("AUTH-095", `${where}.waypoints`, "waypoints are only legal on position.* events (the followPath law)");
+      }
+      if (!Array.isArray(ev.waypoints) || !ev.waypoints.every(isVec2)) {
+        err("AUTH-096", `${where}.waypoints`, "waypoints must be finite [x, y] pairs");
+      }
     }
     if (ev.purpose === "camera" && !ev.property.startsWith("camera.")) {
       err("AUTH-088", where, "a camera-purpose event must drive a camera.* property");
