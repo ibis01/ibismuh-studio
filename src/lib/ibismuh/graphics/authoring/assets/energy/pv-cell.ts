@@ -1,0 +1,166 @@
+// GFX-SPRINT-05 — the PHOTOVOLTAIC CELL cross-section (Phase 4D).
+//
+// A simplified silicon PV model with INDEPENDENTLY ADDRESSABLE layers:
+// protective glass · front contact fingers · n-type silicon · the junction
+// (depletion) region · p-type silicon · rear contact · the external
+// circuit · electron markers · hole markers · the incoming photon.
+//
+// The FACTUAL LAW (the U.S. DOE photovoltaic reference): a photon
+// ABSORBED in the semiconductor creates an electron–hole pair; the
+// junction's built-in field separates the charges (electrons drift to the
+// n-side / front contact, holes to the p-side / rear contact); the metal
+// contacts collect them and the external circuit carries the current to
+// the load. What the art MUST NOT say (the GFX-05 Phase-4 honesty laws):
+//   • photons never travel through wires;
+//   • electrons never pass through the inverter and become "AC electrons"
+//     as a literal particle transformation — the inverter converts the
+//     electrical POWER, and that story is told with waveform indicators,
+//     not particle morphing.
+//
+// Anchors expose: photon-entry, absorption point, junction band, both
+// contact rails, circuit terminals — the choreography drives each layer
+// independently.
+//
+// PURE — a pure function of its parameters.
+// ---------------------------------------------------------------------------
+import type { AssetDefinition, PathCommand } from "../../contracts";
+import { anchor, circle, group, path, polygon, roundRect } from "../vector";
+
+const PROVENANCE = {
+  author: "GFX-05 authoring compiler — original vector art",
+  license: "UNLICENSED — house original (ibismuh-studio)",
+} as const;
+
+export interface PvCellParams {
+  /** Cross-section width. */
+  w: number;
+  /** Layer band heights. */
+  glassH: number;
+  nH: number;
+  junctionH: number;
+  pH: number;
+  rearH: number;
+}
+
+/** The layered cross-section. Origin: top-left of the glass; the semiconductor
+ *  body spans x ∈ [0, w]; the external circuit rises on the LEFT side. */
+export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition {
+  const { w, glassH, nH, junctionH, pH, rearH } = p;
+  const glassY = 0;
+  const nY = glassY + glassH;
+  const jY = nY + nH;
+  const pY = jY + junctionH;
+  const rearY = pY + pH;
+  const bottom = rearY + rearH;
+
+  // Front contact fingers: short vertical strips through the glass into
+  // the n-layer (the metal-collection law).
+  const fingers: PathCommand[] = [];
+  const fingerCount = 7;
+  for (let i = 0; i < fingerCount; i++) {
+    const x = (w / (fingerCount + 1)) * (i + 1) - 5;
+    fingers.push(...polygon([
+      [x, glassY + glassH * 0.4],
+      [x + 10, glassY + glassH * 0.4],
+      [x + 10, nY + nH * 0.3],
+      [x, nY + nH * 0.3],
+    ]));
+  }
+  const bus: PathCommand[] = polygon([
+    [w - 26, glassY + glassH * 0.4],
+    [w - 14, glassY + glassH * 0.4],
+    [w - 14, nY + nH * 0.3],
+    [w - 26, nY + nH * 0.3],
+  ]);
+
+  // The external circuit: from the front-contact bus up the left side,
+  // across a load (lamp), down to the rear contact — the current loop.
+  const loopY = glassY - 46;
+  const circuit: PathCommand[] = [
+    { cmd: "M", coords: [w - 20, nY + nH * 0.3] },
+    { cmd: "L", coords: [w - 20, glassY + glassH * 0.2] },
+    { cmd: "L", coords: [w - 4, glassY + glassH * 0.2] },
+    { cmd: "L", coords: [w - 4, loopY] },
+    { cmd: "L", coords: [64, loopY] },
+    { cmd: "L", coords: [64, bottom - rearH * 0.5] },
+    { cmd: "L", coords: [20, bottom - rearH * 0.5] },
+    { cmd: "Z", coords: [] },
+  ];
+  const circuitStroke: PathCommand[] = [
+    { cmd: "M", coords: [w - 20, nY + nH * 0.3] },
+    { cmd: "L", coords: [w - 20, glassY + glassH * 0.2] },
+    { cmd: "L", coords: [w - 4, glassY + glassH * 0.2] },
+    { cmd: "L", coords: [w - 4, loopY] },
+    { cmd: "L", coords: [64, loopY] },
+    { cmd: "L", coords: [64, bottom - rearH * 0.5] },
+    { cmd: "L", coords: [20, bottom - rearH * 0.5] },
+  ];
+
+  // Electron/hole markers (positions are ANIMATION TARGETS — the choreography
+  // moves them along the drift paths; these are the resting states).
+  const electrons = [
+    circle(w * 0.62, jY + junctionH * 0.5, 9),
+    circle(w * 0.74, jY + junctionH * 0.42, 9),
+    circle(w * 0.44, nY + nH * 0.55, 9),
+  ];
+  const holes = [
+    circle(w * 0.38, jY + junctionH * 0.5, 9),
+    circle(w * 0.26, jY + junctionH * 0.42, 9),
+    circle(w * 0.56, pY + pH * 0.5, 9),
+  ];
+
+  const photon = polygon([
+    [-64, glassY + glassH * 0.45],
+    [-26, glassY + glassH * 0.45 - 14],
+    [-26, glassY + glassH * 0.45 - 5],
+    [-10, glassY + glassH * 0.45],
+    [-26, glassY + glassH * 0.45 + 5],
+    [-26, glassY + glassH * 0.45 + 14],
+  ]);
+
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -84, y: loopY - 14, width: w + 108, height: bottom - loopY + 28 },
+    semanticTags: ["energy", "pv-cell", "cutaway"],
+    root: group(`${id}/cell`, [
+      // semiconductor body
+      path(`${id}/n-layer`, roundRect(0, nY, w, nH, 0), { fill: "@solarSurface:light:0.45" }),
+      path(`${id}/junction`, polygon([
+        [0, jY], [w, jY], [w, jY + junctionH], [0, jY + junctionH],
+      ]), { fill: "@sunlight:light:0.5" }),
+      path(`${id}/p-layer`, roundRect(0, pY, w, pH, 0), { fill: "@solarSurface:dark:0.32" }),
+      path(`${id}/rear-contact`, roundRect(0, rearY, w, rearH, 0), { fill: "@outline:light:0.42" }),
+      // glass on top of the semiconductor body (drawn after = on top)
+      path(`${id}/glass`, roundRect(0, glassY, w, glassH, 6), { fill: "@sky:light:0.62", stroke: "@outline:light:0.55", strokeWidth: 3 }),
+      // contacts
+      path(`${id}/front-fingers`, fingers, { fill: "@outline:light:0.42" }),
+      path(`${id}/front-bus`, bus, { fill: "@outline:light:0.3" }),
+      // external circuit + load
+      path(`${id}/circuit-fill`, circuit, { stroke: "@outline:light:0.55", strokeWidth: 26 }),
+      path(`${id}/circuit`, circuitStroke, { stroke: "@outline", strokeWidth: 7 }),
+      path(`${id}/load-lamp`, circle(64, loopY, 26), { fill: "@sunlight:light:0.6", stroke: "@outline", strokeWidth: 5 }),
+      path(`${id}/load-filament`, polygon([
+        [54, loopY + 8], [74, loopY + 8], [69, loopY - 6], [59, loopY - 6],
+      ]), { fill: "@outline" }),
+      // carriers
+      path(`${id}/electrons`, electrons.flat(), { fill: "@solarSurface", stroke: "#ffffff", strokeWidth: 2.5 }),
+      path(`${id}/holes`, holes.flat(), { stroke: "@chargeAccent", strokeWidth: 3.5 }),
+      // the incoming photon (energy input — visually distinct from carriers)
+      path(`${id}/photon`, photon, { fill: "@sunlight" }),
+    ], ["cutaway"]),
+    anchors: [
+      anchor("photon-entry", [w * 0.4, glassY + glassH * 0.5], [1, 0]),
+      anchor("absorption", [w * 0.52, nY + nH * 0.55]),
+      anchor("junction-center", [w / 2, jY + junctionH / 2]),
+      anchor("front-contact", [w - 20, nY + nH * 0.2]),
+      anchor("rear-contact", [20, bottom - rearH * 0.5]),
+      anchor("circuit-node", [w - 4, loopY]),
+      anchor("load-lamp", [64, loopY]),
+      anchor("n-band", [w / 2, nY + nH / 2]),
+      anchor("p-band", [w / 2, pY + pH / 2]),
+      anchor("glass-band", [w / 2, glassY + glassH / 2]),
+    ],
+    provenance: PROVENANCE,
+  };
+}

@@ -500,7 +500,11 @@ function validateVectorNode(node: AssetDefinition["root"], where: string, _ancho
   }
   for (const key of ["fill", "stroke"] as const) {
     const v = node[key];
-    if (v !== undefined && !isLegalColor(v)) err("AUTH-155", `${where}.path:${node.id}.${key}`, `${key} must be #rrggbb`);
+    // A color is a literal #rrggbb OR a style-bible reference — "@token"
+    // optionally with a controlled variant ("@sky:light:0.3") resolved by
+    // style-bible.resolveShade at compile time. Raw junk still refuses.
+    const legal = isLegalColor(v) || (v !== undefined && /^@[a-zA-Z][a-zA-Z0-9_-]*(:light:\d*\.?\d+|:dark:\d*\.?\d+)?$/.test(v));
+    if (v !== undefined && !legal) err("AUTH-155", `${where}.path:${node.id}.${key}`, `${key} must be #rrggbb or an @token reference`);
   }
   if (node.strokeWidth !== undefined && (!isFiniteNumber(node.strokeWidth) || node.strokeWidth <= 0)) {
     err("AUTH-156", `${where}.path:${node.id}.strokeWidth`, "strokeWidth must be finite > 0");
