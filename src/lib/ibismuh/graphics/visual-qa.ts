@@ -253,8 +253,10 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
     elByIdByScene.set(i, byId);
   }
 
-  // The placed-state visibility map (for the disappearance law).
+  // The placed-state visibility map (for the disappearance law) and the
+  // per-scene peak-opacity ledger (the vanish definition reads it).
   const placedVisible = new Map<string, Set<string>>();
+  const seenOpacity = new Map<string, number>();
   for (const scene of doc.scenes) {
     const set = new Set<string>();
     for (const el of scene.elements) {
@@ -479,19 +481,26 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       }
     }
 
-    // Disappearance law: an element that paints at the placed state but is
-    // invisible mid-scene WITHOUT an authored exit.
+    // Disappearance law: an element that was MORE VISIBLE EARLIER in this
+    // scene but is invisible now WITHOUT an authored exit — the honest
+    // "vanish" definition. A late tween-reveal (the element's opacity
+    // tween holds ~0 until its window) is not a disappearance: no earlier
+    // sample saw it brighter. (The GFX-04 correction: the placed state is
+    // a tween-reveal element's PEAK, not its scene-start state.)
     if (sample.tMs > lastEnter + 100 && sample.tMs < (sceneMs[sample.sceneIndex] ?? 0) - 50) {
       const placed = placedVisible.get(scene.id) ?? new Set<string>();
       for (const id of placed) {
         const el = scene.elements.find((e) => e.id === id);
         if (el === undefined || el.exit !== undefined) continue;
         const f = posById.get(id);
-        if (f === undefined || (f.opacity ?? 1) <= 0.05) {
+        const prior = seenOpacity.get(`${sample.sceneIndex}|${id}`) ?? 0;
+        const now = f === undefined ? 0 : (f.opacity ?? 1);
+        seenOpacity.set(`${sample.sceneIndex}|${id}`, Math.max(prior, now));
+        if (prior > 0.05 && now <= 0.05) {
           findings.push({
             sampleSceneId: scene.id, tMs: sample.tMs, kind: "disappearance",
             a: id,
-            detail: `"${id}" paints at the placed state but is invisible at t=${sample.tMs}ms with no authored exit`,
+            detail: `"${id}" was visible (peak ${prior.toFixed(2)}) but is invisible at t=${sample.tMs}ms with no authored exit`,
             severity: "fail",
           });
         }

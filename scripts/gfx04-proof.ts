@@ -112,7 +112,7 @@ type Pt = { x: number; y: number };
 type Cmd = { cmd: "M" | "L" | "Q" | "C" | "Z"; coords: number[] };
 
 /** A closed polygon subpath (M…L…Z) from absolute scene vertices. */
-function polyCmds(pts: Pt[]): Cmd[] {
+export function polyCmds(pts: Pt[]): Cmd[] {
   const first = pts[0];
   return [
     { cmd: "M", coords: [first.x, first.y] },
@@ -121,7 +121,7 @@ function polyCmds(pts: Pt[]): Cmd[] {
   ];
 }
 
-function quadPath(id: string, pts: Pt[], fill: string, extra?: Partial<GraphicsElement>, stroke?: string, strokeWidth?: number): GraphicsElement {
+export function quadPath(id: string, pts: Pt[], fill: string, extra?: Partial<GraphicsElement>, stroke?: string, strokeWidth?: number): GraphicsElement {
   return {
     id, kind: "shape", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
     shape: { kind: "path", commands: polyCmds(pts), fill, ...(stroke !== undefined ? { stroke, strokeWidth: strokeWidth ?? 3 } : { strokeWidth: 0.01 }) },
@@ -132,10 +132,10 @@ function quadPath(id: string, pts: Pt[], fill: string, extra?: Partial<GraphicsE
 
 // The three module quads + the selected cell (middle module, row 3, col 2
 // → module index 1, col index 1, row index 2, 0-based).
-const MODS = [moduleQuad(0), moduleQuad(1), moduleQuad(2)];
-const SELECTED = cellQuad(1, 1, 2);
-const SEL_CX = (SELECTED.tl.x + SELECTED.br.x) / 2;
-const SEL_CY = (SELECTED.tl.y + SELECTED.br.y) / 2;
+export const MODS = [moduleQuad(0), moduleQuad(1), moduleQuad(2)];
+export const SELECTED = cellQuad(1, 1, 2);
+export const SEL_CX = (SELECTED.tl.x + SELECTED.br.x) / 2;
+export const SEL_CY = (SELECTED.tl.y + SELECTED.br.y) / 2;
 const ARRAY_CX = (MODS[0].tl.x + MODS[2].tr.x) / 2;
 const ARRAY_CY = (MODS[0].tl.y + MODS[2].bl.y) / 2;
 
@@ -144,13 +144,13 @@ const ARRAY_CY = (MODS[0].tl.y + MODS[2].bl.y) / 2;
 // focusing f at zoom z pins t = c − f (zoom-independent, the zoomTo law).
 // ---------------------------------------------------------------------------
 
-function camState(zoom: number, focus: Pt): { tx: number; ty: number } {
+export function camState(zoom: number, focus: Pt): { tx: number; ty: number } {
   void zoom;
   return { tx: CX - focus.x, ty: CY - focus.y };
 }
 
 /** The screen position of a world point under a camera state. */
-function screenAt(p: Pt, zoom: number, focus: Pt): Pt {
+export function screenAt(p: Pt, zoom: number, focus: Pt): Pt {
   const t = camState(zoom, focus);
   return { x: zoom * (p.x + t.tx - CX) + CX, y: zoom * (p.y + t.ty - CY) + CY };
 }
@@ -163,7 +163,7 @@ const MATCH_FOCUS = { x: SEL_CX, y: SEL_CY };
 // Shared art — the establishing environment (the BOARD.md art board)
 // ---------------------------------------------------------------------------
 
-function skyDawn(): GraphicsElement {
+export function skyDawn(): GraphicsElement {
   return {
     id: "bg-sky-day", kind: "shape", at: { x: CX, y: CY, scale: 1, rotateDeg: 0 },
     shape: { kind: "rect", w: W, h: H, fill: SKY_NIGHT, gradient: { from: SKY_DAWN_HI, to: SKY_DAWN_LO, angleDeg: 90 } },
@@ -171,7 +171,7 @@ function skyDawn(): GraphicsElement {
   };
 }
 
-function ground(): GraphicsElement {
+export function ground(): GraphicsElement {
   return {
     id: "bg-ground", kind: "shape", at: { x: CX, y: 845, scale: 1, rotateDeg: 0 },
     shape: { kind: "rect", w: W, h: 470, fill: GROUND_NIGHT, strokeWidth: 0.01 },
@@ -183,7 +183,7 @@ function ground(): GraphicsElement {
  *  y=884..1026). Under a camera the backing must be a WORLD rect whose
  *  PROJECTION covers that band — the inverse of the applier transform:
  *  world = (screen − c)/z + f (t = c − f). No camera ⇒ identity. */
-function capback(zoom = 1, focus: Pt = { x: CX, y: CY }, enterDelayMs = 0): GraphicsElement {
+export function capback(zoom = 1, focus: Pt = { x: CX, y: CY }, enterDelayMs = 0): GraphicsElement {
   const x0 = (96 - CX) / zoom + focus.x;
   const x1 = (1824 - CX) / zoom + focus.x;
   const y0 = (884 - CY) / zoom + focus.y;
@@ -196,7 +196,7 @@ function capback(zoom = 1, focus: Pt = { x: CX, y: CY }, enterDelayMs = 0): Grap
   };
 }
 
-function caption(id: string, text: string, delayMs: number): GraphicsElement {
+export function caption(id: string, text: string, delayMs: number): GraphicsElement {
   return {
     id, kind: "subhead", at: { x: 960, y: 955, scale: 1, rotateDeg: 0 },
     text: { text, sizePx: 42, weight: 600, color: LABEL, align: "center", space: "screen" },
@@ -205,7 +205,7 @@ function caption(id: string, text: string, delayMs: number): GraphicsElement {
 }
 
 /** The distant village silhouettes (one multi-subpath path per side). */
-function distSilhouettes(side: "left" | "right"): GraphicsElement {
+export function distSilhouettes(side: "left" | "right"): GraphicsElement {
   const base = 610;
   const mk = (xs: number[], hs: number[]): Cmd[] => {
     const cmds: Cmd[] = [];
@@ -231,7 +231,7 @@ function distSilhouettes(side: "left" | "right"): GraphicsElement {
   };
 }
 
-function tree(id: string, x: number, s: number): GraphicsElement {
+export function tree(id: string, x: number, s: number): GraphicsElement {
   // Crown blob + trunk, ONE multi-subpath silhouette.
   const cmds: Cmd[] = [
     { cmd: "M", coords: [x, 640] },
@@ -251,7 +251,7 @@ function tree(id: string, x: number, s: number): GraphicsElement {
   };
 }
 
-function foregroundWall(): GraphicsElement {
+export function foregroundWall(): GraphicsElement {
   // The low garden wall + two shrubs, ONE silhouette (the BOARD.md low wall).
   const cmds: Cmd[] = [
     ...polyCmds([{ x: 0, y: 806 }, { x: 1920, y: 806 }, { x: 1920, y: 868 }, { x: 0, y: 868 }]),
@@ -269,13 +269,13 @@ function foregroundWall(): GraphicsElement {
   };
 }
 
-function waterTank(): GraphicsElement {
+export function waterTank(): GraphicsElement {
   return quadPath("tank", [{ x: 1520, y: 630 }, { x: 1590, y: 630 }, { x: 1590, y: 700 }, { x: 1520, y: 700 }], DISTANT);
 }
 
 /** The house: walls (with chimney), roof plane, fascia, two glowing
  *  windows, the shrinking roof shadow, the ground contact shadow. */
-function house(): GraphicsElement[] {
+export function house(): GraphicsElement[] {
   const group: GraphicsElement = {
     id: "house", kind: "group", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
     group: { children: ["house-shadow", "house-walls", "house-roof", "house-fascia", "house-winL", "house-winR", "house-base"] },
@@ -336,7 +336,7 @@ function house(): GraphicsElement[] {
 
 /** The rooftop array: rails, three module quads, the batched cell seams,
  *  the warm rim, and the service cable. 72 cells read through the seams. */
-function array(): GraphicsElement[] {
+export function array(): GraphicsElement[] {
   const group: GraphicsElement = {
     id: "array", kind: "group", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
     group: { children: ["array-rails", "array-modA", "array-modB", "array-modC", "array-seams", "array-rim", "array-cable"] },
@@ -404,11 +404,13 @@ function array(): GraphicsElement[] {
   const rim: GraphicsElement = {
     id: "array-rim", kind: "shape", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
     shape: { kind: "polyline", points: [m0.tl, MODS[1].tl, m2.tl, m2.tr], stroke: SUNLIGHT, strokeWidth: 5 },
-    opacity: 0,
     enter: { kind: "fade", durationMs: 1, delayMs: 0, ease: "linear" },
     tweens: [{
+      delayMs: 0, durationMs: 2000,
+      channels: [{ channel: "opacity", keys: [{ tMs: 0, value: 0 }, { tMs: 2000, value: 0, ease: "linear" }] }],
+    }, {
       delayMs: 2000, durationMs: 1000,
-      channels: [{ channel: "opacity", keys: [{ tMs: 0, value: 0 }, { tMs: 1000, value: 0.9, ease: "ease-in-out" }] }],
+      channels: [{ channel: "opacity", keys: [{ tMs: 0, value: 1 }, { tMs: 1000, value: 0.9, ease: "ease-in-out" }] }],
     }],
   };
   const cable: GraphicsElement = {
@@ -424,7 +426,7 @@ function array(): GraphicsElement[] {
   return [group, rails, mod(0, "array-modA"), mod(1, "array-modB"), mod(2, "array-modC"), seams, rim, cable];
 }
 
-function sun(): GraphicsElement[] {
+export function sun(): GraphicsElement[] {
   const cx = 310, cy = 210, r = 78;
   const group: GraphicsElement = {
     id: "sun", kind: "group", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
@@ -463,7 +465,7 @@ function sun(): GraphicsElement[] {
 // Shot 2 — DAWN (frames [0,120) = 5000ms)
 // ---------------------------------------------------------------------------
 
-function shotDawn(): GraphicsScene {
+export function shotDawn(): GraphicsScene {
   const els: GraphicsElement[] = [
     skyDawn(),
     distSilhouettes("left"),
@@ -514,7 +516,7 @@ function capbackForApproach(): GraphicsElement {
   };
 }
 
-function shotApproach(): GraphicsScene {
+export function shotApproach(): GraphicsScene {
   // Camera: hold 500ms, approach over 4000ms (96 frames), then the final
   // 30 frames (1250ms) carry the zoom into the MATCH state (the BOARD.md
   // "begin the match during the final 30 frames" law).
@@ -591,7 +593,7 @@ function shotApproach(): GraphicsScene {
 // Shot 4 — THE CELL (frames [264,432) local / 7000ms)
 // ---------------------------------------------------------------------------
 
-function shotCell(): GraphicsScene {
+export function shotCell(): GraphicsScene {
   // The camera HOLDS the match state (shot 3's last key, exactly).
   const m0 = camState(MATCH_ZOOM, MATCH_FOCUS);
   const camera = [
