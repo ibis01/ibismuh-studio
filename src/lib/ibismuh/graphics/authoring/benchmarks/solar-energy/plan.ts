@@ -136,7 +136,7 @@ export function solarBenchmarkPlan(registry: AssetRegistry): SemanticProductionP
       { id: "sunrise", targetId: "sun", property: "position.y", from: 250, to: 190, startFrame: 24, durationFrames: 36, easing: "standard", dependencies: [], purpose: "movement" },
     ],
     labels: [
-      { id: "title", text: "How sunlight becomes electricity", level: "primaryTitle", preferredSide: "auto" },
+      { id: "title", text: "How sunlight becomes electricity", level: "primaryTitle", at: [96, 88] },
     ],
     camera: {
       parallaxEnabled: true,
@@ -247,8 +247,8 @@ export function solarBenchmarkPlan(registry: AssetRegistry): SemanticProductionP
     camera: {
       parallaxEnabled: false,
       moves: [
-        { id: "frame-cutaway", kind: "establish", startFrame: 0, durationFrames: 24, targetBounds: { x: 500, y: 380, width: 1200, height: 560 }, occupancy: 0.95 },
-        { id: "hold-cutaway", kind: "hold", startFrame: 24, durationFrames: 120, targetBounds: { x: 500, y: 380, width: 1200, height: 560 }, occupancy: 0.95 },
+        { id: "frame-cutaway", kind: "establish", startFrame: 0, durationFrames: 24, targetBounds: { x: 340, y: 400, width: 1580, height: 505 }, occupancy: 0.97 },
+        { id: "hold-cutaway", kind: "hold", startFrame: 24, durationFrames: 120, targetBounds: { x: 340, y: 400, width: 1580, height: 505 }, occupancy: 0.97 },
       ],
     },
   };
@@ -335,6 +335,7 @@ export function solarBenchmarkPlan(registry: AssetRegistry): SemanticProductionP
       inst("nb-2", "neighbors", "arch/neighbor-2", [455, 950], 0.8, 6, "midground"),
       inst("nb-3", "neighbors", "arch/neighbor-3", [1700, 948], 0.95, 6, "midground"),
       inst("hero-house", "house", "arch/hero-house", HOUSE_POS, HOUSE_SCALE, 8, "foreground"),
+      inst("array", "array", "energy/solar-array-strip", HOUSE_POS, HOUSE_SCALE, 9, "foreground"),
       inst("room-light", "lamp", "house/lamp", roomLight, 0.55, 9, "foreground"),
       inst("tree-d1", "trees", "env/tree-deciduous-flat", [200, 1030], 1.3, 10, "foreground"),
     ],

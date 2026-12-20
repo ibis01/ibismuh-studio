@@ -128,10 +128,18 @@ check("assets: recompilation is byte-identical (the determinism law)", () => {
 check("assets: the hero house exposes roof plane A anchors (the ONE-geometry law)", () => {
   const hero = heroHouse("arch/hero-house", { wallW: 430, wallH: 250, depth: 190, gableH: 128, plinth: 26, overhang: 18, rails: true });
   const { A, B, C, D } = heroRoofPlaneA(hero);
-  // eave-left below ridge, ridge above, back corners shifted by the depth basis
-  assert.ok(A[1] > B[1], "eave sits below the ridge in y-down space");
-  assert.ok(Math.abs(C[0] - (B[0] + 0.45 * 190)) < 1e-9, "the depth step rides the oblique basis");
-  assert.ok(Math.abs(C[1] - (B[1] - 0.3 * 190)) < 1e-9);
+  // the horizontal-ridge roof: A/B are the EAVE corners (same y), C/D the
+  // ridge corners (higher, i.e. SMALLER y in y-down space) shifted right by
+  // the depth basis at 0.55 depth
+  assert.ok(Math.abs(A[1] - B[1]) < 1e-9, "the eave edge is horizontal");
+  assert.ok(C[1] < A[1], "the ridge sits above the eave in y-down space");
+  const dvx = 0.45 * 190 * 0.55;
+  const dvy = -0.3 * 190 * 0.55;
+  assert.ok(Math.abs(C[0] - (B[0] + dvx)) < 1e-9, "the ridge shift rides the oblique basis");
+  assert.ok(Math.abs(C[1] - (B[1] + dvy - 128)) < 1e-9, "the ridge rises by the gable height");
+  // the plane is WIDE (the solar-visibility law): the eave edge spans the
+  // wall width plus both overhangs
+  assert.ok(Math.abs((B[0] - A[0]) - (430 + 36)) < 1e-9, "the solar plane spans the full wall");
   void D;
 });
 

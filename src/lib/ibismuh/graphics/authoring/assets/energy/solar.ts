@@ -127,7 +127,7 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
         ];
         selNodes.push(
           path(`${id}/selected/frame`, quadCmds(m[0], m[1], m[2], m[3]), { stroke: "@sunlight", strokeWidth: 6 }),
-          path(`${id}/selected/surface`, quadCmds(m[0], m[1], m[2], m[3]), { fill: "@solarSurface:dark:0.3" }),
+          path(`${id}/selected/surface`, quadCmds(m[0], m[1], m[2], m[3]), { fill: "@solarSurface:light:0.15" }),
           path(`${id}/selected/grid`, cellGridLines(m, cellsPerModule, cellsPerModule + 1), { stroke: "@outline:light:0.55", strokeWidth: 2.5 }),
         );
         continue;
@@ -151,7 +151,7 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
   }
 
   const children: VectorNode[] = [
-    path(`${id}/surfaces`, surfaces, { fill: "@solarSurface:dark:0.22" }),
+    path(`${id}/surfaces`, surfaces, { fill: "@solarSurface" }),
     path(`${id}/grid`, gridLines, { stroke: "@outline:light:0.55", strokeWidth: 2 }),
     path(`${id}/highlights`, highlights, { fill: "@sky:light:0.5", opacity: 0.35 }),
     path(`${id}/frames`, frames, { stroke: "@outline", strokeWidth: 4 }),
@@ -178,6 +178,39 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
       anchor("array-negative", grid[p.rows][p.cols]),
       anchor("selected-center", selectedCenter),
     ],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The array STRIP — the whole array's outer boundary as ONE filled quad
+ *  (the resolution shot's identity-preserving read of the array at
+ *  establishing distance: one path, inside the element budget). */
+export function solarArrayStrip(id: string, p: ArrayParams): AssetDefinition {
+  const grid = arrayCornerGrid(p);
+  const outer = [grid[0][0], grid[0][p.cols], grid[p.rows][p.cols], grid[p.rows][0]];
+  return {
+    id,
+    version: 1,
+    viewBox: {
+      x: Math.min(...outer.map((o) => o[0])) - 8,
+      y: Math.min(...outer.map((o) => o[1])) - 8,
+      width: Math.max(...outer.map((o) => o[0])) - Math.min(...outer.map((o) => o[0])) + 16,
+      height: Math.max(...outer.map((o) => o[1])) - Math.min(...outer.map((o) => o[1])) + 16,
+    },
+    semanticTags: ["energy", "solar", "strip"],
+    root: group(`${id}/strip`, [
+      path(`${id}/panel`, [
+        { cmd: "M", coords: [outer[0][0], outer[0][1]] },
+        { cmd: "L", coords: [outer[1][0], outer[1][1]] },
+        { cmd: "L", coords: [outer[2][0], outer[2][1]] },
+        { cmd: "L", coords: [outer[3][0], outer[3][1]] },
+        { cmd: "Z", coords: [] },
+      ], { fill: "@solarSurface", stroke: "@outline", strokeWidth: 4 }),
+    ], ["solar"]),
+    anchors: [anchor("center", [
+      (outer[0][0] + outer[2][0]) / 2,
+      (outer[0][1] + outer[2][1]) / 2,
+    ])],
     provenance: PROVENANCE,
   };
 }
@@ -235,7 +268,7 @@ export function solarModule(id: string, w = 340, h = 220, cols = 4, rows = 3): A
     viewBox: { x: -10, y: -10, width: w + 20, height: h + 20 },
     semanticTags: ["energy", "solar", "module"],
     root: group(`${id}/module`, [
-      path(`${id}/surface`, quadCmds(s0, s1, s2, s3), { fill: "@solarSurface:dark:0.22" }),
+      path(`${id}/surface`, quadCmds(s0, s1, s2, s3), { fill: "@solarSurface" }),
       path(`${id}/grid`, cellGridLines([s0, s1, s2, s3], cols, rows), { stroke: "@outline:light:0.55", strokeWidth: 2.5 }),
       path(`${id}/highlight`, quadCmds(
         bilinearQuad(m[0], m[1], m[2], m[3], inset, inset),

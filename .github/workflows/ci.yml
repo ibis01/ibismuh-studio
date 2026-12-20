@@ -392,6 +392,14 @@ jobs:
       - name: Whiteboard workflow UI-state battery (PR #97)
         run: npm run test:whiteboard-workflow-ui
 
+      # GFX-05 baseline repair — the WB-01 production-contract battery was
+      # registered in package.json by 6cade536 but never carried a ci.yml
+      # step on this lineage (main's 07b6e826 registered it; the Sprint-04
+      # branch predates it). Registered here so the no-silent-absence
+      # checker reports 0 unexplained — the same repair main carries.
+      - name: WB-01 production-contract battery
+        run: npm run test:whiteboard-wb01-production-contract
+
       # Roadmap item 9: the lane-scoped STATIC gates — slides display-type
       # fit (12px floor + downscale-only), the compositor family's focal
       # + tiling laws, and the acceptance-range pattern. Pure suite; the
@@ -708,6 +716,20 @@ jobs:
       # joins the local check chain (99 steps).
       - name: Documentary discipline laws (S8)
         run: npm run test:documentary-discipline
+
+      # GFX-SPRINT-05 — the visual authoring compiler: contracts/validation,
+      # asset families, the composition/choreography/camera/continuity
+      # planning stack, and the non-solar generalization fixture. Pure
+      # batteries (no DB, no DOM); the render evidence rides the render
+      # driver, not CI.
+      - name: GFX-05 authoring contracts + scene graph
+        run: npm run test:gfx05-authoring
+      - name: GFX-05 style bible + asset families
+        run: npm run test:gfx05-assets
+      - name: GFX-05 composition, choreography, camera, continuity, typography
+        run: npm run test:gfx05-planning
+      - name: GFX-05 water-cycle generalization fixture (Phase 15)
+        run: npm run test:gfx05-water-cycle
 
       # Multi-engine Phase 3 (S4) — moved to the E2E job (see below): the
       # golden substrate render needs chromium, which the E2E job installs.

@@ -52,21 +52,18 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
   const O = p.overhang ?? 16;
   const dv = depthStep(p.depth);
   const wallTop = -p.plinth - p.wallH;
-  const ridgeApexY = wallTop - p.gableH;
   const eaveY = wallTop + 4;
+  // THE HORIZONTAL-RIDGE ROOF (the solar-visibility law): the ridge runs
+  // LEFT-RIGHT at mid-depth, so the FRONT slope is a WIDE parallelogram —
+  // the photovoltaic array reads at establishing distance, never as a
+  // foreshortened sliver.
+  const dvR = depthStep(p.depth * 0.55);
+  const eaveFL: Vec2 = [-O, eaveY];
+  const eaveFR: Vec2 = [p.wallW + O, eaveY];
+  const ridgeRL: Vec2 = [dvR[0], eaveY + dvR[1] - p.gableH];
+  const ridgeRR: Vec2 = [p.wallW + O + dvR[0], eaveY + dvR[1] - p.gableH];
+  const dvB = depthStep(p.depth * 0.45);
 
-  const leftEaveF: Vec2 = [-O, eaveY];
-  const ridgeF: Vec2 = [p.wallW / 2, ridgeApexY - 4];
-  const rightEaveF: Vec2 = [p.wallW + O, eaveY];
-  const leftEaveB: Vec2 = [leftEaveF[0] + dv[0], leftEaveF[1] + dv[1]];
-  const ridgeB: Vec2 = [ridgeF[0] + dv[0], ridgeF[1] + dv[1]];
-  const rightEaveB: Vec2 = [rightEaveF[0] + dv[0], rightEaveF[1] + dv[1]];
-
-  const gable = polygon([
-    [0, wallTop],
-    [p.wallW, wallTop],
-    ridgeF,
-  ]);
   const frontWall = polygon([
     [0, wallTop],
     [p.wallW, wallTop],
@@ -80,19 +77,26 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
     [p.wallW + dv[0], wallTop + dv[1]],
     [p.wallW, wallTop],
   ]);
-  const roofA = polygon([leftEaveF, ridgeF, ridgeB, leftEaveB]);
-  const roofB = polygon([ridgeF, rightEaveF, rightEaveB, ridgeB]);
+  // roof-a: the FRONT slope — the solar plane (A = eave-left, B = eave-right,
+  // C = ridge-right, D = ridge-left; u runs the width, v runs the slope).
+  const roofA = polygon([eaveFL, eaveFR, ridgeRR, ridgeRL]);
+  // roof-b: the far slope peeking beyond the ridge.
+  const roofB = polygon([
+    ridgeRL, ridgeRR,
+    [ridgeRR[0] + dvB[0], ridgeRR[1] + dvB[1]],
+    [ridgeRL[0] + dvB[0], ridgeRL[1] + dvB[1]],
+  ]);
   const fasciaA = polygon([
-    leftEaveF,
-    [leftEaveF[0], leftEaveF[1] + 7],
-    [leftEaveB[0], leftEaveB[1] + 7],
-    leftEaveB,
+    eaveFL,
+    [eaveFL[0], eaveFL[1] + 7],
+    [eaveFR[0], eaveFR[1] + 7],
+    eaveFR,
   ]);
   const fasciaB = polygon([
-    rightEaveF,
-    [rightEaveF[0], rightEaveF[1] + 7],
-    [rightEaveB[0], rightEaveB[1] + 7],
-    rightEaveB,
+    ridgeRL,
+    [ridgeRL[0], ridgeRL[1] + 6],
+    [ridgeRR[0], ridgeRR[1] + 6],
+    ridgeRR,
   ]);
 
   // Windows: two on the front wall (frame + glass), one on the shade side
@@ -108,10 +112,9 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
     path(`${id}/shadow`, ellipse(p.wallW / 2 + dv[0] / 2, 6, p.wallW * 0.62, 26), { fill: "@outline", opacity: 0.16 }),
     path(`${id}/plinth`, plinth, { fill: "@building:dark:0.18", stroke: "@outline", strokeWidth: 3 }),
     path(`${id}/front-wall`, frontWall, { fill: "@building", stroke: "@outline", strokeWidth: 4 }),
-    path(`${id}/gable`, gable, { fill: "@building", stroke: "@outline", strokeWidth: 4 }),
     path(`${id}/side-wall`, sideWall, { fill: "@building:dark:0.14", stroke: "@outline", strokeWidth: 4 }),
-    path(`${id}/roof-a`, roofA, { fill: "@outline:light:0.24", stroke: "@outline", strokeWidth: 4 }),
-    path(`${id}/roof-b`, roofB, { fill: "@outline:light:0.1", stroke: "@outline", strokeWidth: 4 }),
+    path(`${id}/roof-a`, roofA, { fill: "@outline:light:0.3", stroke: "@outline", strokeWidth: 4 }),
+    path(`${id}/roof-b`, roofB, { fill: "@outline:light:0.12", stroke: "@outline", strokeWidth: 4 }),
     path(`${id}/fascia-a`, fasciaA, { fill: "@outline" }),
     path(`${id}/fascia-b`, fasciaB, { fill: "@outline" }),
     group(`${id}/door`, [
@@ -125,18 +128,18 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
     id,
     version: 1,
     viewBox: {
-      x: leftEaveF[0] - 14,
-      y: ridgeApexY - 18,
+      x: eaveFL[0] - 14,
+      y: ridgeRL[1] + depthStep(p.depth * 0.45)[1] - 18,
       width: p.wallW + O * 2 + dv[0] + 28,
-      height: -ridgeApexY + p.plinth + 40,
+      height: -(ridgeRL[1] + depthStep(p.depth * 0.45)[1] - 18) + p.plinth + 40,
     },
     semanticTags: ["architecture", "house", "hero"],
     root: group(`${id}/house`, children, ["architecture"]),
     anchors: [
-      anchor("roof-a-A", leftEaveF),
-      anchor("roof-a-B", ridgeF),
-      anchor("roof-a-C", ridgeB),
-      anchor("roof-a-D", leftEaveB),
+      anchor("roof-a-A", eaveFL),
+      anchor("roof-a-B", eaveFR),
+      anchor("roof-a-C", ridgeRR),
+      anchor("roof-a-D", ridgeRL),
       anchor("front-wall-center", [p.wallW / 2, -p.plinth - p.wallH / 2]),
       anchor("door-center", [p.wallW * 0.22, -p.plinth - p.wallH * 0.26]),
       anchor("ground-center", [p.wallW / 2 + dv[0] / 2, 0]),

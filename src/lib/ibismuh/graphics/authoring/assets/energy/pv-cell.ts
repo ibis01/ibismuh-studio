@@ -116,7 +116,6 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
     { cmd: "L", coords: [64, loopY] },
     { cmd: "L", coords: [64, bottom - rearH * 0.5] },
     { cmd: "L", coords: [20, bottom - rearH * 0.5] },
-    { cmd: "Z", coords: [] },
   ];
   const circuitStroke: PathCommand[] = [
     { cmd: "M", coords: [w - 20, nY + nH * 0.3] },

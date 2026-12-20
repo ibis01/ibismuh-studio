@@ -25,7 +25,7 @@ import {
   skyWash,
 } from "./environment";
 import { heroHouse, neighborHouse } from "./architecture";
-import { solarArray, selectedCellAsset, solarModule } from "./energy/solar";
+import { solarArray, selectedCellAsset, solarArrayStrip, solarModule } from "./energy/solar";
 import { electronMarker, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
 import {
   appliance,
@@ -84,6 +84,7 @@ export function solarBenchmarkRegistry(): AssetRegistry {
   const plane = { A, B, C, D, cols: 5, rows: 2, gap: 0.06 };
   registry.register(solarArray("energy/solar-array", { ...plane, selected: undefined }));
   registry.register(selectedCellAsset("energy/selected-cell", { ...plane, selected: undefined }, 1, 0));
+  registry.register(solarArrayStrip("energy/solar-array-strip", { ...plane, selected: undefined }));
   registry.register(solarModule("energy/solar-module", 340, 220, 4, 3));
 
   // PV cell (Phase 4D)

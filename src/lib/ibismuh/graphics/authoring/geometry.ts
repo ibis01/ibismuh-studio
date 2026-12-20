@@ -121,6 +121,25 @@ export function cameraMatrix(
   return mul(translate([cx + tx, cy + ty]), mul(scale([zoom, zoom]), translate([-cx, -cy])));
 }
 
+/** Decompose a TRS-shaped matrix into the doc Placement's fields — used
+ *  when an ANIMATED node's world transform must ride the element placement
+ *  (x/y = the translation columns; rotationDeg = atan2(b, a); scale = the
+ *  first column's length — the uniform component the Placement carries). */
+export function decomposeTrs(m: Mat2D): {
+  x: number;
+  y: number;
+  rotationDeg: number;
+  scale: number;
+} {
+  const scaleX = Math.hypot(m[0], m[1]);
+  return {
+    x: m[4],
+    y: m[5],
+    rotationDeg: (Math.atan2(m[1], m[0]) * 180) / Math.PI,
+    scale: scaleX > 0 ? scaleX : 1,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Bounds + polygons
 // ---------------------------------------------------------------------------

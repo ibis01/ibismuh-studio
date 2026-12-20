@@ -90,20 +90,20 @@ export function deciduousTree(id: string, height = 150, seed = 3): AssetDefiniti
   const rand = mulberry32(seedFrom(id, String(seed)));
   const h = seededJitter(rand, height, height * 0.14);
   const lean = seededJitter(rand, 0, 6);
-  const trunkW = h * 0.1;
-  const canopyY = -h + h * 0.36;
-  const r1 = h * 0.3;
-  const r2 = h * 0.24;
-  const r3 = h * 0.22;
+  const trunkW = h * 0.13;
+  const canopyY = -h + h * 0.34;
+  const r1 = h * 0.34;
+  const r2 = h * 0.27;
+  const r3 = h * 0.25;
   const trunk = polygon([
     [-trunkW / 2, 0],
-    [-trunkW * 0.28, canopyY + h * 0.16],
-    [trunkW * 0.28, canopyY + h * 0.16],
+    [-trunkW * 0.3, canopyY + r1 * 0.55],
+    [trunkW * 0.3, canopyY + r1 * 0.55],
     [trunkW / 2, 0],
   ]);
   const lobeA = circle(lean * 0.3, canopyY, r1);
-  const lobeB = circle(-r2 * 0.9 + lean * 0.2, canopyY + r2 * 0.5, r2);
-  const lobeC = circle(r2 * 0.95 + lean * 0.4, canopyY + r3 * 0.55, r3);
+  const lobeB = circle(-r2 * 0.72 + lean * 0.2, canopyY + r2 * 0.42, r2);
+  const lobeC = circle(r2 * 0.74 + lean * 0.4, canopyY + r3 * 0.46, r3);
   return {
     id,
     version: 1,
@@ -129,15 +129,15 @@ export function deciduousTreeFlat(id: string, height = 150, seed = 3): AssetDefi
   const rand = mulberry32(seedFrom(id, String(seed)));
   const h = seededJitter(rand, height, height * 0.14);
   const lean = seededJitter(rand, 0, 6);
-  const trunkW = h * 0.1;
-  const canopyY = -h + h * 0.36;
-  const r1 = h * 0.3;
-  const r2 = h * 0.24;
-  const r3 = h * 0.22;
+  const trunkW = h * 0.13;
+  const canopyY = -h + h * 0.34;
+  const r1 = h * 0.34;
+  const r2 = h * 0.27;
+  const r3 = h * 0.25;
   const trunk = polygon([
     [-trunkW / 2, 0],
-    [-trunkW * 0.28, canopyY + h * 0.16],
-    [trunkW * 0.28, canopyY + h * 0.16],
+    [-trunkW * 0.3, canopyY + r1 * 0.55],
+    [trunkW * 0.3, canopyY + r1 * 0.55],
     [trunkW / 2, 0],
   ]);
   return {
@@ -149,8 +149,8 @@ export function deciduousTreeFlat(id: string, height = 150, seed = 3): AssetDefi
       path(`${id}/trunk`, trunk, { fill: "@outline:dark:0.25" }),
       path(`${id}/canopy`, [
         ...circle(lean * 0.3, canopyY, r1),
-        ...circle(-r2 * 0.9 + lean * 0.2, canopyY + r2 * 0.5, r2),
-        ...circle(r2 * 0.95 + lean * 0.4, canopyY + r3 * 0.55, r3),
+        ...circle(-r2 * 0.72 + lean * 0.2, canopyY + r2 * 0.42, r2),
+        ...circle(r2 * 0.74 + lean * 0.4, canopyY + r3 * 0.46, r3),
       ], { fill: "@vegetation" }),
     ], ["vegetation"]),
     anchors: [anchor("base", [0, 0]), anchor("crown", [lean * 0.3, canopyY], [0, -1])],

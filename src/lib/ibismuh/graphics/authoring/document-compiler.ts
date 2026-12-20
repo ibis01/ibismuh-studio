@@ -34,7 +34,8 @@ import type {
 import { EASING_POLICY } from "./contracts";
 import type { AssetRegistry } from "./asset-registry";
 import { compileInstance, finalizeDrafts, mergeDrafts, type CompileIssue, type ElementDraft } from "./asset-compiler";
-import { buildSceneGraph, nodeWorldBounds, type SceneGraphNode } from "./scene-graph";
+import { buildSceneGraph, nodeWorldBounds, nodeWorldMatrix, type SceneGraphNode } from "./scene-graph";
+import { decomposeTrs } from "./geometry";
 import { animatedInstanceIds, scheduleEvents } from "./choreography";
 import { cameraStateAt, planCamera } from "./camera-planner";
 import { evaluateContinuity } from "./continuity";
@@ -157,13 +158,14 @@ function tweenOf(
         dyKeys.push(key(Math.round(t * durationMs), Math.round((py - basePosition[1]) * 1000) / 1000));
       }
       channels.push({ channel: "dx", keys: dxKeys }, { channel: "dy", keys: dyKeys });
-    } else {
+    } else if (ev.property === "position.x") {
       channels.push(
         { channel: "dx", keys: [key(0, 0), key(durationMs, Math.round((ev.to - ev.from) * 1000) / 1000)] },
       );
-    }
-    if (ev.property === "position.y") {
-      channels.push({ channel: "dy", keys: [key(0, 0), key(durationMs, Math.round((ev.to - ev.from) * 1000) / 1000)] });
+    } else if (ev.property === "position.y") {
+      channels.push(
+        { channel: "dy", keys: [key(0, 0), key(durationMs, Math.round((ev.to - ev.from) * 1000) / 1000)] },
+      );
     }
   } else if (ev.property === "rotation") {
     channels.push({ channel: "rotateDeg", keys: [key(0, 0), key(durationMs, ev.to - ev.from)] });
@@ -352,7 +354,11 @@ export function compileVisualProduction(
     const cameraLed = scene.archetype === "technical-cutaway" ||
       scene.archetype === "exploded-diagram" ||
       scene.archetype === "process-flow" ||
-      scene.archetype === "comparison";
+      scene.archetype === "comparison" ||
+      // a camera move with targetBounds OWNS the framing — the authored
+      // cast is load-bearing (the cables, the parent chains, the continuity
+      // anchors were all derived from it)
+      (scene.camera?.moves ?? []).some((m) => m.targetBounds !== undefined);
     const solve = cameraLed
       ? { ok: true as const, decision: { id: "camera-led-cast", placements: new Map(), subjectBounds: { x: 0, y: 0, width: 0, height: 0 }, penalties: { focalPlacement: 0, hierarchy: 0, labelReadability: 0, alignment: 0, balance: 0, continuity: 0 }, cost: 0 }, candidatesEvaluated: 0 }
       : solveComposition({
@@ -438,9 +444,14 @@ export function compileVisualProduction(
       const inst = instanceById.get(d.instanceId);
       if (inst === undefined) continue;
       const isAnimated = d.animated;
-      const uniform = inst.scale[0];
+      // Animated elements carry their WORLD transform in the placement
+      // (parent chains included — the array rides the house's 1.44x) so the
+      // unbaked asset-local geometry renders exactly where the scene graph
+      // put it; the tween channels then offset from that truth.
+      const worldOf = nodeWorldMatrix(graph.nodes.get(d.instanceId) ?? graph.paintOrder[0]);
+      const dec = decomposeTrs(worldOf);
       const at = isAnimated
-        ? { x: inst.position[0], y: inst.position[1], scale: uniform, rotateDeg: inst.rotationDeg }
+        ? { x: dec.x, y: dec.y, scale: dec.scale, rotateDeg: dec.rotationDeg }
         : { x: 0, y: 0, scale: 1, rotateDeg: 0 };
       const elementIdSafe = validGraphicsId(d.id) ? d.id : `el${elements.length}`;
       const el: GraphicsElement = {
