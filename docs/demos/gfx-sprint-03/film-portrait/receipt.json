@@ -1,0 +1,29 @@
+{
+  "sprint": "GFX-SPRINT-03",
+  "film": "portrait",
+  "topic": "Solar Energy — 9:16 portrait program (independent composition)",
+  "doc": {
+    "title": "Solar Energy — 9:16 Portrait Program",
+    "scenes": 3,
+    "fps": 24,
+    "surface": "1080x1920",
+    "deliveredFrames": 504,
+    "deliveredSec": 21
+  },
+  "render": {
+    "determinism": {
+      "shaA": "a4b7f63964c52cf46e5adc84a64d9a09212fe60f2c1e34ef67630d118682e78e",
+      "shaB": "a4b7f63964c52cf46e5adc84a64d9a09212fe60f2c1e34ef67630d118682e78e",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "sha256": "a4b7f63964c52cf46e5adc84a64d9a09212fe60f2c1e34ef67630d118682e78e",
+    "durationSec": 21.0,
+    "video": { "codec": "h264", "width": 1080, "height": 1920, "fps": "24/1", "pixFmt": "yuv420p" },
+    "audio": null
+  },
+  "audioNote": "no narration audio rendered — no approved voice provider in the sandbox",
+  "sourceRevision": { "note": "recorded by the driver at render time; tree = the sprint-03 evidence branch" }
+}
