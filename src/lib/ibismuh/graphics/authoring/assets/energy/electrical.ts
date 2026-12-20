@@ -69,9 +69,11 @@ export interface InverterParams {
   depth: number;
 }
 
-/** The inverter enclosure — an oblique box with input/output terminals, a
- *  DC indicator (straight line), an AC indicator (sine wave), a vent grid
- *  and a status light. Origin: front-bottom-left. */
+/** The inverter enclosure — a REAL oblique box (GFX-05B): front body ·
+ *  depth-extruded side with HEAT-SINK FINS · top · mounting bracket tabs ·
+ *  an indicator window holding the DC line and the AC sine symbols ·
+ *  input/output terminal blocks with screw terminals · a status LED · a
+ *  brand plate · a vent grid. Origin: front-bottom-left. */
 export function inverter(id: string, p: InverterParams): AssetDefinition {
   const { w, h, depth } = p;
   const dx = 0.45 * depth;
@@ -85,47 +87,137 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
   const top = polygon([
     [0, -h], [w, -h], [w + dx, dy - h], [dx, dy - h],
   ]);
-  // DC in (left side) and AC out (right side) terminal blocks
-  const dcTerminal = roundRect(-16, -h * 0.62, 20, 34, 3);
-  const acTerminal = roundRect(w - 4, -h * 0.62, 20, 34, 3);
-  // DC indicator: a straight segment; AC indicator: a sine-like wave
+  // heat-sink fins: vertical strips on the side face
+  const fins: PathCommand[] = [];
+  for (let i = 0; i < 5; i++) {
+    const t = (i + 1) / 6;
+    const bx = w + dx * t;
+    const by = dy * t;
+    fins.push(
+      { cmd: "M", coords: [bx, by - h * 0.12] },
+      { cmd: "L", coords: [bx, by - h * 0.88] },
+    );
+  }
+  // mounting bracket tabs (top and bottom of the front face)
+  const brackets: PathCommand[] = [
+    ...polygon([[w * 0.12, 0], [w * 0.12 + 26, 0], [w * 0.12 + 26, 9], [w * 0.12, 9]]),
+    ...polygon([[w * 0.12, -h], [w * 0.12 + 26, -h], [w * 0.12 + 26, -h - 9], [w * 0.12, -h - 9]]),
+  ];
+  // DC in (left side) and AC out (right side) terminal blocks + screws
+  const dcTerminal = roundRect(-16, -h * 0.66, 20, 34, 3);
+  const acTerminal = roundRect(w - 4, -h * 0.66, 20, 34, 3);
+  const screws: PathCommand[] = [
+    ...circle(-6, -h * 0.66 + 8, 3.2),
+    ...circle(-6, -h * 0.66 + 26, 3.2),
+    ...circle(w + 6, -h * 0.66 + 8, 3.2),
+    ...circle(w + 6, -h * 0.66 + 26, 3.2),
+  ];
+  // the indicator window: a recessed panel holding BOTH conversion symbols
+  const winX = w * 0.1;
+  const winY = -h * 0.72;
+  const winW = w * 0.62;
+  const winH = h * 0.3;
   const dcSym: PathCommand[] = [
-    { cmd: "M", coords: [w * 0.3, -h * 0.68] },
-    { cmd: "L", coords: [w * 0.7, -h * 0.68] },
+    { cmd: "M", coords: [winX + winW * 0.12, winY + winH * 0.32] },
+    { cmd: "L", coords: [winX + winW * 0.44, winY + winH * 0.32] },
   ];
   const acSym: PathCommand[] = [
-    { cmd: "M", coords: [w * 0.22, -h * 0.36] },
-    { cmd: "Q", coords: [w * 0.3, -h * 0.5, w * 0.38, -h * 0.36] },
-    { cmd: "Q", coords: [w * 0.46, -h * 0.22, w * 0.54, -h * 0.36] },
-    { cmd: "Q", coords: [w * 0.62, -h * 0.5, w * 0.7, -h * 0.36] },
-    { cmd: "Q", coords: [w * 0.78, -h * 0.22, w * 0.86, -h * 0.36] },
+    { cmd: "M", coords: [winX + winW * 0.52, winY + winH * 0.38] },
+    { cmd: "Q", coords: [winX + winW * 0.58, winY + winH * 0.16, winX + winW * 0.64, winY + winH * 0.38] },
+    { cmd: "Q", coords: [winX + winW * 0.7, winY + winH * 0.6, winX + winW * 0.76, winY + winH * 0.38] },
+    { cmd: "Q", coords: [winX + winW * 0.82, winY + winH * 0.16, winX + winW * 0.88, winY + winH * 0.38] },
   ];
   const vents: PathCommand[] = [];
   for (let i = 0; i < 3; i++) {
-    const y = -h * 0.14 - i * 12;
-    vents.push({ cmd: "M", coords: [w * 0.14, y] }, { cmd: "L", coords: [w * 0.86, y] });
+    const y = -h * 0.16 - i * 11;
+    vents.push({ cmd: "M", coords: [w * 0.14, y] }, { cmd: "L", coords: [w * 0.62, y] });
   }
   return {
     id,
     version: 1,
-    viewBox: { x: -20, y: dy - h - 8, width: w + dx + 44, height: h - dy + 20 },
+    viewBox: { x: -20, y: dy - h - 14, width: w + dx + 44, height: h - dy + 28 },
     semanticTags: ["energy", "inverter", "conversion"],
     root: group(`${id}/inverter`, [
       path(`${id}/side`, side, { fill: "@outline:light:0.3", stroke: "@outline", strokeWidth: 4 }),
+      path(`${id}/fins`, fins, { stroke: "@outline:light:0.24", strokeWidth: 5 }),
       path(`${id}/top`, top, { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 4 }),
       path(`${id}/body`, front, { fill: "@building:light:0.12", stroke: "@outline", strokeWidth: 4 }),
+      path(`${id}/brackets`, brackets, { fill: "@outline:light:0.36" }),
+      path(`${id}/indicator-window`, roundRect(winX, winY, winW, winH, 5), { fill: "@building:dark:0.14", stroke: "@outline:light:0.4", strokeWidth: 2.5 }),
+      path(`${id}/dc-symbol`, dcSym, { stroke: "@solarSurface:dark:0.1", strokeWidth: 6 }),
+      path(`${id}/ac-symbol`, acSym, { stroke: "@chargeAccent:dark:0.1", strokeWidth: 6 }),
       path(`${id}/vents`, vents, { stroke: "@outline:light:0.35", strokeWidth: 5 }),
+      path(`${id}/plate`, roundRect(w * 0.66, -h * 0.16, w * 0.24, 16, 3), { fill: "@outline:light:0.44" }),
       path(`${id}/terminal-dc`, dcTerminal, { fill: "@solarSurface", stroke: "@outline", strokeWidth: 3 }),
       path(`${id}/terminal-ac`, acTerminal, { fill: "@chargeAccent", stroke: "@outline", strokeWidth: 3 }),
-      path(`${id}/dc-symbol`, dcSym, { stroke: "@outline", strokeWidth: 6 }),
-      path(`${id}/ac-symbol`, acSym, { stroke: "@chargeAccent:dark:0.2", strokeWidth: 6 }),
-      path(`${id}/status-light`, circle(w * 0.12, -h * 0.84, 7), { fill: "@vegetation" }),
+      path(`${id}/terminal-screws`, screws, { fill: "@outline:light:0.5" }),
+      path(`${id}/status-light`, circle(w * 0.88, -h * 0.84, 7), { fill: "@vegetation" }),
+      path(`${id}/status-glow`, circle(w * 0.88, -h * 0.84, 12), { fill: "@vegetation:light:0.3", opacity: 0.45 }),
     ], ["inverter"]),
     anchors: [
-      anchor("dc-in", [-6, -h * 0.62 + 17], [-1, 0]),
-      anchor("ac-out", [w + 16, -h * 0.62 + 17], [1, 0]),
+      anchor("dc-in", [-6, -h * 0.66 + 17], [-1, 0]),
+      anchor("ac-out", [w + 16, -h * 0.66 + 17], [1, 0]),
       anchor("body-center", [w / 2, -h / 2]),
+      anchor("indicator-center", [winX + winW / 2, winY + winH / 2]),
       anchor("ground", [w / 2, 4]),
+    ],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The conversion-wave DEMO display — a framed board holding the DC input
+ *  (a straight segment, left half) and the AC output (a sine, right half)
+ *  with anchors for the choreography's moving highlight dot. The animated
+ *  conversion story rides these paths — AC is represented by the waveform's
+ *  ALTERNATING shape, never by particles reversing direction mid-wire. */
+export function conversionWave(id: string, w = 520, h = 190): AssetDefinition {
+  const midY = -h * 0.52;
+  const dcY = midY;
+  const dc: PathCommand[] = [
+    { cmd: "M", coords: [w * 0.08, dcY] },
+    { cmd: "L", coords: [w * 0.46, dcY] },
+  ];
+  // one-and-a-half periods of a clean sine, quadratic-approximated
+  const amp = h * 0.24;
+  const seg = (w * 0.9 - w * 0.54) / 3;
+  const ac: PathCommand[] = [
+    { cmd: "M", coords: [w * 0.54, dcY] },
+    { cmd: "Q", coords: [w * 0.54 + seg * 0.5, dcY - amp * 2, w * 0.54 + seg, dcY] },
+    { cmd: "Q", coords: [w * 0.54 + seg * 1.5, dcY + amp * 2, w * 0.54 + seg * 2, dcY] },
+    { cmd: "Q", coords: [w * 0.54 + seg * 2.5, dcY - amp * 2, w * 0.54 + seg * 3, dcY] },
+  ];
+  // the conversion boundary: the inverter block glyph between the halves
+  const blockX = w * 0.48;
+  const blockY = dcY;
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -14, y: -h + 12, width: w + 28, height: h + 20 },
+    semanticTags: ["energy", "waveform", "conversion"],
+    root: group(`${id}/wave`, [
+      path(`${id}/board`, roundRect(0, -h, w, h, 14), { fill: "@building:light:0.2", stroke: "@outline", strokeWidth: 4 }),
+      path(`${id}/dc-rail`, dc, { stroke: "@solarSurface", strokeWidth: 9 }),
+      path(`${id}/ac-rail`, ac, { stroke: "@chargeAccent", strokeWidth: 9 }),
+      path(`${id}/block`, roundRect(blockX - 22, blockY - 34, 44, 68, 8), { fill: "@building:dark:0.1", stroke: "@outline", strokeWidth: 3.5 }),
+      path(`${id}/block-dc-in`, [
+        { cmd: "M", coords: [blockX - 22, dcY] },
+        { cmd: "L", coords: [blockX - 10, dcY] },
+      ], { stroke: "@solarSurface", strokeWidth: 6 }),
+      path(`${id}/block-ac-out`, [
+        { cmd: "M", coords: [blockX + 10, dcY] },
+        { cmd: "L", coords: [blockX + 22, dcY] },
+      ], { stroke: "@chargeAccent", strokeWidth: 6 }),
+      path(`${id}/divider`, [
+        { cmd: "M", coords: [w * 0.5, -h + 16] },
+        { cmd: "L", coords: [w * 0.5, -16] },
+      ], { stroke: "@outline:light:0.4", strokeWidth: 3 }),
+    ], ["waveform"]),
+    anchors: [
+      anchor("dc-start", [w * 0.08, dcY]),
+      anchor("dc-end", [w * 0.46, dcY]),
+      anchor("ac-start", [w * 0.54, dcY]),
+      anchor("ac-end", [w * 0.9, dcY]),
+      anchor("board-center", [w / 2, -h / 2]),
     ],
     provenance: PROVENANCE,
   };
@@ -135,6 +227,7 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
  *  bus the AC branch cables attach to. */
 export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition {
   const breakers: PathCommand[] = [];
+  const toggles: PathCommand[] = [];
   for (let i = 0; i < 5; i++) {
     const y = -h + 22 + i * 26;
     breakers.push(
@@ -143,6 +236,7 @@ export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition
       { cmd: "M", coords: [16, y + 12] },
       { cmd: "L", coords: [w * 0.62, y + 12] },
     );
+    toggles.push(...roundRect(w * 0.66, y - 4, 16, 20, 3));
   }
   return {
     id,
@@ -152,6 +246,8 @@ export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition
     root: group(`${id}/panel`, [
       path(`${id}/box`, roundRect(0, -h, w, h, 8), { fill: "@building:light:0.12", stroke: "@outline", strokeWidth: 4 }),
       path(`${id}/breakers`, breakers, { stroke: "@outline:light:0.3", strokeWidth: 7 }),
+      path(`${id}/toggles`, toggles, { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 2 }),
+      path(`${id}/main-switch`, roundRect(16, -h + 8, w * 0.5, 14, 4), { fill: "@chargeAccent:dark:0.24", stroke: "@outline", strokeWidth: 2.5 }),
       path(`${id}/bus`, roundRect(w * 0.7, -h + 16, 14, h - 32, 4), { fill: "@chargeAccent:dark:0.2" }),
     ], ["panel"]),
     anchors: [
@@ -172,6 +268,7 @@ export function lamp(id: string, scale = 1): AssetDefinition {
     viewBox: { x: -70 * s, y: -130 * s, width: 140 * s, height: 170 * s },
     semanticTags: ["household", "appliance", "lamp"],
     root: group(`${id}/lamp`, [
+      path(`${id}/canopy`, roundRect(-14 * s, -136 * s, 28 * s, 12 * s, 4), { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 3 }),
       path(`${id}/cord`, [
         { cmd: "M", coords: [0, -130 * s] },
         { cmd: "L", coords: [0, -46 * s] },
@@ -288,7 +385,7 @@ export function photonMarker(id: string, scale = 1): AssetDefinition {
         [-30 * s, -16 * s], [-30 * s, -6 * s], [-12 * s, 0],
         [-30 * s, 6 * s], [-30 * s, 16 * s],
       ]), { fill: "@sunlight" }),
-      path(`${id}/head`, circle(0, 0, 9 * s), { fill: "@sunlight:light:0.35", stroke: "@outline:light:0.3", strokeWidth: 2 }),
+      path(`${id}/head`, circle(0, 0, 9 * s), { fill: "@sunlight" }),
     ], ["indicator"]),
     anchors: [anchor("tip", [0, 0], [1, 0]), anchor("tail", [-74 * s, 0], [-1, 0])],
     provenance: PROVENANCE,
