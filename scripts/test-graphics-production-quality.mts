@@ -600,6 +600,49 @@ async function main() {
   }
 
   // ------------------------------------------------------------------
+  // GFX-04 §4 — the SCREEN-space caption feature: captions hold their
+  // screen size and band under any camera. Top-level text with
+  // space="screen" rides a #gscreen sibling group AFTER #gcam; legacy
+  // docs keep the byte path; groups never claim screen text.
+  // ------------------------------------------------------------------
+  section("5c. GFX-04 screen-space captions (camera-constant type)");
+  {
+    const { composeGraphicsScene } = await import("../src/lib/ibismuh/graphics/compose");
+    const camScene = (screen: boolean): GraphicsDoc => validated({
+      version: 1, title: "screen caption fixture", width: 1920, height: 1080, fps: 24,
+      scenes: [{
+        id: "s1", narration: "fixture", durationMs: 1000, background: "#101B36",
+        camera: [{ tMs: 0, zoom: 2.2, tx: -430, ty: -140, ease: "linear" }],
+        elements: [
+          { id: "sc-art", kind: "shape", at: { x: 960, y: 400, scale: 1, rotateDeg: 0 }, shape: { kind: "rect", w: 300, h: 200, fill: "#184B84" }, enter: { kind: "fade", durationMs: 100, delayMs: 0, ease: "ease-out" } },
+          { id: "sc-cap", kind: "subhead", at: { x: 960, y: 950, scale: 1, rotateDeg: 0 }, text: { text: "Inside a cell, light frees electrons", sizePx: 42, weight: 600, color: "#F6F8FF", align: "center", ...(screen ? { space: "screen" } : {}) }, enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "ease-out" } },
+        ],
+      }],
+    } as never);
+    const htmlScreen = composeGraphicsScene(camScene(true).scenes[0] as never, camScene(true)).html;
+    ok(/<g id="gcam">[\s\S]*<\/g><g id="gscreen">/.test(htmlScreen), "screen text draws in a #gscreen sibling group AFTER #gcam");
+    ok(!htmlScreen.split('<g id="gscreen">')[0].includes("sc-cap"), "the screen caption is OUTSIDE the camera group (screen-constant size)");
+    const htmlLegacy = composeGraphicsScene(camScene(false).scenes[0] as never, camScene(false)).html;
+    ok(!htmlLegacy.includes("gscreen"), "a legacy doc (no screen text) emits no #gscreen group (byte path unchanged)");
+    ok(htmlLegacy.includes("<g id=\"gcam\">") && htmlLegacy.indexOf("sc-cap") > htmlLegacy.indexOf("<g id=\"gcam\">"), "legacy text rides inside the camera group exactly as before");
+
+    // N — a group claiming screen text is refused (it would nest the
+    // caption back inside the camera transform).
+    const claimed = {
+      version: 1, title: "bad claim", width: 1920, height: 1080, fps: 24,
+      scenes: [{
+        id: "s1", narration: "fixture", durationMs: 1000, background: "#101B36",
+        elements: [
+          { id: "g1", kind: "group", at: { x: 0, y: 0, scale: 1, rotateDeg: 0 }, group: { children: ["sc-cap"] }, enter: { kind: "fade", durationMs: 1, delayMs: 0, ease: "linear" } },
+          { id: "sc-cap", kind: "subhead", at: { x: 960, y: 950, scale: 1, rotateDeg: 0 }, text: { text: "caption", sizePx: 42, weight: 600, color: "#F6F8FF", align: "center", space: "screen" }, enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "ease-out" } },
+        ],
+      }],
+    };
+    const refused4 = refused(claimed as never);
+    ok(refused4 !== null && /screen-space text/.test(refused4), `a group claiming screen text is refused (${refused4?.slice(0, 60)})`);
+  }
+
+  // ------------------------------------------------------------------
   section("6. media gates (real artifact — absent is SKIPPED-ABSENT, not a pass)");
   let mediaFile = fs.existsSync(flagshipMedia) ? flagshipMedia : null;
   if (mediaFile === null && withRender) {

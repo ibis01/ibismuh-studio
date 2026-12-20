@@ -283,6 +283,14 @@ export interface TextPayload {
   /** #rrggbb. */
   color?: string;
   align?: "left" | "center" | "right";
+  /** GFX-04 §4 — the placement space for TOP-LEVEL text. Absent (the
+   *  "world" default) keeps the legacy compositor bytes: the text rides
+   *  inside #gcam when a camera exists, scaling with it. "screen" draws
+   *  the element in a separate sibling group AFTER the camera group, so
+   *  captions hold their screen size and band under any camera move.
+   *  A group MUST NOT claim screen text (validator-refused — the claim
+   *  would nest it back inside the camera transform). */
+  space?: "world" | "screen";
 }
 
 export interface CounterPayload {
@@ -695,7 +703,7 @@ function parseRecipeField(raw: unknown, where: string, errors: string[]): string
 
 const ROUTING_KEYS = new Set(["suggestedEngine", "confidence", "reason"]);
 
-const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align"]);
+const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align", "space"]);
 const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx", "color", "source"]);
 const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source", "valueDecimals", "gridlines"]);
 const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "fill"]);
@@ -1222,6 +1230,10 @@ function parseTextPayload(raw: unknown, where: string, warnings: string[], error
   const align = str(raw.align);
   if (align === "left" || align === "center" || align === "right") out.align = align;
   else if (raw.align !== undefined) warnings.push(`${where}: align dropped — not left|center|right`);
+  const space = str(raw.space);
+  if (space === "screen") out.space = "screen";
+  else if (space === "world") out.space = "world";
+  else if (raw.space !== undefined) warnings.push(`${where}: space dropped — not world|screen`);
   warnUnknownKeys(raw, TEXT_PAYLOAD_KEYS, `${where} text payload`, warnings);
   return out;
 }
@@ -1825,6 +1837,13 @@ function parseScene(
         warnings.push(`${where}: group "${el.id}" lists "${child}" twice — deduplicated`);
         continue;
       }
+      const childText = childEl !== undefined && childEl.text !== undefined ? childEl.text : undefined;
+      if (childText !== undefined && childText.space === "screen") {
+        errors.push(
+          `${where}: group "${el.id}" claims screen-space text "${child}" — screen text is top-level only (the claim would nest it back inside the camera transform)`,
+        );
+        return null;
+      }
       seen.add(child);
       children.push(child);
     }
@@ -2125,6 +2144,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.weight !== undefined) out.weight = p.weight;
       if (p.color !== undefined) out.color = p.color;
       if (p.align !== undefined) out.align = p.align;
+      if (p.space !== undefined) out.space = p.space;
       return out;
     }
     case "counter": {

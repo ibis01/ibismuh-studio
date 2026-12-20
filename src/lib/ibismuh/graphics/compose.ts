@@ -790,7 +790,15 @@ export function composeGraphicsScene(
   // (S124): the element editor's laws read the same map.
   const claims = graphicsGroupClaims(scene);
   const emitted = new Set<string>();
-  const parts: string[] = [];
+  // GFX-04 §4 — the SCREEN-space split: top-level text with
+  // space === "screen" draws in a separate sibling group AFTER the camera
+  // group, so captions hold their screen size and band under any camera
+  // move. Legacy docs (no screen text) keep the byte path unchanged —
+  // parts === worldParts and no gscreen group is emitted.
+  const isScreenText = (el: GraphicsElement): boolean =>
+    (el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen";
+  const screenParts: string[] = [];
+  const worldParts: string[] = [];
   for (const el of scene.elements) {
     if (el.kind === "group") {
       const inner = (el.group?.children ?? [])
@@ -798,12 +806,18 @@ export function composeGraphicsScene(
         .filter((c): c is GraphicsElement => c !== undefined && !emitted.has(c.id));
       for (const c of inner) emitted.add(c.id);
       const body = inner.map((c) => elementNode(c, doc, "", ctx)).join("\n");
-      parts.push(elementNode(el, doc, body, ctx));
+      worldParts.push(elementNode(el, doc, body, ctx));
       continue;
     }
     if (claims.has(el.id) || emitted.has(el.id)) continue; // lives inside its group
-    parts.push(elementNode(el, doc, "", ctx));
+    if (isScreenText(el)) {
+      screenParts.push(elementNode(el, doc, "", ctx));
+      continue;
+    }
+    worldParts.push(elementNode(el, doc, "", ctx));
   }
+  const parts = worldParts;
+  const screenGroup = screenParts.length > 0 ? `<g id="gscreen">${screenParts.join("\n")}</g>` : "";
   const html =
     `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:${scene.background};overflow:hidden}
@@ -812,7 +826,7 @@ text{font-family:${GRAPHICS_TEXT_FONT_STACK}}
 </style></head><body>
 <svg id="board" width="${doc.width}" height="${doc.height}" viewBox="0 0 ${doc.width} ${doc.height}" xmlns="http://www.w3.org/2000/svg">
 <rect x="0" y="0" width="${doc.width}" height="${doc.height}" fill="${scene.background}"/>
-${scene.camera !== undefined ? `<g id="gcam">${parts.join("\n")}</g>` : parts.join("\n")}
+${scene.camera !== undefined ? `<g id="gcam">${parts.join("\n")}</g>` : parts.join("\n")}${screenGroup}
 </svg></body></html>`;
   return { html, missingAssets: [...(ctx.missingAssets ?? new Set<string>())].sort() };
 }

@@ -33,6 +33,7 @@ import type { GraphicsDoc, GraphicsElement } from "./types";
 import { frameAt, graphicsSceneDurationsMs, type GraphicsFrameState } from "./frame";
 import { placedElementBox, iconArtBox, type Box } from "./motion";
 import { graphicsGroupClaims } from "./compose";
+import { cameraAt, type GraphicsCameraState } from "./camera";
 
 // ---------------------------------------------------------------------------
 // The sampling plan (§13's inspection points)
@@ -183,6 +184,23 @@ function contained(small: Box, big: Box): boolean {
   return ov >= area * 0.92;
 }
 
+// GFX-04 §4 — the SCREEN-projection seam: the collision laws compare boxes
+// in SCREEN space (where the viewer actually sees them). A scene camera
+// transforms world boxes by the applier's ONE transform
+// screen = z·(p + t − c) + c; screen-space text (text.space === "screen")
+// is already screen truth. No camera ⇒ identity (every legacy doc).
+const isScreenTextEl = (el: GraphicsElement | undefined): boolean =>
+  el !== undefined && el.text !== undefined && el.text.space === "screen";
+
+function projectBox(b: Box, cam: GraphicsCameraState, cx: number, cy: number): Box {
+  return {
+    x: cam.zoom * (b.x + cam.tx - cx) + cx,
+    y: cam.zoom * (b.y + cam.ty - cy) + cy,
+    w: b.w * cam.zoom,
+    h: b.h * cam.zoom,
+  };
+}
+
 /** The QA sweep: geometry truth per sampled frame, PLUS the per-frame
  *  text-collision scan (every output frame — the GFX-04 §4 law). Returns
  *  findings with severity fail|note (the caller decides the render gate). */
@@ -281,6 +299,25 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       } else artBoxes.set(id, b);
     }
     const liveArt = live.filter(([id]) => artBoxes.has(id));
+    // The SCREEN boxes: what the viewer sees this frame. World elements
+    // project through the scene camera (identity without one); screen text
+    // stays as declared. The TEXT laws and the safe-rect law consume these.
+    const cam = scene.camera !== undefined && scene.camera.length > 0
+      ? cameraAt(scene.camera, sample.tMs)
+      : null;
+    const cx = doc.width / 2, cy = doc.height / 2;
+    const screenBoxes = new Map<string, Box>();
+    for (const [id, b] of boxes) {
+      const el = elByIdByScene.get(sample.sceneIndex)?.get(id);
+      if (cam === null || isScreenTextEl(el)) screenBoxes.set(id, b);
+      else screenBoxes.set(id, projectBox(b, cam, cx, cy));
+    }
+    const screenArtBoxes = new Map<string, Box>();
+    for (const [id, b] of artBoxes) {
+      const el = elByIdByScene.get(sample.sceneIndex)?.get(id);
+      if (cam === null || isScreenTextEl(el)) screenArtBoxes.set(id, b);
+      else screenArtBoxes.set(id, projectBox(b, cam, cx, cy));
+    }
 
     // The mid-motion map: an element whose enter/tween window is active at
     // this sample is IN TRANSIT — transient crossings it makes on the way
@@ -325,8 +362,9 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
           // TEXT-vs-ART law: the ART box is the truth here — containment
           // does NOT bless a caption inside foreground art, and a flow's
           // attachment allowance does NOT bless a wire crossing a label.
-          const abA = artBoxes.get(A[0]) ?? A[1];
-          const abB = artBoxes.get(B[0]) ?? B[1];
+          // Boxes compare in SCREEN space (the viewer's truth).
+          const abA = screenArtBoxes.get(A[0]) ?? A[1];
+          const abB = screenArtBoxes.get(B[0]) ?? B[1];
           const ovText = overlap(abA, abB);
           if (ovText <= 0) continue;
           findings.push({
@@ -391,12 +429,15 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       }
     }
 
-    // Safe-rect law per frame (text extent inside the safe area).
+    // Safe-rect law per frame (text extent inside the safe area) — in
+    // SCREEN space: a world label under a camera zoom is judged where the
+    // viewer sees it, not where the doc declares it.
     const mx = doc.width * safe, my = doc.height * safe;
-    for (const [id, b] of live) {
+    for (const [id, bRaw] of live) {
       const el = scene.elements.find((e) => e.id === id);
       const isText = el !== undefined && (el.text !== undefined || el.counter !== undefined);
       if (!isText) continue;
+      const b = screenBoxes.get(id) ?? bRaw;
       if (b.x < mx - 2 || b.y < my - 2 || b.x + b.w > doc.width - mx + 2 || b.y + b.h > doc.height - my + 2) {
         findings.push({
           sampleSceneId: scene.id, tMs: sample.tMs, kind: "out-of-safe",
@@ -487,12 +528,25 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
         for (const [child, parent] of claims) {
           if (midMotion.has(parent)) midMotion.add(child);
         }
-        for (const [tid, tb] of boxes) {
+        // The SCREEN projection (the same seam the deep law uses): world
+        // boxes project through the scene camera; screen text stays.
+        const camF = scene.camera !== undefined && scene.camera.length > 0 ? cameraAt(scene.camera, t) : null;
+        const cxF = doc.width / 2, cyF = doc.height / 2;
+        const screenF = new Map<string, Box>();
+        for (const [id, b] of boxes) {
+          const el = elByIdByScene.get(i)?.get(id);
+          if (camF === null || isScreenTextEl(el)) screenF.set(id, b);
+          else screenF.set(id, projectBox(b, camF, cxF, cyF));
+        }
+        for (const [tid, tbRaw] of boxes) {
           if (!textIds.has(tid) || midMotion.has(tid)) continue;
-          for (const [aid, ab] of boxes) {
+          const tb = screenF.get(tid) ?? tbRaw;
+          for (const [aid] of boxes) {
             if (aid === tid || textIds.has(aid)) continue;
             if (aid.startsWith("bg-") || aid.endsWith("-road") || midMotion.has(aid)) continue;
             if (pairAllowed(tid, aid, allow, opts.allowPrefixPairs)) continue;
+            const ab = screenF.get(aid);
+            if (ab === undefined) continue;
             const ov = overlap(tb, ab);
             if (ov <= 0) continue;
             const key = `${scene.id}|${tid}|${aid}`;
