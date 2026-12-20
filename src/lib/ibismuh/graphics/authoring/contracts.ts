@@ -413,6 +413,13 @@ export interface SemanticProductionPlan {
   continuity: ContinuitySpec[];
   /** Optional style reference note. */
   styleRef?: string;
+  /** DECLARED visual-QA allowances (the Sprint-04 mechanism): exact
+   *  [elementIdA, elementIdB] pairs and [prefixA, prefixB] prefix pairs
+   *  whose overlap is the DESIGNED painter's order or a mounted
+   *  relationship. Data, never a compiler loophole — every pair names two
+   *  semantic groups. */
+  qaAllowPairs?: [string, string][];
+  qaAllowPrefixPairs?: [string, string][];
 }
 
 // ---------------------------------------------------------------------------

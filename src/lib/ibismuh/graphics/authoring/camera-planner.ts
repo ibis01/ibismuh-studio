@@ -147,19 +147,23 @@ interface MoveWindow {
   ease: string;
 }
 
-/** Compile the moves into doc camera keys (integer ms at the doc's fps). */
+/** Compile the moves into doc camera keys (integer ms at the doc's fps).
+ *  `initialState` — the previous scene's final camera state: a chained
+ *  pushIn/track/pullBack CONTINUES it; establish/hold/matchCut declare
+ *  their own state (a deliberate cut). */
 export function planCamera(
   moves: readonly CameraMoveSpec[],
   fps: 24 | 30,
   boardW: number,
   boardH: number,
   durationFrames: number,
+  initialState?: CameraState,
 ): CameraPlan {
   const issues: CameraPlanIssue[] = [];
   const frameMs = 1000 / fps;
   const sorted = [...moves].sort((a, b) => a.startFrame - b.startFrame || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const windows: MoveWindow[] = [];
-  let prevEnd: CameraState = { zoom: 1, tx: 0, ty: 0 };
+  let prevEnd: CameraState = initialState ?? { zoom: 1, tx: 0, ty: 0 };
   for (const mv of sorted) {
     const startMs = Math.round(mv.startFrame * frameMs);
     const endMs = Math.round((mv.startFrame + mv.durationFrames) * frameMs);
@@ -201,7 +205,7 @@ export function planCamera(
     const resampled: GraphicsCameraKeyframe[] = [];
     for (let i = 0; i < CAMERA_KEYS_MAX; i++) {
       const t = Math.round((i / (CAMERA_KEYS_MAX - 1)) * totalMs);
-      resampled.push({ tMs: t, ...sampleStateAt(keys, t) });
+      resampled.push({ tMs: t, ...cameraStateAt(keys, t) });
     }
     issues.push({ code: "CAM-010", message: `the camera plan sampled ${keys.length} keys onto the ${CAMERA_KEYS_MAX}-key wall` });
     return { keys: resampled, issues };
@@ -212,8 +216,9 @@ export function planCamera(
 export const CAMERA_KEYS_MAX = 16;
 
 /** Linear-interpolated state at tMs (sampling only — the doc's own
- *  cameraAt does the eased evaluation at render). */
-function sampleStateAt(keys: readonly GraphicsCameraKeyframe[], tMs: number): CameraState {
+ *  cameraAt does the eased evaluation at render). EXPORTED for the
+ *  compiler's label-placement timing. */
+export function cameraStateAt(keys: readonly GraphicsCameraKeyframe[], tMs: number): CameraState {
   if (keys.length === 0) return { zoom: 1, tx: 0, ty: 0 };
   if (tMs <= keys[0].tMs) return { zoom: keys[0].zoom, tx: keys[0].tx, ty: keys[0].ty };
   for (let i = 0; i < keys.length - 1; i++) {

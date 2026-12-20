@@ -174,19 +174,23 @@ check("solar: the array derives from the hero house's own plane-A corners", () =
   assert.deepEqual(anchors.get("plane-D"), plane.D);
 });
 
-check("solar: the selected module keeps its own addressable group", () => {
+check("solar: the selected module keeps its own addressable asset", () => {
   const registry = solarBenchmarkRegistry();
   const array = registry.get("energy/solar-array");
-  assert.ok(array !== undefined);
-  const root = array.root;
-  assert.equal(root.kind, "group");
+  const selected = registry.get("energy/selected-cell");
+  assert.ok(array !== undefined && selected !== undefined);
+  // the array itself carries NO embedded selection (the plan pairs it with
+  // the separate selected-cell asset — individually addressable)
   const ids: string[] = [];
-  const walk = (n: typeof root): void => {
-    ids.push(n.id);
-    if (n.kind === "group") for (const c of n.children) walk(c);
+  const walk = (n: AssetDefinition["root"], out: string[]): void => {
+    out.push(n.id);
+    if (n.kind === "group") for (const c of n.children) walk(c, out);
   };
-  walk(root);
-  assert.ok(ids.some((i) => i.includes("selected/frame")), JSON.stringify(ids));
+  walk(array.root, ids);
+  assert.ok(!ids.some((i) => i.includes("selected")), JSON.stringify(ids));
+  const selIds: string[] = [];
+  walk(selected.root, selIds);
+  assert.ok(selIds.some((i) => i.includes("frame")), JSON.stringify(selIds));
 });
 
 // ---------------------------------------------------------------------------

@@ -19,11 +19,14 @@ import {
   road,
   shrub,
   coniferTree,
+  deciduousTreeFlat,
+  sunDisc,
+  tintOverlay,
   skyWash,
 } from "./environment";
 import { heroHouse, neighborHouse } from "./architecture";
-import { solarArray, solarModule } from "./energy/solar";
-import { pvCellCrossSection } from "./energy/pv-cell";
+import { solarArray, selectedCellAsset, solarModule } from "./energy/solar";
+import { electronMarker, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
 import {
   appliance,
   dcCable,
@@ -42,19 +45,23 @@ export function solarBenchmarkRegistry(): AssetRegistry {
   const registry = createAssetRegistry();
 
   // Environment (Phase 4A)
+  registry.register(skyWash("env/sky", 1920, 1080, 520));
   registry.register(layeredHills("env/hills", 1920, 520));
   registry.register(curvedTerrain("env/terrain", 1920, 700));
   registry.register(deciduousTree("env/tree-deciduous-1", 170, 3));
   registry.register(deciduousTree("env/tree-deciduous-2", 130, 21));
   registry.register(coniferTree("env/tree-conifer-1", 190, 5));
   registry.register(coniferTree("env/tree-conifer-2", 140, 23));
+  registry.register(deciduousTreeFlat("env/tree-deciduous-flat", 170, 41));
   registry.register(shrub("env/shrub-1", 64, 9));
   registry.register(cloud("env/cloud-1", 1.1, 13));
   registry.register(cloud("env/cloud-2", 0.8, 29));
   registry.register(road("env/road", [160, 1010], [760, 872], 54));
   registry.register(distantBuildings("env/buildings", 1920, 560, 17));
   registry.register(groundShadow("env/shadow-generic", 120, 26));
-  registry.register(skyWash("env/sky", 1920, 1080, 520));
+  registry.register(sunDisc("env/sun", 74));
+  registry.register(tintOverlay("env/tint", 1920, 1080));
+  registry.register(tintOverlay("env/tint-soft", 1920, 1080, 0.05));
 
   // Architecture (Phase 4B) — the canonical hero-house geometry
   const hero = heroHouse("arch/hero-house", {
@@ -74,7 +81,9 @@ export function solarBenchmarkRegistry(): AssetRegistry {
   // Solar (Phase 4C) — the array rides the hero roof's plane-A corners,
   // derived from the SAME anchors the house exposes (one geometry).
   const { A, B, C, D } = heroRoofPlaneA(hero);
-  registry.register(solarArray("energy/solar-array", { A, B, C, D, cols: 5, rows: 2, gap: 0.06, selected: { col: 1, row: 0 } }));
+  const plane = { A, B, C, D, cols: 5, rows: 2, gap: 0.06 };
+  registry.register(solarArray("energy/solar-array", { ...plane, selected: undefined }));
+  registry.register(selectedCellAsset("energy/selected-cell", { ...plane, selected: undefined }, 1, 0));
   registry.register(solarModule("energy/solar-module", 340, 220, 4, 3));
 
   // PV cell (Phase 4D)
@@ -86,6 +95,8 @@ export function solarBenchmarkRegistry(): AssetRegistry {
     pH: 96,
     rearH: 30,
   }));
+  registry.register(electronMarker("energy/electron"));
+  registry.register(holeMarker("energy/hole"));
 
   // Electrical (Phase 4E)
   registry.register(dcCable("energy/cable-dc", [0, 0], [400, 0]));

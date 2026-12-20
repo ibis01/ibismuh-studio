@@ -95,35 +95,14 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
     rightEaveB,
   ]);
 
-  // Windows: two on the front wall (frame + glass + mullions), one on the
-  // shade side wall (a parallelogram window). Each window is its own group.
+  // Windows: two on the front wall (frame + glass), one on the shade side
+  // wall (a parallelogram window). Each window is its own group.
   const win = (x: number, y: number, ww: number, wh: number, wid: string): readonly import("../contracts").VectorNode[] => [
     path(`${id}/${wid}/frame`, roundRect(x, y, ww, wh, 3), { fill: "@building:dark:0.32", stroke: "@outline", strokeWidth: 3 }),
     path(`${id}/${wid}/glass`, roundRect(x + 5, y + 5, ww - 10, wh - 10, 2), { fill: "@sky:light:0.5" }),
-    path(`${id}/${wid}/mullion-h`, polygon([
-      [x + 5, y + wh / 2], [x + ww - 5, y + wh / 2],
-      [x + ww - 5, y + wh / 2 + 3], [x + 5, y + wh / 2 + 3],
-    ]), { fill: "@building:dark:0.32" }),
-    path(`${id}/${wid}/mullion-v`, polygon([
-      [x + ww / 2, y + 5], [x + ww / 2 + 3, y + 5],
-      [x + ww / 2 + 3, y + wh - 5], [x + ww / 2, y + wh - 5],
-    ]), { fill: "@building:dark:0.32" }),
   ];
 
   // The solar mounting rails: two thin quads on roof plane A, parallel to
-  // the eave (the modules' bilinear plane rides the same corners).
-  const railAt = (t: number): readonly import("../contracts").PathCommand[] => {
-    const y = eaveY + (ridgeApexY - eaveY) * t;
-    const xL = leftEaveF[0] + (ridgeF[0] - leftEaveF[0]) * t;
-    const xR = xL + (p.wallW / 2 - leftEaveF[0]) * 0.92;
-    return [
-      { cmd: "M", coords: [xL, y] },
-      { cmd: "L", coords: [xR, y - (xR - xL) * ((eaveY - ridgeApexY) / (ridgeF[0] - leftEaveF[0]))] },
-      { cmd: "L", coords: [xR + dv[0], y - (xR - xL) * ((eaveY - ridgeApexY) / (ridgeF[0] - leftEaveF[0])) + dv[1]] },
-      { cmd: "L", coords: [xL + dv[0], y + dv[1]] },
-      { cmd: "Z", coords: [] },
-    ];
-  };
 
   const children: import("../contracts").VectorNode[] = [
     path(`${id}/shadow`, ellipse(p.wallW / 2 + dv[0] / 2, 6, p.wallW * 0.62, 26), { fill: "@outline", opacity: 0.16 }),
@@ -137,14 +116,9 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
     path(`${id}/fascia-b`, fasciaB, { fill: "@outline" }),
     group(`${id}/door`, [
       path(`${id}/door/leaf`, roundRect(p.wallW * 0.14, -p.plinth - p.wallH * 0.52, p.wallW * 0.16, p.wallH * 0.52, 3), { fill: "@chargeAccent:dark:0.3", stroke: "@outline", strokeWidth: 3 }),
-      path(`${id}/door/knob`, circleAt(p.wallW * 0.14 + p.wallW * 0.13, -p.plinth - p.wallH * 0.26, 4), { fill: "@sunlight" }),
     ], ["door"]),
     ...win(p.wallW * 0.38, -p.plinth - p.wallH * 0.62, p.wallW * 0.2, p.wallH * 0.34, "window-front-1"),
     ...win(p.wallW * 0.64, -p.plinth - p.wallH * 0.62, p.wallW * 0.2, p.wallH * 0.34, "window-front-2"),
-    ...sideWindow(id, p, wallTop, dv),
-    ...(p.rails === true
-      ? [path(`${id}/rails`, [...railAt(0.42), ...railAt(0.78)], { fill: "@outline:light:0.5" })]
-      : []),
   ];
 
   return {
@@ -172,43 +146,8 @@ export function heroHouse(id: string, p: HouseParams): AssetDefinition {
   };
 }
 
-/** The side (shade) window — a depth-extruded parallelogram. */
-function sideWindow(
-  id: string,
-  p: HouseParams,
-  wallTop: number,
-  dv: Vec2,
-): import("../contracts").VectorNode[] {
-  const x0 = p.wallW + 18;
-  const y0 = wallTop + p.wallH * 0.3;
-  const ww = 74;
-  const wh = p.wallH * 0.3;
-  return [
-    path(`${id}/window-side/frame`, polygon([
-      [x0, y0], [x0 + dv[0] + ww, y0 + dv[1]],
-      [x0 + dv[0] + ww, y0 + dv[1] + wh], [x0, y0 + wh],
-    ]), { fill: "@building:dark:0.32", stroke: "@outline", strokeWidth: 3 }),
-    path(`${id}/window-side/glass`, polygon([
-      [x0 + 6, y0 + 6], [x0 + dv[0] + ww - 6, y0 + dv[1] + 6],
-      [x0 + dv[0] + ww - 6, y0 + dv[1] + wh - 6], [x0 + 6, y0 + wh - 6],
-    ]), { fill: "@sky:dark:0.24" }),
-  ];
-}
-
-function circleAt(cx: number, cy: number, r: number): import("../contracts").PathCommand[] {
-  const k = r * 0.5522847498307936;
-  return [
-    { cmd: "M", coords: [cx, cy - r] },
-    { cmd: "C", coords: [cx + k, cy - r, cx + r, cy - k, cx + r, cy] },
-    { cmd: "C", coords: [cx + r, cy + k, cx + k, cy + r, cx, cy + r] },
-    { cmd: "C", coords: [cx - k, cy + r, cx - r, cy + k, cx - r, cy] },
-    { cmd: "C", coords: [cx - r, cy - k, cx - k, cy - r, cx, cy - r] },
-    { cmd: "Z", coords: [] },
-  ];
-}
-
 /** A simplified neighbor house (the establishing context band) — smaller,
- *  lighter tones, no rails, one window. */
+ *  lighter tones, no rails, one window, ONE visible roof plane. */
 export function neighborHouse(id: string, p: HouseParams): AssetDefinition {
   const O = p.overhang ?? 12;
   const dv = depthStep(p.depth);
@@ -218,7 +157,6 @@ export function neighborHouse(id: string, p: HouseParams): AssetDefinition {
   const ridgeF: Vec2 = [p.wallW / 2, ridgeApexY - 3];
   const ridgeB: Vec2 = [ridgeF[0] + dv[0], ridgeF[1] + dv[1]];
   const leftEaveB: Vec2 = [-O + dv[0], eaveY + dv[1]];
-  const rightEaveB: Vec2 = [p.wallW + O + dv[0], eaveY + dv[1]];
   return {
     id,
     version: 1,
@@ -237,9 +175,6 @@ export function neighborHouse(id: string, p: HouseParams): AssetDefinition {
       path(`${id}/roof`, polygon([
         [-O, eaveY], ridgeF, ridgeB, leftEaveB,
       ]), { fill: "@outline:light:0.4" }),
-      path(`${id}/roof-right`, polygon([
-        ridgeF, [p.wallW + O, eaveY], rightEaveB, ridgeB,
-      ]), { fill: "@outline:light:0.3" }),
       path(`${id}/window`, roundRect(p.wallW * 0.3, wallTop + p.wallH * 0.3, p.wallW * 0.24, p.wallH * 0.3, 2), { fill: "@sky:light:0.5" }),
     ], ["architecture"]),
     anchors: [anchor("ground-center", [p.wallW / 2 + dv[0] / 2, 0])],

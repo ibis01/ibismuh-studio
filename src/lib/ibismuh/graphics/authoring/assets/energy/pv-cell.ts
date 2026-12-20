@@ -42,6 +42,38 @@ export interface PvCellParams {
   rearH: number;
 }
 
+/** The charge-carrier markers — SEPARATE assets so the choreography can
+ *  drift them (the honest-carrier law: electrons fill-drift toward the
+ *  front contact, holes ring-drift toward the rear contact; neither ever
+ *  rides a wire as a literal particle). */
+export function electronMarker(id: string, r = 11): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -r - 3, y: -r - 3, width: 2 * r + 6, height: 2 * r + 6 },
+    semanticTags: ["energy", "carrier", "electron"],
+    root: group(`${id}/electron`, [
+      path(`${id}/body`, circle(0, 0, r), { fill: "@solarSurface", stroke: "#ffffff", strokeWidth: 2.5 }),
+    ], ["carrier"]),
+    anchors: [anchor("center", [0, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
+export function holeMarker(id: string, r = 11): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -r - 3, y: -r - 3, width: 2 * r + 6, height: 2 * r + 6 },
+    semanticTags: ["energy", "carrier", "hole"],
+    root: group(`${id}/hole`, [
+      path(`${id}/ring`, circle(0, 0, r), { stroke: "@chargeAccent", strokeWidth: 3.5 }),
+    ], ["carrier"]),
+    anchors: [anchor("center", [0, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
 /** The layered cross-section. Origin: top-left of the glass; the semiconductor
  *  body spans x ∈ [0, w]; the external circuit rises on the LEFT side. */
 export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition {
@@ -96,19 +128,9 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
     { cmd: "L", coords: [20, bottom - rearH * 0.5] },
   ];
 
-  // Electron/hole markers (positions are ANIMATION TARGETS — the choreography
-  // moves them along the drift paths; these are the resting states).
-  const electrons = [
-    circle(w * 0.62, jY + junctionH * 0.5, 9),
-    circle(w * 0.74, jY + junctionH * 0.42, 9),
-    circle(w * 0.44, nY + nH * 0.55, 9),
-  ];
-  const holes = [
-    circle(w * 0.38, jY + junctionH * 0.5, 9),
-    circle(w * 0.26, jY + junctionH * 0.42, 9),
-    circle(w * 0.56, pY + pH * 0.5, 9),
-  ];
-
+  // Carriers live as SEPARATE addressable assets (pv/electron, pv/hole) so
+  // the choreography can drift them along the field — the cell carries only
+  // the drift PATHS' endpoints via anchors.
   const photon = polygon([
     [-64, glassY + glassH * 0.45],
     [-26, glassY + glassH * 0.45 - 14],
@@ -143,9 +165,7 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
       path(`${id}/load-filament`, polygon([
         [54, loopY + 8], [74, loopY + 8], [69, loopY - 6], [59, loopY - 6],
       ]), { fill: "@outline" }),
-      // carriers
-      path(`${id}/electrons`, electrons.flat(), { fill: "@solarSurface", stroke: "#ffffff", strokeWidth: 2.5 }),
-      path(`${id}/holes`, holes.flat(), { stroke: "@chargeAccent", strokeWidth: 3.5 }),
+      // carriers ride as separate instances — the cell draws the field only
       // the incoming photon (energy input — visually distinct from carriers)
       path(`${id}/photon`, photon, { fill: "@sunlight" }),
     ], ["cutaway"]),

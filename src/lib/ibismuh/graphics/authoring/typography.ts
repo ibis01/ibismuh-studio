@@ -194,7 +194,7 @@ export function placeLabel(ctx: LabelPlacementContext): { ok: true; placement: L
     return {
       ok: false,
       code: "TYPO-010",
-      message: `label "${ctx.label.id}" has no valid placement inside the safe area (${safe.width}x${safe.height})`,
+      message: `label "${ctx.label.id}" has no valid placement inside the safe area (${safe.width}x${safe.height}) — targetBounds ${JSON.stringify(ctx.targetBounds)} anchor ${JSON.stringify(anchor)}`,
     };
   }
   return {
@@ -222,6 +222,27 @@ export function placeSceneLabels(
   const placements: LabelPlacement[] = [];
   const failures: { code: string; message: string }[] = [];
   for (const label of labels) {
+    // An explicit `at` wins (the contracts law: explicit positions still
+    // pass the safe-area gate) — scored like any candidate, just placed.
+    if (label.at !== undefined) {
+      const size = measureLabel(label, style, measurer);
+      const box: Bounds = { x: label.at[0], y: label.at[1], width: size.width, height: size.height };
+      const safe = insetBounds({ x: 0, y: 0, width: board.width, height: board.height }, style.safeMarginPx);
+      if (box.x < safe.x || box.y < safe.y ||
+          box.x + box.width > safe.x + safe.width ||
+          box.y + box.height > safe.y + safe.height) {
+        failures.push({ code: "TYPO-010", message: `label "${label.id}" explicit at ${JSON.stringify(label.at)} leaves the safe area` });
+        continue;
+      }
+      placements.push({
+        labelId: label.id,
+        side: "top-left",
+        position: [box.x, box.y],
+        bounds: box,
+        score: 0,
+      });
+      continue;
+    }
     const { targetBounds, anchorPoint, occupied } = boundsOf(label);
     const result = placeLabel({
       label,

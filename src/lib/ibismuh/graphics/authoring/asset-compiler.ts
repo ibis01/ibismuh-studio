@@ -107,25 +107,68 @@ export function compileInstance(
     }
     const useBake = !animated || nonuniform;
     const commands = useBake ? bakeCommands(leaf.commands, world) : leaf.commands.slice();
-    drafts.push({
-      id: docId,
-      commands,
-      ...(leaf.fill !== undefined ? { fill: leaf.fill } : {}),
-      ...(leaf.stroke !== undefined ? { stroke: leaf.stroke } : {}),
-      ...(leaf.strokeWidth !== undefined ? { strokeWidth: leaf.strokeWidth } : {}),
-      ...(leaf.opacity !== undefined ? { opacity: leaf.opacity } : {}),
-      instanceId: instance.id,
-      nodeId: leaf.id,
-      animated: !useBake,
+    // The doc grammar's shapeCommandsMax wall — chunk SUBPATH-ALIGNED (every
+    // chunk starts with M, so a chunk is never a headless polyline).
+    const chunks = chunkBySubpath(commands, GRAPHICS_BUDGETS.shapeCommandsMax);
+    chunks.forEach((chunk, ci) => {
+      const chunkId = ci === 0 ? docId : `${docId}-${ci + 1}`;
+      drafts.push({
+        id: chunkId,
+        commands: chunk,
+        ...(leaf.fill !== undefined ? { fill: leaf.fill } : {}),
+        ...(leaf.stroke !== undefined ? { stroke: leaf.stroke } : {}),
+        ...(leaf.strokeWidth !== undefined ? { strokeWidth: leaf.strokeWidth } : {}),
+        ...(leaf.opacity !== undefined ? { opacity: leaf.opacity } : {}),
+        instanceId: instance.id,
+        nodeId: leaf.id,
+        animated: !useBake,
+      });
     });
   }
   return drafts;
 }
 
-/** The doc element id law: instance path + asset path, dot-joined, ≤ 64
- *  chars (long tails are hashed into the budget deterministically). */
+/** Split a typed command list into chunks of at most `max` commands, cut
+ *  ONLY at subpath boundaries (before an M). A single subpath longer than
+ *  `max` is its own (over-wall) chunk — the doc validator names it. */
+function chunkBySubpath(commands: readonly PathCommand[], max: number): PathCommand[][] {
+  const subpaths: PathCommand[][] = [];
+  let current: PathCommand[] = [];
+  for (const c of commands) {
+    if (c.cmd === "M" && current.length > 0) {
+      subpaths.push(current);
+      current = [];
+    }
+    current.push(c);
+  }
+  if (current.length > 0) subpaths.push(current);
+  const chunks: PathCommand[][] = [];
+  let bucket: PathCommand[] = [];
+  for (const sp of subpaths) {
+    if (sp.length > max) {
+      if (bucket.length > 0) {
+        chunks.push(bucket);
+        bucket = [];
+      }
+      chunks.push(sp);
+      continue;
+    }
+    if (bucket.length + sp.length > max) {
+      chunks.push(bucket);
+      bucket = [];
+    }
+    bucket.push(...sp);
+  }
+  if (bucket.length > 0) chunks.push(bucket);
+  return chunks;
+}
+
+/** The doc element id law: instance id + the asset's full node path
+ *  (slash-joined to dashes — sibling paths like window-front-1/frame and
+ *  window-front-2/frame must NEVER collide), ≤ 64 chars (long tails are
+ *  hashed into the budget deterministically). */
 export function elementId(instanceId: string, nodeId: string): string {
-  const raw = `${instanceId}.${nodeId.split("/").pop() ?? nodeId}`;
+  const raw = `${instanceId}.${nodeId.replaceAll("/", "-")}`;
   if (raw.length <= 64) return raw;
   let h = 0;
   for (let i = 0; i < raw.length; i++) {

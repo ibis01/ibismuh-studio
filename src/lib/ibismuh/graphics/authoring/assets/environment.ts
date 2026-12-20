@@ -15,7 +15,7 @@
 //
 // PURE — every builder is a pure function of its parameters + seed.
 // ---------------------------------------------------------------------------
-import type { AssetDefinition } from "../contracts";
+import type { AssetDefinition, VectorNode } from "../contracts";
 import { mulberry32, seedFrom, seededJitter, type Vec2 } from "../geometry";
 import { anchor, bumpLine, circle, ellipse, group, path, polygon, ridge, roundRect } from "./vector";
 
@@ -122,6 +122,42 @@ export function deciduousTree(id: string, height = 150, seed = 3): AssetDefiniti
   };
 }
 
+/** Deciduous tree, SINGLE-TONE canopy variant (the resolution shot's
+ *  budget-conscious variant of the same silhouette — WP-05B asset
+ *  variants: the shape is identical, the tone count drops). */
+export function deciduousTreeFlat(id: string, height = 150, seed = 3): AssetDefinition {
+  const rand = mulberry32(seedFrom(id, String(seed)));
+  const h = seededJitter(rand, height, height * 0.14);
+  const lean = seededJitter(rand, 0, 6);
+  const trunkW = h * 0.1;
+  const canopyY = -h + h * 0.36;
+  const r1 = h * 0.3;
+  const r2 = h * 0.24;
+  const r3 = h * 0.22;
+  const trunk = polygon([
+    [-trunkW / 2, 0],
+    [-trunkW * 0.28, canopyY + h * 0.16],
+    [trunkW * 0.28, canopyY + h * 0.16],
+    [trunkW / 2, 0],
+  ]);
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -h * 0.62, y: -h - r1 * 0.9, width: h * 1.24, height: h + r1 * 0.9 + 4 },
+    semanticTags: ["environment", "vegetation", "deciduous"],
+    root: group(`${id}/tree`, [
+      path(`${id}/trunk`, trunk, { fill: "@outline:dark:0.25" }),
+      path(`${id}/canopy`, [
+        ...circle(lean * 0.3, canopyY, r1),
+        ...circle(-r2 * 0.9 + lean * 0.2, canopyY + r2 * 0.5, r2),
+        ...circle(r2 * 0.95 + lean * 0.4, canopyY + r3 * 0.55, r3),
+      ], { fill: "@vegetation" }),
+    ], ["vegetation"]),
+    anchors: [anchor("base", [0, 0]), anchor("crown", [lean * 0.3, canopyY], [0, -1])],
+    provenance: PROVENANCE,
+  };
+}
+
 /** Conifer — three stacked curved-bottom tiers + trunk. */
 export function coniferTree(id: string, height = 170, seed = 5): AssetDefinition {
   const rand = mulberry32(seedFrom(id, String(seed)));
@@ -170,7 +206,8 @@ export function shrub(id: string, size = 60, seed = 9): AssetDefinition {
   };
 }
 
-/** Cloud — three-bump fill-only silhouette with a subtle underside shade. */
+/** Cloud — a three-bump fill-only silhouette (single tone: the fill-only
+ *  distant law; the shade band was folded away for the element budget). */
 export function cloud(id: string, scale = 1, seed = 13): AssetDefinition {
   const rand = mulberry32(seedFrom(id, String(seed)));
   const w = 260 * scale;
@@ -187,10 +224,6 @@ export function cloud(id: string, scale = 1, seed = 13): AssetDefinition {
     semanticTags: ["environment", "sky", "cloud"],
     root: group(`${id}/cloud`, [
       path(`${id}/body`, body, { fill: "#ffffff" }),
-      path(`${id}/shade`, bumpLine(w * 0.08, 2, [
-        { w: w * 0.3, h: h * 0.3 },
-        { w: w * 0.3, h: h * 0.24 },
-      ], 2), { fill: "@sky:dark:0.18", opacity: 0.5 }),
     ], ["sky"]),
     anchors: [anchor("center", [w / 2, -h * 0.5])],
     provenance: PROVENANCE,
@@ -233,38 +266,39 @@ export function road(id: string, from: Vec2, to: Vec2, width = 46): AssetDefinit
   };
 }
 
-/** Distant buildings — a fill-only silhouette row (the neighborhood
- *  context band). Deterministic roofline via the seed. */
+/** Distant buildings — fill-only silhouette blocks, ONE PATH PER BUILDING
+ *  (each path stays far under the doc grammar's 64-command wall; the
+ *  asset compiler's merge re-chunks them legally). Deterministic roofline
+ *  via the seed. */
 export function distantBuildings(id: string, w: number, baseY: number, seed = 17): AssetDefinition {
   const rand = mulberry32(seedFrom(id, String(seed)));
-  const subs: import("../contracts").PathCommand[] = [];
+  const paths: VectorNode[] = [];
   let x = 0;
+  let i = 0;
   while (x < w - 40) {
     const bw = seededJitter(rand, 90, 34);
     const bh = seededJitter(rand, 90, 40);
     const roof = rand() > 0.5;
     const x2 = Math.min(x + bw, w);
-    if (roof) {
-      subs.push(...polygon([
-        [x, baseY],
-        [x, baseY - bh * 0.72],
-        [x + (x2 - x) / 2, baseY - bh],
-        [x2, baseY - bh * 0.72],
-        [x2, baseY],
-      ]));
-    } else {
-      subs.push(...roundRect(x, baseY - bh, x2 - x, bh, 6));
-    }
+    const cmds = roof
+      ? polygon([
+          [x, baseY],
+          [x, baseY - bh * 0.72],
+          [x + (x2 - x) / 2, baseY - bh],
+          [x2, baseY - bh * 0.72],
+          [x2, baseY],
+        ])
+      : roundRect(x, baseY - bh, x2 - x, bh, 6);
+    paths.push(path(`${id}/block-${i}`, cmds, { fill: "@vegetation:light:0.34" }));
     x = x2 + seededJitter(rand, 34, 16);
+    i++;
   }
   return {
     id,
     version: 1,
     viewBox: { x: 0, y: baseY - 200, width: w, height: 220 },
     semanticTags: ["environment", "architecture", "distant"],
-    root: group(`${id}/row`, [
-      path(`${id}/silhouette`, subs, { fill: "@vegetation:light:0.34" }),
-    ], ["distant"]),
+    root: group(`${id}/row`, paths, ["distant"]),
     anchors: [anchor("ground", [w / 2, baseY])],
     provenance: PROVENANCE,
   };
@@ -282,6 +316,48 @@ export function groundShadow(id: string, rx = 120, ry = 26): AssetDefinition {
       path(`${id}/ellipse`, ellipse(0, 0, rx, ry), { fill: "@outline", opacity: 0.18 }),
     ], ["shadow"]),
     anchors: [anchor("center", [0, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The sun — a warm disc with a soft halo (upper-left placement is the
+ *  composition's business; the asset stays centered on its origin). */
+export function sunDisc(id: string, r = 74): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -r * 1.8, y: -r * 1.8, width: r * 3.6, height: r * 3.6 },
+    semanticTags: ["environment", "sun", "energy"],
+    root: group(`${id}/sun`, [
+      path(`${id}/halo`, circle(0, 0, r * 1.7), { fill: "@sunlight:light:0.5", opacity: 0.32 }),
+      path(`${id}/disc`, circle(0, 0, r), { fill: "@sunlight", stroke: "@sunlight:dark:0.18", strokeWidth: 3 }),
+    ], ["sun"]),
+    anchors: [anchor("center", [0, 0]), anchor("lower-right", [r * 0.7, r * 0.7], [0.7, 0.7])],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The dawn/dusk tint overlay — a full-board wash the choreography fades
+ *  (the night-to-dawn illumination law: light changes ride ONE overlay, so
+ *  every asset stays unlit-neutral). `opacity` bakes a STATIC wash level
+ *  (the soft variant the resolution shot uses); absent = full strength
+ *  for the animated dawn. */
+export function tintOverlay(id: string, w: number, h: number, opacity?: number): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: 0, y: 0, width: w, height: h },
+    semanticTags: ["environment", "lighting"],
+    root: group(`${id}/tint`, [
+      path(`${id}/wash`, [
+        { cmd: "M", coords: [0, 0] },
+        { cmd: "L", coords: [w, 0] },
+        { cmd: "L", coords: [w, h] },
+        { cmd: "L", coords: [0, h] },
+        { cmd: "Z", coords: [] },
+      ], { fill: "@outline", ...(opacity !== undefined ? { opacity } : {}) }),
+    ], ["lighting"]),
+    anchors: [anchor("center", [w / 2, h / 2])],
     provenance: PROVENANCE,
   };
 }

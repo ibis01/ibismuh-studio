@@ -143,7 +143,11 @@ export function validatePlan(input: PlanValidationInput): ValidationIssue[] {
     err("AUTH-003", "fps", `fps ${String(plan.fps)} is outside the house timebase {24, 30}`);
   }
 
-  // --- unique ids across every collection ---
+  // --- unique ids ---
+  // GLOBAL uniqueness: entities, beats, scenes (cross-scene references —
+  // continuity, beats — name these). PER-SCENE uniqueness: instances,
+  // events, labels (an instance id may repeat across scenes — the
+  // continuity matches name scene + id pairs).
   const seenIds = new Map<string, string>();
   const claimId = (id: string, where: string): void => {
     const prev = seenIds.get(id);
@@ -217,7 +221,7 @@ export function validatePlan(input: PlanValidationInput): ValidationIssue[] {
   for (const s of plan.scenes) {
     claimId(s.id, `scene:${s.id}`);
     sceneIds.add(s.id);
-    validateScene(s, plan, registry, claimId, err, warn);
+    validateScene(s, plan, registry, err, warn);
   }
 
   // --- continuity ---
@@ -241,13 +245,11 @@ export function validatePlan(input: PlanValidationInput): ValidationIssue[] {
 
 type Err = (code: string, path: string, message: string) => void;
 type Warn = (code: string, path: string, message: string) => void;
-type ClaimId = (id: string, where: string) => void;
 
 function validateScene(
   s: SceneSpec,
   plan: SemanticProductionPlan,
   registry: AssetRegistryView | undefined,
-  claimId: ClaimId,
   err: Err,
   warn: Warn,
 ): void {
@@ -270,11 +272,21 @@ function validateScene(
     err("AUTH-054", `scene:${s.id}.background`, "background must be a palette token name or #rrggbb");
   }
 
-  // --- instances ---
+  // --- instances (per-scene id scope) ---
+  const sceneScope = new Map<string, string>();
+  const claimSceneId = (id: string, where: string): void => {
+    const prev = sceneScope.get(id);
+    if (prev !== undefined) {
+      err("AUTH-010", where, `duplicate id "${id}" (also used by ${prev})`);
+    } else {
+      sceneScope.set(id, where);
+    }
+  };
+
   const instanceIds = new Set<string>();
   for (const inst of s.instances) {
     const where = `scene:${s.id}.instance:${inst.id}`;
-    claimId(inst.id, `scene:${s.id}:instance:${inst.id}`);
+    claimSceneId(inst.id, `scene:${s.id}:instance:${inst.id}`);
     instanceIds.add(inst.id);
     const unknown = unknownKeys(inst as unknown as Record<string, unknown>, SCENE_INSTANCE_KEYS);
     if (unknown.length > 0) {
@@ -314,11 +326,9 @@ function validateScene(
   }
 
   // --- events ---
-  const eventIds = new Set<string>();
   for (const ev of s.events) {
     const where = `scene:${s.id}.event:${ev.id}`;
-    claimId(ev.id, `scene:${s.id}:event:${ev.id}`);
-    eventIds.add(ev.id);
+    claimSceneId(ev.id, `scene:${s.id}:event:${ev.id}`);
     const unknown = unknownKeys(ev as unknown as Record<string, unknown>, MOTION_EVENT_KEYS);
     if (unknown.length > 0) {
       err("AUTH-080", where, `unknown field(s) ${unknown.map((k) => `"${k}"`).join(", ")} on a strict MotionEvent — refuse`);
@@ -393,7 +403,7 @@ function validateScene(
   // --- labels ---
   for (const lb of s.labels) {
     const where = `scene:${s.id}.label:${lb.id}`;
-    claimId(lb.id, `scene:${s.id}:label:${lb.id}`);
+    claimSceneId(lb.id, `scene:${s.id}:label:${lb.id}`);
     const unknown = unknownKeys(lb as unknown as Record<string, unknown>, LABEL_KEYS);
     if (unknown.length > 0) {
       err("AUTH-100", where, `unknown field(s) ${unknown.map((k) => `"${k}"`).join(", ")} on a strict LabelSpec — refuse`);

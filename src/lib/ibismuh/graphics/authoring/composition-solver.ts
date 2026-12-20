@@ -149,13 +149,29 @@ export function solveComposition(ctx: SolveContext): CompositionSuccess | Compos
   const region = ARCHETYPE_REGIONS[ctx.scene.archetype];
   const board = ctx.board;
 
-  // The subjects: instances whose semantic entity is a subject.
+  // The subjects: instances whose semantic entity is a subject. A scene
+  // MAY legitimately declare none (a process flow driven by energy paths,
+  // a diagram cast) — the authored positions stand and the creative pass
+  // notes it; that is not a solver failure.
   const subjects = ctx.scene.instances.filter((i) => ctx.entityOf(i.semanticId)?.role === "subject");
   if (subjects.length === 0) {
-    conflicting.push("the scene declares no subject instance (role \"subject\")");
+    return {
+      ok: true,
+      decision: {
+        id: "authored-cast",
+        placements: new Map(),
+        subjectBounds: { x: 0, y: 0, width: 0, height: 0 },
+        penalties: { focalPlacement: 0, hierarchy: 0, labelReadability: unit(ctx.labelReadabilityPenalty ?? 0), alignment: 0, balance: 0, continuity: 0 },
+        cost: unit(ctx.labelReadabilityPenalty ?? 0) * COST_WEIGHTS.labelReadability,
+      },
+      candidatesEvaluated: 0,
+    };
   }
 
-  // Candidate generation: subject scale variants × anchor positions.
+  // Candidate generation: subject scale variants (RELATIVE to each
+  // subject's authored scale — the solver never flattens a 1.44x cast) ×
+  // anchor positions (the archetype's normalized regions + each subject's
+  // AUTHORED anchor — the authored composition competes and can win).
   const scaleVariants = [0.85, 1, 1.18, 1.35];
   const anchors: Vec2[] = [];
   for (const r of region.primary) {
@@ -167,6 +183,7 @@ export function solveComposition(ctx: SolveContext): CompositionSuccess | Compos
       [(r.x + r.width / 2) * board.width, (r.y + r.height / 2) * board.height],
     );
   }
+  const authoredAnchors = new Map<string, Vec2>(subjects.map((s2) => [s2.id, [s2.position[0], s2.position[1]] as Vec2]));
 
   interface Candidate {
     id: string;
@@ -190,12 +207,15 @@ export function solveComposition(ctx: SolveContext): CompositionSuccess | Compos
       conflicting.push(`no local bounds for subject "${subject.id}"`);
       continue;
     }
-    for (const [ai, anchor] of anchors.entries()) {
+    const authoredScale = subject.scale[0];
+    const subjectAnchors: Vec2[] = [...anchors, authoredAnchors.get(subject.id) ?? subject.position];
+    for (const [ai, anchor] of subjectAnchors.entries()) {
       for (const [vi, sv] of scaleVariants.entries()) {
         if (candidates.length >= CANDIDATE_BUDGET) break outer;
         evaluated++;
-        const w = local.width * sv;
-        const h = local.height * sv;
+        const effScale = sv * authoredScale;
+        const w = local.width * effScale;
+        const h = local.height * effScale;
         const px = anchor[0];
         const py = anchor[1];
         const subjectBounds: Bounds = { x: px, y: py - h, width: w, height: h };
@@ -257,7 +277,7 @@ export function solveComposition(ctx: SolveContext): CompositionSuccess | Compos
           COST_WEIGHTS.continuity * continuity;
         candidates.push({
           id: `cand-${subject.id}-${si}-${ai}-${vi}`,
-          placements: new Map([[subject.id, { position: [px, py], scale: [sv, sv] }]]),
+          placements: new Map([[subject.id, { position: [px, py], scale: [effScale, effScale] }]]),
           subjectBounds,
           penalties: { focalPlacement, hierarchy, labelReadability, alignment, balance, continuity },
           cost: Math.round(cost * 10000) / 10000,

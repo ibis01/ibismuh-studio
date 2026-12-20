@@ -182,6 +182,43 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
   };
 }
 
+/** The SELECTED module as its own asset — the one individually addressable
+ *  cell the choreography emphasizes (the array itself is emitted without
+ *  an embedded selection when the plan uses this). */
+export function selectedCellAsset(
+  id: string,
+  p: ArrayParams,
+  col: number,
+  row: number,
+): AssetDefinition {
+  const grid = arrayCornerGrid(p);
+  const m = moduleCorners(grid, p, col, row);
+  return {
+    id,
+    version: 1,
+    viewBox: {
+      x: Math.min(m[0][0], m[1][0], m[2][0], m[3][0]) - 8,
+      y: Math.min(m[0][1], m[1][1], m[2][1], m[3][1]) - 8,
+      width: Math.max(m[0][0], m[1][0], m[2][0], m[3][0]) - Math.min(m[0][0], m[1][0], m[2][0], m[3][0]) + 16,
+      height: Math.max(m[0][1], m[1][1], m[2][1], m[3][1]) - Math.min(m[0][1], m[1][1], m[2][1], m[3][1]) + 16,
+    },
+    semanticTags: ["energy", "solar", "selected-cell"],
+    root: group(`${id}/cell`, [
+      path(`${id}/surface`, quadCmds(m[0], m[1], m[2], m[3]), { fill: "@solarSurface:dark:0.3" }),
+      path(`${id}/grid`, cellGridLines(m, 3, 4), { stroke: "@outline:light:0.55", strokeWidth: 2.5 }),
+      path(`${id}/frame`, quadCmds(m[0], m[1], m[2], m[3]), { stroke: "@sunlight", strokeWidth: 6 }),
+    ], ["solar"]),
+    anchors: [
+      anchor("center", [
+        (m[0][0] + m[1][0] + m[2][0] + m[3][0]) / 4,
+        (m[0][1] + m[1][1] + m[2][1] + m[3][1]) / 4,
+      ]),
+      anchor("corner-a", m[0]),
+    ],
+    provenance: PROVENANCE,
+  };
+}
+
 /** A standalone module (the close-up component) — frame, surface, cell
  *  grid, highlight, mounting clips and terminal anchors. */
 export function solarModule(id: string, w = 340, h = 220, cols = 4, rows = 3): AssetDefinition {
