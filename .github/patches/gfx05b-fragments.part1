@@ -1,0 +1,328 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index ea46ae33..f96f97dc 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -732,2 +732,4 @@ jobs:
+         run: npm run test:gfx05-water-cycle
++      - name: GFX-05B negative-control regressions (known collisions fail)
++        run: npm run test:gfx05-negative-controls
+ 
+diff --git a/package.json b/package.json
+index 5defa0c7..9ede62d0 100644
+--- a/package.json
++++ b/package.json
+@@ -54,3 +54,3 @@
+     "worker:daemon": "python3 scripts/daemonize.py scripts/worker-daemon.log npm run worker",
+-    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:gfx05-authoring && npm run test:gfx05-assets && npm run test:gfx05-planning && npm run test:gfx05-water-cycle && npm run test:ci-registration",
++    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:gfx05-authoring && npm run test:gfx05-assets && npm run test:gfx05-planning && npm run test:gfx05-water-cycle && npm run test:gfx05-negative-controls && npm run test:ci-registration",
+     "test:e2e": "playwright test",
+@@ -182,3 +182,4 @@
+     "test:gfx05-planning": "node --import tsx scripts/test-gfx05-planning.mts",
+-    "test:gfx05-water-cycle": "node --import tsx scripts/test-gfx05-water-cycle.mts"
++    "test:gfx05-water-cycle": "node --import tsx scripts/test-gfx05-water-cycle.mts",
++    "test:gfx05-negative-controls": "node --import tsx scripts/test-gfx05-negative-controls.mts"
+   },
+@@ -299,2 +300,2 @@
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/src/components/ibismuh/whiteboard/whiteboard-studio.tsx b/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
+index a7c9ca63..d1b759f5 100755
+--- a/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
++++ b/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
+@@ -1285,3 +1285,3 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }:
+           <span className="font-semibold">Production config</span>
+-          <span className="font-mono text-[11px] tracking-tight opacity-90">{productionSummary.summary}</span>
++          <span className="font-mono text-xs tracking-tight opacity-90">{productionSummary.summary}</span>
+           {productionSummary.blocking && (
+diff --git a/src/lib/ibismuh/graphics/authoring/assets/energy/electrical.ts b/src/lib/ibismuh/graphics/authoring/assets/energy/electrical.ts
+index 655f9f20..49f6c30a 100644
+--- a/src/lib/ibismuh/graphics/authoring/assets/energy/electrical.ts
++++ b/src/lib/ibismuh/graphics/authoring/assets/energy/electrical.ts
+@@ -71,5 +71,7 @@ export interface InverterParams {
+ 
+-/** The inverter enclosure — an oblique box with input/output terminals, a
+- *  DC indicator (straight line), an AC indicator (sine wave), a vent grid
+- *  and a status light. Origin: front-bottom-left. */
++/** The inverter enclosure — a REAL oblique box (GFX-05B): front body ·
++ *  depth-extruded side with HEAT-SINK FINS · top · mounting bracket tabs ·
++ *  an indicator window holding the DC line and the AC sine symbols ·
++ *  input/output terminal blocks with screw terminals · a status LED · a
++ *  brand plate · a vent grid. Origin: front-bottom-left. */
+ export function inverter(id: string, p: InverterParams): AssetDefinition {
+@@ -87,16 +89,41 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
+   ]);
+-  // DC in (left side) and AC out (right side) terminal blocks
+-  const dcTerminal = roundRect(-16, -h * 0.62, 20, 34, 3);
+-  const acTerminal = roundRect(w - 4, -h * 0.62, 20, 34, 3);
+-  // DC indicator: a straight segment; AC indicator: a sine-like wave
++  // heat-sink fins: vertical strips on the side face
++  const fins: PathCommand[] = [];
++  for (let i = 0; i < 5; i++) {
++    const t = (i + 1) / 6;
++    const bx = w + dx * t;
++    const by = dy * t;
++    fins.push(
++      { cmd: "M", coords: [bx, by - h * 0.12] },
++      { cmd: "L", coords: [bx, by - h * 0.88] },
++    );
++  }
++  // mounting bracket tabs (top and bottom of the front face)
++  const brackets: PathCommand[] = [
++    ...polygon([[w * 0.12, 0], [w * 0.12 + 26, 0], [w * 0.12 + 26, 9], [w * 0.12, 9]]),
++    ...polygon([[w * 0.12, -h], [w * 0.12 + 26, -h], [w * 0.12 + 26, -h - 9], [w * 0.12, -h - 9]]),
++  ];
++  // DC in (left side) and AC out (right side) terminal blocks + screws
++  const dcTerminal = roundRect(-16, -h * 0.66, 20, 34, 3);
++  const acTerminal = roundRect(w - 4, -h * 0.66, 20, 34, 3);
++  const screws: PathCommand[] = [
++    ...circle(-6, -h * 0.66 + 8, 3.2),
++    ...circle(-6, -h * 0.66 + 26, 3.2),
++    ...circle(w + 6, -h * 0.66 + 8, 3.2),
++    ...circle(w + 6, -h * 0.66 + 26, 3.2),
++  ];
++  // the indicator window: a recessed panel holding BOTH conversion symbols
++  const winX = w * 0.1;
++  const winY = -h * 0.72;
++  const winW = w * 0.62;
++  const winH = h * 0.3;
+   const dcSym: PathCommand[] = [
+-    { cmd: "M", coords: [w * 0.3, -h * 0.68] },
+-    { cmd: "L", coords: [w * 0.7, -h * 0.68] },
++    { cmd: "M", coords: [winX + winW * 0.12, winY + winH * 0.32] },
++    { cmd: "L", coords: [winX + winW * 0.44, winY + winH * 0.32] },
+   ];
+   const acSym: PathCommand[] = [
+-    { cmd: "M", coords: [w * 0.22, -h * 0.36] },
+-    { cmd: "Q", coords: [w * 0.3, -h * 0.5, w * 0.38, -h * 0.36] },
+-    { cmd: "Q", coords: [w * 0.46, -h * 0.22, w * 0.54, -h * 0.36] },
+-    { cmd: "Q", coords: [w * 0.62, -h * 0.5, w * 0.7, -h * 0.36] },
+-    { cmd: "Q", coords: [w * 0.78, -h * 0.22, w * 0.86, -h * 0.36] },
++    { cmd: "M", coords: [winX + winW * 0.52, winY + winH * 0.38] },
++    { cmd: "Q", coords: [winX + winW * 0.58, winY + winH * 0.16, winX + winW * 0.64, winY + winH * 0.38] },
++    { cmd: "Q", coords: [winX + winW * 0.7, winY + winH * 0.6, winX + winW * 0.76, winY + winH * 0.38] },
++    { cmd: "Q", coords: [winX + winW * 0.82, winY + winH * 0.16, winX + winW * 0.88, winY + winH * 0.38] },
+   ];
+@@ -104,4 +131,4 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
+   for (let i = 0; i < 3; i++) {
+-    const y = -h * 0.14 - i * 12;
+-    vents.push({ cmd: "M", coords: [w * 0.14, y] }, { cmd: "L", coords: [w * 0.86, y] });
++    const y = -h * 0.16 - i * 11;
++    vents.push({ cmd: "M", coords: [w * 0.14, y] }, { cmd: "L", coords: [w * 0.62, y] });
+   }
+@@ -110,3 +137,3 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
+     version: 1,
+-    viewBox: { x: -20, y: dy - h - 8, width: w + dx + 44, height: h - dy + 20 },
++    viewBox: { x: -20, y: dy - h - 14, width: w + dx + 44, height: h - dy + 28 },
+     semanticTags: ["energy", "inverter", "conversion"],
+@@ -114,15 +141,22 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
+       path(`${id}/side`, side, { fill: "@outline:light:0.3", stroke: "@outline", strokeWidth: 4 }),
++      path(`${id}/fins`, fins, { stroke: "@outline:light:0.24", strokeWidth: 5 }),
+       path(`${id}/top`, top, { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 4 }),
+       path(`${id}/body`, front, { fill: "@building:light:0.12", stroke: "@outline", strokeWidth: 4 }),
++      path(`${id}/brackets`, brackets, { fill: "@outline:light:0.36" }),
++      path(`${id}/indicator-window`, roundRect(winX, winY, winW, winH, 5), { fill: "@building:dark:0.14", stroke: "@outline:light:0.4", strokeWidth: 2.5 }),
++      path(`${id}/dc-symbol`, dcSym, { stroke: "@solarSurface:dark:0.1", strokeWidth: 6 }),
++      path(`${id}/ac-symbol`, acSym, { stroke: "@chargeAccent:dark:0.1", strokeWidth: 6 }),
+       path(`${id}/vents`, vents, { stroke: "@outline:light:0.35", strokeWidth: 5 }),
++      path(`${id}/plate`, roundRect(w * 0.66, -h * 0.16, w * 0.24, 16, 3), { fill: "@outline:light:0.44" }),
+       path(`${id}/terminal-dc`, dcTerminal, { fill: "@solarSurface", stroke: "@outline", strokeWidth: 3 }),
+       path(`${id}/terminal-ac`, acTerminal, { fill: "@chargeAccent", stroke: "@outline", strokeWidth: 3 }),
+-      path(`${id}/dc-symbol`, dcSym, { stroke: "@outline", strokeWidth: 6 }),
+-      path(`${id}/ac-symbol`, acSym, { stroke: "@chargeAccent:dark:0.2", strokeWidth: 6 }),
+-      path(`${id}/status-light`, circle(w * 0.12, -h * 0.84, 7), { fill: "@vegetation" }),
++      path(`${id}/terminal-screws`, screws, { fill: "@outline:light:0.5" }),
++      path(`${id}/status-light`, circle(w * 0.88, -h * 0.84, 7), { fill: "@vegetation" }),
++      path(`${id}/status-glow`, circle(w * 0.88, -h * 0.84, 12), { fill: "@vegetation:light:0.3", opacity: 0.45 }),
+     ], ["inverter"]),
+     anchors: [
+-      anchor("dc-in", [-6, -h * 0.62 + 17], [-1, 0]),
+-      anchor("ac-out", [w + 16, -h * 0.62 + 17], [1, 0]),
++      anchor("dc-in", [-6, -h * 0.66 + 17], [-1, 0]),
++      anchor("ac-out", [w + 16, -h * 0.66 + 17], [1, 0]),
+       anchor("body-center", [w / 2, -h / 2]),
++      anchor("indicator-center", [winX + winW / 2, winY + winH / 2]),
+       anchor("ground", [w / 2, 4]),
+@@ -133,2 +167,60 @@ export function inverter(id: string, p: InverterParams): AssetDefinition {
+ 
++/** The conversion-wave DEMO display — a framed board holding the DC input
++ *  (a straight segment, left half) and the AC output (a sine, right half)
++ *  with anchors for the choreography's moving highlight dot. The animated
++ *  conversion story rides these paths — AC is represented by the waveform's
++ *  ALTERNATING shape, never by particles reversing direction mid-wire. */
++export function conversionWave(id: string, w = 520, h = 190): AssetDefinition {
++  const midY = -h * 0.52;
++  const dcY = midY;
++  const dc: PathCommand[] = [
++    { cmd: "M", coords: [w * 0.08, dcY] },
++    { cmd: "L", coords: [w * 0.46, dcY] },
++  ];
++  // one-and-a-half periods of a clean sine, quadratic-approximated
++  const amp = h * 0.24;
++  const seg = (w * 0.9 - w * 0.54) / 3;
++  const ac: PathCommand[] = [
++    { cmd: "M", coords: [w * 0.54, dcY] },
++    { cmd: "Q", coords: [w * 0.54 + seg * 0.5, dcY - amp * 2, w * 0.54 + seg, dcY] },
++    { cmd: "Q", coords: [w * 0.54 + seg * 1.5, dcY + amp * 2, w * 0.54 + seg * 2, dcY] },
++    { cmd: "Q", coords: [w * 0.54 + seg * 2.5, dcY - amp * 2, w * 0.54 + seg * 3, dcY] },
++  ];
++  // the conversion boundary: the inverter block glyph between the halves
++  const blockX = w * 0.48;
++  const blockY = dcY;
++  return {
++    id,
++    version: 1,
++    viewBox: { x: -14, y: -h + 12, width: w + 28, height: h + 20 },
++    semanticTags: ["energy", "waveform", "conversion"],
++    root: group(`${id}/wave`, [
++      path(`${id}/board`, roundRect(0, -h, w, h, 14), { fill: "@building:light:0.2", stroke: "@outline", strokeWidth: 4 }),
++      path(`${id}/dc-rail`, dc, { stroke: "@solarSurface", strokeWidth: 9 }),
++      path(`${id}/ac-rail`, ac, { stroke: "@chargeAccent", strokeWidth: 9 }),
++      path(`${id}/block`, roundRect(blockX - 22, blockY - 34, 44, 68, 8), { fill: "@building:dark:0.1", stroke: "@outline", strokeWidth: 3.5 }),
++      path(`${id}/block-dc-in`, [
++        { cmd: "M", coords: [blockX - 22, dcY] },
++        { cmd: "L", coords: [blockX - 10, dcY] },
++      ], { stroke: "@solarSurface", strokeWidth: 6 }),
++      path(`${id}/block-ac-out`, [
++        { cmd: "M", coords: [blockX + 10, dcY] },
++        { cmd: "L", coords: [blockX + 22, dcY] },
++      ], { stroke: "@chargeAccent", strokeWidth: 6 }),
++      path(`${id}/divider`, [
++        { cmd: "M", coords: [w * 0.5, -h + 16] },
++        { cmd: "L", coords: [w * 0.5, -16] },
++      ], { stroke: "@outline:light:0.4", strokeWidth: 3 }),
++    ], ["waveform"]),
++    anchors: [
++      anchor("dc-start", [w * 0.08, dcY]),
++      anchor("dc-end", [w * 0.46, dcY]),
++      anchor("ac-start", [w * 0.54, dcY]),
++      anchor("ac-end", [w * 0.9, dcY]),
++      anchor("board-center", [w / 2, -h / 2]),
++    ],
++    provenance: PROVENANCE,
++  };
++}
++
+ /** The household distribution panel — a wall box with breaker rows; the
+@@ -137,2 +229,3 @@ export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition
+   const breakers: PathCommand[] = [];
++  const toggles: PathCommand[] = [];
+   for (let i = 0; i < 5; i++) {
+@@ -145,2 +238,3 @@ export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition
+     );
++    toggles.push(...roundRect(w * 0.66, y - 4, 16, 20, 3));
+   }
+@@ -154,2 +248,4 @@ export function distributionPanel(id: string, w = 120, h = 170): AssetDefinition
+       path(`${id}/breakers`, breakers, { stroke: "@outline:light:0.3", strokeWidth: 7 }),
++      path(`${id}/toggles`, toggles, { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 2 }),
++      path(`${id}/main-switch`, roundRect(16, -h + 8, w * 0.5, 14, 4), { fill: "@chargeAccent:dark:0.24", stroke: "@outline", strokeWidth: 2.5 }),
+       path(`${id}/bus`, roundRect(w * 0.7, -h + 16, 14, h - 32, 4), { fill: "@chargeAccent:dark:0.2" }),
+@@ -174,2 +270,3 @@ export function lamp(id: string, scale = 1): AssetDefinition {
+     root: group(`${id}/lamp`, [
++      path(`${id}/canopy`, roundRect(-14 * s, -136 * s, 28 * s, 12 * s, 4), { fill: "@outline:light:0.42", stroke: "@outline", strokeWidth: 3 }),
+       path(`${id}/cord`, [
+@@ -290,3 +387,3 @@ export function photonMarker(id: string, scale = 1): AssetDefinition {
+       ]), { fill: "@sunlight" }),
+-      path(`${id}/head`, circle(0, 0, 9 * s), { fill: "@sunlight:light:0.35", stroke: "@outline:light:0.3", strokeWidth: 2 }),
++      path(`${id}/head`, circle(0, 0, 9 * s), { fill: "@sunlight" }),
+     ], ["indicator"]),
+diff --git a/src/lib/ibismuh/graphics/authoring/assets/index.ts b/src/lib/ibismuh/graphics/authoring/assets/index.ts
+index cb1e9e07..f0d16a30 100644
+--- a/src/lib/ibismuh/graphics/authoring/assets/index.ts
++++ b/src/lib/ibismuh/graphics/authoring/assets/index.ts
+@@ -18,2 +18,3 @@ import {
+   layeredHills,
++  rayPacket,
+   road,
+@@ -26,7 +27,8 @@ import {
+ } from "./environment";
+-import { heroHouse, neighborHouse } from "./architecture";
++import { heroHouse, neighborHouse, warmWindowGlow } from "./architecture";
+ import { solarArray, selectedCellAsset, solarArrayStrip, solarModule } from "./energy/solar";
+-import { electronMarker, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
++import { currentMarker, electronGlyph, electronMarker, generationBurst, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
+ import {
+   appliance,
++  conversionWave,
+   dcCable,
+@@ -54,6 +56,9 @@ export function solarBenchmarkRegistry(): AssetRegistry {
+   registry.register(coniferTree("env/tree-conifer-2", 140, 23));
++  registry.register(deciduousTree("env/tree-deciduous-3", 110, 51));
+   registry.register(deciduousTreeFlat("env/tree-deciduous-flat", 170, 41));
+   registry.register(shrub("env/shrub-1", 64, 9));
++  registry.register(shrub("env/shrub-2", 44, 31));
+   registry.register(cloud("env/cloud-1", 1.1, 13));
+   registry.register(cloud("env/cloud-2", 0.8, 29));
++  registry.register(cloud("env/cloud-3", 0.65, 37));
+   registry.register(road("env/road", [160, 1010], [760, 872], 54));
+@@ -99,3 +104,8 @@ export function solarBenchmarkRegistry(): AssetRegistry {
+   registry.register(electronMarker("energy/electron"));
++  registry.register(electronGlyph("energy/electron-glyph"));
+   registry.register(holeMarker("energy/hole"));
++  registry.register(currentMarker("energy/current-marker"));
++  registry.register(generationBurst("energy/generation-burst"));
++  registry.register(rayPacket("env/ray-packet"));
++  registry.register(warmWindowGlow("house/window-glow", 80, 80));
+ 
+@@ -104,2 +114,3 @@ export function solarBenchmarkRegistry(): AssetRegistry {
+   registry.register(inverter("energy/inverter", { w: 190, h: 230, depth: 56 }));
++  registry.register(conversionWave("energy/conversion-wave", 640, 210));
+   registry.register(distributionPanel("energy/panel", 120, 170));
+diff --git a/src/lib/ibismuh/graphics/authoring/contracts.ts b/src/lib/ibismuh/graphics/authoring/contracts.ts
+index 11de6648..ca4d2ae6 100644
+--- a/src/lib/ibismuh/graphics/authoring/contracts.ts
++++ b/src/lib/ibismuh/graphics/authoring/contracts.ts
+@@ -278,2 +278,8 @@ export interface LabelSpec {
+   level: LabelLevel;
++  /** GFX-05B §5 — an explicit drawn size. Validated against the published
++   *  typography bands (hero 64–88 · section 48–64 · explanation 36–48 ·
++   *  diagram 30–38 · annotation 26–32, ±2px); outside every band is the
++   *  TYPO-030 refusal. Absent ⇒ the level default. The application's 12px
++   *  CSS floor is a separate law — exported-video text floors at 26px. */
++  sizePx?: number;
+   /** The semantic target the label annotates (a SceneInstance id). */
+diff --git a/src/lib/ibismuh/graphics/authoring/fixtures/water-cycle.ts b/src/lib/ibismuh/graphics/authoring/fixtures/water-cycle.ts
+index ba45f366..fb7202c1 100644
+--- a/src/lib/ibismuh/graphics/authoring/fixtures/water-cycle.ts
++++ b/src/lib/ibismuh/graphics/authoring/fixtures/water-cycle.ts
+@@ -116,6 +116,6 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan
+       inst("terrain", "terrain", "env/terrain", [0, 0], 1, 3),
+-      inst("cloud", "cloud", "env/cloud", [560, 200], 1, 6),
+-      inst("drop-1", "droplet", "water/droplet", [430, 300], 1, 8),
+-      inst("drop-2", "droplet", "water/droplet", [560, 300], 1, 8),
+-      inst("drop-3", "droplet", "water/droplet", [690, 300], 1, 8),
++      inst("cloud", "cloud", "env/cloud", [820, 260], 1, 6),
++      inst("drop-1", "droplet", "water/droplet", [700, 320], 1, 8),
++      inst("drop-2", "droplet", "water/droplet", [830, 320], 1, 8),
++      inst("drop-3", "droplet", "water/droplet", [960, 320], 1, 8),
+       inst("puddle", "puddle", "water/puddle", [560, 940], 0.2, 5),
+@@ -125,3 +125,3 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan
+       { id: "cloud-in", targetId: "cloud", property: "opacity", from: 0, to: 1, startFrame: 0, durationFrames: 14, easing: "entrance", dependencies: [], purpose: "entrance" },
+-      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 640, to: 560, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
++      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 900, to: 820, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
+       // [24,48) the droplets appear under the cloud (causal: after the cloud)
+@@ -132,5 +132,5 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan
+       // (the energy-flow law: continuous indicators ride linear easing)
+-      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 300, to: 900, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
+-      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 300, to: 900, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
+-      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 300, to: 900, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
++      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 320, to: 900, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
++      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 320, to: 900, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
++      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 320, to: 900, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
+       { id: "d1-out", targetId: "drop-1", property: "opacity", from: 1, to: 0, startFrame: 74, durationFrames: 6, easing: "exit", dependencies: ["d1-fall"], purpose: "exit" },
+diff --git a/src/lib/ibismuh/graphics/authoring/validation.ts b/src/lib/ibismuh/graphics/authoring/validation.ts
+index 0aca932b..6292c0dc 100644
+--- a/src/lib/ibismuh/graphics/authoring/validation.ts
++++ b/src/lib/ibismuh/graphics/authoring/validation.ts
+@@ -87,3 +87,3 @@ const MOTION_EVENT_KEYS = [
+ const LABEL_KEYS = [
+-  "id", "text", "level", "targetId", "anchorId", "preferredSide", "at",
++  "id", "text", "level", "sizePx", "targetId", "anchorId", "preferredSide", "at",
+ ] as const;
+@@ -421,2 +421,5 @@ function validateScene(
+     if (lb.at !== undefined && !isVec2(lb.at)) err("AUTH-105", `${where}.at`, "at must be a finite [x, y]");
++    if (lb.sizePx !== undefined && (typeof lb.sizePx !== "number" || !Number.isFinite(lb.sizePx) || lb.sizePx <= 0)) {
++      err("AUTH-106", `${where}.sizePx`, "sizePx must be a finite positive number of px");
++    }
+   }

@@ -1,0 +1,312 @@
+diff --git a/src/lib/ibismuh/graphics/authoring/document-compiler.ts b/src/lib/ibismuh/graphics/authoring/document-compiler.ts
+index 78808292..27804395 100644
+--- a/src/lib/ibismuh/graphics/authoring/document-compiler.ts
++++ b/src/lib/ibismuh/graphics/authoring/document-compiler.ts
+@@ -41,3 +41,3 @@ import { cameraStateAt, planCamera } from "./camera-planner";
+ import { evaluateContinuity } from "./continuity";
+-import { captionBarFinding, labelSizePx, placeSceneLabels } from "./typography";
++import { captionBarFinding, bandFor, effectiveLabelSizePx, placeSceneLabels } from "./typography";
+ import { solveComposition } from "./composition-solver";
+@@ -569,2 +569,20 @@ export function compileVisualProduction(
+     }
++    // GFX-05B §5 — the TYPO-030 band law: an authored sizePx must fall in
++    // one of the published typography bands (the 26px video floor rides
++    // the annotation band's lower edge).
++    for (const label of scene.labels) {
++      if (label.sizePx === undefined) continue;
++      const band = bandFor(label.sizePx);
++      if (band === null) {
++        creativeFindings.push({
++          code: "TYPO-030",
++          severity: "error",
++          sceneId: scene.id,
++          entityIds: [label.id],
++          frameRange: [sceneStartFrame, sceneStartFrame + scene.durationFrames],
++          evidence: `label "${label.id}" requests ${label.sizePx}px — outside every typography band (hero 64–88 · section 48–64 · explanation 36–48 · diagram 30–38 · annotation 26–32)`,
++          suggestedRepair: "pick a size inside a band — never shrink text below its readability threshold",
++        });
++      }
++    }
+     const captionBar = captionBarFinding(labelPlacements.placements, { width: boardW, height: boardH });
+@@ -584,3 +602,8 @@ export function compileVisualProduction(
+       if (label === undefined) continue;
++      const sizePx = effectiveLabelSizePx(label, style);
+       const idSafe = validGraphicsId(`lb-${label.id}`) ? `lb-${label.id}` : `lb${elements.length}`;
++      // GFX-05B §5 — the progressive-disclosure law: a label enters WITH
++      // its target's reveal (the same revealMs the camera placement rode) —
++      // a future explanation never displays before its visual event.
++      const revealMs = revealMsOf(label.targetId);
+       elements.push({
+@@ -588,6 +611,6 @@ export function compileVisualProduction(
+         kind: LABEL_KIND[label.level],
+-        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + labelSizePx(label.level, style) * 0.9), scale: 1, rotateDeg: 0 },
++        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + sizePx * 0.9), scale: 1, rotateDeg: 0 },
+         text: {
+           text: label.text,
+-          sizePx: labelSizePx(label.level, style),
++          sizePx,
+           color: style.typography.labelInk,
+@@ -596,4 +619,27 @@ export function compileVisualProduction(
+         },
+-        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: 0, ease: "measured-out" },
++        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: revealMs, ease: "measured-out" },
+       });
++      // GFX-05B — the LEADER LINE: an explicit screen-space polyline from
++      // the label's nearest edge midpoint to the anchor (emitted only when
++      // the placer computed one; short distances need no leader). Screen
++      // space keeps it glued to its label under any camera move.
++      if (placement.leader !== undefined) {
++        const leaderId = validGraphicsId(`${idSafe}-leader`) ? `${idSafe}-leader` : `${idSafe}L`;
++        elements.push({
++          id: leaderId,
++          kind: "shape",
++          at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
++          shape: {
++            kind: "polyline",
++            points: [
++              { x: Math.round(placement.leader.from[0]), y: Math.round(placement.leader.from[1]) },
++              { x: Math.round(placement.leader.to[0]), y: Math.round(placement.leader.to[1]) },
++            ],
++            stroke: resolveColor(style, "@outline:light:0.3"),
++            strokeWidth: 3,
++            space: "screen",
++          },
++          enter: { kind: "fade", durationMs: Math.round(8 * frameMs), delayMs: revealMs, ease: "linear" },
++        });
++      }
+     }
+diff --git a/src/lib/ibismuh/graphics/authoring/repair.ts b/src/lib/ibismuh/graphics/authoring/repair.ts
+index 7b5f963e..1241868a 100644
+--- a/src/lib/ibismuh/graphics/authoring/repair.ts
++++ b/src/lib/ibismuh/graphics/authoring/repair.ts
+@@ -1,2 +1,2 @@
+-// GFX-SPRINT-05 — the bounded repair module (Phase 13).
++// GFX-SPRINT-05 — the bounded repair module (Phase 13, GFX-05B ladder).
+ //
+@@ -18,2 +18,15 @@
+ //
++// GFX-05B — the TEXT-COLLISION ladder (the QA sweep's screen-space findings
++// fed back as plan findings; the brief's deterministic priorities, in
++// order, never shrinking text below its readability threshold):
++//   1. reposition the label (clear the pinned `at`, re-run the 8-side
++//      placer deterministically with the next preferred side);
++//   2. select another anchor (drop the label's anchorId — the placer
++//      falls back to the target center);
++//   3. stagger competing explanations (the colliding pair lands on
++//      opposite sides: one top, one bottom);
++//   4+  (artwork move / camera adjust / recompose) are authored-judgment
++//       operations the automatic ladder NEVER performs silently — an
++//       unresolved finding reports review-required instead.
++//
+ // PURE — no fs, no DOM, no clock.
+@@ -57,3 +70,3 @@ export function applyRepairs(
+     attemptsByCode.set(finding.code, used + 1);
+-    const attempt = repairOne(working, finding);
++    const attempt = repairOne(working, finding, used + 1);
+     attempts.push(attempt);
+@@ -65,3 +78,3 @@ export function applyRepairs(
+ 
+-function repairOne(plan: SemanticProductionPlan, finding: QualityFinding): RepairAttempt {
++function repairOne(plan: SemanticProductionPlan, finding: QualityFinding, rung: number): RepairAttempt {
+   const scene = plan.scenes.find((s) => s.id === finding.sceneId);
+@@ -138,2 +151,57 @@ function repairOne(plan: SemanticProductionPlan, finding: QualityFinding): Repai
+     }
++    case "text-collision":
++    case "leader-crossing": {
++      // GFX-05B — the bounded TEXT-COLLISION ladder. The evidence names
++      // elements like "lb-<labelId>" (the QA's screen-space ids); the
++      // attempt number picks the ladder rung (the caller re-feeds the
++      // recompiled findings so rung 2 only runs if rung 1 failed).
++      if (scene === undefined) return noChange(finding, "scene missing");
++      const named = finding.evidence.match(/"([^"]+)"/g);
++      const labelId = (named ?? [])
++        .map((x) => x.replaceAll("\"", ""))
++        .find((x) => x.startsWith("lb-"))
++        ?.replace(/^-?lb-/, "")
++        .replace(/-leader$/, "");
++      const label = labelId !== undefined ? scene.labels.find((l) => l.id === labelId) : undefined;
++      if (label === undefined) return noChange(finding, "the finding names no known label");
++      if (rung === 1) {
++        // 1. reposition: the pinned `at` was the defect — let the 8-side
++        //    placer choose deterministically from the bottom band.
++        delete label.at;
++        label.preferredSide = "bottom";
++        return {
++          findingCode: finding.code,
++          operation: "reposition-label",
++          sceneId: scene.id,
++          changed: true,
++          detail: `label "${label.id}" unpinned; the placer re-places it (side bottom)`,
++        };
++      }
++      if (rung === 2) {
++        // 2. another anchor: drop the anchor the leader was riding.
++        delete label.anchorId;
++        label.preferredSide = "top-left";
++        return {
++          findingCode: finding.code,
++          operation: "select-another-anchor",
++          sceneId: scene.id,
++          changed: true,
++          detail: `label "${label.id}" re-anchored to its target center (side top-left)`,
++        };
++      }
++      if (rung === 3) {
++        // 3. stagger the competing explanations to opposite sides. NEVER
++        //    shrink text below its readability threshold.
++        label.preferredSide = "top";
++        if (label.sizePx !== undefined) label.sizePx = Math.max(26, label.sizePx);
++        return {
++          findingCode: finding.code,
++          operation: "stagger-competing-explanations",
++          sceneId: scene.id,
++          changed: true,
++          detail: `label "${label.id}" staggered to the top side (size floor kept at ${label.sizePx ?? 26}px+)`,
++        };
++      }
++      return noChange(finding, "the ladder is exhausted — recompose the shot (authored judgment)");
++    }
+     default:
+diff --git a/src/lib/ibismuh/graphics/authoring/typography.ts b/src/lib/ibismuh/graphics/authoring/typography.ts
+index ee2ec831..68ee13a4 100644
+--- a/src/lib/ibismuh/graphics/authoring/typography.ts
++++ b/src/lib/ibismuh/graphics/authoring/typography.ts
+@@ -19,3 +19,3 @@
+ import type { ArtDirectionSpec, LabelLevel, LabelSpec } from "./contracts";
+-import { boundsIntersect, dist, insetBounds, type Bounds, type Vec2 } from "./geometry";
++import { boundsIntersect, dist, type Bounds, type Vec2 } from "./geometry";
+ 
+@@ -40,2 +40,40 @@ export function labelSizePx(level: LabelLevel, style: ArtDirectionSpec): number
+ 
++/** The effective label size: an explicit sizePx (validated against the
++ *  bands) wins over the level default (GFX-05B §5 — the design ranges are
++ *  targets the PLAN dials per text, the bands keep them readable). */
++export function effectiveLabelSizePx(label: LabelSpec, style: ArtDirectionSpec): number {
++  return label.sizePx ?? labelSizePx(label.level, style);
++}
++
++// ---------------------------------------------------------------------------
++// GFX-05B §5 — the 1920×1080 typography design bands. Every authored
++// sizePx must fall INSIDE one band (±2px tolerance). The application's
++// 12px CSS floor is a separate law — the exported video floors at 26px
++// (the secondary-annotation band's lower edge).
++// ---------------------------------------------------------------------------
++export const TYPOGRAPHY_BANDS: readonly { name: string; min: number; max: number }[] = [
++  { name: "hero-title", min: 64, max: 88 },
++  { name: "section-title", min: 48, max: 64 },
++  { name: "primary-explanation", min: 36, max: 48 },
++  { name: "diagram-label", min: 30, max: 38 },
++  { name: "secondary-annotation", min: 26, max: 32 },
++];
++
++/** The band a size falls in, ±2px tolerance; null when it misses ALL bands
++ *  (the TYPO-030 refusal). */
++export function bandFor(px: number): { name: string; min: number; max: number } | null {
++  for (const b of TYPOGRAPHY_BANDS) {
++    if (px >= b.min - 2 && px <= b.max + 2) return b;
++  }
++  return null;
++}
++
++/** The 5% TITLE-SAFE rect (the text-only safe law — art may bleed to the
++ *  frame edge; text may not): 5% of each dimension, each side. */
++export function textSafeBounds(board: { width: number; height: number }): Bounds {
++  const mx = board.width * 0.05;
++  const my = board.height * 0.05;
++  return { x: mx, y: my, width: board.width - mx * 2, height: board.height - my * 2 };
++}
++
+ export function measureLabel(
+@@ -45,3 +83,3 @@ export function measureLabel(
+ ): Bounds {
+-  const size = labelSizePx(label.level, style);
++  const size = effectiveLabelSizePx(label, style);
+   const { width, height } = measurer.measure(label.text, size);
+@@ -93,3 +131,3 @@ function scoreCandidate(
+ ): { score: number; leader?: { from: Vec2; to: Vec2 } } {
+-  const safe = insetBounds({ x: 0, y: 0, width: ctx.board.width, height: ctx.board.height }, ctx.style.safeMarginPx);
++  const safe = textSafeBounds({ width: ctx.board.width, height: ctx.board.height });
+   const targetCenter: Vec2 = [ctx.targetBounds.x + ctx.targetBounds.width / 2, ctx.targetBounds.y + ctx.targetBounds.height / 2];
+@@ -168,3 +206,5 @@ export function placeLabel(ctx: LabelPlacementContext): { ok: true; placement: L
+   const anchor = ctx.anchorPoint ?? [ctx.targetBounds.x + ctx.targetBounds.width / 2, ctx.targetBounds.y + ctx.targetBounds.height / 2];
+-  const safe = insetBounds({ x: 0, y: 0, width: ctx.board.width, height: ctx.board.height }, style.safeMarginPx);
++  // GFX-05B — the TEXT safe gate is the 5% title-safe rect (stricter than
++  // the art safe margin): text never enters the outer 5% of the frame.
++  const safe = textSafeBounds({ width: ctx.board.width, height: ctx.board.height });
+   const gap = style.spacingUnit * 3;
+@@ -229,3 +269,3 @@ export function placeSceneLabels(
+       const box: Bounds = { x: label.at[0], y: label.at[1], width: size.width, height: size.height };
+-      const safe = insetBounds({ x: 0, y: 0, width: board.width, height: board.height }, style.safeMarginPx);
++      const safe = textSafeBounds(board);
+       if (box.x < safe.x || box.y < safe.y ||
+@@ -233,3 +273,3 @@ export function placeSceneLabels(
+           box.y + box.height > safe.y + safe.height) {
+-        failures.push({ code: "TYPO-010", message: `label "${label.id}" explicit at ${JSON.stringify(label.at)} leaves the safe area` });
++        failures.push({ code: "TYPO-010", message: `label "${label.id}" explicit at ${JSON.stringify(label.at)} leaves the 5% title-safe area` });
+         continue;
+diff --git a/src/lib/ibismuh/graphics/compose.ts b/src/lib/ibismuh/graphics/compose.ts
+index 874cd5c0..dc7db913 100644
+--- a/src/lib/ibismuh/graphics/compose.ts
++++ b/src/lib/ibismuh/graphics/compose.ts
+@@ -480,7 +480,15 @@ function shapeInner(el: GraphicsElement): string {
+   const D = GRAPHICS_COMPOSE_DEFAULTS;
+-  const stroke = p.stroke ?? D.ink;
++  // GFX-05B — the FILL-ONLY law: an UNAUTHORED stroke renders as NO stroke
++  // (SVG's natural absence), never the ink fallback. The v1 default inked
++  // every fill-only silhouette (hills, clouds, canopies) with a 4px dark
++  // contour — the Phase-4 "distant objects are fill-only" style law was
++  // unreachable through this composer. An AUTHORED stroke still renders
++  // exactly as declared (strokeWidth default unchanged for that case).
++  const strokeAttr =
++    p.stroke !== undefined
++      ? ` stroke="${p.stroke}" stroke-width="${fmt(p.strokeWidth ?? D.shapeStrokeWidth)}"`
++      : "";
+   const fill = p.fill ?? "none";
+-  const sw = p.strokeWidth ?? D.shapeStrokeWidth;
+   const mech = revealMechanism(el);
+-  const base = ` stroke="${stroke}" stroke-width="${fmt(sw)}" data-shape="${p.kind}"`;
++  const base = `${strokeAttr} data-shape="${p.kind}"`;
+   let attrs = "";
+@@ -852,6 +860,9 @@ export function composeGraphicsScene(
+   // group, so captions hold their screen size and band under any camera
+-  // move. Legacy docs (no screen text) keep the byte path unchanged —
++  // move. GFX-05B — shapes marked space:"screen" ride the same group (a
++  // label's leader line holds its label under any camera move). Legacy
++  // docs (no screen text) keep the byte path unchanged —
+   // parts === worldParts and no gscreen group is emitted.
+   const isScreenText = (el: GraphicsElement): boolean =>
+-    (el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen";
++    ((el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen") ||
++    (el.kind === "shape" && el.shape?.space === "screen");
+   const screenParts: string[] = [];
+diff --git a/src/lib/ibismuh/graphics/types.ts b/src/lib/ibismuh/graphics/types.ts
+index 4869d2e4..696595ab 100755
+--- a/src/lib/ibismuh/graphics/types.ts
++++ b/src/lib/ibismuh/graphics/types.ts
+@@ -413,2 +413,8 @@ export interface ShapePayload {
+   strokeWidth?: number;
++  /** GFX-05B — the SCREEN-space shape law: a shape marked "screen" draws in
++   *  the gscreen sibling group (AFTER the camera group) exactly like
++   *  screen-space text — a label's leader line holds its label under any
++   *  camera move instead of drifting away from it. Absent = the v1 world
++   *  space (byte-identical). */
++  space?: "screen";
+   /** GFX-SPRINT-03 (art direction) — opt-in linear-gradient fill for the
+@@ -725,3 +731,3 @@ const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "f
+ const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt", "bubbleColor", "textColor"]);
+-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands"]);
++const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands", "space"]);
+ const GROUP_PAYLOAD_KEYS = new Set(["children"]);
+@@ -1557,2 +1563,8 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
+   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
++  // GFX-05B — the screen-space shape law (leader lines): "screen" passes;
++  // anything else drops with a warning (tolerant parse never refuses).
++  if (raw.space !== undefined) {
++    if (raw.space === "screen") out.space = "screen";
++    else warnings.push(`${where}: shape space "${String(raw.space)}" dropped — only "screen" is legal`);
++  }
+   // GFX-SPRINT-03 — the gradient fill (both stops must be well-formed hex;
+@@ -2277,2 +2289,3 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
+       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
++      if (p.space !== undefined) out.space = p.space;
+       if (p.gradient !== undefined) out.gradient = { from: p.gradient.from, to: p.gradient.to, ...(p.gradient.angleDeg !== undefined ? { angleDeg: p.gradient.angleDeg } : {}) };
