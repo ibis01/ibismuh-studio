@@ -3,6 +3,17 @@
 // (six scenes, 60–90 s, 1920×1080 @ 24 fps), rendered through the ONE
 // production pipeline (renderWhiteboard — no second rendering subsystem).
 //
+// WB-SPRINT-01B-R5 upgrade (this header's quality bar, restated): the six
+// scenes carry CENTERLINE HANDWRITING captions (the WB-04a Hershey pen,
+// textMode "hand") merged INTO each scene asset — one placement per scene,
+// the pen draws the artwork then the caption in one continuous pass (the
+// two-placement build measured a park-off-board + one-frame write-pose pop,
+// the G4b reveal-limited step, and was reverted); the camera rides the house
+// drift lane (a directed push was built and measured — its zoom shrank the
+// artwork ~1/1.14 of the R2 size and the end-frame ink fell below the
+// publication floors; measured, recorded, reverted); illustration scales
+// keep the R2 values (the ink floors need the artwork).
+//
 // This is the R2 reconstruction of the lost R1 six-scene script, rebuilt
 // against the APPLIED engine repair (the WP1 patch): the transport fix
 // (uploadedAssets), the executed-path feasibility channel
@@ -69,9 +80,24 @@ const rect = (x: number, y: number, w: number, h: number): string => poly([[x, y
 const svgWrap = (w: number, h: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 
-function makeAsset(id: string, svg: string, tags: string[]): WhiteboardAsset {
+/** withCaption — the hand-written scene caption MERGED into its scene
+ *  asset's own SVG (below the artwork, one document order: paths then
+ *  text). ONE placement per scene means the pen never makes a mid-scene
+ *  placement travel — the two-placement build measured a park-off-board +
+ *  one-frame write-pose pop (the G4b step, 0.018→0.075 @9.5s in summary);
+ *  the merged caption keeps the hand in one continuous drawing pass. */
+function withCaption(illSvg: string, title: string): string {
+  const m = /viewBox="0 0 (\d+) (\d+)"/.exec(illSvg);
+  const w = Number(m?.[1] ?? 300);
+  const h = Number(m?.[2] ?? 300);
+  const caption = `<text id="lbl" x="8" y="${h + 44}" font-size="26" fill="#1d3557">${title}</text>`;
+  return svgWrap(w, h + 60, illSvg.replace(/^<svg[^>]*>/, "").replace("</svg>", "") + caption);
+}
+
+function makeAsset(id: string, svg: string, tags: string[], textMode?: "hand"): WhiteboardAsset {
   const inner = svg.replace(/<svg[^>]*>/, "").replace("</svg>", "");
   const asset: WhiteboardAsset = { id, svg: inner, viewBox: { w: 0, h: 0 }, tags };
+  if (textMode) asset.textMode = textMode;
   const m = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
   asset.viewBox = { w: Number(m?.[1] ?? 300), h: Number(m?.[2] ?? 300) };
   const report = validateAsset(asset as Parameters<typeof validateAsset>[0]);
@@ -211,6 +237,8 @@ interface SceneSpec {
   x: number;
   y: number;
   scale: number;
+  /** The hand-written scene caption (the WB-04a centerline pen). */
+  title: string;
 }
 
 const SCENES: SceneSpec[] = [
@@ -219,36 +247,42 @@ const SCENES: SceneSpec[] = [
     narration:
       "The sun delivers more energy in one hour than humanity uses in a year. A solar system harvests that flood silently.",
     x: 700, y: 300, scale: 1.8,
+    title: "Sun",
   },
   {
     id: "panel-structure",
     narration:
       "A panel is solar cells wired in series. Glass on top, a frame around, and a junction box carry the current out.",
     x: 700, y: 240, scale: 1.8,
+    title: "Panel",
   },
   {
     id: "pv-principle",
     narration:
       "Inside each cell, sunlight knocks electrons loose. The field sweeps them one way: the direct current.",
     x: 620, y: 300, scale: 1.7,
+    title: "Cell",
   },
   {
     id: "inverter",
     narration:
       "Strings of panels feed the inverter. It switches the steady direct current into alternating current.",
     x: 660, y: 320, scale: 1.7,
+    title: "DC to AC",
   },
   {
     id: "grid-load",
     narration:
       "The meter records what the house makes and uses. Surplus power flows out to the grid.",
     x: 700, y: 280, scale: 1.7,
+    title: "Grid",
   },
   {
     id: "summary",
     narration:
       "Sunlight becomes direct current, the inverter makes it usable, and the grid delivers clean power.",
     x: 640, y: 400, scale: 1.7,
+    title: "Loop",
   },
 ];
 
@@ -266,6 +300,15 @@ function synthNarration(text: string, outPath: string): void {
 }
 
 function sceneFor(s: SceneSpec, asset: WhiteboardAsset, durationMs: number) {
+  // ONE placement: the merged asset (artwork + hand-written caption) draws
+  // in one continuous pass — the hand's entry targets the center artwork
+  // (the R2-proven gradual arrival) and the caption strokes ride the same
+  // schedule's element gaps (PATH_GAP_MS) with no placement travel.
+  // The camera rides the house drift lane (the G2 cameraless fallback —
+  // the R2-proven controlled, subtle motion). A directed push was BUILT
+  // and MEASURED first: its zoom rendered the artwork ~1/1.14 of the R2
+  // size (the final-frame comparison), dropping the end-frame ink below
+  // the publication floors — measured, recorded, reverted.
   return {
     id: s.id,
     narration: s.narration,
@@ -343,12 +386,17 @@ async function main(): Promise<void> {
   // 1. The upload library: SIX ORIGINAL light assets (validator-checked,
   //    fail-fast) — one payload per scene, no fixture reuse.
   const uploads: WhiteboardAsset[] = [
-    makeAsset("wbs1br-solar-budget", budgetSvg(), ["upload", "solar", "energy", "sun", "budget"]),
-    makeAsset("wbs1br-panel-structure", panelSvg(), ["upload", "solar", "panel", "structure", "cells"]),
-    makeAsset("wbs1br-pv-principle", pvSvg(), ["upload", "cell", "photovoltaic", "electrons"]),
-    makeAsset("wbs1br-inverter", inverterSvg(), ["upload", "inverter", "power", "conversion"]),
-    makeAsset("wbs1br-grid-load", gridSvg(), ["upload", "grid", "meter", "house"]),
-    makeAsset("wbs1br-summary", summarySvg(), ["upload", "summary", "system", "chain"]),
+    // ONE upload per scene: the illustration + its hand-written caption
+    // merged into a single hand-mode asset (the WB-04a centerline pen
+    // converts the <text> to centerline strokes; the document order draws
+    // the artwork then the caption — the natural labeling gesture, with no
+    // mid-scene placement travel for the hand to park across).
+    makeAsset("wbs1br-solar-budget", withCaption(budgetSvg(), SCENES[0].title), ["upload", "solar", "energy", "sun", "budget"], "hand"),
+    makeAsset("wbs1br-panel-structure", withCaption(panelSvg(), SCENES[1].title), ["upload", "solar", "panel", "structure", "cells"], "hand"),
+    makeAsset("wbs1br-pv-principle", withCaption(pvSvg(), SCENES[2].title), ["upload", "cell", "photovoltaic", "electrons"], "hand"),
+    makeAsset("wbs1br-inverter", withCaption(inverterSvg(), SCENES[3].title), ["upload", "inverter", "power", "conversion"], "hand"),
+    makeAsset("wbs1br-grid-load", withCaption(gridSvg(), SCENES[4].title), ["upload", "grid", "meter", "house"], "hand"),
+    makeAsset("wbs1br-summary", withCaption(summarySvg(), SCENES[5].title), ["upload", "summary", "system", "chain"], "hand"),
   ];
   const assetById = new Map(uploads.map((a) => [a.id, a]));
   const lib = loadLibrary(uploads);
@@ -415,7 +463,7 @@ async function main(): Promise<void> {
   if (PLAN_ONLY) return;
 
   const project = {
-    title: "WB-SPRINT-01B-R2 benchmark B — the solar educational video",
+    title: "WB-SPRINT-01B-R5 benchmark B — the solar educational video",
     width: 1920,
     height: 1080,
     fps: FPS,
@@ -587,7 +635,7 @@ async function main(): Promise<void> {
   //    checksums, which come last over the finished directory.
   const deliveredSec = await probeDurationSec(result.file);
   const receipt = {
-    benchmark: "WB-SPRINT-01B-R2 WP6 benchmark B — the solar educational video (six scenes, the corrected R2 regeneration)",
+    benchmark: "WB-SPRINT-01B-R5 benchmark B — the solar educational video (the R5 regeneration: six scenes + the WB-04a centerline captions; the R2 artifact superseded by the R5 rerun at the R5 tip)",
     supersedes: "the b014372 artifact — final.mp4 sha256 d8a45e036023d7e657a67dff7b5b4cf2c8baf1264560f39564b61e39fc44fce7, mean luma 254.51/255 over 400 sampled frames (an empty board riding a green receipt). The defective artifact stays in git history as the WP5 negative fixture.",
     tier: CAPACITY_PROFILE,
     handScale: HAND_SCALE,
@@ -657,14 +705,24 @@ async function main(): Promise<void> {
   // 11. reproduction.md — honest: what is deterministic, what is not.
   fs.writeFileSync(
     path.join(OUT_DIR, "reproduction.md"),
-    `# Reproduction — WB-SPRINT-01B-R2 benchmark B (the solar educational video)
+    `# Reproduction — WB-SPRINT-01B-R5 benchmark B regeneration (the solar educational video)
 
 \`\`\`bash
 git fetch origin && git checkout integration/wb-complete-engine
 npm ci && npx playwright install chromium
-node --import tsx scripts/wbsprint01b-solar-benchmark.mts --out docs/demos/wbsprint01b-solar-benchmark
-sha256sum -c docs/demos/wbsprint01b-solar-benchmark/SHA256SUMS.txt
+node --import tsx scripts/wbsprint01b-solar-benchmark.mts --out docs/demos/wbsprint01b-solar-benchmark-r5
+sha256sum -c docs/demos/wbsprint01b-solar-benchmark-r5/SHA256SUMS.txt
 \`\`\`
+
+Source revision: \`integration/wb-complete-engine\` @ the R5 tip (the commit carrying this script + the WP3 demo script).
+
+## The R5 upgrade over the R2 artifact
+- CENTERLINE HANDWRITING: each scene's caption is a hand-mode text merged INTO
+  its scene asset's SVG (one placement per scene — the pen draws the artwork
+  then the caption in one continuous pass).
+- The camera rides the house drift lane. A directed push was BUILT and
+  MEASURED first: its zoom rendered the artwork ~1/1.14 of the R2 size and the
+  end-frame ink fell below the publication floors — measured, recorded, reverted.
 
 ## What reproduces byte-exactly
 - The VIDEO stream: the pure frame plan + the pinned chromium raster. No wall-clock inputs ride the frames.
@@ -693,7 +751,7 @@ sha256sum -c docs/demos/wbsprint01b-solar-benchmark/SHA256SUMS.txt
   fs.writeFileSync(path.join(OUT_DIR, "SHA256SUMS.txt"), lines.sort().join("\n") + "\n");
 
   // 13. The console summary (honest — no failed measurement rounded into passing).
-  console.log(`\n=== WB-SPRINT-01B-R2 benchmark B — the solar educational video ===`);
+  console.log(`\n=== WB-SPRINT-01B-R5 benchmark B — the solar educational video ===`);
   for (const r of plannedClocks) {
     console.log(`${r.sceneId}: provisional ${r.provisionalClockMs}ms → required ${r.requiredClockMs}ms → authorized ${r.authorizedDurationMs}ms`);
   }
