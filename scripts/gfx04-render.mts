@@ -18,6 +18,8 @@ import {
   validateGraphicsDoc, writeGraphicsDoc, type GraphicsDoc,
 } from "../src/lib/ibismuh/graphics/types";
 import { buildFilm, FILM_ALLOW_PREFIX } from "./gfx04-film";
+import { buildRain, RAIN_ALLOW, buildData, DATA_ALLOW, buildPostal, POSTAL_ALLOW } from "./gfx04-films2";
+import { buildAspect, ASPECT_ALLOW } from "./gfx04-aspects";
 
 const execFileP = promisify(execFile);
 const sha256File = (p: string) => createHash("sha256").update(fs.readFileSync(p)).digest("hex");
@@ -30,6 +32,67 @@ function arg(name: string): string | undefined {
 type Program = { build: () => GraphicsDoc; allow: [string, string][]; topic: string; stills: { tSec: number; name: string }[] };
 
 const PROGRAMS: Record<string, Program> = {
+  rain: {
+    build: buildRain,
+    allow: RAIN_ALLOW,
+    topic: "How Rain Forms — the corrected benchmark (4 beats: 10/10/10/12s)",
+    stills: [
+      { tSec: 6.0, name: "01-sea-vapor" },
+      { tSec: 16.0, name: "02-cloud" },
+      { tSec: 27.0, name: "03-rain-field" },
+      { tSec: 38.0, name: "04-runoff" },
+    ],
+  },
+  data: {
+    build: buildData,
+    allow: DATA_ALLOW,
+    topic: "One household, one sunny day — the editorial data film (4 × 12s)",
+    stills: [
+      { tSec: 8.0, name: "01-generation" },
+      { tSec: 20.0, name: "02-comparison" },
+      { tSec: 32.0, name: "03-storage-export" },
+      { tSec: 45.0, name: "04-reconciled" },
+    ],
+  },
+  postal: {
+    build: buildPostal,
+    allow: POSTAL_ALLOW,
+    topic: "How a letter reaches your door — six ten-second beats",
+    stills: [
+      { tSec: 5.0, name: "01-writing" },
+      { tSec: 15.0, name: "02-sealing" },
+      { tSec: 25.0, name: "03-collection" },
+      { tSec: 35.0, name: "04-sorting" },
+      { tSec: 45.0, name: "05-transport" },
+      { tSec: 55.0, name: "06-delivery" },
+    ],
+  },
+  portrait: {
+    build: () => buildAspect("portrait"),
+    allow: ASPECT_ALLOW,
+    topic: "The 9:16 portrait recomposition of the flagship arc (genuine re-solve)",
+    stills: [
+      { tSec: 2.5, name: "01-night" },
+      { tSec: 7.5, name: "02-dawn" },
+      { tSec: 12.5, name: "03-cell" },
+      { tSec: 17.5, name: "04-inverter" },
+      { tSec: 22.5, name: "05-household" },
+      { tSec: 27.5, name: "06-night-recap" },
+    ],
+  },
+  square: {
+    build: () => buildAspect("square"),
+    allow: ASPECT_ALLOW,
+    topic: "The 1:1 square recomposition of the flagship arc (genuine re-solve)",
+    stills: [
+      { tSec: 2.5, name: "01-night" },
+      { tSec: 7.5, name: "02-dawn" },
+      { tSec: 12.5, name: "03-cell" },
+      { tSec: 17.5, name: "04-inverter" },
+      { tSec: 22.5, name: "05-household" },
+      { tSec: 27.5, name: "06-night-recap" },
+    ],
+  },
   film: {
     build: buildFilm,
     allow: FILM_ALLOW_PREFIX,

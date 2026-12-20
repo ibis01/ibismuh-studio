@@ -16,21 +16,21 @@ import { energyFlow, BeatTimeline, zoomTo } from "../src/lib/ibismuh/graphics/ch
 import {
   skyDawn, ground, capback, caption, distSilhouettes, tree,
   foregroundWall, waterTank, house, array, polyCmds, quadPath, camState,
-  PROOF_ALLOW_PREFIX, shotDawn, shotApproach, shotCell, SELECTED, SEL_CX, SEL_CY, MODS,
+  PROOF_ALLOW_PREFIX, shotDawn, shotApproach, shotCell, SEL_CX, SEL_CY, MODS,
 } from "./gfx04-proof";
 
 const SKY_NIGHT = "#101B36";
-const GROUND_NIGHT = "#0d1830";
+const _GROUND_NIGHT = "#0d1830";
 const DISTANT = "#34466A";
 const WALLS = "#F4DEC0";
 const ROOF = "#B65041";
-const ROOF_DEEP = "#8f3c31";
+const _ROOF_DEEP = "#8f3c31";
 const CELLS = "#184B84";
 const RAILS = "#A1CBE6";
 const SUNLIGHT = "#FFCA56";
 const ENERGY = "#52E6BA";
 const LABEL = "#F6F8FF";
-const CREAM = "#F4DEC0";
+const _CREAM = "#F4DEC0";
 
 const W = 1920, H = 1080;
 const CX = W / 2, CY = H / 2;

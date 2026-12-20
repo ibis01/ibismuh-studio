@@ -1,0 +1,68 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "postal",
+  "topic": "How a letter reaches your door — six ten-second beats",
+  "doc": {
+    "title": "How a letter reaches your door — the envelope's journey",
+    "scenes": 6,
+    "sceneDurationsMs": [
+      10000,
+      10000,
+      10000,
+      10000,
+      10000,
+      10000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 1440,
+    "deliveredSec": 60,
+    "strictWriteSha256": "ea480b56b49a685474775ba447a71a1cad5accd6048164a43f42eed387150d71"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 0,
+    "framesChecked": 90,
+    "framesTextScanned": 1446
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 66.7,
+        "screenshotsTaken": 258,
+        "reusedFrames": 686,
+        "events": 0
+      },
+      {
+        "wallSec": 66,
+        "screenshotsTaken": 258,
+        "reusedFrames": 686,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "af31b24452514471863e689adab3ed2e49370016ea0ef0a3c7b02fb3da1be94f",
+      "shaB": "af31b24452514471863e689adab3ed2e49370016ea0ef0a3c7b02fb3da1be94f",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 421526,
+    "sha256": "af31b24452514471863e689adab3ed2e49370016ea0ef0a3c7b02fb3da1be94f",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 60,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

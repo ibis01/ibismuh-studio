@@ -1,0 +1,2161 @@
+{
+  "version": 1,
+  "title": "How a letter reaches your door — the envelope's journey",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "postal-1",
+      "narration": "It starts with a pen: a note, an address, a stamp.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p1-desk",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 700,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1100,
+            "h": 260,
+            "fill": "#5c4626",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 700,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p1-env-body",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  860,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  605
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  860,
+                  605
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  860,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  951.6666666666666,
+                  550.8333333333334
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  480
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p1-env-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 1001.6666666666667,
+            "y": 492.5,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 41.66666666666667,
+            "h": 50,
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 500,
+            "delayMs": 3000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p1-lines",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  880,
+                  530
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1020,
+                  530
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  880,
+                  555
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1000,
+                  555
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "It starts with a pen: a note, an address, a stamp.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "postal-2",
+      "narration": "Sealed, stamped, and dropped through the slot.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p2-box",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  1180,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1400,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1400,
+                  860
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1180,
+                  860
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#c8ccd8",
+            "fill": "#c8ccd8",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p2-slot",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  1210,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1370,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1370,
+                  618
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1210,
+                  618
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#22314f",
+            "fill": "#22314f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p2-env-body",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  860,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  605
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  860,
+                  605
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  860,
+                  480
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  951.6666666666666,
+                  550.8333333333334
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1043.3333333333333,
+                  480
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 6480,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5200,
+              "durationMs": 1400,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1400,
+                      "value": 430,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1400,
+                      "value": 130,
+                      "ease": "ease-in"
+                    }
+                  ]
+                },
+                {
+                  "channel": "scale",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 1
+                    },
+                    {
+                      "tMs": 1400,
+                      "value": 0.45,
+                      "ease": "ease-in"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p2-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sealed, stamped, and dropped through the slot.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "postal-3",
+      "narration": "The collection van takes it down the street.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p3-road",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  0,
+                  800
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  800
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  0,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#334155",
+            "fill": "#334155",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p3-van",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  500,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  900,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  900,
+                  740
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  500,
+                  740
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#c2410c",
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p3-vancab",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  900,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1030,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1060,
+                  740
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  900,
+                  740
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#c2410c",
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p3-env-body",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  620,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  695
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  620,
+                  695
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  620,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  675,
+                  662.5
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  620
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p3-env-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 15,
+            "h": 18,
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p3-env",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  620,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  695
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  620,
+                  695
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  620,
+                  620
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  675,
+                  662.5
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  730,
+                  620
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5200,
+              "durationMs": 3000,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 3000,
+                      "value": 560,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p3-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 665,
+            "y": 629,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 15,
+            "h": 18,
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5200,
+              "durationMs": 3000,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 3000,
+                      "value": 560,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The collection van takes it down the street.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "postal-4",
+      "narration": "At the sorting works, the belt carries it past the scanner.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p4-frame",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  200,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1720,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1720,
+                  780
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  200,
+                  780
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#22314f",
+            "fill": "#22314f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p4-belt",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  220,
+                  700
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1700,
+                  700
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1700,
+                  740
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  220,
+                  740
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#44598a",
+            "fill": "#44598a",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p4-scan",
+          "kind": "shape",
+          "at": {
+            "x": 1100,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 20,
+            "h": 180,
+            "fill": "#52E6BA",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3000,
+            "ease": "ease-out"
+          },
+          "opacity": 0.7
+        },
+        {
+          "id": "p4-env",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  300,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  400.8333333333333,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  400.8333333333333,
+                  668.75
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  300,
+                  668.75
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  300,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  350.4166666666667,
+                  638.9583333333334
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  400.8333333333333,
+                  600
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 600,
+              "durationMs": 8600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 8600,
+                      "value": 1240,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 13.75,
+            "h": 16.5,
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 600,
+              "durationMs": 8600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 8600,
+                      "value": 1240,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "opacity",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 1,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 8600,
+                      "value": 1,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p4-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "At the sorting works, the belt carries it past the scanner.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "postal-5",
+      "narration": "Then the long drive — from the works to your neighbourhood.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p5-road",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  0,
+                  780
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  780
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  0,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#334155",
+            "fill": "#334155",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p5-truck",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  760,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1180,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1180,
+                  720
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  760,
+                  720
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#c2410c",
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p5-env",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  900,
+                  590
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  982.5,
+                  590
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  982.5,
+                  646.25
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  900,
+                  646.25
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  900,
+                  590
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  941.25,
+                  621.875
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  982.5,
+                  590
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 200,
+              "durationMs": 9600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 9600,
+                      "value": 140,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p5-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 933.75,
+            "y": 596.75,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 11,
+            "h": 14,
+            "fill": "#c2410c",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p5-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Then the long drive — from the works to your neighbourhood.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "postal-6",
+      "narration": "The route's end: through the letterbox, into the hallway — delivered.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p6-door",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  760,
+                  300
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1160,
+                  300
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1160,
+                  860
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  760,
+                  860
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#5c4626",
+            "fill": "#5c4626",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p6-slot",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  880,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1040,
+                  560
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1040,
+                  582
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  880,
+                  582
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#22314f",
+            "fill": "#22314f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "p6-env",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  660,
+                  500
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  779.1666666666666,
+                  500
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  779.1666666666666,
+                  581.25
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  660,
+                  581.25
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  660,
+                  500
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  719.5833333333334,
+                  546.0416666666666
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  779.1666666666666,
+                  500
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#8a7a54",
+            "fill": "#f2e8ce",
+            "strokeWidth": 2.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4780,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 3200,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 260,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "scale",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 1
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 0.5,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6-stamp",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1,
+            "h": 1,
+            "fill": "none",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "p6-door-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 260,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "the recipient's door",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "p6-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The route's end: through the letterbox, into the hallway — delivered.",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "recipe": "process-steps"
+}
