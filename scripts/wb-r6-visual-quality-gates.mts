@@ -38,7 +38,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { hersheyCovers } from "../src/lib/ibismuh/whiteboard/hershey";
 import { measureHandWidth, textToHandStrokes } from "../src/lib/ibismuh/whiteboard/text-draw";
 
@@ -87,7 +86,9 @@ function bandWidthsFromArt(art: string): { wrist: number; quarter: number; mid: 
   // reversed (crop→wrist). Parse the sleeve path's own numbers.
   const m = /id="arm-sleeve" d="M ([\d.]+) ([\d.]+) L([\d. L]+) Z"/.exec(art);
   if (!m) throw new Error("arm-sleeve path not found");
-  const nums = m[0].match(/[\d.]+/g)!.map(Number);
+  const coords = m[0].match(/[\d.]+/g);
+  if (!coords) throw new Error("arm-sleeve path carries no coordinates");
+  const nums = coords.map(Number);
   const n = nums.length / 2; // point count (top = n/2 points, bottom = n/2)
   const pts: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < n; i++) pts.push({ x: nums[2 * i], y: nums[2 * i + 1] });
