@@ -16,6 +16,7 @@ import {
   distantBuildings,
   groundShadow,
   layeredHills,
+  rayPacket,
   road,
   shrub,
   coniferTree,
@@ -24,11 +25,12 @@ import {
   tintOverlay,
   skyWash,
 } from "./environment";
-import { heroHouse, neighborHouse } from "./architecture";
+import { heroHouse, neighborHouse, warmWindowGlow } from "./architecture";
 import { solarArray, selectedCellAsset, solarArrayStrip, solarModule } from "./energy/solar";
-import { electronMarker, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
+import { currentMarker, electronGlyph, electronMarker, generationBurst, holeMarker, pvCellCrossSection } from "./energy/pv-cell";
 import {
   appliance,
+  conversionWave,
   dcCable,
   distributionPanel,
   energyPellet,
@@ -52,10 +54,13 @@ export function solarBenchmarkRegistry(): AssetRegistry {
   registry.register(deciduousTree("env/tree-deciduous-2", 130, 21));
   registry.register(coniferTree("env/tree-conifer-1", 190, 5));
   registry.register(coniferTree("env/tree-conifer-2", 140, 23));
+  registry.register(deciduousTree("env/tree-deciduous-3", 110, 51));
   registry.register(deciduousTreeFlat("env/tree-deciduous-flat", 170, 41));
   registry.register(shrub("env/shrub-1", 64, 9));
+  registry.register(shrub("env/shrub-2", 44, 31));
   registry.register(cloud("env/cloud-1", 1.1, 13));
   registry.register(cloud("env/cloud-2", 0.8, 29));
+  registry.register(cloud("env/cloud-3", 0.65, 37));
   registry.register(road("env/road", [160, 1010], [760, 872], 54));
   registry.register(distantBuildings("env/buildings", 1920, 560, 17));
   registry.register(groundShadow("env/shadow-generic", 120, 26));
@@ -97,11 +102,17 @@ export function solarBenchmarkRegistry(): AssetRegistry {
     rearH: 30,
   }));
   registry.register(electronMarker("energy/electron"));
+  registry.register(electronGlyph("energy/electron-glyph"));
   registry.register(holeMarker("energy/hole"));
+  registry.register(currentMarker("energy/current-marker"));
+  registry.register(generationBurst("energy/generation-burst"));
+  registry.register(rayPacket("env/ray-packet"));
+  registry.register(warmWindowGlow("house/window-glow", 80, 80));
 
   // Electrical (Phase 4E)
   registry.register(dcCable("energy/cable-dc", [0, 0], [400, 0]));
   registry.register(inverter("energy/inverter", { w: 190, h: 230, depth: 56 }));
+  registry.register(conversionWave("energy/conversion-wave", 640, 210));
   registry.register(distributionPanel("energy/panel", 120, 170));
   registry.register(lamp("house/lamp", 1));
   registry.register(fan("house/fan", 1));

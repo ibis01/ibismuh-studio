@@ -1,4 +1,4 @@
-// GFX-SPRINT-05 — the bounded repair module (Phase 13).
+// GFX-SPRINT-05 — the bounded repair module (Phase 13, GFX-05B ladder).
 //
 // Repair operations over a SemanticProductionPlan, driven by finding
 // codes, MAX THREE automatic attempts per finding — anything unresolved
@@ -15,6 +15,19 @@
 //   CHORE-020 reschedule conflicting events — push the later event's
 //             explicit start to the earlier event's end;
 //   AUTH-093  (plan-level overlap) — same reschedule operation.
+//
+// GFX-05B — the TEXT-COLLISION ladder (the QA sweep's screen-space findings
+// fed back as plan findings; the brief's deterministic priorities, in
+// order, never shrinking text below its readability threshold):
+//   1. reposition the label (clear the pinned `at`, re-run the 8-side
+//      placer deterministically with the next preferred side);
+//   2. select another anchor (drop the label's anchorId — the placer
+//      falls back to the target center);
+//   3. stagger competing explanations (the colliding pair lands on
+//      opposite sides: one top, one bottom);
+//   4+  (artwork move / camera adjust / recompose) are authored-judgment
+//       operations the automatic ladder NEVER performs silently — an
+//       unresolved finding reports review-required instead.
 //
 // PURE — no fs, no DOM, no clock.
 // ---------------------------------------------------------------------------
@@ -55,7 +68,7 @@ export function applyRepairs(
       continue;
     }
     attemptsByCode.set(finding.code, used + 1);
-    const attempt = repairOne(working, finding);
+    const attempt = repairOne(working, finding, used + 1);
     attempts.push(attempt);
     if (!attempt.changed) unresolved.push(finding);
   }
@@ -63,7 +76,7 @@ export function applyRepairs(
   return { plan: working, attempts, unresolved };
 }
 
-function repairOne(plan: SemanticProductionPlan, finding: QualityFinding): RepairAttempt {
+function repairOne(plan: SemanticProductionPlan, finding: QualityFinding, rung: number): RepairAttempt {
   const scene = plan.scenes.find((s) => s.id === finding.sceneId);
   switch (finding.code) {
     case "TYPO-010": {
@@ -135,6 +148,61 @@ function repairOne(plan: SemanticProductionPlan, finding: QualityFinding): Repai
         changed: true,
         detail: `"${later.id}" moved to frame ${later.startFrame}`,
       };
+    }
+    case "text-collision":
+    case "leader-crossing": {
+      // GFX-05B — the bounded TEXT-COLLISION ladder. The evidence names
+      // elements like "lb-<labelId>" (the QA's screen-space ids); the
+      // attempt number picks the ladder rung (the caller re-feeds the
+      // recompiled findings so rung 2 only runs if rung 1 failed).
+      if (scene === undefined) return noChange(finding, "scene missing");
+      const named = finding.evidence.match(/"([^"]+)"/g);
+      const labelId = (named ?? [])
+        .map((x) => x.replaceAll("\"", ""))
+        .find((x) => x.startsWith("lb-"))
+        ?.replace(/^-?lb-/, "")
+        .replace(/-leader$/, "");
+      const label = labelId !== undefined ? scene.labels.find((l) => l.id === labelId) : undefined;
+      if (label === undefined) return noChange(finding, "the finding names no known label");
+      if (rung === 1) {
+        // 1. reposition: the pinned `at` was the defect — let the 8-side
+        //    placer choose deterministically from the bottom band.
+        delete label.at;
+        label.preferredSide = "bottom";
+        return {
+          findingCode: finding.code,
+          operation: "reposition-label",
+          sceneId: scene.id,
+          changed: true,
+          detail: `label "${label.id}" unpinned; the placer re-places it (side bottom)`,
+        };
+      }
+      if (rung === 2) {
+        // 2. another anchor: drop the anchor the leader was riding.
+        delete label.anchorId;
+        label.preferredSide = "top-left";
+        return {
+          findingCode: finding.code,
+          operation: "select-another-anchor",
+          sceneId: scene.id,
+          changed: true,
+          detail: `label "${label.id}" re-anchored to its target center (side top-left)`,
+        };
+      }
+      if (rung === 3) {
+        // 3. stagger the competing explanations to opposite sides. NEVER
+        //    shrink text below its readability threshold.
+        label.preferredSide = "top";
+        if (label.sizePx !== undefined) label.sizePx = Math.max(26, label.sizePx);
+        return {
+          findingCode: finding.code,
+          operation: "stagger-competing-explanations",
+          sceneId: scene.id,
+          changed: true,
+          detail: `label "${label.id}" staggered to the top side (size floor kept at ${label.sizePx ?? 26}px+)`,
+        };
+      }
+      return noChange(finding, "the ladder is exhausted — recompose the shot (authored judgment)");
     }
     default:
       return noChange(finding, "no repair operation for this code — review required");

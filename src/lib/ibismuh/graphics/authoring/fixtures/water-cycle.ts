@@ -114,25 +114,25 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan 
       inst("sky-sun", "sun", "env/sun", [1500, 190], 1, 1),
       inst("hills", "hills", "env/hills", [0, 0], 1, 2),
       inst("terrain", "terrain", "env/terrain", [0, 0], 1, 3),
-      inst("cloud", "cloud", "env/cloud", [560, 200], 1, 6),
-      inst("drop-1", "droplet", "water/droplet", [430, 300], 1, 8),
-      inst("drop-2", "droplet", "water/droplet", [560, 300], 1, 8),
-      inst("drop-3", "droplet", "water/droplet", [690, 300], 1, 8),
+      inst("cloud", "cloud", "env/cloud", [820, 260], 1, 6),
+      inst("drop-1", "droplet", "water/droplet", [700, 320], 1, 8),
+      inst("drop-2", "droplet", "water/droplet", [830, 320], 1, 8),
+      inst("drop-3", "droplet", "water/droplet", [960, 320], 1, 8),
       inst("puddle", "puddle", "water/puddle", [560, 940], 0.2, 5),
     ],
     events: [
       // [0,24) the cloud drifts in (entrance + movement)
       { id: "cloud-in", targetId: "cloud", property: "opacity", from: 0, to: 1, startFrame: 0, durationFrames: 14, easing: "entrance", dependencies: [], purpose: "entrance" },
-      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 640, to: 560, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
+      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 900, to: 820, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
       // [24,48) the droplets appear under the cloud (causal: after the cloud)
       { id: "d1-in", targetId: "drop-1", property: "opacity", from: 0, to: 1, startFrame: 24, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       { id: "d2-in", targetId: "drop-2", property: "opacity", from: 0, to: 1, startFrame: 27, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       { id: "d3-in", targetId: "drop-3", property: "opacity", from: 0, to: 1, startFrame: 30, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       // [48,96) the rain FALLS — semantic path-following, staggered, linear
       // (the energy-flow law: continuous indicators ride linear easing)
-      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 300, to: 900, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
-      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 300, to: 900, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
-      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 300, to: 900, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
+      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 320, to: 900, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
+      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 320, to: 900, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
+      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 320, to: 900, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
       { id: "d1-out", targetId: "drop-1", property: "opacity", from: 1, to: 0, startFrame: 74, durationFrames: 6, easing: "exit", dependencies: ["d1-fall"], purpose: "exit" },
       { id: "d2-out", targetId: "drop-2", property: "opacity", from: 1, to: 0, startFrame: 79, durationFrames: 6, easing: "exit", dependencies: ["d2-fall"], purpose: "exit" },
       { id: "d3-out", targetId: "drop-3", property: "opacity", from: 1, to: 0, startFrame: 84, durationFrames: 6, easing: "exit", dependencies: ["d3-fall"], purpose: "exit" },
