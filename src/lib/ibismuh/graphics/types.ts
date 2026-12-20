@@ -392,13 +392,22 @@ export interface CalloutPayload {
 }
 
 export interface ShapePayload {
-  kind: "rect" | "line" | "circle" | "polyline";
+  kind: "rect" | "line" | "circle" | "polyline" | "path";
   w?: number;  // rect / line extent
   h?: number;  // rect
   r?: number;  // circle
   /** GFX-A05 (sprint 01) — polyline vertices (scene units, element-local),
    * ≥ 2 points, ≤ shapePointsMax. Required for kind "polyline". */
   points?: { x: number; y: number }[];
+  /** GFX-04 §2 — the typed path silhouette: closed filled polygons with
+   *  exact Bézier geometry (the roof trapezoid, the bilinear-projected
+   *  array quads — geometry a rect/rotation cannot express). Only M, L,
+   *  Q, C and Z numeric commands; the FIRST command must be M; arity is
+   *  exact (M/L 2, Q 4, C 6, Z 0); every coordinate finite; counts bounded
+   *  by shapeCommandsMax/shapePathCoordsMax. Coordinates are scene units
+   *  in the element's LOCAL space (the polyline convention). Never accept
+   *  arbitrary SVG markup — the typed command array is the whole grammar. */
+  commands?: { cmd: "M" | "L" | "Q" | "C" | "Z"; coords: number[] }[];
   stroke?: string;
   fill?: string;
   strokeWidth?: number;
@@ -633,6 +642,12 @@ export const GRAPHICS_BUDGETS = {
    * than this and the art belongs in an icon path (the icon command
    * budget is the right wall for path data). */
   shapePointsMax: 64,
+  /** GFX-04 §2 — max commands per path shape (the typed silhouette). */
+  shapeCommandsMax: 64,
+  /** GFX-04 §2 — max total coordinates per path shape (64 commands ×
+   *  average arity stays far below this; the wall bounds the serializer
+   *  and the bounds hull). */
+  shapePathCoordsMax: 512,
 } as const;
 
 /** Borrowed readable-ink wall (the whiteboard's WB_STROKE_WIDTH_MAX
@@ -708,7 +723,7 @@ const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx"
 const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source", "valueDecimals", "gridlines"]);
 const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "fill"]);
 const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt", "bubbleColor", "textColor"]);
-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient"]);
+const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands"]);
 const GROUP_PAYLOAD_KEYS = new Set(["children"]);
 const SPRITE_PAYLOAD_KEYS = new Set(["assetKey", "layout", "frames", "fps", "frameW", "frameH"]);
 
@@ -1451,11 +1466,60 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (raw === undefined) return null; // absent — the caller warns; tolerant parse never refuses
   if (!isObj(raw)) { errors.push(`${where}: shape payload unreadable — not an object`); return null; }
   const kind = str(raw.kind);
-  if (kind !== "rect" && kind !== "line" && kind !== "circle" && kind !== "polyline") {
-    errors.push(`${where}: shape payload requires kind rect|line|circle|polyline — got "${String(raw.kind)}"`);
+  if (kind !== "rect" && kind !== "line" && kind !== "circle" && kind !== "polyline" && kind !== "path") {
+    errors.push(`${where}: shape payload requires kind rect|line|circle|polyline|path — got "${String(raw.kind)}"`);
     return null;
   }
   const out: ShapePayload = { kind };
+  if (kind === "path") {
+    // GFX-04 §2 — the typed path grammar: leading M, exact arity, finite
+    // coordinates, bounded counts. Junk refuses (never coerced — the
+    // geometry IS the art; a silent drop would render a different film).
+    if (!Array.isArray(raw.commands) || raw.commands.length === 0) {
+      errors.push(`${where}: path requires a non-empty "commands" array`);
+      return null;
+    }
+    if (raw.commands.length > GRAPHICS_BUDGETS.shapeCommandsMax) {
+      errors.push(`${where}: ${raw.commands.length} path commands exceeds the shapeCommandsMax wall (${GRAPHICS_BUDGETS.shapeCommandsMax})`);
+      return null;
+    }
+    const ARITY: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+    const commands: { cmd: "M" | "L" | "Q" | "C" | "Z"; coords: number[] }[] = [];
+    let coordCount = 0;
+    for (let i = 0; i < raw.commands.length; i++) {
+      const c = raw.commands[i];
+      if (!isObj(c)) { errors.push(`${where}: path command ${i} unreadable — not an object`); return null; }
+      const cmd = str(c.cmd);
+      if (cmd === null || !(cmd in ARITY)) {
+        errors.push(`${where}: path command ${i} carries cmd "${String(c.cmd)}" — only M|L|Q|C|Z are legal`);
+        return null;
+      }
+      if (i === 0 && cmd !== "M") {
+        errors.push(`${where}: path command 0 must be M (a leading move) — got ${cmd}`);
+        return null;
+      }
+      if (!Array.isArray(c.coords) || c.coords.length !== ARITY[cmd]) {
+        errors.push(`${where}: path command ${i} (${cmd}) requires exactly ${ARITY[cmd]} coordinates — got ${Array.isArray(c.coords) ? c.coords.length : "non-array"}`);
+        return null;
+      }
+      const coords: number[] = [];
+      for (const v of c.coords) {
+        const n = num(v);
+        if (n === null || !Number.isFinite(n)) {
+          errors.push(`${where}: path command ${i} (${cmd}) carries a non-finite coordinate`);
+          return null;
+        }
+        coords.push(n);
+      }
+      coordCount += coords.length;
+      commands.push({ cmd: cmd as "M" | "L" | "Q" | "C" | "Z", coords });
+    }
+    if (coordCount > GRAPHICS_BUDGETS.shapePathCoordsMax) {
+      errors.push(`${where}: ${coordCount} path coordinates exceeds the shapePathCoordsMax wall (${GRAPHICS_BUDGETS.shapePathCoordsMax})`);
+      return null;
+    }
+    out.commands = commands;
+  }
   if (kind === "polyline") {
     if (!Array.isArray(raw.points) || raw.points.length < 2) {
       errors.push(`${where}: polyline requires a "points" array of >= 2 vertices`);
@@ -2207,6 +2271,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.h !== undefined) out.h = p.h;
       if (p.r !== undefined) out.r = p.r;
       if (p.points !== undefined) out.points = p.points.map((pt) => ({ x: pt.x, y: pt.y }));
+      if (p.commands !== undefined) out.commands = p.commands.map((c) => ({ cmd: c.cmd, coords: [...c.coords] }));
       if (p.stroke !== undefined) out.stroke = p.stroke;
       if (p.fill !== undefined) out.fill = p.fill;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;

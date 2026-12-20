@@ -55,7 +55,9 @@ export function qaFramePlan(doc: GraphicsDoc, opts?: { intervalMs?: number }): Q
     const dur = sceneMs[i] ?? 0;
     const seen = new Set<number>();
     const push = (t: number, reason: string) => {
-      const tC = Math.max(0, Math.min(dur, Math.round(t)));
+      // Half-open scene clock: a sample at exactly dur reads the NEXT
+      // scene's state — clamp to the last painted frame instead.
+      const tC = Math.max(0, Math.min(dur - 1, Math.round(t)));
       if (seen.has(tC)) return;
       seen.add(tC);
       samples.push({ sceneId: scene.id, sceneIndex: i, tMs: tC, reason });
@@ -199,6 +201,23 @@ function projectBox(b: Box, cam: GraphicsCameraState, cx: number, cy: number): B
     w: b.w * cam.zoom,
     h: b.h * cam.zoom,
   };
+}
+
+// GFX-04 §4 — the BACKED-CAPTION refinement: BOARD.md's caption law puts a
+// dark opaque backing where contrast would fail ("protect the region even
+// before backing is applied"). A caption whose box is covered by a live
+// declared backing (id prefix bg-capback, the backdrop class) is visually
+// isolated from art UNDER the backing — the model-level broad phase
+// downgrades those collisions to `note` (recorded, never silently
+// dropped); the rendered-mask narrow phase (WP14) owns the pixel truth.
+// Art against UNbacked text still fails hard.
+function backedBy(textBox: Box, live: [string, Box][], screenOf: (id: string) => Box | undefined): boolean {
+  for (const [id] of live) {
+    if (!id.startsWith("bg-capback")) continue;
+    const b = screenOf(id);
+    if (b !== undefined && contained(textBox, b)) return true;
+  }
+  return false;
 }
 
 /** The QA sweep: geometry truth per sampled frame, PLUS the per-frame
@@ -362,16 +381,20 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
           // TEXT-vs-ART law: the ART box is the truth here — containment
           // does NOT bless a caption inside foreground art, and a flow's
           // attachment allowance does NOT bless a wire crossing a label.
-          // Boxes compare in SCREEN space (the viewer's truth).
+          // Boxes compare in SCREEN space (the viewer's truth). A caption
+          // covered by its declared backing is broad-phase `note` (the
+          // rendered mask owns the truth there); unbacked collisions fail.
           const abA = screenArtBoxes.get(A[0]) ?? A[1];
           const abB = screenArtBoxes.get(B[0]) ?? B[1];
           const ovText = overlap(abA, abB);
           if (ovText <= 0) continue;
+          const textBox = textIds.has(A[0]) ? (screenBoxes.get(A[0]) ?? A[1]) : (screenBoxes.get(B[0]) ?? B[1]);
+          const protectedCap = backedBy(textBox, live, (id) => screenBoxes.get(id));
           findings.push({
             sampleSceneId: scene.id, tMs: sample.tMs, kind: "text-collision",
             a: A[0], b: B[0],
-            detail: `text/art collision ${Math.round(ovText)}px² between "${A[0]}" and "${B[0]}" (containment is not a blessing for text)`,
-            severity: "fail",
+            detail: `${protectedCap ? "backed-caption broad-phase note" : "text/art collision"} ${Math.round(ovText)}px² between "${A[0]}" and "${B[0]}" (containment is not a blessing for text)`,
+            severity: protectedCap ? "note" : "fail",
           });
           continue;
         }
@@ -549,6 +572,7 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
             if (ab === undefined) continue;
             const ov = overlap(tb, ab);
             if (ov <= 0) continue;
+            const protectedCap = backedBy(tb, [...screenF.entries()] as [string, Box][], (id) => screenF.get(id));
             const key = `${scene.id}|${tid}|${aid}`;
             const prior = seenPairs.get(key);
             if (prior !== undefined) {
@@ -560,8 +584,8 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
               finding: {
                 sampleSceneId: scene.id, tMs: t, kind: "text-collision",
                 a: tid, b: aid,
-                detail: `per-frame text/art collision ${Math.round(ov)}px² between "${tid}" and "${aid}"`,
-                severity: "fail",
+                detail: `${protectedCap ? "backed-caption broad-phase note" : "per-frame text/art collision"} ${Math.round(ov)}px² between "${tid}" and "${aid}"`,
+                severity: protectedCap ? "note" : "fail",
               },
             });
           }

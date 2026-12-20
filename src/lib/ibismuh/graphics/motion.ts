@@ -315,6 +315,25 @@ export function placedElementBox(scene: GraphicsScene, el: GraphicsElement): Box
       const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
       return { x: at.x + minX, y: at.y + minY, w: Math.max(...xs) + pad - minX, h: Math.max(...ys) + pad - minY };
     }
+    if (p?.kind === "path") {
+      // GFX-04 §2 — the control hull: every command coordinate (control
+      // points included — curve ⊆ control hull, the conservative broad
+      // phase) plus the stroke pad. Broad-phase only; the rendered-mask
+      // checks are the narrow phase.
+      const cmds = p.commands ?? [];
+      if (cmds.length === 0) return { x: at.x, y: at.y, w: 0, h: 0 };
+      const xs: number[] = [], ys: number[] = [];
+      for (const c of cmds) {
+        for (let i = 0; i + 1 < c.coords.length; i += 2) {
+          xs.push(c.coords[i]);
+          ys.push(c.coords[i + 1]);
+        }
+      }
+      if (xs.length === 0) return { x: at.x, y: at.y, w: 0, h: 0 };
+      const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * 0.5;
+      const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+      return { x: at.x + minX, y: at.y + minY, w: Math.max(...xs) + pad - minX, h: Math.max(...ys) + pad - minY };
+    }
   }
   if (el.kind === "callout") {
     const lines = (el.callout?.text ?? "").split("\n");

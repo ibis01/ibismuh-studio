@@ -1,0 +1,78 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "artifact": "the 18-second proof (BOARD.md shots 2–4, frames [0,432))",
+  "doc": {
+    "title": "Where sunlight goes after dark — the 18-second proof (shots 2–4)",
+    "scenes": 3,
+    "sceneDurationsMs": [
+      5000,
+      6000,
+      7000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 432,
+    "deliveredSec": 18,
+    "strictWriteSha256": "ec2a5bd31478f928ec9ad7f3ad5ad9745836b20851718876e5970d311ebfbf19"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 7,
+    "framesChecked": 77,
+    "framesTextScanned": 432
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 34.4,
+        "screenshotsTaken": 148,
+        "reusedFrames": 103,
+        "events": 0
+      },
+      {
+        "wallSec": 34,
+        "screenshotsTaken": 148,
+        "reusedFrames": 103,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "01576fbb5aa3101217827701bdb99e4bdfde35431aeb644d67b2f5e9b5a80997",
+      "shaB": "01576fbb5aa3101217827701bdb99e4bdfde35431aeb644d67b2f5e9b5a80997",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 1574851,
+    "sha256": "01576fbb5aa3101217827701bdb99e4bdfde35431aeb644d67b2f5e9b5a80997",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 18,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "captionBandCheck": [
+    {
+      "tSec": 4.2,
+      "bandHasInk": true
+    },
+    {
+      "tSec": 9.9,
+      "bandHasInk": true
+    },
+    {
+      "tSec": 16.5,
+      "bandHasInk": true
+    }
+  ],
+  "audioNote": "silent by design at the proof stage — narration rides the caption track; the full film wires the audio lane",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

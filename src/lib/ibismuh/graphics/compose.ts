@@ -568,7 +568,44 @@ function shapeInner(el: GraphicsElement): string {
       return `<polyline points="${pts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(" ")}"` +
         ` fill="none"${base}${attrs}/>`;
     }
+    case "path": {
+      // GFX-04 §2 — the typed silhouette: filled polygons with exact
+      // Bézier geometry, serialized from the validated command tuples (a
+      // canonical d string is BUILT here, never parsed from markup).
+      // Mechanisms: draw (dash along the control-polygon length), wipe
+      // (the hull-bbox clip). The fill wins by default — a silhouette
+      // without its fill is not the art.
+      const cmds = p.commands ?? [];
+      if (cmds.length === 0) return ""; // validator refuses empty; defensive
+      const d = cmds.map((c) => {
+        if (c.cmd === "Z") return "Z";
+        return `${c.cmd} ${c.coords.map((v) => fmt(v)).join(" ")}`;
+      }).join(" ");
+      const len = pathControlLength(cmds);
+      if (mech === "dash") {
+        attrs += ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"`;
+      }
+      if (mech === "wipe") {
+        attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
+      }
+      const fill = p.fill ?? "none";
+      return `<path d="${d}"${fill !== "none" ? ` fill="${fill}"` : ` fill="none"`}${base}${attrs}/>`;
+    }
   }
+}
+
+/** The control-polygon length of a typed path (the dash-reveal oracle —
+ *  slightly longer than the true curve, so the draw finishes cleanly). */
+function pathControlLength(cmds: { cmd: string; coords: number[] }[]): number {
+  let x = 0, y = 0, len = 0;
+  for (const c of cmds) {
+    if (c.cmd === "Z") continue;
+    const px = c.coords[c.coords.length - 2] ?? x;
+    const py = c.coords[c.coords.length - 1] ?? y;
+    len += Math.hypot(px - x, py - y);
+    x = px; y = py;
+  }
+  return len;
 }
 
 /** The wipe mechanism's clip — baked INSIDE the group so the applier's
@@ -613,6 +650,26 @@ function wipeClip(el: GraphicsElement): string {
       const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * (pts.length > 2 ? 2 : 0.5);
       const xs = pts.map((pt) => pt.x);
       const ys = pts.map((pt) => pt.y);
+      x = Math.min(...xs) - pad;
+      y = Math.min(...ys) - pad;
+      w = Math.max(...xs) + pad - x;
+      h = Math.max(...ys) + pad - y;
+      break;
+    }
+    case "path": {
+      // GFX-04 §2 — the hull clip: every command coordinate (controls
+      // included) + the stroke pad, local before rotation.
+      const cmds = p.commands ?? [];
+      if (cmds.length === 0) return "";
+      const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * 0.5;
+      const xs: number[] = [], ys: number[] = [];
+      for (const c of cmds) {
+        for (let i = 0; i + 1 < c.coords.length; i += 2) {
+          xs.push(c.coords[i]);
+          ys.push(c.coords[i + 1]);
+        }
+      }
+      if (xs.length === 0) return "";
       x = Math.min(...xs) - pad;
       y = Math.min(...ys) - pad;
       w = Math.max(...xs) + pad - x;
