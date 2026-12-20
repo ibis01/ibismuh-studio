@@ -532,6 +532,63 @@ async function main() {
   }
 
   // ------------------------------------------------------------------
+  // GFX-SPRINT-03 §7 — the determinism regression pins (WP-01h).
+  //
+  // The investigation (scripts/gfx03-determinism.mts, two-render receipts
+  // under docs/demos/gfx-sprint-03/determinism/) established THREE facts:
+  //   1. identical frames + identical args + DIFFERENT x264 THREAD COUNTS
+  //      produce three different byte streams while DECODED pixels stay
+  //      bit-identical — the film-c hash bistability was byte-level, never
+  //      visual;
+  //   2. the muxer writes a build tag ("Lavf*") that varies by host;
+  //   3. a residual sub-pixel AA raster bimodality (~1/4 of runs, ≤185px
+  //      at maxdiff 123 on one stroked diagonal, imperceptible at 1×)
+  //      remains after the mitigation stack — documented, monitored by the
+  //      driver's two-render receipt, never masked as a pass.
+  // These pins hold the FIXES (1)+(2) and the capture discipline to source.
+  console.log("\n== Determinism pins (WP-01h) ==");
+  {
+    const { graphicsEncodeArgs, graphicsWindowEncodeArgs, GRAPHICS_ENCODE_DETERMINISM_FLAGS } =
+      await import("../src/lib/ibismuh/graphics/render");
+    ok(JSON.stringify(GRAPHICS_ENCODE_DETERMINISM_FLAGS) ===
+      JSON.stringify(["-fflags", "+bitexact", "-flags:v", "+bitexact", "-threads", "1"]),
+      "the encode-determinism flags are exactly bitexact(muxer+video) + threads=1");
+    const scene = graphicsEncodeArgs({ framesDir: "d", fps: 24, durSec: 2.0, voPath: null, silentFill: false, sceneFile: "s.mp4" });
+    ok(scene.includes("-threads") && scene[scene.indexOf("-threads") + 1] === "1", "scene encodes pin one x264 thread");
+    ok(scene.includes("+bitexact"), "scene encodes pin bitexact (no Lavf build tag)");
+    ok(scene.indexOf("-crf") < scene.indexOf("-threads"), "the rate-control args precede the determinism pins (arg-order stability)");
+    const voiced = graphicsEncodeArgs({ framesDir: "d", fps: 24, durSec: 2.0, voPath: "vo.wav", silentFill: false, sceneFile: "s.mp4" });
+    ok(voiced.includes("-flags:a") && voiced[voiced.indexOf("-flags:a") + 1] === "+bitexact", "audio streams ride bitexact too");
+    const win = graphicsWindowEncodeArgs({ framesDir: "d", fps: 24, durSec: 0.5, voPath: null, voOffsetSec: 1, silentFill: false, windowFile: "w.mp4" });
+    ok(win.includes("-threads") && win.includes("+bitexact"), "window encodes carry the same pins (concat homogeneity of the LAW, not just the args)");
+
+    // The audiomix assembly: the graphics lane sets bitexact; absent = the
+    // legacy args (the additive-seam law — other lanes never change bytes).
+    const { assembleEngineFinal } = await import("../src/lib/ibismuh/audiomix");
+    const calls: string[][] = [];
+    const fakeRun = async (args: string[]) => { calls.push(args); };
+    await assembleEngineFinal({ concatList: "c.txt", finalFile: "f.mp4", totalSec: 2, bed: null, hasVo: false, bitexact: true, runFfmpeg: fakeRun });
+    ok(calls[0]?.includes("+bitexact") === true, "the graphics final concat pins bitexact");
+    const calls2: string[][] = [];
+    await assembleEngineFinal({ concatList: "c.txt", finalFile: "f.mp4", totalSec: 2, bed: null, hasVo: false, runFfmpeg: async (a) => { calls2.push(a); } });
+    ok(calls2[0]?.includes("+bitexact") !== true, "a caller without the flag keeps the legacy bytes (additive seam)");
+
+    // The capture discipline (source pins): the flush + warm-up gates ride
+    // BETWEEN apply and screenshot in BOTH capture lanes.
+    const renderSrc = fs.readFileSync("src/lib/ibismuh/graphics/render.ts", "utf8");
+    ok(renderSrc.includes("FLUSH_COMPOSITOR_FN") && renderSrc.includes("requestAnimationFrame(() => requestAnimationFrame(res))"),
+      "the compositor flush rides two rAF turns (the settled-raster law)");
+    const applyIdx = renderSrc.indexOf('gate: "apply"');
+    const flushIdx = renderSrc.indexOf('gate: "flush"');
+    const shotIdx = renderSrc.indexOf('gate: "screenshot"');
+    ok(applyIdx >= 0 && flushIdx > applyIdx && shotIdx > flushIdx, "capture order: apply → flush → screenshot (the bimodal-race fix)");
+    ok((renderSrc.match(/warm-up/g) ?? []).length >= 2, "both capture lanes warm the surface before the delivered shot");
+    const kernelSrc = fs.readFileSync("src/lib/ibismuh/render-kernel/chromium.ts", "utf8");
+    ok(!kernelSrc.includes(`"--disable-threaded-compositing"`), "the threaded-compositor launch arg stays OUT (measured to break page.screenshot in this chromium build; the record comment naming it is documentation)");
+    ok(kernelSrc.includes("--force-color-profile=srgb") && kernelSrc.includes("--font-render-hinting=none"), "the sRGB + unhinted-text determinism pair stays");
+  }
+
+  // ------------------------------------------------------------------
   console.log(`\n${passed} passed, ${failed} failed, ${skippedAbsent} skipped-absent`);
   if (failed > 0) process.exit(1);
 }

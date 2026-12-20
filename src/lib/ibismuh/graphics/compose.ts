@@ -299,6 +299,10 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
   const fillFor = (i: number): string =>
     p.data[i]?.color ?? palette[i % Math.max(palette.length, 1)] ?? ink;
   const parts: string[] = [];
+  // GFX-SPRINT-03 (data storytelling) — the value-label decimals law: the
+  // payload's declared decimals ride the showValues labels (absent = the
+  // v1 integer form, byte-identical).
+  const vDec = p.valueDecimals ?? 0;
   if (p.horizontal === true) {
     const slotH = boxH / n;
     const barH = slotH * D.barSlotFill;
@@ -308,6 +312,19 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
         `<line x1="${fmt(left)}" y1="${fmt(top)}" x2="${fmt(left)}" y2="${fmt(top + boxH)}"` +
           ` stroke="${ink}" stroke-width="3"/>`,
       );
+    }
+    // GFX-SPRINT-03 — opt-in gridlines across the value axis (faint, under
+    // the bars): n lines split the box evenly; each carries its scale tick
+    // share so the chart SHOWS the scale it uses.
+    if (p.gridlines !== undefined && p.gridlines > 0) {
+      const gl = Math.min(8, Math.max(0, Math.round(p.gridlines)));
+      for (let g = 1; g <= gl; g++) {
+        const gx = left + (boxW * g) / (gl + 1);
+        parts.push(
+          `<line x1="${fmt(gx)}" y1="${fmt(top)}" x2="${fmt(gx)}" y2="${fmt(top + boxH)}"` +
+            ` stroke="${ink}" stroke-width="1.5" opacity="0.18"/>`,
+        );
+      }
     }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
@@ -329,7 +346,7 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
       if (p.showValues === true) {
         parts.push(
           `<text x="${fmt(left + len + 14)}" y="${fmt(cy)}" text-anchor="start" dominant-baseline="middle"` +
-            ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(formatCounter(row.value, 0, p.unit))}</text>`,
+            ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(formatCounter(row.value, vDec, p.unit))}</text>`,
         );
       }
     }
@@ -342,6 +359,17 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
         `<line x1="${fmt(left)}" y1="${fmt(baseline)}" x2="${fmt(left + boxW)}" y2="${fmt(baseline)}"` +
           ` stroke="${ink}" stroke-width="3"/>`,
       );
+    }
+    // GFX-SPRINT-03 — opt-in gridlines across the value axis (faint).
+    if (p.gridlines !== undefined && p.gridlines > 0) {
+      const gl = Math.min(8, Math.max(0, Math.round(p.gridlines)));
+      for (let g = 1; g <= gl; g++) {
+        const gy = baseline - (boxH * g) / (gl + 1);
+        parts.push(
+          `<line x1="${fmt(left)}" y1="${fmt(gy)}" x2="${fmt(left + boxW)}" y2="${fmt(gy)}"` +
+            ` stroke="${ink}" stroke-width="1.5" opacity="0.18"/>`,
+        );
+      }
     }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
@@ -362,7 +390,7 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
         parts.push(
           `<text x="${fmt(left + i * slotW + slotW / 2)}" y="${fmt(baseline - len - 16)}"` +
             ` text-anchor="middle" font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">` +
-            `${esc(formatCounter(row.value, 0, p.unit))}</text>`,
+            `${esc(formatCounter(row.value, vDec, p.unit))}</text>`,
         );
       }
     }
@@ -375,6 +403,9 @@ function iconInner(el: GraphicsElement): string {
   if (p === undefined) return "";
   const color = p.color ?? GRAPHICS_COMPOSE_DEFAULTS.ink;
   const sw = p.strokeWidth ?? GRAPHICS_COMPOSE_DEFAULTS.iconStrokeWidth;
+  // GFX-SPRINT-03 (illustrations) — opt-in path FILL. Absent = the v1
+  // fill="none" (byte-identical); layered art fills its silhouette layers.
+  const fill = p.fill ?? "none";
   // GFX-A01 (sprint 01) — opt-in normalization: the library's 24-unit
   // design box scales to the payload's drawn box via a per-PATH transform
   // (paths stay the applier's direct children; the :scope queries are
@@ -390,7 +421,7 @@ function iconInner(el: GraphicsElement): string {
       const clean = sanitizeSvg(d);
       const len = totalLength(pathSegments(clean));
       return (
-        `<path d="${esc(clean)}"${norm} fill="none" stroke="${color}" stroke-width="${fmt(sw)}"` +
+        `<path d="${esc(clean)}"${norm} fill="${fill}" stroke="${color}" stroke-width="${fmt(sw)}"` +
         ` stroke-linecap="round" stroke-linejoin="round"` +
         ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"/>`
       );
@@ -415,24 +446,28 @@ function calloutInner(el: GraphicsElement): string {
     : Math.max(Math.max(...lines.map((l) => l.length), 1) * sizePx * D.bubbleCharW + D.bubblePadPx * 2, D.bubbleMinW);
   const h = lines.length * sizePx * D.bubbleLineHeight + D.bubblePadPx * 2;
   const parts: string[] = [];
+  // GFX-SPRINT-03 (art direction) — the themed bubble: payload colors win;
+  // absent = the v1 white bubble + default ink (byte-identical).
+  const bubbleFill = p.bubbleColor ?? "#ffffff";
+  const bubbleInk = p.textColor ?? ink;
   if (p.pointsAt !== undefined) {
     // Tail from the bubble's bottom edge to the target — LOCAL coords (the
     // group carries `at`; exact when rotate 0 / scale 1, the authored case).
     const dx = p.pointsAt.x - el.at.x;
     const dy = p.pointsAt.y - el.at.y;
-    parts.push(`<line x1="0" y1="${fmt(h / 2)}" x2="${fmt(dx)}" y2="${fmt(dy)}" stroke="${ink}" stroke-width="2"/>`);
-    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${D.tailDotR}" fill="${ink}"/>`);
+    parts.push(`<line x1="0" y1="${fmt(h / 2)}" x2="${fmt(dx)}" y2="${fmt(dy)}" stroke="${bubbleInk}" stroke-width="2"/>`);
+    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${D.tailDotR}" fill="${bubbleInk}"/>`);
   }
   parts.push(
     `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}" rx="12"` +
-      ` fill="#ffffff" stroke="${ink}" stroke-width="2"/>`,
+      ` fill="${bubbleFill}" stroke="${bubbleInk}" stroke-width="2"/>`,
   );
   parts.push(
     textBlock({
       lines,
       sizePx,
       weight: D.weight,
-      color: ink,
+      color: bubbleInk,
       align: "center",
     }),
   );
@@ -469,8 +504,26 @@ function shapeInner(el: GraphicsElement): string {
       if (mech === "wipe") {
         attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
       }
-      return `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}"` +
-        ` fill="${fill}"${base}${attrs}/>`;
+      // GFX-SPRINT-03 (art direction) — the linear-gradient fill (the
+      // background treatments). Present => WINS over the flat fill. The
+      // defs ride INSIDE the element group (unique id, one owner; the
+      // applier never touches defs — set-only DOM law). Absent => the v1
+      // flat fill, byte-identical.
+      let defs = "";
+      let paint = fill;
+      if (p.gradient !== undefined) {
+        const ang = ((p.gradient.angleDeg ?? 90) * Math.PI) / 180;
+        const x2 = fmt(Math.cos(ang) / 2 + 0.5);
+        const y2 = fmt(Math.sin(ang) / 2 + 0.5);
+        defs =
+          `<defs><linearGradient id="ge-${el.id}--grad" x1="${fmt(1 - Number(x2))}" y1="${fmt(1 - Number(y2))}" x2="${x2}" y2="${y2}">` +
+          `<stop offset="0" stop-color="${p.gradient.from}"/><stop offset="1" stop-color="${p.gradient.to}"/>` +
+          `</linearGradient></defs>`;
+        paint = `url(#ge-${el.id}--grad)`;
+      }
+      return defs +
+        `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}"` +
+        ` fill="${paint}"${base}${attrs}/>`;
     }
     case "line": {
       const w = p.w ?? D.lineW;

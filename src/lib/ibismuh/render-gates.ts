@@ -28,6 +28,7 @@ export type RenderGateName =
   | "page-load"  // setContent / goto — the markup must be in the page
   | "compose"    // page-side composition: setup evaluates, index maps, image decode readiness
   | "apply"      // the per-frame applier evaluate
+  | "flush"      // GFX-SPRINT-03 (WP-01h): the compositor-flush double-rAF between apply and capture
   | "screenshot" // the per-frame raster
   | "encode"     // every ffmpeg invocation (scene encode, window encode, VO normalize, SFX, assembly)
   | "probe";     // the rasterize-before-trust budget race
@@ -42,6 +43,7 @@ export const RENDER_GATE_BUDGET_MS: Record<RenderGateName, number> = {
   "page-load": 60_000,
   compose: 120_000,
   apply: 60_000,
+  flush: 60_000,
   screenshot: 60_000,
   encode: 660_000,
   probe: 30_000,

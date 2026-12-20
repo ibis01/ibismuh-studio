@@ -534,6 +534,11 @@ export async function assembleEngineFinal(input: {
   /** F-contract — the delivery profile's own loudness targets (absent =
    *  the house −16 LUFS contract; byte-identical). */
   targets?: NormalizationTargets;
+  /** GFX-SPRINT-03 (WP-01h) — the graphics lane's encode-determinism pin:
+   *  bitexact muxing (no Lavf build tag, zeroed timestamps). Absent = the
+   *  byte-identical legacy args (the additive-seam law — the whiteboard
+   *  callers never set it). */
+  bitexact?: boolean;
   runFfmpeg: (args: string[], label: string) => Promise<void>;
 }): Promise<EngineAudioReceipt> {
   const workDir = path.dirname(input.finalFile);
@@ -548,7 +553,7 @@ export async function assembleEngineFinal(input: {
   });
   if (mixArgs === null) {
     await input.runFfmpeg(
-      ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
+      ["-y", ...(input.bitexact === true ? ["-fflags", "+bitexact"] : []), "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
       "final concat copy"
     );
     return { mixed: false, integratedLUFS: null, truePeakDBTP: null };

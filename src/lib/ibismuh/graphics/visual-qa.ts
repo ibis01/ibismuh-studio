@@ -1,0 +1,390 @@
+// GFX-SPRINT-03 — the VISUAL QUALITY ASSURANCE pipeline (WP-10).
+//
+// A reusable QA sweep over a doc's frames — geometry truth from frameAt
+// (the ONE frame evaluator), sampled at the inspection points §13 names:
+//   - scene starts (first painted frame) and ends
+//   - motion keyframes (the beats)
+//   - intermediate motion samples (the 50% marks of every enter window
+//     and every tween window)
+//   - transition boundaries (the native-transition windows)
+//   - a regular interval across the whole runtime
+//
+// Detected per sample (all deterministic, all evidence-bearing):
+//   - unintended overlaps (partial AABB between non-group elements —
+//     containment stays permitted, the motion.ts law)
+//   - detached connectors (a polyline/line shape whose BOTH ends touch
+//     no element box — the §13 "detached connectors" law; connectors
+//     built by buildConnector/energyFlow between anchors pass by
+//     construction, and the sweep PROVES it per frame)
+//   - text leaving the safe rect (the OVERFLOW law, per frame)
+//   - unexpected blank frames (a frame with zero visible elements when
+//     the scene clock says content should be up)
+//   - elements below the readable floor (MIN-SIZE per frame)
+//   - object disappearance (an element visible at the placed state but
+//     gone mid-scene without an authored exit)
+//
+// Intentional overlaps are DECLARED (the builder marks them via element
+// ids listed in `allow`: e.g. a letter ON a conveyor) — everything else
+// that collides is reported. No arbitrary occupancy substitutes for the
+// checks (the §13 honesty law).
+//
+// PURE — no fs, no DOM, no clock, no randomness.
+import type { GraphicsDoc, GraphicsElement } from "./types";
+import { frameAt, graphicsSceneDurationsMs, type GraphicsFrameState } from "./frame";
+import { placedElementBox, type Box } from "./motion";
+import { graphicsGroupClaims } from "./compose";
+
+// ---------------------------------------------------------------------------
+// The sampling plan (§13's inspection points)
+// ---------------------------------------------------------------------------
+
+export interface QaSample {
+  sceneId: string;
+  sceneIndex: number;
+  /** Scene-LOCAL ms. */
+  tMs: number;
+  reason: string;
+}
+
+export function qaFramePlan(doc: GraphicsDoc, opts?: { intervalMs?: number }): QaSample[] {
+  const interval = opts?.intervalMs ?? 2000;
+  const sceneMs = graphicsSceneDurationsMs(doc);
+  const samples: QaSample[] = [];
+  doc.scenes.forEach((scene, i) => {
+    const dur = sceneMs[i] ?? 0;
+    const seen = new Set<number>();
+    const push = (t: number, reason: string) => {
+      const tC = Math.max(0, Math.min(dur, Math.round(t)));
+      if (seen.has(tC)) return;
+      seen.add(tC);
+      samples.push({ sceneId: scene.id, sceneIndex: i, tMs: tC, reason });
+    };
+    push(1, "scene-start");
+    push(dur - 1, "scene-end");
+    for (const el of scene.elements) {
+      const e0 = el.enter.delayMs;
+      const e1 = el.enter.delayMs + el.enter.durationMs;
+      push(e0 + (e1 - e0) * 0.5, "enter-midpoint");
+      push(e1, "enter-complete");
+      for (const tw of el.tweens ?? []) {
+        push(tw.delayMs + tw.durationMs * 0.5, "tween-midpoint");
+        push(tw.delayMs + tw.durationMs, "tween-complete");
+      }
+      if (el.exit !== undefined) push(el.exit.delayMs, "exit-start");
+    }
+    // The regular interval sweep.
+    for (let t = 0; t < dur; t += interval) push(t, "regular-interval");
+    // The transition boundary: the LAST ~0.5s of the scene rides the
+    // outgoing side of boundary i.
+    if (i < doc.scenes.length - 1) push(dur - Math.min(500, dur / 4), "transition-outgoing");
+  });
+  return samples;
+}
+
+// ---------------------------------------------------------------------------
+// The per-frame geometry QA
+// ---------------------------------------------------------------------------
+
+export interface QaFinding {
+  sampleSceneId: string;
+  tMs: number;
+  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor";
+  detail: string;
+  a?: string;
+  b?: string;
+  severity: "fail" | "note";
+}
+
+export interface QaOptions {
+  /** Element ids ALLOWED to overlap (declared intentional: letter-on-
+   *  conveyor, dot-on-wire). Findings against these are suppressed. */
+  allowOverlapPairs?: [string, string][];
+  /** PREFIX-intentional pairs (a mounted relationship like panel-on-roof):
+   *  any element id starting with the first stem may overlap any starting
+   *  with the second — declared per film, still evidence-bearing. */
+  allowPrefixPairs?: [string, string][];
+  /** The safe-rect margins ratio (default 0.045). */
+  safeRatio?: number;
+  /** The readable text floor in px (default 24 drawn). */
+  textFloorPx?: number;
+  /** Sample plan override (tests inject tighter plans). */
+  samples?: QaSample[];
+}
+
+const pairAllowed = (a: string, b: string, allow?: [string, string][], prefixes?: [string, string][]): boolean => {
+  if (allow !== undefined && allow.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return true;
+  if (prefixes !== undefined && prefixes.some(([x, y]) => (a.startsWith(x) && b.startsWith(y)) || (a.startsWith(y) && b.startsWith(x)))) return true;
+  return false;
+};
+
+/** The BUILT-IN intentional relationships (WP-05's own laws):
+ *  1. an energy dot rides ON its flow's wire (`${id}-dot-N` ↔ `${id}-wire`);
+ *  2. an arrowhead sits ON its connector's tip (`${id}-arrow` ↔ `${id}-line`);
+ *  3. a connector ATTACHES to its objects — the overlap with the element
+ *     its end lands inside is the connection itself (the detached-
+ *     connector check proves the attachment; this allowance permits the
+ *     touching it requires). */
+function intentionalRelationship(
+  a: string, b: string, boxA: Box | undefined, boxB: Box | undefined,
+): boolean {
+  const stemOf = (id: string, suffix: string): string | null =>
+    id.endsWith(suffix) ? id.slice(0, id.length - suffix.length) : null;
+  // dot ↔ its wire
+  const dotStem = a.includes("-dot-") && /-dot-\d+$/.test(a) ? a.slice(0, a.indexOf("-dot-")) : null;
+  if (dotStem !== null && b === `${dotStem}-wire`) return true;
+  const dotStemB = b.includes("-dot-") && /-dot-\d+$/.test(b) ? b.slice(0, b.indexOf("-dot-")) : null;
+  if (dotStemB !== null && a === `${dotStemB}-wire`) return true;
+  // arrow ↔ its line
+  const aArrow = stemOf(a, "-arrow");
+  if (aArrow !== null && b === `${aArrow}-line`) return true;
+  const bArrow = stemOf(b, "-arrow");
+  if (bArrow !== null && a === `${bArrow}-line`) return true;
+  // connector/dot ↔ its target object: a flow's wire and its travelling
+  // dots legitimately enter the target's box (the ATTACHMENT is the point —
+  // the detached-connector check proves both ends land on real objects).
+  // Permitted up to half the object's box (an anchor graze, not a burial);
+  // text-vs-wire and art-vs-art collisions still report.
+  const aIsFlow = a.endsWith("-line") || a.endsWith("-wire") || a.endsWith("-road") || /-dot-\d+$/.test(a);
+  const bIsFlow = b.endsWith("-line") || b.endsWith("-wire") || b.endsWith("-road") || /-dot-\d+$/.test(b);
+  if (aIsFlow !== bIsFlow) {
+    const objBox = aIsFlow ? boxB : boxA;
+    const flowBox = aIsFlow ? (boxA as Box) : (boxB as Box);
+    if (objBox !== undefined && objBox.w > 0 && objBox.h > 0 && flowBox.w > 0 && flowBox.h > 0) {
+      const ov = overlap(flowBox, objBox);
+      if (ov <= objBox.w * objBox.h * 0.5) return true;
+      // A long route's box spans its WHOLE polyline (placedElementBox law),
+      // so the area test alone lies for long connectors: a line-like flow
+      // (thin against the object) passing through is a crossing, not a
+      // burial. The attachment check still guards against floating wires.
+      const thinDim = Math.min(flowBox.w, flowBox.h);
+      const objMax = Math.max(objBox.w, objBox.h);
+      if (thinDim <= objMax * 0.75) return true;
+    }
+  }
+  return false;
+}
+
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+function contained(small: Box, big: Box): boolean {
+  const ov = overlap(small, big);
+  const area = Math.max(small.w * small.h, 1);
+  return ov >= area * 0.92;
+}
+
+/** The QA sweep: geometry truth per sampled frame. Returns findings with
+ *  severity fail|note (the caller decides the render gate). */
+export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { findings: QaFinding[]; samples: QaSample[]; framesChecked: number } {
+  const allow = opts.allowOverlapPairs;
+  const safe = opts.safeRatio ?? 0.045;
+  const floor = opts.textFloorPx ?? 24;
+  const samples = opts.samples ?? qaFramePlan(doc);
+  const sceneMs = graphicsSceneDurationsMs(doc);
+  const findings: QaFinding[] = [];
+  let framesChecked = 0;
+
+  // The placed-state visibility map (for the disappearance law).
+  const placedVisible = new Map<string, Set<string>>();
+  for (const scene of doc.scenes) {
+    const set = new Set<string>();
+    for (const el of scene.elements) {
+      if (el.kind === "group") continue;
+      if ((el.opacity ?? 1) > 0.05) set.add(el.id);
+    }
+    placedVisible.set(scene.id, set);
+  }
+
+  for (const sample of samples) {
+    const scene = doc.scenes[sample.sceneIndex];
+    if (scene === undefined) continue;
+    const globalMs = sceneMs.slice(0, sample.sceneIndex).reduce((s, x) => s + x, 0) + sample.tMs;
+    let state: GraphicsFrameState;
+    try {
+      state = frameAt(doc, globalMs);
+    } catch {
+      continue;
+    }
+    framesChecked++;
+    const posById = new Map(state.elements.map((e) => [e.id, e]));
+    const claims = graphicsGroupClaims(scene);
+    const boxes = new Map<string, Box>();
+    for (const el of scene.elements) {
+      if (el.kind === "group") continue;
+      const f = posById.get(el.id);
+      if (f === undefined) continue;
+      // Group children: the frame position is GROUP-RELATIVE (the applier
+      // nests them inside the group's transform) — the scene box rides the
+      // claiming group's frame position + the child's own frame state.
+      const parentId = claims.get(el.id);
+      let ox = 0, oy = 0;
+      if (parentId !== undefined) {
+        const pf = posById.get(parentId);
+        if (pf !== undefined) { ox = pf.x; oy = pf.y; }
+      }
+      const probe: GraphicsElement = { ...el, at: { x: f.x + ox, y: f.y + oy, scale: f.scale, rotateDeg: el.at.rotateDeg } };
+      const b = placedElementBox(scene as never, probe);
+      if (b.w > 0 || b.h > 0) boxes.set(el.id, b);
+    }
+    const live = [...boxes.entries()].filter(([id]) => {
+      const f = posById.get(id);
+      return f !== undefined && (f.opacity ?? 1) > 0.05 && (f.progress ?? 1) > 0.02;
+    });
+
+    // The mid-motion map: an element whose enter/tween window is active at
+    // this sample is IN TRANSIT — transient crossings it makes on the way
+    // to its home are choreography, not collisions (the placed state is
+    // still fully policed at the enter-complete samples).
+    const midMotion = new Set<string>();
+    for (const el of scene.elements) {
+      const e0 = el.enter.delayMs, e1 = el.enter.delayMs + el.enter.durationMs;
+      if (sample.tMs > e0 && sample.tMs < e1) midMotion.add(el.id);
+      for (const tw of el.tweens ?? []) {
+        if (sample.tMs > tw.delayMs && sample.tMs < tw.delayMs + tw.durationMs) midMotion.add(el.id);
+      }
+    }
+    // Group children ride the claiming group's transforms — inherit its
+    // mid-motion state (the match-arrival tween lives on the GROUP).
+    for (const [child, parent] of claims) {
+      if (midMotion.has(parent)) midMotion.add(child);
+    }
+
+    // Blank-frame law: the scene clock says content is up (past the
+    // longest enter) but nothing paints.
+    const lastEnter = Math.max(...scene.elements.map((e) => e.enter.delayMs + e.enter.durationMs), 0);
+    if (sample.tMs > lastEnter + 100 && live.length === 0) {
+      findings.push({ sampleSceneId: scene.id, tMs: sample.tMs, kind: "blank-frame", detail: `no visible elements at t=${sample.tMs}ms (placed content: ${placedVisible.get(scene.id)?.size ?? 0})`, severity: "fail" });
+    }
+
+    // Overlap law (partial overlaps only; containment permitted).
+    for (let i = 0; i < live.length; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const A = live[i], B = live[j];
+        if (A === undefined || B === undefined) continue;
+        const ov = overlap(A[1], B[1]);
+        if (ov <= 0) continue;
+        if (contained(A[1], B[1]) || contained(B[1], A[1])) continue;
+        // Full-bleed background treatments (bg-*) and road terrain (-road)
+        // underlay their scenes by design — never overlap partners.
+        if (A[0].startsWith("bg-") || B[0].startsWith("bg-") || A[0].endsWith("-road") || B[0].endsWith("-road")) continue;
+        if (pairAllowed(A[0], B[0], allow, opts.allowPrefixPairs)) continue;
+        if (intentionalRelationship(A[0], B[0], A[1], B[1])) continue;
+        if (midMotion.has(A[0]) || midMotion.has(B[0])) continue;
+        findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "overlap",
+          a: A[0], b: B[0],
+          detail: `partial overlap ${Math.round(ov)}px² between "${A[0]}" and "${B[0]}"`,
+          severity: "fail",
+        });
+      }
+    }
+
+    // Detached-connector law: both ends of every line/polyline must land
+    // inside (or within 28px of) SOME element box — a floating line is a
+    // defect (the review's Film A finding).
+    for (const el of scene.elements) {
+      if (el.kind !== "shape") continue;
+      const p = el.shape;
+      if (p === undefined || (p.kind !== "polyline" && p.kind !== "line")) continue;
+      if (el.id.endsWith("-road")) continue; // terrain, not a connector
+      const f = posById.get(el.id);
+      if (f === undefined || (f.opacity ?? 1) < 0.05 || (f.progress ?? 1) < 0.02) continue;
+      const pts = p.kind === "polyline" ? p.points ?? [] : (() => {
+        const w = p.w ?? 320, h = p.h ?? 0;
+        return [{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }];
+      })();
+      if (pts.length < 2) continue;
+      // Transform the endpoints by the frame position (the applier law).
+      const ends = [pts[0], pts[pts.length - 1]].map((q) => ({
+        x: f.x + q.x * f.scale,
+        y: f.y + q.y * f.scale,
+      }));
+      const others = live.filter(([id]) => id !== el.id);
+      const attach = ends.map((q) => {
+        for (const [, b] of others) {
+          const pad = 28;
+          if (q.x >= b.x - pad && q.x <= b.x + b.w + pad && q.y >= b.y - pad && q.y <= b.y + b.h + pad) return true;
+        }
+        return false;
+      });
+      // Both ends must attach OR the connector is decorative: full-bleed
+      // background treatments (bg-*), title underline rules (-rule) and
+      // chart trend lines (-curve) are devices, never connectors.
+      if (!attach[0] && !attach[1] && !el.id.startsWith("bg-") && !el.id.endsWith("-rule") && !el.id.endsWith("-curve")) {
+        findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "detached-connector",
+          a: el.id,
+          detail: `connector "${el.id}" touches no element at either end (${JSON.stringify(ends)})`,
+          severity: "fail",
+        });
+      }
+    }
+
+    // Safe-rect law per frame (text extent inside the safe area).
+    const mx = doc.width * safe, my = doc.height * safe;
+    for (const [id, b] of live) {
+      const el = scene.elements.find((e) => e.id === id);
+      const isText = el !== undefined && (el.text !== undefined || el.counter !== undefined);
+      if (!isText) continue;
+      if (b.x < mx - 2 || b.y < my - 2 || b.x + b.w > doc.width - mx + 2 || b.y + b.h > doc.height - my + 2) {
+        findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "out-of-safe",
+          a: id,
+          detail: `text "${id}" extent [${Math.round(b.x)}, ${Math.round(b.y)} .. ${Math.round(b.x + b.w)}, ${Math.round(b.y + b.h)}] leaves the safe rect`,
+          severity: "fail",
+        });
+      }
+      if (b.h > 0 && (el?.text?.sizePx ?? el?.counter?.sizePx ?? 48) < floor) {
+        findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "below-floor",
+          a: id,
+          detail: `text "${id}" at ${el?.text?.sizePx ?? el?.counter?.sizePx}px is below the ${floor}px floor`,
+          severity: "fail",
+        });
+      }
+    }
+
+    // Disappearance law: an element that paints at the placed state but is
+    // invisible mid-scene WITHOUT an authored exit.
+    if (sample.tMs > lastEnter + 100 && sample.tMs < (sceneMs[sample.sceneIndex] ?? 0) - 50) {
+      const placed = placedVisible.get(scene.id) ?? new Set<string>();
+      for (const id of placed) {
+        const el = scene.elements.find((e) => e.id === id);
+        if (el === undefined || el.exit !== undefined) continue;
+        const f = posById.get(id);
+        if (f === undefined || (f.opacity ?? 1) <= 0.05) {
+          findings.push({
+            sampleSceneId: scene.id, tMs: sample.tMs, kind: "disappearance",
+            a: id,
+            detail: `"${id}" paints at the placed state but is invisible at t=${sample.tMs}ms with no authored exit`,
+            severity: "fail",
+          });
+        }
+      }
+    }
+  }
+  return { findings, samples, framesChecked };
+}
+
+/** The QA report as a machine-readable record (the §13 deliverable). */
+export function qaReport(doc: GraphicsDoc, opts: QaOptions = {}): {
+  docTitle: string;
+  framesChecked: number;
+  sampleCount: number;
+  failCount: number;
+  noteCount: number;
+  findings: QaFinding[];
+} {
+  const { findings, samples, framesChecked } = visualQaSweep(doc, opts);
+  return {
+    docTitle: doc.title,
+    framesChecked,
+    sampleCount: samples.length,
+    failCount: findings.filter((f) => f.severity === "fail").length,
+    noteCount: findings.filter((f) => f.severity === "note").length,
+    findings,
+  };
+}

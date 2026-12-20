@@ -342,6 +342,15 @@ export interface BarPayload {
    * value labels and the axis line. Absent = the compose ink (v1
    * byte-identical); dark surfaces need light ink. */
   labelColor?: string;
+  /** GFX-SPRINT-03 (data storytelling) — opt-in VALUE-label decimals for
+   * the `showValues` labels (0|1|2). Absent = 0 (the v1 integer law,
+   * byte-identical); fractional illustrative data must reconcile exactly
+   * on screen ("3.2 kWh" must not render as "3 kWh"). */
+  valueDecimals?: 0 | 1 | 2;
+  /** GFX-SPRINT-03 (data storytelling) — opt-in faint gridline count
+   * across the value axis (0..8). Absent = no gridlines (v1
+   * byte-identical). Gridlines give the chart its scale context. */
+  gridlines?: number;
 }
 
 export interface IconPayload {
@@ -355,12 +364,23 @@ export interface IconPayload {
    * design box scales to this size, preserving the authored relative
    * stroke weight. Absent = the raw path units (v1 byte-identical). */
   sizePx?: number;
+  /** GFX-SPRINT-03 (illustrations) — opt-in path FILL (#rrggbb). Absent =
+   * the v1 fill="none" (byte-identical); layered illustration art needs
+   * filled silhouette layers under the stroke layers. */
+  fill?: string;
 }
 
 export interface CalloutPayload {
   text: string;
   /** scene units — the tail's target. */
   pointsAt?: { x: number; y: number };
+  /** GFX-SPRINT-03 (art direction) — opt-in bubble fill (#rrggbb).
+   *  Absent = the compose default white bubble (byte-identical v1); the
+   *  cinematic dark surfaces need a themed bubble. */
+  bubbleColor?: string;
+  /** GFX-SPRINT-03 (art direction) — opt-in callout text ink (#rrggbb).
+   *  Absent = the compose default ink (byte-identical v1). */
+  textColor?: string;
 }
 
 export interface ShapePayload {
@@ -374,6 +394,12 @@ export interface ShapePayload {
   stroke?: string;
   fill?: string;
   strokeWidth?: number;
+  /** GFX-SPRINT-03 (art direction) — opt-in linear-gradient fill for the
+   *  rect shape (background treatments). Both stops are #rrggbb; the
+   *  angle is the gradient direction in degrees (0 = right, 90 = down,
+   *  clamped 0..360). Absent = the flat `fill` (byte-identical v1);
+   *  when present it WINS over `fill`. */
+  gradient?: { from: string; to: string; angleDeg?: number };
 }
 
 export interface GroupPayload {
@@ -671,10 +697,10 @@ const ROUTING_KEYS = new Set(["suggestedEngine", "confidence", "reason"]);
 
 const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align"]);
 const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx", "color", "source"]);
-const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source"]);
-const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx"]);
-const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt"]);
-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth"]);
+const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source", "valueDecimals", "gridlines"]);
+const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "fill"]);
+const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt", "bubbleColor", "textColor"]);
+const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient"]);
 const GROUP_PAYLOAD_KEYS = new Set(["children"]);
 const SPRITE_PAYLOAD_KEYS = new Set(["assetKey", "layout", "frames", "fps", "frameW", "frameH"]);
 
@@ -1315,6 +1341,14 @@ function parseBarPayload(raw: unknown, where: string, warnings: string[], errors
   } else if (raw.palette !== undefined) warnings.push(`${where}: palette dropped — not an array`);
   const labelColor = parseColor(raw.labelColor, `${where} bar payload`, "labelColor", warnings);
   if (labelColor !== undefined) out.labelColor = labelColor;
+  // GFX-SPRINT-03 — the value-label decimals (0|1|2; junk drops).
+  const vDec = num(raw.valueDecimals);
+  if (vDec === 0 || vDec === 1 || vDec === 2) out.valueDecimals = vDec;
+  else if (raw.valueDecimals !== undefined) warnings.push(`${where}: valueDecimals dropped — must be 0, 1 or 2`);
+  // GFX-SPRINT-03 — the gridline count (integer 0..8; junk drops).
+  const grid = num(raw.gridlines);
+  if (grid !== null && Number.isInteger(grid) && grid >= 0 && grid <= 8) out.gridlines = grid;
+  else if (raw.gridlines !== undefined) warnings.push(`${where}: gridlines dropped — must be an integer 0..8`);
   warnUnknownKeys(raw, BAR_PAYLOAD_KEYS, `${where} bar payload`, warnings);
   return out;
 }
@@ -1364,6 +1398,9 @@ function parseIconPayload(raw: unknown, where: string, warnings: string[], error
       out.sizePx = clamp(iSize, 24, 1024);
     } else out.sizePx = iSize;
   } else if (raw.sizePx !== undefined) warnings.push(`${where}: icon sizePx dropped — not a finite number`);
+  // GFX-SPRINT-03 — the illustration fill (junk drops honestly).
+  const iFill = parseColor(raw.fill, where, "fill", warnings);
+  if (iFill !== undefined) out.fill = iFill;
   warnUnknownKeys(raw, ICON_PAYLOAD_KEYS, `${where} icon payload`, warnings);
   return out;
 }
@@ -1389,6 +1426,11 @@ function parseCalloutPayload(raw: unknown, where: string, warnings: string[], er
     if (px !== null && py !== null) out.pointsAt = { x: px, y: py };
     else warnings.push(`${where}: pointsAt dropped — must be {x, y} finite`);
   }
+  // GFX-SPRINT-03 — the themed bubble (junk drops honestly).
+  const bubble = parseColor(raw.bubbleColor, where, "bubbleColor", warnings);
+  if (bubble !== undefined) out.bubbleColor = bubble;
+  const calloutInk = parseColor(raw.textColor, where, "textColor", warnings);
+  if (calloutInk !== undefined) out.textColor = calloutInk;
   warnUnknownKeys(raw, CALLOUT_PAYLOAD_KEYS, `${where} callout payload`, warnings);
   return out;
 }
@@ -1437,6 +1479,23 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (fill !== undefined) out.fill = fill;
   const strokeWidth = parseStrokeWidth(raw.strokeWidth, where, warnings);
   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
+  // GFX-SPRINT-03 — the gradient fill (both stops must be well-formed hex;
+  // junk drops honestly; angle clamps 0..360).
+  if (raw.gradient !== undefined) {
+    if (isObj(raw.gradient)) {
+      const from = parseColor(raw.gradient.from, `${where} gradient`, "from", warnings);
+      const to = parseColor(raw.gradient.to, `${where} gradient`, "to", warnings);
+      if (from !== undefined && to !== undefined) {
+        const ang = num(raw.gradient.angleDeg);
+        out.gradient = {
+          from, to,
+          ...(ang !== null ? { angleDeg: clamp(ang, 0, 360) } : {}),
+        };
+      } else if (raw.gradient.from !== undefined || raw.gradient.to !== undefined) {
+        warnings.push(`${where}: gradient dropped — both stops must be well-formed #rrggbb colors`);
+      }
+    } else warnings.push(`${where}: gradient dropped — not an object`);
+  }
   warnUnknownKeys(raw, SHAPE_PAYLOAD_KEYS, `${where} shape payload`, warnings);
   return out;
 }
@@ -2097,6 +2156,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.axis !== undefined) out.axis = p.axis;
       if (p.palette !== undefined) out.palette = [...p.palette];
       if (p.labelColor !== undefined) out.labelColor = p.labelColor;
+      if (p.valueDecimals !== undefined) out.valueDecimals = p.valueDecimals;
+      if (p.gridlines !== undefined) out.gridlines = p.gridlines;
       return out;
     }
     case "icon": {
@@ -2106,6 +2167,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.color !== undefined) out.color = p.color;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
       if (p.sizePx !== undefined) out.sizePx = p.sizePx;
+      if (p.fill !== undefined) out.fill = p.fill;
       return out;
     }
     case "callout": {
@@ -2113,6 +2175,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const p = el.callout;
       const out: Rec = { text: p.text };
       if (p.pointsAt !== undefined) out.pointsAt = { x: p.pointsAt.x, y: p.pointsAt.y };
+      if (p.bubbleColor !== undefined) out.bubbleColor = p.bubbleColor;
+      if (p.textColor !== undefined) out.textColor = p.textColor;
       return out;
     }
     case "shape": {
@@ -2126,6 +2190,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.stroke !== undefined) out.stroke = p.stroke;
       if (p.fill !== undefined) out.fill = p.fill;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
+      if (p.gradient !== undefined) out.gradient = { from: p.gradient.from, to: p.gradient.to, ...(p.gradient.angleDeg !== undefined ? { angleDeg: p.gradient.angleDeg } : {}) };
       return out;
     }
     case "group": {
