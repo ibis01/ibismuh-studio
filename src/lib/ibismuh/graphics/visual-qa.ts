@@ -31,7 +31,7 @@
 // PURE — no fs, no DOM, no clock, no randomness.
 import type { GraphicsDoc, GraphicsElement } from "./types";
 import { frameAt, graphicsSceneDurationsMs, type GraphicsFrameState } from "./frame";
-import { placedElementBox, type Box } from "./motion";
+import { placedElementBox, iconArtBox, type Box } from "./motion";
 import { graphicsGroupClaims } from "./compose";
 
 // ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@ export function qaFramePlan(doc: GraphicsDoc, opts?: { intervalMs?: number }): Q
 export interface QaFinding {
   sampleSceneId: string;
   tMs: number;
-  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor";
+  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision";
   detail: string;
   a?: string;
   b?: string;
@@ -109,6 +109,13 @@ export interface QaOptions {
   textFloorPx?: number;
   /** Sample plan override (tests inject tighter plans). */
   samples?: QaSample[];
+  /** The per-frame TEXT scan (default ON): the cheap geometry checks run
+   *  for EVERY output frame (the GFX-04 §4 law) — a caption collision
+   *  lasting exactly one frame BETWEEN deep samples is still found. The
+   *  deep pairwise sweep keeps its sample plan; only the text laws ride
+   *  per-frame. Disable ONLY in tests that prove the between-samples
+   *  gap existed (the negative control of the 1-frame fixture). */
+  perFrameTextScan?: boolean;
 }
 
 const pairAllowed = (a: string, b: string, allow?: [string, string][], prefixes?: [string, string][]): boolean => {
@@ -176,9 +183,10 @@ function contained(small: Box, big: Box): boolean {
   return ov >= area * 0.92;
 }
 
-/** The QA sweep: geometry truth per sampled frame. Returns findings with
- *  severity fail|note (the caller decides the render gate). */
-export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { findings: QaFinding[]; samples: QaSample[]; framesChecked: number } {
+/** The QA sweep: geometry truth per sampled frame, PLUS the per-frame
+ *  text-collision scan (every output frame — the GFX-04 §4 law). Returns
+ *  findings with severity fail|note (the caller decides the render gate). */
+export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { findings: QaFinding[]; samples: QaSample[]; framesChecked: number; framesTextScanned: number } {
   const allow = opts.allowOverlapPairs;
   const safe = opts.safeRatio ?? 0.045;
   const floor = opts.textFloorPx ?? 24;
@@ -186,6 +194,27 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
   const sceneMs = graphicsSceneDurationsMs(doc);
   const findings: QaFinding[] = [];
   let framesChecked = 0;
+  let framesTextScanned = 0;
+
+  // The static per-scene facts: text-bearing element ids (the collision
+  // law's subject class) and the element lookup.
+  const textIdsByScene = new Map<number, Set<string>>();
+  const elByIdByScene = new Map<number, Map<string, GraphicsElement>>();
+  const isTextEl = (el: GraphicsElement): boolean =>
+    el.text !== undefined || el.counter !== undefined || el.callout !== undefined;
+  for (let i = 0; i < doc.scenes.length; i++) {
+    const scene = doc.scenes[i];
+    if (scene === undefined) continue;
+    const ids = new Set<string>();
+    const byId = new Map<string, GraphicsElement>();
+    for (const el of scene.elements) {
+      if (el.kind === "group") continue;
+      byId.set(el.id, el);
+      if (isTextEl(el)) ids.add(el.id);
+    }
+    textIdsByScene.set(i, ids);
+    elByIdByScene.set(i, byId);
+  }
 
   // The placed-state visibility map (for the disappearance law).
   const placedVisible = new Map<string, Set<string>>();
@@ -233,6 +262,25 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       const f = posById.get(id);
       return f !== undefined && (f.opacity ?? 1) > 0.05 && (f.progress ?? 1) > 0.02;
     });
+    // The ART boxes (icons report their drawn-extent hull, not the square
+    // design box). Used ONLY by the TEXT-vs-ART law — a caption must clear
+    // the PAINTED silhouette, not its square. Art-vs-art keeps the design
+    // box + containment law (the established motion.ts anchoring truth; the
+    // mounted-relationship allowances are declared against it).
+    const artBoxes = new Map<string, Box>();
+    for (const [id, b] of boxes) {
+      const el = elByIdByScene.get(sample.sceneIndex)?.get(id);
+      if (el === undefined) continue;
+      const f = posById.get(id);
+      if (f === undefined) continue;
+      if (el.kind === "icon") {
+        const parentId = claims.get(el.id);
+        const pf = parentId !== undefined ? posById.get(parentId) : undefined;
+        const probe: GraphicsElement = { ...el, at: { x: f.x + (pf?.x ?? 0), y: f.y + (pf?.y ?? 0), scale: f.scale, rotateDeg: el.at.rotateDeg } };
+        artBoxes.set(id, iconArtBox(probe) ?? b);
+      } else artBoxes.set(id, b);
+    }
+    const liveArt = live.filter(([id]) => artBoxes.has(id));
 
     // The mid-motion map: an element whose enter/tween window is active at
     // this sample is IN TRANSIT — transient crossings it makes on the way
@@ -259,20 +307,40 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       findings.push({ sampleSceneId: scene.id, tMs: sample.tMs, kind: "blank-frame", detail: `no visible elements at t=${sample.tMs}ms (placed content: ${placedVisible.get(scene.id)?.size ?? 0})`, severity: "fail" });
     }
 
-    // Overlap law (partial overlaps only; containment permitted).
-    for (let i = 0; i < live.length; i++) {
-      for (let j = i + 1; j < live.length; j++) {
-        const A = live[i], B = live[j];
+    // Overlap law (partial overlaps only; containment permitted BETWEEN
+    // ART — the dot-in-circle law — but NEVER for text: a caption swallowed
+    // by foreground art is the recovered rain defect).
+    for (let i = 0; i < liveArt.length; i++) {
+      for (let j = i + 1; j < liveArt.length; j++) {
+        const A = liveArt[i], B = liveArt[j];
         if (A === undefined || B === undefined) continue;
-        const ov = overlap(A[1], B[1]);
-        if (ov <= 0) continue;
-        if (contained(A[1], B[1]) || contained(B[1], A[1])) continue;
+        const textIds = textIdsByScene.get(sample.sceneIndex) ?? new Set<string>();
+        const pairIsText = textIds.has(A[0]) || textIds.has(B[0]);
         // Full-bleed background treatments (bg-*) and road terrain (-road)
         // underlay their scenes by design — never overlap partners.
         if (A[0].startsWith("bg-") || B[0].startsWith("bg-") || A[0].endsWith("-road") || B[0].endsWith("-road")) continue;
         if (pairAllowed(A[0], B[0], allow, opts.allowPrefixPairs)) continue;
-        if (intentionalRelationship(A[0], B[0], A[1], B[1])) continue;
         if (midMotion.has(A[0]) || midMotion.has(B[0])) continue;
+        if (pairIsText) {
+          // TEXT-vs-ART law: the ART box is the truth here — containment
+          // does NOT bless a caption inside foreground art, and a flow's
+          // attachment allowance does NOT bless a wire crossing a label.
+          const abA = artBoxes.get(A[0]) ?? A[1];
+          const abB = artBoxes.get(B[0]) ?? B[1];
+          const ovText = overlap(abA, abB);
+          if (ovText <= 0) continue;
+          findings.push({
+            sampleSceneId: scene.id, tMs: sample.tMs, kind: "text-collision",
+            a: A[0], b: B[0],
+            detail: `text/art collision ${Math.round(ovText)}px² between "${A[0]}" and "${B[0]}" (containment is not a blessing for text)`,
+            severity: "fail",
+          });
+          continue;
+        }
+        const ov = overlap(A[1], B[1]);
+        if (ov <= 0) continue;
+        if (contained(A[1], B[1]) || contained(B[1], A[1])) continue;
+        if (intentionalRelationship(A[0], B[0], A[1], B[1])) continue;
         findings.push({
           sampleSceneId: scene.id, tMs: sample.tMs, kind: "overlap",
           a: A[0], b: B[0],
@@ -366,22 +434,109 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       }
     }
   }
-  return { findings, samples, framesChecked };
+
+  // -----------------------------------------------------------------------
+  // The PER-FRAME text-collision scan (the GFX-04 §4 cheap-geometry law:
+  // EVERY output frame, not only deep samples — a one-frame caption impact
+  // between samples is still found). Same exemption set as the deep law:
+  // declared pairs, in-transit choreography, backdrops, terrain.
+  // Findings dedup per (scene, text, art) pair — first frame + frame count.
+  // -----------------------------------------------------------------------
+  if (opts.perFrameTextScan !== false) {
+    const frameMs = 1000 / (doc.fps > 0 ? doc.fps : 24);
+    const seenPairs = new Map<string, { finding: QaFinding; frames: number }>();
+    for (let i = 0; i < doc.scenes.length; i++) {
+      const scene = doc.scenes[i];
+      if (scene === undefined) continue;
+      const textIds = textIdsByScene.get(i);
+      if (textIds === undefined || textIds.size === 0) continue;
+      const claims = graphicsGroupClaims(scene);
+      const dur = sceneMs[i] ?? 0;
+      const step = Math.max(frameMs, 20);
+      for (let t = 0; t < dur; t += step) {
+        const globalMs = sceneMs.slice(0, i).reduce((s, x) => s + x, 0) + t;
+        let state: GraphicsFrameState;
+        try {
+          state = frameAt(doc, globalMs);
+        } catch {
+          continue;
+        }
+        framesTextScanned++;
+        const posById = new Map(state.elements.map((e) => [e.id, e]));
+        const boxes = new Map<string, Box>();
+        for (const el of scene.elements) {
+          if (el.kind === "group") continue;
+          const f = posById.get(el.id);
+          if (f === undefined || (f.opacity ?? 1) <= 0.05 || (f.progress ?? 1) <= 0.02) continue;
+          const parentId = claims.get(el.id);
+          const pf = parentId !== undefined ? posById.get(parentId) : undefined;
+          const probe: GraphicsElement = { ...el, at: { x: f.x + (pf?.x ?? 0), y: f.y + (pf?.y ?? 0), scale: f.scale, rotateDeg: el.at.rotateDeg } };
+          const b = el.kind === "icon"
+            ? (iconArtBox(probe) ?? placedElementBox(scene as never, probe))
+            : placedElementBox(scene as never, probe);
+          if (b.w > 0 || b.h > 0) boxes.set(el.id, b);
+        }
+        const midMotion = new Set<string>();
+        for (const el of scene.elements) {
+          const e0 = el.enter.delayMs, e1 = el.enter.delayMs + el.enter.durationMs;
+          if (t > e0 && t < e1) midMotion.add(el.id);
+          for (const tw of el.tweens ?? []) {
+            if (t > tw.delayMs && t < tw.delayMs + tw.durationMs) midMotion.add(el.id);
+          }
+        }
+        for (const [child, parent] of claims) {
+          if (midMotion.has(parent)) midMotion.add(child);
+        }
+        for (const [tid, tb] of boxes) {
+          if (!textIds.has(tid) || midMotion.has(tid)) continue;
+          for (const [aid, ab] of boxes) {
+            if (aid === tid || textIds.has(aid)) continue;
+            if (aid.startsWith("bg-") || aid.endsWith("-road") || midMotion.has(aid)) continue;
+            if (pairAllowed(tid, aid, allow, opts.allowPrefixPairs)) continue;
+            const ov = overlap(tb, ab);
+            if (ov <= 0) continue;
+            const key = `${scene.id}|${tid}|${aid}`;
+            const prior = seenPairs.get(key);
+            if (prior !== undefined) {
+              prior.frames++;
+              continue;
+            }
+            seenPairs.set(key, {
+              frames: 1,
+              finding: {
+                sampleSceneId: scene.id, tMs: t, kind: "text-collision",
+                a: tid, b: aid,
+                detail: `per-frame text/art collision ${Math.round(ov)}px² between "${tid}" and "${aid}"`,
+                severity: "fail",
+              },
+            });
+          }
+        }
+      }
+    }
+    for (const { finding, frames } of seenPairs.values()) {
+      if (frames > 1) finding.detail += ` — persists for ${frames} scanned frames`;
+      findings.push(finding);
+    }
+  }
+  return { findings, samples, framesChecked, framesTextScanned };
 }
 
 /** The QA report as a machine-readable record (the §13 deliverable). */
 export function qaReport(doc: GraphicsDoc, opts: QaOptions = {}): {
   docTitle: string;
   framesChecked: number;
+  framesTextScanned: number;
   sampleCount: number;
   failCount: number;
   noteCount: number;
   findings: QaFinding[];
 } {
-  const { findings, samples, framesChecked } = visualQaSweep(doc, opts);
+  const { findings, samples, framesChecked, framesTextScanned } = visualQaSweep(doc, opts);
   return {
     docTitle: doc.title,
     framesChecked,
+    framesTextScanned,
     sampleCount: samples.length,
     failCount: findings.filter((f) => f.severity === "fail").length,
     noteCount: findings.filter((f) => f.severity === "note").length,

@@ -1,10 +1,507 @@
 {
   "docTitle": "How Solar Energy Powers Your Home",
   "framesChecked": 348,
-  "sampleCount": 57,
-  "failCount": 0,
+  "framesTextScanned": 2040,
+  "sampleCount": 348,
+  "failCount": 55,
   "noteCount": 0,
-  "findings": [],
+  "findings": [
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8999,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8999,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8999,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4800,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4800,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4800,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5220,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5220,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5220,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5640,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5640,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5640,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5000,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5000,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5000,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4900,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4900,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4900,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5100,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5100,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5100,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5150,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5150,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5150,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5400,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5400,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5400,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4760,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4760,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4760,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5310,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5310,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5310,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5520,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5520,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 5520,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8500,
+      "kind": "text-collision",
+      "a": "panel-frame",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-frame\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8500,
+      "kind": "text-collision",
+      "a": "panel-cells",
+      "b": "a2-lbl",
+      "detail": "text/art collision 9502px² between \"panel-cells\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 8500,
+      "kind": "text-collision",
+      "a": "panel-glare",
+      "b": "a2-lbl",
+      "detail": "text/art collision 2639px² between \"panel-glare\" and \"a2-lbl\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 7999,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 2848,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 3410,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 3620,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "a10-rule",
+      "b": "a10-body",
+      "detail": "text/art collision 2720px² between \"a10-rule\" and \"a10-body\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4791.666666666666,
+      "kind": "text-collision",
+      "a": "a2-lbl",
+      "b": "panel-frame",
+      "detail": "per-frame text/art collision 9502px² between \"a2-lbl\" and \"panel-frame\" — persists for 101 scanned frames",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4791.666666666666,
+      "kind": "text-collision",
+      "a": "a2-lbl",
+      "b": "panel-cells",
+      "detail": "per-frame text/art collision 9502px² between \"a2-lbl\" and \"panel-cells\" — persists for 101 scanned frames",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a2",
+      "tMs": 4791.666666666666,
+      "kind": "text-collision",
+      "a": "a2-lbl",
+      "b": "panel-glare",
+      "detail": "per-frame text/art collision 2639px² between \"a2-lbl\" and \"panel-glare\" — persists for 101 scanned frames",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "a10",
+      "tMs": 2874.9999999999986,
+      "kind": "text-collision",
+      "a": "a10-body",
+      "b": "a10-rule",
+      "detail": "per-frame text/art collision 2720px² between \"a10-body\" and \"a10-rule\" — persists for 123 scanned frames",
+      "severity": "fail"
+    }
+  ],
   "languageFindings": [],
   "validatorWarnings": 10
 }

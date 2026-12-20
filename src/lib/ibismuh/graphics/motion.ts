@@ -345,6 +345,51 @@ export function placedElementBox(scene: GraphicsScene, el: GraphicsElement): Box
   return { x: at.x, y: at.y, w: 0, h: 0 };
 }
 
+/** §B-QA — the ART-EXTREMA box of an icon: the drawn path's coordinate
+ *  hull on the 24-unit design grid, scaled by sizePx/24 and the frame
+ *  scale, offset by the top-left anchor. The placed design box
+ *  ([0, sizePx] square) remains the ANCHORING truth (the recorded law —
+ *  callers anchor icons by it); THIS box is the QA broad-phase truth.
+ *  A sparse silhouette (a mountain triangle inside its square, the
+ *  recovered rain defect) must not bless whatever sits in the square's
+ *  empty region. Control points join the hull (curve ⊆ control hull),
+ *  so the result is a conservative superset of the painted ink. Arc
+ *  commands (A) contribute their endpoint only — radii/flags are not
+ *  coordinates. Null when no path numbers parse; callers fall back to
+ *  the design box. Pure, deterministic, allocation-light. */
+export function iconArtBox(el: GraphicsElement): Box | null {
+  const p = el.icon;
+  if (p === undefined || p.paths === undefined || p.paths.length === 0) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let found = false;
+  for (const d of p.paths) {
+    for (const cmd of d.split(/(?=[A-Za-z])/)) {
+      const letter = cmd[0];
+      if (letter === undefined || !/[A-Za-z]/.test(letter)) continue;
+      const nums = (cmd.slice(1).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      if (nums.length === 0) continue; // Z — no coordinates
+      const pts: [number, number][] = [];
+      if (letter === "A" || letter === "a") {
+        // rx ry rot largeArc sweep x y — only the endpoint is geometry.
+        if (nums.length >= 2) pts.push([nums[nums.length - 2], nums[nums.length - 1]]);
+      } else {
+        for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+      }
+      for (const [x, y] of pts) {
+        found = true;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (!found) return null;
+  const size = p.sizePx ?? GRAPHICS_COMPOSE_DEFAULTS.sizePx;
+  const k = (size / 24) * el.at.scale;
+  return { x: el.at.x + minX * k, y: el.at.y + minY * k, w: (maxX - minX) * k, h: (maxY - minY) * k };
+}
+
 export type CalloutAnchor = "top" | "bottom" | "left" | "right" | "center";
 
 /** §B — resolve a callout target by ELEMENT ID + named anchor (the placed

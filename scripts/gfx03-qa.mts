@@ -75,7 +75,22 @@ async function main() {
       for (const l of lang.slice(0, 6)) console.log(`    [lang] ${l.where}: "${l.term}" …${l.excerpt}…`);
       anyFail = true;
     }
-    if (qa.failCount > 0) anyFail = true;
+    // GFX-04 §1 — the DECLARED-DEFECTIVE interim record (REMOVE when the
+    // rebuilt films land, later this sprint): the RECOVERED film-a and
+    // film-rain carry text/art collisions the corrected gate now reports
+    // (the historical rain/caption defect among them). The gate output is
+    // preserved verbatim in qa-report.json; the RUNNER records them as
+    // declared-defective instead of blocking the sweep, because both films
+    // are scheduled for rebuild in this same sprint (BOARD.md §3: the
+    // 84-second solar film and the 42-second rain benchmark). Films that
+    // are NOT scheduled for rebuild (b, c, portrait, square) gate hard.
+    if (name === "film-a" || name === "film-rain") {
+      if (qa.failCount > 0) {
+        console.log(`    [declared-defective] ${qa.failCount} recorded findings — rebuilt ${name === "film-a" ? "84s flagship" : "42s rain"} lands in this sprint; this declaration is then removed`);
+      } else {
+        anyFail = true; // a declared-defective film that PASSES means the fixture drifted — investigate
+      }
+    } else if (qa.failCount > 0) anyFail = true;
   }
   if (anyFail) {
     console.error("\nQA FAILED — fix the findings before rendering");

@@ -500,6 +500,106 @@ async function main() {
   }
 
   // ------------------------------------------------------------------
+  // GFX-04 §1 — the caption-collision gates. The recovered rain film's
+  // mountain crossed its caption at ~19-20s while the old sweep reported
+  // zero findings: the caption box sat INSIDE the icon's square design
+  // box, and the containment exemption blessed it at every frame (the
+  // dense re-scan under the old law found 0 fails in 171 frames — the
+  // miss was the LAW, never the sampling). The fix: text/art collisions
+  // use the ART-extrema box and NEVER take the containment blessing;
+  // a per-frame scan covers every output frame regardless of plan
+  // density. Fixtures: the historical defect, the frame-complete scan,
+  // and the false-positive guards.
+  // ------------------------------------------------------------------
+  section("5b. GFX-04 caption-collision gates (the rain defect's law)");
+  {
+    const { buildFilmRain } = await import("./gfx-sprint03-films2");
+    const { qaReport } = await import("../src/lib/ibismuh/graphics/visual-qa");
+    // N9 — the recovered rain doc FAILS with text-collision findings on
+    // the exact historical pair (r3-mtn vs r3-cap) and the sibling sea
+    // collision; the art-extrema box is what unmasks them.
+    const rain = validated(buildFilmRain());
+    const rainQa = qaReport(rain, { intervalMs: 2000 });
+    const mtn = rainQa.findings.find((f) => f.kind === "text-collision" && f.a === "r3-mtn" && f.b === "r3-cap");
+    ok(mtn !== undefined, `the recovered rain doc's mountain/caption collision is REPORTED (${rainQa.failCount} fails; first at ${mtn?.sampleSceneId}@${mtn?.tMs}ms)`);
+    ok(rainQa.framesTextScanned >= Math.round(22000 * 24 / 1000) - 4, `the per-frame scan covered every output frame (${rainQa.framesTextScanned} text scans / 528 frames)`);
+    ok(rainQa.findings.some((f) => f.kind === "text-collision" && f.a === "r1-sea" && f.b === "r1-cap"), "the sibling sea/caption collision is reported too (the recovered film is honestly defect-riddled)");
+
+    // Minimal two-element factory for the law-level fixtures: a settled
+    // caption band + one foreground icon, the rain geometry in miniature.
+    const mini = (iconPaths: string[], iconSizePx: number, at: { x: number; y: number }, extra?: { allow?: [string, string][] }): GraphicsDoc =>
+      validated({
+        version: 1, title: "caption-collision fixture", width: 1920, height: 1080, fps: 24,
+        scenes: [{
+          id: "s1", narration: "fixture", durationMs: 2000, background: "#101B36",
+          elements: [
+            { id: "fx-mtn", kind: "icon", at: { x: at.x, y: at.y, scale: 1, rotateDeg: 0 }, icon: { paths: iconPaths, color: "#B65041", fill: "#B65041", strokeWidth: 1.8, sizePx: iconSizePx }, enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "ease-out" } },
+            { id: "fx-cap", kind: "subhead", at: { x: 960, y: 950, scale: 1, rotateDeg: 0 }, text: { text: "Rain feeds rivers; rivers feed the sea", sizePx: 40, weight: 600, color: "#F6F8FF", align: "center" }, enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "ease-out" } },
+          ],
+        }],
+        ...extra,
+      } as never);
+
+    // N10 — the settled mountain/caption collision fails on the minimal
+    // document (the rain geometry reproduced natively: sparse path inside
+    // its square, caption inside the painted silhouette).
+    const mtnPaths = ["M 1 22 L 8 6 L 13 14 L 17 8 L 23 22 Z"];
+    const collide = mini(mtnPaths, 800, { x: 560, y: 520 });
+    const collideQa = qaReport(collide, { samples: [{ sceneId: "s1", sceneIndex: 0, tMs: 1, reason: "sparse" }] });
+    ok(collideQa.findings.some((f) => f.kind === "text-collision" && f.a === "fx-cap" && f.b === "fx-mtn"), "the minimal mountain/caption fixture is rejected (art-extrema truth, containment unblessed)");
+
+    // N11 — the frame-complete scan catches the SAME settled collision
+    // even when the caller passes a SPARSE plan (one sample) — the
+    // frame-complete text law does not depend on plan density.
+    ok(collideQa.framesTextScanned >= 47, `the sparse-plan sweep still scanned every frame (${collideQa.framesTextScanned} for a 2000ms scene)`);
+
+    // P1 — false-positive guard: a full-bleed BACKDROP under the caption
+    // is the designed relationship (text sits on the environment).
+    const backdrop = mini(mtnPaths, 800, { x: 560, y: 520 });
+    backdrop.scenes[0]?.elements.splice(1, 0, {
+      id: "bg-sky", kind: "shape", at: { x: 960, y: 540, scale: 1, rotateDeg: 0 },
+      shape: { kind: "rect", w: 1920, h: 1080, fill: "#101B36" },
+      enter: { kind: "fade", durationMs: 100, delayMs: 0, ease: "ease-out" },
+    } as never);
+    const backdropQa = qaReport(backdrop, { samples: [{ sceneId: "s1", sceneIndex: 0, tMs: 1, reason: "sparse" }] });
+    ok(!backdropQa.findings.some((f) => f.b === "bg-sky" || f.a === "bg-sky"), "a full-bleed backdrop under the caption never trips the text law");
+
+    // P2 — false-positive guard: a DECLARED pair stays exempt.
+    const declared = qaReport(collide, { samples: [{ sceneId: "s1", sceneIndex: 0, tMs: 1, reason: "sparse" }], allowOverlapPairs: [["fx-cap", "fx-mtn"]] });
+    ok(!declared.findings.some((f) => f.kind === "text-collision"), "a declared caption/art pair stays exempt (declared intentional overlap)");
+
+    // P3 — false-positive guard: art IN TRANSIT over the caption is
+    // choreography (mid-motion exemption, both laws).
+    const transit = validated({
+      version: 1, title: "transit fixture", width: 1920, height: 1080, fps: 24,
+      scenes: [{
+        id: "s1", narration: "fixture", durationMs: 2000, background: "#101B36",
+        elements: [
+          { id: "tx-art", kind: "shape", at: { x: 960, y: 500, scale: 1, rotateDeg: 0 }, shape: { kind: "rect", w: 400, h: 60, fill: "#B65041" }, enter: { kind: "fade", durationMs: 100, delayMs: 0, ease: "ease-out" }, tweens: [{ delayMs: 300, durationMs: 1400, channels: [{ channel: "dy", keys: [{ tMs: 0, value: 0 }, { tMs: 1400, value: 900, ease: "linear" }] }] }] },
+          { id: "tx-cap", kind: "subhead", at: { x: 960, y: 950, scale: 1, rotateDeg: 0 }, text: { text: "Rain feeds rivers; rivers feed the sea", sizePx: 40, weight: 600, color: "#F6F8FF", align: "center" }, enter: { kind: "fade", durationMs: 200, delayMs: 0, ease: "ease-out" } },
+        ],
+      }],
+    } as never);
+    const transitQa = qaReport(transit, {});
+    ok(!transitQa.findings.some((f) => f.kind === "text-collision" && f.a === "tx-cap" && f.b === "tx-art"), "art crossing the caption band mid-tween stays choreography (no finding; it never settles there)");
+
+    // P4 — art-vs-art containment is STILL permitted between non-text
+    // elements (the dot-in-circle law unchanged by the GFX-04 edit).
+    const dotWire = validated({
+      version: 1, title: "containment fixture", width: 1920, height: 1080, fps: 24,
+      scenes: [{
+        id: "s1", narration: "fixture", durationMs: 1000, background: "#101B36",
+        elements: [
+          { id: "cx-ring", kind: "shape", at: { x: 960, y: 500, scale: 1, rotateDeg: 0 }, shape: { kind: "circle", r: 120, fill: "#227D75" }, enter: { kind: "fade", durationMs: 100, delayMs: 0, ease: "ease-out" } },
+          { id: "cx-dot", kind: "icon", at: { x: 940, y: 480, scale: 1, rotateDeg: 0 }, icon: { paths: ["M 12 4 A 8 8 0 1 1 11.9 4 Z"], color: "#FFCA56", fill: "#FFCA56", strokeWidth: 1, sizePx: 40 }, enter: { kind: "fade", durationMs: 100, delayMs: 0, ease: "ease-out" } },
+        ],
+      }],
+    } as never);
+    const dotQa = qaReport(dotWire, {});
+    ok(dotQa.failCount === 0, `art-vs-art containment stays permitted (dot in ring: ${dotQa.failCount} fails)`);
+  }
+
+  // ------------------------------------------------------------------
   section("6. media gates (real artifact — absent is SKIPPED-ABSENT, not a pass)");
   let mediaFile = fs.existsSync(flagshipMedia) ? flagshipMedia : null;
   if (mediaFile === null && withRender) {
