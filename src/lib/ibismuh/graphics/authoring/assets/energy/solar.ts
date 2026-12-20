@@ -1,17 +1,18 @@
-// GFX-SPRINT-05 — the SOLAR MODULE asset family (Phase 4C).
+// GFX-SPRINT-05 — the SOLAR MODULE asset family (Phase 4C, GFX-05B upgrade).
 //
 // The photovoltaic array as a GROUP of modules, every module carrying:
-// outer frame · dark PV surface · cell grid · subtle surface highlight ·
-// terminal anchors. Every module and cell is generated with normalized
-// coordinates on the SAME roof-plane quad via the bilinear law
-// (geometry.bilinearQuad): modules share exact corner coordinates with
-// their neighbors, so there are NO diagonal seam artifacts, and every grid
-// line stays inside its own module's boundary by construction.
+// outer frame · dark PV surface · cell grid · 2 BUSBAR strips · glass
+// highlights · the sky-reflection sweep · the metallic frame-EDGE fill ·
+// plus the whole-array MOUNTING RAILS with attachment clips. Every module
+// and cell is generated with normalized coordinates on the SAME roof-plane
+// quad via the bilinear law (geometry.bilinearQuad): modules share exact
+// corner coordinates with their neighbors, so there are NO diagonal seam
+// artifacts, and every grid line stays inside its own module's boundary by
+// construction.
 //
-// The array compiles into a handful of merged multi-subpath elements
-// (frame / surface / grid / highlight) to respect the doc grammar's
-// elements-per-scene wall, while the OPTIONAL selected module keeps its
-// own group so choreography can emphasize exactly one cell.
+// The style system is UNIFIED (the GFX-05B merger law — shared tones let
+// the compiler pack the array into ≤10 merged elements inside the
+// elements-per-scene wall).
 //
 // PURE — every builder is a pure function of its parameters.
 // ---------------------------------------------------------------------------
@@ -20,7 +21,7 @@ import { bilinearQuad, type Vec2 } from "../../geometry";
 import { anchor, group, path } from "../vector";
 
 const PROVENANCE = {
-  author: "GFX-05 authoring compiler — original vector art",
+  author: "GFX-05B authoring compiler — original vector art",
   license: "UNLICENSED — house original (ibismuh-studio)",
 } as const;
 
@@ -104,12 +105,20 @@ function cellGridLines(m: [Vec2, Vec2, Vec2, Vec2], cols: number, rows: number):
   return lines;
 }
 
-/** The photovoltaic array on a roof plane. */
+/** The photovoltaic array on a roof plane (GFX-05B upgrade): per module —
+ *  frame + frame EDGE fill (the metallic thickness read) · dark PV surface ·
+ *  cell grid · 2 BUSBAR strips · glass highlights · a subtle SKY-REFLECTION
+ *  band · plus the whole-array MOUNTING RAILS with attachment clips. Every
+ *  module and cell stays generated with normalized coordinates on the SAME
+ *  roof-plane quad via the bilinear law — modules share exact corner
+ *  coordinates with their neighbors. */
 export function solarArray(id: string, p: ArrayParams): AssetDefinition {
   const grid = arrayCornerGrid(p);
   const frames: PathCommand[] = [];
+  const edges: PathCommand[] = [];
   const surfaces: PathCommand[] = [];
   const gridLines: PathCommand[] = [];
+  const busbars: PathCommand[] = [];
   const highlights: PathCommand[] = [];
   const cellsPerModule = 3; // 3×4 cell grid per module — the visible cell law
 
@@ -141,20 +150,71 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
       const s3 = bilinearQuad(m[0], m[1], m[2], m[3], inset, 1 - inset);
       surfaces.push(...quadCmds(s0, s1, s2, s3));
       gridLines.push(...cellGridLines([s0, s1, s2, s3], cellsPerModule, cellsPerModule + 1));
+      // two BUSBAR strips across the cells (perpendicular to the cell rows —
+      // the collection read): thin bands at t = 0.34 and t = 0.66 along u
+      for (const bt of [0.34, 0.66]) {
+        busbars.push(...quadCmds(
+          bilinearQuad(s0, s1, s2, s3, bt, 0.12),
+          bilinearQuad(s0, s1, s2, s3, bt + 0.05, 0.12),
+          bilinearQuad(s0, s1, s2, s3, bt + 0.05, 0.88),
+          bilinearQuad(s0, s1, s2, s3, bt, 0.88),
+        ));
+      }
       // subtle highlight: a thin band along the module's upper-left edge
       const h0 = bilinearQuad(m[0], m[1], m[2], m[3], inset, inset);
       const h1 = bilinearQuad(m[0], m[1], m[2], m[3], 0.5, inset);
       const h2 = bilinearQuad(m[0], m[1], m[2], m[3], 0.5, inset + 0.12);
       const h3 = bilinearQuad(m[0], m[1], m[2], m[3], inset, inset + 0.12);
       highlights.push(...quadCmds(h0, h1, h2, h3));
+      const r0 = bilinearQuad(m[0], m[1], m[2], m[3], inset, inset + 0.14);
+      const r1 = bilinearQuad(m[0], m[1], m[2], m[3], 1 - inset, inset + 0.02);
+      const r2 = bilinearQuad(m[0], m[1], m[2], m[3], 1 - inset, inset + 0.16);
+      const r3 = bilinearQuad(m[0], m[1], m[2], m[3], inset, inset + 0.3);
+      highlights.push(...quadCmds(r0, r1, r2, r3));
+      // frame EDGE fill: a thin metallic band along the module's eave-side
+      // edge (SAME bucket as the busbars — the 0.38 metal tone)
+      edges.push(...quadCmds(
+        bilinearQuad(m[0], m[1], m[2], m[3], 0, 1 - 0.055),
+        bilinearQuad(m[0], m[1], m[2], m[3], 1, 1 - 0.055),
+        bilinearQuad(m[0], m[1], m[2], m[3], 1, 1),
+        bilinearQuad(m[0], m[1], m[2], m[3], 0, 1),
+      ));
+    }
+  }
+
+  // mounting rails: two thin quads crossing the whole array at v = 0.3 and
+  // v = 0.72, extended slightly past both u ends; attachment CLIPS sit where
+  // each rail crosses each module gap column (the rails-attached law).
+  const railBand = (v: number): PathCommand[] => {
+    const e = 0.018;
+    const a = bilinearQuad(p.A, p.B, p.C, p.D, -0.012, v);
+    const b = bilinearQuad(p.A, p.B, p.C, p.D, 1.012, v);
+    const c = bilinearQuad(p.A, p.B, p.C, p.D, 1.012, v + e);
+    const d = bilinearQuad(p.A, p.B, p.C, p.D, -0.012, v + e);
+    return quadCmds(a, b, c, d);
+  };
+  const clips: PathCommand[] = [];
+  for (const v of [0.3, 0.72]) {
+    for (let col = 0; col <= p.cols; col++) {
+      const u = col / p.cols;
+      const e = 0.012;
+      clips.push(...quadCmds(
+        bilinearQuad(p.A, p.B, p.C, p.D, u - e, v - e),
+        bilinearQuad(p.A, p.B, p.C, p.D, u + e, v - e),
+        bilinearQuad(p.A, p.B, p.C, p.D, u + e, v + e * 2),
+        bilinearQuad(p.A, p.B, p.C, p.D, u - e, v + e * 2),
+      ));
     }
   }
 
   const children: VectorNode[] = [
     path(`${id}/surfaces`, surfaces, { fill: "@solarSurface" }),
     path(`${id}/grid`, gridLines, { stroke: "@outline:light:0.55", strokeWidth: 2 }),
-    path(`${id}/highlights`, highlights, { fill: "@sky:light:0.5", opacity: 0.35 }),
+    path(`${id}/busbars`, [...busbars, ...edges], { fill: "@outline:light:0.38" }),
+    path(`${id}/highlights`, highlights, { fill: "@sky:light:0.5", opacity: 0.3 }),
     path(`${id}/frames`, frames, { stroke: "@outline", strokeWidth: 4 }),
+    path(`${id}/rails`, [...railBand(0.3), ...railBand(0.72)], { fill: "@outline:dark:0.22" }),
+    path(`${id}/clips`, clips, { fill: "@outline" }),
     ...selNodes,
   ];
 
@@ -183,11 +243,23 @@ export function solarArray(id: string, p: ArrayParams): AssetDefinition {
 }
 
 /** The array STRIP — the whole array's outer boundary as ONE filled quad
- *  (the resolution shot's identity-preserving read of the array at
- *  establishing distance: one path, inside the element budget). */
+ *  plus the MODULE-SEAM grid (the panel read at establishing distance: the
+ *  seams ride the same corner lattice, so the strip is unambiguously the
+ *  SAME arrangement as the full array). Two paths, inside the budget. */
 export function solarArrayStrip(id: string, p: ArrayParams): AssetDefinition {
   const grid = arrayCornerGrid(p);
   const outer = [grid[0][0], grid[0][p.cols], grid[p.rows][p.cols], grid[p.rows][0]];
+  const seams: PathCommand[] = [];
+  for (let i = 1; i < p.cols; i++) {
+    const a = bilinearQuad(p.A, p.B, p.C, p.D, i / p.cols, 0);
+    const b = bilinearQuad(p.A, p.B, p.C, p.D, i / p.cols, 1);
+    seams.push({ cmd: "M", coords: [a[0], a[1]] }, { cmd: "L", coords: [b[0], b[1]] });
+  }
+  for (let j = 1; j < p.rows; j++) {
+    const a = bilinearQuad(p.A, p.B, p.C, p.D, 0, j / p.rows);
+    const b = bilinearQuad(p.A, p.B, p.C, p.D, 1, j / p.rows);
+    seams.push({ cmd: "M", coords: [a[0], a[1]] }, { cmd: "L", coords: [b[0], b[1]] });
+  }
   return {
     id,
     version: 1,
@@ -206,6 +278,7 @@ export function solarArrayStrip(id: string, p: ArrayParams): AssetDefinition {
         { cmd: "L", coords: [outer[3][0], outer[3][1]] },
         { cmd: "Z", coords: [] },
       ], { fill: "@solarSurface", stroke: "@outline", strokeWidth: 4 }),
+      path(`${id}/seams`, seams, { stroke: "@outline:light:0.45", strokeWidth: 3 }),
     ], ["solar"]),
     anchors: [anchor("center", [
       (outer[0][0] + outer[2][0]) / 2,

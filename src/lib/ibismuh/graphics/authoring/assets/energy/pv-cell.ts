@@ -1,21 +1,24 @@
-// GFX-SPRINT-05 — the PHOTOVOLTAIC CELL cross-section (Phase 4D).
+// GFX-SPRINT-05 — the PHOTOVOLTAIC CELL cross-section (Phase 4D, GFX-05B).
 //
 // A simplified silicon PV model with INDEPENDENTLY ADDRESSABLE layers:
 // protective glass · front contact fingers · n-type silicon · the junction
-// (depletion) region · p-type silicon · rear contact · the external
-// circuit · electron markers · hole markers · the incoming photon.
+// (depletion) region with the built-in FIELD arrows · p-type silicon ·
+// rear contact · the external circuit · electron/hole markers · the
+// incoming photon.
 //
 // The FACTUAL LAW (the U.S. DOE photovoltaic reference): a photon
 // ABSORBED in the semiconductor creates an electron–hole pair; the
 // junction's built-in field separates the charges (electrons drift to the
 // n-side / front contact, holes to the p-side / rear contact); the metal
 // contacts collect them and the external circuit carries the current to
-// the load. What the art MUST NOT say (the GFX-05 Phase-4 honesty laws):
+// the load. The art's honesty laws:
 //   • photons never travel through wires;
 //   • electrons never pass through the inverter and become "AC electrons"
 //     as a literal particle transformation — the inverter converts the
 //     electrical POWER, and that story is told with waveform indicators,
-//     not particle morphing.
+//     not particle morphing;
+//   • carriers and conventional current carry DISTINCT encodings (filled
+//     steel disc − · open coral ring + · golden chevrons on the wires).
 //
 // Anchors expose: photon-entry, absorption point, junction band, both
 // contact rails, circuit terminals — the choreography drives each layer
@@ -27,7 +30,7 @@ import type { AssetDefinition, PathCommand } from "../../contracts";
 import { anchor, circle, group, path, polygon, roundRect } from "../vector";
 
 const PROVENANCE = {
-  author: "GFX-05 authoring compiler — original vector art",
+  author: "GFX-05B authoring compiler — original vector art",
   license: "UNLICENSED — house original (ibismuh-studio)",
 } as const;
 
@@ -68,7 +71,77 @@ export function holeMarker(id: string, r = 11): AssetDefinition {
     semanticTags: ["energy", "carrier", "hole"],
     root: group(`${id}/hole`, [
       path(`${id}/ring`, circle(0, 0, r), { stroke: "@chargeAccent", strokeWidth: 3.5 }),
+      path(`${id}/plus`, [
+        { cmd: "M", coords: [-r * 0.45, 0] }, { cmd: "L", coords: [r * 0.45, 0] },
+        { cmd: "M", coords: [0, -r * 0.45] }, { cmd: "L", coords: [0, r * 0.45] },
+      ], { stroke: "@chargeAccent", strokeWidth: 2.5 }),
     ], ["carrier"]),
+    anchors: [anchor("center", [0, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The ELECTRON's minus sign rides inside its disc (the distinct encoding:
+ *  electron = filled steel-blue disc with a − glyph; hole = open coral ring
+ *  with a + glyph; conventional current = the separate golden chevron
+ *  marker — never mixed). */
+export function electronGlyph(id: string, r = 11): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -r - 3, y: -r - 3, width: 2 * r + 6, height: 2 * r + 6 },
+    semanticTags: ["energy", "carrier", "electron"],
+    root: group(`${id}/electron`, [
+      path(`${id}/body`, circle(0, 0, r), { fill: "@solarSurface", stroke: "#ffffff", strokeWidth: 2.5 }),
+      path(`${id}/minus`, [
+        { cmd: "M", coords: [-r * 0.45, 0] }, { cmd: "L", coords: [r * 0.45, 0] },
+      ], { stroke: "#ffffff", strokeWidth: 2.5 }),
+    ], ["carrier"]),
+    anchors: [anchor("center", [0, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The CONVENTIONAL-CURRENT marker — a golden chevron pointing along its
+ *  travel direction. Rides the external circuit only (carriers never ride
+ *  wires; current never drifts inside the semiconductor). */
+export function currentMarker(id: string, w = 26, h = 16): AssetDefinition {
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -w / 2 - 4, y: -h / 2 - 4, width: w + 8, height: h + 8 },
+    semanticTags: ["energy", "current", "conventional"],
+    root: group(`${id}/current`, [
+      path(`${id}/chevron`, polygon([
+        [-w / 2, -h / 2],
+        [w / 2, 0],
+        [-w / 2, h / 2],
+        [-w / 6, 0],
+      ]), { fill: "@sunlight" }),
+    ], ["indicator"]),
+    anchors: [anchor("center", [0, 0]), anchor("tip", [w / 2, 0], [1, 0])],
+    provenance: PROVENANCE,
+  };
+}
+
+/** The generation burst — the small starflash popped at the absorption
+ *  point when the photon is absorbed and the pair is created. */
+export function generationBurst(id: string, r = 30): AssetDefinition {
+  const spokes = 8;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < spokes * 2; i++) {
+    const a = (Math.PI * i) / spokes;
+    const rad = i % 2 === 0 ? r : r * 0.42;
+    pts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+  }
+  return {
+    id,
+    version: 1,
+    viewBox: { x: -r - 4, y: -r - 4, width: 2 * r + 8, height: 2 * r + 8 },
+    semanticTags: ["energy", "generation", "burst"],
+    root: group(`${id}/burst`, [
+      path(`${id}/star`, polygon(pts), { fill: "@sunlight:light:0.2", opacity: 0.95 }),
+    ], ["indicator"]),
     anchors: [anchor("center", [0, 0])],
     provenance: PROVENANCE,
   };
@@ -139,6 +212,29 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
     [-26, glassY + glassH * 0.45 + 14],
   ]);
 
+  // the junction's built-in ELECTRIC FIELD: the built-in field points from
+  // the n-side to the p-side (n on top ⇒ arrows point DOWN the band); the
+  // field sweeps electrons to the n-side and holes to the p-side.
+  const fieldArrows: PathCommand[] = [];
+  const arrowCount = 5;
+  for (let i = 0; i < arrowCount; i++) {
+    const ax = (w / (arrowCount + 1)) * (i + 1);
+    const ay = jY + junctionH / 2;
+    // a chevron pointing DOWN (transposed from the +x chevron)
+    fieldArrows.push(...polygon([
+      [ax - 8, ay - 6],
+      [ax, ay + 8],
+      [ax + 8, ay - 6],
+      [ax, ay - 1],
+    ]));
+  }
+  // thin separators between the layers (the readable-band law)
+  const separators: PathCommand[] = [
+    { cmd: "M", coords: [0, nY] }, { cmd: "L", coords: [w, nY] },
+    { cmd: "M", coords: [0, jY] }, { cmd: "L", coords: [w, jY] },
+    { cmd: "M", coords: [0, pY] }, { cmd: "L", coords: [w, pY] },
+  ];
+
   return {
     id,
     version: 1,
@@ -152,6 +248,8 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
       ]), { fill: "@sunlight:light:0.5" }),
       path(`${id}/p-layer`, roundRect(0, pY, w, pH, 0), { fill: "@solarSurface:dark:0.32" }),
       path(`${id}/rear-contact`, roundRect(0, rearY, w, rearH, 0), { fill: "@outline:light:0.42" }),
+      path(`${id}/separators`, separators, { stroke: "@outline:light:0.5", strokeWidth: 3 }),
+      path(`${id}/field-arrows`, fieldArrows, { fill: "@outline:dark:0.12" }),
       // glass on top of the semiconductor body (drawn after = on top)
       path(`${id}/glass`, roundRect(0, glassY, w, glassH, 6), { fill: "@sky:light:0.62", stroke: "@outline:light:0.55", strokeWidth: 3 }),
       // contacts
@@ -179,6 +277,10 @@ export function pvCellCrossSection(id: string, p: PvCellParams): AssetDefinition
       anchor("n-band", [w / 2, nY + nH / 2]),
       anchor("p-band", [w / 2, pY + pH / 2]),
       anchor("glass-band", [w / 2, glassY + glassH / 2]),
+      anchor("field-band", [w / 2, jY + junctionH / 2]),
+      anchor("electron-collect", [w - 20, nY + nH * 0.15], [0, -1]),
+      anchor("hole-collect", [24, rearY + rearH * 0.5], [0, 1]),
+      anchor("circuit-current-entry", [w - 4, glassY + glassH * 0.2], [0, -1]),
     ],
     provenance: PROVENANCE,
   };
