@@ -184,3 +184,6 @@ export function batteryLampPlan(registry: AssetRegistry): SemanticProductionPlan
     ],
   };
 }
+
+/** The fixture pins the shared art direction (the import stays honest). */
+export const batteryLampStyle = defaultArtDirection;
