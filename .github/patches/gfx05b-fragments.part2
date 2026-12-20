@@ -310,3 +310,155 @@ index 4869d2e4..696595ab 100755
        if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
 +      if (p.space !== undefined) out.space = p.space;
        if (p.gradient !== undefined) out.gradient = { from: p.gradient.from, to: p.gradient.to, ...(p.gradient.angleDeg !== undefined ? { angleDeg: p.gradient.angleDeg } : {}) };
+diff --git a/src/lib/ibismuh/graphics/visual-qa.ts b/src/lib/ibismuh/graphics/visual-qa.ts
+index 667a05a8..542a9919 100644
+--- a/src/lib/ibismuh/graphics/visual-qa.ts
++++ b/src/lib/ibismuh/graphics/visual-qa.ts
+@@ -93,3 +93,3 @@ export interface QaFinding {
+   tMs: number;
+-  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision";
++  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision" | "text-contrast" | "leader-crossing";
+   detail: string;
+@@ -129,2 +129,16 @@ const pairAllowed = (a: string, b: string, allow?: [string, string][], prefixes?
+ 
++/** SAME-INSTANCE law (GFX-05B): the authoring compiler emits every instance
++ *  as `${instanceId}.${assetNodeId}` — two elements sharing the instance
++ *  prefix belong to ONE authored illustration (a cloud's shade band and
++ *  highlight, rails over a panel surface). Their overlaps are the asset's
++ *  own internal composition and are never collisions. Cross-instance pairs
++ *  (two different instances, or instance-vs-label) stay policed. */
++const sameInstance = (a: string, b: string): boolean => {
++  const dotA = a.indexOf(".");
++  if (dotA <= 0) return false;
++  const dotB = b.indexOf(".");
++  if (dotB <= 0) return false;
++  return a.slice(0, dotA) === b.slice(0, dotB);
++};
++
+ /** The BUILT-IN intentional relationships (WP-05's own laws):
+@@ -151,2 +165,8 @@ function intentionalRelationship(
+   if (bArrow !== null && a === `${bArrow}-line`) return true;
++  // leader ↔ its own label (GFX-05B): the leader EMANATES from the label's
++  // edge — touching it is the connection, not a collision.
++  const aLeader = stemOf(a, "-leader");
++  if (aLeader !== null && b === aLeader) return true;
++  const bLeader = stemOf(b, "-leader");
++  if (bLeader !== null && a === bLeader) return true;
+   // connector/dot ↔ its target object: a flow's wire and its travelling
+@@ -156,4 +176,4 @@ function intentionalRelationship(
+   // text-vs-wire and art-vs-art collisions still report.
+-  const aIsFlow = a.endsWith("-line") || a.endsWith("-wire") || a.endsWith("-road") || /-dot-\d+$/.test(a);
+-  const bIsFlow = b.endsWith("-line") || b.endsWith("-wire") || b.endsWith("-road") || /-dot-\d+$/.test(b);
++  const aIsFlow = a.endsWith("-line") || a.endsWith("-wire") || a.endsWith("-road") || /-dot-\d+$/.test(a) || a.endsWith("-leader");
++  const bIsFlow = b.endsWith("-line") || b.endsWith("-wire") || b.endsWith("-road") || /-dot-\d+$/.test(b) || b.endsWith("-leader");
+   if (aIsFlow !== bIsFlow) {
+@@ -194,3 +214,5 @@ function contained(small: Box, big: Box): boolean {
+ const isScreenTextEl = (el: GraphicsElement | undefined): boolean =>
+-  el !== undefined && el.text !== undefined && el.text.space === "screen";
++  el !== undefined &&
++  ((el.text !== undefined && el.text.space === "screen") ||
++    (el.shape !== undefined && el.shape.space === "screen"));
+ 
+@@ -370,2 +392,3 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+     // by foreground art is the recovered rain defect).
++    const sceneTextIds = textIdsByScene.get(sample.sceneIndex) ?? new Set<string>();
+     for (let i = 0; i < liveArt.length; i++) {
+@@ -374,3 +397,3 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+         if (A === undefined || B === undefined) continue;
+-        const textIds = textIdsByScene.get(sample.sceneIndex) ?? new Set<string>();
++        const textIds = sceneTextIds;
+         const pairIsText = textIds.has(A[0]) || textIds.has(B[0]);
+@@ -379,2 +402,8 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+         if (A[0].startsWith("bg-") || B[0].startsWith("bg-") || A[0].endsWith("-road") || B[0].endsWith("-road")) continue;
++        // SAME-INSTANCE law (GFX-05B): two paths compiled from ONE instance
++        // ("cloud.env-cloud-shade" vs "cloud.env-cloud-hl-a") are one authored
++        // illustration unit — the asset's internal tone structure (shade
++        // bands, highlights, rails-over-surface) is composition, not a
++        // collision. Cross-instance pairs stay fully policed.
++        if (sameInstance(A[0], B[0])) continue;
+         if (pairAllowed(A[0], B[0], allow, opts.allowPrefixPairs)) continue;
+@@ -385,2 +414,8 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+           // attachment allowance does NOT bless a wire crossing a label.
++          // EXCEPTION (GFX-05B): a leader line touches ITS OWN label by
++          // construction — that pair is the connection, never a collision
++          // (a leader crossing ANY OTHER label still fails below).
++          const aLeaderOwn = A[0].endsWith("-leader") && B[0] === A[0].slice(0, -"-leader".length);
++          const bLeaderOwn = B[0].endsWith("-leader") && A[0] === B[0].slice(0, -"-leader".length);
++          if (aLeaderOwn || bLeaderOwn) continue;
+           // Boxes compare in SCREEN space (the viewer's truth). A caption
+@@ -415,2 +450,62 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+ 
++    // GFX-05B — the LEADER-CROSSING law: a label's leader line must not
++    // cross ANOTHER label's box (its own label is the connection). The
++    // pairwise text law above polices leader-vs-label pairs already; this
++    // pass names the finding precisely so the repair ladder can act on it.
++    for (const [lid] of screenBoxes) {
++      if (!sceneTextIds.has(lid)) continue;
++      const leader = screenArtBoxes.get(`${lid}-leader`);
++      if (leader === undefined) continue;
++      for (const [oid, ob] of screenBoxes) {
++        if (oid === lid || !sceneTextIds.has(oid)) continue;
++        const ov = overlap(leader, ob);
++        if (ov <= 0) continue;
++        findings.push({
++          sampleSceneId: scene.id, tMs: sample.tMs, kind: "leader-crossing",
++          a: `${lid}-leader`, b: oid,
++          detail: `leader line of "${lid}" crosses "${oid}" (${Math.round(ov)}px²) — reroute the label or pick another anchor`,
++          severity: "fail",
++        });
++      }
++    }
++
++    // GFX-05B — the TEXT-CONTRAST law: a caption over art of a similar
++    // tone is unreadable even when the boxes barely overlap. The estimate
++    // is the overlapping art's resolved FILL luminance vs the ink's —
++    // art at opacity < 0.5 (shadows, glows) barely moves the background
++    // and is skipped. The rendered mask owns the final truth; this is the
++    // deterministic broad-phase that catches the dark-on-dark class.
++    const lumOf = (hex: string): number | null => {
++      const m = /^#([0-9a-fA-F]{6})$/.exec(hex);
++      if (m === null) return null;
++      const n = parseInt(m[1], 16);
++      return 0.2126 * ((n >> 16) & 255) / 255 + 0.7152 * ((n >> 8) & 255) / 255 + 0.0722 * (n & 255) / 255;
++    };
++    const els = elByIdByScene.get(sample.sceneIndex);
++    for (const [tid, tb] of screenBoxes) {
++      if (!sceneTextIds.has(tid)) continue;
++      const tEl = els?.get(tid);
++      const inkLum = lumOf(tEl?.text?.color ?? "#142d4e");
++      if (inkLum === null) continue;
++      for (const [aid, ab] of screenArtBoxes) {
++        if (aid === tid || sceneTextIds.has(aid)) continue;
++        const aEl = els?.get(aid);
++        if (aEl?.shape?.fill === undefined) continue;
++        if ((aEl.opacity ?? 1) < 0.5) continue;
++        const ov = overlap(tb, ab);
++        if (ov <= tb.w * tb.h * 0.3) continue;
++        const fl = lumOf(aEl.shape.fill);
++        if (fl === null) continue;
++        if (Math.abs(fl - inkLum) < 0.18) {
++          findings.push({
++            sampleSceneId: scene.id, tMs: sample.tMs, kind: "text-contrast",
++            a: tid, b: aid,
++            detail: `text "${tid}" sits over "${aid}" at similar luminance (${fl.toFixed(2)} vs ink ${inkLum.toFixed(2)}) — unreadable backing`,
++            severity: "fail",
++          });
++          break;
++        }
++      }
++    }
++
+     // Detached-connector law: both ends of every line/polyline must land
+@@ -423,2 +518,6 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+       if (el.id.endsWith("-road")) continue; // terrain, not a connector
++      // GFX-05B: screen-space leader lines are exempt — their endpoints are
++      // SCREEN coordinates (label edge → the placed anchor), proven at
++      // placement time; the world-space box comparison here would lie.
++      if (p.space === "screen") continue;
+       const f = posById.get(el.id);
+@@ -578,2 +677,5 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
+             if (aid.startsWith("bg-") || aid.endsWith("-road") || midMotion.has(aid)) continue;
++            // GFX-05B: a leader line touches ITS OWN label by construction —
++            // the connection, not a collision (the deep law's same rule).
++            if (aid === `${tid}-leader` || (aid.endsWith("-leader") && aid.slice(0, -"-leader".length) === tid)) continue;
+             if (pairAllowed(tid, aid, allow, opts.allowPrefixPairs)) continue;
