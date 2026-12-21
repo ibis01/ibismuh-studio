@@ -1,3 +1,4 @@
+import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -64,6 +65,12 @@ for (const [width, height] of [
     const checked = validateWhiteboardProject(JSON.parse(JSON.stringify(wb)), lib.libraryIndex);
     assert.ok(checked.project, checked.errors.join("; "));
     assert.equal(checked.project.scenes[0].placements[0].assetId, assets[0].id);
+    const board = checked.project.scenes[0];
+    const duration = board.durationMs;
+    assert.ok(duration);
+    const events = beatSceneEvents(board, duration, geometry, new Map(generatedAssets.map(a => [a.id, a.tags])));
+    const lastMark = Math.max(...events.map(e => e.startMs + e.durationMs));
+    assert.ok(lastMark <= duration && duration - lastMark < 2000, "unexpected clipping or long idle tail");
     const gfx = validateGraphicsDoc(JSON.parse(writeGraphicsDoc(scaffoldGraphicsDoc(input))));
     assert.ok(gfx.doc, JSON.stringify(gfx.errors));
     assert.deepEqual(gfx.warnings, []);

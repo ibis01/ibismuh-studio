@@ -11,6 +11,7 @@
 // modules + the story Scene type only — never Director, never generation
 // APIs (the design §1 laws 1 and 5: native scaffold is $0 work).
 import { planHeroComposition } from "./composition";
+import { beatSceneEvents } from "./beat-plan";
 import { FLOW_PREFIX } from "./process-diagram";
 import { windSubject } from "../wind-subject";
 import { windDiagram } from "./wind-diagram";
@@ -1184,9 +1185,27 @@ export function scaffoldWhiteboardProject(input: {
       usedPrimaries.add(assetId);
       const clock=fittedClockMs(placements,s.narration);
       const hold=readableHoldFor(placements);
-      return {id:"scene-"+s.index,narration:s.narration,background:"#ffffff",placements,animations:[],camera:[],
-        ...(clock !== undefined ? {durationMs:Math.round(clock+(hold?.extraMs ?? 0))}:{}),
-        ...(hold ? {holdMs:hold.holdMs}:{})};
+      const scene: WhiteboardScene = {
+        id: "scene-" + s.index, narration: s.narration, background: "#ffffff",
+        placements, animations: [], camera: [],
+        ...(clock !== undefined ? { durationMs: Math.round(clock + (hold?.extraMs ?? 0)) } : {}),
+        ...(hold ? { holdMs: hold.holdMs } : {}),
+      };
+      // A narrated beat can finish well before the per-path ink estimate for
+      // handwritten labels. Preserve speech and reading time without adding
+      // a second long hold. Only shorten when every scheduled mark still fits.
+      if (diagram && fittedGeometry && scene.durationMs) {
+        const tags = new Map(input.generatedAssets?.map(a => [a.id, a.tags]));
+        const schedule = (ms: number) => beatSceneEvents(scene, ms, fittedGeometry, tags);
+        const events = schedule(scene.durationMs);
+        const end = (marks: typeof events) => marks.reduce((t, e) => Math.max(t, e.startMs + e.durationMs), 0);
+        const target = Math.ceil(Math.max(estimateNarrationMs(s.narration), end(events) + (scene.holdMs ?? HOLD_END_MS)));
+        if (events.length && target < scene.durationMs) {
+          const shorter = schedule(target);
+          if (shorter.length === events.length && end(shorter) <= target) scene.durationMs = target;
+        }
+      }
+      return scene;
     }
 
     if (genTitleId !== null) {
