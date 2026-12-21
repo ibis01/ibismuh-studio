@@ -222,6 +222,34 @@ test("briefs round trip beside render documents, with strict separation between 
   ok(parseGraphicsProject(raw)?.rev === 4, "episode render document remains valid");
 });
 
+suiteStart("Scene review");
+test("review respects saved scene identity and only proposes longer cuts for measured audio", async () => {
+  const { sceneReview } = await import("../src/lib/ibismuh/scene-review");
+  const { GRAPHICS_BUDGETS } = await import("../src/lib/ibismuh/graphics/types");
+  const { WB_BUDGETS } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const saved = [
+    { id: "first", narration: "Opener", durationMs: 5000 },
+    { id: "second", narration: "Example", durationMs: 5000 },
+  ];
+  const scenes = [{ ...saved[1], narration: "Rewritten" }, saved[0], { id: "auto", narration: "Close" }];
+  const voice = { first: 7000, second: 5300, auto: 9000 };
+  for (const limits of [GRAPHICS_BUDGETS, WB_BUDGETS]) {
+    const review = sceneReview(scenes, 0, saved, voice, limits);
+    ok(review?.restore === saved[1] && review.mismatch, "find saved scene by id after reordering");
+    ok(review.target === 5650 && review.nextClipped === 1, "extend to voice plus tail");
+    const next = sceneReview(scenes, 1, saved, voice, limits);
+    ok(next?.nextClipped === 0 && !next.restore, "wrap the review, skip automatic scenes");
+    ok(!sceneReview(scenes, 2, saved, voice, limits)?.target, "leave automatic clocks untouched");
+    ok(!sceneReview(scenes, 1, saved, { first: 4800 }, limits)?.target, "never shorten");
+    ok(!sceneReview(scenes, 1, saved, undefined, limits)?.target, "no advice from estimates");
+    const over = sceneReview(scenes, 1, saved, {first: limits.sceneDurationMsMax}, limits);
+    ok(over?.tooLong && !over.target, "respect the scene duration budget");
+    const full = sceneReview(scenes, 1, saved, voice, { ...limits, projectExplicitDurationMsMax: 11000 });
+    ok(full?.tooLong && !full.target, "account for sibling scenes in the project budget");
+    ok(scenes[1].durationMs === 5000 && saved[1].narration === "Example", "leave both inputs intact");
+  }
+});
+
 // --- run (the sequential harness block) ----------------------------------------
 
 for (const entry of PLAN) {

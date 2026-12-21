@@ -1,5 +1,6 @@
 "use client";
 
+import { SceneReviewBar } from "../scene-review-bar";
 import { useEditorGuard } from "../use-editor-guard";
 
 // S67 — the Whiteboard Studio (E9 Phase A, E1 design §5): scaffold from the
@@ -46,6 +47,7 @@ import {
   resolveWhiteboardProductionConfig,
 } from "@/lib/ibismuh/whiteboard/production-config";
 import {
+  WB_BUDGETS,
   derivePlacementId,
   placementKey,
   type AnimationEvent,
@@ -1243,6 +1245,37 @@ export default function WhiteboardStudio({ onDirtyChange, videoId, hasVideo, onR
           {editing ? "Editing ✓" : "Edit board"}
         </button>
       </div>
+
+      {!previewProject && <SceneReviewBar
+        scenes={project.scenes}
+        saved={data?.project?.scenes}
+        index={sceneIndex}
+        voice={data?.voMs}
+        clock={sceneMs}
+        limits={WB_BUDGETS}
+        disabled={!!busy || !!conflict}
+        select={(index) => {
+          setSceneIndex(index);
+          setPlaying(false);
+          setSelKey(null);
+          setSelAsset(null);
+          setTMs(0);
+          setRuntimeInfo(null);
+        }}
+        replace={(replacement) => {
+          setEditing(true);
+          setPlaying(false);
+          setSelKey(null);
+          setSelAsset(null);
+          setTMs(0);
+          setRuntimeInfo(null);
+          mutateScene(() => replacement);
+          if (data?.project) {
+            const scenes = project.scenes.map((s, i) => i === sceneIndex ? replacement : s);
+            setDirty(JSON.stringify({ ...project, scenes }) !== JSON.stringify(data.project));
+          }
+        }}
+      />}
 
       {/* R2 GUI pass — edit mode becomes a TWO-COLUMN studio: the canvas
           (what renders) stays pinned on the left while the nine editor
