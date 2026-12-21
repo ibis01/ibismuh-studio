@@ -1,4 +1,4 @@
-import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/sleeved-hand";
+import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/wrist-hand";
 import { writingSequence } from "../src/lib/ibismuh/graphics/writing-art";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import assert from "node:assert/strict";
@@ -21,7 +21,8 @@ import { frameAt } from "../src/lib/ibismuh/graphics/frame";
 assert.equal(handPoseSvgFor({ id: "pen", tags: [] }, "original"), "original");
 for (const id of ["hand", "hand-l"]) {
   const pose = handPoseSvgFor({ id, tags: ["photo"] }, "");
-  assert.ok(pose.includes('data-sleeve="true"'));
+  assert.ok(pose.includes('data-wrist="true"'));
+  assert.ok(pose.includes("clip-path:polygon(") && !pose.includes("<path"));
   assert.ok(pose.includes("translate(70 150) scale(" + (id.endsWith("-l") ? "-" : "") + "0.571429"));
 }
 assert.equal(writingSequence(["Plan the trip", "Draft the route", "Review the map"]), false);

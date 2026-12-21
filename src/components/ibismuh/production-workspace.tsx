@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { generationFlows, generationLane } from "@/lib/ibismuh/generation-flow";
+import { LANE_UI_META } from "@/lib/ibismuh/video-lanes";
 import { Youtube } from "@/components/ibismuh/icons";
 import {
   useAppStore,
@@ -4774,6 +4776,8 @@ export function ProductionWorkspace({
   // plus the ship actions that used to live in the dialog footer. Canvas =
   // the scene rail + SceneStudioPanel inline — the B3 per-scene surface; the
   // nested dialog died with the dialog chrome.
+  const workflowLane = generationLane(video.lane, video.format, renderMode, !!video.characterId);
+  const workflowArea = !isStory && activeTab !== "inspector" ? "director" : activeTab;
   const inspectorArea = (
     <>
       {packageTab}
@@ -5112,6 +5116,16 @@ export function ProductionWorkspace({
           spine carries their state dots); this card keeps the detail half:
           attention chips, checkpoints, costs, history. The board data comes
           from the ONE poll above — no second fetch. */}
+      <nav aria-label="Production workflow" className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/3 p-3">
+        <span className="mr-1 text-xs font-semibold">{LANE_UI_META[workflowLane].title}</span>
+        {generationFlows[workflowLane].map(([destination, label], i) => (
+          <button key={label} type="button" onClick={() => changeTab(destination)}
+            aria-pressed={workflowArea === destination}
+            className="tf-focusable rounded-lg border border-white/10 px-2.5 py-2 text-xs hover:bg-white/10 aria-pressed:border-primary/50 aria-pressed:bg-primary/10">
+            <span className="text-primary">{i + 1}. </span>{label}
+          </button>
+        ))}
+      </nav>
       <ProductionBoard
         videoId={video.id}
         data={board}
@@ -5296,7 +5310,7 @@ export function ProductionWorkspace({
           </Tabs>
         )
       ) : (
-        <Tabs defaultValue="director">
+        <Tabs value={workflowArea} onValueChange={changeTab}>
           <TabsList className="grid grid-cols-2 bg-white/5">
             <TabsTrigger value="director" className="data-[state=active]:bg-white/10 text-xs">
               Director

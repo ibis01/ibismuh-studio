@@ -177,6 +177,25 @@ test("the character hint speaks the honest state and offers the Cast path", () =
   ok(t.includes(`setView("cast")`), "the Cast path is one click away");
 });
 
+suiteStart("Video type routing");
+test("all eight choices survive shared render modes and point to supported workspace areas", async () => {
+  const { LANE_ORDER, LANE_CONTRACTS } = await import("../src/lib/ibismuh/lane-contracts");
+  const { generationLane, generationFlows, requiresStudioPlan, compatibleLane } = await import("../src/lib/ibismuh/generation-flow");
+  for (const type of LANE_ORDER) {
+    const { format, renderMode } = LANE_CONTRACTS[type];
+    ok(generationLane(type, format, renderMode, false) === type, type + " selection lost");
+    ok(compatibleLane(type, format, renderMode) === type, type + " request lost");
+    ok(requiresStudioPlan(type) === (type === "podcast" || type === "advertisement"), type + " handoff");
+    const areas = generationFlows[type].map(([area]) => area);
+    ok(areas[0] === "director" && areas.includes("inspector"), type + " needs script and audio");
+    ok(type === "classic" ? areas.length === 2 : areas.includes("timeline") && areas.includes("storyboard"), type + " editor");
+  }
+  ok(generationLane("podcast","story","whiteboard",false) === "whiteboard", "stale podcast after style change");
+  ok(generationLane(null,"story","graphics",false) === "graphics2d", "legacy graphics draft");
+  ok(compatibleLane("story","story","stock") === undefined, "stock cannot send a contradictory lane");
+  ok(compatibleLane("character","story","animated") === undefined, "animated cannot send a contradictory lane");
+});
+
 // --- run (the sequential harness block) ----------------------------------------
 
 for (const entry of PLAN) {
