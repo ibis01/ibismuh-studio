@@ -10,6 +10,9 @@
 // The whiteboard module stays a leaf: this planner imports shared whiteboard
 // modules + the story Scene type only — never Director, never generation
 // APIs (the design §1 laws 1 and 5: native scaffold is $0 work).
+import { planHeroComposition } from "./composition";
+import { windSubject } from "../wind-subject";
+import { windDiagram } from "./wind-diagram";
 import crypto from "node:crypto";
 import type { WhiteboardAsset } from "./assets";
 import { WB_COMPOUND_INDEX, expandCompound, type WhiteboardCompoundSpec } from "./compounds";
@@ -1161,6 +1164,28 @@ export function scaffoldWhiteboardProject(input: {
     const isFirst = i === 0;
     const isLast = i === input.scenes.length - 1 && input.scenes.length > 1;
     const placements: WhiteboardAssetPlacement[] = [];
+
+    // A complete teaching diagram takes the whole subject seat. Do not
+    // shrink it into a 120-unit icon slot or add unrelated support icons.
+    const subject = windSubject(s.title + " " + s.narration);
+    if (subject && (input.scenes.length === 1 || (!isFirst && !isLast))) {
+      const assetId = "wind-" + subject;
+      const {customViewBox:box} = windDiagram(subject === "rotor" ? "wind" : "delivery");
+      const chip = input.generatedAssets?.find(a => a.id.startsWith(WB_KW_PREFIX) && a.id.endsWith("-"+s.index));
+      const plan = planHeroComposition({canvasW:width,canvasH:height,assetW:box.w,assetH:box.h,
+        ...(chip ? {caption:chip.viewBox} : {})});
+      placements.push({assetId,placement:plan.subject,order:0});
+      if (chip && plan.caption) placements.push({assetId:chip.id,placement:{...plan.caption,rotateDeg:0},order:1});
+      prevPrimary=assetId;
+      prevCompound=null;
+      prevRichPlacements=placements;
+      usedPrimaries.add(assetId);
+      const clock=fittedClockMs(placements,s.narration);
+      const hold=readableHoldFor(placements);
+      return {id:"scene-"+s.index,narration:s.narration,background:"#ffffff",placements,animations:[],camera:[],
+        ...(clock !== undefined ? {durationMs:Math.round(clock+(hold?.extraMs ?? 0))}:{}),
+        ...(hold ? {holdMs:hold.holdMs}:{})};
+    }
 
     if (genTitleId !== null) {
       // ---- S137 rich path: the topic's own cards, a LARGE primary and a

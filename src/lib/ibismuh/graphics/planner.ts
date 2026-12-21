@@ -39,6 +39,8 @@ import {
   textPayload,
 } from "./native-defaults";
 import { expandComponent } from "./components";
+import { windSubject } from "../wind-subject";
+import { windTurbine } from "./wind-turbine";
 import { recipeEnterFor, recipeExitFor, resolveRecipe } from "./recipes";
 import { GRAPHICS_RECIPE_IDS, type GraphicsRecipeId } from "./recipe-ids";
 
@@ -527,6 +529,25 @@ export function scaffoldGraphicsDoc(input: {
     const numbers = scanNumbers(s.narration);
     const elements: GraphicsElement[] = [];
 
+    // Keep data, quotes and multi-scene title cards on their existing routes.
+    // Select an illustration only when the script names the subject.
+    if ((!isFirst && !isLast || input.scenes.length === 1) &&
+        windSubject(narrationText) !== null && numbers.length === 0 &&
+        !extractQuoteContent(s.narration) && (!recipeId || recipeId === "house-baseline")) {
+      const ms = estimateNarrationMs(s.narration);
+      const size = Math.min(width / 1000, height / 1000);
+      const scale = Math.min(width / 760,height / 1020);
+      const title = s.title.trim() || "Wind turbine";
+      const label = title.length <= 30 ? title : "Wind turbine";
+      const parts = windTurbine({id:"wind",x:width/2,y:height*0.45,scale,
+        durationMs:ms,turns:Math.min(4,ms/6500),angle:16});
+      return {id:"scene-"+s.index,narration:s.narration,background:"#163d55",elements:[
+        ...parts,
+        {id:"wind-label",kind:"headline",at:{x:width/2,y:Math.round(height*0.12),scale:1,rotateDeg:0},
+          text:{text:label,sizePx:Math.floor(Math.min(54*size,width*0.8/label.length)),space:"screen",align:"center",color:"#fffbed"},
+          enter:{kind:"fade",delayMs:0,durationMs:320,ease:"linear"}},
+      ]};
+    }
     if (isFirst || isLast) {
       // The opener / closer: the structural cards — title + topic kicker,
       // the opener with a keyword-picked icon accent.
@@ -641,6 +662,11 @@ export function scaffoldGraphicsDoc(input: {
   // below stays byte-identical to every pre-recipe scaffold.
   const staged: GraphicsScene[] = draft.map((scene) => {
     const sceneMs = estimateNarrationMs(scene.narration);
+    // All rotor parts enter together. Staggering individual tower layers
+    // would leave the spinning rotor suspended during the entrance/exit.
+    if (scene.elements.some(el => el.id === "wind-rotor")) {
+      return {...scene, camera:nativeCameraFor(sceneMs)};
+    }
     const counts = new Map<string, number>();
     for (const el of scene.elements) counts.set(el.kind, (counts.get(el.kind) ?? 0) + 1);
     const seen = new Map<string, number>();

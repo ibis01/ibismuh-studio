@@ -23,6 +23,7 @@ import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
 import { LIBRARY_PACK_4 } from "./library-pack-4";
 import { LIBRARY_PACK_5 } from "./library-pack-5";
+import { windDiagram } from "./wind-diagram";
 import { LIBRARY_PACK_6 } from "./library-pack-6";
 
 /** W3 (reconciliation §5.3): the role an asset plays in the stroke
@@ -868,6 +869,10 @@ export const ASSETS: WhiteboardAsset[] = [
   // appliances). Authored semantic pen groups + explicit stroke order on
   // every asset. SAME registration path, SAME bar.
   ...LIBRARY_PACK_6,
+  ...(["wind","delivery"] as const).map(stage => {
+    const {customSvg,customViewBox}=windDiagram(stage);
+    return A(stage==="wind"?"wind-rotor":"wind-delivery",customViewBox,["wind","turbine",stage==="wind"?"rotor":"electricity"],customSvg);
+  }),
   leftHandVariant(ASSET_HAND_MARKER, "hand-marker-l"),
   leftHandVariant(ASSET_HAND_PENCIL, "hand-pencil-l"),
   leftHandVariant(ASSET_HAND_CHALK, "hand-chalk-l"),
