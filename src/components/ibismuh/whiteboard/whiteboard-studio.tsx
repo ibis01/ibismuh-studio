@@ -2324,6 +2324,9 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                 <option value="marker">Marker</option>
                 <option value="pencil">Pencil</option>
                 <option value="chalk">Chalk</option>
+                <option value="pen">Fine-tip pen with hand</option>
+                <option value="pen-only">Pen only</option>
+                <option value="none">Ink only</option>
               </select>
               <select
                 value={project.hand.side ?? "right"}

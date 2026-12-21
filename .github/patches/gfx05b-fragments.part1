@@ -1,0 +1,128 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index ea46ae33..f96f97dc 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -732,2 +732,4 @@ jobs:
+         run: npm run test:gfx05-water-cycle
++      - name: GFX-05B negative-control regressions (known collisions fail)
++        run: npm run test:gfx05-negative-controls
+ 
+diff --git a/package.json b/package.json
+index 5defa0c7..9ede62d0 100644
+--- a/package.json
++++ b/package.json
+@@ -54,3 +54,3 @@
+     "worker:daemon": "python3 scripts/daemonize.py scripts/worker-daemon.log npm run worker",
+-    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:gfx05-authoring && npm run test:gfx05-assets && npm run test:gfx05-planning && npm run test:gfx05-water-cycle && npm run test:ci-registration",
++    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:gfx05-authoring && npm run test:gfx05-assets && npm run test:gfx05-planning && npm run test:gfx05-water-cycle && npm run test:gfx05-negative-controls && npm run test:ci-registration",
+     "test:e2e": "playwright test",
+@@ -182,3 +182,4 @@
+     "test:gfx05-planning": "node --import tsx scripts/test-gfx05-planning.mts",
+-    "test:gfx05-water-cycle": "node --import tsx scripts/test-gfx05-water-cycle.mts"
++    "test:gfx05-water-cycle": "node --import tsx scripts/test-gfx05-water-cycle.mts",
++    "test:gfx05-negative-controls": "node --import tsx scripts/test-gfx05-negative-controls.mts"
+   },
+@@ -299,2 +300,2 @@
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/src/components/ibismuh/whiteboard/whiteboard-studio.tsx b/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
+index a7c9ca63..d1b759f5 100755
+--- a/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
++++ b/src/components/ibismuh/whiteboard/whiteboard-studio.tsx
+@@ -1285,3 +1285,3 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }:
+           <span className="font-semibold">Production config</span>
+-          <span className="font-mono text-[11px] tracking-tight opacity-90">{productionSummary.summary}</span>
++          <span className="font-mono text-xs tracking-tight opacity-90">{productionSummary.summary}</span>
+           {productionSummary.blocking && (
+diff --git a/src/lib/ibismuh/graphics/authoring/contracts.ts b/src/lib/ibismuh/graphics/authoring/contracts.ts
+index 11de6648..ca4d2ae6 100644
+--- a/src/lib/ibismuh/graphics/authoring/contracts.ts
++++ b/src/lib/ibismuh/graphics/authoring/contracts.ts
+@@ -278,2 +278,8 @@ export interface LabelSpec {
+   level: LabelLevel;
++  /** GFX-05B §5 — an explicit drawn size. Validated against the published
++   *  typography bands (hero 64–88 · section 48–64 · explanation 36–48 ·
++   *  diagram 30–38 · annotation 26–32, ±2px); outside every band is the
++   *  TYPO-030 refusal. Absent ⇒ the level default. The application's 12px
++   *  CSS floor is a separate law — exported-video text floors at 26px. */
++  sizePx?: number;
+   /** The semantic target the label annotates (a SceneInstance id). */
+diff --git a/src/lib/ibismuh/graphics/authoring/document-compiler.ts b/src/lib/ibismuh/graphics/authoring/document-compiler.ts
+index 78808292..27804395 100644
+--- a/src/lib/ibismuh/graphics/authoring/document-compiler.ts
++++ b/src/lib/ibismuh/graphics/authoring/document-compiler.ts
+@@ -41,3 +41,3 @@ import { cameraStateAt, planCamera } from "./camera-planner";
+ import { evaluateContinuity } from "./continuity";
+-import { captionBarFinding, labelSizePx, placeSceneLabels } from "./typography";
++import { captionBarFinding, bandFor, effectiveLabelSizePx, placeSceneLabels } from "./typography";
+ import { solveComposition } from "./composition-solver";
+@@ -569,2 +569,20 @@ export function compileVisualProduction(
+     }
++    // GFX-05B §5 — the TYPO-030 band law: an authored sizePx must fall in
++    // one of the published typography bands (the 26px video floor rides
++    // the annotation band's lower edge).
++    for (const label of scene.labels) {
++      if (label.sizePx === undefined) continue;
++      const band = bandFor(label.sizePx);
++      if (band === null) {
++        creativeFindings.push({
++          code: "TYPO-030",
++          severity: "error",
++          sceneId: scene.id,
++          entityIds: [label.id],
++          frameRange: [sceneStartFrame, sceneStartFrame + scene.durationFrames],
++          evidence: `label "${label.id}" requests ${label.sizePx}px — outside every typography band (hero 64–88 · section 48–64 · explanation 36–48 · diagram 30–38 · annotation 26–32)`,
++          suggestedRepair: "pick a size inside a band — never shrink text below its readability threshold",
++        });
++      }
++    }
+     const captionBar = captionBarFinding(labelPlacements.placements, { width: boardW, height: boardH });
+@@ -584,3 +602,8 @@ export function compileVisualProduction(
+       if (label === undefined) continue;
++      const sizePx = effectiveLabelSizePx(label, style);
+       const idSafe = validGraphicsId(`lb-${label.id}`) ? `lb-${label.id}` : `lb${elements.length}`;
++      // GFX-05B §5 — the progressive-disclosure law: a label enters WITH
++      // its target's reveal (the same revealMs the camera placement rode) —
++      // a future explanation never displays before its visual event.
++      const revealMs = revealMsOf(label.targetId);
+       elements.push({
+@@ -588,6 +611,6 @@ export function compileVisualProduction(
+         kind: LABEL_KIND[label.level],
+-        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + labelSizePx(label.level, style) * 0.9), scale: 1, rotateDeg: 0 },
++        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + sizePx * 0.9), scale: 1, rotateDeg: 0 },
+         text: {
+           text: label.text,
+-          sizePx: labelSizePx(label.level, style),
++          sizePx,
+           color: style.typography.labelInk,
+@@ -596,4 +619,27 @@ export function compileVisualProduction(
+         },
+-        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: 0, ease: "measured-out" },
++        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: revealMs, ease: "measured-out" },
+       });
++      // GFX-05B — the LEADER LINE: an explicit screen-space polyline from
++      // the label's nearest edge midpoint to the anchor (emitted only when
++      // the placer computed one; short distances need no leader). Screen
++      // space keeps it glued to its label under any camera move.
++      if (placement.leader !== undefined) {
++        const leaderId = validGraphicsId(`${idSafe}-leader`) ? `${idSafe}-leader` : `${idSafe}L`;
++        elements.push({
++          id: leaderId,
++          kind: "shape",
++          at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
++          shape: {
++            kind: "polyline",
++            points: [
++              { x: Math.round(placement.leader.from[0]), y: Math.round(placement.leader.from[1]) },
++              { x: Math.round(placement.leader.to[0]), y: Math.round(placement.leader.to[1]) },
++            ],
++            stroke: resolveColor(style, "@outline:light:0.3"),
++            strokeWidth: 3,
++            space: "screen",
++          },
++          enter: { kind: "fade", durationMs: Math.round(8 * frameMs), delayMs: revealMs, ease: "linear" },
++        });
++      }
+     }

@@ -147,3 +147,12 @@ AGENTS.md
 # P1 (mission M1) — rendered fixture PNGs stay out of git (the receipts-law:
 # binaries are referenced by hash, never committed; the /validation/ precedent)
 docs/whiteboard/benchmarks/**/*.png
+
+# GFX-SPRINT-01 — rendered media stays out of git (the receipts law:
+# binaries are referenced by SHA-256 in the committed manifests, never
+# committed; the /validation/ and P2B-artifact precedents). The receipts,
+# graphics-doc.json and SHA256SUMS.txt ride git; the MP4s/frames/sheets do
+# not (delivered as owner artifacts + CI evidence).
+docs/demos/gfx-sprint-01/*/render/
+docs/demos/gfx-sprint-01/*/frames/
+docs/demos/gfx-sprint-01/*/contact-sheet.png

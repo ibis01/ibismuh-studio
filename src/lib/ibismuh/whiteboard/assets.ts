@@ -11,17 +11,19 @@
 // (see each viewBox); the scene places them via Placement.
 import { countPathCommands, reversePathD, sanitizeSvg } from "./svg";
 import { ASSET_SIZES_BY_ID, TEXT_CHARS_BY_ID, TEXT_IDS_BY_ASSET, TEXT_ANCHORS } from "./timing";
-import { applyGlyphTextMode } from "./text-draw";
+import { applyGlyphTextMode, applyHandTextMode } from "./text-draw";
 import { withSketchPasses } from "./sketch";
 import { validWhiteboardId } from "./storyboard";
 import { WB_COMPOUND_INDEX } from "./compounds";
 import { validateAsset } from "./asset-validate";
 import { PHOTO_HAND_ART } from "./photo-hand-art";
+import { WB_REGISTERED_INK_VERSION, registeredInkDrawablePaths, registeredInkOf, validateRegisteredInkAsset, type RegisteredInkAsset } from "./registered-ink";
 import { LIBRARY_PACK, WB_SECONDARY_COLORS } from "./library-pack";
 import { LIBRARY_PACK_2 } from "./library-pack-2";
 import { LIBRARY_PACK_3 } from "./library-pack-3";
 import { LIBRARY_PACK_4 } from "./library-pack-4";
 import { LIBRARY_PACK_5 } from "./library-pack-5";
+import { LIBRARY_PACK_6 } from "./library-pack-6";
 
 /** W3 (reconciliation §5.3): the role an asset plays in the stroke
  *  grammar — advisory metadata the validator (and later the W4/W5/W7
@@ -58,8 +60,10 @@ export interface WhiteboardAsset {
   a11y?: string;
   /** W4 slice 2: "glyph" replaces this asset's <text> elements with the
    *  committed handwriting outlines at registration (the single-face law);
+   *  WB-04a: "hand" replaces them with Hershey centerline pen strokes (the
+   *  refusal-grade route — uncovered characters throw, never a wipe);
    *  absent/"marker" keeps the marker wipe byte-for-byte. */
-  textMode?: "glyph" | "marker";
+  textMode?: "glyph" | "hand" | "marker";
   /** S164 — the Rough.js hand-drawn knobs. Either one present switches the
    *  asset's geometry to the roughened pass (bowing double-stroke lines,
    *  rough Catmull-Rom, polygon-clipped hachure); BOTH absent keeps the
@@ -74,6 +78,14 @@ export interface WhiteboardAsset {
    *  additive-absent law). Arrows should be AUTHORED head-last instead of
    *  reversed — the W3 orientation law judges the pre-transform markup. */
   reversePaths?: string[];
+  /** WB-03A — the REGISTERED-INK document (registered-ink.ts is the
+   *  contract): the experimental capability where the engine reveals the
+   *  ORIGINAL artwork through authored guide geometry + authorized object
+   *  masks instead of stroking its paths. ABSENT = the direct-stroke lane
+   *  owns the asset, byte-identical everywhere (the additive-absent law).
+   *  PRODUCTION ACTIVATION: NOT AUTHORIZED — an asset must carry the
+   *  document explicitly; nothing auto-converts legacy art. */
+  registeredInk?: RegisteredInkAsset;
   /** D3 (genuine-stroke directive) — glyph-mode text gains a GENERATED
    *  underline stroke drawn after the letterforms (one path per text, from
    *  the MEASURED run width — never an estimate). Glyph-mode-only: marker
@@ -173,38 +185,173 @@ const HEART_OUTLINE =
 // single subpath; every shape stays inside the 140×170 box; the tip
 // anchor (70,150) is untouched; the one-source left mirror and the W3
 // validator still own registration.
-const HAND_GRIP_ARM_ART = `
-  <path id="hd-arm" d="M 80 86 L 140 66 L 140 102 L 82 112 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-  <path id="hd-cuff" d="M 108 83 L 106 113" fill="none" stroke="#1d3557" stroke-width="4"/>
+// WB-SPRINT-01B-R6 WP-H — the v2 arm: a natural garment sleeve.
+//
+// The G1/G2 arm was a straight parallelogram strip pinned to the 140-wide
+// box edge — flat, untapered, growing WIDER toward the crop, and reading
+// on screen as a detached flag — the creative review's "artificially
+// elongated forearm" / "unnatural wrist-to-arm transition" defects. The
+// v2 arm is AUTHORED geometry:
+//   · the axis starts under the fist's lower-right edge and BENDS gently
+//     (an elbow dropping toward the frame's bottom-right), angle-corrected
+//     for the family's −32° base tilt so the sleeve enters from the
+//     screen's right / lower-right exactly like a seated artist's arm;
+//   · the half-width ramps from the natural wrist to the fabric width and
+//     then holds CONSTANT — no region is stretched or narrowed to reach
+//     any canvas boundary;
+//   · the sleeve RUNS OFF the asset box (the applier clips at the board,
+//     never at the asset box) and is long enough (2600 units) to leave
+//     the visible frame for every on-canvas pen position at the
+//     calibrated hand scales — the arm always EXITS the frame;
+//   · a white shirt-cuff band sits between the fist and the jacket sleeve
+//     (the garment read: skin → shirt cuff → jacket sleeve);
+//   · pure + deterministic: the same points on every call.
+// The fill is the house accent #457b9d (the hand gate's sleeve class).
+// ---------------------------------------------------------------------------
+const V2_SLEEVE_AX = 100;
+const V2_SLEEVE_AY = 84;
+const V2_SLEEVE_LEN = 2600;
+const V2_SLEEVE_STEPS = 26;
+const V2_SLEEVE_A0_DEG = 62;
+const V2_SLEEVE_BEND_DEG = 13;
+// WB-SPRINT-01B-R6 — proportion law: the sleeve reads against the SCALED
+// fist (V2_GRIP_SCALE × the 72-unit grip): wrist ≈ 0.40 of the fist
+// height, fabric ≈ 0.49 — the measured photo-family ratios. Never a
+// ribbon, never a beam.
+const V2_SLEEVE_HW_WRIST = 22;
+const V2_SLEEVE_HW_FABRIC = 27;
+const V2_SLEEVE_RAMP = 90;
+
+/** The grip block's scale: the G1 fist was authored for a 140-box at
+ *  project hand scale ~1.5 (≈110 px on 1080 — half the genre norm). The
+ *  v2 grip scales the tool+fist block 1.55× about the TIP (the contact
+ *  point is scale-invariant), putting the calibrated fist at ≈170 px at
+ *  project scale 1.5 and ≈250 px at the benchmark's 2.2 — the scribe
+ *  genre's fist size — while the sleeve (unscaled) keeps its garment
+ *  proportion to the bigger fist. */
+const V2_GRIP_SCALE = 1.55;
+const v2GripGroup = (inner: string): string =>
+  `<g transform="translate(70 150) scale(${V2_GRIP_SCALE}) translate(-70 -150)">${inner}</g>`;
+
+/** The bent-axis polyline, integrated once at module init (pure). */
+const V2_SLEEVE_AXIS: Array<{ x: number; y: number; th: number }> = (() => {
+  const pts: Array<{ x: number; y: number; th: number }> = [];
+  let x = V2_SLEEVE_AX;
+  let y = V2_SLEEVE_AY;
+  for (let i = 0; i <= V2_SLEEVE_STEPS; i++) {
+    const t = (V2_SLEEVE_LEN * i) / V2_SLEEVE_STEPS;
+    const th = ((V2_SLEEVE_A0_DEG + V2_SLEEVE_BEND_DEG * (t / V2_SLEEVE_LEN)) * Math.PI) / 180;
+    if (i > 0) {
+      x += Math.cos(th) * (V2_SLEEVE_LEN / V2_SLEEVE_STEPS);
+      y += Math.sin(th) * (V2_SLEEVE_LEN / V2_SLEEVE_STEPS);
+    }
+    pts.push({ x, y, th });
+  }
+  return pts;
+})();
+
+function v2AxisAt(t: number): { x: number; y: number; th: number } {
+  const step = V2_SLEEVE_LEN / V2_SLEEVE_STEPS;
+  const i = Math.max(0, Math.min(V2_SLEEVE_STEPS - 1, Math.floor(t / step)));
+  const f = Math.max(0, Math.min(1, (t - i * step) / step));
+  const a = V2_SLEEVE_AXIS[i];
+  const b = V2_SLEEVE_AXIS[i + 1];
+  return {
+    x: a.x + (b.x - a.x) * f,
+    y: a.y + (b.y - a.y) * f,
+    th: a.th + (b.th - a.th) * f,
+  };
+}
+
+function v2SleeveHalfWidth(t: number): number {
+  const r = Math.max(0, Math.min(1, t / V2_SLEEVE_RAMP));
+  return V2_SLEEVE_HW_WRIST + (V2_SLEEVE_HW_FABRIC - V2_SLEEVE_HW_WRIST) * r * r * (3 - 2 * r);
+}
+
+const f2 = (n: number): string => String(Math.round(n * 100) / 100);
+
+/** A garment band along the axis between t0 and t1, grown by `grow` —
+ *  used for the sleeve body and the shirt cuff. */
+function v2BandD(t0: number, t1: number, grow: number, steps = 12): string {
+  const top: string[] = [];
+  const bot: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = t0 + ((t1 - t0) * i) / steps;
+    const p = v2AxisAt(t);
+    const hw = v2SleeveHalfWidth(t) + grow;
+    top.push(`${f2(p.x + Math.sin(p.th) * hw)} ${f2(p.y - Math.cos(p.th) * hw)}`);
+    bot.push(`${f2(p.x - Math.sin(p.th) * hw)} ${f2(p.y + Math.cos(p.th) * hw)}`);
+  }
+  return `M ${top.join(" L ")} L ${bot.reverse().join(" L ")} Z`;
+}
+
+/** The full v2 arm art: jacket sleeve (fabric width, constant past the
+ *  ramp) + white shirt cuff + one soft fold line. Deterministic
+ *  module-init generation. Exported for the R6 anatomy gate. */
+export const V2_ARM_ART = `
+  <path id="arm-sleeve" d="${v2BandD(0, V2_SLEEVE_LEN, 0, V2_SLEEVE_STEPS)}" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="arm-cuff" d="${v2BandD(6, 58, 4)}" fill="#ece7dc" stroke="#1d3557" stroke-width="3"/>
+  <path id="arm-fold-1" d="${v2BandD(120, 640, -7, 10)}" fill="none" stroke="#1d3557" stroke-width="1.6" stroke-opacity="0.3" stroke-linecap="round"/>
 `;
 const HAND_GRIP_FIST_ART = `
   <path id="hd-fist" d="M 34 78 C 32 56, 48 42, 68 42 C 90 42, 106 56, 104 80 C 102 102, 88 114, 68 114 C 48 114, 36 100, 34 78 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hd-thumb" d="M 48 96 C 42 102, 43 112, 50 118 C 57 124, 68 122, 73 115 C 76 110, 74 104, 69 101 C 62 97, 53 93, 48 96 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
-  <path id="hd-crease-1" d="M 58 56 C 72 54, 87 59, 98 70" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
-  <path id="hd-crease-2" d="M 54 72 C 68 70, 84 75, 98 86" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
+  <path id="hd-crease-1" d="M 60 58 C 72 56, 84 60, 94 68" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path id="hd-crease-2" d="M 58 74 C 70 72, 84 76, 94 84" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-opacity="0.6" stroke-linecap="round"/>
 `;
 // The tool composition: the tool parts lead, then the arm, then the fist
 // over the barrel — one interpolated const pair, zero drift across the
 // family (the split exists so the duster can interleave its own body
 // between the arm and the fist, the same layering the tools use).
-const HAND_GRIP_ART = HAND_GRIP_ARM_ART + HAND_GRIP_FIST_ART;;
+// WB-SPRINT-01B-R6 WP-H — the right-handed BLACK marker (the mission's
+// presentation #1): the red G1 barrel reads as a toy against the photo
+// family's black marker; the v2 barrel is near-black with a dark cap and
+// the accent ring kept as the only color note.
 const ASSET_HAND_MARKER = A("hand-marker", { w: 140, h: 170 }, ["hand", "marker"], `
-  <path id="hd-nib" d="M 70 150 L 61 128 L 79 126 Z" fill="#1d3557" stroke="none"/>
-  <path id="hd-body" d="M 61 128 L 79 126 L 94 50 L 76 46 Z" fill="#e63946" stroke="#1d3557" stroke-width="3"/>
-  <path id="hd-band" d="M 76 46 L 94 50 L 97 34 L 79 30 Z" fill="#1d3557" stroke="none"/>
-  <path id="hd-cap" d="M 79 30 L 97 34 L 100 12 L 82 8 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-${HAND_GRIP_ART}`);
+${V2_ARM_ART}
+${v2GripGroup(`
+  <path id="hd-nib" d="M 70 150 L 61 128 L 79 126 Z" fill="#1a1d22" stroke="none"/>
+  <path id="hd-body" d="M 61 128 L 79 126 L 94 50 L 76 46 Z" fill="#2b2f36" stroke="#1d3557" stroke-width="3"/>
+  <path id="hd-band" d="M 76 46 L 94 50 L 97 34 L 79 30 Z" fill="#e63946" stroke="#1d3557" stroke-width="3"/>
+  <path id="hd-cap" d="M 79 30 L 97 34 L 100 12 L 82 8 Z" fill="#1d3557" stroke="#1d3557" stroke-width="3"/>
+${HAND_GRIP_FIST_ART}`)}`);
 const ASSET_HAND_PENCIL = A("hand-pencil", { w: 140, h: 170 }, ["hand", "pencil"], `
+${V2_ARM_ART}
+${v2GripGroup(`
   <path id="hp-tip" d="M 70 150 L 63 133 L 77 132 Z" fill="#1d3557" stroke="none"/>
   <path id="hp-wood" d="M 63 133 L 77 132 L 81 108 L 65 106 Z" fill="#e9c46a" stroke="#1d3557" stroke-width="3"/>
   <path id="hp-body" d="M 65 106 L 81 108 L 94 50 L 76 46 Z" fill="#f4a261" stroke="#1d3557" stroke-width="3"/>
   <path id="hp-ferrule" d="M 76 46 L 94 50 L 97 34 L 79 30 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
   <path id="hp-eraser" d="M 79 30 L 97 34 L 100 12 L 82 8 Z" fill="#e76f51" stroke="#1d3557" stroke-width="3"/>
-${HAND_GRIP_ART.replace(/hd-/g, "hp-")}`);
+${HAND_GRIP_FIST_ART}`)}`);
 const ASSET_HAND_CHALK = A("hand-chalk", { w: 140, h: 170 }, ["hand", "chalk"], `
+${V2_ARM_ART}
+${v2GripGroup(`
   <path id="hk-tip" d="M 70 150 L 62 136 L 78 135 Z" fill="#f1faee" stroke="#1d3557" stroke-width="2.5"/>
   <path id="hk-stick" d="M 62 136 L 78 135 L 92 26 L 74 22 Z" fill="#f1faee" stroke="#1d3557" stroke-width="3"/>
-${HAND_GRIP_ART.replace(/hd-/g, "hk-")}`);
+${HAND_GRIP_FIST_ART}`)}`);
+
+// WB-SPRINT-01B-R6 WP-H — the FINE-TIP PEN hand (the mission's
+// presentation #2) and the PEN-ONLY presentation (#4): a slim dark barrel
+// with a steel needle tip, gripped by the SAME v2 fist/sleeve family —
+// one anatomy, two tools. The pen-only register is the bare tool (a
+// presentation for minimal/explainer boards where the hand would cover
+// the artwork), still tip-anchored at HAND_TIP so every consumer seam
+// stays pose/style-blind.
+const V2_PEN_TOOL_ART = `
+  <path id="pen-nib" d="M 70 150 L 67.5 141 L 72.5 141 Z" fill="#465059" stroke="none"/>
+  <path id="pen-cone" d="M 67.5 141 L 72.5 141 L 75 123 L 65 123 Z" fill="#8a939c" stroke="#1d3557" stroke-width="2"/>
+  <path id="pen-grip" d="M 65 123 L 75 123 L 76.5 98 L 63.5 98 Z" fill="#2e3440" stroke="#1d3557" stroke-width="2"/>
+  <path id="pen-barrel" d="M 63.5 98 L 76.5 98 L 79.5 28 L 66.5 28 Z" fill="#1d3557" stroke="#1d3557" stroke-width="2.5"/>
+  <path id="pen-cap" d="M 66.5 28 L 79.5 28 L 80.5 12 L 67.5 12 Z" fill="#232830" stroke="#1d3557" stroke-width="2.5"/>
+  <path id="pen-clip" d="M 78.5 34 L 81.5 18 L 79.5 18 L 76.5 33 Z" fill="#8a939c" stroke="none"/>
+`;
+const ASSET_HAND_PEN = A("hand-v2-pen", { w: 140, h: 170 }, ["hand", "pen"], `
+${V2_ARM_ART}
+${v2GripGroup(`${V2_PEN_TOOL_ART}
+${HAND_GRIP_FIST_ART}`)}`);
+const ASSET_HAND_PEN_ONLY = A("hand-v2-pen-only", { w: 140, h: 170 }, ["hand", "pen-only"], `
+${v2GripGroup(V2_PEN_TOOL_ART)}`);
 
 const BASE_ASSETS: WhiteboardAsset[] = [
   A("heart-main", { w: 200, h: 200 }, ["science", "heart", "benchmark"], `
@@ -330,6 +477,11 @@ const BASE_ASSETS: WhiteboardAsset[] = [
   // gentle fixed tilt + wobble — the hand FOLLOWS the true path point at
   // every frame (the plan's hard requirement); the tilt is aesthetic only.
   ASSET_HAND_MARKER,
+
+  // WB-SPRINT-01B-R6 WP-H — the pen family right-hands (the fine-tip pen
+  // hand and the pen-only presentation register beside the tool family).
+  ASSET_HAND_PEN,
+  ASSET_HAND_PEN_ONLY,
 
   // ---------------------------------------------------------------------------
   // W7 — the hand family (S120 §3 W7): style variants (pencil, chalk) and
@@ -530,14 +682,19 @@ export type HandPose = "write" | "draw" | "point" | "circle" | "rest" | "erase";
  *  converted to validator-clean vector paths, the scribe-genre's photo-hand
  *  look. Defined HERE (the type's one home) so the style map and the asset
  *  ids stay in one file; the storyboard re-exports it for its readers. */
-export type HandStyle = "marker" | "pencil" | "chalk" | "photo";
+export type HandStyle = "marker" | "pencil" | "chalk" | "photo" | "pen" | "pen-only" | "none";
 
-/** Which hand asset id a project's `hand.style` (and side) selects. */
+/** Which hand asset id a project's `hand.style` (and side) selects.
+ *  "none" maps to "" — the no-hand presentation (the render setup leaves
+ *  the pose groups empty and stamps data-hand="none"). */
 export const HAND_ASSET_BY_STYLE: Record<HandStyle, string> = {
   marker: "hand-marker",
   pencil: "hand-pencil",
   chalk: "hand-chalk",
   photo: "hand-photo-marker",
+  pen: "hand-v2-pen",
+  "pen-only": "hand-v2-pen-only",
+  none: "",
 };
 
 /** W7 — the page's tool hand for a project's style + side: the LEFT
@@ -545,7 +702,7 @@ export const HAND_ASSET_BY_STYLE: Record<HandStyle, string> = {
  *  side resolves to a DIFFERENT asset id, never a transform hack. */
 export function handAssetIdFor(style: HandStyle, side?: "left" | "right"): string {
   const base = HAND_ASSET_BY_STYLE[style];
-  return side === "left" ? `${base}-l` : base;
+  return base && side === "left" ? `${base}-l` : base;
 }
 
 /** G3 — the POSE sub-assets per style: V1 ships the SINGLE-HAND register —
@@ -555,11 +712,14 @@ export function handAssetIdFor(style: HandStyle, side?: "left" | "right"): strin
  *  slice; the selector is the ONE seam it plugs into. Every other style
  *  keeps the W7 vector pose assets byte-identically (the additive-absent
  *  law). The W8 duster's ASSET id is "hand-eraser" (the pose is "erase" —
- *  the id predates the pose vocabulary). */
+ *  the id predates the pose vocabulary). The bare pen stays a pen during gestures,
+ *  and the hidden style resolves to an empty ID for every pose. */
 export function poseHandAssetIdFor(
   pose: "point" | "rest" | "erase",
-  style: HandStyle
+  style: HandStyle,
+  side?: "left" | "right"
 ): string {
+  if (style === "pen-only" || style === "none") return handAssetIdFor(style, side);
   if (style === "photo") return "hand-photo-marker";
   const suffix = pose === "erase" ? "eraser" : pose;
   return `hand-${suffix}`;
@@ -592,23 +752,25 @@ function leftHandVariant(a: WhiteboardAsset, id: string): WhiteboardAsset {
 }
 
 const HAND_POSE_POINT = A("hand-point", { w: 140, h: 170 }, ["hand", "point"], `
-  <path id="hq-arm" d="M 76 62 L 140 40 L 140 84 L 78 92 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-  <path id="hq-cuffband" d="M 112 58 L 111 90" fill="none" stroke="#1d3557" stroke-width="4"/>
+  <path id="hq-arm-sleeve" d="${v2BandD(0, V2_SLEEVE_LEN, 0, V2_SLEEVE_STEPS)}" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hq-arm-cuff" d="${v2BandD(6, 58, 4)}" fill="#ece7dc" stroke="#1d3557" stroke-width="3"/>
+${v2GripGroup(`
   <path id="hq-fist" d="M 44 66 C 42 44, 58 32, 78 32 C 98 32, 112 44, 110 68 C 108 88, 96 98, 76 98 C 56 98, 46 84, 44 66 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hq-finger" d="M 62 94 C 60 112, 60 130, 63 146 C 64 151, 76 151, 77 146 C 79 130, 79 112, 78 94 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hq-thumb" d="M 52 76 C 44 80, 42 90, 48 96 C 54 102, 62 98, 62 90 C 62 82, 58 76, 52 76 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hq-knuckle" d="M 56 70 C 66 66, 80 66, 90 72" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
-`);
+`)}`);
 const HAND_POSE_REST = A("hand-rest", { w: 140, h: 170 }, ["hand", "rest"], `
-  <path id="hr-arm" d="M 76 78 L 140 58 L 140 100 L 78 106 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-  <path id="hr-cuffband" d="M 110 74 L 108 104" fill="none" stroke="#1d3557" stroke-width="4"/>
+  <path id="hr-arm-sleeve" d="${v2BandD(0, V2_SLEEVE_LEN, 0, V2_SLEEVE_STEPS)}" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="hr-arm-cuff" d="${v2BandD(6, 58, 4)}" fill="#ece7dc" stroke="#1d3557" stroke-width="3"/>
+${v2GripGroup(`
   <path id="hr-palm" d="M 44 148 C 38 122, 38 94, 46 74 C 54 56, 82 54, 96 70 C 108 84, 108 114, 102 136 C 98 150, 88 154, 78 154 L 54 154 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hr-thumb" d="M 42 98 C 34 104, 34 118, 42 124 C 48 128, 54 122, 52 114 C 50 106, 46 100, 42 98 Z" fill="#f2c9a0" stroke="#1d3557" stroke-width="3.5"/>
   <path id="hr-index" d="M 54 150 C 50 128, 50 106, 54 88" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-middle" d="M 68 152 C 64 130, 64 106, 68 86" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-ring" d="M 82 152 C 80 130, 80 108, 84 90" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
   <path id="hr-knuckles" d="M 48 92 C 60 84, 82 84, 94 92" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="round"/>
-`);
+`)}`);
 // W8 — the board duster: the contact FACE is the felt's bottom edge,
 // centered at (70, 150) — the family's shared HAND_TIP anchor (the wipe
 // math lands the felt exactly where the erase is happening). The G2 gate
@@ -619,13 +781,14 @@ const HAND_POSE_REST = A("hand-rest", { w: 140, h: 170 }, ["hand", "rest"], `
 // The grip mirrors the tool hands' finger/thumb conventions (one art
 // vocabulary).
 const HAND_POSE_ERASER = A("hand-eraser", { w: 140, h: 170 }, ["hand", "erase"], `
-  <path id="he-arm" d="M 80 86 L 140 66 L 140 102 L 82 112 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-  <path id="he-cuff" d="M 112 84 L 110 114" fill="none" stroke="#1d3557" stroke-width="4"/>
+  <path id="he-arm-sleeve" d="${v2BandD(0, V2_SLEEVE_LEN, 0, V2_SLEEVE_STEPS)}" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
+  <path id="he-arm-cuff" d="${v2BandD(6, 58, 4)}" fill="#ece7dc" stroke="#1d3557" stroke-width="3"/>
+${v2GripGroup(`
   <path id="he-felt" d="M 34 138 L 106 138 L 106 150 L 34 150 Z" fill="#1d3557" stroke="none"/>
   <path id="he-felt-edge" d="M 34 150 L 106 150" fill="none" stroke="#1d3557" stroke-width="2"/>
   <path id="he-body" d="M 36 106 L 104 106 L 106 138 L 34 138 Z" fill="#e76f51" stroke="#1d3557" stroke-width="3"/>
   <path id="he-plate" d="M 40 92 L 100 92 L 104 106 L 36 106 Z" fill="#457b9d" stroke="#1d3557" stroke-width="3"/>
-${HAND_GRIP_FIST_ART.replace(/hd-/g, "he-")}`);
+${HAND_GRIP_FIST_ART.replace(/hd-/g, "he-")}`)}`);
 
 // G3 — the PHOTO-REAL hand family (style "photo"): original AI-generated
 // studio photographs of a right hand (marker grip / point / glide / eraser)
@@ -669,6 +832,10 @@ export const HAND_TIPS: Record<string, { x: number; y: number }> = {
   "hand-eraser": { ...HAND_TIP },
   "hand-photo-marker": { ...HAND_TIP },
   "hand-photo-marker-l": { ...HAND_TIP },
+  "hand-v2-pen": { ...HAND_TIP },
+  "hand-v2-pen-only": { ...HAND_TIP },
+  "hand-v2-pen-l": { ...HAND_TIP },
+  "hand-v2-pen-only-l": { ...HAND_TIP },
 };
 
 export const ASSETS: WhiteboardAsset[] = [
@@ -696,9 +863,19 @@ export const ASSETS: WhiteboardAsset[] = [
   // wayfinding set, the process grammar, the caution/control furniture,
   // and the built-environment motifs. SAME registration path, SAME bar.
   ...LIBRARY_PACK_5,
+  // S-PAK-6 — the WB-SPRINT-01B-R6 educational-sketch pack: the solar story
+  // set and the generalization sets (cloud / rain / evaporation / circuit /
+  // appliances). Authored semantic pen groups + explicit stroke order on
+  // every asset. SAME registration path, SAME bar.
+  ...LIBRARY_PACK_6,
   leftHandVariant(ASSET_HAND_MARKER, "hand-marker-l"),
   leftHandVariant(ASSET_HAND_PENCIL, "hand-pencil-l"),
   leftHandVariant(ASSET_HAND_CHALK, "hand-chalk-l"),
+  // R6 WP-H — the pen family's left mirrors (the mission's presentation #3
+  // is the LEFT-HANDED marker; the pen family mirrors too — one art source,
+  // the same derived-clone law).
+  leftHandVariant(ASSET_HAND_PEN, "hand-v2-pen-l"),
+  leftHandVariant(ASSET_HAND_PEN_ONLY, "hand-v2-pen-only-l"),
   HAND_POSE_POINT,
   HAND_POSE_REST,
   HAND_POSE_ERASER,
@@ -884,6 +1061,19 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
         TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
       }
     }
+    // WB-04a — the centerline handwriting mode: the same seam, the Hershey
+    // pen-stroke route. The transform is REFUSAL-GRADE — an uncovered or
+    // out-of-range character throws the typed Hershey error here at
+    // registration (the no-wipe law: a silent fallback would leave the
+    // placement pointing at ink that never draws), so a hand asset that
+    // registers is a hand asset that draws.
+    if (a.textMode === "hand") {
+      const hand = applyHandTextMode(a.svg, { underline: a.underline === true });
+      effective = { ...a, svg: hand.svg };
+      for (const t of hand.replacedAnchors) {
+        TEXT_ANCHORS.set(`${a.id}::${t.id}`, { x: t.x, y: t.y, size: t.size });
+      }
+    }
     // D2 (genuine-stroke directive) — per-stroke direction: the listed
     // paths' `d` is reversed BEFORE the sketch pass derives its siblings
     // and BEFORE extraction indexes geometry, so the PAGE seam (which
@@ -907,7 +1097,14 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
     // scheduler's work items and re-sketch camera-derived contours — the
     // hand would redraw a photograph's contours twice). Every other asset
     // rides the pass byte-for-byte (the fallback law).
+    // WB-03A — registered-ink assets SKIP the sketch pass too: the artwork
+    // is REVEALED, never stroked (the original RGB must survive verbatim —
+    // a seeded retrace would multiply the ink the certification counts and
+    // alter what the viewer ultimately sees). The asset rides sanitize
+    // (below, the load-time gate) and its own registration validator.
+    const isRegisteredInk = a.registeredInk !== undefined;
     if (
+      !isRegisteredInk &&
       !(a.id.startsWith("hand-") || a.tags.includes("hand")) &&
       !a.tags.includes("traced")
     ) {
@@ -919,6 +1116,25 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
       effective = { ...effective, svg: sk.svg };
     }
     const ex = extractAsset(effective);
+    // WB-03A — THE DRAWABLE-UNIT LAW: a registered-ink asset's drawable
+    // unit is the GUIDE, not the artwork path (the artwork is revealed
+    // through guide-driven masks; the scheduler schedules guides, the hand
+    // follows guides, the dash machinery drives the MASK strokes). The
+    // extracted rows are overridden to the guide list (objects in authored
+    // order, guides in authored order within the object) — the same rows
+    // the geometry build, the fill law, the carry law and the identity
+    // digest read. Absent document → byte-identical extraction (the
+    // additive-absent law).
+    if (isRegisteredInk) {
+      const ri = registeredInkOf(effective);
+      if (!ri) throw new Error(`registered-ink asset "${a.id}" carries an invalid document (refused at registration)`);
+      const guideRows = registeredInkDrawablePaths(effective);
+      if (guideRows.length === 0) {
+        throw new Error(`registered-ink asset "${a.id}" carries no drawable guides — nothing to schedule, refusing`);
+      }
+      ex.paths = guideRows;
+      ex.rejected = [];
+    }
     // The PAGE seam rides the effective svg too: composeScene (the render
     // engine AND the editor canvas — one source) embeds asset.svg verbatim,
     // so storing the raw markup here would put the glyph contours in the
@@ -956,6 +1172,25 @@ export function loadLibrary(uploaded: WhiteboardAsset[] = []): {
     // the gate is a property of the pipeline (they were sanitized at upload
     // as well; this is defense in depth, not a second vocabulary).
     const sanitized: WhiteboardAsset = { ...u, svg: sanitizeSvg(u.svg) };
+    // WB-03A — the REGISTRATION gate runs BEFORE the W3 stroke validator
+    // for registered-ink uploads: the document's own laws (coordinate
+    // registration, guide geometry, resource bounds) are the asset's
+    // validator — the W3 stroke laws judge STROKES, and a registered-ink
+    // artwork is never stroked. A refused document is a LOUD throw (the
+    // no-silent-degrade law): warn-and-exclude would leave the placement
+    // referencing an asset that can never render, and a silent fallback to
+    // direct stroke would erase the milestone's separation guarantees.
+    if (sanitized.registeredInk !== undefined) {
+      const riCheck = validateRegisteredInkAsset(sanitized);
+      if (!riCheck.ok) {
+        throw new Error(
+          `registered-ink upload "${sanitized.id}" failed registration (renderer v${WB_REGISTERED_INK_VERSION}): ` +
+            riCheck.refusals.map((r) => `${r.code}: ${r.detail}`).join(" · ")
+        );
+      }
+      register(sanitized, "registered-ink upload");
+      continue;
+    }
     // W3 — warn-and-exclude (the risk register's over-rejection answer):
     // an upload the validator refuses never reaches the drawable index;
     // the caller learns why through `warnings` and decides (the studio

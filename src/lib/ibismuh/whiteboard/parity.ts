@@ -271,9 +271,13 @@ export interface WhiteboardParityEvidence {
   /** The pixel gate's verdict (pixel-level parity) — present only when a
    *  frame comparison actually ran. */
   pixels?: { pass: boolean; reasons: string[] } | null;
-  /** The overall claim: configuration equivalent AND (when a pixel
-   *  comparison ran) pixels inside budget. */
-  claim: "pass" | "fail";
+  /** The overall claim (Issue #122 — parity is a MEASURED claim, never a
+   *  configured one): "pass" = configuration equivalent AND a pixel
+   *  comparison ran AND the pixels are inside budget; "fail" = a gate
+   *  rejected; "abstain" = configuration equivalent but NO pixel
+   *  comparison ran — the absent gate is not a passing gate, so a
+   *  config-only call can never claim parity. */
+  claim: "pass" | "fail" | "abstain";
   reasons: string[];
 }
 
@@ -289,11 +293,29 @@ export function whiteboardParityEvidence(
     reasons.push(...pixels.reasons);
   }
   const configPass = configuration.equivalent;
-  const pixelPass = pixels ? pixels.pass : true;
+  // Issue #122 — the pixel-less "pass" defect: `pixelPass = pixels ? … : true`
+  // let a config-only call claim full parity with zero pixel evidence. A
+  // claim is a MEASURED statement: config equivalence alone abstains.
+  if (!configPass) {
+    return {
+      configuration,
+      ...(pixels !== undefined ? { pixels } : {}),
+      claim: "fail",
+      reasons,
+    };
+  }
+  if (!pixels) {
+    return {
+      configuration,
+      ...(pixels !== undefined ? { pixels } : {}),
+      claim: "abstain",
+      reasons: [...reasons, "no pixel comparison ran — the parity claim abstains (config-only evidence is not parity)"],
+    };
+  }
   return {
     configuration,
-    ...(pixels !== undefined ? { pixels } : {}),
-    claim: configPass && pixelPass ? "pass" : "fail",
+    pixels,
+    claim: pixels.pass ? "pass" : "fail",
     reasons,
   };
 }

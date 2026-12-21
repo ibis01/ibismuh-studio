@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "title": "How Solar Energy Becomes Electricity",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "scene-2",
+      "narration": "It starts with sunlight. Photons travel from the sun and land on a photovoltaic panel mounted in full sun.",
+      "durationMs": 9000,
+      "background": "#f3ede2",
+      "elements": [
+        {
+          "id": "s2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 120,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sunlight reaches the panel",
+            "sizePx": 52,
+            "weight": 800,
+            "color": "#1a1a1a",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-sun",
+          "kind": "icon",
+          "at": {
+            "x": 300,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.5 12 A 4.5 4.5 0 1 0 16.5 12 A 4.5 4.5 0 1 0 7.5 12",
+              "M 12 3 L 12 5",
+              "M 12 19 L 12 21",
+              "M 3 12 L 5 12",
+              "M 19 12 L 21 12",
+              "M 5.6 5.6 L 7 7",
+              "M 17 17 L 18.4 18.4",
+              "M 5.6 18.4 L 7 17",
+              "M 17 7 L 18.4 5.6"
+            ],
+            "color": "#eab308",
+            "strokeWidth": 1.7,
+            "sizePx": 170
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 1000,
+            "delayMs": 300,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "s2-pv",
+          "kind": "icon",
+          "at": {
+            "x": 1450,
+            "y": 620,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 10 L 21 10 L 19 19 L 5 19 Z",
+              "M 9.7 10 L 8.6 19",
+              "M 14.3 10 L 15.4 19",
+              "M 4 14.5 L 20 14.5",
+              "M 9 19 L 8 22",
+              "M 15 19 L 16 22"
+            ],
+            "color": "#1a1a1a",
+            "strokeWidth": 1.53,
+            "sizePx": 289
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-ray",
+          "kind": "shape",
+          "at": {
+            "x": 850,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": -28
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -260,
+                "y": 0
+              },
+              {
+                "x": 260,
+                "y": 0
+              }
+            ],
+            "stroke": "#eab308",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 450,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-ray2",
+          "kind": "shape",
+          "at": {
+            "x": 850,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 14
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -300,
+                "y": 0
+              },
+              {
+                "x": 300,
+                "y": 0
+              }
+            ],
+            "stroke": "#eab308",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 450,
+            "delayMs": 1950,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1330,
+            "y": 920,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "Photovoltaic panel",
+            "pointsAt": {
+              "x": 1400,
+              "y": 790
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 2300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 760,
+            "y": 990,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Photons travel 150 million kilometres — then land on silicon.",
+            "sizePx": 36,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-6",
+      "narration": "Where does the energy go? On an illustrative day, a home solar system generates five kilowatt hours, the household uses three, and two remain.",
+      "durationMs": 10000,
+      "background": "#faf7f2",
+      "elements": [
+        {
+          "id": "s6-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 110,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where the energy goes",
+            "sizePx": 52,
+            "weight": 800,
+            "color": "#1a1a1a",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-note",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative values — before storage and conversion losses.",
+            "sizePx": 31,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 880,
+            "y": 580,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Generated",
+                "value": 5,
+                "source": "illustrative benchmark value",
+                "color": "#c2410c"
+              },
+              {
+                "label": "Home use",
+                "value": 3,
+                "source": "illustrative benchmark value",
+                "color": "#0f766e"
+              },
+              {
+                "label": "Surplus",
+                "value": 2,
+                "source": "illustrative benchmark value",
+                "color": "#eab308"
+              }
+            ],
+            "unit": " kWh",
+            "max": 5,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 1200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-counter",
+          "kind": "counter",
+          "at": {
+            "x": 1500,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "counter": {
+            "from": 0,
+            "to": 2,
+            "unit": " kWh surplus",
+            "decimals": 0,
+            "sizePx": 72,
+            "source": "illustrative benchmark value"
+          },
+          "enter": {
+            "kind": "count",
+            "durationMs": 1200,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-batt",
+          "kind": "icon",
+          "at": {
+            "x": 1650,
+            "y": 600,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 8 L 19 8 C 20 8, 21 9, 21 10 L 21 14 C 21 15, 20 16, 19 16 L 3 16 C 2 16, 1 15, 1 14 L 1 10 C 1 9, 2 8, 3 8 Z",
+              "M 22 10 L 22 14",
+              "M 4 11 L 9 11",
+              "M 6.5 8.5 L 6.5 15.5"
+            ],
+            "color": "#57534e",
+            "strokeWidth": 1.7,
+            "sizePx": 102
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 10
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "iris",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    }
+  ]
+}

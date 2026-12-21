@@ -1,0 +1,3751 @@
+{
+  "version": 1,
+  "title": "How a Letter Reaches Your Door",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "c1",
+      "narration": "Every journey begins at a kitchen table: a few careful lines, a signature, and the letter is ready for its travels.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c1-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "How a Letter Reaches Your Door",
+            "sizePx": 68,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c1-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 188.44,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "It starts with a pen, a sheet, and a few careful lines",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 496,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sheet",
+          "kind": "group",
+          "at": {
+            "x": 780,
+            "y": 360,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sheet-sheet",
+              "sheet-lines",
+              "sheet-stamp"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sheet-sheet",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 3.5 L 19 3.5 L 19 20.5 L 5 20.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 380,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sheet-lines",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.5 8 L 16.5 8",
+              "M 7.5 11 L 16.5 11",
+              "M 7.5 14 L 14.5 14",
+              "M 7.5 17 L 12 17"
+            ],
+            "color": "#7c6a54",
+            "strokeWidth": 1.2,
+            "sizePx": 380
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1400,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sheet-stamp",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 15.4 5.4 L 17.6 5.4 L 17.6 7.6 L 15.4 7.6 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 0.9,
+            "sizePx": 380,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 3400,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c1-letter",
+          "kind": "group",
+          "at": {
+            "x": 960,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c1-letter-body",
+              "c1-letter-flap",
+              "c1-letter-seal"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c1-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 180,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 3600,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c1-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 180,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 3760,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c1-letter-seal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 15.4 A 1.2 1.2 0 1 1 12.01 15.4 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 0.9,
+            "sizePx": 180,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 3920,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "narration": "The letter slides into its envelope, the flap folds down, and one press of the seal makes it official.",
+      "durationMs": 8000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 170,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sealed and ready",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c2-letter",
+          "kind": "group",
+          "at": {
+            "x": 880,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c2-letter-body",
+              "c2-letter-flap",
+              "c2-letter-seal"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 80,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 240,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c2-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 260,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c2-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 260,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c2-letter-seal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 15.4 A 1.2 1.2 0 1 1 12.01 15.4 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 0.9,
+            "sizePx": 260,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1220,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "seal-focus",
+          "kind": "group",
+          "at": {
+            "x": 1330,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "seal-focus-flap",
+              "seal-focus-seal"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "seal-focus-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 200,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "seal-focus-seal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 15.4 A 1.2 1.2 0 1 1 12.01 15.4 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 0.9,
+            "sizePx": 200,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 3100,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c2-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1330,
+            "y": 360,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "Flap down, seal pressed — one parcel of words",
+            "pointsAt": {
+              "x": 1430,
+              "y": 578.3333333333334
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "narration": "A short walk to the corner postbox, and the envelope drops through the slot into the dark below.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c3-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 170,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Into the postbox",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "box",
+          "kind": "group",
+          "at": {
+            "x": 870,
+            "y": 320,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "box-legs",
+              "box-body",
+              "box-slot"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "box-legs",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 17 L 8 21.8",
+              "M 16 17 L 16 21.8"
+            ],
+            "color": "#a3703f",
+            "strokeWidth": 1.8,
+            "sizePx": 400
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 400,
+            "delayMs": 850,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "box-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 8.5 A 7 3.4 0 0 1 19 8.5 L 19 17 L 5 17 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 400,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "box-slot",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8.5 11 L 15.5 11"
+            ],
+            "color": "#fffaf0",
+            "strokeWidth": 1.6,
+            "sizePx": 400
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c3-letter",
+          "kind": "group",
+          "at": {
+            "x": 1000,
+            "y": 760,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c3-letter-body",
+              "c3-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -120,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -200,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c3-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 190,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c3-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 190,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c3-drop-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 1000,
+                "y": 760
+              },
+              {
+                "x": 1070,
+                "y": 503.33333333333337
+              }
+            ],
+            "stroke": "#f2c14e",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 3600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c3-drop-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 987,
+            "y": 747,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#f2c14e",
+            "strokeWidth": 0.01,
+            "sizePx": 26,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3980,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4100,
+              "durationMs": 1100,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 70,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": -256.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 988,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The letter drops through the slot — collection from here",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "narration": "The collection van rolls the street, wheels turning, and lifts every envelope from the box on its route.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c4-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 170,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Collection round",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c4-road",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 200,
+                "y": 660
+              },
+              {
+                "x": 700,
+                "y": 660
+              },
+              {
+                "x": 1200,
+                "y": 660
+              },
+              {
+                "x": 1700,
+                "y": 660
+              }
+            ],
+            "stroke": "#5c5247",
+            "strokeWidth": 10
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "van",
+          "kind": "group",
+          "at": {
+            "x": 620,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "van-body",
+              "van-cab",
+              "van-window",
+              "van-wheels"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "van-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2 16.5 L 2 7.5 L 14 7.5 L 14 16.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 460,
+            "fill": "#d95d39"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "van-cab",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 14 10.5 L 19.4 10.5 L 22 14.4 L 22 16.5 L 14 16.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 460,
+            "fill": "#d95d39"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 1850,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "van-window",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 15.4 12 L 18.6 12 L 20.4 14.4 L 15.4 14.4 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.1,
+            "sizePx": 460,
+            "fill": "#cfe8f7"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "van-wheels",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6.4 18 A 1.9 1.9 0 1 1 6.41 18 Z",
+              "M 17.8 18 A 1.9 1.9 0 1 1 17.81 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.2,
+            "sizePx": 460,
+            "fill": "#3d2f1e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2000,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1500,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "rotateDeg",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1067,
+                      "value": 360,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2133,
+                      "value": 720,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1080,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c4-letter",
+          "kind": "group",
+          "at": {
+            "x": 1180,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c4-letter-body",
+              "c4-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4800,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -180,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 200,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c4-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 150,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 4800,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c4-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 150,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 4960,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "narration": "Then the road: the truck takes the ring route across town, the letter riding safe in its container.",
+      "durationMs": 8000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c5-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 170,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Across town",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c5-road",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 150,
+                "y": 640
+              },
+              {
+                "x": 620,
+                "y": 640
+              },
+              {
+                "x": 900,
+                "y": 560
+              },
+              {
+                "x": 1450,
+                "y": 560
+              },
+              {
+                "x": 1780,
+                "y": 600
+              }
+            ],
+            "stroke": "#5c5247",
+            "strokeWidth": 10
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck",
+          "kind": "group",
+          "at": {
+            "x": 620,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "truck-container",
+              "truck-cab",
+              "truck-window",
+              "truck-wheels"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "truck-container",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 1.5 15.5 L 1.5 5.5 L 15 5.5 L 15 15.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 520,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 2200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-cab",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 15 9 L 19.6 9 L 22.5 13.6 L 22.5 15.5 L 15 15.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 520,
+            "fill": "#d95d39"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 2500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-window",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 16.4 10.8 L 19 10.8 L 20.8 13.6 L 16.4 13.6 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1,
+            "sizePx": 520,
+            "fill": "#cfe8f7"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2750,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-wheels",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.4 17.6 A 2 2 0 1 1 5.41 17.6 Z",
+              "M 18.8 17.6 A 2 2 0 1 1 18.81 17.6 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.2,
+            "sizePx": 520,
+            "fill": "#3d2f1e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2650,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 2200,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "rotateDeg",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 867,
+                      "value": 360,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1733,
+                      "value": 720,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 1080,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c5-letter",
+          "kind": "group",
+          "at": {
+            "x": 770,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c5-letter-body",
+              "c5-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 410,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c5-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c5-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "narration": "The truck swings into the sorting facility, and the letter passes through the big doors into the works.",
+      "durationMs": 8000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c6-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 150,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The sorting facility",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "wh",
+          "kind": "group",
+          "at": {
+            "x": 960,
+            "y": 220,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "wh-walls",
+              "wh-door",
+              "wh-doorSlats",
+              "wh-sign"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "wh-walls",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 20.5 L 3 9.5 L 12 4 L 21 9.5 L 21 20.5"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 560,
+            "fill": "#a3703f"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "wh-door",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9 20.5 L 9 12.5 L 15 12.5 L 15 20.5"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.4,
+            "sizePx": 560,
+            "fill": "#5c5247"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "wh-doorSlats",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9 14.5 L 15 14.5",
+              "M 9 16.5 L 15 16.5",
+              "M 9 18.5 L 15 18.5"
+            ],
+            "color": "#7c6a54",
+            "strokeWidth": 0.9,
+            "sizePx": 560
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "wh-sign",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.5 6.8 L 14.5 6.8"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 1.4,
+            "sizePx": 560
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 300,
+            "delayMs": 1100,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c6-letter",
+          "kind": "group",
+          "at": {
+            "x": 700,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c6-letter-body",
+              "c6-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 1000,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 70,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -80,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c6-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 140,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 1000,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c6-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 140,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1160,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c6-in-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 700,
+                "y": 640
+              },
+              {
+                "x": 1240,
+                "y": 698.3333333333333
+              }
+            ],
+            "stroke": "#f2c14e",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 400,
+            "delayMs": 3800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c6-in-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 688,
+            "y": 628,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#f2c14e",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4080,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4200,
+              "durationMs": 1300,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1300,
+                      "value": 540,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1300,
+                      "value": 58.33333333333326,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c6-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 940,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Inside, the sorting works never stop moving",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "narration": "Inside, the conveyor takes over: the envelope lands on the belt and rides it toward the scanner lane.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c7-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 170,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The conveyor run",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "belt",
+          "kind": "group",
+          "at": {
+            "x": 560,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "belt-belt",
+              "belt-rollers",
+              "belt-legs"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "belt-belt",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2 14.5 L 22 14.5"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 2.2,
+            "sizePx": 940
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "belt-rollers",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 16.4 A 1 1 0 1 1 5.01 16.4 Z",
+              "M 12 16.4 A 1 1 0 1 1 12.01 16.4 Z",
+              "M 19 16.4 A 1 1 0 1 1 19.01 16.4 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1,
+            "sizePx": 940,
+            "fill": "#a3703f"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 400,
+            "delayMs": 2900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "belt-legs",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 17.4 L 5 21.5",
+              "M 19 17.4 L 19 21.5",
+              "M 3 21.5 L 7 21.5",
+              "M 17 21.5 L 21 21.5"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.6,
+            "sizePx": 940
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 400,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c7-letter",
+          "kind": "group",
+          "at": {
+            "x": 640,
+            "y": 812,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c7-letter-body",
+              "c7-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 60,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -172,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "delayMs": 2700,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 740,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c7-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 110,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c7-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 110,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c7-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Belt by belt — the letter rides toward the scanner",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "narration": "Under the scanner the barcode answers: which van, which street, which door. The machine routes the letter in an instant.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c8-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 150,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Scan and route",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sorter",
+          "kind": "group",
+          "at": {
+            "x": 780,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sorter-body",
+              "sorter-intake",
+              "sorter-binA",
+              "sorter-binB",
+              "sorter-routes",
+              "sorter-scanner"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sorter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4 3 L 20 3 L 20 21 L 4 21 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 420,
+            "fill": "#a3703f"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sorter-intake",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 1 6 L 4 6 L 4 10 L 1 10 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.3,
+            "sizePx": 420,
+            "fill": "#5c5247"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 650,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sorter-binA",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 21 7 L 23.4 7 L 23.4 12 L 21 12 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.2,
+            "sizePx": 420,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 300,
+            "delayMs": 5600,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sorter-binB",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 21 15 L 23.4 15 L 23.4 20 L 21 20 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.2,
+            "sizePx": 420,
+            "fill": "#2a7f62"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 300,
+            "delayMs": 5750,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sorter-routes",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 9 L 21 9.5",
+              "M 12 15 L 21 17.5"
+            ],
+            "color": "#7c6a54",
+            "strokeWidth": 1.2,
+            "sizePx": 420
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 5200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sorter-scanner",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 11.4 A 1.3 1.3 0 1 1 12.01 11.4 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 1,
+            "sizePx": 420,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 350,
+            "delayMs": 2600,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "scan",
+          "kind": "group",
+          "at": {
+            "x": 1245,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "scan-beam",
+              "scan-body",
+              "scan-grip"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "scan-beam",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 8 L 12 1.5"
+            ],
+            "color": "#d97706",
+            "strokeWidth": 1.4,
+            "sizePx": 180
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 900,
+            "delayMs": 2800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "scan-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8.5 8 L 15.5 8 L 15.5 14 L 8.5 14 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.6,
+            "sizePx": 180,
+            "fill": "#a3703f"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 400,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "scan-grip",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 10.5 14 L 10.5 21 L 13.5 21 L 13.5 14"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.5,
+            "sizePx": 180,
+            "fill": "#a3703f"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c8-letter",
+          "kind": "group",
+          "at": {
+            "x": 960,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c8-letter-body",
+              "c8-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 420,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 342,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c8-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c8-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c8-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1240,
+            "y": 780,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "The address is read; the route is chosen",
+            "pointsAt": {
+              "x": 960,
+              "y": 470
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "narration": "The delivery van threads the residential streets, wheels rolling, houses rising on both sides — the route narrows to one door.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c9-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The delivery round",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c9-road",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 130,
+                "y": 600
+              },
+              {
+                "x": 700,
+                "y": 600
+              },
+              {
+                "x": 1100,
+                "y": 520
+              },
+              {
+                "x": 1600,
+                "y": 520
+              }
+            ],
+            "stroke": "#5c5247",
+            "strokeWidth": 10
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck",
+          "kind": "group",
+          "at": {
+            "x": 620,
+            "y": 360,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "truck-container",
+              "truck-cab",
+              "truck-window",
+              "truck-wheels"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "truck-container",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 1.5 15.5 L 1.5 5.5 L 15 5.5 L 15 15.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 500,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 650,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-cab",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 15 9 L 19.6 9 L 22.5 13.6 L 22.5 15.5 L 15 15.5 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 500,
+            "fill": "#d95d39"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 450,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-window",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 16.4 10.8 L 19 10.8 L 20.8 13.6 L 16.4 13.6 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1,
+            "sizePx": 500,
+            "fill": "#cfe8f7"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "truck-wheels",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.4 17.6 A 2 2 0 1 1 5.41 17.6 Z",
+              "M 18.8 17.6 A 2 2 0 1 1 18.81 17.6 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.2,
+            "sizePx": 500,
+            "fill": "#3d2f1e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2800,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 2400,
+              "durationMs": 2800,
+              "channels": [
+                {
+                  "channel": "rotateDeg",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 933,
+                      "value": 360,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1867,
+                      "value": 720,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2800,
+                      "value": 1080,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "row",
+          "kind": "group",
+          "at": {
+            "x": 1380,
+            "y": 620,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "row-houseA",
+              "row-houseB"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "row-houseA",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2 20.5 L 2 13 L 7 9 L 12 13 L 12 20.5 Z"
+            ],
+            "color": "#8a5a2b",
+            "strokeWidth": 1.6,
+            "sizePx": 300,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "row-houseB",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 13 20.5 L 13 14 L 17.5 10.5 L 22 14 L 22 20.5 Z"
+            ],
+            "color": "#8a5a2b",
+            "strokeWidth": 1.6,
+            "sizePx": 300,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c9-letter",
+          "kind": "group",
+          "at": {
+            "x": 1480,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c9-letter-body",
+              "c9-letter-flap"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 1000,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -520,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c9-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 1000,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c9-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1160,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "narration": "One last step: the envelope lands on the mat, flag up. The letter that left a kitchen table reaches a doorstep — the same object, door to door.",
+      "durationMs": 9000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c10-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The doorstep",
+            "sizePx": 54,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "dest",
+          "kind": "group",
+          "at": {
+            "x": 780,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "dest-doorframe",
+              "dest-step",
+              "dest-mat",
+              "dest-flag"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "dest-doorframe",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.5 21.5 L 4.5 5.5 L 19.5 5.5 L 19.5 21.5"
+            ],
+            "color": "#8a5a2b",
+            "strokeWidth": 1.8,
+            "sizePx": 420,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "dest-step",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.5 21.5 L 21.5 21.5"
+            ],
+            "color": "#e5c99a",
+            "strokeWidth": 2,
+            "sizePx": 420
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "dest-mat",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 21.5 L 16 21.5 L 16 19.6 L 8 19.6 Z"
+            ],
+            "color": "#2a7f62",
+            "strokeWidth": 1,
+            "sizePx": 420,
+            "fill": "#2a7f62"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 850,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "dest-flag",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 17 5.5 L 17 1.8 L 22 3.2 L 17 4.6"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 1.2,
+            "sizePx": 420,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 3400,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c10-letter",
+          "kind": "group",
+          "at": {
+            "x": 925,
+            "y": 595,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "c10-letter-body",
+              "c10-letter-flap",
+              "c10-letter-seal"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 555,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": -125,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c10-letter-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 21.2 6 L 21.2 18 L 2.8 18 Z"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "c10-letter-flap",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 6 L 12 13 L 21.2 6"
+            ],
+            "color": "#3d2f1e",
+            "strokeWidth": 1.7,
+            "sizePx": 130,
+            "fill": "#f2c14e"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c10-letter-seal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 15.4 A 1.2 1.2 0 1 1 12.01 15.4 Z"
+            ],
+            "color": "#bf5312",
+            "strokeWidth": 0.9,
+            "sizePx": 130,
+            "fill": "#bf5312"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 1220,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c10-land-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 925,
+                "y": 595
+              },
+              {
+                "x": 1080,
+                "y": 633
+              }
+            ],
+            "stroke": "#f2c14e",
+            "strokeWidth": 0
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 300,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c10-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 940,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The route's end is the door's threshold — sealed, scanned, sorted, delivered",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 12
+    }
+  ],
+  "recipe": "process-steps"
+}

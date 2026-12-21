@@ -1,0 +1,38 @@
+{
+  "method": "the nib-isolation render (all ink suppressed, the hand at the plan tip, real Chromium): the error = the distance from the expected tip to the nearest nib pixel over the FULL neighborhood scan (the WB-03B-R WP3 methodology)",
+  "samples": 5,
+  "measured": [
+    {
+      "pathId": "g-was18",
+      "frac": 0.5,
+      "errorPx": 0
+    },
+    {
+      "pathId": "g-ros71",
+      "frac": 0.5,
+      "errorPx": 0
+    },
+    {
+      "pathId": "g-wis122",
+      "frac": 0.5,
+      "errorPx": 0
+    },
+    {
+      "pathId": "g-las174",
+      "frac": 0.5,
+      "errorPx": 0
+    },
+    {
+      "pathId": "g-shs243",
+      "frac": 0.5,
+      "errorPx": 0
+    }
+  ],
+  "p95NearestPx": 0,
+  "maxNearestPx": 0,
+  "acceptance": {
+    "p95": "≤ 2px (the WB-03B-R WP3 gate — preserved)",
+    "max": "≤ 5px"
+  },
+  "note": "the hand asset, its calibration and the follow math are UNCHANGED from WB-03B-R; this milestone changed the SCHEDULE only. The WB-03B-R closed-loop calibrated residual (0.09 px) rides."
+}

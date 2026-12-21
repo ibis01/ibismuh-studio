@@ -1,0 +1,72 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "film",
+  "topic": "Where sunlight goes after dark — the 84-second flagship (10 scenes)",
+  "doc": {
+    "title": "Where sunlight goes after dark",
+    "scenes": 10,
+    "sceneDurationsMs": [
+      6000,
+      5000,
+      6000,
+      7000,
+      10000,
+      10000,
+      9000,
+      10000,
+      11000,
+      10000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 2016,
+    "deliveredSec": 84,
+    "strictWriteSha256": "4553ad31355ab8df816db272d1f831080755ce004e94e161af054de1e398f936"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 99,
+    "framesChecked": 355,
+    "framesTextScanned": 2021
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 134.4,
+        "screenshotsTaken": 174,
+        "reusedFrames": 587,
+        "events": 0
+      },
+      {
+        "wallSec": 132.8,
+        "screenshotsTaken": 174,
+        "reusedFrames": 587,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "aa90049453927fc57049d35ee3078f8e2a17668b42506c0adc61fd875826c27a",
+      "shaB": "aa90049453927fc57049d35ee3078f8e2a17668b42506c0adc61fd875826c27a",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 3473282,
+    "sha256": "aa90049453927fc57049d35ee3078f8e2a17668b42506c0adc61fd875826c27a",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 84,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

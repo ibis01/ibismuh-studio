@@ -35,6 +35,7 @@
 import { createHash } from "node:crypto";
 
 import { resolveWhiteboardProductionConfig, type ResolvedWhiteboardProductionConfig } from "./production-config";
+import type { RegisteredInkIdentityRow } from "./registered-ink";
 import { WB_QUALITY_POLICY_VERSION, WB_TIMING_LAW_VERSION, WB_HAND_LIBRARY_VERSION, WB_CAMERA_POLICY_VERSION } from "./quality-profile";
 import type { WhiteboardProject } from "./storyboard";
 
@@ -169,11 +170,22 @@ export function sha256HexCanonical(value: unknown): string {
 /** One asset's verified content for the digest: its id, its FULL path `d`
  *  strings in document order (any command change moves the digest — the
  *  equal-length-defeat the asset-manifest hash cannot pass), and its
- *  placement transforms per scene ride the PROJECT hash, not here. */
+ *  placement transforms per scene ride the PROJECT hash, not here.
+ *  WB-03A — a registered-ink asset additionally binds its FULL
+ *  registered-ink document (source artwork hash + masks + guides + the
+ *  renderer version): any artwork, mask or guide change invalidates the
+ *  asset content digest — and with it the production hash (spec §13).
+ *  ABSENT = a direct-stroke asset, byte-identical rows (the additive
+ *  law). */
 export interface WhiteboardAssetContentRow {
   assetId: string;
-  /** Full `d` attribute strings, document order. */
+  /** Full `d` attribute strings, document order. For a registered-ink
+   *  asset these are the GUIDE path data (the drawable unit law — the
+   *  artwork is revealed, not stroked). */
   paths: ReadonlyArray<{ pathId: string; d: string }>;
+  /** WB-03A — the registered-ink identity row when the asset carries the
+   *  document (registered-ink.ts's registeredInkIdentityRow). */
+  registeredInk?: RegisteredInkIdentityRow;
 }
 
 /** The asset-content hash: SHA-256 over the canonical rows — ids sorted

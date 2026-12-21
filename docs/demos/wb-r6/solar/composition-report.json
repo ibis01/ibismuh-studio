@@ -1,0 +1,13 @@
+{
+  "beats": [
+    { "scene": "s1-question", "assetId": "wb6-rooftop-install", "placement": { "x": 96, "y": 122.04, "scale": 2.8627397260273972, "rotateDeg": 0 }, "boundsShare": "0.701" },
+    { "scene": "s1-question", "assetId": "s1-question-cap", "placement": { "x": 553.4658082191781, "y": 974.16, "scale": 1.3055663534043351, "rotateDeg": 0 }, "boundsShare": "0.631" },
+    { "scene": "s2-panel", "assetId": "wb6-panel", "placement": { "x": 96, "y": 122.04, "scale": 3.0959999999999996, "rotateDeg": 0 }, "boundsShare": "0.581" },
+    { "scene": "s3-cell", "assetId": "wb6-cell", "placement": { "x": 96, "y": 122.04, "scale": 3.7996363636363633, "rotateDeg": 0 }, "boundsShare": "0.673" },
+    { "scene": "s4-dc", "assetId": "wb6-electron-flow", "placement": { "x": 96, "y": 122.04, "scale": 3.9805714285714284, "rotateDeg": 0 }, "boundsShare": "0.746" },
+    { "scene": "s5-inverter", "assetId": "wb6-inverter", "placement": { "x": 96, "y": 122.04, "scale": 3.34368, "rotateDeg": 0 }, "boundsShare": "0.627" },
+    { "scene": "s6-loop", "assetId": "wb6-home", "placement": { "x": 107.52, "y": 122.04, "scale": 3.34368, "rotateDeg": 0 }, "boundsShare": "0.557" }
+  ],
+  "plannerLaw": "hero 55–75% width, ≥5% margins, caption beside subject",
+  "note": "the hero subjects span 0.557–0.746 of the 1920 canvas — every one inside the 55–75% design band; the secondaries (electron-flow, cable, meter, pylon, bulb) ride the right/bottom band per the planner"
+}

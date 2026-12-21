@@ -20,12 +20,16 @@ header = """// photo-hand-art.ts - the PHOTO-REAL hand family (style "photo", G3
 // registered at HAND_TIP (70, 150) in asset units, so the page's
 // tip-anchored follow math stays pose/style-blind.
 //
-// SIZE RECEIPT: the family is authored so the fist reads ~18-19% of a 1080
-// frame at the scaffold's 1.8 hand scale - the S36 flicker lens samples the
-// frame's mean luma at 8 Hz and the full-size hand's dark mass swung the
+// SIZE RECEIPT: the family is authored so the fist reads ~15% of a 1080
+// frame at the scaffold's 1.5 hand scale (the WB-SPRINT-01B WP3 evidence
+// point; the pre-WP3 1.8-scale read was ~18-19%) - the S36 flicker lens
+// samples the frame's mean luma at 8 Hz and the full-size hand's dark
+// mass swung the
 // mean past the pumping floor (12) on the stamp sequence's law-bound hand
 // toggles; the trim (x0.855) + palette contrast compression (x0.82) keep
-// the mean-luma swing under the floor. The COMPACT register (integer
+// the mean-luma swing under the floor - at the smaller 1.5 scale the
+// dark mass is smaller still, so the floor holds with more margin. The
+// COMPACT register (integer
 // coords, 6-10 k-means bands, coarse crossing-safe ladder) keeps the
 // traced text small enough to ride the repo; at render size the facets
 // stay sub-perceptual.

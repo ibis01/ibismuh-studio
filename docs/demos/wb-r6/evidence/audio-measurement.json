@@ -1,0 +1,6 @@
+{
+  "lufs": 0,
+  "duration": 79.333,
+  "avDelta": 0,
+  "note": "loudnorm input_i on the delivered MP4; the A/V delta is the container-vs-audio duration difference — 0.000 s narration sync (the R5 receipt's own law, held)"
+}

@@ -1,0 +1,3440 @@
+{
+  "version": 1,
+  "title": "How Rain Forms — the corrected benchmark",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "rain-1",
+      "narration": "Rain begins at the sea: the sun warms the surface, and water rises as invisible vapor.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sea",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  0,
+                  700
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  700
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  0,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#1d4f66",
+            "fill": "#2a6f8f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-sun",
+          "kind": "shape",
+          "at": {
+            "x": 310,
+            "y": 210,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "circle",
+            "r": 80,
+            "fill": "#FFCA56",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 800,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-rays",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  200,
+                  210
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  224,
+                  210
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  396,
+                  210
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  420,
+                  210
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  310,
+                  100
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  310,
+                  124
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  310,
+                  296
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  310,
+                  320
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#FFCA56",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 800,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-vapor-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 820,
+                "y": 690
+              },
+              {
+                "x": 860,
+                "y": 560
+              },
+              {
+                "x": 920,
+                "y": 430
+              },
+              {
+                "x": 980,
+                "y": 330
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 3600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-vapor-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 808,
+            "y": 678,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#e6f0ff",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#e6f0ff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4480,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4600,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": 40,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 160,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": -130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": -260,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": -360,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-vapor-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 808,
+            "y": 678,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#e6f0ff",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#e6f0ff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4900,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5020,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": 40,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 160,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": -130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": -260,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": -360,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-vapor-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 808,
+            "y": 678,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#e6f0ff",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#e6f0ff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5320,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5440,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": 40,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 160,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": -130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": -260,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": -360,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-vapor-dot-4",
+          "kind": "icon",
+          "at": {
+            "x": 808,
+            "y": 678,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#e6f0ff",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#e6f0ff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5740,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5860,
+              "durationMs": 2600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": 40,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": 160,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 893,
+                      "value": -130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1834,
+                      "value": -260,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2600,
+                      "value": -360,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "r1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Warm water, rising vapor — the sky's first step",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 150,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where rain begins",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rain-2",
+      "narration": "High above, the vapor gathers into clouds. Droplets merge, the cloud grows heavy, and gravity starts to win.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r2-cloudA",
+          "kind": "shape",
+          "at": {
+            "x": 860,
+            "y": 320,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  -170,
+                  60
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  -160,
+                  -20,
+                  -60,
+                  -30,
+                  -30,
+                  -60
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  20,
+                  -110,
+                  120,
+                  -90,
+                  140,
+                  -30
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  200,
+                  -20,
+                  200,
+                  40,
+                  160,
+                  60
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  -170,
+                  60
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#c8d4e8",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "slide",
+            "durationMs": 900,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r2-cloudB",
+          "kind": "shape",
+          "at": {
+            "x": 1180,
+            "y": 360,
+            "scale": 0.7,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  -170,
+                  60
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  -160,
+                  -20,
+                  -60,
+                  -30,
+                  -30,
+                  -60
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  20,
+                  -110,
+                  120,
+                  -90,
+                  140,
+                  -30
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  200,
+                  -20,
+                  200,
+                  40,
+                  160,
+                  60
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  -170,
+                  60
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#c8d4e8",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "slide",
+            "durationMs": 900,
+            "delayMs": 700,
+            "ease": "ease-out"
+          },
+          "opacity": 0.9
+        },
+        {
+          "id": "r2-drops",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  820,
+                  400
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  812,
+                  416,
+                  812,
+                  430,
+                  820,
+                  438
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  828,
+                  430,
+                  828,
+                  416,
+                  820,
+                  400
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  940,
+                  380
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  932,
+                  396,
+                  932,
+                  412,
+                  940,
+                  420
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  948,
+                  412,
+                  948,
+                  396,
+                  940,
+                  380
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              },
+              {
+                "cmd": "M",
+                "coords": [
+                  1040,
+                  410
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  1032,
+                  426,
+                  1032,
+                  440,
+                  1040,
+                  448
+                ]
+              },
+              {
+                "cmd": "C",
+                "coords": [
+                  1048,
+                  440,
+                  1048,
+                  426,
+                  1040,
+                  410
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#8fb8d9",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 900,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "r2-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Droplets merge until the cloud can hold no more",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rain-3",
+      "narration": "When the droplets grow too heavy, they fall as rain onto the land and the sea.",
+      "durationMs": 10000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r3-ground",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  0,
+                  730
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  730
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  0,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#31415f",
+            "fill": "#31415f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r3-drop-1",
+          "kind": "shape",
+          "at": {
+            "x": 999,
+            "y": 413,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2616,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 3637,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 2736,
+              "durationMs": 901,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 901,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-2",
+          "kind": "shape",
+          "at": {
+            "x": 1139,
+            "y": 460,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1725,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 2721,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1845,
+              "durationMs": 876,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 876,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-3",
+          "kind": "shape",
+          "at": {
+            "x": 1092,
+            "y": 409,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3308,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 4512,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 3428,
+              "durationMs": 1084,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1084,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-4",
+          "kind": "shape",
+          "at": {
+            "x": 806,
+            "y": 408,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 470,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 1487,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 590,
+              "durationMs": 897,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 897,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-5",
+          "kind": "shape",
+          "at": {
+            "x": 1157,
+            "y": 410,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2765,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 3617,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 2885,
+              "durationMs": 732,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 732,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-6",
+          "kind": "shape",
+          "at": {
+            "x": 1182,
+            "y": 426,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1539,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 2620,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1659,
+              "durationMs": 961,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 961,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-7",
+          "kind": "shape",
+          "at": {
+            "x": 809,
+            "y": 454,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 468,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 1558,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 588,
+              "durationMs": 970,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 970,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-8",
+          "kind": "shape",
+          "at": {
+            "x": 1155,
+            "y": 424,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1705,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 2663,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1825,
+              "durationMs": 838,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 838,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-9",
+          "kind": "shape",
+          "at": {
+            "x": 884,
+            "y": 416,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2120,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 2970,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 2240,
+              "durationMs": 730,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 730,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-10",
+          "kind": "shape",
+          "at": {
+            "x": 1067,
+            "y": 436,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 463,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 1334,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 583,
+              "durationMs": 751,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 751,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-11",
+          "kind": "shape",
+          "at": {
+            "x": 865,
+            "y": 457,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1101,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 2306,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1221,
+              "durationMs": 1085,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1085,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-12",
+          "kind": "shape",
+          "at": {
+            "x": 887,
+            "y": 412,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 790,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 1827,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 910,
+              "durationMs": 917,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 917,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-13",
+          "kind": "shape",
+          "at": {
+            "x": 956,
+            "y": 434,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3321,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 4177,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 3441,
+              "durationMs": 736,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 736,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-14",
+          "kind": "shape",
+          "at": {
+            "x": 938,
+            "y": 420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5497,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6349,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5617,
+              "durationMs": 732,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 732,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-15",
+          "kind": "shape",
+          "at": {
+            "x": 826,
+            "y": 439,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 6084,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 7364,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 6204,
+              "durationMs": 1160,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1160,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-16",
+          "kind": "shape",
+          "at": {
+            "x": 961,
+            "y": 418,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4791,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6036,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 4911,
+              "durationMs": 1125,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1125,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-17",
+          "kind": "shape",
+          "at": {
+            "x": 891,
+            "y": 436,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 6534,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 7565,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 6654,
+              "durationMs": 911,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 911,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-18",
+          "kind": "shape",
+          "at": {
+            "x": 894,
+            "y": 434,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 6023,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 7205,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 6143,
+              "durationMs": 1062,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1062,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-19",
+          "kind": "shape",
+          "at": {
+            "x": 1111,
+            "y": 413,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4323,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 5521,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 4443,
+              "durationMs": 1078,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1078,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-20",
+          "kind": "shape",
+          "at": {
+            "x": 831,
+            "y": 431,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5652,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6476,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5772,
+              "durationMs": 704,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 704,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-21",
+          "kind": "shape",
+          "at": {
+            "x": 1069,
+            "y": 415,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4055,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 5074,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 4175,
+              "durationMs": 899,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 899,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-22",
+          "kind": "shape",
+          "at": {
+            "x": 1013,
+            "y": 408,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5598,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6448,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5718,
+              "durationMs": 730,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 730,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-23",
+          "kind": "shape",
+          "at": {
+            "x": 918,
+            "y": 437,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4552,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 5703,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 4672,
+              "durationMs": 1031,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 1031,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-24",
+          "kind": "shape",
+          "at": {
+            "x": 997,
+            "y": 425,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5597,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6522,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5717,
+              "durationMs": 805,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 805,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-25",
+          "kind": "shape",
+          "at": {
+            "x": 1089,
+            "y": 433,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5706,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 6803,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 5826,
+              "durationMs": 977,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 977,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "r3-drop-26",
+          "kind": "shape",
+          "at": {
+            "x": 961,
+            "y": 435,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 26,
+            "stroke": "#8fb8d9",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3759,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 160,
+            "delayMs": 4592,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 3879,
+              "durationMs": 713,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 713,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opacity": 0.85
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "r3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "A field of drops — gravity wins, the land receives",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1100,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rain-4",
+      "narration": "Rain feeds rivers; rivers run along the land back to the sea, and the loop that feeds every home begins again.",
+      "durationMs": 12000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r4-hill",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  0,
+                  470
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  300,
+                  520
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  560,
+                  600
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  660
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1080,
+                  700
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1340,
+                  720
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  740
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  0,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#227D75",
+            "fill": "#227D75",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r4-sea",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  1660,
+                  760
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  780
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1920,
+                  1080
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  1660,
+                  1080
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#2a6f8f",
+            "fill": "#2a6f8f",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r4-river-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 40,
+                "y": 496
+              },
+              {
+                "x": 340,
+                "y": 546
+              },
+              {
+                "x": 600,
+                "y": 626
+              },
+              {
+                "x": 860,
+                "y": 686
+              },
+              {
+                "x": 1120,
+                "y": 726
+              },
+              {
+                "x": 1380,
+                "y": 746
+              },
+              {
+                "x": 1960,
+                "y": 766
+              },
+              {
+                "x": 1700,
+                "y": 760
+              },
+              {
+                "x": 1860,
+                "y": 780
+              }
+            ],
+            "stroke": "#5fa8c9",
+            "strokeWidth": 7
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1400,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r4-river-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 29,
+            "y": 485,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#5fa8c9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#5fa8c9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1680,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 1800,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 300,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 560,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 820,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 1080,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 1340,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 1920,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 1660,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1820,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 50,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 190,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 230,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 250,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 270,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 264,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 284,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r4-river-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 29,
+            "y": 485,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#5fa8c9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#5fa8c9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2100,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2220,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 300,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 560,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 820,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 1080,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 1340,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 1920,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 1660,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1820,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 50,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 190,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 230,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 250,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 270,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 264,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 284,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r4-river-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 29,
+            "y": 485,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#5fa8c9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#5fa8c9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2520,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2640,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 300,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 560,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 820,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 1080,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 1340,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 1920,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 1660,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1820,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 50,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 190,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 230,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 250,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 270,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 264,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 284,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r4-river-dot-4",
+          "kind": "icon",
+          "at": {
+            "x": 29,
+            "y": 485,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#5fa8c9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#5fa8c9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2940,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3060,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 300,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 560,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 820,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 1080,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 1340,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 1920,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 1660,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1820,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 50,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 190,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 230,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 250,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 270,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 264,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 284,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r4-river-dot-5",
+          "kind": "icon",
+          "at": {
+            "x": 29,
+            "y": 485,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#5fa8c9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#5fa8c9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3360,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3480,
+              "durationMs": 3200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 300,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 560,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 820,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 1080,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 1340,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 1920,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 1660,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 1820,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 411,
+                      "value": 50,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 778,
+                      "value": 130,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1139,
+                      "value": 190,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1494,
+                      "value": 230,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1847,
+                      "value": 250,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2631,
+                      "value": 270,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2982,
+                      "value": 264,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 3200,
+                      "value": 284,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "r4-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Rain feeds rivers; rivers feed the sea — the loop closes",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r4-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 420,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "the runoff follows the slope",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1300,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "recipe": "process-steps"
+}

@@ -1,0 +1,66 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "rain",
+  "topic": "How Rain Forms — the corrected benchmark (4 beats: 10/10/10/12s)",
+  "doc": {
+    "title": "How Rain Forms — the corrected benchmark",
+    "scenes": 4,
+    "sceneDurationsMs": [
+      10000,
+      10000,
+      10000,
+      12000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 1008,
+    "deliveredSec": 42,
+    "strictWriteSha256": "f312cd9cd78179ad6051175881d62f2167bd4e7d16aaff413a20928422b9e722"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 131,
+    "framesChecked": 203,
+    "framesTextScanned": 1012
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 49.9,
+        "screenshotsTaken": 14,
+        "reusedFrames": 431,
+        "events": 0
+      },
+      {
+        "wallSec": 49.5,
+        "screenshotsTaken": 14,
+        "reusedFrames": 431,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "4c597b712aead49c4507cea486cb6bf404424c5869fbc30ae08ef0c0bc119e12",
+      "shaB": "4c597b712aead49c4507cea486cb6bf404424c5869fbc30ae08ef0c0bc119e12",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 395332,
+    "sha256": "4c597b712aead49c4507cea486cb6bf404424c5869fbc30ae08ef0c0bc119e12",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 42,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

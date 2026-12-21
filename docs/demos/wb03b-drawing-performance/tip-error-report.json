@@ -1,0 +1,70 @@
+{
+  "method": "the applier's transform chain lands the hand tip at the plan's tip point; the marker's nib (the art's dark cluster around the anchor) is located by pixel scan in real Chromium over the FULL neighborhood (along −8..40, side ±18 — the old scan's along ≥ 2 floor quantized the metric at 2 px); error = the distance from the expected tip to the nearest nib pixel (the §4 metric) with the dark-cluster centroid distance reported alongside",
+  "samples": 8,
+  "measured": [
+    {
+      "pathId": "g-was18",
+      "object": "walls",
+      "frac": 0.5,
+      "errorPx": 0.11,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-fx0-17",
+      "object": "walls",
+      "frac": 0.5,
+      "errorPx": 0.14,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-ros87",
+      "object": "roof",
+      "frac": 0.5,
+      "errorPx": 0.3,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-wis122",
+      "object": "windows",
+      "frac": 0.5,
+      "errorPx": 0.43,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-brs158",
+      "object": "brick",
+      "frac": 0.5,
+      "errorPx": 0.47,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-las211",
+      "object": "land",
+      "frac": 0.5,
+      "errorPx": 0.77,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-shs243",
+      "object": "shade",
+      "frac": 0.5,
+      "errorPx": 0.44,
+      "nearestPx": 0
+    },
+    {
+      "pathId": "g-fx0-0",
+      "object": "walls",
+      "frac": 0.6,
+      "errorPx": 0.62,
+      "nearestPx": 0
+    }
+  ],
+  "p95ErrorPx": 0.77,
+  "maxErrorPx": 0.77,
+  "p95NearestPx": 0,
+  "acceptance": {
+    "p95": "≤ 2px (RESTORED — the WB-03B-R WP3 gate, sub-pixel apex metric)",
+    "max": "≤ 5px"
+  },
+  "note": "the raster hand's nib is calibrated to the plan tip at asset level (the placement law in photo-hand-raster.ts); no ink appears ahead of the authorized reveal front — the front and the tip consume the SAME distance-to-time mapping (the §5 lockstep law)"
+}

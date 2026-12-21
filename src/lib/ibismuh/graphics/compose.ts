@@ -87,7 +87,7 @@ import { GRAPHICS_MOTION_SEMANTICS } from "./frame";
 // metric seam names what the boxes must model; a second stack string
 // here would drift from the receipt's family). Same bytes on write —
 // the constant IS the literal this rule always carried.
-import { GRAPHICS_TEXT_FONT_STACK } from "./layout";
+import { GRAPHICS_TEXT_FONT_STACK, measureTextWidth, textMetricsInstalled } from "./layout";
 
 // ---------------------------------------------------------------------------
 // The compose-time defaults — ONE table, cited by the skeleton and the pins
@@ -108,8 +108,9 @@ export const GRAPHICS_COMPOSE_DEFAULTS = {
   calloutSizePx: 28,
   /** Chart box = this fraction of the surface, centered on `at`. */
   chartBoxFraction: 0.5,
-  /** Bar label font size. */
-  barLabelSizePx: 20,
+  /** Bar label font size — GFX-A08 (sprint 01): 26px at 1080p (the
+   * readability correction; the v1 20px measured below every target). */
+  barLabelSizePx: 26,
   /** Gap between the chart baseline and its labels. */
   barLabelGapPx: 24,
   /** Bar thickness as a fraction of its slot. */
@@ -165,6 +166,19 @@ export function formatCounter(value: number, decimals?: number, unit?: string): 
 // ---------------------------------------------------------------------------
 
 type RevealMechanism = "bar" | "dash" | "grow" | "wipe";
+
+/** GFX-A05 (sprint 01) — the polyline's arc length: the sum of the vertex
+ *  segment lengths (pure; the dash mechanism's data-len unit). */
+function polylineLength(pts: { x: number; y: number }[]): number {
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    if (prev === undefined || curr === undefined) continue;
+    len += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+  }
+  return len;
+}
 
 const SHAPE_PROGRESS_MECHANISM: Partial<Record<string, "wipe" | "grow" | "dash">> = {
   wipe: "wipe",
@@ -251,9 +265,11 @@ function counterInner(el: GraphicsElement): string {
     : "";
   return textBlock({
     lines: [""],
-    sizePx: GRAPHICS_COMPOSE_DEFAULTS.sizePx,
+    // GFX-A08 (sprint 01) — opt-in drawn size (hero stats); absent = the
+    // v1 compose default.
+    sizePx: p.sizePx ?? GRAPHICS_COMPOSE_DEFAULTS.sizePx,
     weight: GRAPHICS_COMPOSE_DEFAULTS.weight,
-    color: GRAPHICS_COMPOSE_DEFAULTS.ink,
+    color: p.color ?? GRAPHICS_COMPOSE_DEFAULTS.ink,
     align: "center",
     extraAttrs: ` data-counter="1" data-decimals="${d}" data-unit="${esc(p.unit ?? "")}"${tabular}`,
     content: formatCounter(p.to, p.decimals, p.unit), // poster = the final value
@@ -266,18 +282,50 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
   const D = GRAPHICS_COMPOSE_DEFAULTS;
   const boxW = doc.width * D.chartBoxFraction;
   const boxH = doc.height * D.chartBoxFraction;
-  const left = el.at.x - boxW / 2;
-  const top = el.at.y - boxH / 2;
+  // GFX-A02 (sprint 01) — LOCAL geometry: the chart box CENTERS on the
+  // element's placement (layout.ts estimateBox's law); the group transform
+  // carries the placement. The v1 bake wrote absolute coords INSIDE the
+  // already-translated group, landing every chart at 2x its placement
+  // (recorded correction — the baseline render is the evidence).
+  const left = -boxW / 2;
+  const top = -boxH / 2;
   // scaleMax: the payload ceiling, else the data max (all-zero data → 1,
   // so zero-length bars stay honest instead of dividing by zero).
   const dataMax = Math.max(...p.data.map((r) => r.value), 0);
   const scaleMax = p.max !== undefined && p.max > 0 ? p.max : dataMax > 0 ? dataMax : 1;
-  const ink = GRAPHICS_COMPOSE_DEFAULTS.ink;
+  const ink = p.labelColor ?? GRAPHICS_COMPOSE_DEFAULTS.ink;
   const n = p.data.length;
+  const palette = p.palette ?? [];
+  const fillFor = (i: number): string =>
+    p.data[i]?.color ?? palette[i % Math.max(palette.length, 1)] ?? ink;
   const parts: string[] = [];
+  // GFX-SPRINT-03 (data storytelling) — the value-label decimals law: the
+  // payload's declared decimals ride the showValues labels (absent = the
+  // v1 integer form, byte-identical).
+  const vDec = p.valueDecimals ?? 0;
   if (p.horizontal === true) {
     const slotH = boxH / n;
     const barH = slotH * D.barSlotFill;
+    // GFX-A03 — opt-in baseline axis at the value origin.
+    if (p.axis === true) {
+      parts.push(
+        `<line x1="${fmt(left)}" y1="${fmt(top)}" x2="${fmt(left)}" y2="${fmt(top + boxH)}"` +
+          ` stroke="${ink}" stroke-width="3"/>`,
+      );
+    }
+    // GFX-SPRINT-03 — opt-in gridlines across the value axis (faint, under
+    // the bars): n lines split the box evenly; each carries its scale tick
+    // share so the chart SHOWS the scale it uses.
+    if (p.gridlines !== undefined && p.gridlines > 0) {
+      const gl = Math.min(8, Math.max(0, Math.round(p.gridlines)));
+      for (let g = 1; g <= gl; g++) {
+        const gx = left + (boxW * g) / (gl + 1);
+        parts.push(
+          `<line x1="${fmt(gx)}" y1="${fmt(top)}" x2="${fmt(gx)}" y2="${fmt(top + boxH)}"` +
+            ` stroke="${ink}" stroke-width="1.5" opacity="0.18"/>`,
+        );
+      }
+    }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
       if (row === undefined) continue;
@@ -285,17 +333,44 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
       const cy = top + i * slotH + slotH / 2;
       parts.push(
         `<rect x="${fmt(left)}" y="${fmt(cy - barH / 2)}" width="${fmt(len)}" height="${fmt(barH)}"` +
-          ` fill="${ink}" data-len="${fmt(len)}" data-axis="h"/>`,
+          ` fill="${fillFor(i)}" data-len="${fmt(len)}" data-axis="h"/>`,
       );
+      // GFX-A03/A11 — under showValues the unit rides the VALUE and the
+      // category label drops it (the professional form); otherwise the v1
+      // "label + unit" category behavior is unchanged.
+      const labelText = p.showValues === true ? row.label : row.label + (p.unit ? " " + p.unit : "");
       parts.push(
         `<text x="${fmt(left - 12)}" y="${fmt(cy)}" text-anchor="end" dominant-baseline="middle"` +
-          ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(row.label + (p.unit ? " " + p.unit : ""))}</text>`,
+          ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(labelText)}</text>`,
       );
+      if (p.showValues === true) {
+        parts.push(
+          `<text x="${fmt(left + len + 14)}" y="${fmt(cy)}" text-anchor="start" dominant-baseline="middle"` +
+            ` font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">${esc(formatCounter(row.value, vDec, p.unit))}</text>`,
+        );
+      }
     }
   } else {
     const slotW = boxW / n;
     const barW = slotW * D.barSlotFill;
     const baseline = top + boxH;
+    if (p.axis === true) {
+      parts.push(
+        `<line x1="${fmt(left)}" y1="${fmt(baseline)}" x2="${fmt(left + boxW)}" y2="${fmt(baseline)}"` +
+          ` stroke="${ink}" stroke-width="3"/>`,
+      );
+    }
+    // GFX-SPRINT-03 — opt-in gridlines across the value axis (faint).
+    if (p.gridlines !== undefined && p.gridlines > 0) {
+      const gl = Math.min(8, Math.max(0, Math.round(p.gridlines)));
+      for (let g = 1; g <= gl; g++) {
+        const gy = baseline - (boxH * g) / (gl + 1);
+        parts.push(
+          `<line x1="${fmt(left)}" y1="${fmt(gy)}" x2="${fmt(left + boxW)}" y2="${fmt(gy)}"` +
+            ` stroke="${ink}" stroke-width="1.5" opacity="0.18"/>`,
+        );
+      }
+    }
     for (let i = 0; i < n; i++) {
       const row = p.data[i];
       if (row === undefined) continue;
@@ -303,13 +378,21 @@ function barInner(el: GraphicsElement, doc: GraphicsDoc): string {
       const x = left + i * slotW + (slotW - barW) / 2;
       parts.push(
         `<rect x="${fmt(x)}" y="${fmt(baseline - len)}" width="${fmt(barW)}" height="${fmt(len)}"` +
-          ` fill="${ink}" data-len="${fmt(len)}" data-axis="v" data-base="${fmt(baseline)}"/>`,
+          ` fill="${fillFor(i)}" data-len="${fmt(len)}" data-axis="v" data-base="${fmt(baseline)}"/>`,
       );
+      const labelText = p.showValues === true ? row.label : row.label + (p.unit ? " " + p.unit : "");
       parts.push(
         `<text x="${fmt(left + i * slotW + slotW / 2)}" y="${fmt(baseline + D.barLabelGapPx)}"` +
           ` text-anchor="middle" font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">` +
-          `${esc(row.label + (p.unit ? " " + p.unit : ""))}</text>`,
+          `${esc(labelText)}</text>`,
       );
+      if (p.showValues === true) {
+        parts.push(
+          `<text x="${fmt(left + i * slotW + slotW / 2)}" y="${fmt(baseline - len - 16)}"` +
+            ` text-anchor="middle" font-size="${D.barLabelSizePx}" fill="${ink}" xml:space="preserve">` +
+            `${esc(formatCounter(row.value, vDec, p.unit))}</text>`,
+        );
+      }
     }
   }
   return parts.join("\n");
@@ -320,6 +403,16 @@ function iconInner(el: GraphicsElement): string {
   if (p === undefined) return "";
   const color = p.color ?? GRAPHICS_COMPOSE_DEFAULTS.ink;
   const sw = p.strokeWidth ?? GRAPHICS_COMPOSE_DEFAULTS.iconStrokeWidth;
+  // GFX-SPRINT-03 (illustrations) — opt-in path FILL. Absent = the v1
+  // fill="none" (byte-identical); layered art fills its silhouette layers.
+  const fill = p.fill ?? "none";
+  // GFX-A01 (sprint 01) — opt-in normalization: the library's 24-unit
+  // design box scales to the payload's drawn box via a per-PATH transform
+  // (paths stay the applier's direct children; the :scope queries are
+  // untouched). The authored strokeWidth is in 24-box units — the SAME
+  // relative weight renders at every size. Absent sizePx = the raw path
+  // units, byte-identical to v1.
+  const norm = p.sizePx !== undefined ? ` transform="scale(${fmt(p.sizePx / 24)})"` : "";
   // sanitize FIRST (svg.ts strips payload markup from the d string), then
   // escape (nothing breaks the attribute context). The data-len rides the
   // SANITIZED path — what renders is what measures.
@@ -328,7 +421,7 @@ function iconInner(el: GraphicsElement): string {
       const clean = sanitizeSvg(d);
       const len = totalLength(pathSegments(clean));
       return (
-        `<path d="${esc(clean)}" fill="none" stroke="${color}" stroke-width="${fmt(sw)}"` +
+        `<path d="${esc(clean)}"${norm} fill="${fill}" stroke="${color}" stroke-width="${fmt(sw)}"` +
         ` stroke-linecap="round" stroke-linejoin="round"` +
         ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"/>`
       );
@@ -343,28 +436,38 @@ function calloutInner(el: GraphicsElement): string {
   const sizePx = D.calloutSizePx;
   const ink = D.ink;
   const lines = p.text.split("\n");
-  const maxChars = Math.max(...lines.map((l) => l.length), 1);
-  const w = Math.max(maxChars * sizePx * D.bubbleCharW + D.bubblePadPx * 2, D.bubbleMinW);
+  // GFX-A09 (sprint 01) — measured bubble width when the real glyph table
+  // is installed; provider-less runs keep the v1 char-count estimate
+  // byte-identically (the seam's fallback law).
+  const w = textMetricsInstalled()
+    ? Math.max(...lines.map((l) => measureTextWidth(l, sizePx, 700)), 0) + D.bubblePadPx * 2 > D.bubbleMinW
+      ? Math.max(...lines.map((l) => measureTextWidth(l, sizePx, 700))) + D.bubblePadPx * 2
+      : D.bubbleMinW
+    : Math.max(Math.max(...lines.map((l) => l.length), 1) * sizePx * D.bubbleCharW + D.bubblePadPx * 2, D.bubbleMinW);
   const h = lines.length * sizePx * D.bubbleLineHeight + D.bubblePadPx * 2;
   const parts: string[] = [];
+  // GFX-SPRINT-03 (art direction) — the themed bubble: payload colors win;
+  // absent = the v1 white bubble + default ink (byte-identical).
+  const bubbleFill = p.bubbleColor ?? "#ffffff";
+  const bubbleInk = p.textColor ?? ink;
   if (p.pointsAt !== undefined) {
     // Tail from the bubble's bottom edge to the target — LOCAL coords (the
     // group carries `at`; exact when rotate 0 / scale 1, the authored case).
     const dx = p.pointsAt.x - el.at.x;
     const dy = p.pointsAt.y - el.at.y;
-    parts.push(`<line x1="0" y1="${fmt(h / 2)}" x2="${fmt(dx)}" y2="${fmt(dy)}" stroke="${ink}" stroke-width="2"/>`);
-    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${D.tailDotR}" fill="${ink}"/>`);
+    parts.push(`<line x1="0" y1="${fmt(h / 2)}" x2="${fmt(dx)}" y2="${fmt(dy)}" stroke="${bubbleInk}" stroke-width="2"/>`);
+    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${D.tailDotR}" fill="${bubbleInk}"/>`);
   }
   parts.push(
     `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}" rx="12"` +
-      ` fill="#ffffff" stroke="${ink}" stroke-width="2"/>`,
+      ` fill="${bubbleFill}" stroke="${bubbleInk}" stroke-width="2"/>`,
   );
   parts.push(
     textBlock({
       lines,
       sizePx,
       weight: D.weight,
-      color: ink,
+      color: bubbleInk,
       align: "center",
     }),
   );
@@ -375,11 +478,19 @@ function shapeInner(el: GraphicsElement): string {
   const p = el.shape;
   if (p === undefined) return "";
   const D = GRAPHICS_COMPOSE_DEFAULTS;
-  const stroke = p.stroke ?? D.ink;
+  // GFX-05B — the FILL-ONLY law: an UNAUTHORED stroke renders as NO stroke
+  // (SVG's natural absence), never the ink fallback. The v1 default inked
+  // every fill-only silhouette (hills, clouds, canopies) with a 4px dark
+  // contour — the Phase-4 "distant objects are fill-only" style law was
+  // unreachable through this composer. An AUTHORED stroke still renders
+  // exactly as declared (strokeWidth default unchanged for that case).
+  const strokeAttr =
+    p.stroke !== undefined
+      ? ` stroke="${p.stroke}" stroke-width="${fmt(p.strokeWidth ?? D.shapeStrokeWidth)}"`
+      : "";
   const fill = p.fill ?? "none";
-  const sw = p.strokeWidth ?? D.shapeStrokeWidth;
   const mech = revealMechanism(el);
-  const base = ` stroke="${stroke}" stroke-width="${fmt(sw)}" data-shape="${p.kind}"`;
+  const base = `${strokeAttr} data-shape="${p.kind}"`;
   let attrs = "";
   if (mech === "dash") {
     attrs += ` data-fill="1"`; // fill-after-outline: the applier flips it at progress 1
@@ -401,8 +512,26 @@ function shapeInner(el: GraphicsElement): string {
       if (mech === "wipe") {
         attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
       }
-      return `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}"` +
-        ` fill="${fill}"${base}${attrs}/>`;
+      // GFX-SPRINT-03 (art direction) — the linear-gradient fill (the
+      // background treatments). Present => WINS over the flat fill. The
+      // defs ride INSIDE the element group (unique id, one owner; the
+      // applier never touches defs — set-only DOM law). Absent => the v1
+      // flat fill, byte-identical.
+      let defs = "";
+      let paint = fill;
+      if (p.gradient !== undefined) {
+        const ang = ((p.gradient.angleDeg ?? 90) * Math.PI) / 180;
+        const x2 = fmt(Math.cos(ang) / 2 + 0.5);
+        const y2 = fmt(Math.sin(ang) / 2 + 0.5);
+        defs =
+          `<defs><linearGradient id="ge-${el.id}--grad" x1="${fmt(1 - Number(x2))}" y1="${fmt(1 - Number(y2))}" x2="${x2}" y2="${y2}">` +
+          `<stop offset="0" stop-color="${p.gradient.from}"/><stop offset="1" stop-color="${p.gradient.to}"/>` +
+          `</linearGradient></defs>`;
+        paint = `url(#ge-${el.id}--grad)`;
+      }
+      return defs +
+        `<rect x="${fmt(-w / 2)}" y="${fmt(-h / 2)}" width="${fmt(w)}" height="${fmt(h)}"` +
+        ` fill="${paint}"${base}${attrs}/>`;
     }
     case "line": {
       const w = p.w ?? D.lineW;
@@ -427,7 +556,64 @@ function shapeInner(el: GraphicsElement): string {
       }
       return `<circle cx="0" cy="0" r="${fmt(r)}" fill="${fill}"${base}${attrs}/>`;
     }
+    case "polyline": {
+      // GFX-A05 (sprint 01) — the open path: waveforms, connectors, custom
+      // diagrams. Mechanisms: draw (dash along the arc length), wipe (the
+      // bbox clip), grow (vertices scale from zero — data-pts is the
+      // applier's truth). No fill-after-outline on an open path.
+      const pts = p.points ?? [];
+      if (pts.length < 2) return ""; // validator refuses < 2; defensive
+      if (mech === "dash") {
+        const len = polylineLength(pts);
+        attrs += ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"`;
+      }
+      if (mech === "grow") {
+        attrs += ` data-grow="1" data-pts="${pts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(";")}"`;
+      }
+      if (mech === "wipe") {
+        attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
+      }
+      return `<polyline points="${pts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(" ")}"` +
+        ` fill="none"${base}${attrs}/>`;
+    }
+    case "path": {
+      // GFX-04 §2 — the typed silhouette: filled polygons with exact
+      // Bézier geometry, serialized from the validated command tuples (a
+      // canonical d string is BUILT here, never parsed from markup).
+      // Mechanisms: draw (dash along the control-polygon length), wipe
+      // (the hull-bbox clip). The fill wins by default — a silhouette
+      // without its fill is not the art.
+      const cmds = p.commands ?? [];
+      if (cmds.length === 0) return ""; // validator refuses empty; defensive
+      const d = cmds.map((c) => {
+        if (c.cmd === "Z") return "Z";
+        return `${c.cmd} ${c.coords.map((v) => fmt(v)).join(" ")}`;
+      }).join(" ");
+      const len = pathControlLength(cmds);
+      if (mech === "dash") {
+        attrs += ` stroke-dasharray="${fmt(len)}" data-len="${fmt(len)}"`;
+      }
+      if (mech === "wipe") {
+        attrs += ` clip-path="url(#ge-${el.id}--wipe)"`;
+      }
+      const fill = p.fill ?? "none";
+      return `<path d="${d}"${fill !== "none" ? ` fill="${fill}"` : ` fill="none"`}${base}${attrs}/>`;
+    }
   }
+}
+
+/** The control-polygon length of a typed path (the dash-reveal oracle —
+ *  slightly longer than the true curve, so the draw finishes cleanly). */
+function pathControlLength(cmds: { cmd: string; coords: number[] }[]): number {
+  let x = 0, y = 0, len = 0;
+  for (const c of cmds) {
+    if (c.cmd === "Z") continue;
+    const px = c.coords[c.coords.length - 2] ?? x;
+    const py = c.coords[c.coords.length - 1] ?? y;
+    len += Math.hypot(px - x, py - y);
+    x = px; y = py;
+  }
+  return len;
 }
 
 /** The wipe mechanism's clip — baked INSIDE the group so the applier's
@@ -461,6 +647,41 @@ function wipeClip(el: GraphicsElement): string {
       y = -r;
       w = 2 * r;
       h = 2 * r;
+      break;
+    }
+    case "polyline": {
+      // The clip lives in local coordinates before rotation. A horizontal
+      // or vertical centreline has zero area, but its painted stroke does not.
+      // Include joins (SVG default miter limit 4) and keep the wipe local.
+      const pts = p.points ?? [];
+      if (pts.length < 2) return "";
+      const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * (pts.length > 2 ? 2 : 0.5);
+      const xs = pts.map((pt) => pt.x);
+      const ys = pts.map((pt) => pt.y);
+      x = Math.min(...xs) - pad;
+      y = Math.min(...ys) - pad;
+      w = Math.max(...xs) + pad - x;
+      h = Math.max(...ys) + pad - y;
+      break;
+    }
+    case "path": {
+      // GFX-04 §2 — the hull clip: every command coordinate (controls
+      // included) + the stroke pad, local before rotation.
+      const cmds = p.commands ?? [];
+      if (cmds.length === 0) return "";
+      const pad = (p.strokeWidth ?? D.shapeStrokeWidth) * 0.5;
+      const xs: number[] = [], ys: number[] = [];
+      for (const c of cmds) {
+        for (let i = 0; i + 1 < c.coords.length; i += 2) {
+          xs.push(c.coords[i]);
+          ys.push(c.coords[i + 1]);
+        }
+      }
+      if (xs.length === 0) return "";
+      x = Math.min(...xs) - pad;
+      y = Math.min(...ys) - pad;
+      w = Math.max(...xs) + pad - x;
+      h = Math.max(...ys) + pad - y;
       break;
     }
   }
@@ -634,7 +855,18 @@ export function composeGraphicsScene(
   // (S124): the element editor's laws read the same map.
   const claims = graphicsGroupClaims(scene);
   const emitted = new Set<string>();
-  const parts: string[] = [];
+  // GFX-04 §4 — the SCREEN-space split: top-level text with
+  // space === "screen" draws in a separate sibling group AFTER the camera
+  // group, so captions hold their screen size and band under any camera
+  // move. GFX-05B — shapes marked space:"screen" ride the same group (a
+  // label's leader line holds its label under any camera move). Legacy
+  // docs (no screen text) keep the byte path unchanged —
+  // parts === worldParts and no gscreen group is emitted.
+  const isScreenText = (el: GraphicsElement): boolean =>
+    ((el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen") ||
+    (el.kind === "shape" && el.shape?.space === "screen");
+  const screenParts: string[] = [];
+  const worldParts: string[] = [];
   for (const el of scene.elements) {
     if (el.kind === "group") {
       const inner = (el.group?.children ?? [])
@@ -642,12 +874,18 @@ export function composeGraphicsScene(
         .filter((c): c is GraphicsElement => c !== undefined && !emitted.has(c.id));
       for (const c of inner) emitted.add(c.id);
       const body = inner.map((c) => elementNode(c, doc, "", ctx)).join("\n");
-      parts.push(elementNode(el, doc, body, ctx));
+      worldParts.push(elementNode(el, doc, body, ctx));
       continue;
     }
     if (claims.has(el.id) || emitted.has(el.id)) continue; // lives inside its group
-    parts.push(elementNode(el, doc, "", ctx));
+    if (isScreenText(el)) {
+      screenParts.push(elementNode(el, doc, "", ctx));
+      continue;
+    }
+    worldParts.push(elementNode(el, doc, "", ctx));
   }
+  const parts = worldParts;
+  const screenGroup = screenParts.length > 0 ? `<g id="gscreen">${screenParts.join("\n")}</g>` : "";
   const html =
     `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:${scene.background};overflow:hidden}
@@ -656,7 +894,7 @@ text{font-family:${GRAPHICS_TEXT_FONT_STACK}}
 </style></head><body>
 <svg id="board" width="${doc.width}" height="${doc.height}" viewBox="0 0 ${doc.width} ${doc.height}" xmlns="http://www.w3.org/2000/svg">
 <rect x="0" y="0" width="${doc.width}" height="${doc.height}" fill="${scene.background}"/>
-${scene.camera !== undefined ? `<g id="gcam">${parts.join("\n")}</g>` : parts.join("\n")}
+${scene.camera !== undefined ? `<g id="gcam">${parts.join("\n")}</g>` : parts.join("\n")}${screenGroup}
 </svg></body></html>`;
   return { html, missingAssets: [...(ctx.missingAssets ?? new Set<string>())].sort() };
 }
@@ -757,6 +995,17 @@ export const APPLY_GRAPHICS_FRAME_FN = `(payloadJson) => {
           shape.setAttribute("y", String(-h / 2));
         } else if (kind === "circle") {
           shape.setAttribute("r", String(Number(shape.dataset.r) * k));
+        } else if (kind === "polyline") {
+          // GFX-A05 — vertices scale from zero (the baked data-pts is the
+          // truth; the poster attribute carries the placed geometry).
+          const pts = String(shape.dataset.pts || "").split(";").filter(Boolean);
+          shape.setAttribute(
+            "points",
+            pts.map((pair) => {
+              const xy = pair.split(",");
+              return (Number(xy[0]) * k) + "," + (Number(xy[1]) * k);
+            }).join(" "),
+          );
         } else {
           const w = Number(shape.dataset.w) * k;
           const h = Number(shape.dataset.h) * k;

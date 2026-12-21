@@ -392,14 +392,6 @@ jobs:
       - name: Whiteboard workflow UI-state battery (PR #97)
         run: npm run test:whiteboard-workflow-ui
 
-      # PR #128 (WB-01) — the whiteboard production-contract battery: the
-      # resolver, identity binding, receipt-hash reproducibility and the
-      # inspector contract for the whiteboard production chain. Registered
-      # in package.json by 6cade536 but never carried a ci.yml step — the
-      # M1 no-silent-absence law exposed it on the first run that got this
-      # far; this step is the registration the checker demands.
-      - name: Whiteboard WB-01 production-contract battery (PR #128)
-        run: npm run test:whiteboard-wb01-production-contract
 
       # Roadmap item 9: the lane-scoped STATIC gates — slides display-type
       # fit (12px floor + downscale-only), the compositor family's focal
@@ -482,6 +474,14 @@ jobs:
       # LLM component channel ride the existing police.
       - name: Graphics design-system battery (recipes + components)
         run: npm run test:graphics-design
+
+      # GFX-SPRINT-01 — the graphics production-quality gates: deterministic
+      # frame evaluation, exact final states, chart data->pixel mapping,
+      # composition gates (real glyph metrics) and negative fixtures for
+      # every gate (validator refusals + SAFE-AREA/OVERFLOW/READING-TIME/
+      # BAR-SCALE/LABEL-FIT). Media gates run when an artifact exists.
+      - name: Graphics production-quality gates (GFX-SPRINT-01)
+        run: npm run test:gfx-production-quality
       - name: Visual beats (shared beat contract + resolver receipts)
         run: npm run test:visual-beats
       - name: Responsive layout gates (WS8 aspect policies)
@@ -710,6 +710,22 @@ jobs:
       - name: Documentary discipline laws (S8)
         run: npm run test:documentary-discipline
 
+      # GFX-SPRINT-05 — the visual authoring compiler: contracts/validation,
+      # asset families, the composition/choreography/camera/continuity
+      # planning stack, and the non-solar generalization fixture. Pure
+      # batteries (no DB, no DOM); the render evidence rides the render
+      # driver, not CI.
+      - name: GFX-05 authoring contracts + scene graph
+        run: npm run test:gfx05-authoring
+      - name: GFX-05 style bible + asset families
+        run: npm run test:gfx05-assets
+      - name: GFX-05 composition, choreography, camera, continuity, typography
+        run: npm run test:gfx05-planning
+      - name: GFX-05 water-cycle generalization fixture (Phase 15)
+        run: npm run test:gfx05-water-cycle
+      - name: Graphics motion and negative controls
+        run: npm run test:gfx-motion
+
       # Multi-engine Phase 3 (S4) — moved to the E2E job (see below): the
       # golden substrate render needs chromium, which the E2E job installs.
 
@@ -733,6 +749,207 @@ jobs:
         run: npm run test:whiteboard-reconstruction-sequencing
       - name: Reconstruction fallback (the A–F outcome ladder)
         run: npm run test:whiteboard-reconstruction-fallback
+
+
+  # WB-SPRINT-01B-R WP8 — the FOCUSED Whiteboard engine acceptance job.
+  # The check job carries the wide suite; this job carries the milestone
+  # acceptance batteries in one place so a whiteboard regression names
+  # ITSELF in the checks list:
+  #   - canonical thinning + the Zhang-Suen regression  (zs-canonical, wb02a)
+  #   - registered-ink coverage and topology            (wb03a)
+  #   - drawing performance + hand-tip alignment        (wb03b)
+  #   - capacity scheduling + production-receipt        (wb03bs-capacity, wb03bs-production-receipt)
+  #   - missing-asset refusal                           (upload-transport)
+  #   - blank-render detection                          (visual-gates)
+  #   - preview/export consistency                      (anchors-parity)
+  # The EXPENSIVE full benchmark renders (benchmark A arms, the benchmark B
+  # solar video) stay OUT of CI by deliberate decision: they ride the
+  # documented on-demand acceptance workflow — the benchmarks are run at a
+  # milestone head, their receipts + SHA256SUMS + contact sheets ride the
+  # branch, and the S87 §4.C acceptance battery (the Universal Timeline
+  # close) gates the timeline contract inside the check job. CI minutes are
+  # not spent re-rendering 60-90 s 1080p videos on every push.
+  # WP8 WIDENING NOTE (recorded per check-ci-registration.mts's own drift
+  # law): the EIGHT whiteboard acceptance suites (wb02a, zs-canonical,
+  # wb03a, wb03b, wb03bs-capacity, wb03bs-production-receipt,
+  # upload-transport, visual-gates) graduated from chain-only to REAL CI
+  # steps HERE — their check-chain-local exclusion rows were pruned in the
+  # same change (a claimed-claim must match reality).
+  wb-acceptance:
+    name: Whiteboard engine acceptance (WB-SPRINT-01B-R)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install ffmpeg (QC fixtures + render pipeline)
+        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
+        # whole job budget and surfaced as a confusing "cancelled" job.
+        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
+        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
+        # produces ZERO output and hangs past its own per-request timeouts;
+        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
+        # which is the boot-time unattended-upgrades dpkg-lock race):
+        # wait the lock out explicitly (GitHub's documented pattern — an
+        # apt lock wait has no timeout of its own), then try apt twice with
+        # per-request timeouts. Distro ffmpeg stays the source of truth.
+        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
+        # the bounded apt-daily wait deserve room inside the step budget.
+        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
+        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
+        # by the cap); 14 lets both attempts actually finish.
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
+          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
+          # then per-index 000/404 flaps (noble answered 200 while
+          # noble-updates and noble-security failed in the same minute).
+          # The first fix — appending canonical as a second mirror — did
+          # NOT rescue attempt 4: apt's mirror method kept reporting azure
+          # for every index and burned 6 of the 8 step minutes on DNS
+          # timeouts, killing attempt 2 mid-flight. The failover is now
+          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
+          # ANY failure swaps the runner's mirror list wholesale to the
+          # canonical archive BEFORE apt runs — same Ubuntu packages, a
+          # different host, no dependence on apt's rotation semantics.
+          # Healthy days keep the fast azure mirror untouched. Distro
+          # ffmpeg stays the source of truth.
+          AZURE_OK=true
+          for DIST in noble noble-updates noble-backports noble-security; do
+            curl -fsS --retry 1 --max-time 8 -o /dev/null \
+              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
+          done
+          if [ "$AZURE_OK" = false ]; then
+            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
+          # azure starved for 90+ minutes — apt produced ZERO output inside the
+          # whole step window (silent, not slow), so neither the mirror swap nor
+          # per-request timeouts can rescue it. The distro-first law stays; below
+          # is the outage net: a PINNED static build from BtbN's DATED release
+          # tag (assets never change once published — but the TAGS themselves
+          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
+          # tag vanished; the run-time fallback below covers that), with the
+          # sha256 from the release's asset digest checked before install.
+          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
+          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
+          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
+          # for the whole step — azure recovered for curl mid-flap, but
+          # unattended-upgrades (started at VM boot during the outage) stayed
+          # stuck, and "an apt lock wait has no timeout of its own" applied to
+          # systemd-run --wait too. Bounded at 60s; apt itself gets
+          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
+          # instead of silently eating the step budget.
+          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
+          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
+          # retry, and a HARD 240s wall around each apt command — the 87599d3
+          # coverage run (134642862505) showed the third shape: a CRAWLING
+          # mirror that answers each request just under the ceiling, so apt
+          # never fails, never prints, and eats any number of minutes. The
+          # probe above already swapped the mirror; the static net below
+          # replaces the old second attempt entirely.
+          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
+             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          echo "apt exhausted — installing the pinned static ffmpeg outage net"
+          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
+             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
+            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
+          # tags — the 2026-11-17 pin vanished from the releases list between
+          # the morning green run (11:53, E2E passed on that asset) and this
+          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
+          # pin is reviewed whenever the net fires. This fallback rides the
+          # `latest` tag, which survives pruning but REBUILDS its assets
+          # (name stable, bytes rotate) — so its digest is fetched AT RUN
+          # TIME from the GitHub API's own asset-digest field and verified;
+          # never trusted blindly.
+          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
+            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
+            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
+          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
+          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
+          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+          ffmpeg -version | head -1
+
+
+      - name: Install dependencies (postinstall bootstraps SQLite + Prisma)
+        run: npm ci
+
+      - name: Install chromium (the render lane)
+        run: npx playwright install chromium
+
+      # Canonical thinning + the Zhang-Suen regression (the Issue #118
+      # production-path battery: 0/256 divergence + the behavioral fixtures).
+      - name: ZS canonical regression (Issue #118)
+        run: npm run test:whiteboard-zs-canonical
+      - name: WB-01 production contract
+        run: npm run test:whiteboard-wb01-production-contract
+      - name: WB-03C adaptive threshold
+        run: npm run test:whiteboard-wb03c-s1-adaptive-threshold
+      - name: WB-04A centerline handwriting
+        run: npm run test:whiteboard-wb04a-centerline-handwriting
+
+      - name: WB-02A canonical thinning battery
+        run: npm run test:whiteboard-wb02a-thinning
+
+      # Registered-ink coverage and topology (the WB-03A milestone battery:
+      # real Chromium + ffmpeg pixel gates).
+      - name: WB-03A registered-ink battery
+        run: npm run test:whiteboard-wb03a-registered-ink
+
+      # Drawing performance and hand-tip alignment (the WB-03B battery:
+      # real Chromium pixel gates over the hand/velocity/camera laws).
+      - name: WB-03B drawing performance battery
+        run: npm run test:whiteboard-wb03b-drawing-performance
+
+      # Capacity scheduling and production-receipt correctness (the typed
+      # §6 verdict never counted as executed; a REAL render receipt).
+      - name: WB-03B-S capacity battery
+        run: npm run test:whiteboard-wb03bs-capacity
+      - name: WB-03B-S production-receipt battery
+        run: npm run test:whiteboard-wb03bs-production-receipt
+
+      # Missing-asset refusal (the b014372 transport defect class: the
+      # pre-launch unresolved-required-artwork preflight + the pos/neg
+      # upload pins + one tiny REAL render).
+      - name: Upload transport battery (WP1)
+        run: npm run test:whiteboard-upload-transport
+
+      # Blank-render detection (the delivered pixels held to the receipt:
+      # meaningful-artwork floor, final-artwork survival, progressive
+      # delivery, receipt correspondence, the blank self-check).
+      - name: Visual gates battery (WP4)
+        run: npm run test:whiteboard-visual-gates
+
+      # WB-05a — the collision gate (audit F-8): the 241%-oversubscription
+      # class refused on draft intent, the corrected grid passing, rotation
+      # honored (OBB, not AABB), safe-area law, legacy byte-identity, the
+      # professional advisory channel, the compound-member exemption.
+      - name: Collision gate battery (WB-05a)
+        run: npm run test:whiteboard-collision-gate
+
+      # Preview/export consistency (the anchors parity battery: the
+      # spoken-window schedule the editor shows is the one the MP4 rides).
+      - name: Anchors parity battery
+        run: npm run test:anchors-parity
 
   governance:
     name: Release-gate governance (Phase 10)

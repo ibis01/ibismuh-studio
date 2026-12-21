@@ -16,6 +16,7 @@ import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole } from "./assets";
+import { handPoseSvgFor } from "./photo-hand-raster";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, type NormalizationTargets } from "../audiomix";
 // F-contract — the named delivery profiles: the render mixes to THE
 // PROFILE's own loudness target (the plan's §F law: never one universal
@@ -64,7 +65,8 @@ import {
 import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, type CaptionValidationReport } from "./captions";
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
-import { beatSceneEvents } from "./beat-plan";
+import { beatSceneEvents, choreographyReportOf } from "./beat-plan";
+import type { ScheduleFeasibilityReport } from "./schedule-capacity";
 // P2B — the narration-aware choreography integration: the ONE shared
 // preparation seam. The render and the editor preview run the SAME function
 // (same IR, same plan, same fingerprint, same receipts — preview ≡ export by
@@ -97,6 +99,9 @@ import {
   whiteboardRendererIdentity,
   type WhiteboardProductionIdentity,
 } from "./production-identity";
+// WB-03A — the registered-ink identity row (the asset-content digest binds
+// the source artwork, masks and guides — spec §13).
+import { registeredInkIdentityRow, guideMetaFromAsset } from "./registered-ink";
 // S87 slice 3 — the engine EMITS the timeline contract: the frame plan maps
 // onto whiteboard-kind clips, and the render loop + assembly read the SAME
 // frame-quantized clock the tracks carry (one derivation, pinned equal —
@@ -104,7 +109,7 @@ import {
 import { framePlanClock, whiteboardTracks } from "./tracks";
 import { planFromTracks, type CompositionPlan } from "../composition-plan";
 import type { TimelineTrack } from "../timeline";
-import type { AnimationEvent, BoardMode, WhiteboardProject } from "./storyboard";
+import type { AnimationEvent, BoardMode, WhiteboardProject, WhiteboardScene } from "./storyboard";
 // S165 — the ready-gate named diagnostics: every awaited pipeline step
 // carries a gate name + budget (page-load / compose / apply / screenshot /
 // encode / probe), so a wedged render names WHICH gate is stuck.
@@ -201,7 +206,7 @@ export async function buildSceneSfxFile(
   const silent = async (): Promise<void> => {
     await runFfmpeg([
       "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-      "-t", durSec.toFixed(3), "-c:a", "pcm_s16le", outPath,
+      "-t", durSec.toFixed(6), "-c:a", "pcm_s16le", outPath,
     ], "sfx silent fill");
   };
   const kindPaths = new Map<string, string>();
@@ -237,7 +242,7 @@ export async function buildSceneSfxFile(
     "-filter_complex", filter,
     "-map", "[a]",
     "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
-    "-t", durSec.toFixed(3),
+    "-t", durSec.toFixed(6),
     outPath,
   ], "sfx layer mix");
 }
@@ -336,6 +341,9 @@ export interface WhiteboardRenderResult {
   /** W6 — each scene's board mode in scene order (the S117 manifest
    *  records it; additive observability). */
   boardModes: BoardMode[];
+  /** WB-03B-R WP6 — per-scene browser-lifecycle receipts (page recycles +
+   *  sampled node RSS peak). Additive observability. */
+  lifecycle: Array<{ sceneId: string; pageRecycles: number; peakRssMb: number }>;
   /** D6 (genuine-stroke directive) — each scene's drawing-genuineness
    *  receipt in scene order: what was genuinely drawn progressively vs
    *  revealed by other means (mask wipes, fades, traced remainders). A
@@ -371,6 +379,25 @@ export interface WhiteboardRenderResult {
    *  binds to (spec §6 + §8). Additive — a legacy consumer reads the result
    *  exactly as before. */
   production: WhiteboardProductionReceipt;
+  /** WB-SPRINT-01B-R WP2 — the ACTUAL production-path per-scene capacity
+   *  feasibility evidence, in scene order. Each entry carries the scene id,
+   *  the actual draw-path event count the executed schedule produced, the
+   *  FULL typed §6 ScheduleFeasibilityReport the render's own beat compile
+   *  returned (choreographyReportOf over the SAME events the frames rode —
+   *  the same geometry, anchors, asset metadata and final clocks as the
+   *  executed path), and the capacity capability row's execution count (a
+   *  refused window is never counted as executed). Receipts must publish
+   *  THIS, not a second theoretical recomputation: the b014372 benchmark-B
+   *  receipt re-derived feasibility off-path (anchors undefined, guide-less
+   *  geometry) and misread properties that do not exist on the report —
+   *  the delivered receipt shipped `requiredMs: null` against a real
+   *  execution. Additive observability. */
+  capacityFeasibilityByScene: Array<{
+    sceneId: string;
+    drawEventCount: number;
+    feasibility: ScheduleFeasibilityReport | null;
+    schedulerExecutionCount: number;
+  }>;
 }
 
 /** WB-01 — the receipt bundle (see WhiteboardRenderResult.production). */
@@ -524,6 +551,10 @@ export interface ScenePageSetupArgs {
   /** W8 — the board duster (the carried-ink erase window's pose). */
   eraserHand: WhiteboardAsset;
   handScale: number;
+  /** WB-SPRINT-01B-R6 WP-H — the no-hand presentation (style "none"): the
+   *  pose groups stay empty and the hand element is stamped
+   *  data-hand="none" so the applier hides it every frame. */
+  handNone?: boolean;
   /** G3 — the hand's rotation-wobble scale (handTrembleScaleFor(style);
    *  absent = 1 = the legacy byte-identical breathe). The applier reads it
    *  off the hand element's data-tremble attribute. */
@@ -535,6 +566,12 @@ export interface ScenePageSetupArgs {
   roleRows?: [string, string][];
 }
 
+/** WB-03B-R WP6 — the intra-scene page-recycle period (frames). A 720-frame
+ *  1080p scene held ONE page until the reported chromium crash at frame 684;
+ *  every N frames the context is rebuilt and the (pure) compose+setup passes
+ *  re-stamp an identical page — byte-identical frames, bounded memory. */
+export const WB_RENDER_RECYCLE_FRAMES = 240;
+
 /** Set up one composed scene page: defs root + the hand pose groups +
  *  dasharrays from OUR geometry (the pure module owns the truth about
  *  every stroke length) + the index maps the applier resolves through.
@@ -543,11 +580,11 @@ export async function setupScenePage(
   page: import("playwright").Page,
   args: ScenePageSetupArgs
 ): Promise<void> {
-  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows, handTrembleScale } = args;
+  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows, handTrembleScale, handNone } = args;
   // Setup pass: defs root + the hand pose groups + dasharrays from OUR
   // geometry (the pure module owns the truth about every stroke length).
   await page.evaluate(
-    ({ hands, handScale, roleRows, handTrembleScale }) => {
+    ({ hands, handScale, roleRows, handTrembleScale, handNone }) => {
       const board = document.getElementById("board");
       const hand = document.getElementById("hand");
       if (!board || !hand) return;
@@ -558,6 +595,7 @@ export async function setupScenePage(
         const el = hand.querySelector(`[data-pose="${pose}"]`);
         if (el) el.innerHTML = svg;
       }
+      if (handNone) hand.setAttribute("data-hand", "none");
       hand.setAttribute("data-scale", String(handScale));
       // G3 — the rotation-wobble scale rides the SAME element attribute seam
       // the scale rides; absent (legacy callers) = 1 = byte-identical.
@@ -570,17 +608,23 @@ export async function setupScenePage(
       }
     },
     {
+      // WB-03B-R WP1 — the pose-art swap rides THE ONE selector: style
+      // "photo" stamps the photographic raster (photo-hand-raster.ts); every
+      // other style stamps its asset svg verbatim. The style/side resolve
+      // from the side-resolved tool hand itself (tags "photo"; the id's
+      // "-l" suffix is the left mirror) — no caller changes anywhere.
       hands: {
-        write: toolHand.svg,
-        draw: toolHand.svg,
-        point: pointHand.svg,
-        circle: pointHand.svg,
-        rest: restHand.svg,
-        erase: eraserHand.svg,
+        write: handPoseSvgFor(toolHand, toolHand.svg),
+        draw: handPoseSvgFor(toolHand, toolHand.svg),
+        point: handPoseSvgFor(toolHand, pointHand.svg),
+        circle: handPoseSvgFor(toolHand, pointHand.svg),
+        rest: handPoseSvgFor(toolHand, restHand.svg),
+        erase: handPoseSvgFor(toolHand, eraserHand.svg),
       },
       handScale,
       roleRows,
       handTrembleScale,
+      handNone,
     }
   );
   // Register the frame-plan-key → element-id maps the applier resolves
@@ -637,6 +681,28 @@ export async function setupScenePage(
       if (el) el.style.opacity = "0";
     }, elId);
   }
+}
+
+/** WB-SPRINT-01B-R WP1 — the unresolved-required-artwork scan (PURE). For
+ *  every scene placement whose assetId does not resolve in the given asset
+ *  map, one `sceneId:placementId->assetId` row. Scenes with zero placements
+ *  contribute nothing — a legitimately empty beat (intro/transition) is
+ *  legal; CARRIED placements that cannot resolve are required artwork that
+ *  the compose seam would silently skip. The production preflight refuses
+ *  on a non-empty result; the transport battery pins the scan directly. */
+export function whiteboardUnresolvedRequiredPlacements(
+  scenes: ReadonlyArray<WhiteboardScene>,
+  assets: ReadonlyMap<string, WhiteboardAsset>
+): string[] {
+  const rows: string[] = [];
+  for (const scene of scenes) {
+    for (const pl of scene.placements ?? []) {
+      if (!assets.has(pl.assetId)) {
+        rows.push(`${scene.id}:${pl.placementId ?? pl.assetId}->"${pl.assetId}"`);
+      }
+    }
+  }
+  return rows;
 }
 
 /** Render one whiteboard project to <outDir>/final.mp4. */
@@ -715,12 +781,24 @@ export async function renderWhiteboard(
   // hand family), document order preserved (spec §8.2 — geometry,
   // draw order and hand artwork all bind). The renderer never mutates the
   // library; the rows are a pure read.
-  const productionAssetRows = [...lib.extracted.entries()].map(([id, ex]) => ({
-    assetId: id,
-    paths: ex.paths.map((p) => ({ pathId: p.id, d: p.d })),
-  }));
+  // WB-03A — for a registered-ink asset the extracted paths ARE the guide
+  // geometry (the drawable-unit law), and the row additionally binds the
+  // FULL registered-ink document (source artwork hash + masks + guides +
+  // the renderer version — spec §13: changing the artwork or the guides
+  // invalidates the production hash).
+  const productionAssetRows = [...lib.extracted.entries()].map(([id, ex]) => {
+    const ri = lib.assets.get(id)?.registeredInk;
+    return {
+      assetId: id,
+      paths: ex.paths.map((p) => ({ pathId: p.id, d: p.d })),
+      ...(ri ? { registeredInk: registeredInkIdentityRow(ri) } : {}),
+    };
+  });
   const preflightGeometry = buildGeometry(
-    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths }))
+    // WB-03B-S — the registered-ink guide metadata rides the geometry (the
+    // capacity scheduler's semantic vocabulary) — the SAME enrichment the
+    // editor preview builds (the parity law).
+    [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths, guides: guideMetaFromAsset(ex.asset) }))
   );
   const { totalFrames, sceneMs, scenePauseMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
   if (totalFrames > WB_RENDER_FRAME_BUDGET) {
@@ -728,6 +806,30 @@ export async function renderWhiteboard(
       `whiteboard project exceeds the render frame budget: ${totalFrames} frames ` +
         `(~${(sceneMs.reduce((a, b) => a + b, 0) / 1000).toFixed(0)}s at ${project.fps}fps) ` +
         `against the ${WB_RENDER_FRAME_BUDGET}-frame wall (18 min at 24fps) — split the project or shorten scenes`
+    );
+  }
+  // WB-SPRINT-01B-R WP1 — THE UNRESOLVED-REQUIRED-ARTWORK PREFLIGHT (still
+  // pre-launch: after the S65 resource wall, before the anchors and any
+  // browser). The compose seam (wb-page.ts composeScene) renders every
+  // placement that resolves and SILENTLY SKIPS the ones that do not
+  // (`if (!asset) continue;`) — a placement naming an asset the library
+  // does not carry therefore vanishes without a diagnostic, and a scene
+  // built entirely of such placements delivers a clean white board riding
+  // a green receipt (the b014372 benchmark-B defect class: 1,524 delivered
+  // frames measured mean luma 254.51/255 — no ink, no hand, no diagnostic
+  // anywhere). The distinction the law requires: a scene with ZERO
+  // placements is a legitimately empty beat (an intro, a transition —
+  // allowed); a scene CARRYING placements that cannot resolve holds
+  // required artwork, and required artwork must never disappear silently.
+  const unresolved = whiteboardUnresolvedRequiredPlacements(project.scenes, lib.assets);
+  if (unresolved.length > 0) {
+    throw new Error(
+      `whiteboard render preflight: unresolved required placements — ${unresolved.join(" · ")} — ` +
+        `the scenes' placements name assets the render library does not carry (uploadedAssets omitted, ` +
+        `or an id that is neither a built-in nor a supplied upload). Required artwork must never ` +
+        `disappear silently: the compose seam skips unknown asset ids, so the delivered board would be ` +
+        `empty while the receipt stays green. Supply the validated upload collection via opts.uploadedAssets, ` +
+        `or remove the placements.`
     );
   }
 
@@ -801,7 +903,12 @@ export async function renderWhiteboard(
   // D6 — the library's glyph-mode assets (their draw_path events are
   // handwriting contours, counted as genuine strokes AND handwriting).
   const glyphAssets = new Set(
-    [...lib.assets.values()].filter((a) => a.textMode === "glyph").map((a) => a.id)
+    [...lib.assets.values()]
+      // WB-04a — the handwriting accounting: glyph-OUTLINE contours AND
+      // Hershey centerline strokes are both genuine stroke drawing —
+      // counted in BOTH genuineness numbers (the D6 law).
+      .filter((a) => a.textMode === "glyph" || a.textMode === "hand")
+      .map((a) => a.id)
   );
   // WB-P3 — the geometry was built at the pre-flight (the ink floors rode
   // it); the loop reads the SAME map (one build, one truth). P2B: this is
@@ -818,13 +925,22 @@ export async function renderWhiteboard(
   // (per-asset left mirrors); the pose sub-assets ride alongside. G3 — the
   // pose assets resolve PER STYLE (the photo family traced its own
   // point/rest/erase hands); every other style keeps the W7 vector ids.
-  const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-  const pointHand = lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
-  const restHand = lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
-  const eraserHand = lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
-  if (!toolHand || !pointHand || !restHand || !eraserHand) {
+  // WB-SPRINT-01B-R6 WP-H — style "none" (the no-hand presentation) skips
+  // the family entirely: the page's pose groups stay EMPTY and the hand
+  // element is stamped data-hand="none" (the applier hides it every frame).
+  // The plan's follow math is untouched — a presentation choice, not a
+  // renderer fork.
+  const noHand = project.hand.style === "none";
+  const toolHand = noHand ? null : lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
+  const pointHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("point", project.hand.style, project.hand.side));
+  const restHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("rest", project.hand.style, project.hand.side));
+  const eraserHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("erase", project.hand.style, project.hand.side));
+  if (!noHand && (!toolHand || !pointHand || !restHand || !eraserHand)) {
     throw new Error("the hand family is missing from the library");
   }
+  // WP-H — the no-hand sentinel: an empty hand asset (the pose groups stay
+  // empty; the applier hides the agent by the data-hand="none" stamp).
+  const NONE_HAND: WhiteboardAsset = { id: "hand-none", svg: "", viewBox: { w: 140, h: 170 }, tags: ["hand"] };
 
   fs.mkdirSync(opts.outDir, { recursive: true });
   // P5 — THE TYPED PREFLIGHT PAIR, once per render, BEFORE any launch:
@@ -845,9 +961,22 @@ export async function renderWhiteboard(
   // WB-01 — the per-scene capability evidence rows (folded into the
   // render receipt below — the configured-vs-executed accounting).
   const capabilityRowsByScene: WhiteboardCapabilityExecutionEvidence[][] = [];
+  // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL capacity feasibility
+  // evidence (the executed path's own typed §6 report + draw-event count +
+  // the capability row's honest execution count) — collected in scene
+  // order and returned on the result (the receipt publishes what RAN).
+  const capacityFeasibilityRows: Array<{
+    sceneId: string;
+    drawEventCount: number;
+    feasibility: ScheduleFeasibilityReport | null;
+    schedulerExecutionCount: number;
+  }> = [];
   // P2B — the per-scene choreography receipts, collected in scene order.
   let anyChoreography = false;
   const choreographyByScene: ChoreographyScenePrepReport[] = [];
+  // WP6 — per-scene browser-lifecycle receipt: the intra-scene page
+  // recycles + the sampled node RSS peak (MB). Additive observability.
+  const lifecycleByScene: Array<{ sceneId: string; pageRecycles: number; peakRssMb: number }> = [];
   try {
     for (let si = 0; si < project.scenes.length; si++) {
       const scene = project.scenes[si];
@@ -908,7 +1037,13 @@ export async function renderWhiteboard(
       // byte-identical to the pre-WB-01 call. The ADMISSION's resolution is
       // pinned equal to this set (battery D2) and feeds the camera seam +
       // the evidence + the receipt below — one arithmetic, two consumers.
-      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile));
+      // WP5 (Issue #120 defect 1) — the §6 feasibility verdict rides the
+      // receipt's capability row (a refused window is never counted as
+      // "executed"): the report travels with the events array through the
+      // parallel choreography report map (the issue's own suggested shape —
+      // the literal one-source call shape the W2/W4 source pins hold).
+      const events = beatSceneEvents(scene, durationMs, geometry, assetTags, anchorsBySceneId.get(scene.id), assetMeta, resolveQualityLaws(project.qualityProfile), { fps: project.fps });
+      const capacityFeasibility = choreographyReportOf(events);
       // G14 — the carry rect: the accumulated board this scene inherits
       // (resolved BEFORE the camera so the director can open on it). One
       // source with the editor preview (carryRectFor) — preview ≡ final.
@@ -930,8 +1065,21 @@ export async function renderWhiteboard(
       // logging (spec §6). The receipt states what RAN, not what was
       // merely configured.
       capabilityRowsByScene.push(
-        capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig)
+        capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig, capacityFeasibility)
       );
+      // WB-SPRINT-01B-R WP2 — the executed path's own evidence: the draw
+      // count the schedule ACTUALLY produced, the typed report the render's
+      // beat compile returned, and the capacity row's honest execution
+      // count (refused ⇒ 0 — the aggregate cannot read as executed).
+      const capacityRow = capabilityRowsByScene[capabilityRowsByScene.length - 1].find(
+        (r) => r.capabilityId === "capacityAwareScheduling"
+      );
+      capacityFeasibilityRows.push({
+        sceneId: scene.id,
+        drawEventCount: events.filter((e) => e.type === "draw_path").length,
+        feasibility: capacityFeasibility,
+        schedulerExecutionCount: capacityRow?.executionCount ?? 0,
+      });
       eventsByScene.push(events);
       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
       // derivation the scheduler just used (one source) — the setup pass
@@ -961,60 +1109,87 @@ export async function renderWhiteboard(
       // scene 4 frame 1/332) with no JS trace. A fresh context per scene
       // hands chromium's memory back at every scene boundary; the browser
       // itself (the expensive launch) is reused.
-      const context = await browser.newContext({
+      //
+      // WB-03B-R WP6 — INTRA-SCENE recycling: a single long scene (720
+      // frames at 1080p) still OOMs the page — the reported crash was at
+      // frame 684 of 720. Every WB_RENDER_RECYCLE_FRAMES the context is
+      // rebuilt and the compose+setup passes re-run. DETERMINISM: both
+      // passes are pure over (scene, project, geometry) — the re-stamped
+      // page is pixel-identical to the one it replaces (the same law the
+      // preview≡export parity harness pins), so the recycled frames are
+      // byte-identical to a no-recycle run; the batteries pin it.
+      let context = await browser.newContext({
         viewport: { width: project.width, height: project.height },
         deviceScaleFactor: 1,
       });
       // Security line 2: the page has no network, period.
       await context.route("**/*", (route) => route.abort());
-      const page = await context.newPage();
+      let page = await context.newPage();
+      let pageRecycles = 0;
+      let peakRss = process.memoryUsage().rss;
       const apply = async (frame: FrameState): Promise<void> => {
         await page.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frame, project.width, project.height))})`);
       };
       try {
         opts.onProgress?.(`scene ${si + 1}/${project.scenes.length} ("${scene.id}"): composing`, si / project.scenes.length);
       const sceneTag = `scene ${si + 1} ("${scene.id}")`;
-      const composed = composeScene(scene, project, lib.assets, carryPlan);
-      // The page-load gate: the composed SVG must actually land in the
-      // page (a wedged load names the scene instead of hanging silently).
-      await withRenderGate(
-        { engine: "whiteboard", gate: "page-load", detail: sceneTag },
-        () => page.setContent(composed.html, { waitUntil: "load" }),
-      );
       // The compose gate: the setup pass (defs root + the hand pose groups
       // + dasharrays from OUR geometry + the index maps the applier
       // resolves through) must finish before frame 0 applies — the ONE
-      // shared setup the P1-F parity harness also drives.
-      await withRenderGate(
-        { engine: "whiteboard", gate: "compose", detail: `${sceneTag} setup pass` },
-        () =>
-          setupScenePage(page, {
-            composed,
-            fadeKeys,
-            geometry,
-            toolHand,
-            pointHand,
-            restHand,
-            eraserHand,
-            handScale: project.hand.scale,
-            // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
-            // scribe hand; every other style = 1 = the legacy breathe).
-            handTrembleScale: handTrembleScaleFor(project.hand.style),
-            // The premium pressure registry (spec P1): built from the SAME
-            // assetRoles the plan's hand poses ride — one role source, two
-            // consumers. Empty unless the project's laws enable pressure.
-            ...(productionLaws.pressureProfiles
-              ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
-                  const r = assetRoles?.get(assetId);
-                  return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
-                }) }
-              : {}),
-          }),
-      ); // — the compose gate closes here
+      // shared setup the P1-F parity harness also drives. PURE over
+      // (scene, project, geometry) — the recycle re-runs it verbatim.
+      const stampPage = async (): Promise<void> => {
+        const composed = composeScene(scene, project, lib.assets, carryPlan);
+        await withRenderGate(
+          { engine: "whiteboard", gate: "page-load", detail: `${sceneTag} (page ${pageRecycles + 1})` },
+          () => page.setContent(composed.html, { waitUntil: "load" }),
+        );
+        await withRenderGate(
+          { engine: "whiteboard", gate: "compose", detail: `${sceneTag} setup pass` },
+          () =>
+            setupScenePage(page, {
+              composed,
+              fadeKeys,
+              geometry,
+              toolHand: toolHand ?? NONE_HAND,
+              pointHand: pointHand ?? NONE_HAND,
+              restHand: restHand ?? NONE_HAND,
+              eraserHand: eraserHand ?? NONE_HAND,
+              handScale: project.hand.scale,
+              handNone: noHand,
+              // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
+              // scribe hand; every other style = 1 = the legacy breathe).
+              handTrembleScale: handTrembleScaleFor(project.hand.style),
+              // The premium pressure registry (spec P1): built from the SAME
+              // assetRoles the plan's hand poses ride — one role source, two
+              // consumers. Empty unless the project's laws enable pressure.
+              ...(productionLaws.pressureProfiles
+                ? { roleRows: [...composed.pathAssetIds].map(([key, assetId]) => {
+                    const r = assetRoles?.get(assetId);
+                    return [key, r === "label" ? "label" : r === "arrow" ? "arrow" : r === "emphasis" ? "emphasis" : r === "fill" ? "fill" : "outline"] as [string, string];
+                  }) }
+                : {}),
+            }),
+        ); // — the compose gate closes here
+      };
+      await stampPage();
 
       const framesDir = path.join(opts.outDir, `scene-${si + 1}-frames`);
       fs.mkdirSync(framesDir, { recursive: true });
       for (let f = 0; f < frames; f++) {
+        if (f > 0 && f % WB_RENDER_RECYCLE_FRAMES === 0) {
+          // WP6 — hand the page's chromium memory back mid-scene, then
+          // re-stamp an identical page (pure compose+setup — byte-identical).
+          await context.close().catch(() => {});
+          pageRecycles++;
+          context = await browser.newContext({
+            viewport: { width: project.width, height: project.height },
+            deviceScaleFactor: 1,
+          });
+          await context.route("**/*", (route) => route.abort());
+          page = await context.newPage();
+          await stampPage();
+        }
         const tMs = (f / project.fps) * 1000;
         const frameDetail = `${sceneTag} frame ${f}`;
         await withRenderGate(
@@ -1032,12 +1207,20 @@ export async function renderWhiteboard(
             }),
         );
         if (f % 24 === 0) {
+          const rss = process.memoryUsage().rss;
+          if (rss > peakRss) peakRss = rss;
           opts.onProgress?.(
             `${sceneTag}: frame ${f + 1}/${frames}`,
             (si + (f + 1) / frames) / project.scenes.length,
           );
         }
       }
+
+      lifecycleByScene.push({
+        sceneId: scene.id,
+        pageRecycles,
+        peakRssMb: Math.round((peakRss / (1024 * 1024)) * 10) / 10,
+      });
 
       // Encode the scene: frames (+ VO when present). Music joins at assembly.
       // voResolved carries the LOUDNESS-CONTRACT slots — see normalizeVoSlot.
@@ -1068,9 +1251,12 @@ export async function renderWhiteboard(
         // truncated the video to the VO and ate the tail — the S75 E10
         // receipt: 1623 budgeted frames, 1578 delivered (every scene 9
         // frames short; the pre-flight frame budget lied by construction).
-        ...((voPath || silentFill) ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad"] : []),
+        // Use sample-exact lossless intermediates. Concatenating AAC slots
+        // adds encoder priming at every boundary. Encode AAC once at delivery.
+        ...((voPath || silentFill) ? ["-map", "1:a", "-c:a", "alac", "-ar", "48000", "-ac", "2",
+          "-af", `aresample=48000,apad,atrim=end_sample=${Math.round(durSec * 48000)}`] : []),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-t", durSec.toFixed(3),
+        "-t", durSec.toFixed(6),
         sceneFile,
       );
       await runFfmpeg(args, `${sceneTag} encode`);
@@ -1247,6 +1433,11 @@ export async function renderWhiteboard(
         identity: productionIdentity,
         productionHash: whiteboardProductionHash(productionIdentity),
       },
+      // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL feasibility evidence
+      // (the executed path's own typed reports, in scene order).
+      capacityFeasibilityByScene: capacityFeasibilityRows,
+      // WP6 — the browser-lifecycle receipt (additive observability).
+      lifecycle: lifecycleByScene,
     };
   } finally {
     // Slice 2 — the tolerant shutdown: by the time this finally runs the

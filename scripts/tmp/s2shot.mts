@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import { installGraphicsFontMetrics } from "../../src/lib/ibismuh/graphics/font-metrics";
+import { composeGraphicsScene } from "../../src/lib/ibismuh/graphics/compose";
+import { compileSolarFlagship } from "../../src/lib/ibismuh/graphics/authoring/benchmarks/solar-energy";
+import { chromium } from "playwright";
+installGraphicsFontMetrics();
+const comp = compileSolarFlagship();
+const scene = comp.doc.scenes.find((s) => s.id === "shot-2-solar-array");
+const composed = composeGraphicsScene(scene, comp.doc);
+fs.writeFileSync("/tmp/render/s2.html", composed.html);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+await page.goto("file:///tmp/render/s2.html");
+await page.waitForTimeout(600);
+await page.screenshot({ path: "/tmp/render/s2-poster.png" });
+await browser.close();
+console.log("poster saved");

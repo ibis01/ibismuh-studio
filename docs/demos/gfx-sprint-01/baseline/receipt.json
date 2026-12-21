@@ -1,0 +1,94 @@
+{
+  "sprint": "GFX-SPRINT-01",
+  "postOnly": true,
+  "kind": "final",
+  "style": "baseline",
+  "topic": "How Solar Energy Becomes Electricity",
+  "doc": {
+    "title": "How Solar Energy Becomes Electricity",
+    "scenes": 8,
+    "sceneDurationsMs": [
+      8000,
+      9000,
+      10000,
+      9000,
+      9000,
+      10000,
+      10000,
+      7000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 1728,
+    "deliveredSec": 72,
+    "strictWriteSha256": "ab0d69678f793cecc575966df4d339a7c58a4b7d8d4a7e051505cd5431887ca3"
+  },
+  "render": {
+    "wallSec": 0,
+    "screenshotsTaken": null,
+    "reusedFrames": null,
+    "scenes": [],
+    "events": null
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 814634,
+    "sha256": "62bd72948b68963bfc1b7dfe31992b34ddd4206b5490db782f1a46b707e7eef1",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 72,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "representativeFrames": [
+    {
+      "scene": "scene-1",
+      "tSec": 5.6,
+      "file": "frames/01-scene-1.png"
+    },
+    {
+      "scene": "scene-2",
+      "tSec": 14.3,
+      "file": "frames/02-scene-2.png"
+    },
+    {
+      "scene": "scene-3",
+      "tSec": 24,
+      "file": "frames/03-scene-3.png"
+    },
+    {
+      "scene": "scene-4",
+      "tSec": 33.3,
+      "file": "frames/04-scene-4.png"
+    },
+    {
+      "scene": "scene-5",
+      "tSec": 42.3,
+      "file": "frames/05-scene-5.png"
+    },
+    {
+      "scene": "scene-6",
+      "tSec": 52,
+      "file": "frames/06-scene-6.png"
+    },
+    {
+      "scene": "scene-7",
+      "tSec": 62,
+      "file": "frames/07-scene-7.png"
+    },
+    {
+      "scene": "scene-8",
+      "tSec": 69.9,
+      "file": "frames/08-scene-8.png"
+    }
+  ],
+  "sourceRevision": {
+    "note": "recorded by the driver at render time",
+    "commit": "unknown-at-render-time"
+  }
+}

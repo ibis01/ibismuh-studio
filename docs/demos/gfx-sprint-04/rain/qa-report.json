@@ -1,0 +1,1189 @@
+{
+  "docTitle": "How Rain Forms — the corrected benchmark",
+  "framesChecked": 203,
+  "framesTextScanned": 1012,
+  "sampleCount": 203,
+  "failCount": 0,
+  "noteCount": 131,
+  "findings": [
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 9999,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4100,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4600,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4540,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5900,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 7200,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4960,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5020,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 6320,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 7620,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5380,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5440,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 6740,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 8040,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5800,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 5860,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 7160,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 8460,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4020,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 9500,
+      "kind": "text-collision",
+      "a": "sea",
+      "b": "r1-cap",
+      "detail": "backed-caption broad-phase note 44398px² between \"sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 9999,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2676,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2736,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3187,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3637,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1785,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1845,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2283,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2721,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3368,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3428,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3970,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4512,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2825,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2885,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3251,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3617,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1599,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1659,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2140,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2620,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1558,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1765,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1825,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2244,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2663,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2180,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2240,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2605,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2970,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1764,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2306,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1827,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3381,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3441,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3809,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4177,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5557,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5617,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5983,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6349,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6144,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6204,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6784,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 7364,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4851,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4911,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5474,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6036,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6594,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6654,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 7110,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 7565,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6083,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6143,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6674,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 7205,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4383,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4443,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4982,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5521,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5712,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5772,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6124,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6476,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4115,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4175,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4625,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5074,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5658,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5718,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6448,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4612,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4672,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5188,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5703,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5657,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5717,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6522,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5766,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 5826,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6315,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6803,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3819,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 3879,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4236,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4592,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1520,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 2000,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 9500,
+      "kind": "text-collision",
+      "a": "r3-ground",
+      "b": "r3-cap",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-ground\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 11999,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 5000,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 5420,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 5840,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 4660,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 6260,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 5080,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 6680,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 4620,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 8000,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 10000,
+      "kind": "text-collision",
+      "a": "r4-hill",
+      "b": "r4-cap",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-hill\" and \"r4-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-1",
+      "tMs": 4041.666666666661,
+      "kind": "text-collision",
+      "a": "r1-cap",
+      "b": "sea",
+      "detail": "backed-caption broad-phase note 44398px² between \"r1-cap\" and \"sea\" — persists for 144 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-3",
+      "tMs": 1541.6666666666672,
+      "kind": "text-collision",
+      "a": "r3-cap",
+      "b": "r3-ground",
+      "detail": "backed-caption broad-phase note 46560px² between \"r3-cap\" and \"r3-ground\" — persists for 203 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "rain-4",
+      "tMs": 4624.999999999998,
+      "kind": "text-collision",
+      "a": "r4-cap",
+      "b": "r4-hill",
+      "detail": "backed-caption broad-phase note 53056px² between \"r4-cap\" and \"r4-hill\" — persists for 178 scanned frames",
+      "severity": "note"
+    }
+  ]
+}

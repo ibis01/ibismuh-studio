@@ -1,0 +1,29 @@
+{
+  "sprint": "GFX-SPRINT-03",
+  "film": "b",
+  "topic": "Understanding Household Solar Energy (editorial, illustrative data)",
+  "doc": {
+    "title": "Understanding Household Solar Energy (Illustrative Data)",
+    "scenes": 8,
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 1848,
+    "deliveredSec": 77
+  },
+  "render": {
+    "determinism": {
+      "shaA": "7aedcca24a09bf6f4c709c20abd7c44cab36077295a2312a54e02b7c48d6f68e",
+      "shaB": "7aedcca24a09bf6f4c709c20abd7c44cab36077295a2312a54e02b7c48d6f68e",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "sha256": "7aedcca24a09bf6f4c709c20abd7c44cab36077295a2312a54e02b7c48d6f68e",
+    "durationSec": 77.0,
+    "video": { "codec": "h264", "width": 1920, "height": 1080, "fps": "24/1", "pixFmt": "yuv420p" },
+    "audio": null
+  },
+  "audioNote": "no narration audio rendered — no approved voice provider in the sandbox",
+  "sourceRevision": { "note": "recorded by the driver at render time; tree = the sprint-03 evidence branch" }
+}
