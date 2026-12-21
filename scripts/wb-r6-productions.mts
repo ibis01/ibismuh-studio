@@ -30,7 +30,7 @@ const get = (k: string, d: string) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : d;
 };
 const PROFILE = get("--profile", "handwriting");
-const OUT_DIR = get("--out", PROFILE === "water" ? "docs/demos/wb-r6/water-cycle" : PROFILE === "circuit" ? "docs/demos/wb-r6/circuit" : "docs/demos/wb-r6/handwriting");
+const OUT_DIR = get("--out", PROFILE === "branches" ? "validation/branches" : PROFILE === "water" ? "docs/demos/wb-r6/water-cycle" : PROFILE === "circuit" ? "docs/demos/wb-r6/circuit" : "docs/demos/wb-r6/handwriting");
 const FPS = 24;
 
 function synthNarration(text: string, outPath: string): void {
@@ -256,7 +256,8 @@ async function main(): Promise<void> {
       placements,
       animations: [],
       camera: cameraKeysFor(beat, durationMs).map(k => ({ ...k, cx: 960, cy: 540, scale: Math.min(k.scale, 1.035) })),
-      strokeChoreography: true,
+      // The branch diagram supplies its own electrically meaningful pen order.
+      strokeChoreography: PROFILE !== "branches",
       holdMs: 1200,
     });
   }

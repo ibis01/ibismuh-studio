@@ -17,14 +17,28 @@ export function branchDiagram(layout: "series" | "parallel", open: boolean) {
     }
   }
   const parallel = layout === "parallel";
-  line("M 80 240 L 80 110 L 333 110 M 80 264 L 80 440 L 910 440 L 910 110",ink);
-  line("M 33 240 L 127 240 M 56 264 L 104 264 M 24 204 L 48 204 M 36 192 L 36 216 M 24 299 L 48 299",live);
-  if (parallel) line("M 220 110 L 220 292 L 576 292 M 664 292 L 810 292 L 810 110",live);
+  // Follow the circuit from the positive terminal. Leave the return
+  // lead until both branches are complete so a wire never jumps a lamp.
+  line("M 24 204 L 48 204 M 36 192 L 36 216 M 33 240 L 127 240 M 56 264 L 104 264 M 24 299 L 48 299",live);
+  line("M 80 240 L 80 110 L 333 110");
   ring(340,110,7,ink);
   line(open ? "M 340 110 L 426 48" : "M 340 110 L 440 110",open ? "#cd4140" : live);
   ring(440,110,7,ink);
-  line(parallel ? "M 447 110 L 576 110 M 664 110 L 910 110" : "M 447 110 L 516 110 M 604 110 L 726 110 M 814 110 L 910 110");
-  lamp(parallel ? 620 : 560,110,!open);
-  lamp(parallel ? 620 : 770,parallel ? 292 : 110,parallel || !open);
+  if (parallel) {
+    line("M 447 110 L 576 110");
+    lamp(620,110,!open);
+    line("M 664 110 L 810 110");
+    ring(220,110,4,live);
+    line("M 220 110 L 220 292 L 576 292",live);
+    lamp(620,292,true);
+    line("M 664 292 L 810 292 L 810 110",live);
+    ring(810,110,4,live);
+  } else {
+    line("M 447 110 L 516 110");
+    lamp(560,110,!open);
+    line("M 604 110 L 726 110");
+    lamp(770,110,!open);
+  }
+  line(`M ${parallel ? 810 : 814} 110 L 910 110 L 910 440 L 80 440 L 80 264`);
   return {customSvg: shapes.join(""), customViewBox: {w:960,h:480}};
 }
