@@ -1,3 +1,5 @@
+import { valley } from "./gfx08-rain";
+import { depthPan } from "../src/lib/ibismuh/graphics/layer-motion";
 import { narratedShot } from "../src/lib/ibismuh/graphics/narrated-shot";
 import { validateGraphicsDoc } from "../src/lib/ibismuh/graphics/types";
 import assert from "node:assert/strict";
@@ -65,3 +67,20 @@ for (const doc of [rain,circuit]) {
   assert.throws(() => narratedShot(original, NaN, 24));
 }
 console.log("Narration timing and source immutability passed");
+
+const landscape = valley();
+const checked = validateGraphicsDoc({...rain,scenes:[landscape]});
+assert.ok(checked.doc);
+assert.deepEqual(checked.warnings, []);
+const start = frameAt(checked.doc, 500).elements;
+const finish = frameAt(checked.doc, 8400).elements;
+function travel(id:string) {
+  const a=start.find(e => e.id===id), b=finish.find(e=>e.id===id);
+  assert.ok(a && b);
+  return b.x-a.x;
+}
+assert.ok(travel("near") < travel("mountains") && travel("mountains") < 0);
+assert.equal(travel("roof"),travel("cottage"));
+assert.ok(travel("cloud-1") > 0);
+assert.throws(()=>depthPan(1000,100,1.2));
+console.log("Layered scene, depth ordering and attached artwork passed");

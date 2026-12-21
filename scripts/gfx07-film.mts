@@ -1,3 +1,4 @@
+import { valley } from "./gfx08-rain";
 // Run with FFmpeg including flite and Playwright Chromium installed.
 // node --import tsx scripts/gfx07-film.mts /path/to/new-output-directory
 import { execFileSync } from "node:child_process";
@@ -39,7 +40,7 @@ function example(registry:ReturnType<typeof waterCycleRegistry>,plan:typeof wate
 }
 const shots=[
   card("opening","What drives flow?","Rainfall and electric current","A falling raindrop and a glowing lamp have something in common. Both tell a story about energy."),
-  example(waterCycleRegistry(),waterCyclePlan,"Tiny drops of water join together in a cloud. When they grow heavy enough, gravity pulls them down as rain. The water gathers in a puddle."),
+  process.argv.includes("--valley") ? valley() : example(waterCycleRegistry(),waterCyclePlan,"Tiny drops of water join together in a cloud. When they grow heavy enough, gravity pulls them down as rain. The water gathers in a puddle."),
   example(batteryLampRegistry(),batteryLampPlan,"A battery creates a voltage. A closed path lets current flow through the lamp. The lamp converts electrical energy into light and heat."),
   card("ending","Follow the path","Gravity pulls. Voltage drives.","Rain falls toward the ground. Electric charge moves around a closed circuit. Different forces, different paths.")
 ];
