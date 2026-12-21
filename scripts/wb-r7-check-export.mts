@@ -6,8 +6,8 @@ import { analyzeGrayFrames, runVisualGates } from "./test-whiteboard-visual-gate
 
 const profile = process.argv[2];
 const dir = process.argv[3];
-const count = new Map([["solar",6],["water",4],["circuit",3],["branches",3]]).get(profile);
-if (!dir || !count) throw new Error("Expected solar|water|circuit|branches and its render output directory");
+const count = new Map([["solar",6],["water",4],["circuit",3],["branches",3],["wind",2]]).get(profile);
+if (!dir || !count) throw new Error("Expected solar|water|circuit|branches|wind and its render output directory");
 function probe(file: string) {
   return JSON.parse(execFileSync("ffprobe", ["-v","error","-show_streams","-of","json",file], { encoding: "utf8" })).streams;
 }

@@ -525,6 +525,8 @@ export interface EngineAudioReceipt {
  * concat stream-copies verbatim (the silent-draft law, byte-identical).
  */
 export async function assembleEngineFinal(input: {
+  /** Bound the narration-only mix to the video clock after slot AAC decoding. */
+  narrationDurationSec?: number;
   concatList: string;
   finalFile: string;
   totalSec: number;
@@ -569,12 +571,16 @@ export async function assembleEngineFinal(input: {
         "narrated-only program audio extract"
       );
       const measured = await measureLoudness(mixFile);
+      // Each separately encoded scene can add partial AAC packets. Keep
+      // video stream-copy intact and constrain only the 48 kHz audio tail.
+      const samples = Math.round((input.narrationDurationSec ?? 0) * 48000);
+      const tail = samples > 0 ? `,apad=whole_len=${samples},atrim=end_sample=${samples}` : "";
       await input.runFfmpeg(
         [
           "-y",
           "-f", "concat", "-safe", "0", "-i", input.concatList,
           "-i", mixFile,
-          "-filter_complex", `[1:a]${normalizationFilter(measured, input.targets)}[a]`,
+          "-filter_complex", `[1:a]${normalizationFilter(measured, input.targets)}${tail}[a]`,
           "-map", "0:v", "-map", "[a]",
           "-c:v", "copy",
           "-c:a", "aac", "-b:a", "160k",

@@ -22,6 +22,7 @@ import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storybo
 import type { WhiteboardProject, WhiteboardScene, CameraEvent } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { planHeroComposition } from "../src/lib/ibismuh/whiteboard/composition";
 
+import { windDiagram } from "../src/lib/ibismuh/whiteboard/wind-diagram";
 import { branchDiagram } from "../src/lib/ibismuh/whiteboard/branch-diagram";
 
 const args = process.argv.slice(2);
@@ -30,7 +31,8 @@ const get = (k: string, d: string) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : d;
 };
 const PROFILE = get("--profile", "handwriting");
-const OUT_DIR = get("--out", PROFILE === "branches" ? "validation/branches" : PROFILE === "water" ? "docs/demos/wb-r6/water-cycle" : PROFILE === "circuit" ? "docs/demos/wb-r6/circuit" : "docs/demos/wb-r6/handwriting");
+const orderedDiagram = PROFILE === "branches" || PROFILE === "wind";
+const OUT_DIR = get("--out", PROFILE === "wind" ? "validation/wind" : PROFILE === "branches" ? "validation/branches" : PROFILE === "water" ? "docs/demos/wb-r6/water-cycle" : PROFILE === "circuit" ? "docs/demos/wb-r6/circuit" : "docs/demos/wb-r6/handwriting");
 const FPS = 24;
 
 function synthNarration(text: string, outPath: string): void {
@@ -190,7 +192,11 @@ const comparison: Beat[] = [
   {id:"break", caption:"Open switch - both off", narration:"Now open the switch. Notice the small gap at the top. There is no longer a complete path back to the cell. Current stops everywhere in the loop, so both lamps go out.", ...branchDiagram("series",true)},
   {id:"two-paths", caption:"Parallel - two paths", narration:"Now give the lamps separate branches. The open switch breaks the upper path, but trace the lower wire. It still connects both ends of the cell through a lamp. That lamp stays on.", ...branchDiagram("parallel",true)},
 ].map(b => ({...b, camera:[{at:0,cx:960,cy:540,scale:1,travelMs:0}]}));
-const BEATS = PROFILE === "branches" ? comparison : PROFILE === "water" ? WATER_BEATS : PROFILE === "circuit" ? CIRCUIT_BEATS : HANDWRITING_BEATS;
+const wind: Beat[] = [
+  { id:"rotor", caption:"Wind turns the blades", narration:"Wind carries energy. As air passes over each curved blade, it creates a lifting force. Part of that force turns the rotor.", ...windDiagram("wind") },
+  { id:"generator", caption:"Motion becomes electricity", narration:"The spinning rotor drives a generator. It converts motion into electrical energy. Power lines carry that energy to homes, where a lamp turns some of it into light.", ...windDiagram("delivery") },
+].map(b => ({...b,camera:[{at:0,cx:960,cy:540,scale:1,travelMs:0}]}));
+const BEATS = PROFILE === "wind" ? wind : PROFILE === "branches" ? comparison : PROFILE === "water" ? WATER_BEATS : PROFILE === "circuit" ? CIRCUIT_BEATS : HANDWRITING_BEATS;
 
 function cameraKeysFor(beat: Beat, durationMs: number): CameraEvent[] {
   return beat.camera.map((k) => ({ startMs: Math.round(k.at * durationMs), durationMs: k.travelMs, cx: k.cx, cy: k.cy, scale: k.scale }));
@@ -257,12 +263,12 @@ async function main(): Promise<void> {
       animations: [],
       camera: cameraKeysFor(beat, durationMs).map(k => ({ ...k, cx: 960, cy: 540, scale: Math.min(k.scale, 1.035) })),
       // The branch diagram supplies its own electrically meaningful pen order.
-      strokeChoreography: PROFILE !== "branches",
+      strokeChoreography: !orderedDiagram,
       holdMs: 1200,
     });
   }
 
-  const project = { ...(PROFILE === "branches" ? {qualityProfile: "whiteboard-wb03b-directed-v1"} : {}), width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "pen-only", scale: 1, side: "right" }, scenes } as WhiteboardProject;
+  const project = { ...(orderedDiagram ? {qualityProfile: "whiteboard-wb03b-directed-v1"} : {}), width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "pen-only", scale: 1, side: "right" }, scenes } as WhiteboardProject;
   const validated = validateWhiteboardProject(JSON.parse(JSON.stringify(project)), lib.libraryIndex);
   if (!validated.project) {
     console.error("VALIDATION FAILED:", validated.errors);

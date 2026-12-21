@@ -1,3 +1,5 @@
+import { windShot } from "./gfx09-wind";
+import { windTurbine } from "../src/lib/ibismuh/graphics/wind-turbine";
 import { valley } from "./gfx08-rain";
 import { depthPan } from "../src/lib/ibismuh/graphics/layer-motion";
 import { narratedShot } from "../src/lib/ibismuh/graphics/narrated-shot";
@@ -84,3 +86,26 @@ assert.equal(travel("roof"),travel("cottage"));
 assert.ok(travel("cloud-1") > 0);
 assert.throws(()=>depthPan(1000,100,1.2));
 console.log("Layered scene, depth ordering and attached artwork passed");
+
+for (const delivery of [false,true]) {
+  const parsed = validateGraphicsDoc({...rain,scenes:[windShot(delivery)]});
+  assert.deepEqual(parsed.errors,[]);
+  assert.deepEqual(parsed.warnings,[]);
+  assert.ok(parsed.doc);
+  for (let t=0;t<9500;t+=125) {
+    const parts=frameAt(parsed.doc,t).elements;
+    const rotor=parts.find(e=>e.id==="main-rotor");
+    const hub=parts.find(e=>e.id==="main-hub");
+    assert.ok(rotor && hub);
+    assert.deepEqual([rotor.x,rotor.y],[hub.x,hub.y]);
+    assert.ok(Math.abs(rotor.rotateDeg-(16+540*t/9500))<0.01);
+    if (delivery) {
+      const light=parts.find(e=>e.id==="lamp-1332");
+      assert.ok(light);
+      if (t<6500) assert.equal(light.opacity,0);
+      if (t>=7100) assert.equal(light.opacity,1);
+    }
+  }
+}
+assert.throws(()=>windTurbine({id:"test",x:0,y:0,scale:1,durationMs:9000,turns:5}));
+console.log("Rotor alignment and lamp timing passed");

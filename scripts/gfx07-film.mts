@@ -1,3 +1,4 @@
+import { windShot } from "./gfx09-wind";
 import { valley } from "./gfx08-rain";
 // Run with FFmpeg including flite and Playwright Chromium installed.
 // node --import tsx scripts/gfx07-film.mts /path/to/new-output-directory
@@ -38,7 +39,12 @@ function example(registry:ReturnType<typeof waterCycleRegistry>,plan:typeof wate
   if(!doc || q.compileIssues.length || q.qaFindings.some(f=>f.severity==="error")) throw new Error(JSON.stringify(q));
   return {...doc.scenes[0],narration};
 }
-const shots=[
+const wind=process.argv.includes("--wind");
+const shots=wind ? [
+  card("opening","From wind to light","Inside a wind turbine","How can a breeze on a hillside light a room miles away?"),
+  windShot(false),windShot(true),
+  card("ending","Energy changes form","Wind, rotation and electricity","The turbine converts energy from moving air into rotation. The generator converts that rotation into electricity."),
+] : [
   card("opening","What drives flow?","Rainfall and electric current","A falling raindrop and a glowing lamp have something in common. Both tell a story about energy."),
   process.argv.includes("--valley") ? valley() : example(waterCycleRegistry(),waterCyclePlan,"Tiny drops of water join together in a cloud. When they grow heavy enough, gravity pulls them down as rain. The water gathers in a puddle."),
   example(batteryLampRegistry(),batteryLampPlan,"A battery creates a voltage. A closed path lets current flow through the lamp. The lamp converts electrical energy into light and heat."),
@@ -55,7 +61,7 @@ const scenes=shots.map(shot=>{
   scene.camera=[{tMs:0,zoom:1,tx:0,ty:0},{tMs:scene.durationMs,zoom:1.045,tx:0,ty:0,ease:"glide"}];
   return scene;
 });
-const result=validateGraphicsDoc({version:1,title:"What drives flow?",width:1920,height:1080,fps:24,scenes,
+const result=validateGraphicsDoc({version:1,title:wind?"From wind to light":"What drives flow?",width:1920,height:1080,fps:24,scenes,
   nativeTransitions:[{type:"iris",frames:12},{type:"crossfade",frames:12},{type:"iris",frames:12}]});
 if(!result.doc || result.warnings.length) throw new Error(JSON.stringify([result.errors,result.warnings]));
 writeFileSync(resolve(outDir,"film.json"),JSON.stringify(result.doc,null,2));

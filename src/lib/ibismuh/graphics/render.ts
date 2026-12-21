@@ -1110,6 +1110,7 @@ export async function renderGraphics(
         }
       : null);
     const audio = await assembleEngineFinal({
+      narrationDurationSec: plan.scenes.reduce((sum, scene) => sum + scene.frames, 0) / doc.fps,
       concatList: listFile,
       finalFile,
       totalSec,

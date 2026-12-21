@@ -1,3 +1,5 @@
+import { interpolateWristTilt } from "../src/lib/ibismuh/whiteboard/timing";
+import { windDiagram } from "../src/lib/ibismuh/whiteboard/wind-diagram";
 import { branchDiagram } from "../src/lib/ibismuh/whiteboard/branch-diagram";
 // Run through test:whiteboard-visual-gates. No media files or external services required.
 import assert from "node:assert/strict";
@@ -80,3 +82,14 @@ for (const layout of ["series","parallel"] as const) {
   }
 }
 console.log("Series and parallel switch states passed");
+
+for (const stage of ["wind","delivery"] as const) {
+  const {customSvg:svg,customViewBox:viewBox}=windDiagram(stage);
+  assert.deepEqual(loadLibrary([{id:"wind-test",tags:["board"],svg,viewBox}]).warnings,[]);
+}
+assert.equal(interpolateWristTilt(-46,-22,0),-46);
+assert.equal(interpolateWristTilt(-46,-22,0.5),-34);
+assert.equal(interpolateWristTilt(-46,-22,1),-22);
+const wrist = Array.from({length:25},(_,i)=>interpolateWristTilt(-22,-46,i/24));
+for (let i=1;i<wrist.length;i++) assert.ok(wrist[i]<=wrist[i-1] && wrist[i-1]-wrist[i]<=1.5);
+console.log("Whiteboard wind drawings and bounded wrist travel passed");

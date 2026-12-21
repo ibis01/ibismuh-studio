@@ -1513,6 +1513,13 @@ export interface PremiumTravelState {
   scaleBump: number;
 }
 
+export function interpolateWristTilt(from: number, to: number, u: number): number {
+  // The rendered wrist is already bounded. Interpolating its angles directly
+  // avoids a second oscillation when the unwrapped path tangent changes sign.
+  const t = Math.min(1, Math.max(0, u));
+  return from + (to - from) * t * t * (3 - 2 * t);
+}
+
 export function premiumTravelState(
   from: TravelEndpoint,
   to: TravelEndpoint,
@@ -1884,6 +1891,9 @@ export function handAt(
     const to = strokePoint(b, 0);
     if (!from || !to) return hiddenState(); // degenerate geometry keeps the old mask
     const u = (tMs - gapStart) / (gapEnd - gapStart);
+    const wrist = from.tiltDeg !== undefined && to.tiltDeg !== undefined
+      ? { tiltDeg: interpolateWristTilt(from.tiltDeg, to.tiltDeg, u) }
+      : {};
     // WB-03B §6 — CONNECTED-PEN FLOW: strokes that share a tip (the
     // junction within CONNECTED_TIP_EPS — the contours of one letterform,
     // the outline/fill seams of one shape) keep CONTACT: the pen never
@@ -1900,12 +1910,12 @@ export function handAt(
       const pose = poseOf(b);
       return {
         visible: true,
-        x: to.x,
-        y: to.y,
+        x: from.x + (to.x - from.x) * g,
+        y: from.y + (to.y - from.y) * g,
         angle: from.angle + dA * g,
         pose,
         scale: 1,
-        ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(to.angle, 0, pose) } : {}),
+        ...wrist,
         ...phaseKey("contact"),
       };
     }
@@ -1925,7 +1935,7 @@ export function handAt(
         angle: t.angle,
         pose,
         scale: 1 + t.scaleBump,
-        ...(laws?.poseFamilies ? { tiltDeg: premiumHandTilt(t.angle, 0, pose) } : {}),
+        ...wrist,
         ...phaseKey(u < 0.5 ? "lift" : "travel"),
       };
     }
