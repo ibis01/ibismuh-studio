@@ -1,3 +1,5 @@
+import { narratedShot } from "../src/lib/ibismuh/graphics/narrated-shot";
+import { validateGraphicsDoc } from "../src/lib/ibismuh/graphics/types";
 import assert from "node:assert/strict";
 import { frameAt } from "../src/lib/ibismuh/graphics/frame";
 import { compileVisualProduction } from "../src/lib/ibismuh/graphics/authoring/document-compiler";
@@ -42,3 +44,24 @@ for (const [wire, particle, terminalX, socketX] of [
   assert.ok(moving.x > terminalX && moving.x < socketX);
 }
 console.log("GFX-06 motion endpoints and both electrical paths passed");
+
+// A narrated version must preserve the same poses on its stretched timeline.
+for (const doc of [rain,circuit]) {
+  const original = doc.scenes[0];
+  assert.ok(original.durationMs);
+  const before = JSON.stringify(original);
+  const timed = narratedShot(original, 10.2, doc.fps);
+  assert.equal(JSON.stringify(original), before);
+  assert.ok(timed.durationMs && timed.durationMs >= 10650);
+  const rendered = validateGraphicsDoc({...doc,scenes:[timed]});
+  assert.deepEqual(rendered.errors, []);
+  assert.deepEqual(rendered.warnings, []);
+  assert.ok(rendered.doc);
+  for (const el of frameAt(doc, original.durationMs - 1).elements) {
+    const end = frameAt(rendered.doc, timed.durationMs - 1).elements.find(e => e.id === el.id);
+    assert.ok(end);
+    assert.deepEqual([end.x,end.y,end.scale],[el.x,el.y,el.scale]);
+  }
+  assert.throws(() => narratedShot(original, NaN, 24));
+}
+console.log("Narration timing and source immutability passed");
