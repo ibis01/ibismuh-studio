@@ -10,6 +10,7 @@
 // handwriting system and camera keys as the solar benchmark — the
 // generalization law: no production-specific corrections anywhere.
 //
+// node --import tsx scripts/wb-r6-productions.mts --profile branches --voice flite --out validation/branches
 // Run: node --import tsx scripts/wb-r6-productions.mts --profile water
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -20,6 +21,8 @@ import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import type { WhiteboardProject, WhiteboardScene, CameraEvent } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { planHeroComposition } from "../src/lib/ibismuh/whiteboard/composition";
+
+import { branchDiagram } from "../src/lib/ibismuh/whiteboard/branch-diagram";
 
 const args = process.argv.slice(2);
 const get = (k: string, d: string) => {
@@ -32,6 +35,11 @@ const FPS = 24;
 
 function synthNarration(text: string, outPath: string): void {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  if (get("--voice", "espeak") === "flite") {
+    fs.writeFileSync(outPath + ".txt",text);
+    execFileSync("ffmpeg", ["-v","error","-f","lavfi","-i","flite=textfile=" + path.basename(outPath) + ".txt:voice=slt","-ar","48000",path.resolve(outPath)],{cwd:path.dirname(outPath)});
+    return;
+  }
   execFileSync("espeak-ng", ["-v", "en-us+f3", "-s", "165", "-p", "48", "-a", "180", "-w", outPath, text]);
 }
 
@@ -177,7 +185,12 @@ const CIRCUIT_BEATS: Beat[] = [
   },
 ];
 
-const BEATS = PROFILE === "water" ? WATER_BEATS : PROFILE === "circuit" ? CIRCUIT_BEATS : HANDWRITING_BEATS;
+const comparison: Beat[] = [
+  {id:"one-loop", caption:"Series - one path", narration:"Start at the cell on the left. Follow the wire through the closed switch, then through both lamps, and back to the cell. This single path makes a series circuit.", ...branchDiagram("series",false)},
+  {id:"break", caption:"Open switch - both off", narration:"Now open the switch. Notice the small gap at the top. There is no longer a complete path back to the cell. Current stops everywhere in the loop, so both lamps go out.", ...branchDiagram("series",true)},
+  {id:"two-paths", caption:"Parallel - two paths", narration:"Now give the lamps separate branches. The open switch breaks the upper path, but trace the lower wire. It still connects both ends of the cell through a lamp. That lamp stays on.", ...branchDiagram("parallel",true)},
+].map(b => ({...b, camera:[{at:0,cx:960,cy:540,scale:1,travelMs:0}]}));
+const BEATS = PROFILE === "branches" ? comparison : PROFILE === "water" ? WATER_BEATS : PROFILE === "circuit" ? CIRCUIT_BEATS : HANDWRITING_BEATS;
 
 function cameraKeysFor(beat: Beat, durationMs: number): CameraEvent[] {
   return beat.camera.map((k) => ({ startMs: Math.round(k.at * durationMs), durationMs: k.travelMs, cx: k.cx, cy: k.cy, scale: k.scale }));
@@ -203,6 +216,7 @@ async function main(): Promise<void> {
     return captionAsset(`${b.id}-cap`, text, b.captionScale);
   });
   const lib = await loadLibrary([...custom, ...caps] as never);
+  if (lib.warnings.length) throw new Error(JSON.stringify(lib.warnings));
 
   if (fs.existsSync(OUT_DIR) && fs.readdirSync(OUT_DIR).length) throw new Error("Choose an empty --out directory");
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -247,13 +261,13 @@ async function main(): Promise<void> {
     });
   }
 
-  const project = { width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "pen-only", scale: 1, side: "right" }, scenes } as WhiteboardProject;
+  const project = { ...(PROFILE === "branches" ? {qualityProfile: "whiteboard-wb03b-directed-v1"} : {}), width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "pen-only", scale: 1, side: "right" }, scenes } as WhiteboardProject;
   const validated = validateWhiteboardProject(JSON.parse(JSON.stringify(project)), lib.libraryIndex);
   if (!validated.project) {
     console.error("VALIDATION FAILED:", validated.errors);
     process.exit(1);
   }
-  console.log(`rendering R7 ${PROFILE} (${scenes.length} scenes)…`);
+  console.log(`rendering ${PROFILE} (${scenes.length} scenes)…`);
   const result = await renderWhiteboard(validated.project, { outDir: OUT_DIR, voFiles, deliveryProfile: "web-1080p", uploadedAssets: [...custom, ...caps] as never });
   console.log("render complete:", result.file);
 }

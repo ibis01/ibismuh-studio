@@ -1,3 +1,4 @@
+import { branchDiagram } from "../src/lib/ibismuh/whiteboard/branch-diagram";
 // Run through test:whiteboard-visual-gates. No media files or external services required.
 import assert from "node:assert/strict";
 import { loadLibrary, handAssetIdFor, poseHandAssetIdFor } from "../src/lib/ibismuh/whiteboard/assets";
@@ -67,3 +68,15 @@ for (const [canvasW, canvasH] of [[1920,1080],[1080,1920],[1080,1080]]) {
   }
 }
 console.log("WB-R7 passed: planner, hand round trip, circuit states and caption bounds");
+
+for (const layout of ["series","parallel"] as const) {
+  for (const open of [true,false]) {
+    const {customSvg:svg,customViewBox:viewBox} = branchDiagram(layout,open);
+    const lib = loadLibrary([{id:"branch-test",tags:["board"],svg,viewBox}]);
+    assert.deepEqual(lib.warnings,[]);
+    const rays = svg.match(/stroke="#e98523" stroke-width="6"/g)?.length ?? 0;
+    assert.equal(rays, open ? (layout === "series" ? 0 : 6) : 12);
+    assert.equal(svg.includes("#cd4140"), open);
+  }
+}
+console.log("Series and parallel switch states passed");
