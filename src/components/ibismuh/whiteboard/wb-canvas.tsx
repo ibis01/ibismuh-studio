@@ -36,7 +36,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole, type WhiteboardAsset } from "@/lib/ibismuh/whiteboard/assets";
-import { handPoseSvgFor } from "@/lib/ibismuh/whiteboard/photo-hand-raster";
+import { handPoseSvgFor } from "@/lib/ibismuh/whiteboard/sleeved-hand";
 // WB-03B-S — the registered-ink guide metadata enrichment (the capacity
 // scheduler's semantic vocabulary — the SAME rows the render builds; the
 // parity law).
@@ -480,6 +480,7 @@ export default function WbCanvas({
       if (project.hand.style === "none") hand.setAttribute("data-hand", "none");
       else hand.removeAttribute("data-hand");
       hand.setAttribute("data-scale", String(project.hand.scale));
+      hand.setAttribute("data-sleeved", String(!!hand.querySelector("[data-sleeve]")));
       // G3 — the rotation-wobble scale, the SAME law the renderer's setup
       // stamps (one formula, both riders — editor ≡ final).
       hand.setAttribute("data-tremble", String(handTrembleScaleFor(project.hand.style)));

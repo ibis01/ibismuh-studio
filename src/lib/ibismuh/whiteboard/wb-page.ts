@@ -658,6 +658,8 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // keeps the damped-lean arithmetic (the D1 mirror law).
     const rot = typeof p.hand.tiltDeg === "number"
       ? p.hand.tiltDeg + wob
+      // Reduce the arc swept by the long sleeve on short reversing strokes.
+      : hand.dataset.sleeved === "true" ? -22 + tilt * 0.16 + wob
       : -32 + tilt + wob;
     hand.setAttribute("transform",
       "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + rot + ") scale(" + s + ")");

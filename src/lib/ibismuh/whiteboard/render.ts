@@ -16,7 +16,7 @@ import path from "node:path";
 
 import type { WhiteboardAsset } from "./assets";
 import { ACCENT_CARRIER_IDS, handAssetIdFor, handTrembleScaleFor, poseHandAssetIdFor, loadLibrary, type AssetRole } from "./assets";
-import { handPoseSvgFor } from "./photo-hand-raster";
+import { handPoseSvgFor } from "./sleeved-hand";
 import { EngineAudioReceipt, EngineBed, EngineSfxStage, assembleEngineFinal, type NormalizationTargets } from "../audiomix";
 // F-contract — the named delivery profiles: the render mixes to THE
 // PROFILE's own loudness target (the plan's §F law: never one universal
@@ -597,6 +597,7 @@ export async function setupScenePage(
       }
       if (handNone) hand.setAttribute("data-hand", "none");
       hand.setAttribute("data-scale", String(handScale));
+      hand.setAttribute("data-sleeved", String(!!hand.querySelector("[data-sleeve]")));
       // G3 — the rotation-wobble scale rides the SAME element attribute seam
       // the scale rides; absent (legacy callers) = 1 = byte-identical.
       hand.setAttribute("data-tremble", String(handTrembleScale ?? 1));

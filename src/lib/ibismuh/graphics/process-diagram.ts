@@ -1,3 +1,4 @@
+import { writingArt, writingSequence } from "./writing-art";
 import type { GraphicsElement, GraphicsScene, ShapePayload } from "./types";
 
 // Keep each stage editable in the normal scene editor. The connecting
@@ -58,7 +59,8 @@ export function processDiagram(
       0,
     );
   const spacing = (vertical ? height * 0.71 : width * 0.91) / steps.length;
-  const r = Math.min(68 * unit, spacing * 0.29);
+  const illustrated = writingSequence(steps);
+  const r = illustrated ? Math.min(142 * unit, spacing * 0.38) : Math.min(68 * unit, spacing * 0.29);
   for (const [i, label] of steps.entries()) {
     const x = vertical ? width * 0.2 : width / 2 + spacing * (i - (steps.length - 1) / 2);
     const y = vertical ? height * 0.215 + spacing * (i + 0.5) : height * 0.49;
@@ -76,13 +78,18 @@ export function processDiagram(
         Math.min(dt, 310),
       );
     }
-    shape("flow-disc-" + i, x, y, { kind: "circle", r, fill: colors[i] }, delay);
-    text("flow-number-" + i, String(i + 1), x, y + r * 0.31, r * 0.9, "#0c2237", delay + 50);
+    if (illustrated) {
+      shape("flow-disc-" + i, x, y, { kind: "circle", r, fill: "#193e5a" }, delay);
+      elements.push(...writingArt(i, x, y, 1.64 * r, delay + 40));
+    } else {
+      shape("flow-disc-" + i, x, y, { kind: "circle", r, fill: colors[i] }, delay);
+      text("flow-number-" + i, String(i + 1), x, y + r * 0.31, r * 0.9, "#0c2237", delay + 50);
+    }
     const maxWidth = vertical ? width * 0.59 : spacing * 0.88;
     text(
       "flow-label-" + i,
       label,
-      vertical ? width * 0.33 : x,
+      vertical ? width * (illustrated ? 0.38 : 0.33) : x,
       vertical ? y + 16 : y + r + 89,
       Math.min(50, maxWidth / (label.length * 0.77)),
       "#f6fbff",

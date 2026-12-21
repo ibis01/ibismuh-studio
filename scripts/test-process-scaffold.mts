@@ -1,3 +1,5 @@
+import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/sleeved-hand";
+import { writingSequence } from "../src/lib/ibismuh/graphics/writing-art";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -16,6 +18,13 @@ import { processSteps } from "../src/lib/ibismuh/process-steps";
 import { buildProcessAssets } from "../src/lib/ibismuh/whiteboard/process-diagram";
 import { frameAt } from "../src/lib/ibismuh/graphics/frame";
 
+assert.equal(handPoseSvgFor({ id: "pen", tags: [] }, "original"), "original");
+for (const id of ["hand", "hand-l"]) {
+  const pose = handPoseSvgFor({ id, tags: ["photo"] }, "");
+  assert.ok(pose.includes('data-sleeve="true"'));
+  assert.ok(pose.includes("translate(70 150) scale(" + (id.endsWith("-l") ? "-" : "") + "0.571429"));
+}
+assert.equal(writingSequence(["Plan the trip", "Draft the route", "Review the map"]), false);
 const topic = "The writing process",
   videoId = "writing";
 const narration = "First, plan the story. Then draft the text. Finally, edit the draft.";
@@ -74,6 +83,17 @@ for (const [width, height] of [
     const gfx = validateGraphicsDoc(JSON.parse(writeGraphicsDoc(scaffoldGraphicsDoc(input))));
     assert.ok(gfx.doc, JSON.stringify(gfx.errors));
     assert.deepEqual(gfx.warnings, []);
+    const illustrations = gfx.doc.scenes[0].elements.filter(el => el.id.startsWith("writing-"));
+    if (script === narration) {
+      for (const feature of ["0-bulb", "1-pencil", "2-check"]) {
+        assert.ok(illustrations.some(el => el.id === "writing-" + feature));
+      }
+      for (const el of illustrations) {
+        const size = el.icon?.sizePx ?? 0;
+        assert.ok(size > 0 && el.at.x >= 0 && el.at.y >= 0);
+        assert.ok(el.at.x + size <= width && el.at.y + size <= height);
+      }
+    } else assert.equal(illustrations.length, 0);
     const labels = gfx.doc.scenes[0].elements.filter((el) => el.id.startsWith("flow-label-"));
     assert.deepEqual(
       labels.map((e) => e.text?.text),
