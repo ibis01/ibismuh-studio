@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { scaffoldGraphicsDoc } from "../src/lib/ibismuh/graphics/planner";
+import { validateGraphicsDoc, writeGraphicsDoc } from "../src/lib/ibismuh/graphics/types";
+import {
+  buildGeneratedCards,
+  buildKeywordChips,
+  scaffoldWhiteboardProject,
+} from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
+import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
+import { buildGeometry } from "../src/lib/ibismuh/whiteboard/timing";
+import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
+import { processSteps } from "../src/lib/ibismuh/process-steps";
+import { buildProcessAssets } from "../src/lib/ibismuh/whiteboard/process-diagram";
+import { frameAt } from "../src/lib/ibismuh/graphics/frame";
+
+const topic = "The writing process",
+  videoId = "writing";
+const narration = "First, plan the story. Then draft the text. Finally, edit the draft.";
+assert.deepEqual(processSteps(narration), ["plan the story", "draft the text", "edit the draft"]);
+assert.deepEqual(processSteps("Plan → Draft → Review → Publish"), [
+  "Plan",
+  "Draft",
+  "Review",
+  "Publish",
+]);
+for (const absent of [
+  "First prize goes to Pat.",
+  "x -> y",
+  "A → B → C → D → E → F",
+  "First, mix. Finally, stop.",
+  "Mix → <script> → Wait",
+  "First open. Then close.",
+  "DNA → 23 → Result",
+  "First, start. Finally, stop. Then finish.",
+])
+  assert.equal(processSteps(absent), null);
+for (const [width, height] of [
+  [1920, 1080],
+  [1080, 1920],
+  [1080, 1080],
+]) {
+  for (const script of [narration, "Sow -> Water -> Grow -> Harvest", "A → B → C → D → E"]) {
+    const scenes = [{ index: 0, title: topic, narration: script }];
+    const input = { width, height, topic, scenes, fps: 24 };
+    const assets = buildProcessAssets({ videoId, scenes, portrait: width <= height });
+    assert.equal(assets.length, 1);
+    assert.ok(!assets[0].svg.includes("<text"));
+    const generatedAssets = [
+      ...buildGeneratedCards({ videoId, topic }),
+      ...buildKeywordChips({ videoId, scenes }),
+      ...assets,
+    ];
+    const lib = loadLibrary(generatedAssets);
+    assert.deepEqual(lib.warnings, []);
+    const geometry = buildGeometry([...lib.extracted].map(([id, ex]) => ({ id, paths: ex.paths })));
+    const wb = scaffoldWhiteboardProject({
+      ...input,
+      generatedAssets,
+      geometry,
+      fitSceneClockToInk: true,
+    });
+    const checked = validateWhiteboardProject(JSON.parse(JSON.stringify(wb)), lib.libraryIndex);
+    assert.ok(checked.project, checked.errors.join("; "));
+    assert.equal(checked.project.scenes[0].placements[0].assetId, assets[0].id);
+    const gfx = validateGraphicsDoc(JSON.parse(writeGraphicsDoc(scaffoldGraphicsDoc(input))));
+    assert.ok(gfx.doc, JSON.stringify(gfx.errors));
+    assert.deepEqual(gfx.warnings, []);
+    const labels = gfx.doc.scenes[0].elements.filter((el) => el.id.startsWith("flow-label-"));
+    assert.deepEqual(
+      labels.map((e) => e.text?.text),
+      processSteps(script),
+    );
+    assert.equal(gfx.doc.scenes[0].narration, script);
+    for (const [i, label] of labels.entries()) {
+      assert.ok(i === 0 || label.enter.delayMs > labels[i - 1].enter.delayMs);
+      const last = frameAt(gfx.doc, 30000).elements.find((e) => e.id === label.id);
+      assert.ok(last && last.opacity > 0.99);
+    }
+    if (width === 1920 && script === narration && process.argv.includes("--render")) {
+      const { renderWhiteboard } = await import("../src/lib/ibismuh/whiteboard/render");
+      const { renderGraphics } = await import("../src/lib/ibismuh/graphics/render");
+      const dir = resolve(process.argv[process.argv.indexOf("--render") + 1]);
+      mkdirSync(dir);
+      await renderWhiteboard(checked.project, {
+        outDir: dir + "/board",
+        uploadedAssets: generatedAssets,
+      });
+      await renderGraphics(gfx.doc, { outDir: dir + "/graphics" });
+    }
+  }
+}
+console.log("Process selection, document round trip and three aspect ratios passed");

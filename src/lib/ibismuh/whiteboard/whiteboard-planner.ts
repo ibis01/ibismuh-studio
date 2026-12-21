@@ -11,6 +11,7 @@
 // modules + the story Scene type only — never Director, never generation
 // APIs (the design §1 laws 1 and 5: native scaffold is $0 work).
 import { planHeroComposition } from "./composition";
+import { FLOW_PREFIX } from "./process-diagram";
 import { windSubject } from "../wind-subject";
 import { windDiagram } from "./wind-diagram";
 import crypto from "node:crypto";
@@ -1168,9 +1169,10 @@ export function scaffoldWhiteboardProject(input: {
     // A complete teaching diagram takes the whole subject seat. Do not
     // shrink it into a 120-unit icon slot or add unrelated support icons.
     const subject = windSubject(s.title + " " + s.narration);
-    if (subject && (input.scenes.length === 1 || (!isFirst && !isLast))) {
-      const assetId = "wind-" + subject;
-      const {customViewBox:box} = windDiagram(subject === "rotor" ? "wind" : "delivery");
+    const diagram = input.generatedAssets?.find(a => a.id.startsWith(FLOW_PREFIX) && a.id.endsWith("-"+s.index));
+    if ((diagram || subject) && (input.scenes.length === 1 || (!isFirst && !isLast))) {
+      const assetId = diagram?.id ?? ("wind-" + subject);
+      const box = diagram?.viewBox ?? windDiagram(subject === "rotor" ? "wind" : "delivery").customViewBox;
       const chip = input.generatedAssets?.find(a => a.id.startsWith(WB_KW_PREFIX) && a.id.endsWith("-"+s.index));
       const plan = planHeroComposition({canvasW:width,canvasH:height,assetW:box.w,assetH:box.h,
         ...(chip ? {caption:chip.viewBox} : {})});

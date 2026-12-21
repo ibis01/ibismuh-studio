@@ -39,6 +39,8 @@ import {
   textPayload,
 } from "./native-defaults";
 import { expandComponent } from "./components";
+import { processSteps } from "../process-steps";
+import { processDiagram } from "./process-diagram";
 import { windSubject } from "../wind-subject";
 import { windTurbine } from "./wind-turbine";
 import { recipeEnterFor, recipeExitFor, resolveRecipe } from "./recipes";
@@ -529,6 +531,11 @@ export function scaffoldGraphicsDoc(input: {
     const numbers = scanNumbers(s.narration);
     const elements: GraphicsElement[] = [];
 
+    const steps = processSteps(s.narration);
+    if (steps && (input.scenes.length === 1 || (!isFirst && !isLast)) &&
+        (!recipeId || recipeId === "house-baseline")) {
+      return processDiagram(steps,s,width,height,estimateNarrationMs(s.narration));
+    }
     // Keep data, quotes and multi-scene title cards on their existing routes.
     // Select an illustration only when the script names the subject.
     if ((!isFirst && !isLast || input.scenes.length === 1) &&
@@ -664,7 +671,7 @@ export function scaffoldGraphicsDoc(input: {
     const sceneMs = estimateNarrationMs(scene.narration);
     // All rotor parts enter together. Staggering individual tower layers
     // would leave the spinning rotor suspended during the entrance/exit.
-    if (scene.elements.some(el => el.id === "wind-rotor")) {
+    if (scene.elements.some(el => el.id === "wind-rotor" || el.id === "flow-disc-0")) {
       return {...scene, camera:nativeCameraFor(sceneMs)};
     }
     const counts = new Map<string, number>();

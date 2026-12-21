@@ -191,7 +191,7 @@
     "test:gfx05-authoring": "node --import tsx scripts/test-gfx05-authoring.mts",
     "test:gfx05-assets": "node --import tsx scripts/test-gfx05-assets.mts",
     "test:gfx05-planning": "node --import tsx scripts/test-gfx05-planning.mts",
-    "test:gfx-motion": "node --import tsx scripts/test-gfx06-motion.mts && node --import tsx scripts/test-gfx05-negative-controls.mts && node --import tsx scripts/test-wind-scaffold.mts",
+    "test:gfx-motion": "node --import tsx scripts/test-gfx06-motion.mts && node --import tsx scripts/test-gfx05-negative-controls.mts && node --import tsx scripts/test-wind-scaffold.mts && node --import tsx scripts/test-process-scaffold.mts",
     "test:gfx05-water-cycle": "node --import tsx scripts/test-gfx05-water-cycle.mts"
   },
   "dependencies": {

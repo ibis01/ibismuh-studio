@@ -27,3 +27,11 @@ Review the notes and agreement for each dimension. Only two clips are included, 
 Run `node --import tsx scripts/test-wind-scaffold.mts --render validation/native-wind` from a configured checkout with a fresh output path. The test invokes the same native planner functions that the scaffold routes use. It validates landscape, vertical and square documents and renders the landscape version. The script does not sign in, write a video row, exercise editor controls or synthesize narration.
 
 The narrow first case recognizes explicit English wind turbine cues. It tests a complete Whiteboard illustration and editable Graphics shapes. The authored [wind film](../demos/wind-comparison.md) remains a separate test. Next verify save, reload, preview and export of a real project, then broaden the illustration catalog.
+
+## R12 and GFX-11 process diagrams
+
+Try a single scene titled “The writing process” with “First, plan the story. Then draft the text. Finally, edit the draft.” The native planners also accept a sequence such as “Sow → Water → Grow → Harvest”. They recognize three to five steps with short English labels (up to 19 characters, letters, spaces and hyphens). Other scripts keep their previous planning behavior. Opening and closing scenes in multi-scene projects retain their existing treatment. Graphics uses the baseline recipe, with separate editable labels and shapes. Whiteboard stores the drawing as one vector asset.
+
+Run `node --import tsx scripts/test-process-scaffold.mts --render validation/native-process` with a fresh output directory under an existing parent. The script checks three aspect ratios and exports two silent landscape clips. The sample took 535 Whiteboard frames and 111 Graphics frames at 24 fps. Verify the different pacing with speech before using these timings in a narrated film.
+
+A separate local check used authenticated scaffold, GET, PUT and GET handlers against disposable PostgreSQL. Both projects kept their diagrams and edited narration after reload. Whiteboard advanced from revision 1 to 2 and Graphics from 0 to 1. Browser editing and preview-to-export comparison remain open.
