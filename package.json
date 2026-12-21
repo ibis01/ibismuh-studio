@@ -29,7 +29,7 @@
     "test": "node scripts/preflight-prisma.mjs && node --import tsx scripts/test-unit.mts",
     "test:preview-clock": "node --import tsx scripts/test-preview-clock.mts",
     "test:whiteboard-proc": "node --import tsx scripts/test-whiteboard-proc.mts",
-    "test:whiteboard-smoke-render": "node --import tsx scripts/test-whiteboard-smoke-render.mts",
+    "test:whiteboard-smoke-render": "node --import tsx scripts/test-whiteboard-smoke-render.mts && node --import tsx scripts/wb-r7-audio.mts",
     "test:captions-state": "node --import tsx scripts/test-captions-state.mts",
     "test:anchors-parity": "node --import tsx scripts/test-whiteboard-anchors-parity.mts",
     "test:whiteboard-trace": "node --import tsx scripts/test-whiteboard-trace.mts",
@@ -183,7 +183,7 @@
     "test:whiteboard-wb03b-drawing-performance": "node --import tsx scripts/test-whiteboard-wb03b-drawing-performance.mts",    "test:whiteboard-wb03bs-capacity": "node --import tsx scripts/test-whiteboard-wb03bs-capacity.mts",
     "test:whiteboard-wb03bs-production-receipt": "node --import tsx scripts/test-whiteboard-wb03bs-production-receipt.mts",
     "test:whiteboard-upload-transport": "node --import tsx scripts/test-whiteboard-upload-transport.mts",
-    "test:whiteboard-visual-gates": "node --import tsx scripts/test-whiteboard-visual-gates.mts",
+    "test:whiteboard-visual-gates": "node --import tsx scripts/test-whiteboard-visual-gates.mts && node --import tsx scripts/wb-r7-regression.mts",
     "test:whiteboard-collision-gate": "node --import tsx scripts/test-whiteboard-collision-gate.mts",
     "test:whiteboard-wb03c-s1-adaptive-threshold": "node --import tsx scripts/test-whiteboard-wb03c-s1-adaptive-threshold.mts",
     "test:whiteboard-wb04a-centerline-handwriting": "node --import tsx scripts/test-whiteboard-wb04a-centerline-handwriting.mts"

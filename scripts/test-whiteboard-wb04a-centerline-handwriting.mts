@@ -128,12 +128,15 @@ test("A2 charmap provenance: committed bytes reproduce the registered sha256", (
   eq(HERSHEY_TABLE.mapSha256, REGISTERED_MAP_SHA256, "the table's recorded charmap sha");
 });
 
-test("A3 charset law: exactly the 95 printable ASCII characters, sequential", () => {
+test("A3 charset law: exactly the 95 printable ASCII characters, sequential, plus the authored-ext educational symbols", () => {
   const chars = [...HERSHEY_TABLE.glyphs.keys()];
-  eq(chars.length, 95, "the glyph count");
+  eq(chars.length, 99, "the glyph count (95 corpus + 4 authored-ext)");
   for (let i = 0; i < 95; i++) {
     eq(chars[i], String.fromCharCode(32 + i), `sequential ASCII slot ${32 + i}`);
   }
+  // WB-SPRINT-01B-R6 WP-G — the authored-ext educational symbols trail the
+  // ASCII block in registered order (the mission's × requirement).
+  eq(chars.slice(95).join(""), "\u00d7\u00f7\u00b1\u00b0", "the authored-ext order: × ÷ ± °");
 });
 
 test("A4 per-glyph structural sanity: strokes non-empty, points >= 2, cell-bounded, positive advances", () => {
@@ -156,11 +159,18 @@ test("A4 per-glyph structural sanity: strokes non-empty, points >= 2, cell-bound
 
 test("A5 content hash: the committed table's canonical JSON re-hashes to the pinned sha256", () => {
   // The generator's canonicalization: compact JSON, ALL object keys sorted
-  // (Python json.dumps sort_keys) — replicate it exactly.
+  // (Python json.dumps sort_keys, ensure_ascii=TRUE default) — replicate it
+  // exactly, including the \uXXXX escapes for the authored-ext symbols.
+  const pyEscape = (s: string): string =>
+    JSON.stringify(s).replace(/[\u007f-\uffff]/g, (c) => {
+      const hex = c.charCodeAt(0).toString(16).padStart(4, "0");
+      return "\\u" + hex;
+    });
   const rows = [...HERSHEY_TABLE.glyphs.values()].map((r) => ({ advance: r.advance, char: r.char, strokes: r.strokes }));
-  const canonical = `{"baselineY":${HERSHEY_TABLE.baselineY},"capHeight":${HERSHEY_TABLE.capHeight},"glyphs":${JSON.stringify(rows)},"upem":${HERSHEY_TABLE.upem}}`;
+  const rowsJson = "[" + rows.map((r) => `{"advance":${r.advance},"char":${pyEscape(r.char)},"strokes":${JSON.stringify(r.strokes)}}`).join(",") + "]";
+  const canonical = `{"baselineY":${HERSHEY_TABLE.baselineY},"capHeight":${HERSHEY_TABLE.capHeight},"glyphs":${rowsJson},"upem":${HERSHEY_TABLE.upem}}`;
   eq(sha256(canonical), HERSHEY_TABLE_SHA256, "the recomputed content hash");
-  eq(HERSHEY_TABLE_SHA256, "5235ddfbd94910d03e7510dddc0bada1949d1c1a4fa63d91111d8008544b28e9", "the recorded generation-time hash");
+  eq(HERSHEY_TABLE_SHA256, "3230a772d8ce8200ff5913c7bdea6a7eb7e057279c30f61b5cdf37a86da42d0c", "the recorded generation-time hash (WB-SPRINT-01B-R6: 95 corpus glyphs + 4 authored-ext educational symbols)");
 });
 
 test("A6 authored stroke order: an independent corpus re-parse matches the table", () => {

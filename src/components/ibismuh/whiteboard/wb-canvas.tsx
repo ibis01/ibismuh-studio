@@ -460,9 +460,9 @@ export default function WbCanvas({
       // G3 — the pose assets resolve PER STYLE (the photo family's traced
       // point/rest/erase hands); the renderer's setup rides the same law.
       const toolHand = rt.lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-      const pointHand = rt.lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
-      const restHand = rt.lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
-      const eraserHand = rt.lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
+      const pointHand = rt.lib.assets.get(poseHandAssetIdFor("point", project.hand.style, project.hand.side));
+      const restHand = rt.lib.assets.get(poseHandAssetIdFor("rest", project.hand.style, project.hand.side));
+      const eraserHand = rt.lib.assets.get(poseHandAssetIdFor("erase", project.hand.style, project.hand.side));
       // WB-03B-R WP1 — the pose-art swap rides THE ONE selector (the same
       // function the renderer's setup pass stamps — preview ≡ export).
       const hands: Record<string, string> = {
@@ -477,6 +477,8 @@ export default function WbCanvas({
         const el = hand.querySelector(`[data-pose="${pose}"]`);
         if (el) el.innerHTML = svg;
       }
+      if (project.hand.style === "none") hand.setAttribute("data-hand", "none");
+      else hand.removeAttribute("data-hand");
       hand.setAttribute("data-scale", String(project.hand.scale));
       // G3 — the rotation-wobble scale, the SAME law the renderer's setup
       // stamps (one formula, both riders — editor ≡ final).

@@ -875,6 +875,13 @@ jobs:
       # production-path battery: 0/256 divergence + the behavioral fixtures).
       - name: ZS canonical regression (Issue #118)
         run: npm run test:whiteboard-zs-canonical
+      - name: WB-01 production contract
+        run: npm run test:whiteboard-wb01-production-contract
+      - name: WB-03C adaptive threshold
+        run: npm run test:whiteboard-wb03c-s1-adaptive-threshold
+      - name: WB-04A centerline handwriting
+        run: npm run test:whiteboard-wb04a-centerline-handwriting
+
       - name: WB-02A canonical thinning battery
         run: npm run test:whiteboard-wb02a-thinning
 

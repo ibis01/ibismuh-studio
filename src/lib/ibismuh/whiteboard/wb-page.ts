@@ -614,7 +614,14 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
   // left its shadow hovering at its last opacity, a floating dark blob the
   // total-application law exists to kill).
   const shadow = document.getElementById("hand-shadow");
-  if (!p.hand.visible) {
+  // WB-SPRINT-01B-R6 WP-H — the no-hand presentation: the setup stamps
+  // data-hand="none"; the applier hides the agent EVERY frame regardless of
+  // the plan's hand state (a presentation choice — the follow math is
+  // untouched, nothing renders).
+  if (hand.dataset.hand === "none") {
+    hand.style.display = "none";
+    if (shadow) shadow.setAttribute("opacity", "0");
+  } else if (!p.hand.visible) {
     hand.style.display = "none";
     if (shadow) shadow.setAttribute("opacity", "0");
   } else {

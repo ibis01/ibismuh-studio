@@ -14,9 +14,9 @@
 //     are budgeted too, so nothing clips);
 //   · CAPTION ADJACENCY — the caption band sits BESIDE its subject
 //     (overlapping the subject's x-range) instead of far below it;
-//   · READING ORDER + NEGATIVE SPACE — the subject anchors left-of-centre
-//     for left-to-right reading with an intentional right-side margin the
-//     hand travels in;
+//   · READING ORDER — center the subject and reserve a caption band
+//     below it. The narrower line stays within the illustration width
+//     and shares its horizontal center;
 //   · MEASUREMENT — measureComposition reports the final rendered bounds
 //     and flags undersized subjects (the gate reads THIS, not a guess).
 //
@@ -101,11 +101,11 @@ export function planHeroComposition(input: CompositionInput): CompositionPlan {
   }
   const w = assetW * scale;
   const h = assetH * scale;
-  // Anchor: left reading order with the intentional right margin.
-  const x0 = canvasW * SAFE_MARGIN + (canvasW * 0.06) * (1 - importance);
-  const y0 = (canvasH - h) / 2;
+  // Center the combined illustration and caption within the safe frame.
+  const x0 = (canvasW - w) / 2;
+  const y0 = (canvasH - h - (input.caption ? canvasH * 0.105 : 0)) / 2;
   const bounds = { x0, y0, x1: x0 + w, y1: y0 + h };
-  // Caption beside the subject: under its right half, inside the margins.
+  // Caption beside the subject: centered below it, inside the margins.
   let caption: CompositionCaption | undefined;
   if (input.caption) {
     const cScale = Math.min(
@@ -113,7 +113,7 @@ export function planHeroComposition(input: CompositionInput): CompositionPlan {
       (canvasH * 0.09) / input.caption.h
     );
     caption = {
-      x: bounds.x0 + (bounds.x1 - bounds.x0) * 0.34,
+      x: (canvasW - input.caption.w * cScale) / 2,
       y: bounds.y1 + canvasH * 0.015,
       scale: cScale,
     };

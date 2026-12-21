@@ -341,6 +341,16 @@ function buildCloseCard(videoId: string, topic: string, lastNarration: string): 
  *  concept the count lane must never double ("four hollow chambers" is ONE
  *  heart with four chambers, not two hearts): the twin branch checks it. */
 export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] = [
+  // Resolve specific electrical and water-cycle terms before generic
+  // nouns like "sun" or "water". A switch state requires explicit evidence.
+  { re: /\b(?:open (?:electrical )?circuit|open switch|switch is open)\b/i, assetId: "wb6-circuit-open", noTwin: true },
+  { re: /\b(?:closed (?:electrical )?circuit|closed switch|switch is closed)\b/i, assetId: "wb6-circuit", noTwin: true },
+  { re: /\b(?:solar|photovoltaic) panels?\b/i, assetId: "wb6-panel", noTwin: true },
+  { re: /\b(?:solar|photovoltaic) cells?\b/i, assetId: "wb6-cell", noTwin: true },
+  { re: /\b(?:solar|power) inverters?\b/i, assetId: "wb6-inverter", noTwin: true },
+  { re: /\b(?:water evaporates|evaporation)\b/i, assetId: "wb6-evaporation", noTwin: true },
+  { re: /\b(?:water vapou?r condenses|cloud formation)\b/i, assetId: "wb6-cloud", noTwin: true },
+  { re: /\b(?:rain falls|rainfall)\b/i, assetId: "wb6-rain", noTwin: true },
   // G9 — "coins?" joined the money vocabulary: a narration that SAYS coins
   // wants the coin (the word previously claimed nothing — the count lane's
   // own receipt language worked around it with "cost").

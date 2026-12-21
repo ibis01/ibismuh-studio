@@ -1,32 +1,6 @@
 #!/usr/bin/env node
-// WB-SPRINT-01B-R6 — the SOLAR benchmark reconstruction (the six-scene
-// connected educational production the R5 creative review rejected at 4/10).
-//
-// What changed against R5 (defect → repair):
-//   #1/#2 elongated forearm / wrist step → the hand system rebuild: the
-//       photographic raster carries an authored garment sleeve (the
-//       palindrome-tiled tube removed; scripts/wb-r6-hand-sleeve-surgery.py,
-//       sha-pinned) and the vector family carries the bent-taper v2 arm.
-//   #3 excessive unused canvas → planHeroComposition: hero width 55–75% of
-//       the viewport, ≥5% safe margins, measured in final coordinates.
-//   #4 simplistic icons → the wb6 educational-sketch pack (17 authored
-//       assets, semantic pen groups + explicit stroke order).
-//   #5 small disconnected captions → hand-written captions BESIDE the
-//       subject (the composition planner places the band), the WB-04a
-//       centerline pen, the × symbol now authored (× ÷ ± °).
-//   #6 weak spatial storytelling → a shared world: the rooftop carries
-//       into the panel beat, the journey loops back to the same home.
-//   #7 insufficient camera direction → authored camera keys per beat:
-//       wide arrival → stable drawing → detail push → comprehension hold →
-//       wide exit (the end-frame ink floors hold by design).
-//   #8 gates that miss visible defects → the R6 visual quality battery
-//       (scripts/wb-r6-visual-quality-gates.mts) with the R5 negative
-//       controls; the benchmark emits the measured frames it consumes.
-//
-// Run: node --import tsx scripts/wb-r6-solar-benchmark.mts [--out DIR]
-// (NOTE: requires the wb6 pack registered — hand-engine.patch applied —
-// and the R6 raster regenerated; see docs/demos/wb-r6/reproduction.md.)
-
+// Solar render through the production pen-only and narration paths.
+// Run with --out pointing to a new or empty directory.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -44,7 +18,7 @@ const OUT_DIR = (() => {
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : "docs/demos/wb-r6/solar";
 })();
 const FPS = 24;
-const HAND_SCALE = 1.5;
+const HAND_SCALE = 1;
 
 function sha256(file: string): string {
   return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -83,7 +57,7 @@ function captionAsset(id: string, text: string): { id: string; svg: string; view
 const BEATS: BeatSpec[] = [
   {
     id: "s1-question",
-    narration: "Every hour, sunlight delivers more energy than the world uses in a year. How does sunlight power your home?",
+    narration: "A solar panel on a roof captures sunlight. How does the energy in that light reach a lamp inside your home?",
     subjects: [{ assetId: "wb6-rooftop-install", importance: 1 }],
     caption: "How does sunlight power your home?",
     camera: [
@@ -94,7 +68,7 @@ const BEATS: BeatSpec[] = [
   },
   {
     id: "s2-panel",
-    narration: "A panel is solar cells wired in series. Glass on top, a frame around, and a junction box carrying the current out.",
+    narration: "A panel contains connected solar cells. Glass protects them, a frame supports them, and a junction box connects the panel to the wiring.",
     subjects: [{ assetId: "wb6-panel", importance: 1 }],
     caption: "The panel",
     camera: [
@@ -119,7 +93,7 @@ const BEATS: BeatSpec[] = [
   },
   {
     id: "s4-dc",
-    narration: "One cell makes about half a volt. Twelve cells in series give six volts, and the current flows as direct current.",
+    narration: "The panel supplies direct current. At twelve volts and two amps, its power is twelve times two, or twenty-four watts.",
     subjects: [{ assetId: "wb6-electron-flow", importance: 1 }],
     caption: "P = 12 V × 2 A = 24 W",
     camera: [
@@ -232,16 +206,18 @@ async function main(): Promise<void> {
     throw new Error(`missing asset ${id}`);
   };
 
-  fs.rmSync(OUT_DIR, { recursive: true, force: true });
+  if (fs.existsSync(OUT_DIR) && fs.readdirSync(OUT_DIR).length) throw new Error("Choose an empty --out directory");
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const narrationDir = path.join(OUT_DIR, "narration");
+  const voFiles = new Map<string, string>();
   const scenes: WhiteboardScene[] = [];
   const compositionRows: Array<Record<string, unknown>> = [];
 
   for (const beat of BEATS) {
     const wav = path.join(narrationDir, `${beat.id}.wav`);
     synthNarration(beat.narration, wav);
+    voFiles.set(beat.id, wav);
     // Duration: the narration's measured length + the comprehension hold —
     // the draw window must fit inside it; the estimator guards that.
     const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", wav], { encoding: "utf8" });
@@ -261,11 +237,10 @@ async function main(): Promise<void> {
     scenes.push({
       id: beat.id,
       narration: beat.narration,
-      voFile: wav,
       background: "#ffffff",
       placements: pls,
       animations: [],
-      camera: cameraKeysFor(beat, durationMs),
+      camera: cameraKeysFor(beat, durationMs).map(k => ({ ...k, cx: 960, cy: 540, scale: Math.min(k.scale, 1.035) })),
       strokeChoreography: true,
       holdMs: 1200,
     });
@@ -275,7 +250,7 @@ async function main(): Promise<void> {
     width: 1920,
     height: 1080,
     fps: FPS,
-    hand: { style: "photo", scale: HAND_SCALE, side: "right" },
+    hand: { style: "pen-only", scale: HAND_SCALE, side: "right" },
     scenes,
   } as WhiteboardProject;
 
@@ -288,9 +263,9 @@ async function main(): Promise<void> {
   // go to the render (uploadedAssets merges them; one source).
   const uploadedAssets = [...CAPTION_ASSETS.values()] as never;
 
-  console.log("rendering R6 solar benchmark…");
+  console.log("rendering R7 solar benchmark…");
   const result = await renderWhiteboard(validated.project, {
-    outDir: OUT_DIR,
+    outDir: OUT_DIR, voFiles,
     deliveryProfile: "web-1080p",
     uploadedAssets,
   });
@@ -302,7 +277,7 @@ async function main(): Promise<void> {
   // The visual gates over the DELIVERED pixels (the same analysis path the
   // battery uses) + the R6 composition lens over the final frame.
   const grayPath = path.join(OUT_DIR, "_gray.raw");
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", result.file, "-vf", "scale=320:180", "-pix_fmt", "gray", "-f", "rawvideo", grayPath]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", result.file, "-vf", "scale=320:180", "-pix_fmt", "gray", "-fps_mode", "passthrough", "-f", "rawvideo", grayPath]);
   const gray = fs.readFileSync(grayPath);
   fs.rmSync(grayPath, { force: true });
   const rows: FrameInkRow[] = analyzeGrayFrames(gray, 320, 180);
@@ -312,6 +287,8 @@ async function main(): Promise<void> {
     drawEventCount: 1,
     placementCount: BEATS[i]?.subjects.length ?? 1,
   }));
+  const expectedFrames = sceneMeta.reduce((n, scene) => n + scene.frames, 0);
+  if (rows.length !== expectedFrames) throw new Error(`Decoded ${rows.length} frames, expected ${expectedFrames}`);
   const verdicts = runVisualGates({
     rows,
     scenes: sceneMeta,
@@ -347,6 +324,7 @@ async function main(): Promise<void> {
     .join("\n");
   fs.writeFileSync(path.join(sumsDir, "SHA256SUMS.txt"), sums + "\n");
   console.log("evidence written to", OUT_DIR);
+  if (verdicts.some(v => !v.pass)) throw new Error("Failed visual gates. Inspect visual-gates.json");
 }
 
 main().catch((e) => {

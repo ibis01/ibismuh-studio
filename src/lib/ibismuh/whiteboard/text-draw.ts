@@ -107,6 +107,12 @@ export interface GlyphLayoutOptions {
   size: number;
   /** Extra space between glyphs, in asset-space units (default 0). */
   letterSpacing?: number;
+  /** WB-SPRINT-01B-R6 WP-G — the word-space multiplier applied to the
+   *  space glyph's own advance (default 1 = byte-identical legacy). The
+   *  Hershey space is a thin slot; at em sizes the R6 benchmarks ride,
+   *  1.5–1.7 reads as natural word separation without breaking the letter
+   *  rhythm. Deterministic: applied to space characters only. */
+  wordSpacing?: number;
 }
 
 export interface GlyphLayout {
@@ -412,12 +418,13 @@ export interface HandLayout {
 /** measureHandWidth — the run width from the Hershey table's own advances
  *  (one metric: the layout's width is THIS number). Refusal-grade on
  *  uncovered characters (the same typed refusals as the layout). */
-export function measureHandWidth(text: string, size: number, letterSpacing = 0): number {
+export function measureHandWidth(text: string, size: number, letterSpacing = 0, wordSpacing = 1): number {
   const s = size / HERSHEY_UPEM;
   let w = 0;
   assertLatinScript(text);
   for (const ch of text) {
-    w += hersheyGlyphFor(ch).advance * s + letterSpacing;
+    const extra = ch === " " ? hersheyGlyphFor(ch).advance * (wordSpacing - 1) * s : 0;
+    w += hersheyGlyphFor(ch).advance * s + letterSpacing + extra;
   }
   return text.length > 0 ? Math.round((w - letterSpacing) * 100) / 100 : 0;
 }
@@ -436,6 +443,7 @@ export function textToHandStrokes(text: string, opts: GlyphLayoutOptions): HandL
   const x0 = Number.isFinite(opts.x) ? opts.x : 0;
   const y0 = Number.isFinite(opts.y) ? opts.y : 0;
   const ls = Number.isFinite(opts.letterSpacing ?? 0) ? (opts.letterSpacing ?? 0) : 0;
+  const ws = Number.isFinite(opts.wordSpacing ?? 1) && (opts.wordSpacing ?? 1) > 0 ? (opts.wordSpacing ?? 1) : 1;
   assertLatinScript(text);
   const s = size / HERSHEY_UPEM;
   const strokes: HandStroke[] = [];
@@ -450,7 +458,10 @@ export function textToHandStrokes(text: string, opts: GlyphLayoutOptions): HandL
       }
       strokes.push({ char: ch, d: parts.join(" ") });
     }
-    pen += glyph.advance * s + ls;
+    // WP-G — the word-space multiplier rides the SPACE character only (its
+    // advance is the table's; the letters keep their own rhythm).
+    const extra = ch === " " ? glyph.advance * (ws - 1) * s : 0;
+    pen += glyph.advance * s + ls + extra;
   }
   const width = text.length > 0 ? Math.round((pen - x0 - ls) * 100) / 100 : 0;
   return { fontId: HERSHEY_FONT_ID, upem: HERSHEY_UPEM, size, width, strokes };
@@ -479,7 +490,7 @@ function handTextMalformed(detail: string): Error {
  *  (clamped at 1.5). The optional underline rides AFTER the letterforms
  *  (the D3 parity: measured width, deterministic sag). Malformed markup
  *  and uncovered characters refuse loudly — never a wipe. */
-export function applyHandTextMode(svg: string, opts: { underline?: boolean } = {}): HandModeResult {
+export function applyHandTextMode(svg: string, opts: { underline?: boolean; wordSpacing?: number } = {}): HandModeResult {
   const replacedAnchors: HandModeResult["replacedAnchors"] = [];
   const out = svg.replace(/<text\b([^>]*)>([^<]*)<\/text>/g, (full, attrs: string, contentRaw: string) => {
     const content = unescapeEntities(contentRaw.trim());
@@ -497,12 +508,15 @@ export function applyHandTextMode(svg: string, opts: { underline?: boolean } = {
       throw handTextMalformed("the element carries no usable font-size (the em drives the layout)");
     if (!isPaint(fillRaw)) throw handTextMalformed(`fill="${fillRaw ?? ""}" is not a paint — there is no ink to write with`);
     // Coverage is refusal-grade (assertLatinScript → UNSUPPORTED_SCRIPT,
-    // then the per-character GLYPH_MISSING from the layout itself).
-    const probe = measureHandWidth(content, size);
+    // then the per-character GLYPH_MISSING from the layout itself). The
+    // word-space multiplier rides BOTH the probe and the layout (one
+    // metric — the anchor centering can never drift from the drawn run).
+    const wordSpacing = Number.isFinite(opts.wordSpacing) && (opts.wordSpacing ?? 1) > 0 ? (opts.wordSpacing ?? 1) : 1;
+    const probe = measureHandWidth(content, size, 0, wordSpacing);
     let ox = x;
     if (anchor === "middle") ox = x - probe / 2;
     else if (anchor === "end") ox = x - probe;
-    const layout = textToHandStrokes(content, { x: ox, y, size });
+    const layout = textToHandStrokes(content, { x: ox, y, size, wordSpacing });
     // The pen width: deterministic, em-proportional, clamped at 1.5 —
     // thin enough to read as pen linework, thick enough to draw visibly.
     const sw = Math.max(1.5, Math.round((size / 18) * 100) / 100);

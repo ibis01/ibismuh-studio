@@ -3,7 +3,7 @@
 //   lexical-order concatenation hashes to f64628825b4bc40461cc8c7cd3868b9a765969c738fea7a541ccc17fb7f77ef9)
 // Charmap: public/fonts/hershey/romans.hmp (sha256 3f0be16ce53aa073e51933dae0b6338336103457b308fbb5f1ee5297c8c87c79)
 // Generator: scripts/w4-generate-hershey-table.py — DO NOT EDIT BY HAND.
-// Content hash (canonical JSON of the rows, battery-pinned): 5235ddfbd94910d03e7510dddc0bada1949d1c1a4fa63d91111d8008544b28e9
+// Content hash (canonical JSON of the rows, battery-pinned): 3230a772d8ce8200ff5913c7bdea6a7eb7e057279c30f61b5cdf37a86da42d0c
 // License: public domain (Dr. A. V. Hershey, US NBS, 1967; the registered
 // source is paulbourke.net/dataformats/hershey — provenance and licensing
 // records in docs/wb-sprint-01b/WB-04A-HERSHEY-PROVENANCE.md).
@@ -118,6 +118,10 @@ export const HERSHEY_ROWS: readonly HersheyGlyphRow[] = [
   { char: "|", strokes: [[[0,-16],[0,16]]], advance: 8 },
   { char: "}", strokes: [[[-2,-16],[0,-15],[1,-14],[2,-12],[2,-10],[1,-8],[0,-7],[-1,-5],[-1,-3],[1,-1]],[[0,-15],[1,-13],[1,-11],[0,-9],[-1,-8],[-2,-6],[-2,-4],[-1,-2],[3,0],[-1,2],[-2,4],[-2,6],[-1,8],[0,9],[1,11],[1,13],[0,15]],[[1,1],[-1,3],[-1,5],[0,7],[1,8],[2,10],[2,12],[1,14],[0,15],[-2,16]]], advance: 14 },
   { char: "~", strokes: [[[-9,3],[-9,1],[-8,-2],[-6,-3],[-4,-3],[-2,-2],[2,1],[4,2],[6,2],[8,1],[9,-1]],[[-9,1],[-8,-1],[-6,-2],[-4,-2],[-2,-1],[2,2],[4,3],[6,3],[8,2],[9,-1],[9,-3]]], advance: 24 },
+  { char: "×", strokes: [[[-6,-7],[6,5]],[[-6,5],[6,-7]]], advance: 14 },
+  { char: "÷", strokes: [[[-7,-1],[7,-1]],[[-4,-8],[-3,-8]],[[-4,6],[-3,6]]], advance: 16 },
+  { char: "±", strokes: [[[0,-8],[0,2]],[[-6,-3],[6,-3]],[[-6,6],[6,6]]], advance: 16 },
+  { char: "°", strokes: [[[-1,-12],[2,-9],[1,-6],[-2,-7],[-1,-12]]], advance: 9 },
 ];
 
 export const HERSHEY_TABLE: {
@@ -143,4 +147,4 @@ export const HERSHEY_TABLE: {
 /** The table's own content hash — the battery pins it so an accidental
  *  regeneration cannot land silently. Regenerate deliberately, update the
  *  pin, review the diff (the glyphs.ts law). */
-export const HERSHEY_TABLE_SHA256 = "5235ddfbd94910d03e7510dddc0bada1949d1c1a4fa63d91111d8008544b28e9";
+export const HERSHEY_TABLE_SHA256 = "3230a772d8ce8200ff5913c7bdea6a7eb7e057279c30f61b5cdf37a86da42d0c";

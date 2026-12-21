@@ -57,6 +57,40 @@ CHARSET_LAST = 126   # tilde — the map's 96th slot (ASCII 127, DEL) is exclude
 CAP_FLAT_BOTTOM = set("EFHIMNTUVWXYZ")  # flat-bottom caps — the baseline law
 UPEM_CAP_RATIO = 0.70                    # the recorded cap-height/em normalization
 
+# WB-SPRINT-01B-R6 WP-G — the AUTHORED-EXT glyph set: the educational
+# symbols the centerline mode refused (GLYPH_MISSING) and the mission
+# demands ("Implement proper support for the missing multiplication symbol
+# × and verify other required educational symbols"). The corpus's own
+# charmap stops at ASCII 126; these four are AUTHORED in the corpus's own
+# coordinate conventions (y-down, cell-centered, measured baseline at +9,
+# cap height 21, coordinates −16..16) — they are NOT corpus glyphs and are
+# recorded as authored-ext in the emitted table's header. No silent
+# substitution: the characters are the exact codepoints, looked up exactly.
+AUTHORED_EXT_GLYPHS = {
+    # × U+00D7 — the multiplication sign: two crossing strokes spanning the
+    # cap band, slightly wider than the letter x (its ASCII cousin).
+    "\u00d7": {
+        "strokes": [[[-6, -7], [6, 5]], [[-6, 5], [6, -7]]],
+        "advance": 14,
+    },
+    # ÷ U+00F7 — the division sign: a bar on the math axis, two dots above
+    # and below (dots are short strokes with >= 2 points, round-capped).
+    "\u00f7": {
+        "strokes": [[[-7, -1], [7, -1]], [[-4, -8], [-3, -8]], [[-4, 6], [-3, 6]]],
+        "advance": 16,
+    },
+    # ± U+00B1 — plus-minus: vertical, cross bar, underline.
+    "\u00b1": {
+        "strokes": [[[0, -8], [0, 2]], [[-6, -3], [6, -3]], [[-6, 6], [6, 6]]],
+        "advance": 16,
+    },
+    # ° U+00B0 — the degree sign: a small closed ring at the cap top.
+    "\u00b0": {
+        "strokes": [[[-1, -12], [2, -9], [1, -6], [-2, -7], [-1, -12]]],
+        "advance": 9,
+    },
+}
+
 
 def sha256_file(p: pathlib.Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -176,6 +210,16 @@ def main() -> None:
         # subtracts the measured baseline at layout time.
         strokes = [[list(pt) for pt in s] for s in g["strokes"]]
         rows.append({"char": ch, "strokes": strokes, "advance": g["right"] - g["left"]})
+
+    # WB-SPRINT-01B-R6 — append the authored-ext educational symbols after
+    # the ASCII block (the A3 charset law pins the ASCII block sequential;
+    # the ext rows trail it in registered order).
+    for ch, g in AUTHORED_EXT_GLYPHS.items():
+        rows.append({
+            "char": ch,
+            "strokes": [[list(pt) for pt in s] for s in g["strokes"]],
+            "advance": g["advance"],
+        })
 
     # The measured metrics: baseline = the flat-bottom caps' maximum y
     # (corpus y-down), capHeight = baseline − the same set's minimum y.

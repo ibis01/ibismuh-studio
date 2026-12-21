@@ -11,9 +11,6 @@
 // generalization law: no production-specific corrections anywhere.
 //
 // Run: node --import tsx scripts/wb-r6-productions.mts --profile water
-// (NOTE: requires the wb6 pack registered + the v2 pen hand —
-// hand-engine.patch applied; see docs/demos/wb-r6/reproduction.md.)
-
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -151,9 +148,9 @@ const WATER_BEATS: Beat[] = [
 const CIRCUIT_BEATS: Beat[] = [
   {
     id: "cc-battery",
-    narration: "A circuit starts at the battery, which pushes the current.",
-    assetId: "wb6-circuit",
-    caption: "The battery pushes",
+    narration: "The cell supplies voltage. With the switch open, there is no complete path for current. The lamp stays off.",
+    assetId: "wb6-circuit-open",
+    caption: "Open switch: lamp off",
     camera: [
       { at: 0, cx: 960, cy: 540, scale: 1.0, travelMs: 0 },
       { at: 0.7, cx: 880, cy: 560, scale: 1.18, travelMs: 900 },
@@ -162,9 +159,9 @@ const CIRCUIT_BEATS: Beat[] = [
   },
   {
     id: "cc-switch",
-    narration: "The switch opens and closes the path.",
+    narration: "Close the switch. Current can now flow through the lamp and back to the cell. The lamp lights up.",
     assetId: "wb6-circuit",
-    caption: "The switch decides",
+    caption: "Closed switch: lamp on",
     camera: [
       { at: 0, cx: 960, cy: 540, scale: 1.02, travelMs: 0 },
       { at: 0.6, cx: 1040, cy: 520, scale: 1.2, travelMs: 900 },
@@ -173,9 +170,9 @@ const CIRCUIT_BEATS: Beat[] = [
   },
   {
     id: "cc-bulb",
-    narration: "The bulb converts the current into light. One loop, one current.",
+    narration: "The filament heats up and glows. It converts electrical energy into light and heat.",
     assetId: "wb6-bulb",
-    caption: "Light from the loop",
+    caption: "Light and heat",
     camera: [{ at: 0, cx: 960, cy: 540, scale: 1.05, travelMs: 0 }],
   },
 ];
@@ -207,13 +204,15 @@ async function main(): Promise<void> {
   });
   const lib = await loadLibrary([...custom, ...caps] as never);
 
-  fs.rmSync(OUT_DIR, { recursive: true, force: true });
+  if (fs.existsSync(OUT_DIR) && fs.readdirSync(OUT_DIR).length) throw new Error("Choose an empty --out directory");
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
+  const voFiles = new Map<string, string>();
   const scenes: WhiteboardScene[] = [];
   for (const beat of BEATS) {
     const wav = path.join(OUT_DIR, "narration", `${beat.id}.wav`);
     synthNarration(beat.narration, wav);
+    voFiles.set(beat.id, wav);
     const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", wav], { encoding: "utf8" });
     const voSec = Number(JSON.parse(probe.stdout).format.duration);
     const durationMs = Math.round((voSec + 4.2) * 1000);
@@ -239,24 +238,23 @@ async function main(): Promise<void> {
     scenes.push({
       id: beat.id,
       narration: beat.narration,
-      voFile: wav,
       background: "#ffffff",
       placements,
       animations: [],
-      camera: cameraKeysFor(beat, durationMs),
+      camera: cameraKeysFor(beat, durationMs).map(k => ({ ...k, cx: 960, cy: 540, scale: Math.min(k.scale, 1.035) })),
       strokeChoreography: true,
       holdMs: 1200,
     });
   }
 
-  const project = { width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "photo", scale: 1.5, side: "right" }, scenes } as WhiteboardProject;
+  const project = { width: 1920, height: 1080, fps: FPS, hand: { style: PROFILE === "handwriting" ? "pen" : "pen-only", scale: 1, side: "right" }, scenes } as WhiteboardProject;
   const validated = validateWhiteboardProject(JSON.parse(JSON.stringify(project)), lib.libraryIndex);
   if (!validated.project) {
     console.error("VALIDATION FAILED:", validated.errors);
     process.exit(1);
   }
-  console.log(`rendering R6 ${PROFILE} (${scenes.length} scenes)…`);
-  const result = await renderWhiteboard(validated.project, { outDir: OUT_DIR, deliveryProfile: "web-1080p", uploadedAssets: [...custom, ...caps] as never });
+  console.log(`rendering R7 ${PROFILE} (${scenes.length} scenes)…`);
+  const result = await renderWhiteboard(validated.project, { outDir: OUT_DIR, voFiles, deliveryProfile: "web-1080p", uploadedAssets: [...custom, ...caps] as never });
   console.log("render complete:", result.file);
 }
 

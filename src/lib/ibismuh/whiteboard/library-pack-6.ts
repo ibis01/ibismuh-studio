@@ -626,40 +626,50 @@ export const evapAsset = P(
 // rectangle with rounded corners, a knife switch, and the bulb the current
 // lights. Labels stay short.
 // ---------------------------------------------------------------------------
-const circuitSvg = `
-    <path id="ci-battery" d="M 96 118 L 96 166 L 60 166 L 60 118 Z" ${st(INK, W_OUTER)}/>
-    <path id="ci-battery-cap-l" d="M 52 118 L 52 166" ${st(INK, W_STRUCT)}/>
-    <path id="ci-battery-sign-p-v" d="M 78 134 L 78 150" ${st(RED, W_STRUCT)}/>
-    <path id="ci-battery-sign-p-h" d="M 70 142 L 86 142" ${st(RED, W_STRUCT)}/>
-    <path id="ci-battery-sign-n" d="M 70 158 L 86 158" ${st(BLUE, W_STRUCT)}/>
-    <path id="ci-wire-t" d="M 60 118 C 60 84, 84 60, 118 60 C 160 60, 216 60, 250 60" ${st(INK, W_STRUCT)}/>
-    <path id="ci-wire-r" d="M 250 60 C 268 60, 280 72, 280 90" ${st(INK, W_STRUCT)}/>
-    <path id="ci-wire-b" d="M 280 196 C 280 212, 268 224, 250 224 C 200 224, 140 224, 96 224 C 76 224, 60 208, 60 190 L 60 166" ${st(INK, W_STRUCT)}/>
-    <path id="ci-switch-base" d="M 190 60 L 226 60" ${st(INK, W_OUTER)}/>
-    <path id="ci-switch-gap" d="M 190 60 L 190 46 L 226 60" ${st(RED, W_STRUCT)}/>
-    <path id="ci-switch-lever" d="M 190 46 L 224 44" ${st(INK, W_STRUCT)}/>
-    <path id="ci-bulb-base" d="M 264 90 L 296 90 L 296 106 L 264 106 Z" ${st(INK, W_STRUCT)}/>
-    <path id="ci-bulb-glass" d="M 268 90 C 258 82, 254 72, 254 62 C 254 46, 266 34, 280 34 C 294 34, 306 46, 306 62 C 306 72, 302 82, 292 90" ${st(GOLD, W_OUTER)}/>
-    <path id="ci-bulb-fil" d="M 274 88 C 274 78, 278 72, 280 68 C 282 72, 286 78, 286 88" ${st(GOLD, W_STRUCT)}/>
-    <path id="ci-current-1" d="M 120 52 L 148 52" ${st(RED, W_NOTE)}/>
-    <path id="ci-current-1h" d="M 156 52 L 146 47 L 146 57" ${st(RED, W_NOTE)}/>
-    <path id="ci-current-2" d="M 280 130 L 280 160" ${st(RED, W_NOTE)}/>
-    <path id="ci-current-2h" d="M 280 168 L 275 158 L 285 158" ${st(RED, W_NOTE)}/>
-`;
-export const circuitAsset = P(
-  "wb6-circuit",
-  { w: 340, h: 250 },
-  ["circuit", "battery", "switch", "bulb", "current", "electricity", "wb6"],
-  circuitSvg,
-  {
-    alts: ["simple electrical circuit", "battery bulb switch"],
-    a11y: "A simple circuit: battery with plus/minus terminals, a knife switch, wire loop and a lit bulb, with current arrows.",
-    drawOrder: ["ci-battery", "ci-battery-cap-l", "ci-battery-sign-p-v", "ci-battery-sign-p-h", "ci-battery-sign-n", "ci-wire-t", "ci-wire-r", "ci-wire-b", "ci-switch-base", "ci-switch-gap", "ci-switch-lever", "ci-bulb-glass", "ci-bulb-base", "ci-bulb-fil", "ci-current-1", "ci-current-1h", "ci-current-2", "ci-current-2h"],
-    ...pensFrom(circuitSvg),
+// The switch, lamp and cell share terminal coordinates in both states.
+// Never draw a continuous bypass under the switch or through the lamp.
+function seriesCircuit(closed: boolean): WhiteboardAsset {
+  const strokes: Array<[string, string, string, number]> = [
+    ["positive", "M 20 104 L 80 104", INK, W_OUTER],
+    ["negative", "M 35 122 L 65 122", INK, W_OUTER],
+    ["plus-h", "M 14 84 L 28 84", RED, W_DETAIL],
+    ["plus-v", "M 21 77 L 21 91", RED, W_DETAIL],
+    ["minus", "M 14 139 L 28 139", BLUE, W_DETAIL],
+    ["supply", "M 50 104 L 50 53 Q 50 39 64 39 L 147 39", INK, W_STRUCT],
+    ["feed", "M 209 39 L 316 39 Q 330 39 330 53 L 330 78", INK, W_STRUCT],
+    ["return", "M 330 152 L 330 184 Q 330 198 316 198 L 64 198 Q 50 198 50 184 L 50 122", INK, W_STRUCT],
+    ["bulb", circlePath(330, 115, 37), closed ? GOLD : INK, W_STRUCT],
+    ["filament", "M 330 78 L 330 95 L 315 102 L 345 111 L 315 120 L 345 129 L 330 136 L 330 152", INK, W_DETAIL],
+    ["hinge", circlePath(147, 39, 5), INK, W_DETAIL],
+    ["contact", circlePath(209, 39, 5), INK, W_DETAIL],
+    ["lever", closed ? "M 147 39 L 209 39" : "M 147 39 L 201 9", RED, W_OUTER],
+  ];
+  if (closed) {
+    strokes.push(
+      ["out", "M 88 26 L 120 26", RED, W_DETAIL],
+      ["out-head", "M 110 20 L 120 26 L 110 32", RED, W_DETAIL],
+      ["back", "M 207 184 L 175 184", RED, W_DETAIL],
+      ["back-head", "M 185 178 L 175 184 L 185 190", RED, W_DETAIL],
+    );
+    for (const [i, path] of ["M 282 115 L 265 115", "M 378 115 L 395 115",
+      "M 294 79 L 283 68", "M 366 79 L 377 68", "M 294 151 L 283 162", "M 366 151 L 377 162"].entries()) {
+      strokes.push(["ray-" + i, path, GOLD, W_STRUCT]);
+    }
   }
-);
+  const svg = strokes.map(([id, path, color, width]) =>
+    `<path id="ci-${id}" d="${path}" ${st(color, width)}/>`).join("\n");
+  return P(closed ? "wb6-circuit" : "wb6-circuit-open", { w: 408, h: 222 },
+    ["circuit", "battery", "switch", "bulb", closed ? "closed" : "open", "wb6"], svg, {
+      alts: closed ? ["simple electrical circuit", "battery bulb switch"] : ["open circuit"],
+      a11y: closed ? "Closed series circuit with a lit lamp and conventional current arrows." :
+        "An open switch interrupts the loop. The lamp is off.",
+      drawOrder: strokes.map(([id]) => "ci-" + id),
+      ...pensFrom(svg),
+    });
+}
+export const circuitAsset = seriesCircuit(true);
+export const openCircuitAsset = seriesCircuit(false);
 
-// ---------------------------------------------------------------------------
 // 17 · HOUSEHOLD APPLIANCES — the "power the home" beat: a kettle and a TV
 // on a stand (two small loads the finished system feeds).
 // ---------------------------------------------------------------------------
@@ -707,5 +717,6 @@ export const LIBRARY_PACK_6: WhiteboardAsset[] = [
   rainAsset,
   evapAsset,
   circuitAsset,
+  openCircuitAsset,
   appliancesAsset,
 ];

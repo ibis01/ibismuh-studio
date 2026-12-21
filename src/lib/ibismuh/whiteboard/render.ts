@@ -206,7 +206,7 @@ export async function buildSceneSfxFile(
   const silent = async (): Promise<void> => {
     await runFfmpeg([
       "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-      "-t", durSec.toFixed(3), "-c:a", "pcm_s16le", outPath,
+      "-t", durSec.toFixed(6), "-c:a", "pcm_s16le", outPath,
     ], "sfx silent fill");
   };
   const kindPaths = new Map<string, string>();
@@ -242,7 +242,7 @@ export async function buildSceneSfxFile(
     "-filter_complex", filter,
     "-map", "[a]",
     "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
-    "-t", durSec.toFixed(3),
+    "-t", durSec.toFixed(6),
     outPath,
   ], "sfx layer mix");
 }
@@ -551,6 +551,10 @@ export interface ScenePageSetupArgs {
   /** W8 — the board duster (the carried-ink erase window's pose). */
   eraserHand: WhiteboardAsset;
   handScale: number;
+  /** WB-SPRINT-01B-R6 WP-H — the no-hand presentation (style "none"): the
+   *  pose groups stay empty and the hand element is stamped
+   *  data-hand="none" so the applier hides it every frame. */
+  handNone?: boolean;
   /** G3 — the hand's rotation-wobble scale (handTrembleScaleFor(style);
    *  absent = 1 = the legacy byte-identical breathe). The applier reads it
    *  off the hand element's data-tremble attribute. */
@@ -576,11 +580,11 @@ export async function setupScenePage(
   page: import("playwright").Page,
   args: ScenePageSetupArgs
 ): Promise<void> {
-  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows, handTrembleScale } = args;
+  const { composed, fadeKeys, geometry, toolHand, pointHand, restHand, eraserHand, handScale, roleRows, handTrembleScale, handNone } = args;
   // Setup pass: defs root + the hand pose groups + dasharrays from OUR
   // geometry (the pure module owns the truth about every stroke length).
   await page.evaluate(
-    ({ hands, handScale, roleRows, handTrembleScale }) => {
+    ({ hands, handScale, roleRows, handTrembleScale, handNone }) => {
       const board = document.getElementById("board");
       const hand = document.getElementById("hand");
       if (!board || !hand) return;
@@ -591,6 +595,7 @@ export async function setupScenePage(
         const el = hand.querySelector(`[data-pose="${pose}"]`);
         if (el) el.innerHTML = svg;
       }
+      if (handNone) hand.setAttribute("data-hand", "none");
       hand.setAttribute("data-scale", String(handScale));
       // G3 — the rotation-wobble scale rides the SAME element attribute seam
       // the scale rides; absent (legacy callers) = 1 = byte-identical.
@@ -619,6 +624,7 @@ export async function setupScenePage(
       handScale,
       roleRows,
       handTrembleScale,
+      handNone,
     }
   );
   // Register the frame-plan-key → element-id maps the applier resolves
@@ -919,13 +925,22 @@ export async function renderWhiteboard(
   // (per-asset left mirrors); the pose sub-assets ride alongside. G3 — the
   // pose assets resolve PER STYLE (the photo family traced its own
   // point/rest/erase hands); every other style keeps the W7 vector ids.
-  const toolHand = lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
-  const pointHand = lib.assets.get(poseHandAssetIdFor("point", project.hand.style));
-  const restHand = lib.assets.get(poseHandAssetIdFor("rest", project.hand.style));
-  const eraserHand = lib.assets.get(poseHandAssetIdFor("erase", project.hand.style));
-  if (!toolHand || !pointHand || !restHand || !eraserHand) {
+  // WB-SPRINT-01B-R6 WP-H — style "none" (the no-hand presentation) skips
+  // the family entirely: the page's pose groups stay EMPTY and the hand
+  // element is stamped data-hand="none" (the applier hides it every frame).
+  // The plan's follow math is untouched — a presentation choice, not a
+  // renderer fork.
+  const noHand = project.hand.style === "none";
+  const toolHand = noHand ? null : lib.assets.get(handAssetIdFor(project.hand.style, project.hand.side));
+  const pointHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("point", project.hand.style, project.hand.side));
+  const restHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("rest", project.hand.style, project.hand.side));
+  const eraserHand = noHand ? null : lib.assets.get(poseHandAssetIdFor("erase", project.hand.style, project.hand.side));
+  if (!noHand && (!toolHand || !pointHand || !restHand || !eraserHand)) {
     throw new Error("the hand family is missing from the library");
   }
+  // WP-H — the no-hand sentinel: an empty hand asset (the pose groups stay
+  // empty; the applier hides the agent by the data-hand="none" stamp).
+  const NONE_HAND: WhiteboardAsset = { id: "hand-none", svg: "", viewBox: { w: 140, h: 170 }, tags: ["hand"] };
 
   fs.mkdirSync(opts.outDir, { recursive: true });
   // P5 — THE TYPED PREFLIGHT PAIR, once per render, BEFORE any launch:
@@ -1136,11 +1151,12 @@ export async function renderWhiteboard(
               composed,
               fadeKeys,
               geometry,
-              toolHand,
-              pointHand,
-              restHand,
-              eraserHand,
+              toolHand: toolHand ?? NONE_HAND,
+              pointHand: pointHand ?? NONE_HAND,
+              restHand: restHand ?? NONE_HAND,
+              eraserHand: eraserHand ?? NONE_HAND,
               handScale: project.hand.scale,
+              handNone: noHand,
               // G3 — the hand's rotation-wobble scale (photo = 0.35: a steady
               // scribe hand; every other style = 1 = the legacy breathe).
               handTrembleScale: handTrembleScaleFor(project.hand.style),
@@ -1235,9 +1251,12 @@ export async function renderWhiteboard(
         // truncated the video to the VO and ate the tail — the S75 E10
         // receipt: 1623 budgeted frames, 1578 delivered (every scene 9
         // frames short; the pre-flight frame budget lied by construction).
-        ...((voPath || silentFill) ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad"] : []),
+        // Use sample-exact lossless intermediates. Concatenating AAC slots
+        // adds encoder priming at every boundary. Encode AAC once at delivery.
+        ...((voPath || silentFill) ? ["-map", "1:a", "-c:a", "alac", "-ar", "48000", "-ac", "2",
+          "-af", `aresample=48000,apad,atrim=end_sample=${Math.round(durSec * 48000)}`] : []),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-t", durSec.toFixed(3),
+        "-t", durSec.toFixed(6),
         sceneFile,
       );
       await runFfmpeg(args, `${sceneTag} encode`);

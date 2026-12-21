@@ -1307,6 +1307,11 @@ export function validateWhiteboardProject(
       ? "pencil"
       : (p.hand as Record<string, unknown>)?.style === "chalk" ? "chalk"
       : (p.hand as Record<string, unknown>)?.style === "photo" ? "photo"
+      // WB-SPRINT-01B-R6 WP-H — the presentation vocabulary: the fine-tip
+      // pen hand, the pen-only register, and the no-hand presentation.
+      : (p.hand as Record<string, unknown>)?.style === "pen" ? "pen"
+      : (p.hand as Record<string, unknown>)?.style === "pen-only" ? "pen-only"
+      : (p.hand as Record<string, unknown>)?.style === "none" ? "none"
       : "marker";
   const handSide: HandSide | undefined =
     typeof p.hand === "object" && p.hand !== null && (p.hand as Record<string, unknown>).side === "left"

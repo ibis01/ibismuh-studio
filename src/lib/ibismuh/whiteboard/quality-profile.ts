@@ -42,7 +42,7 @@ export const WB_TIMING_LAW_VERSION = "timing-naturalist-v1";
  *  (photo-hand-raster.ts, sha-pinned there); the follow math, poses, tremble
  *  and scale laws are untouched. A frame-moving change → the version moves
  *  → every production identity moves with it. */
-export const WB_HAND_LIBRARY_VERSION = "hand-library-g3-photo-v1";
+export const WB_HAND_LIBRARY_VERSION = "hand-library-r7-pen-v1";
 export const WB_CAMERA_POLICY_VERSION = "camera-policy-g8-v1";
 
 /** The closed law set. Every field defaults to false (legacy) — a profile

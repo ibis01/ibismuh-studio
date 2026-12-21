@@ -10719,8 +10719,8 @@ await test("S75: the scene encode PADS the VO (apad) — -shortest must never ea
   // (9 frames short each; 1623 budgeted frames, 1578 delivered) — the
   // estimator's 350ms tail (timing.ts VO branch) never reached the file.
   const renderSrc = fs.readFileSync("src/lib/ibismuh/whiteboard/render.ts", "utf8");
-  const sceneEncode = renderSrc.slice(renderSrc.indexOf('"-framerate"'), renderSrc.indexOf("runFfmpeg(args)"));
-  ok(sceneEncode.includes('"-af", "apad"'), "the scene encode lost its apad (the VO must pad to the scene duration)");
+  const sceneEncode = renderSrc.slice(renderSrc.indexOf('"-framerate"'), renderSrc.indexOf("await runFfmpeg(args,"));
+  ok(sceneEncode.includes('"-af", `aresample=48000,apad,atrim=end_sample=${Math.round(durSec * 48000)}`'), "the scene encode lost its apad (the VO must pad to the scene duration)");
   eq((sceneEncode.match(/"-shortest"/g) ?? []).length, 0, '"-shortest" returned to the scene encode as an argument (it eats the tail)');
   // And the WHOLE file must stay free of it: at assembly it dropped the
   // final video frame (1623 planned, 1622 delivered) even though every
