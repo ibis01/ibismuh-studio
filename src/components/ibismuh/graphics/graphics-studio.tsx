@@ -1,5 +1,7 @@
 "use client";
 
+import { useEditorGuard } from "../use-editor-guard";
+
 // S123 (G1) P4 — the Motion Graphics Studio (the whiteboard-studio mirror,
 // scaled to the graphics v1 surface): scaffold from the story (native rule
 // table or the metered LLM pass), scrub + play the WHOLE DOC through the
@@ -93,6 +95,7 @@ interface GraphicsGetResponse {
 }
 
 export interface GraphicsStudioProps {
+  onDirtyChange?: (dirty: boolean) => void;
   videoId: string;
   /** The video row's hasVideo — lets the surface show the standing render. */
   hasVideo: boolean;
@@ -166,7 +169,7 @@ function PlacementNumber({ label, value, min, max, step, onCommit }: {
   );
 }
 
-export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: GraphicsStudioProps) {
+export default function GraphicsStudio({ onDirtyChange, videoId, hasVideo, onRenderQueued }: GraphicsStudioProps) {
   const [data, setData] = useState<GraphicsGetResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -179,6 +182,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
   // The doc-under-edit (the studio's working buffer) + the dirty flag.
   const [buffer, setBuffer] = useState<GraphicsDoc | null>(null);
   const [dirty, setDirty] = useState(false);
+  useEditorGuard(dirty, onDirtyChange);
 
   // The save conflict (the whiteboard precedent): the server's current
   // {rev, doc} plus the rev we saved against. The working buffer is NEVER

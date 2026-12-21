@@ -1,5 +1,7 @@
 "use client";
 
+import { useEditorGuard } from "../use-editor-guard";
+
 // S67 — the Whiteboard Studio (E9 Phase A, E1 design §5): scaffold from the
 // story, scrub + play per scene through the frame-plan seam, and render.
 //
@@ -112,6 +114,7 @@ interface WhiteboardGetResponse {
 }
 
 export interface WhiteboardStudioProps {
+  onDirtyChange?: (dirty: boolean) => void;
   videoId: string;
   /** The video row's hasVideo — lets the surface show the standing render. */
   hasVideo: boolean;
@@ -129,7 +132,7 @@ const btnFaint = `${btn} bg-white/5 text-white/60 hover:bg-white/10`;
 const inputCls =
   "w-20 rounded-md border border-white/15 bg-black/30 px-1.5 py-0.5 text-xs tabular-nums text-white";
 
-export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
+export default function WhiteboardStudio({ onDirtyChange, videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
   const [data, setData] = useState<WhiteboardGetResponse | null>(null);
   // The reconstruction panel's approve → place handoff reads the library
   // through THIS ref: onPlace runs right after the awaited refresh, before
@@ -163,6 +166,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   });
   const buffer = doc.present;
   const [dirty, setDirty] = useState(false);
+  useEditorGuard(dirty, onDirtyChange);
   const [editing, setEditing] = useState(false);
   const [selAsset, setSelAsset] = useState<string | null>(null);
   // Phase B — the SELECTED placement INSTANCE (identity key). Two

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEditorGuard } from "../use-editor-guard";
+
 // advertisement/advertisement-studio.tsx — THE AD STUDIO (multi-engine S4).
 //
 // The advertisement lane's Layer-1 workspace (WORKSPACE_COMPONENTS
@@ -30,6 +32,8 @@ import {
 import { validateGraphicsDoc } from "@/lib/ibismuh/graphics/types";
 
 export interface AdvertisementStudioProps {
+  onOpenAudio?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
   videoId: string;
   /** The video row's hasVideo — lets the surface show the standing render. */
   hasVideo: boolean;
@@ -51,7 +55,7 @@ const inputCls =
   "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30";
 const labelCls = "text-xs font-medium text-muted-foreground";
 
-export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: AdvertisementStudioProps) {
+export function AdvertisementStudio({ onOpenAudio, onDirtyChange, videoId, hasVideo, onPlanQueued }: AdvertisementStudioProps) {
   const [product, setProduct] = useState("");
   const [audience, setAudience] = useState("");
   const [objective, setObjective] = useState("");
@@ -60,26 +64,46 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PlanReceipt | null>(null);
-  const [docRev, setDocRev] = useState<number | null>(null);
   const [standing, setStanding] = useState<{ rev: number; hasScenes: boolean } | null>(null);
 
   // The standing state (the envelope rev, whether shots exist).
+  const [dirty, setDirty] = useState(false);
+  const [conflicted, setConflicted] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [legacy, setLegacy] = useState(false);
+  useEditorGuard(dirty || busy, onDirtyChange);
+
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`/api/videos/${videoId}/advertisement/plan`);
-        if (!res.ok || cancelled) return;
-        const data = (await res.json()) as { rev?: number; hasScenes?: boolean };
-        if (!cancelled) setStanding({ rev: data.rev ?? 0, hasScenes: Boolean(data.hasScenes) });
+        const res = await fetch(`/api/videos/${videoId}/advertisement/plan`, { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw new Error("Could not load the latest plan.");
+        const data = (await res.json()) as {
+          rev: number; hasScenes?: boolean; turns?: number; waveformsReadable?: number;
+          editor?: { brief: AdBrief; aspect: (typeof ASPECTS)[number] } | null;
+        };
+        if (controller.signal.aborted) return;
+        if (data.editor) {
+          const { brief, aspect: savedAspect } = data.editor;
+          setProduct(brief.product);
+          setAudience(brief.audience ?? "");
+          setObjective(brief.objective ?? "");
+          setCta(brief.cta ?? "");
+          setAspect(savedAspect);
+          setDirty(false);
+        }
+        setLegacy(data.rev > 0 && !data.editor);
+        setStanding({ rev: data.rev, hasScenes: Boolean(data.hasScenes) });
+        setReceipt(null);
+        setConflicted(false);
+        setError(null);
       } catch {
-        /* the surface stays empty — the plan POST is the write path */
+        if (!controller.signal.aborted) setError("Could not load the latest plan. Retry before saving.");
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId]);
+    return () => controller.abort();
+  }, [videoId, reload]);
 
   // THE INSTANT PREVIEW — the pure compile runs client-side (zero network):
   // the same plan the POST will persist, and the SAME receipt the battery
@@ -110,6 +134,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
   }, [preview]);
 
   const compile = useCallback(async () => {
+    if (!standing || conflicted || busy) return;
+    if (legacy && !window.confirm("Replace the existing plan with this new brief?")) return;
     setBusy(true);
     setError(null);
     try {
@@ -124,28 +150,26 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             ...(cta.trim() ? { cta: cta.trim() } : {}),
           },
           aspect,
-          ...(standing?.rev ? { rev: standing.rev } : {}),
+          rev: standing.rev,
         }),
       });
       const data = (await res.json()) as Record<string, unknown>;
       if (!res.ok) {
         setError(typeof data.error === "string" ? data.error : "The plan write failed");
-        if (data.current && typeof data.current === "object") {
-          const cur = data.current as { rev?: number };
-          if (typeof cur.rev === "number") setStanding((s) => ({ rev: cur.rev ?? s?.rev ?? 0, hasScenes: s?.hasScenes ?? false }));
-        }
+        if (res.status === 409) setConflicted(true);
         return;
       }
+      setLegacy(false);
+      setDirty(false);
       setReceipt(data.receipt as PlanReceipt);
-      setDocRev(typeof data.rev === "number" ? data.rev : null);
-      setStanding((s) => ({ rev: typeof data.rev === "number" ? data.rev : s?.rev ?? 0, hasScenes: true }));
+      setStanding({ rev: Number(data.rev), hasScenes: true });
       onPlanQueued?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The plan write failed");
     } finally {
       setBusy(false);
     }
-  }, [videoId, product, audience, objective, cta, aspect, standing, onPlanQueued]);
+  }, [videoId, product, audience, objective, cta, aspect, standing, onPlanQueued, legacy, busy, conflicted]);
 
   const shots = preview?.plan.shots ?? [];
 
@@ -154,15 +178,14 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
       <div className="rounded-xl border border-white/10 bg-white/3 p-4">
         <div className="flex items-center gap-2 pb-3">
           <Megaphone className="h-4 w-4 text-rose-300" />
-          <h3 className="text-sm font-semibold">Advertisement — the spotlight brief</h3>
+          <h3 className="text-sm font-semibold">Campaign brief</h3>
           <span className="ml-auto text-xs text-muted-foreground">
-            {standing?.hasScenes ? `plan landed (doc rev ${docRev ?? standing.rev})` : "no plan yet"}
-            {hasVideo ? " · render standing" : ""}
+            {!standing ? (error ? "Unavailable" : "Loading…") : standing.rev > 0 ? `Saved version ${standing.rev}` : "New plan"}
+            {hasVideo ? " · Render available" : ""}
           </span>
         </div>
         <p className="pb-3 text-xs text-muted-foreground">
-          The spotlight grammar compiles YOUR words into four push-through shots — hook, value, proof, and a call to
-          action that lands last. The engine invents nothing: no statistics, no superlatives — every line is your brief.
+          Enter your offer, audience and call to action. Review the four shots below before saving.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
@@ -170,7 +193,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             <Input
               className={inputCls}
               value={product}
-              onChange={(e) => setProduct(e.target.value)}
+              disabled={busy || !standing}
+              onChange={(e) => { setProduct(e.target.value); setDirty(true); }}
               placeholder="Acme Training Peaks"
               maxLength={200}
             />
@@ -180,7 +204,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             <Input
               className={inputCls}
               value={audience}
-              onChange={(e) => setAudience(e.target.value)}
+              disabled={busy || !standing}
+              onChange={(e) => { setAudience(e.target.value); setDirty(true); }}
               placeholder="first-time marathoners"
               maxLength={200}
             />
@@ -190,7 +215,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             <Input
               className={inputCls}
               value={objective}
-              onChange={(e) => setObjective(e.target.value)}
+              disabled={busy || !standing}
+              onChange={(e) => { setObjective(e.target.value); setDirty(true); }}
               placeholder="A 12-week plan that takes you from couch to your first 10K"
               maxLength={200}
             />
@@ -200,7 +226,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
             <Input
               className={inputCls}
               value={cta}
-              onChange={(e) => setCta(e.target.value)}
+              disabled={busy || !standing}
+              onChange={(e) => { setCta(e.target.value); setDirty(true); }}
               placeholder={product.trim() ? deriveCta({ product: product.trim() }) : "Try <product>"}
               maxLength={200}
             />
@@ -212,7 +239,8 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
                 <button
                   key={a}
                   type="button"
-                  onClick={() => setAspect(a)}
+                  disabled={busy || !standing}
+                  onClick={() => { setAspect(a); setDirty(true); }}
                   className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
                     aspect === a ? "border-rose-300/60 bg-rose-300/10 text-rose-200" : "border-white/10 text-muted-foreground hover:border-white/30"
                   }`}
@@ -227,17 +255,27 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
         <div className="flex items-center gap-3 pt-3">
           <Button
             size="sm"
-            disabled={busy || !preview || (Array.isArray(docValid) ? docValid.length > 0 : true)}
+            disabled={!standing || conflicted || busy || !preview || (Array.isArray(docValid) ? docValid.length > 0 : true)}
             onClick={() => void compile()}
             className="gap-1.5"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-            Compile the spotlight
+            Save campaign plan
           </Button>
           {preview === null && (
             <span className="text-xs text-muted-foreground">the product name is the one required field</span>
           )}
         </div>
+        {legacy && <p className="mt-2 text-xs text-amber-300">The saved video has no editable brief. Saving a new brief will replace the plan.</p>}
+        {dirty && <p role="status" className="mt-2 text-xs text-amber-300">Unsaved changes</p>}
+        {(conflicted || (!standing && error)) && (
+          <Button type="button" variant="outline" onClick={() => {
+            if (dirty && !window.confirm("Discard local edits and load the saved plan?")) return;
+            setStanding(null);
+            setError(null);
+            setReload(n => n + 1);
+          }}>Reload saved plan</Button>
+        )}
         {error && (
           <p className="pt-2 text-xs text-red-300" role="alert">
             {error}
@@ -313,17 +351,12 @@ export function AdvertisementStudio({ videoId, hasVideo, onPlanQueued }: Adverti
         </div>
       )}
 
-      {/* The landed receipt + the next steps (the untouched pipeline) */}
-      {receipt && (
-        <div className="rounded-xl border border-emerald-300/25 bg-emerald-300/5 p-4">
-          <h3 className="pb-1 text-sm font-semibold text-emerald-200">Plan landed — the pipeline takes over</h3>
-          <p className="text-xs text-muted-foreground">
-            The shots are written ({receipt.pacing.shotMs.length} scenes, doc rev {docRev}). Next: generate the
-            voiceover (the shots are spoken like any scene video), then hit Render — the graphics lane renders the ad
-            doc natively at $0. The receipt enforces itself: hook {receipt.hook.score}/100
-            {receipt.pacing.violations.length > 0 ? `, ${receipt.pacing.violations.length} pacing violation(s) declared` : ", pacing inside the band"}
-            .
-          </p>
+      {standing && standing.rev > 0 && !dirty && !busy && (
+        <div className="space-y-2 rounded-xl border border-emerald-300/25 bg-emerald-300/5 p-4">
+          <h3 className="text-sm font-semibold text-emerald-200">Review audio before rendering</h3>
+          {receipt && <p className="text-xs text-muted-foreground">Hook score {receipt.hook.score}/100 · {receipt.pacing.shotMs.length} shots</p>}
+          <p className="text-xs text-muted-foreground">If you changed the script, regenerate the voiceover so it matches the saved plan.</p>
+          {onOpenAudio && <Button type="button" size="sm" onClick={onOpenAudio}>Open audio controls</Button>}
         </div>
       )}
     </div>

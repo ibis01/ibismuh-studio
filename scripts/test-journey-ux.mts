@@ -196,6 +196,32 @@ test("all eight choices survive shared render modes and point to supported works
   ok(compatibleLane("character","story","animated") === undefined, "animated cannot send a contradictory lane");
 });
 
+suiteStart("Editable production plans");
+test("briefs round trip beside render documents, with strict separation between editors", async () => {
+  const { writePlannedGraphics, readEditorBrief } = await import("../src/lib/ibismuh/editor-brief");
+  const { parseGraphicsProject, serializeGraphicsProject } = await import("../src/lib/ibismuh/graphics/types");
+  const { parseAdBrief, compileAdPlan, adGraphicsDoc } = await import("../src/lib/ibismuh/advertisement/grammar");
+  const { parsePodcastBrief, compilePodcastPlan, podcastGraphicsDoc } = await import("../src/lib/ibismuh/podcast/grammar");
+  const ad = parseAdBrief({ product: "Studio", objective: "Write a script", cta: "Try today" });
+  const episode = parsePodcastBrief({
+    showTitle: "Studio Talk", topic: "Illustrations", speakers: ["Ada", "Tola"],
+    segments: [{speaker: "Ada", text: "Where do you begin?"}, {speaker: "Tola", text: "With a sketch."}],
+  });
+  const doc = adGraphicsDoc(compileAdPlan(ad), "9:16");
+  const saved = writePlannedGraphics(1, doc, "advertisement", "9:16", ad);
+  const restored = readEditorBrief(saved, "advertisement", parseAdBrief);
+  ok(restored?.aspect === "9:16" && restored.brief.cta === ad.cta, "restore ad format and call to action");
+  ok(parseGraphicsProject(saved)?.rev === 1, "graphics reader accepts the new envelope");
+  ok(!readEditorBrief(saved, "podcast", parsePodcastBrief), "never import the wrong source");
+  ok(!readEditorBrief(serializeGraphicsProject({ rev: 1, doc }), "advertisement", parseAdBrief), "legacy documents remain readable without a source");
+  ok(!readEditorBrief('{"editor":{"lane":"advertisement","aspect":"16:9","brief":{}}}',"advertisement",parseAdBrief), "invalid briefs are ignored");
+  const podcast = podcastGraphicsDoc(compilePodcastPlan(episode), "1:1");
+  const raw = writePlannedGraphics(4, podcast, "podcast", "1:1", episode);
+  const result = readEditorBrief(raw, "podcast", parsePodcastBrief);
+  ok(result?.brief.segments?.[1]?.text === "With a sketch." && result.aspect === "1:1", "restore dialogue");
+  ok(parseGraphicsProject(raw)?.rev === 4, "episode render document remains valid");
+});
+
 // --- run (the sequential harness block) ----------------------------------------
 
 for (const entry of PLAN) {

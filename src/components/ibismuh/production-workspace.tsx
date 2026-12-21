@@ -207,7 +207,13 @@ export function ProductionWorkspace({
     video?.hasVideo || video?.hasVoiceover ? "timeline" : "director"
   );
   const activeTab = area ?? seedTab;
+  const editorDirty = useRef(false);
+  const reportEditorChange = useCallback((dirty: boolean) => { editorDirty.current = dirty; }, []);
+  const canLeaveEditor = () => !editorDirty.current || window.confirm(
+    "Leave this editor? Unsaved changes will be lost. Choose Cancel to keep editing."
+  );
   const changeTab = (t: string) => {
+    if (t !== activeTab && !canLeaveEditor()) return;
     setSeedTab(t);
     if (
       onAreaChange &&
@@ -4778,6 +4784,11 @@ export function ProductionWorkspace({
   // nested dialog died with the dialog chrome.
   const workflowLane = generationLane(video.lane, video.format, renderMode, !!video.characterId);
   const workflowArea = !isStory && activeTab !== "inspector" ? "director" : activeTab;
+  const studioLabel = {
+    classic: "Script", story: "Storyboard", character: "Cast and shots", slides: "Slide deck",
+    whiteboard: "Drawing studio", graphics2d: "Motion studio", advertisement: "Campaign", podcast: "Episode",
+  }[workflowLane];
+  const areaTabs = AREA_TABS.map(tab => tab.value === "storyboard" ? { ...tab, label: studioLabel } : tab);
   const inspectorArea = (
     <>
       {packageTab}
@@ -4809,6 +4820,8 @@ export function ProductionWorkspace({
       />
       <div className="min-h-0 flex-1">
         <WhiteboardStudio
+          key={video.id}
+          onDirtyChange={reportEditorChange}
           videoId={video.id}
           hasVideo={video.hasVideo}
           onRenderQueued={() => {
@@ -4829,8 +4842,11 @@ export function ProductionWorkspace({
        the graphics studio stays the surface for graphics2d. */
     video.lane === "advertisement" ? (
       <AdvertisementStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
+        onOpenAudio={() => changeTab("inspector")}
         onPlanQueued={() => {
           void refreshVideo(video.id);
           bumpRefresh();
@@ -4840,8 +4856,11 @@ export function ProductionWorkspace({
       /* S5 — the podcast lane's own peer studio (the same persisted-lane
          identity law the ad studio rides). */
       <PodcastStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
+        onOpenAudio={() => changeTab("inspector")}
         onPlanQueued={() => {
           void refreshVideo(video.id);
           bumpRefresh();
@@ -4849,6 +4868,8 @@ export function ProductionWorkspace({
       />
     ) : (
       <GraphicsStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
         onRenderQueued={() => {
@@ -4972,7 +4993,7 @@ export function ProductionWorkspace({
         <Button
           variant="outline"
           size="sm"
-          onClick={onClose}
+          onClick={() => { if (canLeaveEditor()) onClose(); }}
           className="border-white/15 bg-white/4 shrink-0"
           aria-label="Back to Projects"
         >
@@ -5187,7 +5208,7 @@ export function ProductionWorkspace({
           <div className="mt-4 space-y-3">
             <Tabs value={activeTab} onValueChange={changeTab}>
               <TabsList className="flex w-full overflow-x-auto tf-scroll-bar bg-white/5 sm:grid sm:grid-cols-5">
-                {AREA_TABS.map((t) => {
+                {areaTabs.map((t) => {
                   const stageState = stageStateForArea(board, t.value);
                   return (
                     <TabsTrigger
@@ -5267,7 +5288,7 @@ export function ProductionWorkspace({
           /* <1024px — the B3 stacked tabs, unchanged (mobile law). */
           <Tabs value={activeTab} onValueChange={changeTab}>
             <TabsList className="flex w-full overflow-x-auto tf-scroll-bar bg-white/5 sm:grid sm:grid-cols-5">
-              {AREA_TABS.map((t) => {
+              {areaTabs.map((t) => {
                 const stageState = stageStateForArea(board, t.value);
                 return (
                   <TabsTrigger
