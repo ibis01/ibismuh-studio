@@ -85,7 +85,7 @@ const MOTION_EVENT_KEYS = [
 ] as const;
 
 const LABEL_KEYS = [
-  "id", "text", "level", "targetId", "anchorId", "preferredSide", "at",
+  "id", "text", "level", "sizePx", "targetId", "anchorId", "preferredSide", "at",
 ] as const;
 
 const CAMERA_MOVE_KEYS = [
@@ -419,6 +419,9 @@ function validateScene(
       err("AUTH-104", `${where}.preferredSide`, `"${String(lb.preferredSide)}" is not a side`);
     }
     if (lb.at !== undefined && !isVec2(lb.at)) err("AUTH-105", `${where}.at`, "at must be a finite [x, y]");
+    if (lb.sizePx !== undefined && (typeof lb.sizePx !== "number" || !Number.isFinite(lb.sizePx) || lb.sizePx <= 0)) {
+      err("AUTH-106", `${where}.sizePx`, "sizePx must be a finite positive number of px");
+    }
   }
 
   // --- camera ---

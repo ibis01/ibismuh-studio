@@ -17,7 +17,7 @@
 // PURE — no fs, no DOM, no clock.
 // ---------------------------------------------------------------------------
 import type { ArtDirectionSpec, LabelLevel, LabelSpec } from "./contracts";
-import { boundsIntersect, dist, insetBounds, type Bounds, type Vec2 } from "./geometry";
+import { boundsIntersect, dist, type Bounds, type Vec2 } from "./geometry";
 
 export interface TextMeasurer {
   measure(text: string, sizePx: number): { width: number; height: number };
@@ -38,12 +38,50 @@ export function labelSizePx(level: LabelLevel, style: ArtDirectionSpec): number 
   }
 }
 
+/** The effective label size: an explicit sizePx (validated against the
+ *  bands) wins over the level default (GFX-05B §5 — the design ranges are
+ *  targets the PLAN dials per text, the bands keep them readable). */
+export function effectiveLabelSizePx(label: LabelSpec, style: ArtDirectionSpec): number {
+  return label.sizePx ?? labelSizePx(label.level, style);
+}
+
+// ---------------------------------------------------------------------------
+// GFX-05B §5 — the 1920×1080 typography design bands. Every authored
+// sizePx must fall INSIDE one band (±2px tolerance). The application's
+// 12px CSS floor is a separate law — the exported video floors at 26px
+// (the secondary-annotation band's lower edge).
+// ---------------------------------------------------------------------------
+export const TYPOGRAPHY_BANDS: readonly { name: string; min: number; max: number }[] = [
+  { name: "hero-title", min: 64, max: 88 },
+  { name: "section-title", min: 48, max: 64 },
+  { name: "primary-explanation", min: 36, max: 48 },
+  { name: "diagram-label", min: 30, max: 38 },
+  { name: "secondary-annotation", min: 26, max: 32 },
+];
+
+/** The band a size falls in, ±2px tolerance; null when it misses ALL bands
+ *  (the TYPO-030 refusal). */
+export function bandFor(px: number): { name: string; min: number; max: number } | null {
+  for (const b of TYPOGRAPHY_BANDS) {
+    if (px >= b.min - 2 && px <= b.max + 2) return b;
+  }
+  return null;
+}
+
+/** The 5% TITLE-SAFE rect (the text-only safe law — art may bleed to the
+ *  frame edge; text may not): 5% of each dimension, each side. */
+export function textSafeBounds(board: { width: number; height: number }): Bounds {
+  const mx = board.width * 0.05;
+  const my = board.height * 0.05;
+  return { x: mx, y: my, width: board.width - mx * 2, height: board.height - my * 2 };
+}
+
 export function measureLabel(
   label: LabelSpec,
   style: ArtDirectionSpec,
   measurer: TextMeasurer = HEURISTIC,
 ): Bounds {
-  const size = labelSizePx(label.level, style);
+  const size = effectiveLabelSizePx(label, style);
   const { width, height } = measurer.measure(label.text, size);
   return { x: 0, y: 0, width, height };
 }
@@ -91,7 +129,7 @@ function scoreCandidate(
   anchor: Vec2,
   leaderLength: number,
 ): { score: number; leader?: { from: Vec2; to: Vec2 } } {
-  const safe = insetBounds({ x: 0, y: 0, width: ctx.board.width, height: ctx.board.height }, ctx.style.safeMarginPx);
+  const safe = textSafeBounds({ width: ctx.board.width, height: ctx.board.height });
   const targetCenter: Vec2 = [ctx.targetBounds.x + ctx.targetBounds.width / 2, ctx.targetBounds.y + ctx.targetBounds.height / 2];
   const boxCenter: Vec2 = [box.x + box.width / 2, box.y + box.height / 2];
 
@@ -166,7 +204,9 @@ export function placeLabel(ctx: LabelPlacementContext): { ok: true; placement: L
   const style = ctx.style;
   const size = measureLabel(ctx.label, style, ctx.measurer);
   const anchor = ctx.anchorPoint ?? [ctx.targetBounds.x + ctx.targetBounds.width / 2, ctx.targetBounds.y + ctx.targetBounds.height / 2];
-  const safe = insetBounds({ x: 0, y: 0, width: ctx.board.width, height: ctx.board.height }, style.safeMarginPx);
+  // GFX-05B — the TEXT safe gate is the 5% title-safe rect (stricter than
+  // the art safe margin): text never enters the outer 5% of the frame.
+  const safe = textSafeBounds({ width: ctx.board.width, height: ctx.board.height });
   const gap = style.spacingUnit * 3;
   const preferred = ctx.label.preferredSide ?? "auto";
 
@@ -227,11 +267,11 @@ export function placeSceneLabels(
     if (label.at !== undefined) {
       const size = measureLabel(label, style, measurer);
       const box: Bounds = { x: label.at[0], y: label.at[1], width: size.width, height: size.height };
-      const safe = insetBounds({ x: 0, y: 0, width: board.width, height: board.height }, style.safeMarginPx);
+      const safe = textSafeBounds(board);
       if (box.x < safe.x || box.y < safe.y ||
           box.x + box.width > safe.x + safe.width ||
           box.y + box.height > safe.y + safe.height) {
-        failures.push({ code: "TYPO-010", message: `label "${label.id}" explicit at ${JSON.stringify(label.at)} leaves the safe area` });
+        failures.push({ code: "TYPO-010", message: `label "${label.id}" explicit at ${JSON.stringify(label.at)} leaves the 5% title-safe area` });
         continue;
       }
       placements.push({

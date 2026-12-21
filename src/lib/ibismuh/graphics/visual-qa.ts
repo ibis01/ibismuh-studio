@@ -1,3 +1,4 @@
+import { contrastRatio } from "./art-direction";
 // GFX-SPRINT-03 — the VISUAL QUALITY ASSURANCE pipeline (WP-10).
 //
 // A reusable QA sweep over a doc's frames — geometry truth from frameAt
@@ -91,7 +92,7 @@ export function qaFramePlan(doc: GraphicsDoc, opts?: { intervalMs?: number }): Q
 export interface QaFinding {
   sampleSceneId: string;
   tMs: number;
-  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision";
+  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision" | "text-contrast";
   detail: string;
   a?: string;
   b?: string;
@@ -191,8 +192,20 @@ function contained(small: Box, big: Box): boolean {
 // transforms world boxes by the applier's ONE transform
 // screen = z·(p + t − c) + c; screen-space text (text.space === "screen")
 // is already screen truth. No camera ⇒ identity (every legacy doc).
-const isScreenTextEl = (el: GraphicsElement | undefined): boolean =>
-  el !== undefined && el.text !== undefined && el.text.space === "screen";
+const isScreenElement = (el: GraphicsElement | undefined): boolean =>
+  el?.text?.space === "screen" || el?.shape?.space === "screen";
+
+// Only infer coverage for a solid axis-aligned rectangle. A curved
+// silhouette's bounding box is insufficient evidence of its pixel color.
+function solidRectColor(el: GraphicsElement): string | undefined {
+  const s = el.shape;
+  if (!s?.fill || s.gradient || el.at.rotateDeg !== 0) return;
+  if (s.kind === "rect") return s.fill;
+  const c = s.commands;
+  if (s.kind !== "path" || !c || c.map(k => k.cmd).join("") !== "MLLLZ") return;
+  const [a,b,d,e] = c.map(k => k.coords);
+  if (a[1] === b[1] && b[0] === d[0] && d[1] === e[1] && e[0] === a[0]) return s.fill;
+}
 
 function projectBox(b: Box, cam: GraphicsCameraState, cx: number, cy: number): Box {
   return {
@@ -330,13 +343,13 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
     const screenBoxes = new Map<string, Box>();
     for (const [id, b] of boxes) {
       const el = elByIdByScene.get(sample.sceneIndex)?.get(id);
-      if (cam === null || isScreenTextEl(el)) screenBoxes.set(id, b);
+      if (cam === null || isScreenElement(el)) screenBoxes.set(id, b);
       else screenBoxes.set(id, projectBox(b, cam, cx, cy));
     }
     const screenArtBoxes = new Map<string, Box>();
     for (const [id, b] of artBoxes) {
       const el = elByIdByScene.get(sample.sceneIndex)?.get(id);
-      if (cam === null || isScreenTextEl(el)) screenArtBoxes.set(id, b);
+      if (cam === null || isScreenElement(el)) screenArtBoxes.set(id, b);
       else screenArtBoxes.set(id, projectBox(b, cam, cx, cy));
     }
 
@@ -365,6 +378,27 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
       findings.push({ sampleSceneId: scene.id, tMs: sample.tMs, kind: "blank-frame", detail: `no visible elements at t=${sample.tMs}ms (placed content: ${placedVisible.get(scene.id)?.size ?? 0})`, severity: "fail" });
     }
 
+    // Contrast is independent of declared overlap permissions. Stop at
+    // the first intersecting paint layer so hidden washes cannot trigger.
+    for (const [i, label] of scene.elements.entries()) {
+      const ink = label.text?.color;
+      const tb = screenBoxes.get(label.id);
+      if (!ink || !tb || (posById.get(label.id)?.opacity ?? 0) < 0.95) continue;
+      for (let j = i - 1; j >= 0; j--) {
+        const under = scene.elements[j];
+        const box = screenBoxes.get(under.id);
+        if (!box || overlap(tb, box) <= 0 || (posById.get(under.id)?.opacity ?? 0) <= 0.05) continue;
+        const fill = solidRectColor(under);
+        if (!fill || !contained(tb, box) || (posById.get(under.id)?.opacity ?? 0) < 0.999) break;
+        const ratio = contrastRatio(ink, fill);
+        if (ratio !== null && ratio < 3) findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "text-contrast",
+          a: label.id, b: under.id, severity: "fail",
+          detail: `Label ${label.id} on ${under.id} has contrast ${ratio.toFixed(2)}:1 (minimum 3:1)`,
+        });
+        break;
+      }
+    }
     // Overlap law (partial overlaps only; containment permitted BETWEEN
     // ART — the dot-in-circle law — but NEVER for text: a caption swallowed
     // by foreground art is the recovered rain defect).
@@ -567,7 +601,7 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
         const screenF = new Map<string, Box>();
         for (const [id, b] of boxes) {
           const el = elByIdByScene.get(i)?.get(id);
-          if (camF === null || isScreenTextEl(el)) screenF.set(id, b);
+          if (camF === null || isScreenElement(el)) screenF.set(id, b);
           else screenF.set(id, projectBox(b, camF, cxF, cyF));
         }
         for (const [tid, tbRaw] of boxes) {

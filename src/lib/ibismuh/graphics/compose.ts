@@ -478,11 +478,19 @@ function shapeInner(el: GraphicsElement): string {
   const p = el.shape;
   if (p === undefined) return "";
   const D = GRAPHICS_COMPOSE_DEFAULTS;
-  const stroke = p.stroke ?? D.ink;
+  // GFX-05B — the FILL-ONLY law: an UNAUTHORED stroke renders as NO stroke
+  // (SVG's natural absence), never the ink fallback. The v1 default inked
+  // every fill-only silhouette (hills, clouds, canopies) with a 4px dark
+  // contour — the Phase-4 "distant objects are fill-only" style law was
+  // unreachable through this composer. An AUTHORED stroke still renders
+  // exactly as declared (strokeWidth default unchanged for that case).
+  const strokeAttr =
+    p.stroke !== undefined
+      ? ` stroke="${p.stroke}" stroke-width="${fmt(p.strokeWidth ?? D.shapeStrokeWidth)}"`
+      : "";
   const fill = p.fill ?? "none";
-  const sw = p.strokeWidth ?? D.shapeStrokeWidth;
   const mech = revealMechanism(el);
-  const base = ` stroke="${stroke}" stroke-width="${fmt(sw)}" data-shape="${p.kind}"`;
+  const base = `${strokeAttr} data-shape="${p.kind}"`;
   let attrs = "";
   if (mech === "dash") {
     attrs += ` data-fill="1"`; // fill-after-outline: the applier flips it at progress 1
@@ -850,10 +858,13 @@ export function composeGraphicsScene(
   // GFX-04 §4 — the SCREEN-space split: top-level text with
   // space === "screen" draws in a separate sibling group AFTER the camera
   // group, so captions hold their screen size and band under any camera
-  // move. Legacy docs (no screen text) keep the byte path unchanged —
+  // move. GFX-05B — shapes marked space:"screen" ride the same group (a
+  // label's leader line holds its label under any camera move). Legacy
+  // docs (no screen text) keep the byte path unchanged —
   // parts === worldParts and no gscreen group is emitted.
   const isScreenText = (el: GraphicsElement): boolean =>
-    (el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen";
+    ((el.kind === "headline" || el.kind === "subhead" || el.kind === "bullet") && el.text?.space === "screen") ||
+    (el.kind === "shape" && el.shape?.space === "screen");
   const screenParts: string[] = [];
   const worldParts: string[] = [];
   for (const el of scene.elements) {

@@ -104,49 +104,49 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan 
 
   const scene: SceneSpec = {
     id: "water-cycle",
-    title: "How rain forms",
+    title: "From cloud to puddle",
     archetype: "process-flow",
     durationFrames: 144,
     background: "@sky",
     narrative: "A cloud drifts over the hills, rain falls to the ground, and the water gathers in a puddle.",
     beatIds: ["wc-cloud", "wc-rain", "wc-puddle", "wc-hold"],
     instances: [
-      inst("sky-sun", "sun", "env/sun", [1500, 190], 1, 1),
+      inst("sky-sun", "sun", "env/sun", [1650, 190], 1, 1),
       inst("hills", "hills", "env/hills", [0, 0], 1, 2),
       inst("terrain", "terrain", "env/terrain", [0, 0], 1, 3),
-      inst("cloud", "cloud", "env/cloud", [820, 260], 1, 6),
-      inst("drop-1", "droplet", "water/droplet", [700, 320], 1, 8),
-      inst("drop-2", "droplet", "water/droplet", [830, 320], 1, 8),
-      inst("drop-3", "droplet", "water/droplet", [960, 320], 1, 8),
-      inst("puddle", "puddle", "water/puddle", [560, 940], 0.2, 5),
+      inst("cloud", "cloud", "env/cloud", [1150, 320], 1.65, 6),
+      inst("drop-1", "droplet", "water/droplet", [1120, 360], 1.45, 8),
+      inst("drop-2", "droplet", "water/droplet", [1300, 360], 1.45, 8),
+      inst("drop-3", "droplet", "water/droplet", [1480, 360], 1.45, 8),
+      inst("puddle", "puddle", "water/puddle", [1300, 900], 0.5, 5),
     ],
     events: [
       // [0,24) the cloud drifts in (entrance + movement)
       { id: "cloud-in", targetId: "cloud", property: "opacity", from: 0, to: 1, startFrame: 0, durationFrames: 14, easing: "entrance", dependencies: [], purpose: "entrance" },
-      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 900, to: 820, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
+      { id: "cloud-drift", targetId: "cloud", property: "position.x", from: 1300, to: 1150, startFrame: 0, durationFrames: 24, easing: "standard", dependencies: [], purpose: "movement" },
       // [24,48) the droplets appear under the cloud (causal: after the cloud)
       { id: "d1-in", targetId: "drop-1", property: "opacity", from: 0, to: 1, startFrame: 24, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       { id: "d2-in", targetId: "drop-2", property: "opacity", from: 0, to: 1, startFrame: 27, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       { id: "d3-in", targetId: "drop-3", property: "opacity", from: 0, to: 1, startFrame: 30, durationFrames: 8, easing: "entrance", dependencies: ["cloud-drift"], purpose: "entrance" },
       // [48,96) the rain FALLS — semantic path-following, staggered, linear
       // (the energy-flow law: continuous indicators ride linear easing)
-      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 320, to: 900, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
-      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 320, to: 900, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
-      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 320, to: 900, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
+      { id: "d1-fall", targetId: "drop-1", property: "position.y", from: 360, to: 880, startFrame: 48, durationFrames: 30, easing: "linear", dependencies: ["d1-in"], purpose: "movement" },
+      { id: "d2-fall", targetId: "drop-2", property: "position.y", from: 360, to: 880, startFrame: 53, durationFrames: 30, easing: "linear", dependencies: ["d2-in"], purpose: "movement" },
+      { id: "d3-fall", targetId: "drop-3", property: "position.y", from: 360, to: 880, startFrame: 58, durationFrames: 30, easing: "linear", dependencies: ["d3-in"], purpose: "movement" },
       { id: "d1-out", targetId: "drop-1", property: "opacity", from: 1, to: 0, startFrame: 74, durationFrames: 6, easing: "exit", dependencies: ["d1-fall"], purpose: "exit" },
       { id: "d2-out", targetId: "drop-2", property: "opacity", from: 1, to: 0, startFrame: 79, durationFrames: 6, easing: "exit", dependencies: ["d2-fall"], purpose: "exit" },
       { id: "d3-out", targetId: "drop-3", property: "opacity", from: 1, to: 0, startFrame: 84, durationFrames: 6, easing: "exit", dependencies: ["d3-fall"], purpose: "exit" },
       // [96,120) the puddle gathers (the causal consequence of the rain)
       { id: "puddle-in", targetId: "puddle", property: "opacity", from: 0, to: 1, startFrame: 92, durationFrames: 10, easing: "entrance", dependencies: ["d3-out"], purpose: "entrance" },
-      { id: "puddle-grow", targetId: "puddle", property: "scale", from: 0.2, to: 1, startFrame: 96, durationFrames: 24, easing: "standard", dependencies: ["puddle-in"], purpose: "movement" },
+      { id: "puddle-grow", targetId: "puddle", property: "scale", from: 0.5, to: 3.4, startFrame: 96, durationFrames: 24, easing: "standard", dependencies: ["puddle-in"], purpose: "movement" },
       // [120,144) the sun returns; hold
       { id: "sun-in", targetId: "sky-sun", property: "opacity", from: 0.35, to: 1, startFrame: 120, durationFrames: 16, easing: "entrance", dependencies: ["puddle-grow"], purpose: "entrance" },
     ],
     labels: [
-      { id: "wc-title", text: "How rain forms", level: "primaryTitle", at: [96, 88] },
-      { id: "wc-cloud", text: "The cloud gathers", level: "technicalLabel", targetId: "cloud", preferredSide: "top" },
-      { id: "wc-rain", text: "Rain falls", level: "technicalLabel", targetId: "drop-2", preferredSide: "left" },
-      { id: "wc-puddle", text: "Water gathers", level: "technicalLabel", targetId: "puddle", preferredSide: "bottom" },
+      { id: "wc-title", text: "From cloud to puddle", level: "primaryTitle", at: [110, 88] },
+      { id: "wc-cloud", text: "01   Droplets gather in a cloud", level: "technicalLabel", targetId: "cloud", at: [110, 225] },
+      { id: "wc-rain", text: "02   Heavy drops fall as rain", level: "technicalLabel", targetId: "drop-2", at: [110, 310] },
+      { id: "wc-puddle", text: "03   Water collects on the ground", level: "technicalLabel", targetId: "puddle", at: [110, 395] },
     ],
     camera: {
       parallaxEnabled: false,
@@ -174,7 +174,7 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan 
     ],
     beats: [
       { id: "wc-cloud", objective: "A cloud drifts over the hills", entityIds: ["cloud"], action: "drift the cloud in", durationFrames: 24, dependencies: [] },
-      { id: "wc-rain", objective: "Rain falls from the cloud to the ground", entityIds: ["droplet", "cloud"], action: "stagger the droplets down", durationFrames: 48, dependencies: ["wc-cloud"] },
+      { id: "wc-rain", objective: "02   Heavy drops fall as rain from the cloud to the ground", entityIds: ["droplet", "cloud"], action: "stagger the droplets down", durationFrames: 48, dependencies: ["wc-cloud"] },
       { id: "wc-puddle", objective: "The fallen water gathers into a puddle", entityIds: ["puddle", "droplet"], action: "grow the puddle", durationFrames: 24, dependencies: ["wc-rain"] },
       { id: "wc-hold", objective: "The cycle holds: cloud, rain, water", entityIds: ["cloud", "puddle"], action: "hold the composition", durationFrames: 48, dependencies: ["wc-puddle"] },
     ],
@@ -183,6 +183,8 @@ export function waterCyclePlan(registry: AssetRegistry): SemanticProductionPlan 
     styleRef: "gfx05-house-baseline",
     // The puddle grows under the rain; the droplets ride over the terrain
     // band (the fall path crosses it by design).
+    // The highlight is painted over the cloud's shaded contour.
+    qaAllowPairs: [["cloud.env-cloud-shade", "cloud.env-cloud-hl-a"]],
     qaAllowPrefixPairs: [
       ["hills.", "hills."],
       ["hills.", "terrain."],

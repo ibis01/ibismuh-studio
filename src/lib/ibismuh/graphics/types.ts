@@ -411,6 +411,12 @@ export interface ShapePayload {
   stroke?: string;
   fill?: string;
   strokeWidth?: number;
+  /** GFX-05B — the SCREEN-space shape law: a shape marked "screen" draws in
+   *  the gscreen sibling group (AFTER the camera group) exactly like
+   *  screen-space text — a label's leader line holds its label under any
+   *  camera move instead of drifting away from it. Absent = the v1 world
+   *  space (byte-identical). */
+  space?: "screen";
   /** GFX-SPRINT-03 (art direction) — opt-in linear-gradient fill for the
    *  rect shape (background treatments). Both stops are #rrggbb; the
    *  angle is the gradient direction in degrees (0 = right, 90 = down,
@@ -723,7 +729,7 @@ const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx"
 const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source", "valueDecimals", "gridlines"]);
 const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "fill"]);
 const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt", "bubbleColor", "textColor"]);
-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands"]);
+const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands", "space"]);
 const GROUP_PAYLOAD_KEYS = new Set(["children"]);
 const SPRITE_PAYLOAD_KEYS = new Set(["assetKey", "layout", "frames", "fps", "frameW", "frameH"]);
 
@@ -1555,6 +1561,12 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (fill !== undefined) out.fill = fill;
   const strokeWidth = parseStrokeWidth(raw.strokeWidth, where, warnings);
   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
+  // GFX-05B — the screen-space shape law (leader lines): "screen" passes;
+  // anything else drops with a warning (tolerant parse never refuses).
+  if (raw.space !== undefined) {
+    if (raw.space === "screen") out.space = "screen";
+    else warnings.push(`${where}: shape space "${String(raw.space)}" dropped — only "screen" is legal`);
+  }
   // GFX-SPRINT-03 — the gradient fill (both stops must be well-formed hex;
   // junk drops honestly; angle clamps 0..360).
   if (raw.gradient !== undefined) {
@@ -2275,6 +2287,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.stroke !== undefined) out.stroke = p.stroke;
       if (p.fill !== undefined) out.fill = p.fill;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
+      if (p.space !== undefined) out.space = p.space;
       if (p.gradient !== undefined) out.gradient = { from: p.gradient.from, to: p.gradient.to, ...(p.gradient.angleDeg !== undefined ? { angleDeg: p.gradient.angleDeg } : {}) };
       return out;
     }

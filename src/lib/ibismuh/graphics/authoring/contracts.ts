@@ -276,6 +276,12 @@ export interface LabelSpec {
   id: string;
   text: string;
   level: LabelLevel;
+  /** GFX-05B §5 — an explicit drawn size. Validated against the published
+   *  typography bands (hero 64–88 · section 48–64 · explanation 36–48 ·
+   *  diagram 30–38 · annotation 26–32, ±2px); outside every band is the
+   *  TYPO-030 refusal. Absent ⇒ the level default. The application's 12px
+   *  CSS floor is a separate law — exported-video text floors at 26px. */
+  sizePx?: number;
   /** The semantic target the label annotates (a SceneInstance id). */
   targetId?: string;
   /** The asset anchor the label attaches to (leader line lands here). */

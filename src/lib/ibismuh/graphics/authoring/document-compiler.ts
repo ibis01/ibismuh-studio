@@ -39,7 +39,7 @@ import { decomposeTrs } from "./geometry";
 import { animatedInstanceIds, scheduleEvents } from "./choreography";
 import { cameraStateAt, planCamera } from "./camera-planner";
 import { evaluateContinuity } from "./continuity";
-import { captionBarFinding, labelSizePx, placeSceneLabels } from "./typography";
+import { captionBarFinding, bandFor, effectiveLabelSizePx, placeSceneLabels } from "./typography";
 import { solveComposition } from "./composition-solver";
 import { resolveColor } from "./style-bible";
 import { creativePass } from "./creative-qa";
@@ -129,6 +129,7 @@ function enterKindOf(ev: MotionEvent): ElementMotion["kind"] {
 function tweenOf(
   ev: MotionEvent,
   basePosition: readonly [number, number],
+  baseScale: number,
   frameMs: number,
   durationMs: number,
   delayMs: number,
@@ -160,17 +161,17 @@ function tweenOf(
       channels.push({ channel: "dx", keys: dxKeys }, { channel: "dy", keys: dyKeys });
     } else if (ev.property === "position.x") {
       channels.push(
-        { channel: "dx", keys: [key(0, 0), key(durationMs, Math.round((ev.to - ev.from) * 1000) / 1000)] },
+        { channel: "dx", keys: [key(0, ev.from - basePosition[0]), key(durationMs, ev.to - basePosition[0])] },
       );
     } else if (ev.property === "position.y") {
       channels.push(
-        { channel: "dy", keys: [key(0, 0), key(durationMs, Math.round((ev.to - ev.from) * 1000) / 1000)] },
+        { channel: "dy", keys: [key(0, ev.from - basePosition[1]), key(durationMs, ev.to - basePosition[1])] },
       );
     }
   } else if (ev.property === "rotation") {
     channels.push({ channel: "rotateDeg", keys: [key(0, 0), key(durationMs, ev.to - ev.from)] });
   } else if (ev.property === "scale" || ev.property === "scale.x" || ev.property === "scale.y") {
-    channels.push({ channel: "scale", keys: [key(0, ev.from), key(durationMs, ev.to)] });
+    channels.push({ channel: "scale", keys: [key(0, ev.from / baseScale), key(durationMs, ev.to / baseScale)] });
   } else if (ev.property === "opacity") {
     channels.push({ channel: "opacity", keys: [key(0, ev.from), key(durationMs, ev.to)] });
   } else if (ev.property === "progress") {
@@ -491,6 +492,7 @@ export function compileVisualProduction(
           const tween = tweenOf(
             ev,
             [at.x, at.y],
+            inst.scale[0],
             frameMs,
             Math.max(1, Math.round((end - start) * frameMs)),
             Math.round(start * frameMs),
@@ -519,8 +521,8 @@ export function compileVisualProduction(
       const z = cam.zoom;
       const cx = boardW / 2;
       const cy = boardH / 2;
-      const px = (x: number): number => cx + z * (x - cx) + cam.tx;
-      const py = (y: number): number => cy + z * (y - cy) + cam.ty;
+      const px = (x: number): number => cx + z * (x - cx + cam.tx);
+      const py = (y: number): number => cy + z * (y - cy + cam.ty);
       return {
         x: px(world.x),
         y: py(world.y),
@@ -546,8 +548,8 @@ export function compileVisualProduction(
           const a = target.asset.anchors.find((n) => n.id === anchorId);
           if (a !== undefined) {
             const b = screenBoundsOf(target, tMs);
-            const relX = a.position[0] / Math.max(1e-6, target.asset.viewBox.width);
-            const relY = a.position[1] / Math.max(1e-6, target.asset.viewBox.height);
+            const relX = (a.position[0] - target.asset.viewBox.x) / Math.max(1e-6, target.asset.viewBox.width);
+            const relY = (a.position[1] - target.asset.viewBox.y) / Math.max(1e-6, target.asset.viewBox.height);
             anchorPoint = [b.x + relX * b.width, b.y + relY * b.height];
           }
         }
@@ -567,6 +569,24 @@ export function compileVisualProduction(
         suggestedRepair: "shorten the label, reduce its level size, or move the target inside the safe area",
       });
     }
+    // GFX-05B §5 — the TYPO-030 band law: an authored sizePx must fall in
+    // one of the published typography bands (the 26px video floor rides
+    // the annotation band's lower edge).
+    for (const label of scene.labels) {
+      if (label.sizePx === undefined) continue;
+      const band = bandFor(label.sizePx);
+      if (band === null) {
+        creativeFindings.push({
+          code: "TYPO-030",
+          severity: "error",
+          sceneId: scene.id,
+          entityIds: [label.id],
+          frameRange: [sceneStartFrame, sceneStartFrame + scene.durationFrames],
+          evidence: `label "${label.id}" requests ${label.sizePx}px — outside every typography band (hero 64–88 · section 48–64 · explanation 36–48 · diagram 30–38 · annotation 26–32)`,
+          suggestedRepair: "pick a size inside a band — never shrink text below its readability threshold",
+        });
+      }
+    }
     const captionBar = captionBarFinding(labelPlacements.placements, { width: boardW, height: boardH });
     if (captionBar !== undefined) {
       creativeFindings.push({
@@ -582,20 +602,52 @@ export function compileVisualProduction(
     for (const placement of labelPlacements.placements) {
       const label = scene.labels.find((l) => l.id === placement.labelId);
       if (label === undefined) continue;
+      const sizePx = effectiveLabelSizePx(label, style);
       const idSafe = validGraphicsId(`lb-${label.id}`) ? `lb-${label.id}` : `lb${elements.length}`;
+      // GFX-05B §5 — the progressive-disclosure law: a label enters WITH
+      // its target's reveal (the same revealMs the camera placement rode) —
+      // a future explanation never displays before its visual event.
+      const revealMs = revealMsOf(label.targetId);
       elements.push({
         id: idSafe,
         kind: LABEL_KIND[label.level],
-        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + labelSizePx(label.level, style) * 0.9), scale: 1, rotateDeg: 0 },
+        at: { x: Math.round(placement.position[0]), y: Math.round(placement.position[1] + sizePx * 0.9), scale: 1, rotateDeg: 0 },
         text: {
           text: label.text,
-          sizePx: labelSizePx(label.level, style),
+          sizePx,
           color: style.typography.labelInk,
           align: "left",
           space: "screen",
         },
-        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: 0, ease: "measured-out" },
+        enter: { kind: "fade", durationMs: Math.round(10 * frameMs), delayMs: revealMs, ease: "measured-out" },
       });
+      // GFX-05B — the LEADER LINE: an explicit screen-space polyline from
+      // the label's nearest edge midpoint to the anchor (emitted only when
+      // the placer computed one; short distances need no leader). Screen
+      // space keeps it glued to its label under any camera move.
+      if (placement.leader !== undefined) {
+        // Keep a gap between the label and the stroke, including its round cap.
+        const { from, to } = placement.leader;
+        const dx = to[0] - from[0], dy = to[1] - from[1];
+        const inset = Math.min(0.45, (sizePx * 0.4 + 4) / Math.max(1, Math.hypot(dx, dy)));
+        const leaderId = validGraphicsId(`${idSafe}-leader`) ? `${idSafe}-leader` : `${idSafe}L`;
+        elements.push({
+          id: leaderId,
+          kind: "shape",
+          at: { x: 0, y: 0, scale: 1, rotateDeg: 0 },
+          shape: {
+            kind: "polyline",
+            points: [
+              { x: Math.round(from[0] + inset * dx), y: Math.round(from[1] + inset * dy) },
+              { x: Math.round(placement.leader.to[0]), y: Math.round(placement.leader.to[1]) },
+            ],
+            stroke: resolveColor(style, "@outline:light:0.3"),
+            strokeWidth: 3,
+            space: "screen",
+          },
+          enter: { kind: "fade", durationMs: Math.round(8 * frameMs), delayMs: revealMs, ease: "linear" },
+        });
+      }
     }
 
     // 7. Camera + scene assembly

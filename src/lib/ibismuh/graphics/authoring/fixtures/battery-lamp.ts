@@ -14,7 +14,7 @@ import type { AssetDefinition, SceneSpec, SemanticProductionPlan } from "../cont
 import { anchor, group, path, roundRect } from "../assets/vector";
 import { defaultArtDirection } from "../style-bible";
 import { groundShadow } from "../assets/environment";
-import { dcCable, energyPellet, lamp } from "../assets/energy/electrical";
+import { energyPellet, lamp } from "../assets/energy/electrical";
 
 const PROVENANCE = {
   author: "GFX-05B authoring compiler — original vector art",
@@ -72,13 +72,42 @@ function tableTop(id: string): AssetDefinition {
   };
 }
 
+const BAT_POS: [number, number] = [450, 900];
+const LAMP_POS: [number, number] = [1440, 830];
+const SCALE = 2;
+const FORWARD = 420, RETURN = 330;
+
+function lead(id: string, cell: AssetDefinition, light: AssetDefinition, positive: boolean): AssetDefinition {
+  const terminal = cell.anchors.find(a => a.id === (positive ? "plus" : "minus"));
+  const socket = light.anchors.find(a => a.id === "cord-top");
+  if (!terminal || !socket) throw new Error("Missing electrical anchor");
+  const x = BAT_POS[0] + terminal.position[0] * SCALE;
+  const y = BAT_POS[1] + terminal.position[1] * SCALE;
+  const endX = LAMP_POS[0] + socket.position[0] * SCALE + (positive ? -16 : 16);
+  const endY = LAMP_POS[1] + socket.position[1] * SCALE;
+  const rail = positive ? FORWARD : RETURN;
+  return {
+    id, version: 1, viewBox: {x, y: rail, width: endX-x, height: Math.max(y,endY)-rail},
+    semanticTags: ["energy", "cable"],
+    root: group(id + "/lead", [path(id + "/wire", [
+      {cmd: "M", coords: [x,y]}, {cmd: "L", coords: [x,rail+32]},
+      {cmd: "Q", coords: [x,rail,x+32,rail]}, {cmd: "L", coords: [endX-32,rail]},
+      {cmd: "Q", coords: [endX,rail,endX,rail+32]}, {cmd: "L", coords: [endX,endY]},
+    ], {stroke: positive ? "@chargeAccent" : "@outline", strokeWidth: 13})], ["energy"]),
+    anchors: [anchor("start",[x,y]), anchor("end",[endX,endY])],
+    provenance: PROVENANCE,
+  };
+}
+
 export function batteryLampRegistry(): AssetRegistry {
   const registry = createAssetRegistry();
   registry.register(groundShadow("env/shadow", 150, 22));
   registry.register(tableTop("env/table"));
-  registry.register(battery("energy/battery"));
-  registry.register(dcCable("energy/wire-a", [0, 0], [400, 0]));
-  registry.register(lamp("house/lamp", 1.1));
+  const cell = battery("energy/battery"), light = lamp("house/lamp", 1.1);
+  registry.register(cell);
+  registry.register(light);
+  registry.register(lead("energy/wire-a", cell, light, true));
+  registry.register(lead("energy/wire-b", cell, light, false));
   registry.register(energyPellet("energy/pellet"));
   return registry;
 }
@@ -86,15 +115,6 @@ export function batteryLampRegistry(): AssetRegistry {
 export function batteryLampPlan(registry: AssetRegistry): SemanticProductionPlan {
   const batteryAsset = registry.get("energy/battery");
   if (batteryAsset === undefined) throw new Error("batteryLampPlan: the registry lacks energy/battery");
-  const plus = batteryAsset.anchors.find((a) => a.id === "plus")?.position ?? [33, -148];
-  const minus = batteryAsset.anchors.find((a) => a.id === "minus")?.position ?? [-33, -148];
-
-  const BAT_POS: [number, number] = [500, 900];
-  const batWorld = (p: readonly [number, number]): [number, number] => [BAT_POS[0] + p[0], BAT_POS[1] + p[1]];
-  const plusW = batWorld(plus);
-  const minusW = batWorld(minus);
-  const LAMP_POS: [number, number] = [1350, 900];
-
   const scene: SceneSpec = {
     id: "battery-lamp",
     title: "How a battery powers a lamp",
@@ -105,13 +125,13 @@ export function batteryLampPlan(registry: AssetRegistry): SemanticProductionPlan
     beatIds: ["bl-battery", "bl-circuit", "bl-light", "bl-hold"],
     instances: [
       { id: "bg-shadow", semanticId: "shadow", assetId: "env/shadow", position: [900, 920], scale: [3, 1], rotationDeg: 0, layer: 2, depth: "midground" },
-      { id: "bg-table", semanticId: "table", assetId: "env/table", position: [100, 930], scale: [1, 1], rotationDeg: 0, layer: 3, depth: "midground" },
-      { id: "battery", semanticId: "battery", assetId: "energy/battery", position: BAT_POS, scale: [1.3, 1.3], rotationDeg: 0, layer: 6, depth: "foreground" },
-      { id: "wire-a", semanticId: "cable", assetId: "energy/wire-a", position: plusW, scale: [Math.hypot(1310 - plusW[0], 795 - plusW[1]) / 400, Math.hypot(1310 - plusW[0], 795 - plusW[1]) / 400], rotationDeg: (Math.atan2(795 - plusW[1], 1310 - plusW[0]) * 180) / Math.PI, layer: 5, depth: "foreground" },
-      { id: "wire-b", semanticId: "cable", assetId: "energy/wire-a", position: minusW, scale: [Math.hypot(1330 - minusW[0], 875 - minusW[1]) / 400, Math.hypot(1330 - minusW[0], 875 - minusW[1]) / 400], rotationDeg: (Math.atan2(875 - minusW[1], 1330 - minusW[0]) * 180) / Math.PI, layer: 5, depth: "foreground" },
-      { id: "lamp", semanticId: "lamp", assetId: "house/lamp", position: LAMP_POS, scale: [1.3, 1.3], rotationDeg: 0, layer: 7, depth: "foreground" },
-      { id: "pellet-1", semanticId: "pellet", assetId: "energy/pellet", position: [700, 800], scale: [1, 1], rotationDeg: 0, layer: 9, depth: "foreground" },
-      { id: "pellet-2", semanticId: "pellet", assetId: "energy/pellet", position: [1000, 780], scale: [1, 1], rotationDeg: 0, layer: 9, depth: "foreground" },
+      { id: "bg-table", semanticId: "table", assetId: "env/table", position: [160, 930], scale: [1, 1], rotationDeg: 0, layer: 3, depth: "midground" },
+      { id: "battery", semanticId: "battery", assetId: "energy/battery", position: BAT_POS, scale: [SCALE, SCALE], rotationDeg: 0, layer: 6, depth: "foreground" },
+      { id: "wire-a", semanticId: "cable", assetId: "energy/wire-a", position: [0, 0], scale: [1, 1], rotationDeg: 0, layer: 5, depth: "foreground" },
+      { id: "wire-b", semanticId: "cable", assetId: "energy/wire-b", position: [0, 0], scale: [1, 1], rotationDeg: 0, layer: 5, depth: "foreground" },
+      { id: "lamp", semanticId: "lamp", assetId: "house/lamp", position: LAMP_POS, scale: [SCALE, SCALE], rotationDeg: 0, layer: 7, depth: "foreground" },
+      { id: "pellet-1", semanticId: "pellet", assetId: "energy/pellet", position: [700, FORWARD], scale: [1, 1], rotationDeg: 0, layer: 9, depth: "foreground" },
+      { id: "pellet-2", semanticId: "pellet", assetId: "energy/pellet", position: [1000, RETURN], scale: [1, 1], rotationDeg: 0, layer: 9, depth: "foreground" },
     ],
     events: [
       { id: "battery-in", targetId: "battery", property: "opacity", from: 0, to: 1, startFrame: 0, durationFrames: 14, easing: "entrance", dependencies: [], purpose: "entrance" },
@@ -129,14 +149,14 @@ export function batteryLampPlan(registry: AssetRegistry): SemanticProductionPlan
     ],
     labels: [
       { id: "bl-title", text: "How a battery powers a lamp", level: "primaryTitle", sizePx: 68, at: [110, 110] },
-      { id: "bl-battery", text: "Stored energy", level: "technicalLabel", sizePx: 30, targetId: "battery", preferredSide: "top" },
-      { id: "bl-light", text: "The lamp lights", level: "technicalLabel", sizePx: 30, targetId: "lamp", preferredSide: "bottom" },
+      { id: "bl-battery", text: "Stored energy", level: "technicalLabel", sizePx: 30, targetId: "battery", at: [340, 955] },
+      { id: "bl-light", text: "The lamp lights", level: "technicalLabel", sizePx: 30, targetId: "lamp", at: [1330, 955] },
     ],
     camera: {
       parallaxEnabled: false,
       moves: [
-        { id: "establish", kind: "establish", startFrame: 0, durationFrames: 20, targetBounds: { x: 260, y: 560, width: 1560, height: 470 }, occupancy: 0.94 },
-        { id: "hold", kind: "hold", startFrame: 20, durationFrames: 76, targetBounds: { x: 260, y: 560, width: 1560, height: 470 }, occupancy: 0.94 },
+        { id: "establish", kind: "establish", startFrame: 0, durationFrames: 20 },
+        { id: "hold", kind: "hold", startFrame: 20, durationFrames: 76 },
       ],
     },
   };
@@ -167,6 +187,10 @@ export function batteryLampPlan(registry: AssetRegistry): SemanticProductionPlan
     continuity: [],
     styleRef: "gfx05-house-baseline",
     qaAllowPrefixPairs: [
+      // Layered artwork within each device and indicators riding the rails.
+      ["battery.", "battery."],
+      ["lamp.", "lamp."],
+      ["pellet-", "wire-"],
       ["wire-", "wire-"],
       ["wire-", "battery."],
       ["wire-", "lamp."],

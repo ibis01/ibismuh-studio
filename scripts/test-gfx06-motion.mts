@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { frameAt } from "../src/lib/ibismuh/graphics/frame";
+import { compileVisualProduction } from "../src/lib/ibismuh/graphics/authoring/document-compiler";
+import { defaultArtDirection } from "../src/lib/ibismuh/graphics/authoring/style-bible";
+import { waterCycleRegistry, waterCyclePlan } from "../src/lib/ibismuh/graphics/authoring/fixtures/water-cycle";
+import { batteryLampRegistry, batteryLampPlan } from "../src/lib/ibismuh/graphics/authoring/fixtures/battery-lamp";
+
+function compile(registry: ReturnType<typeof waterCycleRegistry>, plan: typeof waterCyclePlan) {
+  const {doc, qualityReport} = compileVisualProduction(plan(registry), defaultArtDirection(), registry);
+  assert.ok(doc);
+  assert.deepEqual(qualityReport.docWarnings, []);
+  assert.deepEqual(qualityReport.compileIssues, []);
+  assert.deepEqual(qualityReport.qaFindings.filter(f => f.severity === "error"), []);
+  return doc;
+}
+
+const rain = compile(waterCycleRegistry(), waterCyclePlan);
+function pose(doc: typeof rain, prefix: string, time: number) {
+  const el = frameAt(doc, time).elements.find(e => e.id.startsWith(prefix + "."));
+  assert.ok(el);
+  return el;
+}
+
+// The placement represents the cloud's destination, but the puddle's
+// initial size. Both start and end values must survive the frame fold.
+assert.equal(pose(rain, "cloud", 0).x, 1300);
+assert.equal(pose(rain, "cloud", 1300).x, 1150);
+assert.equal(pose(rain, "puddle", 4200).scale, 0.5);
+assert.equal(pose(rain, "puddle", 5900).scale, 3.4);
+const circuit = compile(batteryLampRegistry(), batteryLampPlan);
+for (const [wire, particle, terminalX, socketX] of [
+  ["wire-a", "pellet-1", 516, 1424],
+  ["wire-b", "pellet-2", 384, 1456],
+] as const) {
+  const path = circuit.scenes[0].elements.find(e => e.id.startsWith(wire + "."))?.shape?.commands;
+  assert.ok(path);
+  assert.deepEqual(path[0].coords, [terminalX, 604]);
+  assert.deepEqual(path.at(-1)?.coords, [socketX, 544]);
+  const moving = pose(circuit, particle, 2850);
+  assert.ok(moving.opacity > 0);
+  assert.equal(moving.y, path[3].coords[1]);
+  assert.ok(moving.x > terminalX && moving.x < socketX);
+}
+console.log("GFX-06 motion endpoints and both electrical paths passed");
