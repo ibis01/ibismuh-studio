@@ -45,7 +45,7 @@ export interface WhiteboardAssetPlacement {
    *  instance identity IS the assetId — byte-identical keys, wire format,
    *  and rendered output for every stored doc (the additive-parse law).
    *  Charset = validWhiteboardId (it becomes part of DOM ids and frame keys
-   *  through the same `${key}--${pathId}` / `${key}::${pathId}` seams). */
+   *  through the same `${assetId}--${pathId}` / `${key}::${pathId}` seams). */
   placementId?: string;
   /** The compound INSTANCE this placement belongs to (the re-audit's P0:
    *  the group member mark). Present ONLY on compound-expanded parts — the
