@@ -1,0 +1,610 @@
+{
+  "receipt": "m1c-x-repro",
+  "date": "2026-12-14",
+  "productionHead": "19faa6fa584d304c67fe38dca53561df49c63491",
+  "traceTsBlob": "ee5bd5d8c4a2da1f559939bca42961f0ffb1217e",
+  "sharpVersion": "0.35.6",
+  "skimageVersion": "0.24.0",
+  "input": {
+    "raster": {
+      "w": 160,
+      "h": 160
+    },
+    "thresholdUsed": 129,
+    "maskInk": 3754,
+    "maskQuadrants": [
+      716,
+      725,
+      721,
+      716
+    ],
+    "maskTopology": {
+      "ink": 3754,
+      "comps8": 1,
+      "endpoints": 0,
+      "junctionPixels": 3754,
+      "junctionClusters": 1,
+      "thickSpots": 3754,
+      "bbox": {
+        "x0": 25,
+        "y0": 25,
+        "x1": 134,
+        "y1": 132
+      }
+    }
+  },
+  "instrumentationByteEqual": false,
+  "convergence256": {
+    "prod": {
+      "converged": true,
+      "sameAs64": true
+    },
+    "canonical": {
+      "converged": true,
+      "sameAs64": true
+    }
+  },
+  "arms": [
+    {
+      "id": "A-prod",
+      "topology": {
+        "ink": 54,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 7,
+        "junctionClusters": 1,
+        "thickSpots": 7,
+        "bbox": {
+          "x0": 69,
+          "y0": 72,
+          "x1": 90,
+          "y1": 88
+        }
+      },
+      "quadrantSkeleton": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "quadrantMaskSupport": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "extentRatio": 0.2,
+      "skeletonThickness": 2,
+      "iterations": 44,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 10,
+      "tracedJunctions": 7
+    },
+    {
+      "id": "A'-ref-prod",
+      "topology": {
+        "ink": 54,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 7,
+        "junctionClusters": 1,
+        "thickSpots": 7,
+        "bbox": {
+          "x0": 69,
+          "y0": 72,
+          "x1": 90,
+          "y1": 88
+        }
+      },
+      "quadrantSkeleton": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "quadrantMaskSupport": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "extentRatio": 0.2,
+      "skeletonThickness": 2,
+      "iterations": 43,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 10,
+      "tracedJunctions": 7
+    },
+    {
+      "id": "B-canonical",
+      "topology": {
+        "ink": 15,
+        "comps8": 1,
+        "endpoints": 2,
+        "junctionPixels": 2,
+        "junctionClusters": 1,
+        "thickSpots": 2,
+        "bbox": {
+          "x0": 73,
+          "y0": 72,
+          "x1": 85,
+          "y1": 84
+        }
+      },
+      "quadrantSkeleton": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "quadrantMaskSupport": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "extentRatio": 0.118,
+      "skeletonThickness": 1,
+      "iterations": 50,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 3,
+      "tracedJunctions": 2
+    },
+    {
+      "id": "C-sequential-proto",
+      "topology": {
+        "ink": 242,
+        "comps8": 1,
+        "endpoints": 8,
+        "junctionPixels": 11,
+        "junctionClusters": 5,
+        "thickSpots": 11,
+        "bbox": {
+          "x0": 25,
+          "y0": 26,
+          "x1": 133,
+          "y1": 131
+        }
+      },
+      "quadrantSkeleton": [
+        46,
+        44,
+        45,
+        47
+      ],
+      "quadrantMaskSupport": [
+        0.475,
+        0.476,
+        0.474,
+        0.476
+      ],
+      "extentRatio": 0.991,
+      "skeletonThickness": 1,
+      "iterations": 11,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 17,
+      "tracedJunctions": 11
+    },
+    {
+      "id": "D-canonical-B3",
+      "topology": {
+        "ink": 347,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 335,
+        "junctionClusters": 3,
+        "thickSpots": 335,
+        "bbox": {
+          "x0": 34,
+          "y0": 34,
+          "x1": 125,
+          "y1": 123
+        }
+      },
+      "quadrantSkeleton": [
+        59,
+        60,
+        59,
+        59
+      ],
+      "quadrantMaskSupport": [
+        0.434,
+        0.436,
+        0.431,
+        0.434
+      ],
+      "extentRatio": 0.836,
+      "skeletonThickness": 2,
+      "iterations": 10,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 334,
+      "tracedJunctions": 335
+    },
+    {
+      "id": "D'-prod-B3",
+      "topology": {
+        "ink": 348,
+        "comps8": 1,
+        "endpoints": 0,
+        "junctionPixels": 305,
+        "junctionClusters": 5,
+        "thickSpots": 305,
+        "bbox": {
+          "x0": 34,
+          "y0": 34,
+          "x1": 125,
+          "y1": 124
+        }
+      },
+      "quadrantSkeleton": [
+        59,
+        60,
+        60,
+        59
+      ],
+      "quadrantMaskSupport": [
+        0.434,
+        0.436,
+        0.438,
+        0.434
+      ],
+      "extentRatio": 0.836,
+      "skeletonThickness": 2,
+      "iterations": 10,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 304,
+      "tracedJunctions": 305
+    },
+    {
+      "id": "E1-skimage-skeletonize",
+      "topology": {
+        "ink": 183,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 5,
+        "junctionClusters": 1,
+        "thickSpots": 5,
+        "bbox": {
+          "x0": 34,
+          "y0": 34,
+          "x1": 127,
+          "y1": 124
+        }
+      },
+      "quadrantSkeleton": [
+        30,
+        29,
+        32,
+        30
+      ],
+      "quadrantMaskSupport": [
+        0.392,
+        0.379,
+        0.409,
+        0.391
+      ],
+      "extentRatio": 0.855,
+      "skeletonThickness": 2,
+      "iterations": -1,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 8,
+      "tracedJunctions": 5
+    },
+    {
+      "id": "E2-skimage-thin",
+      "topology": {
+        "ink": 180,
+        "comps8": 1,
+        "endpoints": 4,
+        "junctionPixels": 1,
+        "junctionClusters": 1,
+        "thickSpots": 1,
+        "bbox": {
+          "x0": 34,
+          "y0": 34,
+          "x1": 125,
+          "y1": 123
+        }
+      },
+      "quadrantSkeleton": [
+        30,
+        30,
+        30,
+        30
+      ],
+      "quadrantMaskSupport": [
+        0.391,
+        0.388,
+        0.388,
+        0.392
+      ],
+      "extentRatio": 0.836,
+      "skeletonThickness": 1,
+      "iterations": -1,
+      "converged": true,
+      "guardReached": false,
+      "deterministic": true,
+      "tracedStrokes": 4,
+      "tracedJunctions": 1
+    }
+  ],
+  "quadrantDeaths": {
+    "A'-ref-prod": [
+      {
+        "quadrant": "NW",
+        "lastSubIterationWithSkeleton": "p33-s0",
+        "killedAt": "p33-s1",
+        "deletionRecords": [
+          {
+            "x": 65,
+            "y": 63,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "NE",
+        "lastSubIterationWithSkeleton": "p33-s1",
+        "killedAt": "p34-s0",
+        "deletionRecords": [
+          {
+            "x": 94,
+            "y": 63,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "SE",
+        "lastSubIterationWithSkeleton": "p33-s1",
+        "killedAt": "p34-s0",
+        "deletionRecords": [
+          {
+            "x": 96,
+            "y": 94,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "SW",
+        "lastSubIterationWithSkeleton": "p33-s0",
+        "killedAt": "p33-s1",
+        "deletionRecords": [
+          {
+            "x": 63,
+            "y": 94,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      }
+    ],
+    "B-canonical": [
+      {
+        "quadrant": "NW",
+        "lastSubIterationWithSkeleton": "p33-s0",
+        "killedAt": "p33-s1",
+        "deletionRecords": [
+          {
+            "x": 65,
+            "y": 63,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "NE",
+        "lastSubIterationWithSkeleton": "p33-s1",
+        "killedAt": "p34-s0",
+        "deletionRecords": [
+          {
+            "x": 94,
+            "y": 63,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "SE",
+        "lastSubIterationWithSkeleton": "p33-s0",
+        "killedAt": "p33-s1",
+        "deletionRecords": [
+          {
+            "x": 96,
+            "y": 94,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      },
+      {
+        "quadrant": "SW",
+        "lastSubIterationWithSkeleton": "p33-s0",
+        "killedAt": "p33-s1",
+        "deletionRecords": [
+          {
+            "x": 63,
+            "y": 94,
+            "B": 2,
+            "A": 1,
+            "p246": 0,
+            "p468": 0,
+            "p248": 0,
+            "p268": 0
+          }
+        ],
+        "deletionRecordCount": 1
+      }
+    ]
+  },
+  "deletionClassification": {
+    "productionRun": {
+      "legalBoth": 3681,
+      "legalProdOnly": 19,
+      "legalCanonOnly": 0
+    },
+    "canonicalRun": {
+      "legalBoth": 3679,
+      "legalProdOnly": 0,
+      "legalCanonOnly": 60
+    }
+  },
+  "singleBar": {
+    "ink": 1975,
+    "threshold": 129,
+    "prod": {
+      "iterations": 49,
+      "skel": 2,
+      "realProdIterations": 50,
+      "realProdSkel": 2
+    },
+    "canonical": {
+      "iterations": 49,
+      "skel": 1
+    },
+    "remnantRunsAfterPass6": [
+      "y=36: x37-38",
+      "y=37: x38-39",
+      "y=38: x39-40",
+      "y=39: x40-41",
+      "y=40: x41-42",
+      "y=41: x42-43",
+      "y=42: x43-44",
+      "y=43: x44-45",
+      "y=44: x45-46",
+      "y=45: x46-47",
+      "y=46: x47-48",
+      "y=47: x48-49",
+      "y=48: x49-50",
+      "y=49: x50-51",
+      "y=50: x51-52",
+      "y=51: x52-53",
+      "y=52: x53-54",
+      "y=53: x54-55",
+      "y=54: x55-56",
+      "y=55: x56-57",
+      "y=56: x57-58",
+      "y=57: x58-59",
+      "y=58: x59-60",
+      "y=59: x60-61",
+      "y=60: x61-62",
+      "y=61: x62-63",
+      "y=62: x63-64",
+      "y=63: x64-65",
+      "y=64: x65-66",
+      "y=65: x66-67",
+      "y=66: x67-68",
+      "y=67: x68-69",
+      "y=68: x69-70",
+      "y=69: x70-71",
+      "y=70: x71-72",
+      "y=71: x72-73",
+      "y=72: x73-74",
+      "y=73: x74-75",
+      "y=74: x75-76",
+      "y=75: x76-77",
+      "y=76: x77-78",
+      "y=77: x78-79",
+      "y=78: x79-80",
+      "y=79: x80-81",
+      "y=80: x81-82",
+      "y=81: x82-83",
+      "y=82: x83-84",
+      "y=83: x84-85",
+      "y=84: x85-86",
+      "y=85: x86-87",
+      "y=86: x87-88",
+      "y=87: x88-89",
+      "y=88: x89-90",
+      "y=89: x90-91",
+      "y=90: x91-92",
+      "y=91: x92-93",
+      "y=92: x93-94",
+      "y=93: x94-95",
+      "y=94: x95-96",
+      "y=95: x96-97",
+      "y=96: x97-98",
+      "y=97: x98-99",
+      "y=98: x99-100",
+      "y=99: x100-101",
+      "y=100: x101-102",
+      "y=101: x102-103",
+      "y=102: x103-104",
+      "y=103: x104-105",
+      "y=104: x105-106",
+      "y=105: x106-107",
+      "y=106: x107-108",
+      "y=107: x108-109",
+      "y=108: x109-110",
+      "y=109: x110-111",
+      "y=110: x111-112",
+      "y=111: x112-113",
+      "y=112: x113-114",
+      "y=113: x114-115",
+      "y=114: x115-116",
+      "y=115: x116-117",
+      "y=116: x117-118",
+      "y=117: x118-119",
+      "y=118: x119-120",
+      "y=119: x120-121",
+      "y=120: x121-122",
+      "y=121: x122-123",
+      "y=122: x123-124"
+    ]
+  }
+}
