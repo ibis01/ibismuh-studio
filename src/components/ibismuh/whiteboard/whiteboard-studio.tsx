@@ -1,5 +1,9 @@
 "use client";
 
+import { rebuildBoard } from "@/lib/ibismuh/scene-illustration";
+import { SceneReviewBar } from "../scene-review-bar";
+import { useEditorGuard } from "../use-editor-guard";
+
 // S67 — the Whiteboard Studio (E9 Phase A, E1 design §5): scaffold from the
 // story, scrub + play per scene through the frame-plan seam, and render.
 //
@@ -44,6 +48,7 @@ import {
   resolveWhiteboardProductionConfig,
 } from "@/lib/ibismuh/whiteboard/production-config";
 import {
+  WB_BUDGETS,
   derivePlacementId,
   placementKey,
   type AnimationEvent,
@@ -112,6 +117,7 @@ interface WhiteboardGetResponse {
 }
 
 export interface WhiteboardStudioProps {
+  onDirtyChange?: (dirty: boolean) => void;
   videoId: string;
   /** The video row's hasVideo — lets the surface show the standing render. */
   hasVideo: boolean;
@@ -129,7 +135,7 @@ const btnFaint = `${btn} bg-white/5 text-white/60 hover:bg-white/10`;
 const inputCls =
   "w-20 rounded-md border border-white/15 bg-black/30 px-1.5 py-0.5 text-xs tabular-nums text-white";
 
-export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
+export default function WhiteboardStudio({ onDirtyChange, videoId, hasVideo, onRenderQueued }: WhiteboardStudioProps) {
   const [data, setData] = useState<WhiteboardGetResponse | null>(null);
   // The reconstruction panel's approve → place handoff reads the library
   // through THIS ref: onPlace runs right after the awaited refresh, before
@@ -163,6 +169,7 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
   });
   const buffer = doc.present;
   const [dirty, setDirty] = useState(false);
+  useEditorGuard(dirty, onDirtyChange);
   const [editing, setEditing] = useState(false);
   const [selAsset, setSelAsset] = useState<string | null>(null);
   // Phase B — the SELECTED placement INSTANCE (identity key). Two
@@ -1239,6 +1246,40 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
           {editing ? "Editing ✓" : "Edit board"}
         </button>
       </div>
+
+      {!previewProject && <SceneReviewBar
+        scenes={project.scenes}
+        saved={data?.project?.scenes}
+        index={sceneIndex}
+        voice={data?.voMs}
+        clock={sceneMs}
+        limits={WB_BUDGETS}
+        disabled={!!busy || !!conflict}
+        select={(index) => {
+          setSceneIndex(index);
+          setPlaying(false);
+          setSelKey(null);
+          setSelAsset(null);
+          setTMs(0);
+          setRuntimeInfo(null);
+        }}
+        rebuild={(subjects, direction) => rebuildBoard(
+          project.scenes[sceneIndex], project.width, project.height, data?.library ?? [], subjects, project.scenes[sceneIndex + 1], direction
+        )}
+        replace={(replacement, preview) => {
+          setEditing(true);
+          setPlaying(false);
+          setSelKey(null);
+          setSelAsset(null);
+          setTMs(preview ? Math.floor(sceneMs * 0.94) : 0);
+          setRuntimeInfo(null);
+          mutateScene(() => replacement);
+          if (data?.project) {
+            const scenes = project.scenes.map((s, i) => i === sceneIndex ? replacement : s);
+            setDirty(JSON.stringify({ ...project, scenes }) !== JSON.stringify(data.project));
+          }
+        }}
+      />}
 
       {/* R2 GUI pass — edit mode becomes a TWO-COLUMN studio: the canvas
           (what renders) stays pinned on the left while the nine editor
@@ -2324,6 +2365,9 @@ export default function WhiteboardStudio({ videoId, hasVideo, onRenderQueued }: 
                 <option value="marker">Marker</option>
                 <option value="pencil">Pencil</option>
                 <option value="chalk">Chalk</option>
+                <option value="pen">Fine-tip pen with hand</option>
+                <option value="pen-only">Pen only</option>
+                <option value="none">Ink only</option>
               </select>
               <select
                 value={project.hand.side ?? "right"}

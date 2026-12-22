@@ -177,6 +177,79 @@ test("the character hint speaks the honest state and offers the Cast path", () =
   ok(t.includes(`setView("cast")`), "the Cast path is one click away");
 });
 
+suiteStart("Video type routing");
+test("all eight choices survive shared render modes and point to supported workspace areas", async () => {
+  const { LANE_ORDER, LANE_CONTRACTS } = await import("../src/lib/ibismuh/lane-contracts");
+  const { generationLane, generationFlows, requiresStudioPlan, compatibleLane } = await import("../src/lib/ibismuh/generation-flow");
+  for (const type of LANE_ORDER) {
+    const { format, renderMode } = LANE_CONTRACTS[type];
+    ok(generationLane(type, format, renderMode, false) === type, type + " selection lost");
+    ok(compatibleLane(type, format, renderMode) === type, type + " request lost");
+    ok(requiresStudioPlan(type) === (type === "podcast" || type === "advertisement"), type + " handoff");
+    const areas = generationFlows[type].map(([area]) => area);
+    ok(areas[0] === "director" && areas.includes("inspector"), type + " needs script and audio");
+    ok(type === "classic" ? areas.length === 2 : areas.includes("timeline") && areas.includes("storyboard"), type + " editor");
+  }
+  ok(generationLane("podcast","story","whiteboard",false) === "whiteboard", "stale podcast after style change");
+  ok(generationLane(null,"story","graphics",false) === "graphics2d", "legacy graphics draft");
+  ok(compatibleLane("story","story","stock") === undefined, "stock cannot send a contradictory lane");
+  ok(compatibleLane("character","story","animated") === undefined, "animated cannot send a contradictory lane");
+});
+
+suiteStart("Editable production plans");
+test("briefs round trip beside render documents, with strict separation between editors", async () => {
+  const { writePlannedGraphics, readEditorBrief } = await import("../src/lib/ibismuh/editor-brief");
+  const { parseGraphicsProject, serializeGraphicsProject } = await import("../src/lib/ibismuh/graphics/types");
+  const { parseAdBrief, compileAdPlan, adGraphicsDoc } = await import("../src/lib/ibismuh/advertisement/grammar");
+  const { parsePodcastBrief, compilePodcastPlan, podcastGraphicsDoc } = await import("../src/lib/ibismuh/podcast/grammar");
+  const ad = parseAdBrief({ product: "Studio", objective: "Write a script", cta: "Try today" });
+  const episode = parsePodcastBrief({
+    showTitle: "Studio Talk", topic: "Illustrations", speakers: ["Ada", "Tola"],
+    segments: [{speaker: "Ada", text: "Where do you begin?"}, {speaker: "Tola", text: "With a sketch."}],
+  });
+  const doc = adGraphicsDoc(compileAdPlan(ad), "9:16");
+  const saved = writePlannedGraphics(1, doc, "advertisement", "9:16", ad);
+  const restored = readEditorBrief(saved, "advertisement", parseAdBrief);
+  ok(restored?.aspect === "9:16" && restored.brief.cta === ad.cta, "restore ad format and call to action");
+  ok(parseGraphicsProject(saved)?.rev === 1, "graphics reader accepts the new envelope");
+  ok(!readEditorBrief(saved, "podcast", parsePodcastBrief), "never import the wrong source");
+  ok(!readEditorBrief(serializeGraphicsProject({ rev: 1, doc }), "advertisement", parseAdBrief), "legacy documents remain readable without a source");
+  ok(!readEditorBrief('{"editor":{"lane":"advertisement","aspect":"16:9","brief":{}}}',"advertisement",parseAdBrief), "invalid briefs are ignored");
+  const podcast = podcastGraphicsDoc(compilePodcastPlan(episode), "1:1");
+  const raw = writePlannedGraphics(4, podcast, "podcast", "1:1", episode);
+  const result = readEditorBrief(raw, "podcast", parsePodcastBrief);
+  ok(result?.brief.segments?.[1]?.text === "With a sketch." && result.aspect === "1:1", "restore dialogue");
+  ok(parseGraphicsProject(raw)?.rev === 4, "episode render document remains valid");
+});
+
+suiteStart("Scene review");
+test("review respects saved scene identity and only proposes longer cuts for measured audio", async () => {
+  const { sceneReview } = await import("../src/lib/ibismuh/scene-review");
+  const { GRAPHICS_BUDGETS } = await import("../src/lib/ibismuh/graphics/types");
+  const { WB_BUDGETS } = await import("../src/lib/ibismuh/whiteboard/storyboard");
+  const saved = [
+    { id: "first", narration: "Opener", durationMs: 5000 },
+    { id: "second", narration: "Example", durationMs: 5000 },
+  ];
+  const scenes = [{ ...saved[1], narration: "Rewritten" }, saved[0], { id: "auto", narration: "Close" }];
+  const voice = { first: 7000, second: 5300, auto: 9000 };
+  for (const limits of [GRAPHICS_BUDGETS, WB_BUDGETS]) {
+    const review = sceneReview(scenes, 0, saved, voice, limits);
+    ok(review?.restore === saved[1] && review.mismatch, "find saved scene by id after reordering");
+    ok(review.target === 5650 && review.nextClipped === 1, "extend to voice plus tail");
+    const next = sceneReview(scenes, 1, saved, voice, limits);
+    ok(next?.nextClipped === 0 && !next.restore, "wrap the review, skip automatic scenes");
+    ok(!sceneReview(scenes, 2, saved, voice, limits)?.target, "leave automatic clocks untouched");
+    ok(!sceneReview(scenes, 1, saved, { first: 4800 }, limits)?.target, "never shorten");
+    ok(!sceneReview(scenes, 1, saved, undefined, limits)?.target, "no advice from estimates");
+    const over = sceneReview(scenes, 1, saved, {first: limits.sceneDurationMsMax}, limits);
+    ok(over?.tooLong && !over.target, "respect the scene duration budget");
+    const full = sceneReview(scenes, 1, saved, voice, { ...limits, projectExplicitDurationMsMax: 11000 });
+    ok(full?.tooLong && !full.target, "account for sibling scenes in the project budget");
+    ok(scenes[1].durationMs === 5000 && saved[1].narration === "Example", "leave both inputs intact");
+  }
+});
+
 // --- run (the sequential harness block) ----------------------------------------
 
 for (const entry of PLAN) {

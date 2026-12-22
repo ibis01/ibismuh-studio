@@ -1,0 +1,9 @@
+{
+  "source": "photo-hand-raster.ts PHOTO_HAND_RASTER.pngBase64 (R5)",
+  "surgery": "ribbon erased (x >= CUFF_END_X), authored navy jacket sleeve: piecewise-linear measured centerline, half-width 57.0->63.0 over 46.0px smoothstep, folds [-34, -2, 30, 52], opening shadow 34px, pinned weave",
+  "cuffEndX": 622,
+  "pngSha256": "0f14fd72911ae7ce4774af02fdb66b666a44f615e8ea9ccb3f3ce4623434c6d7",
+  "pxW": 2500,
+  "pxH": 1166,
+  "nibUntouched": true
+}

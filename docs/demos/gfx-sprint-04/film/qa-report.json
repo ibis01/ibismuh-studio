@@ -1,0 +1,901 @@
+{
+  "docTitle": "Where sunlight goes after dark",
+  "framesChecked": 355,
+  "framesTextScanned": 2021,
+  "sampleCount": 355,
+  "failCount": 0,
+  "noteCount": 99,
+  "findings": [
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5999,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5625,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5120,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5120,
+      "kind": "text-collision",
+      "a": "house-winR",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 634px² between \"house-winR\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5500,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 19309px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1302px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 19309px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1302px² between \"circuit-right-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2606px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6100,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 18034px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6100,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1284px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6100,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 18034px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6100,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1284px² between \"circuit-right-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6100,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2570px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3100,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4400,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4400,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4400,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5700,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20645px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5700,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1321px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5700,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20645px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5700,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2643px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3460,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3460,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3520,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3520,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4820,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4820,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4820,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 17711px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1279px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-2",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1279px² between \"circuit-left-dot-2\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 17711px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1279px² between \"circuit-right-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6120,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2560px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3880,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3880,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3940,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3940,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5240,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5240,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5240,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6540,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 4600px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6540,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 4600px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3350,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3350,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3290,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4650,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4650,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4650,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5950,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 19755px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5950,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1308px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5950,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 19755px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5950,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 1308px² between \"circuit-right-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5950,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2618px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3710,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3710,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3770,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3770,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5070,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5070,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5070,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 11421px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 742px² between \"circuit-left-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-left-dot-2",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 742px² between \"circuit-left-dot-2\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 11421px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-1",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 742px² between \"circuit-right-dot-1\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-right-dot-2",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 742px² between \"circuit-right-dot-2\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6370,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2347px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4130,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4130,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4190,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4190,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5490,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5490,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5490,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4100,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4100,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4810,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4810,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4810,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5020,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5020,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5020,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5600,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5600,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5600,
+      "kind": "text-collision",
+      "a": "circuit-lamp",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 2644px² between \"circuit-lamp\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "circuit-left-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-left-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "circuit-right-wire",
+      "b": "s5-cap",
+      "detail": "backed-caption broad-phase note 20667px² between \"circuit-right-wire\" and \"s5-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5125.000000000002,
+      "kind": "text-collision",
+      "a": "approach-cap",
+      "b": "house-walls",
+      "detail": "backed-caption broad-phase note 47922px² between \"approach-cap\" and \"house-walls\" — persists for 21 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5125.000000000002,
+      "kind": "text-collision",
+      "a": "approach-cap",
+      "b": "house-winR",
+      "detail": "backed-caption broad-phase note 600px² between \"approach-cap\" and \"house-winR\" — persists for 2 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3124.9999999999977,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-left-wire",
+      "detail": "backed-caption broad-phase note 20667px² between \"s5-cap\" and \"circuit-left-wire\" — persists for 83 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 3374.999999999997,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-right-wire",
+      "detail": "backed-caption broad-phase note 20667px² between \"s5-cap\" and \"circuit-right-wire\" — persists for 77 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 4416.666666666663,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-lamp",
+      "detail": "backed-caption broad-phase note 2644px² between \"s5-cap\" and \"circuit-lamp\" — persists for 51 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5708.333333333339,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-left-dot-1",
+      "detail": "backed-caption broad-phase note 1321px² between \"s5-cap\" and \"circuit-left-dot-1\" — persists for 20 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 5958.333333333341,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-right-dot-1",
+      "detail": "backed-caption broad-phase note 1307px² between \"s5-cap\" and \"circuit-right-dot-1\" — persists for 14 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6125.000000000009,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-left-dot-2",
+      "detail": "backed-caption broad-phase note 1278px² between \"s5-cap\" and \"circuit-left-dot-2\" — persists for 10 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "s5-field-dc",
+      "tMs": 6375.000000000011,
+      "kind": "text-collision",
+      "a": "s5-cap",
+      "b": "circuit-right-dot-2",
+      "detail": "backed-caption broad-phase note 720px² between \"s5-cap\" and \"circuit-right-dot-2\" — persists for 4 scanned frames",
+      "severity": "note"
+    }
+  ]
+}

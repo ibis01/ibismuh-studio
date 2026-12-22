@@ -64,6 +64,17 @@ export const WB_CHROMIUM_DETERMINISM_ARGS = [
 export const WB_CHROMIUM_LAUNCH_ARGS = [
   "--no-sandbox",
   "--disable-dev-shm-usage",
+  // GFX-SPRINT-03 (WP-01h) — the raster-determinism record: the threaded-
+  // compositor pin (--disable-threaded-compositing) was MEASURED TO BREAK
+  // page.screenshot entirely in this chromium build ("Unable to capture
+  // screenshot", session-wide, even a minimal page) — it stays OUT, and
+  // the capture-discipline mitigations (the compositor-flush gate + the
+  // warm-up capture, graphics/render.ts) carry the race fix instead. The
+  // two-render receipt per film honestly reports any residual byte
+  // difference. Also measured NOT to help (one DEADLOCKS idle headless
+  // captures): --run-all-compositor-stages-before-draw,
+  // --disable-partial-raster, --disable-checker-imaging,
+  // --force-device-scale-factor.
   ...WB_CHROMIUM_DETERMINISM_ARGS,
 ] as const;
 

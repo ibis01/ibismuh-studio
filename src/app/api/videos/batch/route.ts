@@ -14,6 +14,7 @@ import { runScriptJob } from "@/lib/ibismuh/script-job";
 import { startJob } from "@/lib/ibismuh/jobs";
 import { serializeVideo } from "@/lib/ibismuh/serialize";
 import { chatComplete } from "@/lib/ibismuh/providers/chat";
+import { isVideoType, resolveLane } from "@/lib/ibismuh/video-lanes";
 import { FORMATS, RENDER_MODES } from "@/lib/ibismuh/types";
 import { errorText } from "@/lib/ibismuh/redact";
 
@@ -121,6 +122,11 @@ export async function POST(req: NextRequest) {
       ? String(body.renderMode)
       : "kenburns";
 
+    const lane = body.lane ?? null;
+    if (lane !== null && (typeof lane !== "string" || !isVideoType(lane) ||
+        resolveLane(lane).format !== format || resolveLane(lane).renderMode !== renderMode)) {
+      return NextResponse.json({ error: "Video type does not match the requested format and style" }, { status: 400 });
+    }
     // S67 — the engine modes are STORY-format modes (the E1 design §2.2
     // law; S123: the engine lanes are a SET — graphics joins whiteboard):
     // a classic-script batch row with either is a contradiction, refused
@@ -165,6 +171,7 @@ export async function POST(req: NextRequest) {
           characterId,
           format,
           renderMode,
+          lane,
           status: "draft",
         },
         include: {

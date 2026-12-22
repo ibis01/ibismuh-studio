@@ -8,7 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { resetZAIClient } from "@/lib/ibismuh/ai";
 import { invalidateLLMSettings } from "@/lib/ibismuh/llm";
 import { invalidateZaiClients } from "@/lib/ibismuh/zai-client";
-import { createZaiForTest } from "@/lib/ibismuh/zai-config";
+import { keyOptionalFor } from "@/lib/ibismuh/providers/status";
+import { createZaiForTest, readZaiCredentials } from "@/lib/ibismuh/zai-config";
 import {
   syncZaiConfigFile,
   ZAI_SETTING_KEYS,
@@ -153,8 +154,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     zai: {
-      provider: legacy.provider || "zai",
-      baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+      provider: legacy.provider,
+      baseUrl: legacy.baseUrl,
       baseUrlSaved: Boolean(legacy.baseUrl),
       hasKey: Boolean(legacy.apiKey),
       maskedKey: maskKey(legacy.apiKey),
@@ -195,8 +196,15 @@ export async function PUT(req: NextRequest) {
     if (body.scope === "zai" || (!body.scope && !body.capability)) {
       const updates: Record<string, string> = {};
 
-      const provider = String(body.provider ?? "zai").trim();
-      if (provider) updates["zai.provider"] = provider;
+      const provider = String(body.provider ?? "").trim();
+      if (provider) {
+        const previous = await readLegacyZai();
+        if (previous.provider !== provider) {
+          updates[ZAI_SETTING_KEYS.apiKey] = "";
+          updates[ZAI_SETTING_KEYS.baseUrl] = "";
+        }
+        updates["zai.provider"] = provider;
+      }
 
       const baseUrl = String(body.baseUrl ?? "").trim();
       if (baseUrl) {
@@ -232,8 +240,8 @@ export async function PUT(req: NextRequest) {
       const legacy = await readLegacyZai();
       return NextResponse.json({
         zai: {
-          provider: legacy.provider || "zai",
-          baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+          provider: legacy.provider,
+          baseUrl: legacy.baseUrl,
           hasKey: Boolean(legacy.apiKey),
           maskedKey: maskKey(legacy.apiKey),
         },
@@ -282,6 +290,9 @@ export async function PUT(req: NextRequest) {
       const source = await getCapability(
         String(body.copyCredsFrom) as CapabilityId,
       );
+      if (!PROVIDERS_BY_CAPABILITY[capability].some(p => p.id === source.provider)) {
+        return NextResponse.json({ error: "The selected provider does not support " + capability }, { status: 400 });
+      }
       if (!source.apiKey) {
         return NextResponse.json(
           { error: "The script provider has no saved key yet — save it first" },
@@ -329,7 +340,12 @@ export async function POST(req: NextRequest) {
   }
 
   const capability = String(body.capability ?? "chat");
-  const provider = String(body.provider ?? "").trim();
+  const task = capability === "vision" ? "chat" : capability === "imageEdit" ? "image" : capability;
+  if (!Object.hasOwn(PROVIDERS_BY_CAPABILITY, task)) {
+    return NextResponse.json({ ok: false, error: "Unknown provider task" });
+  }
+  const registry = PROVIDERS_BY_CAPABILITY[task as CapabilityId];
+  let provider = String(body.provider ?? "").trim();
   const overrides: Partial<CapabilityConfig> = {};
   if (provider) overrides.provider = provider as CapabilityConfig["provider"];
   if (body.baseUrl !== undefined) {
@@ -352,22 +368,25 @@ export async function POST(req: NextRequest) {
 
   const started = Date.now();
   try {
-    if (
-      (provider === "zai" ||
-        (!provider &&
-          capability !== "tts" &&
-          capability !== "image" &&
-          capability !== "video")) &&
-      apiKeyOverride
-    ) {
+    if (provider && !registry.some(p => p.id === provider)) {
+      return NextResponse.json({ ok: false, error: "Choose a provider that supports " + capability });
+    }
+    const selected = await getCapability(task as CapabilityId, overrides);
+    provider = selected.provider;
+    const target = registry.find(p => p.id === provider);
+    if (!target) return NextResponse.json({ ok: false, error: "Choose a provider that supports " + capability });
+    if (provider === "zai" && capability !== "chat" && apiKeyOverride) {
+      return NextResponse.json({ ok: false, error: "Save the Z.ai key before testing this task. The SDK uses saved credentials." });
+    }
+    if (provider === "zai" && capability === "chat" && apiKeyOverride) {
       const zai = await createZaiForTest({
         baseUrl: overrides.baseUrl,
         apiKey: apiKeyOverride,
       });
-      const savedChat = await getCapability("chat");
+
       const model =
         overrides.model?.trim() ||
-        savedChat.model?.trim() ||
+        selected.model?.trim() ||
         DEFAULT_CHAT_MODEL;
       const completion = await zai.chat.completions.create({
         model,
@@ -437,27 +456,24 @@ export async function POST(req: NextRequest) {
         // a real test would need audio to transcribe (and could bill). The
         // wire-capable providers answer GET /models with the same key the
         // detailed pass carries — a 200 certifies the credential + base URL.
-        const cfg = await getCapability("asr", overrides);
+        const cfg = selected;
         if (cfg.provider === "zai") {
+          const configured = !!(cfg.apiKey?.trim() || (await readZaiCredentials()).apiKey?.trim());
           return NextResponse.json({
-            ok: true,
-            capability: "asr",
-            reply: "Z.ai ASR rides the shared Z.ai key — no separate probe (no word timestamps; the silence ladder covers timing)",
+            ok: false,
+            capability,
+            error: configured
+              ? "Shared Z.ai credentials found. Transcribe a recording to verify speech recognition."
+              : "Save the shared Z.ai key before testing speech recognition.",
             latencyMs: Date.now() - started,
           });
         }
-        // The probe target derives from the PROVIDER'S OWN registry row —
-        // hard-coding the openai row made every non-openai provider (nvidia's
-        // integrate.api.nvidia.com, future additions) probe the wrong host.
-        const meta =
-          PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === cfg.provider) ??
-          PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === "openai");
-        const providerLabel = meta?.label ?? cfg.provider;
-        const baseUrl =
-          cfg.baseUrl?.trim() ||
-          meta?.defaultBaseUrl ||
-          (cfg.provider === "voicestudio" ? "http://127.0.0.1:3900" : "https://api.openai.com/v1");
+        const providerLabel = target.label;
+        const baseUrl = cfg.baseUrl?.trim() || target.defaultBaseUrl;
         const key = cfg.apiKey?.trim();
+        if (!key && !keyOptionalFor(target, baseUrl)) {
+          return NextResponse.json({ ok: false, capability, error: "Enter a key for " + providerLabel });
+        }
         const probeUrl = cfg.provider === "voicestudio"
           ? `${baseUrl.replace(/\/+$/, "")}/v1/models`
           : `${baseUrl.replace(/\/+$/, "")}/models`;
@@ -502,7 +518,7 @@ export async function POST(req: NextRequest) {
       }
       case "image":
       case "imageEdit": {
-        const imageTestModel = String(body.model ?? "").trim();
+        const imageTestModel = selected.model || target.models[0]?.id || "";
         if (!imageTestFreeLane(provider, imageTestModel) && !body.confirmCost) {
           return NextResponse.json({
             ok: false,
@@ -698,7 +714,7 @@ export async function POST(req: NextRequest) {
         );
         const model =
           overrides.model?.trim() ||
-          (await getCapability("chat")).model?.trim() ||
+          selected.model?.trim() || target.models[0]?.id ||
           DEFAULT_CHAT_MODEL;
         return NextResponse.json({
           ok: true,

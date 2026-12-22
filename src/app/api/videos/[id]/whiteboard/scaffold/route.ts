@@ -13,6 +13,7 @@ import {
 import { WB_COMPOUNDS } from "@/lib/ibismuh/whiteboard/compounds";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
 import { loadVideoLibrary, replaceVideoUpload } from "@/lib/ibismuh/whiteboard/asset-store";
+import { buildProcessAssets } from "@/lib/ibismuh/whiteboard/process-diagram";
 import { buildGeneratedCards, buildKeywordChips } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { resolvePlaybook } from "@/lib/ibismuh/playbooks/resolver";
 import { directorRecordsForProject } from "@/lib/ibismuh/whiteboard/mark-director";
@@ -118,7 +119,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   // the pen as narration anchors). Same upload/store law as the cards;
   // idempotent per scaffold.
   const keywordChips = buildKeywordChips({ videoId: id, scenes });
-  const scaffoldAssets = [...generatedCards, ...keywordChips];
+  const diagrams = planner === "native" ? buildProcessAssets({
+    videoId: id, scenes, portrait: typeof b.width === "number" && typeof b.height === "number" && b.width <= b.height,
+  }) : [];
+  const scaffoldAssets = [...generatedCards, ...keywordChips, ...diagrams];
   for (const card of scaffoldAssets) {
     await replaceVideoUpload({ id: video.id, organizationId: video.organizationId }, card, auth.ctx.userId);
   }

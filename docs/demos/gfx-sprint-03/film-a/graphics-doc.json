@@ -1,0 +1,7299 @@
+{
+  "version": 1,
+  "title": "How Solar Energy Powers Your Home",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "a1",
+      "narration": "Every solar home runs on a simple loop: light arrives, panels capture it, and the house uses what it needs.",
+      "durationMs": 9000,
+      "background": "#0b1530",
+      "camera": [
+        {
+          "tMs": 5200,
+          "zoom": 1,
+          "tx": 0,
+          "ty": 0,
+          "ease": "ease-in-out"
+        },
+        {
+          "tMs": 7600,
+          "zoom": 1.12,
+          "tx": -140,
+          "ty": 70,
+          "ease": "ease-in-out"
+        },
+        {
+          "tMs": 9000,
+          "zoom": 1.12,
+          "tx": -140,
+          "ty": 70
+        }
+      ],
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "How Solar Energy Powers Your Home",
+            "sizePx": 72,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a1-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 188.44,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "One roof. One sunny day. Follow the energy home.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sun",
+          "kind": "group",
+          "at": {
+            "x": 210,
+            "y": 210,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sun-core",
+              "sun-rays"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sun-core",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 7.2 A 4.8 4.8 0 1 1 11.99 7.2 Z"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 1.6,
+            "sizePx": 200,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 560,
+            "delayMs": 1800,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sun-rays",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 1.6 L 12 4.4",
+              "M 12 19.6 L 12 22.4",
+              "M 1.6 12 L 4.4 12",
+              "M 19.6 12 L 22.4 12",
+              "M 4.8 4.8 L 6.8 6.8",
+              "M 17.2 17.2 L 19.2 19.2",
+              "M 4.8 19.2 L 6.8 17.2",
+              "M 17.2 6.8 L 19.2 4.8"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 2.2,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 700,
+            "delayMs": 2040,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house",
+          "kind": "group",
+          "at": {
+            "x": 1140,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "house-walls",
+              "house-roof",
+              "house-window"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "house-walls",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.5 11 L 4.5 20.5 L 19.5 20.5 L 19.5 11"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 1.8,
+            "sizePx": 420,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house-roof",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 11.4 L 12 3.6 L 21.2 11.4"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 2,
+            "sizePx": 420
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 4620,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house-window",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6 13 L 8.8 13 L 8.8 16 L 6 16 Z"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 1.2,
+            "sizePx": 420,
+            "fill": "#16234a"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 5150,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "panel",
+          "kind": "group",
+          "at": {
+            "x": 1352,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "panel-frame",
+              "panel-cells"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "panel-frame",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3.5 8.5 L 20.5 8.5 L 19.5 19.5 L 4.5 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 0.5,
+            "sizePx": 190,
+            "fill": "#1e3a8a"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 5450,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel-cells",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.9 11.8 L 19.2 11.8",
+              "M 4.7 15.6 L 19.4 15.6",
+              "M 7.6 8.5 L 7.1 19.5",
+              "M 11.1 8.5 L 11.1 19.5",
+              "M 14.6 8.5 L 14.9 19.5",
+              "M 18.1 8.5 L 18.6 19.5"
+            ],
+            "color": "#38bdf8",
+            "strokeWidth": 0.9,
+            "sizePx": 190
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 5750,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "grid",
+          "kind": "group",
+          "at": {
+            "x": 1680,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "grid-arms",
+              "grid-tower"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "grid-arms",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4 7.5 L 20 7.5",
+              "M 6.5 11.5 L 17.5 11.5"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 1.6,
+            "sizePx": 210
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 400,
+            "delayMs": 6400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "grid-tower",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9 4 L 7 21.5 M 15 4 L 17 21.5",
+              "M 9.6 4 L 14.4 4",
+              "M 8.4 10 L 15.6 10 M 7.9 15 L 16.1 15",
+              "M 10.5 10 L 13.5 15 M 13.5 10 L 10.5 15 M 10 15 L 14 21.5 M 14 15 L 10 21.5"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 1.4,
+            "sizePx": 210
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 5900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-open-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 310,
+                "y": 373.33333333333337
+              },
+              {
+                "x": 1447,
+                "y": 367.2916666666667
+              }
+            ],
+            "stroke": "#fbbf24",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 6100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-open-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 298,
+            "y": 361.33333333333337,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 6880,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 7000,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 1137,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": -6.041666666666686,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-open-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 298,
+            "y": 361.33333333333337,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 7280,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 7400,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 1137,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": -6.041666666666686,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "narration": "Sunlight carries energy. When it lands on a photovoltaic cell, the cell wakes and pushes electrons to move.",
+      "durationMs": 9000,
+      "background": "#0b1530",
+      "events": [
+        {
+          "tMs": 4200,
+          "kind": "hit",
+          "label": "cells wake"
+        }
+      ],
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sunlight reaches the cells",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sun",
+          "kind": "group",
+          "at": {
+            "x": 120,
+            "y": 130,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sun-core",
+              "sun-rays"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sun-core",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 7.2 A 4.8 4.8 0 1 1 11.99 7.2 Z"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 1.6,
+            "sizePx": 170,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sun-rays",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 1.6 L 12 4.4",
+              "M 12 19.6 L 12 22.4",
+              "M 1.6 12 L 4.4 12",
+              "M 19.6 12 L 22.4 12",
+              "M 4.8 4.8 L 6.8 6.8",
+              "M 17.2 17.2 L 19.2 19.2",
+              "M 4.8 19.2 L 6.8 17.2",
+              "M 17.2 6.8 L 19.2 4.8"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 2.2,
+            "sizePx": 170
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel",
+          "kind": "group",
+          "at": {
+            "x": 700,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "panel-legs",
+              "panel-frame",
+              "panel-cells",
+              "panel-glare"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "panel-legs",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.5 19.5 L 4.6 22.4",
+              "M 18.5 19.5 L 19.4 22.4"
+            ],
+            "color": "#1e3a8a",
+            "strokeWidth": 1.8,
+            "sizePx": 520
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel-frame",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3.5 8.5 L 20.5 8.5 L 19.5 19.5 L 4.5 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 0.5,
+            "sizePx": 520,
+            "fill": "#1e3a8a"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 450,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel-cells",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.9 11.8 L 19.2 11.8",
+              "M 4.7 15.6 L 19.4 15.6",
+              "M 7.6 8.5 L 7.1 19.5",
+              "M 11.1 8.5 L 11.1 19.5",
+              "M 14.6 8.5 L 14.9 19.5",
+              "M 18.1 8.5 L 18.6 19.5"
+            ],
+            "color": "#38bdf8",
+            "strokeWidth": 0.9,
+            "sizePx": 520
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1100,
+            "delayMs": 800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel-glare",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6 9.4 L 9.4 9.4 L 6.9 14 L 6 14 Z"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 0.2,
+            "sizePx": 520,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-in-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 205,
+                "y": 268.83333333333337
+              },
+              {
+                "x": 900,
+                "y": 514.1666666666667
+              }
+            ],
+            "stroke": "#fbbf24",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1200,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-in-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 192,
+            "y": 255.83333333333337,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 0.01,
+            "sizePx": 26,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2880,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3000,
+              "durationMs": 1800,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 695,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 245.33333333333337,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-in-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 192,
+            "y": 255.83333333333337,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 0.01,
+            "sizePx": 26,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3300,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3420,
+              "durationMs": 1800,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 695,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 245.33333333333337,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-in-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 192,
+            "y": 255.83333333333337,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 0.01,
+            "sizePx": 26,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3720,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3840,
+              "durationMs": 1800,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 695,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 245.33333333333337,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cell-zoom",
+          "kind": "group",
+          "at": {
+            "x": 1380,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "cell-zoom-body",
+              "cell-zoom-busbars",
+              "cell-zoom-fingers"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "cell-zoom-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4 L 19 4 L 19 20 L 5 20 Z"
+            ],
+            "color": "#1e3a8a",
+            "strokeWidth": 1.8,
+            "sizePx": 330,
+            "fill": "#38bdf8"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cell-zoom-busbars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.7 4 L 9.7 20",
+              "M 14.3 4 L 14.3 20"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 1.2,
+            "sizePx": 330
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 400,
+            "delayMs": 4700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cell-zoom-fingers",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6.5 6.5 L 17.5 6.5",
+              "M 6.5 9 L 17.5 9",
+              "M 6.5 11.5 L 17.5 11.5",
+              "M 6.5 14 L 17.5 14",
+              "M 6.5 16.5 L 17.5 16.5"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 0.7,
+            "sizePx": 330
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 4900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a2-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 574.1666666666667,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "photovoltaic cells",
+            "sizePx": 30,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 4400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a2-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1290,
+            "y": 250,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "Each cell wakes when light lands on it",
+            "pointsAt": {
+              "x": 1545,
+              "y": 485
+            },
+            "bubbleColor": "#101d3f",
+            "textColor": "#e6edff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5100,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "narration": "Inside the cell, sunlight frees electrons and they begin to move. A steady stream of them is direct current.",
+      "durationMs": 8000,
+      "background": "#0b1530",
+      "events": [
+        {
+          "tMs": 4400,
+          "kind": "cue",
+          "label": "current forms"
+        }
+      ],
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Inside the cell",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cell",
+          "kind": "group",
+          "at": {
+            "x": 660,
+            "y": 240,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "cell-body",
+              "cell-busbars",
+              "cell-fingers"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "cell-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4 L 19 4 L 19 20 L 5 20 Z"
+            ],
+            "color": "#1e3a8a",
+            "strokeWidth": 1.8,
+            "sizePx": 560,
+            "fill": "#38bdf8"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cell-busbars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.7 4 L 9.7 20",
+              "M 14.3 4 L 14.3 20"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 1.2,
+            "sizePx": 560
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cell-fingers",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6.5 6.5 L 17.5 6.5",
+              "M 6.5 9 L 17.5 9",
+              "M 6.5 11.5 L 17.5 11.5",
+              "M 6.5 14 L 17.5 14",
+              "M 6.5 16.5 L 17.5 16.5"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 0.7,
+            "sizePx": 560
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 950,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-e-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 940,
+                "y": 333.3333333333333
+              },
+              {
+                "x": 940,
+                "y": 706.6666666666666
+              }
+            ],
+            "stroke": "#38bdf8",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-e-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 930,
+            "y": 323.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#a5f3fc",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#a5f3fc"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2380,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2500,
+              "durationMs": 2400,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 373.3333333333333,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-e-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 930,
+            "y": 323.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#a5f3fc",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#a5f3fc"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2800,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2920,
+              "durationMs": 2400,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 373.3333333333333,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-e-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 930,
+            "y": 323.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#a5f3fc",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#a5f3fc"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3220,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3340,
+              "durationMs": 2400,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 373.3333333333333,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-e-dot-4",
+          "kind": "icon",
+          "at": {
+            "x": 930,
+            "y": 323.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#a5f3fc",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#a5f3fc"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3640,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3760,
+              "durationMs": 2400,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2400,
+                      "value": 373.3333333333333,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-out-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 1103.3333333333333,
+                "y": 520
+              },
+              {
+                "x": 1433.3333333333333,
+                "y": 520
+              }
+            ],
+            "stroke": "#22d3ee",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 4400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-out-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 1092.3333333333333,
+            "y": 509,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4980,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5100,
+              "durationMs": 1100,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-out-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 1092.3333333333333,
+            "y": 509,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5255,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5375,
+              "durationMs": 1100,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-out-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 1092.3333333333333,
+            "y": 509,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5530,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5650,
+              "durationMs": 1100,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 330,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1100,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a3-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 900,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Moving electrons are electric current — the cell's gift to the circuit.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 4800,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a4",
+      "narration": "Cables carry that direct current across the roof and down the wall to the inverter, the system's translator.",
+      "durationMs": 8000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Down the cable",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cable",
+          "kind": "group",
+          "at": {
+            "x": 520,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "cable-wire",
+              "cable-plugA",
+              "cable-plugB"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "cable-wire",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2 14 C 6 10, 10 16, 14 12 S 20 8, 22 10"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 0.9,
+            "sizePx": 880
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1100,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cable-plugA",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2 14 L 1 12.6 M 2 14 L 1 15.4"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 0.9,
+            "sizePx": 880
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "cable-plugB",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 22 10 L 23.2 8.6 M 22 10 L 23.2 11.4"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 0.9,
+            "sizePx": 880
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 2500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-cable-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 593.3333333333334,
+                "y": 943.3333333333333
+              },
+              {
+                "x": 1326.6666666666665,
+                "y": 796.6666666666666
+              }
+            ],
+            "stroke": "#22d3ee",
+            "strokeWidth": 7
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 2000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-cable-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 582.3333333333334,
+            "y": 932.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2780,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2900,
+              "durationMs": 2200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": 733.3333333333331,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": -146.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-cable-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 582.3333333333334,
+            "y": 932.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3147,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3267,
+              "durationMs": 2200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": 733.3333333333331,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": -146.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-cable-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 582.3333333333334,
+            "y": 932.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3514,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3634,
+              "durationMs": 2200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": 733.3333333333331,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": -146.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-cable-dot-4",
+          "kind": "icon",
+          "at": {
+            "x": 582.3333333333334,
+            "y": 932.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3881,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4001,
+              "durationMs": 2200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": 733.3333333333331,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": -146.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-cable-dot-5",
+          "kind": "icon",
+          "at": {
+            "x": 582.3333333333334,
+            "y": 932.3333333333333,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4248,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4368,
+              "durationMs": 2200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": 733.3333333333331,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 2200,
+                      "value": -146.66666666666663,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inv",
+          "kind": "group",
+          "at": {
+            "x": 1430,
+            "y": 360,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "inv-terminals",
+              "inv-body",
+              "inv-display"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "inv-terminals",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3.2 10 L 5.8 10",
+              "M 18.2 14 L 20.8 14"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 2,
+            "sizePx": 300
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 4900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.8 4.5 L 18.2 4.5 L 18.2 19.5 L 5.8 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 300,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-display",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 7 L 16 7 L 16 12 L 8 12 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.4,
+            "sizePx": 300,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 5050,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a4-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1146.6666666666665,
+            "y": 586.6666666666666,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "The current arrives as DC",
+            "pointsAt": {
+              "x": 1326.6666666666665,
+              "y": 796.6666666666666
+            },
+            "bubbleColor": "#101d3f",
+            "textColor": "#e6edff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5400,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a5",
+      "narration": "Homes run on alternating current. The inverter flips the steady DC into a smooth AC wave, fifty times per second.",
+      "durationMs": 9000,
+      "background": "#0b1530",
+      "events": [
+        {
+          "tMs": 1700,
+          "kind": "hit",
+          "label": "conversion"
+        }
+      ],
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "DC becomes AC",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv",
+          "kind": "group",
+          "at": {
+            "x": 810,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "inv-terminals",
+              "inv-body",
+              "inv-display",
+              "inv-acWave",
+              "inv-vents"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "inv-terminals",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3.2 10 L 5.8 10",
+              "M 18.2 14 L 20.8 14"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 2,
+            "sizePx": 460
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.8 4.5 L 18.2 4.5 L 18.2 19.5 L 5.8 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 460,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-display",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 7 L 16 7 L 16 12 L 8 12 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.4,
+            "sizePx": 460,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-acWave",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9 10.5 C 10 8.2, 11 8.2, 12 10.5 S 14 12.8, 15 10.5"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 1.4,
+            "sizePx": 460
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1200,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-vents",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 15 L 16 15",
+              "M 8 17 L 16 17"
+            ],
+            "color": "#8fa3c8",
+            "strokeWidth": 1.2,
+            "sizePx": 460
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 1100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-dc-in-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 661.1666666666666,
+                "y": 491.6666666666667
+              },
+              {
+                "x": 921.1666666666666,
+                "y": 491.6666666666667
+              }
+            ],
+            "stroke": "#22d3ee",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-dc-in-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 650.1666666666666,
+            "y": 480.6666666666667,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 780,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 900,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 260,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-dc-in-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 650.1666666666666,
+            "y": 480.6666666666667,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 1080,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 1200,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 260,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-ac-out-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 1158.8333333333333,
+                "y": 568.3333333333334
+              },
+              {
+                "x": 1438.8333333333333,
+                "y": 568.3333333333334
+              }
+            ],
+            "stroke": "#4ade80",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 4800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-ac-out-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 1147.8333333333333,
+            "y": 557.3333333333334,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5280,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5400,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 280,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-ac-out-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 1147.8333333333333,
+            "y": 557.3333333333334,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5505,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5625,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 280,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-ac-out-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 1147.8333333333333,
+            "y": 557.3333333333334,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 5730,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 5850,
+              "durationMs": 900,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 280,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 0,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a5-dc",
+          "kind": "subhead",
+          "at": {
+            "x": 701.1666666666666,
+            "y": 439.6666666666667,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "DC in",
+            "sizePx": 30,
+            "weight": 700,
+            "color": "#22d3ee",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a5-ac",
+          "kind": "subhead",
+          "at": {
+            "x": 1348.8333333333333,
+            "y": 516.3333333333334,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "AC out",
+            "sizePx": 30,
+            "weight": 700,
+            "color": "#4ade80",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 4800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a5-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 890,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The inverter flips the current fifty times a second — the shape every home appliance expects.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 5100,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a6",
+      "narration": "Surplus energy charges the battery. It holds that extra electricity for the evening, when the sun is gone.",
+      "durationMs": 8000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The surplus gets stored",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt",
+          "kind": "group",
+          "at": {
+            "x": 830,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "batt-terminal",
+              "batt-case",
+              "batt-bars"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "batt-terminal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.5 2.2 L 14.5 2.2 L 14.5 4.4 L 9.5 4.4 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.5,
+            "sizePx": 420,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-case",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4.4 L 19 4.4 L 19 21.8 L 5 21.8 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 420,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-bars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.4 18.6 L 10 18.6 L 10 14.4 L 7.4 14.4 Z",
+              "M 11.2 18.6 L 13.8 18.6 L 13.8 11.2 L 11.2 11.2 Z",
+              "M 15 18.6 L 16.6 18.6 L 16.6 7.6 L 15 7.6 Z"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 1,
+            "sizePx": 420,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 2200,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-charge-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 740,
+                "y": 208.5
+              },
+              {
+                "x": 950,
+                "y": 308.5
+              },
+              {
+                "x": 1040,
+                "y": 338.5
+              }
+            ],
+            "stroke": "#4ade80",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-charge-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 729,
+            "y": 197.5,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2280,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2400,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 210,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 300,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 130,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-charge-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 729,
+            "y": 197.5,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2680,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2800,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 210,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 300,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 130,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-charge-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 729,
+            "y": 197.5,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3080,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3200,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 210,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 300,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1136,
+                      "value": 100,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 130,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a6-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1460,
+            "y": 378.5,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "1.2 kWh kept for later",
+            "pointsAt": {
+              "x": 1040,
+              "y": 338.5
+            },
+            "bubbleColor": "#101d3f",
+            "textColor": "#e6edff"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a6-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 900,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "When the panels make more than the house needs,\nthe extra tops up the battery instead of going to waste.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 2200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a7",
+      "narration": "Inside the house, the alternating current wakes the room: lamps glow, appliances run on sunshine from an hour ago.",
+      "durationMs": 8000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The house comes alive",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house",
+          "kind": "group",
+          "at": {
+            "x": 780,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "house-walls",
+              "house-roof",
+              "house-window"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "house-walls",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.5 11 L 4.5 20.5 L 19.5 20.5 L 19.5 11"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 1.8,
+            "sizePx": 460,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house-roof",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 11.4 L 12 3.6 L 21.2 11.4"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 2,
+            "sizePx": 460
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 650,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house-window",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6 13 L 8.8 13 L 8.8 16 L 6 16 Z"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 1.2,
+            "sizePx": 460,
+            "fill": "#16234a"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 500,
+            "delayMs": 1700,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "flow-home-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 560,
+                "y": 620
+              },
+              {
+                "x": 800,
+                "y": 700
+              }
+            ],
+            "stroke": "#4ade80",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "flow-home-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 549,
+            "y": 609,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2280,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2400,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 240,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 80,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-home-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 549,
+            "y": 609,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2580,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 2700,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 240,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 80,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-home-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 549,
+            "y": 609,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 2880,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 3000,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 240,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 80,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lamp",
+          "kind": "group",
+          "at": {
+            "x": 1420,
+            "y": 420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "lamp-bulb",
+              "lamp-base",
+              "lamp-filament"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "lamp-bulb",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 5 A 4.4 4.4 0 0 1 16.4 9.4 C 16.4 12 14.6 13.2 14.6 15.2 L 9.4 15.2 C 9.4 13.2 7.6 12 7.6 9.4 A 4.4 4.4 0 0 1 12 5 Z"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 1.5,
+            "sizePx": 220,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 4300,
+            "ease": "pop"
+          },
+          "tweens": [
+            {
+              "delayMs": 4750,
+              "durationMs": 2700,
+              "channels": [
+                {
+                  "channel": "opacity",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 1,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 450,
+                      "value": 0.75,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 900,
+                      "value": 1,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 1350,
+                      "value": 0.75,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 1800,
+                      "value": 1,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 2250,
+                      "value": 0.75,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 2700,
+                      "value": 1,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lamp-base",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.6 17 L 14.4 17",
+              "M 10 19 L 14 19"
+            ],
+            "color": "#8fa3c8",
+            "strokeWidth": 1.6,
+            "sizePx": 220
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 4500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "lamp-filament",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 10.6 9.6 L 12 11.4 L 13.4 9.6"
+            ],
+            "color": "#f1f5f9",
+            "strokeWidth": 1.1,
+            "sizePx": 220
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "appliance",
+          "kind": "group",
+          "at": {
+            "x": 1430,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "appliance-body",
+              "appliance-door",
+              "appliance-panel"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "appliance-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4 3.5 L 20 3.5 L 20 20.5 L 4 20.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 200,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 4900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "appliance-door",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 A 4.6 4.6 0 1 1 12.01 12 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.5,
+            "sizePx": 200,
+            "fill": "#16234a"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 5200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "appliance-panel",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6.4 6 L 10.5 6",
+              "M 17.6 6 L 17.6 6.02"
+            ],
+            "color": "#8b5cf6",
+            "strokeWidth": 1.6,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 350,
+            "delayMs": 5400,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "a7-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 910,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Clean electricity flows through the walls — lamps, appliances, everything hums along.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 5100,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a8",
+      "narration": "By sunset the account is simple: five units generated, three used at home, one stored, and the rest shared with the grid.",
+      "durationMs": 9000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where the day's energy goes",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a8-counter",
+          "kind": "counter",
+          "at": {
+            "x": 1450,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "counter": {
+            "from": 0,
+            "to": 5,
+            "unit": " kWh",
+            "decimals": 1,
+            "sizePx": 96,
+            "color": "#e6edff",
+            "source": "Illustrative example values for one sunny day"
+          },
+          "enter": {
+            "kind": "count",
+            "durationMs": 1600,
+            "delayMs": 1600,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "a8-genlbl",
+          "kind": "subhead",
+          "at": {
+            "x": 1450,
+            "y": 520,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "generated on a sunny day",
+            "sizePx": 30,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a8-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 780,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Home use",
+                "value": 3.1,
+                "source": "Illustrative example values for one sunny day"
+              },
+              {
+                "label": "Battery",
+                "value": 1.2,
+                "source": "Illustrative example values for one sunny day"
+              },
+              {
+                "label": "Exported",
+                "value": 0.7,
+                "source": "Illustrative example values for one sunny day"
+              }
+            ],
+            "unit": " kWh",
+            "max": 4,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "palette": [
+              "#4ade80",
+              "#fbbf24",
+              "#8b5cf6"
+            ],
+            "labelColor": "#e6edff",
+            "valueDecimals": 1,
+            "gridlines": 3
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 1400,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a8-recon",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 880,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Generated 5 = Home use 3.1 + Battery 1.2 + Exported 0.7 — illustrative example values for one sunny day",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3800,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a9",
+      "narration": "Put it together and the whole system reads in one glance: sunlight in, useful power everywhere it is needed, and the grid as the friendly neighbor.",
+      "durationMs": 9000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "undefined-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 114.52000000000001,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The complete system",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sun",
+          "kind": "group",
+          "at": {
+            "x": 150,
+            "y": 180,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sun-core",
+              "sun-rays"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sun-core",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 7.2 A 4.8 4.8 0 1 1 11.99 7.2 Z"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 1.6,
+            "sizePx": 160,
+            "fill": "#fbbf24"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 560,
+            "delayMs": 300,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sun-rays",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 1.6 L 12 4.4",
+              "M 12 19.6 L 12 22.4",
+              "M 1.6 12 L 4.4 12",
+              "M 19.6 12 L 22.4 12",
+              "M 4.8 4.8 L 6.8 6.8",
+              "M 17.2 17.2 L 19.2 19.2",
+              "M 4.8 19.2 L 6.8 17.2",
+              "M 17.2 6.8 L 19.2 4.8"
+            ],
+            "color": "#fbbf24",
+            "strokeWidth": 2.2,
+            "sizePx": 160
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel",
+          "kind": "group",
+          "at": {
+            "x": 560,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "panel-frame",
+              "panel-cells"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "panel-frame",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3.5 8.5 L 20.5 8.5 L 19.5 19.5 L 4.5 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 0.5,
+            "sizePx": 260,
+            "fill": "#1e3a8a"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "panel-cells",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.9 11.8 L 19.2 11.8",
+              "M 4.7 15.6 L 19.4 15.6",
+              "M 7.6 8.5 L 7.1 19.5",
+              "M 11.1 8.5 L 11.1 19.5",
+              "M 14.6 8.5 L 14.9 19.5",
+              "M 18.1 8.5 L 18.6 19.5"
+            ],
+            "color": "#38bdf8",
+            "strokeWidth": 0.9,
+            "sizePx": 260
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 850,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv",
+          "kind": "group",
+          "at": {
+            "x": 940,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "inv-body",
+              "inv-display"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "inv-body",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.8 4.5 L 18.2 4.5 L 18.2 19.5 L 5.8 19.5 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 210,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 550,
+            "delayMs": 1100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-display",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 8 7 L 16 7 L 16 12 L 8 12 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.4,
+            "sizePx": 210,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt",
+          "kind": "group",
+          "at": {
+            "x": 950,
+            "y": 620,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "batt-case",
+              "batt-bars"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "batt-case",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4.4 L 19 4.4 L 19 21.8 L 5 21.8 Z"
+            ],
+            "color": "#e6edff",
+            "strokeWidth": 1.8,
+            "sizePx": 170,
+            "fill": "#64748b"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 500,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-bars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.4 18.6 L 10 18.6 L 10 14.4 L 7.4 14.4 Z",
+              "M 11.2 18.6 L 13.8 18.6 L 13.8 11.2 L 11.2 11.2 Z",
+              "M 15 18.6 L 16.6 18.6 L 16.6 7.6 L 15 7.6 Z"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 1,
+            "sizePx": 170,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 1900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house",
+          "kind": "group",
+          "at": {
+            "x": 1290,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "house-walls",
+              "house-roof"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "house-walls",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4.5 11 L 4.5 20.5 L 19.5 20.5 L 19.5 11"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 1.8,
+            "sizePx": 260,
+            "fill": "#f1f5f9"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "house-roof",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 2.8 11.4 L 12 3.6 L 21.2 11.4"
+            ],
+            "color": "#94a3b8",
+            "strokeWidth": 2,
+            "sizePx": 260
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 450,
+            "delayMs": 2350,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "grid",
+          "kind": "group",
+          "at": {
+            "x": 1640,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "grid-arms",
+              "grid-tower"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "grid-arms",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 4 7.5 L 20 7.5",
+              "M 6.5 11.5 L 17.5 11.5"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 1.6,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 2800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "grid-tower",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9 4 L 7 21.5 M 15 4 L 17 21.5",
+              "M 9.6 4 L 14.4 4",
+              "M 8.4 10 L 15.6 10 M 7.9 15 L 16.1 15",
+              "M 10.5 10 L 13.5 15 M 13.5 10 L 10.5 15 M 10 15 L 14 21.5 M 14 15 L 10 21.5"
+            ],
+            "color": "#64748b",
+            "strokeWidth": 1.4,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sys-dc-line",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 776.6666666666667,
+                "y": 451.6666666666667
+              },
+              {
+                "x": 990.75,
+                "y": 417.5
+              }
+            ],
+            "stroke": "#22d3ee",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 2500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sys-dc-arrow",
+          "kind": "icon",
+          "at": {
+            "x": 973.75,
+            "y": 400.5,
+            "scale": 1,
+            "rotateDeg": -9.067659594625365
+          },
+          "icon": {
+            "paths": [
+              "M 13.4 5.6 L 12 7 L 15.8 10.8 L 12 14.6 L 13.4 16 L 18.6 10.8 Z"
+            ],
+            "color": "#22d3ee",
+            "strokeWidth": 0.01,
+            "sizePx": 34,
+            "fill": "#22d3ee"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 200,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sys-ac-line",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 1099.25,
+                "y": 452.5
+              },
+              {
+                "x": 1338.75,
+                "y": 503.33333333333337
+              }
+            ],
+            "stroke": "#4ade80",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 3000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sys-ac-arrow",
+          "kind": "icon",
+          "at": {
+            "x": 1321.75,
+            "y": 486.33333333333337,
+            "scale": 1,
+            "rotateDeg": 11.983069539114144
+          },
+          "icon": {
+            "paths": [
+              "M 13.4 5.6 L 12 7 L 15.8 10.8 L 12 14.6 L 13.4 16 L 18.6 10.8 Z"
+            ],
+            "color": "#4ade80",
+            "strokeWidth": 0.01,
+            "sizePx": 34,
+            "fill": "#4ade80"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 200,
+            "delayMs": 3700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a9-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 920,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sun, panels, inverter, battery, home, grid — one loop with no fuel and no fumes.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "narration": "That is the whole story: the sun does the heavy lifting, and the system quietly turns daylight into a comfortable home.",
+      "durationMs": 8000,
+      "background": "#0b1530",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#0b1530",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#0b1530",
+              "to": "#101d3f",
+              "angleDeg": 135
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-grid",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 160,
+                "y": 1080
+              },
+              {
+                "x": 160,
+                "y": 0
+              },
+              {
+                "x": 160,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 320,
+                "y": 0
+              },
+              {
+                "x": 320,
+                "y": 1080
+              },
+              {
+                "x": 320,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 480,
+                "y": 1080
+              },
+              {
+                "x": 480,
+                "y": 0
+              },
+              {
+                "x": 480,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 640,
+                "y": 0
+              },
+              {
+                "x": 640,
+                "y": 1080
+              },
+              {
+                "x": 640,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 800,
+                "y": 1080
+              },
+              {
+                "x": 800,
+                "y": 0
+              },
+              {
+                "x": 800,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 960,
+                "y": 0
+              },
+              {
+                "x": 960,
+                "y": 1080
+              },
+              {
+                "x": 960,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1120,
+                "y": 1080
+              },
+              {
+                "x": 1120,
+                "y": 0
+              },
+              {
+                "x": 1120,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1280,
+                "y": 0
+              },
+              {
+                "x": 1280,
+                "y": 1080
+              },
+              {
+                "x": 1280,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1440,
+                "y": 1080
+              },
+              {
+                "x": 1440,
+                "y": 0
+              },
+              {
+                "x": 1440,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1600,
+                "y": 0
+              },
+              {
+                "x": 1600,
+                "y": 1080
+              },
+              {
+                "x": 1600,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1760,
+                "y": 1080
+              },
+              {
+                "x": 1760,
+                "y": 0
+              },
+              {
+                "x": 1760,
+                "y": -12
+              },
+              {
+                "x": 1920,
+                "y": -12
+              }
+            ],
+            "stroke": "#1c2c55",
+            "strokeWidth": 1.5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.3
+        },
+        {
+          "id": "a10-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 367.20000000000005,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The sun does the heavy lifting",
+            "sizePx": 80,
+            "weight": 800,
+            "color": "#e6edff",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 560,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a10-rule",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 561.6,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 340,
+            "stroke": "#22d3ee",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 480,
+            "delayMs": 900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a10-body",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 556.8,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Panels catch it. The inverter translates it. The battery saves it.\nYour home simply lives on it.",
+            "sizePx": 38,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 448,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "a10-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 980,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative example values for one sunny day",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#8fa3c8",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    }
+  ],
+  "recipe": "process-steps"
+}

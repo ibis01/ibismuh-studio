@@ -18,7 +18,7 @@
 
 import { zaiClientFor } from "../zai-client";
 import { redactText } from "../redact";
-import { getCapability, type CapabilityConfig } from "./settings";
+import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMetaRequired } from "./registry";
 import { log } from "../log";
 
@@ -99,7 +99,7 @@ export function mapImageSize(model: string, size: string): string {
 export async function imageEditSupported(
   overrides?: Partial<CapabilityConfig>,
 ): Promise<boolean> {
-  const config = await getCapability("image", overrides);
+  const config = await selectedCapability("image", overrides);
   if (config.provider === "zai") return true;
   if (config.provider === "openai") {
     const model = config.model?.trim() || "dall-e-3";
@@ -115,7 +115,7 @@ export async function imageGenerate(
   req: ImageRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<Buffer> {
-  const config = await getCapability("image", overrides);
+  const config = await selectedCapability("image", overrides);
 
   switch (config.provider) {
     case "pollinations":
@@ -154,7 +154,7 @@ export async function imageEdit(
   req: ImageEditRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<Buffer | null> {
-  const config = await getCapability("image", overrides);
+  const config = await selectedCapability("image", overrides);
 
   if (config.provider === "zai") return zaiImageEdit(req);
   if (config.provider === "openai") return openaiImageEdit(req, config);

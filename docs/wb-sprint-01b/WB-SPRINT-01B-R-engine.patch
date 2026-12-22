@@ -1,0 +1,545 @@
+From 7c8ac37bed3acda8a5cc03db4ab0f5ecbff76bce Mon Sep 17 00:00:00 2001
+From: Z User <z@container>
+Date: Thu, 17 Dec 2026 09:42:18 +0000
+Subject: [PATCH] fix(whiteboard): the WB-SPRINT-01B-R engine repairs +
+ registrations + the wb-acceptance CI job
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- render.ts: the WP1 unresolved-required-artwork preflight (refuses
+  BEFORE any launch, naming the missing ids; the zero-placement beat
+  stays legal) + the WP2 capacityFeasibilityByScene evidence channel
+  (the executed path's own typed §6 reports on the render result);
+- production-config.ts: the capability aggregate fold counts DISTINCT
+  reasons — the prose can no longer contradict the summed counts;
+- audiomix.ts: the narrated-only loudness contract — a render with VO
+  and no bed now extracts, MEASURES, and rides the same linear-loudnorm
+  + limiter tail (the delivered true peak was −0.3 dBTP against the
+  −1.0 ceiling; now inside the profile);
+- package.json + check-ci-registration.mts: the two new batteries
+  registered (test:whiteboard-upload-transport,
+  test:whiteboard-visual-gates) + the EIGHT graduated suites' exclusion
+  rows pruned with the widening recorded (the wb-acceptance job);
+- ci.yml: the focused Whiteboard engine acceptance job (WP8).
+
+Apply from the branch head: git am <this patch>
+---
+ .github/workflows/ci.yml                      | 187 ++++++++++++++++++
+ package.json                                  |   6 +-
+ scripts/check-ci-registration.mts             |  12 +-
+ src/lib/ibismuh/audiomix.ts                   |  37 ++++
+ .../ibismuh/whiteboard/production-config.ts   |  26 ++-
+ src/lib/ibismuh/whiteboard/render.ts          |  94 ++++++++-
+ 6 files changed, 351 insertions(+), 11 deletions(-)
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 30bc051..4810f49 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -725,6 +725,193 @@ jobs:
+       - name: Reconstruction fallback (the A–F outcome ladder)
+         run: npm run test:whiteboard-reconstruction-fallback
+ 
++
++  # WB-SPRINT-01B-R WP8 — the FOCUSED Whiteboard engine acceptance job.
++  # The check job carries the wide suite; this job carries the milestone
++  # acceptance batteries in one place so a whiteboard regression names
++  # ITSELF in the checks list:
++  #   - canonical thinning + the Zhang-Suen regression  (zs-canonical, wb02a)
++  #   - registered-ink coverage and topology            (wb03a)
++  #   - drawing performance + hand-tip alignment        (wb03b)
++  #   - capacity scheduling + production-receipt        (wb03bs-capacity, wb03bs-production-receipt)
++  #   - missing-asset refusal                           (upload-transport)
++  #   - blank-render detection                          (visual-gates)
++  #   - preview/export consistency                      (anchors-parity)
++  # The EXPENSIVE full benchmark renders (benchmark A arms, the benchmark B
++  # solar video) stay OUT of CI by deliberate decision: they ride the
++  # documented on-demand acceptance workflow — the benchmarks are run at a
++  # milestone head, their receipts + SHA256SUMS + contact sheets ride the
++  # branch, and the S87 §4.C acceptance battery (the Universal Timeline
++  # close) gates the timeline contract inside the check job. CI minutes are
++  # not spent re-rendering 60-90 s 1080p videos on every push.
++  # WP8 WIDENING NOTE (recorded per check-ci-registration.mts's own drift
++  # law): the EIGHT whiteboard acceptance suites (wb02a, zs-canonical,
++  # wb03a, wb03b, wb03bs-capacity, wb03bs-production-receipt,
++  # upload-transport, visual-gates) graduated from chain-only to REAL CI
++  # steps HERE — their check-chain-local exclusion rows were pruned in the
++  # same change (a claimed-claim must match reality).
++  wb-acceptance:
++    name: Whiteboard engine acceptance (WB-SPRINT-01B-R)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@v7
++
++      - uses: actions/setup-node@v7
++        with:
++          node-version: 24
++          cache: npm
++
++      - name: Install ffmpeg (QC fixtures + render pipeline)
++        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
++        # whole job budget and surfaced as a confusing "cancelled" job.
++        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
++        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
++        # produces ZERO output and hangs past its own per-request timeouts;
++        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
++        # which is the boot-time unattended-upgrades dpkg-lock race):
++        # wait the lock out explicitly (GitHub's documented pattern — an
++        # apt lock wait has no timeout of its own), then try apt twice with
++        # per-request timeouts. Distro ffmpeg stays the source of truth.
++        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
++        # the bounded apt-daily wait deserve room inside the step budget.
++        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
++        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
++        # by the cap); 14 lets both attempts actually finish.
++        timeout-minutes: 14
++        run: |
++          set -euo pipefail
++          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
++          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
++          # then per-index 000/404 flaps (noble answered 200 while
++          # noble-updates and noble-security failed in the same minute).
++          # The first fix — appending canonical as a second mirror — did
++          # NOT rescue attempt 4: apt's mirror method kept reporting azure
++          # for every index and burned 6 of the 8 step minutes on DNS
++          # timeouts, killing attempt 2 mid-flight. The failover is now
++          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
++          # ANY failure swaps the runner's mirror list wholesale to the
++          # canonical archive BEFORE apt runs — same Ubuntu packages, a
++          # different host, no dependence on apt's rotation semantics.
++          # Healthy days keep the fast azure mirror untouched. Distro
++          # ffmpeg stays the source of truth.
++          AZURE_OK=true
++          for DIST in noble noble-updates noble-backports noble-security; do
++            curl -fsS --retry 1 --max-time 8 -o /dev/null \
++              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
++          done
++          if [ "$AZURE_OK" = false ]; then
++            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
++            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
++          fi
++          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
++          # azure starved for 90+ minutes — apt produced ZERO output inside the
++          # whole step window (silent, not slow), so neither the mirror swap nor
++          # per-request timeouts can rescue it. The distro-first law stays; below
++          # is the outage net: a PINNED static build from BtbN's DATED release
++          # tag (assets never change once published — but the TAGS themselves
++          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
++          # tag vanished; the run-time fallback below covers that), with the
++          # sha256 from the release's asset digest checked before install.
++          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
++          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
++          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
++          # for the whole step — azure recovered for curl mid-flap, but
++          # unattended-upgrades (started at VM boot during the outage) stayed
++          # stuck, and "an apt lock wait has no timeout of its own" applied to
++          # systemd-run --wait too. Bounded at 60s; apt itself gets
++          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
++          # instead of silently eating the step budget.
++          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
++          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
++          # retry, and a HARD 240s wall around each apt command — the 87599d3
++          # coverage run (134642862505) showed the third shape: a CRAWLING
++          # mirror that answers each request just under the ceiling, so apt
++          # never fails, never prints, and eats any number of minutes. The
++          # probe above already swapped the mirror; the static net below
++          # replaces the old second attempt entirely.
++          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
++             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
++            ffmpeg -version | head -1
++            exit 0
++          fi
++          echo "apt exhausted — installing the pinned static ffmpeg outage net"
++          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
++             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
++            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
++            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
++            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
++            ffmpeg -version | head -1
++            exit 0
++          fi
++          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
++          # tags — the 2026-11-17 pin vanished from the releases list between
++          # the morning green run (11:53, E2E passed on that asset) and this
++          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
++          # pin is reviewed whenever the net fires. This fallback rides the
++          # `latest` tag, which survives pruning but REBUILDS its assets
++          # (name stable, bytes rotate) — so its digest is fetched AT RUN
++          # TIME from the GitHub API's own asset-digest field and verified;
++          # never trusted blindly.
++          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
++          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
++            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
++            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
++          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
++          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
++          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
++          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
++          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
++          ffmpeg -version | head -1
++
++
++      - name: Install dependencies (postinstall bootstraps SQLite + Prisma)
++        run: npm ci
++
++      - name: Install chromium (the render lane)
++        run: npx playwright install chromium
++
++      # Canonical thinning + the Zhang-Suen regression (the Issue #118
++      # production-path battery: 0/256 divergence + the behavioral fixtures).
++      - name: ZS canonical regression (Issue #118)
++        run: npm run test:whiteboard-zs-canonical
++      - name: WB-02A canonical thinning battery
++        run: npm run test:whiteboard-wb02a-thinning
++
++      # Registered-ink coverage and topology (the WB-03A milestone battery:
++      # real Chromium + ffmpeg pixel gates).
++      - name: WB-03A registered-ink battery
++        run: npm run test:whiteboard-wb03a-registered-ink
++
++      # Drawing performance and hand-tip alignment (the WB-03B battery:
++      # real Chromium pixel gates over the hand/velocity/camera laws).
++      - name: WB-03B drawing performance battery
++        run: npm run test:whiteboard-wb03b-drawing-performance
++
++      # Capacity scheduling and production-receipt correctness (the typed
++      # §6 verdict never counted as executed; a REAL render receipt).
++      - name: WB-03B-S capacity battery
++        run: npm run test:whiteboard-wb03bs-capacity
++      - name: WB-03B-S production-receipt battery
++        run: npm run test:whiteboard-wb03bs-production-receipt
++
++      # Missing-asset refusal (the b014372 transport defect class: the
++      # pre-launch unresolved-required-artwork preflight + the pos/neg
++      # upload pins + one tiny REAL render).
++      - name: Upload transport battery (WP1)
++        run: npm run test:whiteboard-upload-transport
++
++      # Blank-render detection (the delivered pixels held to the receipt:
++      # meaningful-artwork floor, final-artwork survival, progressive
++      # delivery, receipt correspondence, the blank self-check).
++      - name: Visual gates battery (WP4)
++        run: npm run test:whiteboard-visual-gates
++
++      # Preview/export consistency (the anchors parity battery: the
++      # spoken-window schedule the editor shows is the one the MP4 rides).
++      - name: Anchors parity battery
++        run: npm run test:anchors-parity
++
+   governance:
+     name: Release-gate governance (Phase 10)
+     runs-on: ubuntu-24.04
+diff --git a/package.json b/package.json
+index 6695bf0..ba3d3aa 100644
+--- a/package.json
++++ b/package.json
+@@ -56,7 +56,7 @@
+     "test:coverage": "node scripts/test-coverage.mjs",
+     "worker": "node --import tsx scripts/worker.mts",
+     "worker:daemon": "python3 scripts/daemonize.py scripts/worker-daemon.log npm run worker",
+-    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-wb02a-thinning && npm run test:whiteboard-wb02b-graph-extraction && npm run test:whiteboard-zs-canonical && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:whiteboard-wb01-production-contract && npm run test:whiteboard-wb03a-registered-ink && npm run test:whiteboard-wb03b-drawing-performance && npm run test:whiteboard-wb03bs-capacity && npm run test:whiteboard-wb03bs-production-receipt && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:ci-registration",
++    "check": "npm run typecheck && npm run lint && npm run test:proxy-convention && npm run test:datasource-contract && npm run test:rate-limit-failopen && npm run test && npm run test:preview-clock && npm run test:whiteboard-proc && npm run test:whiteboard-smoke-render && npm run test:captions-state && npm run test:anchors-parity && npm run test:whiteboard-trace && npm run test:whiteboard-wb02a-thinning && npm run test:whiteboard-wb02b-graph-extraction && npm run test:whiteboard-zs-canonical && npm run test:whiteboard-e2-boundary && npm run test:whiteboard-reconstruction-fixtures && npm run test:whiteboard-reconstruction-pipeline && npm run test:whiteboard-profiles && npm run test:whiteboard-quality-profile && npm run test:whiteboard-wb01-production-contract && npm run test:whiteboard-wb03a-registered-ink && npm run test:whiteboard-wb03b-drawing-performance && npm run test:whiteboard-wb03bs-capacity && npm run test:whiteboard-wb03bs-production-receipt && npm run test:whiteboard-upload-transport && npm run test:whiteboard-visual-gates && npm run test:playbooks && npm run test:playbooks-workspace && npm run test:playbooks-render && npm run test:playbook-create-flow && npm run test:playbooks-graphics2d && npm run test:playbooks-graphics-workspace && npm run test:playbooks-compositor && npm run test:playbooks-row-workspace && npm run test:provider-registry && npm run test:nvidia && npm run test:voice-director && npm run test:tts-contract && npm run test:voice-router-identity && npm run test:voice-library && npm run test:voice-segments && npm run test:s186-truncation && npm run test:billing && npm run test:storage && npm run test:net-guard && npm run test:tenant-registry && npm run test:tenant-isolation && npm run test:route-guards && npm run test:upload-limits && npm run test:api-schemas && npm run test:log-contract && npm run test:tier-limits && npm run test:webhook-dead-letter && npm run test:failpoints && npm run test:provider-status && npm run test:queue-reliability && npm run test:lease-fence && npm run lint:budget && npm run test:rate && npm run test:scene-revisions && npm run test:media-ledger && npm run test:video-lanes && npm run test:lane-drift && npm run test:timeline-lanes && npm run test:ui-events && npm run test:data-states && npm run test:render-cta && npm run test:engine-retry && npm run test:journey-ux && npm run test:drawable-ir && npm run test:plan-contracts && npm run test:catalog && npm run test:studio-artifact && npm run test:whiteboard-placement && npm run test:whiteboard-camera-groups && npm run test:whiteboard-multipick && npm run test:whiteboard-compounds && npm run test:whiteboard-narrative && npm run test:draw-timeline && npm run test:director-notes && npm run test:opening-intelligence && npm run test:graphics-design && npm run test:visual-beats && npm run test:responsive-layout && npm run test:whiteboard-semantic-groups && npm run test:whiteboard-behaviours && npm run test:whiteboard-timeline-edit && npm run test:whiteboard-path-authoring && npm run test:whiteboard-scene-recipes && npm run test:whiteboard-recipes && npm run test:scene-recipe-route && npm run test:whiteboard-layout && npm run test:draw-map-route && npm run test:whiteboard-reconstruction-route && npm run test:whiteboard-quality-assessment && npm run test:whiteboard-reconstruction-sequencing && npm run test:whiteboard-reconstruction-fallback && npm run test:query-benchmark && npm run test:stage-cache && npm run test:drill && npm run alert:probe && npm run test:csrf-origin-trust && npm run test:mp4-range && npm run test:director-recommend && npm run test:advertisement-engine && npm run test:podcast-engine && npm run test:whiteboard-read-back && npm run test:director-supervisor && npm run test:documentary-discipline && npm run test:import-direction && npm run test:lane-payload && npm run test:planner-refusal && npm run test:lane-column-precedence && npm run test:evidence-framework && npm run test:p2b-integration && npm run test:compiled-stroke-ir && npm run test:stroke-choreography && npm run test:whiteboard-workflow && npm run test:whiteboard-workflow-api && npm run test:whiteboard-workflow-ui && npm run test:ci-registration",
+     "test:e2e": "playwright test",
+     "audit:head": "node scripts/audit-current-head.mjs",
+     "clean": "node scripts/clean-generated.mjs",
+@@ -181,7 +181,9 @@
+     "test:whiteboard-workflow-api": "node --import tsx scripts/test-whiteboard-workflow-api.mts",
+     "test:whiteboard-workflow-ui": "node --import tsx scripts/test-whiteboard-workflow-ui.mts",
+     "test:whiteboard-wb03b-drawing-performance": "node --import tsx scripts/test-whiteboard-wb03b-drawing-performance.mts",    "test:whiteboard-wb03bs-capacity": "node --import tsx scripts/test-whiteboard-wb03bs-capacity.mts",
+-    "test:whiteboard-wb03bs-production-receipt": "node --import tsx scripts/test-whiteboard-wb03bs-production-receipt.mts"
++    "test:whiteboard-wb03bs-production-receipt": "node --import tsx scripts/test-whiteboard-wb03bs-production-receipt.mts",
++    "test:whiteboard-upload-transport": "node --import tsx scripts/test-whiteboard-upload-transport.mts",
++    "test:whiteboard-visual-gates": "node --import tsx scripts/test-whiteboard-visual-gates.mts"
+   },
+   "dependencies": {
+     "@dnd-kit/core": "^6.3.1",
+diff --git a/scripts/check-ci-registration.mts b/scripts/check-ci-registration.mts
+index fd90af4..d11a72b 100644
+--- a/scripts/check-ci-registration.mts
++++ b/scripts/check-ci-registration.mts
+@@ -132,19 +132,19 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"]> = [
+   ["bench:story", "bench-harness", "the story-lane benchmark harness (benchmark-story.mts) — on-demand measurement"],
+   ["bench:character", "bench-harness", "the character-lane benchmark harness (benchmark-character.mts) — on-demand measurement"],
+   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
+-  ["test:whiteboard-wb02a-thinning", "check-chain-local", "rides the local check chain — the WB-02A canonical-thinning battery (36 pins, registered by the WB-02B milestone per the spec §2 authorization; CI-widening is a per-suite decision recorded HERE when made)"],
+   ["test:whiteboard-wb02b-graph-extraction", "check-chain-local", "rides the local check chain — the WB-02B junction-aware graph-extraction battery (25 pins); CI-widening is a per-suite decision recorded HERE when made"],
+-  ["test:whiteboard-zs-canonical", "check-chain-local", "rides the local check chain — the Issue #118 production-path ZS regression battery (10 pins: source-level predicate verification + behavioral fixtures, WB-SPRINT-01B registration per the repo law: a milestone-coupled regression battery may not stay unregistered); CI-widening is a per-suite decision recorded HERE when made"],
+   // check-chain suites awaiting a deliberate CI-widening decision — each rides
+   // the local `npm run check` chain; CI runs its own step list and has never
+   // run these as steps. Widening CI is a per-suite decision (runner minutes),
+   // recorded HERE when made — never silently.
++  // WB-SPRINT-01B-R WP8 widening (recorded): the EIGHT whiteboard acceptance
++  // suites (wb02a, zs-canonical, wb03a, wb03b, wb03bs-capacity,
++  // wb03bs-production-receipt, upload-transport, visual-gates) graduated
++  // from chain-only to REAL CI steps in the dedicated `wb-acceptance` job
++  // (ci.yml) — their exclusion rows were PRUNED per this checker's own
++  // drift law (a claimed-claim must match reality).
+   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
+   ["test:whiteboard-wb01-production-contract", "check-chain-local", "rides the local check chain (the WB-01 milestone battery: pure, no DB/DOM; CI-widening is a per-suite decision recorded HERE when made)"],
+-  ["test:whiteboard-wb03a-registered-ink", "check-chain-local", "rides the local check chain (the WB-03A milestone battery: real Chromium + ffmpeg pixel gates; CI-widening is a per-suite decision recorded HERE when made)"],
+-  ["test:whiteboard-wb03b-drawing-performance", "check-chain-local", "rides the local check chain (the WB-03B milestone battery: real Chromium pixel gates over the hand/velocity/camera laws; CI-widening is a per-suite decision recorded HERE when made)"],
+-  ["test:whiteboard-wb03bs-capacity", "check-chain-local", "rides the local check chain (the WB-03B-S capacity-aware semantic scheduler battery, registered by the WB-INTEGRATION-03 consolidation per the repo law: a milestone battery may not stay unregistered); CI-widening is a per-suite decision recorded HERE when made"],
+-  ["test:whiteboard-wb03bs-production-receipt", "check-chain-local", "rides the local check chain (the WB-SPRINT-01B WP5 production-receipt battery: the Issue #120 acceptance — a REAL render receipt whose refused capacity window is never counted as executed, real Chromium + ffmpeg); CI-widening is a per-suite decision recorded HERE when made"],
+   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
+   ["test:playbooks", "check-chain-local", "rides the local check chain"],
+   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
+diff --git a/src/lib/ibismuh/audiomix.ts b/src/lib/ibismuh/audiomix.ts
+index eded450..adcb4b8 100755
+--- a/src/lib/ibismuh/audiomix.ts
++++ b/src/lib/ibismuh/audiomix.ts
+@@ -547,6 +547,43 @@ export async function assembleEngineFinal(input: {
+     sfx: input.sfx,
+   });
+   if (mixArgs === null) {
++    // F-contract (the WB-SPRINT-01B-R benchmark-B WP6 finding): a
++    // narrated-only production (VO rode, no bed/sfx) previously kept the
++    // concat stream-copy — the DELIVERED file then rode only the per-slot
++    // normalization, and the AAC encodes pushed the delivered true peak
++    // above the profile ceiling (measured −0.3 dBTP against the −1.0
++    // ceiling). The delivery contract binds the DELIVERED file, so when
++    // program audio rode the render the concat's audio is extracted,
++    // MEASURED, and ridden through the SAME linear-loudnorm + limiter tail
++    // the bed path uses — the video stays the concat's bytes (stream copy,
++    // no re-encode). A fully-silent render (no VO, no bed) keeps the
++    // verbatim copy.
++    if (input.hasVo) {
++      await input.runFfmpeg(
++        ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", mixFile],
++        "narrated-only program audio extract"
++      );
++      const measured = await measureLoudness(mixFile);
++      await input.runFfmpeg(
++        [
++          "-y",
++          "-f", "concat", "-safe", "0", "-i", input.concatList,
++          "-i", mixFile,
++          "-filter_complex", `[1:a]${normalizationFilter(measured, input.targets)}[a]`,
++          "-map", "0:v", "-map", "[a]",
++          "-c:v", "copy",
++          "-c:a", "aac", "-b:a", "160k",
++          input.finalFile,
++        ],
++        "final assembly (narrated-only loudness + mux)"
++      );
++      fs.rmSync(mixFile, { force: true });
++      return {
++        mixed: true,
++        integratedLUFS: measured ? Math.round(measured.integratedLUFS * 10) / 10 : null,
++        truePeakDBTP: measured ? Math.round(measured.truePeakDBTP * 10) / 10 : null,
++      };
++    }
+     await input.runFfmpeg(
+       ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
+       "final concat copy"
+diff --git a/src/lib/ibismuh/whiteboard/production-config.ts b/src/lib/ibismuh/whiteboard/production-config.ts
+index 64baf54..b9a2ed1 100644
+--- a/src/lib/ibismuh/whiteboard/production-config.ts
++++ b/src/lib/ibismuh/whiteboard/production-config.ts
+@@ -354,16 +354,31 @@ export function aggregateWhiteboardCapabilityEvidence(
+   rows: ReadonlyArray<WhiteboardCapabilityExecutionEvidence>
+ ): WhiteboardCapabilityExecutionEvidence[] {
+   const byId = new Map<string, WhiteboardCapabilityExecutionEvidence>();
++  // WB-SPRINT-01B-R WP2 — the fold's reason can no longer contradict the
++  // summed counts. The legacy fold kept the FIRST non-applicable reason, so
++  // a mixed outcome (e.g. one scene's capacity row reports the typed
++  // refusal while the others report acceptance) aggregated into a row
++  // whose reason said "accepted" while the summed executionCount exposed
++  // the refusal — the per-scene failure was concealed by prose that
++  // disagreed with its own arithmetic. The fold now counts DISTINCT
++  // reasons: agreeing rows keep the single reason byte-identical (the
++  // legacy shape, pinned by the batteries); disagreeing rows fold into a
++  // deterministic counted summary (insertion order, `n× reason`), so the
++  // aggregate's prose always matches its counts.
++  const reasonCountsById = new Map<string, Map<string, number>>();
+   for (const row of rows) {
+     const prev = byId.get(row.capabilityId);
+     if (!prev) {
+       byId.set(row.capabilityId, { ...row });
++      const counts = new Map<string, number>();
++      if (row.reason) counts.set(row.reason, 1);
++      reasonCountsById.set(row.capabilityId, counts);
+       continue;
+     }
+     // Deterministic fold: execution counts sum; applicability escalates
+     // blocked > applicable > not-applicable (one blocked instance blocks
+     // the aggregate claim — an honest receipt never averages away a
+-    // refusal); the reason rides the FIRST non-applicable row.
++    // refusal); reasons are counted, never averaged away.
+     const rank: Record<WhiteboardCapabilityApplicability, number> = {
+       "not-applicable": 0,
+       applicable: 1,
+@@ -378,8 +393,15 @@ export function aggregateWhiteboardCapabilityEvidence(
+       executionCount: prev.executionCount + row.executionCount,
+       ...(prev.reason ?? row.reason ? { reason: prev.reason ?? row.reason } : {}),
+     });
++    const counts = reasonCountsById.get(row.capabilityId) as Map<string, number>;
++    if (row.reason) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
+   }
+-  return [...byId.values()];
++  return [...byId.values()].map((row) => {
++    const counts = reasonCountsById.get(row.capabilityId);
++    if (!counts || counts.size <= 1) return row;
++    const summary = [...counts.entries()].map(([reason, n]) => `${n}× ${reason}`).join(" · ");
++    return { ...row, reason: summary };
++  });
+ }
+ 
+ /** The law names whose evidence must appear in a receipt, in registry
+diff --git a/src/lib/ibismuh/whiteboard/render.ts b/src/lib/ibismuh/whiteboard/render.ts
+index 89afcd2..e9ba2b2 100644
+--- a/src/lib/ibismuh/whiteboard/render.ts
++++ b/src/lib/ibismuh/whiteboard/render.ts
+@@ -66,6 +66,7 @@ import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, ty
+ // W2 — the semantic beat compiler: the render seam schedules through the
+ // same beatSceneEvents the editor preview runs (the one-source law).
+ import { beatSceneEvents, choreographyReportOf } from "./beat-plan";
++import type { ScheduleFeasibilityReport } from "./schedule-capacity";
+ // P2B — the narration-aware choreography integration: the ONE shared
+ // preparation seam. The render and the editor preview run the SAME function
+ // (same IR, same plan, same fingerprint, same receipts — preview ≡ export by
+@@ -108,7 +109,7 @@ import { registeredInkIdentityRow, guideMetaFromAsset } from "./registered-ink";
+ import { framePlanClock, whiteboardTracks } from "./tracks";
+ import { planFromTracks, type CompositionPlan } from "../composition-plan";
+ import type { TimelineTrack } from "../timeline";
+-import type { AnimationEvent, BoardMode, WhiteboardProject } from "./storyboard";
++import type { AnimationEvent, BoardMode, WhiteboardProject, WhiteboardScene } from "./storyboard";
+ // S165 — the ready-gate named diagnostics: every awaited pipeline step
+ // carries a gate name + budget (page-load / compose / apply / screenshot /
+ // encode / probe), so a wedged render names WHICH gate is stuck.
+@@ -378,6 +379,25 @@ export interface WhiteboardRenderResult {
+    *  binds to (spec §6 + §8). Additive — a legacy consumer reads the result
+    *  exactly as before. */
+   production: WhiteboardProductionReceipt;
++  /** WB-SPRINT-01B-R WP2 — the ACTUAL production-path per-scene capacity
++   *  feasibility evidence, in scene order. Each entry carries the scene id,
++   *  the actual draw-path event count the executed schedule produced, the
++   *  FULL typed §6 ScheduleFeasibilityReport the render's own beat compile
++   *  returned (choreographyReportOf over the SAME events the frames rode —
++   *  the same geometry, anchors, asset metadata and final clocks as the
++   *  executed path), and the capacity capability row's execution count (a
++   *  refused window is never counted as executed). Receipts must publish
++   *  THIS, not a second theoretical recomputation: the b014372 benchmark-B
++   *  receipt re-derived feasibility off-path (anchors undefined, guide-less
++   *  geometry) and misread properties that do not exist on the report —
++   *  the delivered receipt shipped `requiredMs: null` against a real
++   *  execution. Additive observability. */
++  capacityFeasibilityByScene: Array<{
++    sceneId: string;
++    drawEventCount: number;
++    feasibility: ScheduleFeasibilityReport | null;
++    schedulerExecutionCount: number;
++  }>;
+ }
+ 
+ /** WB-01 — the receipt bundle (see WhiteboardRenderResult.production). */
+@@ -657,6 +677,28 @@ export async function setupScenePage(
+   }
+ }
+ 
++/** WB-SPRINT-01B-R WP1 — the unresolved-required-artwork scan (PURE). For
++ *  every scene placement whose assetId does not resolve in the given asset
++ *  map, one `sceneId:placementId->assetId` row. Scenes with zero placements
++ *  contribute nothing — a legitimately empty beat (intro/transition) is
++ *  legal; CARRIED placements that cannot resolve are required artwork that
++ *  the compose seam would silently skip. The production preflight refuses
++ *  on a non-empty result; the transport battery pins the scan directly. */
++export function whiteboardUnresolvedRequiredPlacements(
++  scenes: ReadonlyArray<WhiteboardScene>,
++  assets: ReadonlyMap<string, WhiteboardAsset>
++): string[] {
++  const rows: string[] = [];
++  for (const scene of scenes) {
++    for (const pl of scene.placements ?? []) {
++      if (!assets.has(pl.assetId)) {
++        rows.push(`${scene.id}:${pl.placementId ?? pl.assetId}->"${pl.assetId}"`);
++      }
++    }
++  }
++  return rows;
++}
++
+ /** Render one whiteboard project to <outDir>/final.mp4. */
+ export async function renderWhiteboard(
+   project: WhiteboardProject,
+@@ -760,6 +802,30 @@ export async function renderWhiteboard(
+         `against the ${WB_RENDER_FRAME_BUDGET}-frame wall (18 min at 24fps) — split the project or shorten scenes`
+     );
+   }
++  // WB-SPRINT-01B-R WP1 — THE UNRESOLVED-REQUIRED-ARTWORK PREFLIGHT (still
++  // pre-launch: after the S65 resource wall, before the anchors and any
++  // browser). The compose seam (wb-page.ts composeScene) renders every
++  // placement that resolves and SILENTLY SKIPS the ones that do not
++  // (`if (!asset) continue;`) — a placement naming an asset the library
++  // does not carry therefore vanishes without a diagnostic, and a scene
++  // built entirely of such placements delivers a clean white board riding
++  // a green receipt (the b014372 benchmark-B defect class: 1,524 delivered
++  // frames measured mean luma 254.51/255 — no ink, no hand, no diagnostic
++  // anywhere). The distinction the law requires: a scene with ZERO
++  // placements is a legitimately empty beat (an intro, a transition —
++  // allowed); a scene CARRYING placements that cannot resolve holds
++  // required artwork, and required artwork must never disappear silently.
++  const unresolved = whiteboardUnresolvedRequiredPlacements(project.scenes, lib.assets);
++  if (unresolved.length > 0) {
++    throw new Error(
++      `whiteboard render preflight: unresolved required placements — ${unresolved.join(" · ")} — ` +
++        `the scenes' placements name assets the render library does not carry (uploadedAssets omitted, ` +
++        `or an id that is neither a built-in nor a supplied upload). Required artwork must never ` +
++        `disappear silently: the compose seam skips unknown asset ids, so the delivered board would be ` +
++        `empty while the receipt stays green. Supply the validated upload collection via opts.uploadedAssets, ` +
++        `or remove the placements.`
++    );
++  }
+ 
+   // W4 slice 3 — the voice anchors: for every voiced scene, the captions
+   // lane's alignment (speech runs + the chunk cursor) becomes per-word
+@@ -875,6 +941,16 @@ export async function renderWhiteboard(
+   // WB-01 — the per-scene capability evidence rows (folded into the
+   // render receipt below — the configured-vs-executed accounting).
+   const capabilityRowsByScene: WhiteboardCapabilityExecutionEvidence[][] = [];
++  // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL capacity feasibility
++  // evidence (the executed path's own typed §6 report + draw-event count +
++  // the capability row's honest execution count) — collected in scene
++  // order and returned on the result (the receipt publishes what RAN).
++  const capacityFeasibilityRows: Array<{
++    sceneId: string;
++    drawEventCount: number;
++    feasibility: ScheduleFeasibilityReport | null;
++    schedulerExecutionCount: number;
++  }> = [];
+   // P2B — the per-scene choreography receipts, collected in scene order.
+   let anyChoreography = false;
+   const choreographyByScene: ChoreographyScenePrepReport[] = [];
+@@ -971,6 +1047,19 @@ export async function renderWhiteboard(
+       capabilityRowsByScene.push(
+         capabilityEvidenceForScene(scene, durationMs, events, camKeys, productionConfig, capacityFeasibility)
+       );
++      // WB-SPRINT-01B-R WP2 — the executed path's own evidence: the draw
++      // count the schedule ACTUALLY produced, the typed report the render's
++      // beat compile returned, and the capacity row's honest execution
++      // count (refused ⇒ 0 — the aggregate cannot read as executed).
++      const capacityRow = capabilityRowsByScene[capabilityRowsByScene.length - 1].find(
++        (r) => r.capabilityId === "capacityAwareScheduling"
++      );
++      capacityFeasibilityRows.push({
++        sceneId: scene.id,
++        drawEventCount: events.filter((e) => e.type === "draw_path").length,
++        feasibility: capacityFeasibility,
++        schedulerExecutionCount: capacityRow?.executionCount ?? 0,
++      });
+       eventsByScene.push(events);
+       // P0 — the traced-remainder fade keys: the SAME tracedSplitForScene
+       // derivation the scheduler just used (one source) — the setup pass
+@@ -1320,6 +1409,9 @@ export async function renderWhiteboard(
+         identity: productionIdentity,
+         productionHash: whiteboardProductionHash(productionIdentity),
+       },
++      // WB-SPRINT-01B-R WP2 — the per-scene ACTUAL feasibility evidence
++      // (the executed path's own typed reports, in scene order).
++      capacityFeasibilityByScene: capacityFeasibilityRows,
+       // WP6 — the browser-lifecycle receipt (additive observability).
+       lifecycle: lifecycleByScene,
+     };
+-- 
+2.47.3

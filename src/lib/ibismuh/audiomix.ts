@@ -525,6 +525,8 @@ export interface EngineAudioReceipt {
  * concat stream-copies verbatim (the silent-draft law, byte-identical).
  */
 export async function assembleEngineFinal(input: {
+  /** Bound the narration-only mix to the video clock after slot AAC decoding. */
+  narrationDurationSec?: number;
   concatList: string;
   finalFile: string;
   totalSec: number;
@@ -534,6 +536,11 @@ export async function assembleEngineFinal(input: {
   /** F-contract — the delivery profile's own loudness targets (absent =
    *  the house −16 LUFS contract; byte-identical). */
   targets?: NormalizationTargets;
+  /** GFX-SPRINT-03 (WP-01h) — the graphics lane's encode-determinism pin:
+   *  bitexact muxing (no Lavf build tag, zeroed timestamps). Absent = the
+   *  byte-identical legacy args (the additive-seam law — the whiteboard
+   *  callers never set it). */
+  bitexact?: boolean;
   runFfmpeg: (args: string[], label: string) => Promise<void>;
 }): Promise<EngineAudioReceipt> {
   const workDir = path.dirname(input.finalFile);
@@ -547,8 +554,49 @@ export async function assembleEngineFinal(input: {
     sfx: input.sfx,
   });
   if (mixArgs === null) {
+    // F-contract (the WB-SPRINT-01B-R benchmark-B WP6 finding): a
+    // narrated-only production (VO rode, no bed/sfx) previously kept the
+    // concat stream-copy — the DELIVERED file then rode only the per-slot
+    // normalization, and the AAC encodes pushed the delivered true peak
+    // above the profile ceiling (measured −0.3 dBTP against the −1.0
+    // ceiling). The delivery contract binds the DELIVERED file, so when
+    // program audio rode the render the concat's audio is extracted,
+    // MEASURED, and ridden through the SAME linear-loudnorm + limiter tail
+    // the bed path uses — the video stays the concat's bytes (stream copy,
+    // no re-encode). A fully-silent render (no VO, no bed) keeps the
+    // verbatim copy.
+    if (input.hasVo) {
+      await input.runFfmpeg(
+        ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", mixFile],
+        "narrated-only program audio extract"
+      );
+      const measured = await measureLoudness(mixFile);
+      // Each separately encoded scene can add partial AAC packets. Keep
+      // video stream-copy intact and constrain only the 48 kHz audio tail.
+      const samples = Math.round((input.narrationDurationSec ?? 0) * 48000);
+      const tail = samples > 0 ? `,apad=whole_len=${samples},atrim=end_sample=${samples}` : "";
+      await input.runFfmpeg(
+        [
+          "-y",
+          "-f", "concat", "-safe", "0", "-i", input.concatList,
+          "-i", mixFile,
+          "-filter_complex", `[1:a]${normalizationFilter(measured, input.targets)}${tail}[a]`,
+          "-map", "0:v", "-map", "[a]",
+          "-c:v", "copy",
+          "-c:a", "aac", "-b:a", "160k",
+          input.finalFile,
+        ],
+        "final assembly (narrated-only loudness + mux)"
+      );
+      fs.rmSync(mixFile, { force: true });
+      return {
+        mixed: true,
+        integratedLUFS: measured ? Math.round(measured.integratedLUFS * 10) / 10 : null,
+        truePeakDBTP: measured ? Math.round(measured.truePeakDBTP * 10) / 10 : null,
+      };
+    }
     await input.runFfmpeg(
-      ["-y", "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
+      ["-y", ...(input.bitexact === true ? ["-fflags", "+bitexact"] : []), "-f", "concat", "-safe", "0", "-i", input.concatList, "-c", "copy", input.finalFile],
       "final concat copy"
     );
     return { mixed: false, integratedLUFS: null, truePeakDBTP: null };

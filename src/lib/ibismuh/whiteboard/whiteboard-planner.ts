@@ -10,6 +10,11 @@
 // The whiteboard module stays a leaf: this planner imports shared whiteboard
 // modules + the story Scene type only — never Director, never generation
 // APIs (the design §1 laws 1 and 5: native scaffold is $0 work).
+import { planHeroComposition } from "./composition";
+import { beatSceneEvents } from "./beat-plan";
+import { FLOW_PREFIX } from "./process-diagram";
+import { windSubject } from "../wind-subject";
+import { windDiagram } from "./wind-diagram";
 import crypto from "node:crypto";
 import type { WhiteboardAsset } from "./assets";
 import { WB_COMPOUND_INDEX, expandCompound, type WhiteboardCompoundSpec } from "./compounds";
@@ -341,6 +346,16 @@ function buildCloseCard(videoId: string, topic: string, lastNarration: string): 
  *  concept the count lane must never double ("four hollow chambers" is ONE
  *  heart with four chambers, not two hearts): the twin branch checks it. */
 export const KEYWORD_PICKS: { re: RegExp; assetId: string; noTwin?: boolean }[] = [
+  // Resolve specific electrical and water-cycle terms before generic
+  // nouns like "sun" or "water". A switch state requires explicit evidence.
+  { re: /\b(?:open (?:electrical )?circuit|open switch|switch is open)\b/i, assetId: "wb6-circuit-open", noTwin: true },
+  { re: /\b(?:closed (?:electrical )?circuit|closed switch|switch is closed)\b/i, assetId: "wb6-circuit", noTwin: true },
+  { re: /\b(?:solar|photovoltaic) panels?\b/i, assetId: "wb6-panel", noTwin: true },
+  { re: /\b(?:solar|photovoltaic) cells?\b/i, assetId: "wb6-cell", noTwin: true },
+  { re: /\b(?:solar|power) inverters?\b/i, assetId: "wb6-inverter", noTwin: true },
+  { re: /\b(?:water evaporates|evaporation)\b/i, assetId: "wb6-evaporation", noTwin: true },
+  { re: /\b(?:water vapou?r condenses|cloud formation)\b/i, assetId: "wb6-cloud", noTwin: true },
+  { re: /\b(?:rain falls|rainfall)\b/i, assetId: "wb6-rain", noTwin: true },
   // G9 — "coins?" joined the money vocabulary: a narration that SAYS coins
   // wants the coin (the word previously claimed nothing — the count lane's
   // own receipt language worked around it with "cost").
@@ -924,21 +939,29 @@ function accentForScene(narration: string, position: number, exclude: ReadonlySe
 
 /**
  * G2 (the Real Hand Visual Gate, 2026-12-08) — the scaffolded project's
- * DEFAULT hand scale. The gate's rendered pixel evidence measured the G1
- * house scale 1.0 hand at ~131 px of painted extent on a 1080-tall frame
- * (~12% of frame height; the scribe genre reads the hand at ~20%+), with
- * the gate's bbox law failing on every pose. The 0.85 experiment (round
- * 8's audit) proved SMALLER reads as a speck with a glitch arm; the gate
- * proved 1.0 is still under the readability wall even with the G2 art
- * filling its 140×170 viewBox (~135 px painted long side is the box's
- * rotated ceiling). 1.8 puts the G2 art at ~243 px (~22.5% of frame
- * height) — VideoScribe/Doodly-class presence — while every other law is
- * untouched: the screen-space size law (G15) still cancels the camera
- * zoom, authored `hand.scale` still wins per project, profiles still
- * overwrite on apply, and the frozen W1 fixtures hardcode their own hand
- * config (the baselines do not move).
+ * DEFAULT hand scale, re-calibrated by the WB-SPRINT-01B WP3 evidence
+ * sweep (docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md — the WB-03B §7
+ * Chromium arithmetic on the registered-ink house fixture, 12
+ * draw-midpoint probes per candidate scale). The G2 history: the 0.85
+ * experiment (round 8's audit) proved SMALLER reads as a speck with a
+ * glitch arm; the gate measured 1.0 under the readability wall on every
+ * pose (~131 px painted extent, ~12% of frame height) and calibrated 1.8.
+ * The WP3 sweep then re-measured the integrated WB-03B-R photographic
+ * hand per scale: at 1.8 the completed-artwork occlusion P95 hits 12.61%
+ * — above the §7 proposal's 10% — while the blind 0.65 flip collapses
+ * the whole-hand bbox to a 154px median (the G2 "speck" failure mode,
+ * outside the 250-300px genre norm). 1.5 is the evidence point:
+ * footprint 5.9% (gate 22%), occlusion P95 10.0%, max occlusion outside
+ * the approved passes 10.0% (gate 20%), tip error P95 2.00px
+ * (scale-blind anchoring), whole-hand bbox median 295px — inside the
+ * genre norm, the VLM's genre-canonical verdict ("standard professional
+ * scribe hand"; 1.8 reads oversized, 1.4 loses the scribe presence).
+ * Every other law is untouched: the screen-space size law (G15) still
+ * cancels the camera zoom, authored `hand.scale` still wins per project,
+ * profiles still overwrite on apply, and the frozen W1 fixtures
+ * hardcode their own hand config (the baselines do not move).
  */
-export const WB_HAND_SCALE_DEFAULT = 1.8;
+export const WB_HAND_SCALE_DEFAULT = 1.5;
 
 /**
  * Build the starter project. PURE and DETERMINISTIC: same scenes → the same
@@ -1143,6 +1166,47 @@ export function scaffoldWhiteboardProject(input: {
     const isFirst = i === 0;
     const isLast = i === input.scenes.length - 1 && input.scenes.length > 1;
     const placements: WhiteboardAssetPlacement[] = [];
+
+    // A complete teaching diagram takes the whole subject seat. Do not
+    // shrink it into a 120-unit icon slot or add unrelated support icons.
+    const subject = windSubject(s.title + " " + s.narration);
+    const diagram = input.generatedAssets?.find(a => a.id.startsWith(FLOW_PREFIX) && a.id.endsWith("-"+s.index));
+    if ((diagram || subject) && (input.scenes.length === 1 || (!isFirst && !isLast))) {
+      const assetId = diagram?.id ?? ("wind-" + subject);
+      const box = diagram?.viewBox ?? windDiagram(subject === "rotor" ? "wind" : "delivery").customViewBox;
+      const chip = input.generatedAssets?.find(a => a.id.startsWith(WB_KW_PREFIX) && a.id.endsWith("-"+s.index));
+      const plan = planHeroComposition({canvasW:width,canvasH:height,assetW:box.w,assetH:box.h,
+        ...(chip ? {caption:chip.viewBox} : {})});
+      placements.push({assetId,placement:plan.subject,order:0});
+      if (chip && plan.caption) placements.push({assetId:chip.id,placement:{...plan.caption,rotateDeg:0},order:1});
+      prevPrimary=assetId;
+      prevCompound=null;
+      prevRichPlacements=placements;
+      usedPrimaries.add(assetId);
+      const clock=fittedClockMs(placements,s.narration);
+      const hold=readableHoldFor(placements);
+      const scene: WhiteboardScene = {
+        id: "scene-" + s.index, narration: s.narration, background: "#ffffff",
+        placements, animations: [], camera: [],
+        ...(clock !== undefined ? { durationMs: Math.round(clock + (hold?.extraMs ?? 0)) } : {}),
+        ...(hold ? { holdMs: hold.holdMs } : {}),
+      };
+      // A narrated beat can finish well before the per-path ink estimate for
+      // handwritten labels. Preserve speech and reading time without adding
+      // a second long hold. Only shorten when every scheduled mark still fits.
+      if (diagram && fittedGeometry && scene.durationMs) {
+        const tags = new Map(input.generatedAssets?.map(a => [a.id, a.tags]));
+        const schedule = (ms: number) => beatSceneEvents(scene, ms, fittedGeometry, tags);
+        const events = schedule(scene.durationMs);
+        const end = (marks: typeof events) => marks.reduce((t, e) => Math.max(t, e.startMs + e.durationMs), 0);
+        const target = Math.ceil(Math.max(estimateNarrationMs(s.narration), end(events) + (scene.holdMs ?? HOLD_END_MS)));
+        if (events.length && target < scene.durationMs) {
+          const shorter = schedule(target);
+          if (shorter.length === events.length && end(shorter) <= target) scene.durationMs = target;
+        }
+      }
+      return scene;
+    }
 
     if (genTitleId !== null) {
       // ---- S137 rich path: the topic's own cards, a LARGE primary and a

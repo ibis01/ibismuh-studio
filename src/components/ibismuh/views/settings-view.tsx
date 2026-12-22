@@ -27,7 +27,7 @@ import {
   THUMB_STYLES,
   CHAT_MODELS,
   DEFAULT_CHAT_MODEL,
-  DEFAULT_ZAI_BASE_URL,
+
   type JobDTO,
   type YouTubeStatusDTO,
 } from "@/lib/ibismuh/types";
@@ -367,8 +367,8 @@ export function SettingsView() {
 
   // AI providers — global shared credentials + one provider per task capability
   const [zaiCreds, setZaiCreds] = useState({
-    provider: "zai",
-    baseUrl: DEFAULT_ZAI_BASE_URL,
+    provider: "",
+    baseUrl: "",
     apiKey: "",
     hasKey: false,
     maskedKey: "",
@@ -396,17 +396,17 @@ export function SettingsView() {
     >
   >({
     chat: {
-      provider: "zai",
+      provider: "",
       baseUrl: "",
       apiKey: "",
-      model: DEFAULT_CHAT_MODEL,
+      model: "",
       visionModel: "",
       hasKey: false,
       maskedKey: "",
       keys: {},
     },
     tts: {
-      provider: "zai",
+      provider: "",
       baseUrl: "",
       apiKey: "",
       model: "",
@@ -416,7 +416,7 @@ export function SettingsView() {
       keys: {},
     },
     asr: {
-      provider: "voicestudio",
+      provider: "",
       baseUrl: "",
       apiKey: "",
       model: "",
@@ -426,7 +426,7 @@ export function SettingsView() {
       keys: {},
     },
     image: {
-      provider: "zai",
+      provider: "",
       baseUrl: "",
       apiKey: "",
       model: "",
@@ -436,10 +436,10 @@ export function SettingsView() {
       keys: {},
     },
     video: {
-      provider: "zai",
+      provider: "",
       baseUrl: "",
       apiKey: "",
-      model: "cogvideox-3",
+      model: "",
       visionModel: "",
       hasKey: false,
       maskedKey: "",
@@ -738,7 +738,7 @@ export function SettingsView() {
       if (
         zaiCreds.apiKey.trim() ||
         zaiCreds.baseUrl.trim() ||
-        zaiCreds.provider !== "zai"
+        Boolean(zaiCreds.provider)
       ) {
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
@@ -759,6 +759,7 @@ export function SettingsView() {
       // 3) AI Providers — per-capability overrides
       for (const cap of ["chat", "tts", "asr", "image", "video"] as CapabilityId[]) {
         const row = prov[cap];
+        if (!row.provider) continue;
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -900,7 +901,7 @@ export function SettingsView() {
       if (
         zaiCreds.apiKey.trim() ||
         zaiCreds.baseUrl.trim() ||
-        zaiCreds.provider !== "zai"
+        Boolean(zaiCreds.provider)
       ) {
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
@@ -920,6 +921,7 @@ export function SettingsView() {
 
       for (const cap of ["chat", "tts", "asr", "image", "video"] as CapabilityId[]) {
         const row = prov[cap];
+        if (!row.provider) continue;
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1552,13 +1554,7 @@ export function SettingsView() {
                 </Badge>
               </p>
               <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed max-w-xl">
-                Your single account for the built-in Z.ai gateway: one API key
-                that powers every capability left on the Z.ai default — script
-                writing, voiceover, artwork, scene animation — plus the
-                background jobs that run for you (script generation, voiceover
-                rendering) and the platform fallback when a capability row
-                below has no key of its own. It is not per-team sharing —
-                credentials stay per-user, on your account only.
+                Choose a shared provider to use for compatible tasks. You can also select a provider separately for each task below.
               </p>
             </div>
             {zaiCreds.hasKey && (
@@ -1588,8 +1584,7 @@ export function SettingsView() {
                 <li className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
                   <span className="text-primary shrink-0">•</span>
                   <span>
-                    Defaults ride it — leave a row on Z.ai and that task uses
-                    this key, zero per-task setup.
+                    Tasks can use the credentials of the shared provider you select.
                   </span>
                 </li>
                 <li className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
@@ -1655,7 +1650,7 @@ export function SettingsView() {
                   zaiTouchedRef.current = true;
                   setZaiCreds((f) => ({ ...f, baseUrl: e.target.value }));
                 }}
-                placeholder={DEFAULT_ZAI_BASE_URL}
+                placeholder="Provider endpoint"
                 className="bg-white/5 border-white/10 text-xs font-mono h-9"
               />
             </div>
@@ -1687,8 +1682,8 @@ export function SettingsView() {
             const meta = CAPABILITY_META[cap];
             const providers = PROVIDERS_BY_CAPABILITY[cap];
             const active =
-              providers.find((p) => p.id === row.provider) ?? providers[0];
-            const shortLabel = active.label.split(" (")[0];
+              providers.find((p) => p.id === row.provider);
+            const shortLabel = active?.label.split(" (")[0] ?? "";
             const CapIcon =
               cap === "chat"
                 ? PenLine
@@ -1709,8 +1704,8 @@ export function SettingsView() {
             // Affordability signals for the selected provider — tier badge
             // next to the select, a one-line pricing caption, and the
             // $0/local lanes as one-click chips.
-            const tier = active.tier;
-            const setup = active.setup;
+            const tier = active?.tier;
+            const setup = active?.setup;
             const affordable = providers
               .filter((p) => p.tier === "free" || p.tier === "local")
               .slice(0, 5);
@@ -1761,6 +1756,15 @@ export function SettingsView() {
               setGuideOpen((g) => ({ ...g, [cap]: true }));
             };
 
+            if (!active) return (
+              <label key={cap} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
+                {meta.label}
+                <select aria-label={meta.label} className="rounded bg-slate-900 p-2" value="" onChange={e => changeProvider(e.target.value)}>
+                  <option value="" disabled>Choose a provider</option>
+                  {providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </label>
+            );
             return (
               <div
                 key={cap}

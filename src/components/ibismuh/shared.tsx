@@ -32,7 +32,7 @@ export function useVoices() {
   const [voices, setVoices] = useState<{ id: string; label: string }[]>(() =>
     VOICES.map((v) => ({ id: v.id, label: v.label }))
   );
-  const [provider, setProvider] = useState("zai");
+  const [provider, setProvider] = useState("");
   const [canClone, setCanClone] = useState(false);
   const [cloneStatus, setCloneStatus] = useState<CloneStatus>("unknown");
   const [cloneHint, setCloneHint] = useState<string>("");
@@ -46,7 +46,7 @@ export function useVoices() {
         .then((d) => {
           if (cancelled || !d?.voices?.length) return;
           setVoices(d.voices);
-          setProvider(d.provider ?? "zai");
+          setProvider(d.provider ?? "");
           setCanClone(Boolean(d.canClone));
         })
         .catch(() => {});

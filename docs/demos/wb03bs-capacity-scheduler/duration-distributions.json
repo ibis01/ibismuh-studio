@@ -1,0 +1,71 @@
+{
+  "fps": 24,
+  "frameMs": 41.667,
+  "note": "BEFORE = the WB-03B-R directed schedule (the weight-fit + 30 ms floor + completion-law compression). AFTER-B = the capacity negotiation at the frozen 30 s clock (typed compression). AFTER-C = the capacity schedule at the natural duration (the law's own speeds). The 24 fps frame grid makes anything below ~41.7 ms sub-frame.",
+  "before": {
+    "label": "WB-03B-R directed (30 s)",
+    "quantiles": {
+      "n": 319,
+      "min": 58,
+      "p10": 58,
+      "p25": 58,
+      "p50": 58,
+      "p75": 58,
+      "p90": 58,
+      "p99": 58,
+      "max": 58,
+      "mean": 58
+    },
+    "subFrameCount": 0,
+    "sumMs": 18502
+  },
+  "afterB": {
+    "label": "capacity-aware, 30 s (typed)",
+    "quantiles": {
+      "n": 319,
+      "min": 4,
+      "p10": 42,
+      "p25": 42,
+      "p50": 42,
+      "p75": 52,
+      "p90": 98,
+      "p99": 426,
+      "max": 678,
+      "mean": 62.2
+    },
+    "subFrameCount": 8,
+    "sumMs": 19826
+  },
+  "afterC": {
+    "label": "capacity-aware, natural duration",
+    "quantiles": {
+      "n": 319,
+      "min": 36,
+      "p10": 104,
+      "p25": 147,
+      "p50": 224,
+      "p75": 480,
+      "p90": 903,
+      "p99": 3914,
+      "max": 6266,
+      "mean": 429.6
+    },
+    "subFrameCount": 8,
+    "sumMs": 137054
+  },
+  "naturalPace": {
+    "label": "the §5 LUT's own natural durations",
+    "quantiles": {
+      "n": 319,
+      "min": 36,
+      "p10": 104,
+      "p25": 147,
+      "p50": 224,
+      "p75": 480,
+      "p90": 903,
+      "p99": 3914,
+      "max": 6266,
+      "mean": 429.6
+    }
+  }
+}

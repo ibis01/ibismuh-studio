@@ -1,0 +1,44 @@
+{
+  "demonstration": "two full sequential renders of the corrected directed production in one process — no manual recovery between them",
+  "crashContext": "the reported WB-03B chromium crash fired at frame 684 of a 720-frame single-page scene; the WP6 fix recycles the page every WB_RENDER_RECYCLE_FRAMES=240 frames (pure compose+setup re-stamped — byte-identical frames)",
+  "runs": [
+    {
+      "run": 1,
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "mp4Sha256": "c1df4b53ad9932451ac93ea0c11534418343cd3218212042b5225dcf4632c2f5",
+      "wallSeconds": 214.3,
+      "nodePeakRssMb": 311.4,
+      "lifecycle": [
+        {
+          "sceneId": "wb03b-house",
+          "pageRecycles": 2,
+          "peakRssMb": 384
+        }
+      ],
+      "sceneRecycles": [
+        "wb03b-house:720f"
+      ]
+    },
+    {
+      "run": 2,
+      "frames": 720,
+      "containerDurationSec": 30.02322,
+      "mp4Sha256": "c1df4b53ad9932451ac93ea0c11534418343cd3218212042b5225dcf4632c2f5",
+      "wallSeconds": 215.3,
+      "nodePeakRssMb": 325.3,
+      "lifecycle": [
+        {
+          "sceneId": "wb03b-house",
+          "pageRecycles": 2,
+          "peakRssMb": 339.1
+        }
+      ],
+      "sceneRecycles": [
+        "wb03b-house:720f"
+      ]
+    }
+  ],
+  "byteIdenticalAcrossRuns": true,
+  "determinismVerdict": "the two runs' MP4s are byte-identical — the intra-scene recycling is determinism-transparent"
+}

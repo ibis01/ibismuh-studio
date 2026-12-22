@@ -1,6 +1,6 @@
 import { zaiClientFor } from "../zai-client";
 import { DEFAULT_CHAT_MODEL } from "../types";
-import { getCapability, type CapabilityConfig } from "./settings";
+import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMeta, providerMetaRequired } from "./registry";
 import { joinUrl, providerFetchJson } from "./http";
 import {
@@ -51,7 +51,7 @@ export async function chatComplete(
   req: ChatRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<string> {
-  const config = await getCapability("chat", overrides);
+  const config = await selectedCapability("chat", overrides);
   const provider = config.provider;
 
   // S27 — the $5 door: paid dispatches reserve their worst-case estimate

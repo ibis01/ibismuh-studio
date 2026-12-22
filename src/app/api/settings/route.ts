@@ -110,8 +110,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     settings: await readPublicSettings(),
     zai: {
-      provider: legacy.provider || "zai",
-      baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+      provider: legacy.provider,
+      baseUrl: legacy.baseUrl,
       baseUrlSaved: Boolean(legacy.baseUrl),
       hasKey: Boolean(legacy.apiKey),
       maskedKey: maskKey(legacy.apiKey),
@@ -180,7 +180,7 @@ export async function PUT(req: NextRequest) {
         body.baseUrl !== undefined ||
         body.apiKey !== undefined;
       if (body.scope === "zai" || hasCredKeys) {
-        const provider = String(body.provider ?? "zai").trim();
+        const provider = String(body.provider ?? "").trim();
         if (provider) credUpdates["zai.provider"] = provider;
 
         const baseUrl = String(body.baseUrl ?? "").trim();
@@ -226,8 +226,8 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({
         settings: await readPublicSettings(),
         zai: {
-          provider: legacy.provider || "zai",
-          baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+          provider: legacy.provider,
+          baseUrl: legacy.baseUrl,
           hasKey: Boolean(legacy.apiKey),
           maskedKey: maskKey(legacy.apiKey),
         },

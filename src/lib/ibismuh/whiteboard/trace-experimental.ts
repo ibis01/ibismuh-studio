@@ -47,6 +47,7 @@ import {
   type TracedStroke,
 } from "./trace";
 import { WB_TRACED_PATH_BUDGET, WB_TRACED_TOTAL_BUDGET } from "./trace-budget";
+import { safeguardSkeleton } from "./skeleton-safeguard";
 import {
   THINNING_DEFAULT_MAX_CYCLES,
   canonicalThinning,
@@ -152,11 +153,18 @@ export async function traceRasterToStrokesExperimental(
   let skel: Uint8Array;
   let iterations: number;
   let thinningMeta: ExperimentalTraceReceipt["thinning"];
+  let safeguardRethinned = 0;
   const thinningSelection = opts.thinningAlgorithm ?? "legacy";
   if (thinningSelection === "legacy") {
+    // The legacy route rides the SAME Stage 3.5 safeguard as production
+    // traceRasterToStrokes — the wb02a byte-identity pins hold wrapper-with-
+    // legacy ≡ traceRasterToStrokes, so the safeguard (an in-place Stage 3.5
+    // between skeletonize and followCenterlines) must ride both call sites.
     const legacy = skeletonize(mask, img.w, img.h);
-    skel = legacy.skel;
+    const guarded = safeguardSkeleton(mask, legacy.skel, img.w, img.h);
+    skel = guarded.skel;
     iterations = legacy.iterations;
+    safeguardRethinned = guarded.rethinned;
   } else {
     const canonical = canonicalThinning(mask, img.w, img.h, {
       algorithm: thinningSelection,
@@ -287,6 +295,7 @@ export async function traceRasterToStrokesExperimental(
     quality,
     junctions,
     skeletonIterations: iterations,
+    safeguardRethinned,
     strokesRaw: rawStrokes.length,
     strokesKept: ordered.length,
     droppedShortStrokes,

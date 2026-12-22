@@ -1,8 +1,9 @@
+import { readEditorBrief, writePlannedGraphics } from "@/lib/ibismuh/editor-brief";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { invalidateRenderedArtifacts } from "@/lib/ibismuh/render";
-import { parseGraphicsProject, serializeGraphicsProject, validateGraphicsDoc } from "@/lib/ibismuh/graphics/types";
+import { parseGraphicsProject, validateGraphicsDoc } from "@/lib/ibismuh/graphics/types";
 import {
   AdBriefError,
   adGraphicsDoc,
@@ -28,7 +29,7 @@ type Ctx = { params: Promise<{ id: string }> };
  *        write is ONE fail-closed shape: the doc through the ENGINE
  *        validator (its verbatim errors), the plan through the engine's own
  *        receipt, stale renders invalidated, hasVideo reset. Concurrency is
- *        the graphics envelope's advisory rev (LWW final).
+ *        the graphics envelope's revision with a conditional write.
  */
 
 const ASPECTS = ["16:9", "9:16", "1:1"] as const;
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 
   const env = parseGraphicsProject(video.graphicsDoc);
   return NextResponse.json({
+    editor: env ? readEditorBrief(video.graphicsDoc, "advertisement", parseAdBrief) : null,
     doc: env?.doc ?? null,
     rev: env?.rev ?? 0,
     hasScenes: video.scenes !== null && video.scenes !== "",
@@ -115,38 +117,34 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     );
   }
 
-  // The advisory rev (the graphics envelope's law): a stale rev is a 409
-  // WITH the server's current doc; a body with no rev writes unconditionally.
+  // Older callers can omit the revision. Editors always send it, including
+  // zero on first save. The conditional update also covers simultaneous requests.
   const current = parseGraphicsProject(video.graphicsDoc);
-  const bodyRev = body.rev;
-  if (
-    current &&
-    typeof bodyRev === "number" &&
-    Number.isInteger(bodyRev) &&
-    bodyRev !== current.rev
-  ) {
-    return NextResponse.json(
-      {
-        error: `This ad doc changed under you — server rev ${current.rev}, you planned against ${bodyRev}`,
-        current: { rev: current.rev, doc: current.doc },
-      },
-      { status: 409 }
-    );
-  }
+  const expected = current?.rev ?? 0;
+  if (body.rev !== undefined && (!Number.isSafeInteger(body.rev) || Number(body.rev) < 0))
+    return NextResponse.json({ error: "Invalid plan revision" }, { status: 400 });
+  if (body.rev !== undefined && body.rev !== expected)
+    return NextResponse.json({
+      error: "This plan changed in another tab. Your edits are still here. Reload the saved plan before replacing it.",
+      current: { rev: expected, doc: current?.doc ?? null },
+    }, { status: 409 });
 
   const rev = (current?.rev ?? 0) + 1;
   const scenes = adVideoScenes(plan);
-  await db.video.update({
-    where: { id },
+  const saved = await db.video.updateMany({
+    where: { id, lane: video.lane, graphicsDoc: video.graphicsDoc },
     data: {
       scenes: JSON.stringify(scenes),
-      graphicsDoc: serializeGraphicsProject({ rev, doc: validated.doc }),
+      graphicsDoc: writePlannedGraphics(rev, validated.doc, "advertisement", aspect, brief),
       hasStoryboard: false, // the spotlight owns its frames — no storyboard art is painted
       hasVideo: false,
       videoDuration: null,
       error: null,
     },
   });
+
+  if (saved.count !== 1)
+    return NextResponse.json({ error: "The saved plan changed. Reload it before saving again." }, { status: 409 });
 
   // A content change stales the rendered artifacts (the house invalidation
   // discipline — the graphics sweep covers the per-scene encodes + drafts).

@@ -1,0 +1,1024 @@
+{
+  "version": 1,
+  "title": "How Rain Forms (the same engine, a new subject)",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "r1",
+      "narration": "Rain begins at the sea: the sun warms the surface, and water rises as invisible vapor.",
+      "durationMs": 8000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r1-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where rain begins",
+            "sizePx": 56,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-sea",
+          "kind": "icon",
+          "at": {
+            "x": 460,
+            "y": 700,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 1 6 C 4 4.6, 7 7.4, 10 6 S 16 4.6, 19 6 L 23 6 L 23 23 L 1 23 Z"
+            ],
+            "color": "#cfe8f7",
+            "strokeWidth": 1.6,
+            "sizePx": 1000,
+            "fill": "#cfe8f7"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-sun",
+          "kind": "group",
+          "at": {
+            "x": 240,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "r1-sun-core",
+              "r1-sun-rays"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r1-sun-core",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 7.2 A 4.8 4.8 0 1 1 11.99 7.2 Z"
+            ],
+            "color": "#f5b301",
+            "strokeWidth": 1.6,
+            "sizePx": 210,
+            "fill": "#f5b301"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 620,
+            "delayMs": 1400,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "r1-sun-rays",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 1.6 L 12 4.4",
+              "M 12 19.6 L 12 22.4",
+              "M 1.6 12 L 4.4 12",
+              "M 19.6 12 L 22.4 12",
+              "M 4.8 4.8 L 6.8 6.8",
+              "M 17.2 17.2 L 19.2 19.2",
+              "M 4.8 19.2 L 6.8 17.2",
+              "M 17.2 6.8 L 19.2 4.8"
+            ],
+            "color": "#f5b301",
+            "strokeWidth": 2.2,
+            "sizePx": 210
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 1620,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-waves",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 480,
+                "y": 760
+              },
+              {
+                "x": 700,
+                "y": 730
+              },
+              {
+                "x": 920,
+                "y": 762
+              },
+              {
+                "x": 1140,
+                "y": 730
+              },
+              {
+                "x": 1360,
+                "y": 760
+              }
+            ],
+            "stroke": "#2b4a6f",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-vapor-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 760,
+                "y": 720
+              },
+              {
+                "x": 820,
+                "y": 560
+              },
+              {
+                "x": 900,
+                "y": 420
+              }
+            ],
+            "stroke": "#fffaf0",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r1-vapor-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 749,
+            "y": 709,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fffaf0",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 3880,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4000,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": 60,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 140,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": -160,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": -300,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-vapor-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 749,
+            "y": 709,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fffaf0",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4280,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4400,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": 60,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 140,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": -160,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": -300,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-vapor-dot-3",
+          "kind": "icon",
+          "at": {
+            "x": 749,
+            "y": 709,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#fffaf0",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4680,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4800,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": 60,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 140,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 823,
+                      "value": -160,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": -300,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 950,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Warm water, rising vapor — the sky's first step",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "narration": "High above, the vapor gathers into clouds. Droplets merge, the cloud grows heavy, and gravity starts to win.",
+      "durationMs": 7000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The cloud grows heavy",
+            "sizePx": 56,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r2-cloud",
+          "kind": "icon",
+          "at": {
+            "x": 700,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6 17 A 4 4 0 0 1 6.6 9.06 A 5 5 0 0 1 16.2 7.7 A 3.8 3.8 0 0 1 17.6 17 Z"
+            ],
+            "color": "#a3703f",
+            "strokeWidth": 1.8,
+            "sizePx": 520,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r2-cloud2",
+          "kind": "icon",
+          "at": {
+            "x": 1250,
+            "y": 390,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 6 17 A 4 4 0 0 1 6.6 9.06 A 5 5 0 0 1 16.2 7.7 A 3.8 3.8 0 0 1 17.6 17 Z"
+            ],
+            "color": "#a3703f",
+            "strokeWidth": 1.8,
+            "sizePx": 340,
+            "fill": "#fffaf0"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r2-drops",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 860,
+                "y": 480
+              },
+              {
+                "x": 860,
+                "y": 520
+              },
+              {
+                "x": 940,
+                "y": 460
+              },
+              {
+                "x": 940,
+                "y": 505
+              },
+              {
+                "x": 1020,
+                "y": 470
+              },
+              {
+                "x": 1020,
+                "y": 520
+              }
+            ],
+            "stroke": "#e8752a",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 3600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r2-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 950,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Droplets merge until the cloud can hold no more",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "narration": "Then the fall: rain lands on mountains, rivers carry it back to the sea, and the loop that feeds every home begins again.",
+      "durationMs": 7000,
+      "background": "#fdf6e9",
+      "elements": [
+        {
+          "id": "bg-grad",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "stroke": "#fdf6e9",
+            "strokeWidth": 0,
+            "gradient": {
+              "from": "#fdf6e9",
+              "to": "#fbead0",
+              "angleDeg": 120
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "r3-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 160,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The fall and the return",
+            "sizePx": 56,
+            "weight": 700,
+            "color": "#3d2f1e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r3-mtn",
+          "kind": "icon",
+          "at": {
+            "x": 560,
+            "y": 520,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 1 22 L 8 6 L 13 14 L 17 8 L 23 22 Z"
+            ],
+            "color": "#8a5a2b",
+            "strokeWidth": 1.8,
+            "sizePx": 800,
+            "fill": "#e5c99a"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r3-rain",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 760,
+                "y": 300
+              },
+              {
+                "x": 740,
+                "y": 420
+              },
+              {
+                "x": 880,
+                "y": 280
+              },
+              {
+                "x": 860,
+                "y": 400
+              },
+              {
+                "x": 1000,
+                "y": 260
+              },
+              {
+                "x": 980,
+                "y": 380
+              },
+              {
+                "x": 1120,
+                "y": 240
+              },
+              {
+                "x": 1100,
+                "y": 360
+              }
+            ],
+            "stroke": "#e8752a",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1200,
+            "delayMs": 1300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r3-river-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 900,
+                "y": 620
+              },
+              {
+                "x": 700,
+                "y": 700
+              },
+              {
+                "x": 500,
+                "y": 730
+              }
+            ],
+            "stroke": "#4f8fd9",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 3600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "r3-river-dot-1",
+          "kind": "icon",
+          "at": {
+            "x": 890,
+            "y": 610,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4f8fd9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4f8fd9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4180,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4300,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 619,
+                      "value": -200,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": -400,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 619,
+                      "value": 80,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 110,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r3-river-dot-2",
+          "kind": "icon",
+          "at": {
+            "x": 890,
+            "y": 610,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#4f8fd9",
+            "strokeWidth": 0.01,
+            "sizePx": 24,
+            "fill": "#4f8fd9"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 120,
+            "delayMs": 4580,
+            "ease": "linear"
+          },
+          "tweens": [
+            {
+              "delayMs": 4700,
+              "durationMs": 1200,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 619,
+                      "value": -200,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": -400,
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 619,
+                      "value": 80,
+                      "ease": "linear"
+                    },
+                    {
+                      "tMs": 1200,
+                      "value": 110,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 950,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Rain feeds rivers; rivers feed the sea — the loop closes",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#7c6a54",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    }
+  ],
+  "recipe": "process-steps"
+}

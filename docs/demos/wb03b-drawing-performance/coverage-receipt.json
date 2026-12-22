@@ -1,0 +1,577 @@
+{
+  "objectIsolated": {
+    "thresholds": {
+      "essentialCoverage": 0.99,
+      "objectCoverage": 0.95,
+      "shownCrossObjectReveal": 0,
+      "unreachableInkRatio": 0.01
+    },
+    "width": 1600,
+    "height": 1000,
+    "scale": 1,
+    "totalInkPixels": 87838,
+    "totalReachablePixels": 87836,
+    "essentialCoverage": 0.9999056069473287,
+    "objectCoverageMin": 0.9996224277893148,
+    "totalUnreachablePixels": 2,
+    "unreachableInkRatio": 0.000022769188733805414,
+    "maxRevealRadius": 16,
+    "registrationError": 0,
+    "objects": [
+      {
+        "objectId": "walls",
+        "essential": true,
+        "inkPixels": 25645,
+        "reachablePixels": 25645,
+        "coverage": 1,
+        "crossObjectReach": 69,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 69,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 875,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2056
+          },
+          {
+            "x0": 780,
+            "y0": 468,
+            "x1": 903,
+            "y1": 591,
+            "pixels": 1920
+          }
+        ]
+      },
+      {
+        "objectId": "roof",
+        "essential": true,
+        "inkPixels": 17875,
+        "reachablePixels": 17875,
+        "coverage": 1,
+        "crossObjectReach": 108,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 112,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          },
+          {
+            "x0": 780,
+            "y0": 468,
+            "x1": 903,
+            "y1": 591,
+            "pixels": 1920
+          }
+        ]
+      },
+      {
+        "objectId": "door",
+        "essential": true,
+        "inkPixels": 5297,
+        "reachablePixels": 5295,
+        "coverage": 0.9996224277893148,
+        "crossObjectReach": 0,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 0,
+        "unreachablePixels": 2,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          },
+          {
+            "x0": 780,
+            "y0": 468,
+            "x1": 903,
+            "y1": 591,
+            "pixels": 1920
+          }
+        ]
+      },
+      {
+        "objectId": "windows",
+        "essential": true,
+        "inkPixels": 13294,
+        "reachablePixels": 13294,
+        "coverage": 1,
+        "crossObjectReach": 0,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 0,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          },
+          {
+            "x0": 567,
+            "y0": 273,
+            "x1": 731,
+            "y1": 381,
+            "pixels": 1751
+          },
+          {
+            "x0": 610,
+            "y0": 638,
+            "x1": 694,
+            "y1": 715,
+            "pixels": 1236
+          }
+        ]
+      },
+      {
+        "objectId": "chimney",
+        "essential": false,
+        "inkPixels": 3803,
+        "reachablePixels": 3803,
+        "coverage": 1,
+        "crossObjectReach": 0,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 1,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          },
+          {
+            "x0": 780,
+            "y0": 468,
+            "x1": 903,
+            "y1": 591,
+            "pixels": 1920
+          }
+        ]
+      },
+      {
+        "objectId": "brick",
+        "essential": false,
+        "inkPixels": 3719,
+        "reachablePixels": 3719,
+        "coverage": 1,
+        "crossObjectReach": 0,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 0,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          }
+        ]
+      },
+      {
+        "objectId": "land",
+        "essential": false,
+        "inkPixels": 15366,
+        "reachablePixels": 15366,
+        "coverage": 1,
+        "crossObjectReach": 191,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 191,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17720
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14132
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 780,
+            "y0": 468,
+            "x1": 903,
+            "y1": 591,
+            "pixels": 1920
+          },
+          {
+            "x0": 940,
+            "y0": 468,
+            "x1": 1063,
+            "y1": 591,
+            "pixels": 1920
+          }
+        ]
+      },
+      {
+        "objectId": "shade",
+        "essential": false,
+        "inkPixels": 2834,
+        "reachablePixels": 2834,
+        "coverage": 1,
+        "crossObjectReach": 0,
+        "shownCrossObjectReveal": 0,
+        "outsideAuthorization": 0,
+        "unreachablePixels": 0,
+        "unreachableRegions": [
+          {
+            "x0": 439,
+            "y0": 129,
+            "x1": 1369,
+            "y1": 455,
+            "pixels": 17835
+          },
+          {
+            "x0": 468,
+            "y0": 406,
+            "x1": 1346,
+            "y1": 873,
+            "pixels": 14223
+          },
+          {
+            "x0": 59,
+            "y0": 509,
+            "x1": 452,
+            "y1": 885,
+            "pixels": 7805
+          },
+          {
+            "x0": 1136,
+            "y0": 82,
+            "x1": 1238,
+            "y1": 331,
+            "pixels": 2838
+          },
+          {
+            "x0": 597,
+            "y0": 622,
+            "x1": 707,
+            "y1": 832,
+            "pixels": 2512
+          },
+          {
+            "x0": 790,
+            "y0": 478,
+            "x1": 893,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 950,
+            "y0": 478,
+            "x1": 1053,
+            "y1": 581,
+            "pixels": 2348
+          },
+          {
+            "x0": 1206,
+            "y0": 874,
+            "x1": 1560,
+            "y1": 973,
+            "pixels": 2129
+          }
+        ]
+      }
+    ]
+  },
+  "ok": true,
+  "note": "the WB-03A certified geometry rides every WB-03B arm unchanged"
+}

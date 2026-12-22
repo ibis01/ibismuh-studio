@@ -132,6 +132,18 @@ async function psnrJpegFiles(fileA: string, fileB: string): Promise<number | nul
  *  (the image2 sequence must see exactly f%05d.jpg) and is always cleaned.
  *  Returns the next frame index the caller continues from (st.end + 1),
  *  plus the screenshot accounting for the honest receipt. */
+/** GFX-SPRINT-03 (WP-01h) — the COMPOSITOR-FLUSH gate. The determinism
+ *  investigation reproduced a bimodal raster race: a screenshot taken
+ *  immediately after an awaited apply can catch chromium's compositor
+ *  BEFORE the mutation's paint lands (measured: film-c scene 5 produced
+ *  exactly two byte-stream variants ~50/50 across identical runs, the
+ *  divergence localized to freshly-drawn stroke reveals). The flush rides
+ *  two requestAnimationFrame turns — the applied DOM state has then been
+ *  through style → layout → paint → composite at least once, so every
+ *  capture reads the SAME settled raster. Deterministic, no clock, no
+ *  randomness (the page law holds — rAF is the compositor's own beat). */
+const FLUSH_COMPOSITOR_FN = `() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))`;
+
 async function renderDedupedStretch(args: {
   page: import("playwright").Page;
   framesDir: string;
@@ -150,6 +162,24 @@ async function renderDedupedStretch(args: {
       { engine: "graphics", gate: "apply", detail: `${args.sceneTag} frame ${f}` },
       () => page.evaluate(`(${APPLY_GRAPHICS_FRAME_FN})(${payloadKeys[f]})`),
     );
+    // The flush gate — capture reads the settled raster, never the one
+    // before it (the WP-01h bimodal-race fix).
+    await withRenderGate(
+      { engine: "graphics", gate: "flush", detail: `${args.sceneTag} frame ${f}` },
+      () => page.evaluate(FLUSH_COMPOSITOR_FN),
+    );
+    // The warm-up capture (WP-01h) — see the per-frame lane's note: the
+    // first shot presents the applied state; the second reads it. BEST-
+    // EFFORT: the very first capture of a freshly-set page can fail at the
+    // protocol layer; the BeginFrame it triggered still did its job.
+    try {
+      await withRenderGate(
+        { engine: "graphics", gate: "screenshot", detail: `${args.sceneTag} frame ${f} warm-up` },
+        () => page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, width: args.width, height: args.height } }),
+      );
+    } catch {
+      // The warm-up is a determinism aid, never a render gate.
+    }
     return withRenderGate(
       { engine: "graphics", gate: "screenshot", detail: `${args.sceneTag} frame ${f}` },
       () =>
@@ -405,6 +435,22 @@ export function sceneCursorMs(sceneMs: number[], index: number): number {
   return cursor;
 }
 
+/** GFX-SPRINT-03 (WP-01h) — the encode-DETERMINISM pins. The investigation
+ *  (scripts/gfx03-determinism.mts + the battery's regression arm) proved:
+ *  identical frames + identical args but a different x264 THREAD COUNT
+ *  produce three different byte streams (t-auto / t-th1 / t-th4 all differ)
+ *  while the DECODED pixels stay bit-identical — the film-c hash
+ *  bistability was byte-level nondeterminism, never visual. A second
+ *  hazard rides the muxer: the Lavf build tag ("Lavf61.7.103") varies by
+ *  host. Both die here: threads pinned to 1 (machine-independent rate
+ *  control) and bitexact on the muxer + streams (no build tag, zeroed
+ *  timestamps). Exported for the pins (the arg list IS the contract). */
+export const GRAPHICS_ENCODE_DETERMINISM_FLAGS: readonly string[] = [
+  "-fflags", "+bitexact",
+  "-flags:v", "+bitexact",
+  "-threads", "1",
+];
+
 /** The per-scene encode args — the whiteboard encode law, mirrored: frames
  *  at doc.fps, yuv420p, VO (apad — the slot must PAD to the scene duration
  *  so the hold survives, never -shortest) or the anullsrc silent fill (the
@@ -434,9 +480,10 @@ export function graphicsEncodeArgs(input: {
     "-filter_complex", "[0:v]format=yuv420p[v]",
     "-map", "[v]",
     ...((input.voPath || input.silentFill)
-      ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad"]
+      ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad", "-flags:a", "+bitexact"]
       : []),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+    ...GRAPHICS_ENCODE_DETERMINISM_FLAGS,
     "-t", input.durSec.toFixed(3),
     input.sceneFile,
   );
@@ -500,9 +547,10 @@ export function graphicsWindowEncodeArgs(input: {
     "-filter_complex", "[0:v]format=yuv420p[v]",
     "-map", "[v]",
     ...((input.voPath || input.silentFill)
-      ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad"]
+      ? ["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-af", "apad", "-flags:a", "+bitexact"]
       : []),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+    ...GRAPHICS_ENCODE_DETERMINISM_FLAGS,
     "-t", input.durSec.toFixed(3),
     input.windowFile,
   );
@@ -792,6 +840,28 @@ export async function renderGraphics(
             { engine: "graphics", gate: "apply", detail: `${sceneTag} frame ${f}` },
             () => page.evaluate(`(${APPLY_GRAPHICS_FRAME_FN})(${payloadKeys[f]})`),
           );
+          // The flush gate (WP-01h) — see FLUSH_COMPOSITOR_FN above.
+          await withRenderGate(
+            { engine: "graphics", gate: "flush", detail: `${sceneTag} frame ${f}` },
+            () => page.evaluate(FLUSH_COMPOSITOR_FN),
+          );
+          // The warm-up capture (WP-01h): a screenshot forces a BeginFrame
+          // and PRESENTS the applied state onto the capture surface. The
+          // bimodal-race evidence showed the NEXT capture can still read a
+          // one-frame-stale surface (the applied state present, the
+          // presented surface one frame behind) — the warm-up shot absorbs
+          // that lag, so the delivered capture is the applied frame's own
+          // raster. The throwaway bytes go nowhere. BEST-EFFORT: the very
+          // first capture of a freshly-set page can fail at the protocol
+          // layer; the BeginFrame it triggered still did its job.
+          try {
+            await withRenderGate(
+              { engine: "graphics", gate: "screenshot", detail: `${sceneTag} frame ${f} warm-up` },
+              () => page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, width: doc.width, height: doc.height } }),
+            );
+          } catch {
+            // The warm-up is a determinism aid, never a render gate.
+          }
           await withRenderGate(
             { engine: "graphics", gate: "screenshot", detail: `${sceneTag} frame ${f}` },
             () =>
@@ -799,7 +869,6 @@ export async function renderGraphics(
                 path: path.join(framesDir, `f${String(f).padStart(5, "0")}.jpg`),
                 type: "jpeg",
                 quality: 92,
-                clip: { x: 0, y: 0, width: doc.width, height: doc.height },
               }),
           );
           if (f % 24 === 0) {
@@ -1041,12 +1110,14 @@ export async function renderGraphics(
         }
       : null);
     const audio = await assembleEngineFinal({
+      narrationDurationSec: plan.scenes.reduce((sum, scene) => sum + scene.frames, 0) / doc.fps,
       concatList: listFile,
       finalFile,
       totalSec,
       bed,
       hasVo: anyVoAudio,
       sfx: graphicsSfxStage(sfxCues, bed != null),
+      bitexact: true, // the WP-01h determinism pin (the graphics lane's own contract)
       runFfmpeg,
     });
     // S132 — the render COMPLETED: the manifest's purpose (resuming an

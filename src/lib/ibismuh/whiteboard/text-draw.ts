@@ -15,6 +15,7 @@
 // the scheduler's own registry (timing.ts TEXT_ANCHORS — one source).
 import { TEXT_ANCHORS } from "./timing";
 import { GLYPH_TABLE } from "./glyphs";
+import { assertLatinScript, HERSHEY_FONT_ID, HERSHEY_UPEM, hersheyGlyphFor } from "./hershey";
 
 /** The readability wall: a text element whose rendered glyph height is
  *  below this many OUTPUT pixels cannot be read at the final size (12 px
@@ -106,6 +107,12 @@ export interface GlyphLayoutOptions {
   size: number;
   /** Extra space between glyphs, in asset-space units (default 0). */
   letterSpacing?: number;
+  /** WB-SPRINT-01B-R6 WP-G — the word-space multiplier applied to the
+   *  space glyph's own advance (default 1 = byte-identical legacy). The
+   *  Hershey space is a thin slot; at em sizes the R6 benchmarks ride,
+   *  1.5–1.7 reads as natural word separation without breaking the letter
+   *  rhythm. Deterministic: applied to space characters only. */
+  wordSpacing?: number;
 }
 
 export interface GlyphLayout {
@@ -367,6 +374,171 @@ export function applyGlyphTextMode(svg: string, opts: { underline?: boolean } = 
     }
     replacedAnchors.push({ id, x, y, size });
     return glyphPaths + underline;
+  });
+  return { svg: out, replacedAnchors };
+}
+
+// ---------------------------------------------------------------------------
+// WB-04a — the centerline HANDWRITING mode (the Hershey Roman Simplex route).
+//
+// An asset that opts in (metadata `textMode: "hand"`) has its <text>
+// elements REPLACED at registration by centerline pen strokes from the
+// registered Hershey table — one fill="none" path per AUTHORED polyline,
+// in the corpus's authored stroke order, riding REAL path lengths through
+// the capacity-aware scheduler (the pen walks the letters stroke by stroke;
+// no whole-word fades, no static wipes, no invisible events).
+//
+// Coverage is REFUSAL-GRADE: an uncovered Latin character throws the typed
+// GLYPH_MISSING, a non-Latin or control span the typed UNSUPPORTED_SCRIPT —
+// centerline text never falls back to the marker wipe (the loud-refusal
+// law; the wipe stays the LEGACY default for assets that did not opt in).
+// Markup the contract cannot honor (no id, no usable font-size, a
+// non-paint fill, empty content) refuses with HAND_TEXT_MALFORMED.
+//
+// Pure: the table is committed, the math is fixed-precision, the same
+// inputs produce byte-identical paths on every machine.
+
+export interface HandStroke {
+  /** The character the stroke belongs to (reading order). */
+  char: string;
+  /** The positioned polyline — "M x y L x y …" in asset-space units. */
+  d: string;
+}
+
+export interface HandLayout {
+  fontId: string;
+  upem: number;
+  size: number;
+  /** Total advance width of the laid-out run (the table's own metric). */
+  width: number;
+  /** One positioned pen stroke per authored polyline, in authored order. */
+  strokes: HandStroke[];
+}
+
+/** measureHandWidth — the run width from the Hershey table's own advances
+ *  (one metric: the layout's width is THIS number). Refusal-grade on
+ *  uncovered characters (the same typed refusals as the layout). */
+export function measureHandWidth(text: string, size: number, letterSpacing = 0, wordSpacing = 1): number {
+  const s = size / HERSHEY_UPEM;
+  let w = 0;
+  assertLatinScript(text);
+  for (const ch of text) {
+    const extra = ch === " " ? hersheyGlyphFor(ch).advance * (wordSpacing - 1) * s : 0;
+    w += hersheyGlyphFor(ch).advance * s + letterSpacing + extra;
+  }
+  return text.length > 0 ? Math.round((w - letterSpacing) * 100) / 100 : 0;
+}
+
+/** textToHandStrokes — lay out one line of text as centerline pen strokes.
+ *  Each authored polyline of each glyph becomes ONE stroke: "M x0 y0
+ *  L x1 y1 L …" — exactly one M per stroke (the single-subpath law), the
+ *  corpus's authored order preserved, baseline-relative glyph geometry
+ *  translated so the run's baseline rides the requested y. Deterministic:
+ *  fixed 2dp output, no clock, no randomness; the same call twice is
+ *  byte-identical. Refusal-grade: assertLatinScript first (the
+ *  UNSUPPORTED_SCRIPT diagnosis), then per-character lookup (the precise
+ *  GLYPH_MISSING character). */
+export function textToHandStrokes(text: string, opts: GlyphLayoutOptions): HandLayout {
+  const size = Number.isFinite(opts.size) && opts.size > 0 ? opts.size : 0;
+  const x0 = Number.isFinite(opts.x) ? opts.x : 0;
+  const y0 = Number.isFinite(opts.y) ? opts.y : 0;
+  const ls = Number.isFinite(opts.letterSpacing ?? 0) ? (opts.letterSpacing ?? 0) : 0;
+  const ws = Number.isFinite(opts.wordSpacing ?? 1) && (opts.wordSpacing ?? 1) > 0 ? (opts.wordSpacing ?? 1) : 1;
+  assertLatinScript(text);
+  const s = size / HERSHEY_UPEM;
+  const strokes: HandStroke[] = [];
+  let pen = x0;
+  for (const ch of text) {
+    const glyph = hersheyGlyphFor(ch); // the loud missing-glyph refusal
+    for (const stroke of glyph.strokes) {
+      if (stroke.length < 2) continue; // defensive: the table pins >= 2 points
+      const parts = [`M ${fmt2(pen + stroke[0].x * s)} ${fmt2(y0 + stroke[0].y * s)}`];
+      for (let i = 1; i < stroke.length; i++) {
+        parts.push(`L ${fmt2(pen + stroke[i].x * s)} ${fmt2(y0 + stroke[i].y * s)}`);
+      }
+      strokes.push({ char: ch, d: parts.join(" ") });
+    }
+    // WP-G — the word-space multiplier rides the SPACE character only (its
+    // advance is the table's; the letters keep their own rhythm).
+    const extra = ch === " " ? glyph.advance * (ws - 1) * s : 0;
+    pen += glyph.advance * s + ls + extra;
+  }
+  const width = text.length > 0 ? Math.round((pen - x0 - ls) * 100) / 100 : 0;
+  return { fontId: HERSHEY_FONT_ID, upem: HERSHEY_UPEM, size, width, strokes };
+}
+
+export interface HandModeResult {
+  /** The transformed SVG fragment (text elements swapped for pen strokes). */
+  svg: string;
+  /** Anchors of the REPLACED texts — the caller keeps registering them so
+   *  checkReadability and the W5 framing policy still see hand text. */
+  replacedAnchors: { id: string; x: number; y: number; size: number }[];
+}
+
+/** HAND_TEXT_MALFORMED — markup the centerline contract cannot honor. */
+function handTextMalformed(detail: string): Error {
+  return new Error(
+    `HAND_TEXT_MALFORMED: centerline ("hand") text mode cannot honor this <text> element — ${detail}; the mode refuses loudly instead of falling back to a wipe, fix the markup or switch the asset to the outline/marker mode`
+  );
+}
+
+/** applyHandTextMode — the per-asset hand-mode transform (the consumer
+ *  seam, mirroring applyGlyphTextMode). Every <text> element becomes
+ *  sequential fill="none" pen strokes ("${id}-h0", "${id}-h1", … — one
+ *  path per authored polyline, document order = draw order), in the
+ *  text's own ink, with a deterministic em-proportional pen width
+ *  (clamped at 1.5). The optional underline rides AFTER the letterforms
+ *  (the D3 parity: measured width, deterministic sag). Malformed markup
+ *  and uncovered characters refuse loudly — never a wipe. */
+export function applyHandTextMode(svg: string, opts: { underline?: boolean; wordSpacing?: number } = {}): HandModeResult {
+  const replacedAnchors: HandModeResult["replacedAnchors"] = [];
+  const out = svg.replace(/<text\b([^>]*)>([^<]*)<\/text>/g, (full, attrs: string, contentRaw: string) => {
+    const content = unescapeEntities(contentRaw.trim());
+    const id = /\sid="([^"]+)"/.exec(attrs)?.[1];
+    const x = Number(/\sx="([-\d.]+)"/.exec(attrs)?.[1] ?? NaN);
+    const y = Number(/\sy="([-\d.]+)"/.exec(attrs)?.[1] ?? NaN);
+    const size = Number(/\sfont-size="([-\d.]+)"/.exec(attrs)?.[1] ?? NaN);
+    const fillRaw = /\sfill="([^"]*)"/.exec(attrs)?.[1];
+    const anchor = /\stext-anchor="([^"]*)"/.exec(attrs)?.[1] ?? "start";
+    if (!id) throw handTextMalformed('the element carries no id (the stroke ids ride "${id}-h<n>")');
+    if (!content) throw handTextMalformed("the element carries no text content (nothing to write)");
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      throw handTextMalformed("the element carries no usable x/y baseline origin");
+    if (!Number.isFinite(size) || size <= 0)
+      throw handTextMalformed("the element carries no usable font-size (the em drives the layout)");
+    if (!isPaint(fillRaw)) throw handTextMalformed(`fill="${fillRaw ?? ""}" is not a paint — there is no ink to write with`);
+    // Coverage is refusal-grade (assertLatinScript → UNSUPPORTED_SCRIPT,
+    // then the per-character GLYPH_MISSING from the layout itself). The
+    // word-space multiplier rides BOTH the probe and the layout (one
+    // metric — the anchor centering can never drift from the drawn run).
+    const wordSpacing = Number.isFinite(opts.wordSpacing) && (opts.wordSpacing ?? 1) > 0 ? (opts.wordSpacing ?? 1) : 1;
+    const probe = measureHandWidth(content, size, 0, wordSpacing);
+    let ox = x;
+    if (anchor === "middle") ox = x - probe / 2;
+    else if (anchor === "end") ox = x - probe;
+    const layout = textToHandStrokes(content, { x: ox, y, size, wordSpacing });
+    // The pen width: deterministic, em-proportional, clamped at 1.5 —
+    // thin enough to read as pen linework, thick enough to draw visibly.
+    const sw = Math.max(1.5, Math.round((size / 18) * 100) / 100);
+    const paths = layout.strokes
+      .map(
+        (st, i) =>
+          `<path id="${id}-h${i}" d="${st.d}" fill="none" stroke="${fillRaw}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`
+      )
+      .join("");
+    // The D3 underline parity — the generated underline rides AFTER the
+    // letterforms (document order = draw order), geometry from the
+    // MEASURED run width, a hand-drawn quadratic sag (deterministic).
+    let underline = "";
+    if (opts.underline === true && layout.width > 1) {
+      const uy = y + size * 0.22; // below the baseline, clear of descenders
+      const sag = size * 0.045;
+      underline =
+        `<path id="${id}-ul" d="M ${fmt2(ox)} ${fmt2(uy)} Q ${fmt2(ox + layout.width / 2)} ${fmt2(uy + sag)} ${fmt2(ox + layout.width)} ${fmt2(uy - sag * 0.4)}"` +
+        ` fill="none" stroke="${fillRaw}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    }
+    replacedAnchors.push({ id, x, y, size });
+    return paths + underline;
   });
   return { svg: out, replacedAnchors };
 }

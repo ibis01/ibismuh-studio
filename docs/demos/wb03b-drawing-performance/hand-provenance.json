@@ -1,0 +1,56 @@
+{
+  "asset": "the whiteboard photo-style hand (photo-hand-raster.ts)",
+  "source": {
+    "kind": "AI-generated studio photograph (original, generated for this milestone)",
+    "generatedAt": "2026-12-15",
+    "generator": "the sandbox's image-generation service (z-ai image CLI)",
+    "prompt": "Photorealistic stock photo shot through a clear glass whiteboard, camera facing the writer: a real adult right hand writes with a black whiteboard marker held in a standard tripod writing grip, the marker shaft tilted 40 degrees pointing its dark nib toward the lower left where it touches the glass, the compact fist sits below and right of the nib, and the bare hairy forearm runs diagonally from the fist through the bottom right corner and out of the frame, realistic skin with pores veins and knuckle creases, soft even lighting, no shadow, nothing else in the frame, one single flat uniform bright green chroma key background filling everything behind the hand, high resolution",
+    "size": "1344x768",
+    "file": "candidate-2.png",
+    "sha256": "01aeaa3c03500c2f6a249e21aec82b59f947e5443ca517200872cb5c79d3c438",
+    "rights": "AI-generated imagery carries no third-party copyright; no VideoScribe/Doodly or stock-library pixels were used. Commercially usable."
+  },
+  "alternates": [
+    {
+      "file": "candidate-1.png",
+      "sha256": "ba27ca69f004e75da3dd862942ad3247c692dc04849a82d5ec3e12b9121d1527",
+      "rejected": "loose grip; the forearm cut mid-frame"
+    },
+    {
+      "file": "candidate-3.png",
+      "sha256": "c1ad7e590083b64edf5de1c3e4e1bc58020ab9b5f332e82e892008d7c3aabd9b",
+      "rejected": "glass-seam artifacts across the arm"
+    },
+    {
+      "file": "candidate-4.png",
+      "sha256": "78705bbe01331c04f0a08fe688a5e3c4426bbe9fb845f84f73f008c3506e3ce8",
+      "rejected": "flat pen angle; thin forearm"
+    }
+  ],
+  "processing": {
+    "pipeline": [
+      "scripts/wb03br-hand-stage1.py \u2014 chroma-key (corner-median background, Chebyshev distance, soft shoulder) \u2192 morphological opening + largest-component isolation \u2192 green despill \u2192 the generator's embossed frame lines (painted OVER the forearm by the model) detected and replaced with transplanted real skin texture (per column, shading-corrected, seeded rng) \u2192 content crop \u2192 the nib contact point measured (the cone apex = the leftmost opaque dark cluster's extreme)",
+      "scripts/wb03br-hand-stage2.py \u2014 14\u00b0 CCW scribe-pose rotation about the nib (premultiplied alpha, bicubic) \u2192 empirical nib re-detection on the rotated art \u2192 fist-scale calibration (the fist renders 252 px on 1080 at the 1.8 applier scale) \u2192 perpendicular cut \u2192 the forearm extended to the canvas corner via a palindrome-tiled tube on a quadratic B\u00e9zier centerline with progressive defocus (the composite bleeds off-board for EVERY on-board nib position) \u2192 screen-1:1 LANCZOS pass",
+      "scripts/wb03br-tip-calibrate.mts \u2014 the closed-loop nib calibration: the nib-isolation frame rendered in real Chromium, the rendered apex measured sub-pixel, the placement corrected; converged to a (\u22120.09, +0.01) px residual"
+    ],
+    "seeds": "777 (stage-1 transplant), 20261215 (stage-2 tube) \u2014 fixed, deterministic"
+  },
+  "calibration": {
+    "nibPx": [
+      53.5,
+      143.13
+    ],
+    "localPerPx": 0.5714285714285715,
+    "applierScale": 1.8,
+    "fistRenderedPx": 252,
+    "residualPx": [
+      -0.09,
+      0.01
+    ]
+  },
+  "deliverable": {
+    "file": "hand-raster.png",
+    "sha256": "23d71cea713548259b1552ba5fa1d128e0f0bb4896157db817bac60e8994cba5",
+    "module": "src/lib/ibismuh/whiteboard/photo-hand-raster.ts (the base64 payload's sha256 = the pngSha256 pinned in the module)"
+  }
+}

@@ -1,5 +1,7 @@
 # Quality Benchmark System — Eight-Lane Master Specification
 
+See the [21 December Studio checkpoint](studio-review-2026-12-21.md) for the combined review branch and open human review.
+
 - **Program:** M0 — Eight-Lane Quality Benchmark Audit (docs-only, no production code)
 - **Audited commit:** `565998266ddbf00cec865bb0b390bfbca9659fc2` (main, merge of P2B narration-aware choreography integration — PR #92)
 - **Re-verified at:** `de44cc3ecd675c846ad28f7e6a5b6e5ea3cf1023` (main, 2026-12-13) — the only main advance since the audit is this directory's own docs merge (PR #93, docs-only, 682 insertions across 7 files); every coverage/capability claim below was re-checked at that tree and holds. Ledger: [`reconciliation-2026-12-13.md`](./reconciliation-2026-12-13.md)

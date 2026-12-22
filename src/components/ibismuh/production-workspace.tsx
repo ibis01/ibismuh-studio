@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { generationFlows, generationLane } from "@/lib/ibismuh/generation-flow";
+import { LANE_UI_META } from "@/lib/ibismuh/video-lanes";
 import { Youtube } from "@/components/ibismuh/icons";
 import {
   useAppStore,
@@ -205,7 +207,13 @@ export function ProductionWorkspace({
     video?.hasVideo || video?.hasVoiceover ? "timeline" : "director"
   );
   const activeTab = area ?? seedTab;
+  const editorDirty = useRef(false);
+  const reportEditorChange = useCallback((dirty: boolean) => { editorDirty.current = dirty; }, []);
+  const canLeaveEditor = () => !editorDirty.current || window.confirm(
+    "Leave this editor? Unsaved changes will be lost. Choose Cancel to keep editing."
+  );
   const changeTab = (t: string) => {
+    if (t !== activeTab && !canLeaveEditor()) return;
     setSeedTab(t);
     if (
       onAreaChange &&
@@ -4774,6 +4782,13 @@ export function ProductionWorkspace({
   // plus the ship actions that used to live in the dialog footer. Canvas =
   // the scene rail + SceneStudioPanel inline — the B3 per-scene surface; the
   // nested dialog died with the dialog chrome.
+  const workflowLane = generationLane(video.lane, video.format, renderMode, !!video.characterId);
+  const workflowArea = !isStory && activeTab !== "inspector" ? "director" : activeTab;
+  const studioLabel = {
+    classic: "Script", story: "Storyboard", character: "Cast and shots", slides: "Slide deck",
+    whiteboard: "Drawing studio", graphics2d: "Motion studio", advertisement: "Campaign", podcast: "Episode",
+  }[workflowLane];
+  const areaTabs = AREA_TABS.map(tab => tab.value === "storyboard" ? { ...tab, label: studioLabel } : tab);
   const inspectorArea = (
     <>
       {packageTab}
@@ -4805,6 +4820,8 @@ export function ProductionWorkspace({
       />
       <div className="min-h-0 flex-1">
         <WhiteboardStudio
+          key={video.id}
+          onDirtyChange={reportEditorChange}
           videoId={video.id}
           hasVideo={video.hasVideo}
           onRenderQueued={() => {
@@ -4825,8 +4842,11 @@ export function ProductionWorkspace({
        the graphics studio stays the surface for graphics2d. */
     video.lane === "advertisement" ? (
       <AdvertisementStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
+        onOpenAudio={() => changeTab("inspector")}
         onPlanQueued={() => {
           void refreshVideo(video.id);
           bumpRefresh();
@@ -4836,8 +4856,11 @@ export function ProductionWorkspace({
       /* S5 — the podcast lane's own peer studio (the same persisted-lane
          identity law the ad studio rides). */
       <PodcastStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
+        onOpenAudio={() => changeTab("inspector")}
         onPlanQueued={() => {
           void refreshVideo(video.id);
           bumpRefresh();
@@ -4845,6 +4868,8 @@ export function ProductionWorkspace({
       />
     ) : (
       <GraphicsStudio
+        key={video.id}
+        onDirtyChange={reportEditorChange}
         videoId={video.id}
         hasVideo={video.hasVideo}
         onRenderQueued={() => {
@@ -4968,7 +4993,7 @@ export function ProductionWorkspace({
         <Button
           variant="outline"
           size="sm"
-          onClick={onClose}
+          onClick={() => { if (canLeaveEditor()) onClose(); }}
           className="border-white/15 bg-white/4 shrink-0"
           aria-label="Back to Projects"
         >
@@ -5112,6 +5137,16 @@ export function ProductionWorkspace({
           spine carries their state dots); this card keeps the detail half:
           attention chips, checkpoints, costs, history. The board data comes
           from the ONE poll above — no second fetch. */}
+      <nav aria-label="Production workflow" className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/3 p-3">
+        <span className="mr-1 text-xs font-semibold">{LANE_UI_META[workflowLane].title}</span>
+        {generationFlows[workflowLane].map(([destination, label], i) => (
+          <button key={label} type="button" onClick={() => changeTab(destination)}
+            aria-pressed={workflowArea === destination}
+            className="tf-focusable rounded-lg border border-white/10 px-2.5 py-2 text-xs hover:bg-white/10 aria-pressed:border-primary/50 aria-pressed:bg-primary/10">
+            <span className="text-primary">{i + 1}. </span>{label}
+          </button>
+        ))}
+      </nav>
       <ProductionBoard
         videoId={video.id}
         data={board}
@@ -5173,7 +5208,7 @@ export function ProductionWorkspace({
           <div className="mt-4 space-y-3">
             <Tabs value={activeTab} onValueChange={changeTab}>
               <TabsList className="flex w-full overflow-x-auto tf-scroll-bar bg-white/5 sm:grid sm:grid-cols-5">
-                {AREA_TABS.map((t) => {
+                {areaTabs.map((t) => {
                   const stageState = stageStateForArea(board, t.value);
                   return (
                     <TabsTrigger
@@ -5253,7 +5288,7 @@ export function ProductionWorkspace({
           /* <1024px — the B3 stacked tabs, unchanged (mobile law). */
           <Tabs value={activeTab} onValueChange={changeTab}>
             <TabsList className="flex w-full overflow-x-auto tf-scroll-bar bg-white/5 sm:grid sm:grid-cols-5">
-              {AREA_TABS.map((t) => {
+              {areaTabs.map((t) => {
                 const stageState = stageStateForArea(board, t.value);
                 return (
                   <TabsTrigger
@@ -5296,7 +5331,7 @@ export function ProductionWorkspace({
           </Tabs>
         )
       ) : (
-        <Tabs defaultValue="director">
+        <Tabs value={workflowArea} onValueChange={changeTab}>
           <TabsList className="grid grid-cols-2 bg-white/5">
             <TabsTrigger value="director" className="data-[state=active]:bg-white/10 text-xs">
               Director

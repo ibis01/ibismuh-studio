@@ -107,7 +107,7 @@ export interface TracedUploadMeta {
       drawOrder: string[];
       penGroups: Record<string, string[]>;
       role: string;
-      textMode?: "glyph" | "marker";
+      textMode?: "glyph" | "hand" | "marker";
     };
     /** WB-RECON M5 — the sequence law version that planned the order and
      *  the per-stroke direction (provenance; documentation only — the

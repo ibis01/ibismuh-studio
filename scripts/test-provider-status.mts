@@ -52,6 +52,12 @@ const { computeCapabilityReadiness, PROVIDER_CAPABILITIES } = await import(
 suiteStart("the ready law — known provider, one usable credential path");
 
 {
+  for (const task of ["tts", "asr"] as const) {
+    const input = { provider: "voicestudio", model: "", hasKey: false };
+    ok(computeCapabilityReadiness(task, input).ready, task + " local VoiceStudio needs no key");
+    ok(!computeCapabilityReadiness(task, { ...input, baseUrl: "https://voice.example.org" }).ready, task + " remote VoiceStudio needs a key");
+  }
+  ok(!computeCapabilityReadiness("chat", { provider:"openai", model:"", hasKey:false, platformBacked:true }).ready, "Z.ai grants do not activate other providers");
   const local = computeCapabilityReadiness("chat", { provider: "ollama", model: "llama3", hasKey: false });
   ok(local.providerKnown && local.keyOptional && local.ready, "a local provider (requiresKey false) is ready key-less");
   const keyed = computeCapabilityReadiness("chat", { provider: "openai", model: "gpt-4o", hasKey: true });

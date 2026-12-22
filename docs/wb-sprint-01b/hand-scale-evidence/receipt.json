@@ -1,0 +1,370 @@
+{
+  "generatedAt": "2026-12-16T14:54:38.052Z",
+  "method": "the WB-03B battery §7 arithmetic (with/without-hand diff, completed-ink luma<200, 12 draw-midpoint probes, approved = brick/shade)",
+  "fixture": "wb03a-house-fixture (the registered-ink house)",
+  "gates": {
+    "footprintMax": 0.22,
+    "occlusionP95Proposal": 0.1,
+    "occlusionMaxExcludingApproved": 0.2,
+    "fistGenreNormPx": [
+      250,
+      300
+    ]
+  },
+  "scales": {
+    "1": {
+      "scale": 1,
+      "footprintWorst": 0.029059124228395062,
+      "occlusionP95": 0.06611631554406341,
+      "occlusionMaxUnapproved": 0.06611631554406341,
+      "occlusionAll": [
+        {
+          "v": 0.0109,
+          "approved": false
+        },
+        {
+          "v": 0.0032,
+          "approved": false
+        },
+        {
+          "v": 0.0034,
+          "approved": false
+        },
+        {
+          "v": 0.0424,
+          "approved": false
+        },
+        {
+          "v": 0.0179,
+          "approved": false
+        },
+        {
+          "v": 0.0153,
+          "approved": false
+        },
+        {
+          "v": 0.0275,
+          "approved": false
+        },
+        {
+          "v": 0.0432,
+          "approved": true
+        },
+        {
+          "v": 0.0661,
+          "approved": false
+        },
+        {
+          "v": 0.001,
+          "approved": false
+        },
+        {
+          "v": 0.0584,
+          "approved": true
+        },
+        {
+          "v": 0.0453,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 197,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-1.png"
+    },
+    "1.8": {
+      "scale": 1.8,
+      "footprintWorst": 0.07631558641975308,
+      "occlusionP95": 0.12609681658259506,
+      "occlusionMaxUnapproved": 0.12609681658259506,
+      "occlusionAll": [
+        {
+          "v": 0.0193,
+          "approved": false
+        },
+        {
+          "v": 0.0025,
+          "approved": false
+        },
+        {
+          "v": 0.0027,
+          "approved": false
+        },
+        {
+          "v": 0.0432,
+          "approved": false
+        },
+        {
+          "v": 0.0171,
+          "approved": false
+        },
+        {
+          "v": 0.0295,
+          "approved": false
+        },
+        {
+          "v": 0.087,
+          "approved": false
+        },
+        {
+          "v": 0.0912,
+          "approved": true
+        },
+        {
+          "v": 0.1261,
+          "approved": false
+        },
+        {
+          "v": 0.0006,
+          "approved": false
+        },
+        {
+          "v": 0.1246,
+          "approved": true
+        },
+        {
+          "v": 0.1095,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 335,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-1.8.png"
+    },
+    "1.6": {
+      "scale": 1.6,
+      "footprintWorst": 0.06454041280864198,
+      "occlusionP95": 0.10924717053113475,
+      "occlusionMaxUnapproved": 0.10924717053113475,
+      "occlusionAll": [
+        {
+          "v": 0.0171,
+          "approved": false
+        },
+        {
+          "v": 0.0026,
+          "approved": false
+        },
+        {
+          "v": 0.0028,
+          "approved": false
+        },
+        {
+          "v": 0.0411,
+          "approved": false
+        },
+        {
+          "v": 0.0161,
+          "approved": false
+        },
+        {
+          "v": 0.0292,
+          "approved": false
+        },
+        {
+          "v": 0.0805,
+          "approved": false
+        },
+        {
+          "v": 0.0807,
+          "approved": true
+        },
+        {
+          "v": 0.1092,
+          "approved": false
+        },
+        {
+          "v": 0.0007,
+          "approved": false
+        },
+        {
+          "v": 0.1044,
+          "approved": true
+        },
+        {
+          "v": 0.0879,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 315,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-1.6.png"
+    },
+    "1.5": {
+      "scale": 1.5,
+      "footprintWorst": 0.05887490354938272,
+      "occlusionP95": 0.10006994192700606,
+      "occlusionMaxUnapproved": 0.09992158026365987,
+      "occlusionAll": [
+        {
+          "v": 0.0157,
+          "approved": false
+        },
+        {
+          "v": 0.0026,
+          "approved": false
+        },
+        {
+          "v": 0.0028,
+          "approved": false
+        },
+        {
+          "v": 0.0397,
+          "approved": false
+        },
+        {
+          "v": 0.0162,
+          "approved": false
+        },
+        {
+          "v": 0.0292,
+          "approved": false
+        },
+        {
+          "v": 0.0733,
+          "approved": false
+        },
+        {
+          "v": 0.073,
+          "approved": true
+        },
+        {
+          "v": 0.0999,
+          "approved": false
+        },
+        {
+          "v": 0.0007,
+          "approved": false
+        },
+        {
+          "v": 0.1001,
+          "approved": true
+        },
+        {
+          "v": 0.0807,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 295,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-1.5.png"
+    },
+    "1.4": {
+      "scale": 1.4,
+      "footprintWorst": 0.05339168595679012,
+      "occlusionP95": 0.0940718918231529,
+      "occlusionMaxUnapproved": 0.09277902589970752,
+      "occlusionAll": [
+        {
+          "v": 0.0155,
+          "approved": false
+        },
+        {
+          "v": 0.0026,
+          "approved": false
+        },
+        {
+          "v": 0.0029,
+          "approved": false
+        },
+        {
+          "v": 0.0407,
+          "approved": false
+        },
+        {
+          "v": 0.0168,
+          "approved": false
+        },
+        {
+          "v": 0.0285,
+          "approved": false
+        },
+        {
+          "v": 0.0664,
+          "approved": false
+        },
+        {
+          "v": 0.0679,
+          "approved": true
+        },
+        {
+          "v": 0.0928,
+          "approved": false
+        },
+        {
+          "v": 0.0008,
+          "approved": false
+        },
+        {
+          "v": 0.0941,
+          "approved": true
+        },
+        {
+          "v": 0.0753,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 275,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-1.4.png"
+    },
+    "0.65": {
+      "scale": 0.65,
+      "footprintWorst": 0.012506269290123457,
+      "occlusionP95": 0.03190835488109872,
+      "occlusionMaxUnapproved": 0.03190835488109872,
+      "occlusionAll": [
+        {
+          "v": 0.0056,
+          "approved": false
+        },
+        {
+          "v": 0.0031,
+          "approved": false
+        },
+        {
+          "v": 0.0033,
+          "approved": false
+        },
+        {
+          "v": 0.0319,
+          "approved": false
+        },
+        {
+          "v": 0.0172,
+          "approved": false
+        },
+        {
+          "v": 0.0112,
+          "approved": false
+        },
+        {
+          "v": 0.0188,
+          "approved": false
+        },
+        {
+          "v": 0.0243,
+          "approved": true
+        },
+        {
+          "v": 0.017,
+          "approved": false
+        },
+        {
+          "v": 0.0011,
+          "approved": false
+        },
+        {
+          "v": 0.0281,
+          "approved": true
+        },
+        {
+          "v": 0.0232,
+          "approved": true
+        }
+      ],
+      "handBboxHeightMedianPx": 154,
+      "inkCount": 94364,
+      "contactSheet": "contact-sheet-scale-0.65.png"
+    }
+  }
+}

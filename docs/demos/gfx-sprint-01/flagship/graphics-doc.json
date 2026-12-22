@@ -1,0 +1,1797 @@
+{
+  "version": 1,
+  "title": "How Solar Energy Becomes Electricity",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "scene-1",
+      "narration": "How does sunlight power your home? The journey from the sky to your wall socket is a story of physics, engineering and clean energy.",
+      "durationMs": 8000,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "s1-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "How does sunlight\npower your home?",
+            "sizePx": 92,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s1-rule",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 580,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 340,
+            "stroke": "#b45309",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 500,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s1-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 650,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "From the sky to your wall socket — the whole journey.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s1-panel",
+          "kind": "icon",
+          "at": {
+            "x": 960,
+            "y": 860,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 10 L 21 10 L 19 19 L 5 19 Z",
+              "M 9.7 10 L 8.6 19",
+              "M 14.3 10 L 15.4 19",
+              "M 4 14.5 L 20 14.5",
+              "M 9 19 L 8 22",
+              "M 15 19 L 16 22"
+            ],
+            "color": "#111111",
+            "strokeWidth": 1.8,
+            "sizePx": 220
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1000,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-2",
+      "narration": "It starts with sunlight. Photons travel from the sun and land on a photovoltaic panel mounted in full sun.",
+      "durationMs": 9000,
+      "background": "#fff8ec",
+      "elements": [
+        {
+          "id": "s2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 120,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sunlight reaches the panel",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-sun",
+          "kind": "icon",
+          "at": {
+            "x": 300,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.5 12 A 4.5 4.5 0 1 0 16.5 12 A 4.5 4.5 0 1 0 7.5 12",
+              "M 12 3 L 12 5",
+              "M 12 19 L 12 21",
+              "M 3 12 L 5 12",
+              "M 19 12 L 21 12",
+              "M 5.6 5.6 L 7 7",
+              "M 17 17 L 18.4 18.4",
+              "M 5.6 18.4 L 7 17",
+              "M 17 7 L 18.4 5.6"
+            ],
+            "color": "#f5b301",
+            "strokeWidth": 2,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 1000,
+            "delayMs": 300,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "s2-pv",
+          "kind": "icon",
+          "at": {
+            "x": 1450,
+            "y": 620,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 10 L 21 10 L 19 19 L 5 19 Z",
+              "M 9.7 10 L 8.6 19",
+              "M 14.3 10 L 15.4 19",
+              "M 4 14.5 L 20 14.5",
+              "M 9 19 L 8 22",
+              "M 15 19 L 16 22"
+            ],
+            "color": "#111111",
+            "strokeWidth": 1.8,
+            "sizePx": 340
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-ray",
+          "kind": "shape",
+          "at": {
+            "x": 850,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": -28
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -260,
+                "y": 0
+              },
+              {
+                "x": 260,
+                "y": 0
+              }
+            ],
+            "stroke": "#f5b301",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 450,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-ray2",
+          "kind": "shape",
+          "at": {
+            "x": 850,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 14
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -300,
+                "y": 0
+              },
+              {
+                "x": 300,
+                "y": 0
+              }
+            ],
+            "stroke": "#f5b301",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 450,
+            "delayMs": 1950,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-cap",
+          "kind": "callout",
+          "at": {
+            "x": 1330,
+            "y": 920,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "Photovoltaic panel",
+            "pointsAt": {
+              "x": 1400,
+              "y": 790
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 2300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s2-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 760,
+            "y": 990,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Photons travel 150 million kilometres — then land on silicon.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-3",
+      "narration": "Inside the panel, photons strike silicon cells and knock electrons loose. Those freed electrons flow in one direction, as direct current.",
+      "durationMs": 10000,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "s3-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 158,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Inside the panel:\nsunlight becomes direct current",
+            "sizePx": 60,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-1",
+          "kind": "shape",
+          "at": {
+            "x": 236,
+            "y": 478,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-2",
+          "kind": "shape",
+          "at": {
+            "x": 460,
+            "y": 478,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 590,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-3",
+          "kind": "shape",
+          "at": {
+            "x": 684,
+            "y": 478,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 680,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-4",
+          "kind": "shape",
+          "at": {
+            "x": 236,
+            "y": 642,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 770,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-5",
+          "kind": "shape",
+          "at": {
+            "x": 460,
+            "y": 642,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 860,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-cell-6",
+          "kind": "shape",
+          "at": {
+            "x": 684,
+            "y": 642,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 200,
+            "h": 140,
+            "stroke": "#b45309",
+            "fill": "#ffffff",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 400,
+            "delayMs": 950,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-b1",
+          "kind": "bullet",
+          "at": {
+            "x": 1290,
+            "y": 440,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Photons knock\nelectrons loose",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#111111",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 500,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-b2",
+          "kind": "bullet",
+          "at": {
+            "x": 1290,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Electrons drift in\nONE direction",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#111111",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 500,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-flow",
+          "kind": "shape",
+          "at": {
+            "x": 1500,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -180,
+                "y": 0
+              },
+              {
+                "x": 60,
+                "y": 0
+              },
+              {
+                "x": 120,
+                "y": -40
+              },
+              {
+                "x": 180,
+                "y": 0
+              }
+            ],
+            "stroke": "#b45309",
+            "strokeWidth": 8
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 700,
+            "delayMs": 2900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s3-electron",
+          "kind": "icon",
+          "at": {
+            "x": 1330,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 13 2 L 5 14 L 11 14 L 10 22 L 19 9 L 13 9 Z"
+            ],
+            "color": "#b45309",
+            "strokeWidth": 2,
+            "sizePx": 56
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 3400,
+              "durationMs": 1600,
+              "channels": [
+                {
+                  "channel": "dx",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0,
+                      "ease": "ease-in-out"
+                    },
+                    {
+                      "tMs": 1600,
+                      "value": 340,
+                      "ease": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3-dc",
+          "kind": "callout",
+          "at": {
+            "x": 1640,
+            "y": 930,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "Direct current (DC)",
+            "pointsAt": {
+              "x": 1660,
+              "y": 850
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-4",
+      "narration": "Direct current cannot run your appliances. The inverter converts DC into alternating current, the language of the grid.",
+      "durationMs": 9000,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "s4-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 120,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The inverter: DC becomes AC",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-dcline",
+          "kind": "shape",
+          "at": {
+            "x": 430,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -190,
+                "y": 0
+              },
+              {
+                "x": 190,
+                "y": 0
+              }
+            ],
+            "stroke": "#b45309",
+            "strokeWidth": 9
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 700,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-dc",
+          "kind": "subhead",
+          "at": {
+            "x": 430,
+            "y": 380,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "DC — one direction",
+            "sizePx": 32,
+            "weight": 500,
+            "color": "#b45309",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-box",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 320,
+            "h": 240,
+            "stroke": "#111111",
+            "fill": "#ffffff",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 600,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-boxlabel",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "INVERTER",
+            "sizePx": 44,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 400,
+            "delayMs": 1900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-acline",
+          "kind": "shape",
+          "at": {
+            "x": 1400,
+            "y": 470,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 190,
+                "y": 0
+              },
+              {
+                "x": 202.91666666666666,
+                "y": -29.698484809834994
+              },
+              {
+                "x": 215.83333333333334,
+                "y": -42
+              },
+              {
+                "x": 228.75,
+                "y": -29.698484809834998
+              },
+              {
+                "x": 241.66666666666666,
+                "y": -5.143516556418883e-15
+              },
+              {
+                "x": 254.58333333333334,
+                "y": 29.698484809834994
+              },
+              {
+                "x": 267.5,
+                "y": 42
+              },
+              {
+                "x": 280.4166666666667,
+                "y": 29.698484809835
+              },
+              {
+                "x": 293.3333333333333,
+                "y": 1.0287033112837767e-14
+              },
+              {
+                "x": 306.25,
+                "y": -29.698484809834987
+              },
+              {
+                "x": 319.1666666666667,
+                "y": -42
+              },
+              {
+                "x": 332.0833333333333,
+                "y": -29.69848480983503
+              },
+              {
+                "x": 345,
+                "y": -1.543054966925665e-14
+              },
+              {
+                "x": 357.91666666666663,
+                "y": 29.698484809835012
+              },
+              {
+                "x": 370.83333333333337,
+                "y": 42
+              },
+              {
+                "x": 383.75,
+                "y": 29.698484809835037
+              },
+              {
+                "x": 396.66666666666663,
+                "y": 2.0574066225675533e-14
+              },
+              {
+                "x": 409.58333333333337,
+                "y": -29.69848480983501
+              },
+              {
+                "x": 422.5,
+                "y": -42
+              },
+              {
+                "x": 435.41666666666663,
+                "y": -29.69848480983504
+              },
+              {
+                "x": 448.33333333333337,
+                "y": -2.571758278209442e-14
+              },
+              {
+                "x": 461.25,
+                "y": 29.698484809835
+              },
+              {
+                "x": 474.16666666666663,
+                "y": 42
+              },
+              {
+                "x": 487.08333333333337,
+                "y": 29.698484809835044
+              },
+              {
+                "x": 500,
+                "y": 3.08610993385133e-14
+              }
+            ],
+            "stroke": "#0f766e",
+            "strokeWidth": 9
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1200,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-ac",
+          "kind": "subhead",
+          "at": {
+            "x": 1400,
+            "y": 600,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "AC — flips back and forth",
+            "sizePx": 32,
+            "weight": 500,
+            "color": "#0f766e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-note",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 780,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The grid speaks alternating current. The inverter translates.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s4-home",
+          "kind": "icon",
+          "at": {
+            "x": 1760,
+            "y": 300,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 11 L 12 3 L 21 11",
+              "M 5 10 L 5 21 L 19 21 L 19 10",
+              "M 10 21 L 10 14 L 14 14 L 14 21"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 130
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-5",
+      "narration": "Alternating current flows into your home, powering lights, appliances and everything in between.",
+      "durationMs": 9000,
+      "background": "#fff8ec",
+      "elements": [
+        {
+          "id": "s5-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 120,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Electricity powers your home",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s5-home",
+          "kind": "icon",
+          "at": {
+            "x": 520,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 11 L 12 3 L 21 11",
+              "M 5 10 L 5 21 L 19 21 L 19 10",
+              "M 10 21 L 10 14 L 14 14 L 14 21"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 420
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s5-b1",
+          "kind": "bullet",
+          "at": {
+            "x": 1060,
+            "y": 400,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Lights",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#111111",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 450,
+            "delayMs": 1200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s5-b2",
+          "kind": "bullet",
+          "at": {
+            "x": 1060,
+            "y": 520,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Appliances",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#111111",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 450,
+            "delayMs": 1650,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s5-b3",
+          "kind": "bullet",
+          "at": {
+            "x": 1060,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Everything plugged in",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#111111",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 450,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s5-i1",
+          "kind": "icon",
+          "at": {
+            "x": 1400,
+            "y": 420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 2.5 C 8.7 2.5, 6 5.2, 6 8.5 C 6 10.8, 7.2 12.4, 8.5 13.7 C 9.2 14.4, 9.5 15.1, 9.5 16 L 14.5 16 C 14.5 15.1, 14.8 14.4, 15.5 13.7 C 16.8 12.4, 18 10.8, 18 8.5 C 18 5.2, 15.3 2.5, 12 2.5 Z",
+              "M 9.5 18.5 L 14.5 18.5",
+              "M 10.5 21.5 L 13.5 21.5"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 110
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 2600,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "s5-i2",
+          "kind": "icon",
+          "at": {
+            "x": 1560,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 7 L 21 7 C 21.5 7, 22 7.5, 22 8 L 22 18 C 22 18.5, 21.5 19, 21 19 L 3 19 C 2.5 19, 2 18.5, 2 18 L 2 8 C 2 7.5, 2.5 7, 3 7 Z",
+              "M 8 3 L 12 7 L 16 3"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 110
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 3050,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "s5-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 860,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "AC flows in through the meter — the same current the grid delivers.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-6",
+      "narration": "Where does the energy go? On an illustrative day, a home solar system generates five kilowatt hours, the household uses three, and two remain.",
+      "durationMs": 10000,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "s6-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 110,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where the energy goes",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-note",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative values — before storage and conversion losses.",
+            "sizePx": 34,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 880,
+            "y": 580,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Generated",
+                "value": 5,
+                "source": "illustrative benchmark value",
+                "color": "#b45309"
+              },
+              {
+                "label": "Home use",
+                "value": 3,
+                "source": "illustrative benchmark value",
+                "color": "#0f766e"
+              },
+              {
+                "label": "Surplus",
+                "value": 2,
+                "source": "illustrative benchmark value",
+                "color": "#f5b301"
+              }
+            ],
+            "unit": " kWh",
+            "max": 5,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "labelColor": "#111111"
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 1200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-counter",
+          "kind": "counter",
+          "at": {
+            "x": 1500,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "counter": {
+            "from": 0,
+            "to": 2,
+            "unit": " kWh surplus",
+            "decimals": 0,
+            "sizePx": 72,
+            "color": "#111111",
+            "source": "illustrative benchmark value"
+          },
+          "enter": {
+            "kind": "count",
+            "durationMs": 1200,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s6-batt",
+          "kind": "icon",
+          "at": {
+            "x": 1650,
+            "y": 600,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 8 L 19 8 C 20 8, 21 9, 21 10 L 21 14 C 21 15, 20 16, 19 16 L 3 16 C 2 16, 1 15, 1 14 L 1 10 C 1 9, 2 8, 3 8 Z",
+              "M 22 10 L 22 14",
+              "M 4 11 L 9 11",
+              "M 6.5 8.5 L 6.5 15.5"
+            ],
+            "color": "#57534e",
+            "strokeWidth": 2,
+            "sizePx": 120
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-7",
+      "narration": "Put it all together: sunlight hits the panel, becomes direct current, the inverter makes alternating current, and your home uses the energy.",
+      "durationMs": 10000,
+      "background": "#fff8ec",
+      "camera": [
+        {
+          "tMs": 0,
+          "zoom": 1,
+          "tx": 0,
+          "ty": 0
+        },
+        {
+          "tMs": 8600,
+          "zoom": 1.12,
+          "tx": 20,
+          "ty": 40,
+          "ease": "ease-in-out"
+        }
+      ],
+      "elements": [
+        {
+          "id": "s7-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 110,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The complete system",
+            "sizePx": 64,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-sun",
+          "kind": "icon",
+          "at": {
+            "x": 240,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.5 12 A 4.5 4.5 0 1 0 16.5 12 A 4.5 4.5 0 1 0 7.5 12",
+              "M 12 3 L 12 5",
+              "M 12 19 L 12 21",
+              "M 3 12 L 5 12",
+              "M 19 12 L 21 12",
+              "M 5.6 5.6 L 7 7",
+              "M 17 17 L 18.4 18.4",
+              "M 5.6 18.4 L 7 17",
+              "M 17 7 L 18.4 5.6"
+            ],
+            "color": "#f5b301",
+            "strokeWidth": 2,
+            "sizePx": 160
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 1000,
+            "delayMs": 300,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "s7-pv",
+          "kind": "icon",
+          "at": {
+            "x": 700,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 10 L 21 10 L 19 19 L 5 19 Z",
+              "M 9.7 10 L 8.6 19",
+              "M 14.3 10 L 15.4 19",
+              "M 4 14.5 L 20 14.5",
+              "M 9 19 L 8 22",
+              "M 15 19 L 16 22"
+            ],
+            "color": "#111111",
+            "strokeWidth": 1.8,
+            "sizePx": 230
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-inv",
+          "kind": "icon",
+          "at": {
+            "x": 1150,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 4 L 21 4 L 21 20 L 3 20 Z",
+              "M 6 16 L 9 8 L 12 16",
+              "M 14.5 14 C 15.5 10, 17.5 10, 18.5 14",
+              "M 3 12 L 0.5 12",
+              "M 21 12 L 23.5 12"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 190
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-home",
+          "kind": "icon",
+          "at": {
+            "x": 1600,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 3 11 L 12 3 L 21 11",
+              "M 5 10 L 5 21 L 19 21 L 19 10",
+              "M 10 21 L 10 14 L 14 14 L 14 21"
+            ],
+            "color": "#111111",
+            "strokeWidth": 2,
+            "sizePx": 200
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1000,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-l1",
+          "kind": "shape",
+          "at": {
+            "x": 400,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -80,
+                "y": 0
+              },
+              {
+                "x": 80,
+                "y": 0
+              }
+            ],
+            "stroke": "#b45309",
+            "strokeWidth": 8
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 400,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-l2",
+          "kind": "shape",
+          "at": {
+            "x": 900,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -70,
+                "y": 0
+              },
+              {
+                "x": 70,
+                "y": 0
+              }
+            ],
+            "stroke": "#b45309",
+            "strokeWidth": 8
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 400,
+            "delayMs": 2200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-l3",
+          "kind": "shape",
+          "at": {
+            "x": 1370,
+            "y": 430,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -70,
+                "y": 0
+              },
+              {
+                "x": 70,
+                "y": 0
+              }
+            ],
+            "stroke": "#0f766e",
+            "strokeWidth": 8
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 400,
+            "delayMs": 3000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-cap1",
+          "kind": "subhead",
+          "at": {
+            "x": 240,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "sunlight",
+            "sizePx": 30,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-cap2",
+          "kind": "subhead",
+          "at": {
+            "x": 700,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "DC",
+            "sizePx": 30,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-cap3",
+          "kind": "subhead",
+          "at": {
+            "x": 1150,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "AC",
+            "sizePx": 30,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-cap4",
+          "kind": "subhead",
+          "at": {
+            "x": 1600,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "your home",
+            "sizePx": 30,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s7-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 760,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "One flow, four steps — no fuel, no fumes.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 4200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-8",
+      "narration": "Sunlight in, electricity out. Clean, renewable, and increasingly affordable. That is how solar energy becomes electricity.",
+      "durationMs": 7000,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "s8-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 400,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sunlight in.\nElectricity out.",
+            "sizePx": 88,
+            "weight": 800,
+            "color": "#111111",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s8-b1",
+          "kind": "bullet",
+          "at": {
+            "x": 960,
+            "y": 660,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Clean   ·   Renewable   ·   Increasingly affordable",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "s8-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 790,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "That is how solar energy becomes electricity.",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#57534e",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "wiperight",
+      "frames": 10
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "iris",
+      "frames": 14
+    },
+    {
+      "type": "crossfade",
+      "frames": 14
+    }
+  ]
+}
