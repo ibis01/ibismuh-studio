@@ -176,6 +176,27 @@ for (const [i, [subject, title, narration]] of lesson.entries()) {
     ],
   };
 }
+// Scaffolds fit the requested aspect ratio to the engine's native canvas.
+for (const scene of graphics.scenes) {
+  const fit = graphics.width / input.width;
+  for (const element of scene.elements) {
+    element.at.x *= fit;
+    element.at.y *= fit;
+    element.at.scale *= fit;
+  }
+}
+for (const scene of board.scenes) {
+  const fit = board.width / input.width;
+  for (const { placement } of scene.placements) {
+    placement.x *= fit;
+    placement.y *= fit;
+    placement.scale *= fit;
+  }
+  for (const key of scene.camera) {
+    key.cx *= fit;
+    key.cy *= fit;
+  }
+}
 const wb = validateWhiteboardProject(JSON.parse(JSON.stringify(board)), lib.libraryIndex);
 const gfx = validateGraphicsDoc(JSON.parse(JSON.stringify(graphics)));
 assert.ok(wb.project, wb.errors.join("; "));
