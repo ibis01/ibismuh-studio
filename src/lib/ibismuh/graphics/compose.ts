@@ -978,6 +978,8 @@ export const APPLY_GRAPHICS_FRAME_FN = `(payloadJson) => {
     // (data-len without data-axis: bars carry the axis, draw does not).
     for (const s of g.querySelectorAll(":scope > [data-len]:not([data-axis])")) {
       const L = Number(s.dataset.len);
+      // A zero-length dash with a round cap still paints a dot before entry.
+      s.setAttribute("visibility", prog > 0 ? "visible" : "hidden");
       s.setAttribute("stroke-dashoffset", String(L * (1 - prog)));
     }
     // Shape geometry grow + the fill-after-outline flip.

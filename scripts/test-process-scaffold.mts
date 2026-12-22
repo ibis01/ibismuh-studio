@@ -132,6 +132,26 @@ for (const [width, height] of [
           assert.deepEqual(doc.scenes[1], { ...original, id: "original" });
         }
       }
+      for (const direction of ["sequence", "compare"] as const) {
+        const comparison = direction === "compare";
+        const drawing = rebuildBoard(board, width, height, library, pair, undefined, direction);
+        assert.deepEqual(drawing.camera, [{ startMs: 0, durationMs: 0, cx: width / 2, cy: height / 2, scale: 1 }]);
+        assert.equal(drawing.placements[1].assetId, comparison ? "ground-line" : "arrow-curve");
+        if (comparison) assert.equal(drawing.placements[1].placement.rotateDeg, height > width ? 0 : 90);
+        const motion = rebuildGraphics(graphics, width, height, pair, clock, direction);
+        assert.equal(motion.elements.some(e => e.id === "arrow"), !comparison);
+        assert.equal(motion.elements.some(e => e.id === "divider"), comparison);
+        assert.deepEqual(motion.elements.filter(e => e.text).map(e => e.text?.text), ["Lightbulb", "Rocket"]);
+        for (const el of motion.elements) {
+          assert.ok(el.enter.delayMs + el.enter.durationMs <= clock);
+          if (el.text) assert.ok(el.at.y + el.text.sizePx <= height);
+        }
+        const parsed = validateGraphicsDoc(JSON.parse(writeGraphicsDoc({ ...gfx.doc, scenes: [motion] })));
+        assert.ok(parsed.doc, JSON.stringify(parsed.errors));
+        assert.deepEqual(parsed.warnings, []);
+        const parsedBoard = validateWhiteboardProject({ ...checked.project, scenes: [drawing] }, lib.libraryIndex);
+        assert.ok(parsedBoard.project, parsedBoard.errors.join("; "));
+      }
       assert.equal(JSON.stringify([board, graphics]), before);
       assert.throws(() => draw(["unknown"]));
       assert.throws(() => animate(["gear", "gear"]));

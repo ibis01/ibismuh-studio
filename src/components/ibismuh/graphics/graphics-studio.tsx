@@ -738,8 +738,8 @@ export default function GraphicsStudio({ onDirtyChange, videoId, hasVideo, onRen
           setSelectedId(null);
           seekTo(sceneMs.slice(0, index).reduce((a, b) => a + b, 0));
         }}
-        rebuild={subjects => rebuildGraphics(
-          buffer.scenes[activeSceneIndex], buffer.width, buffer.height, subjects, sceneMs[activeSceneIndex]
+        rebuild={(subjects, direction) => rebuildGraphics(
+          buffer.scenes[activeSceneIndex], buffer.width, buffer.height, subjects, sceneMs[activeSceneIndex], direction
         )}
         replace={(replacement, preview) => {
           setPlaying(false);

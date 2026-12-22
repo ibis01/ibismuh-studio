@@ -1,6 +1,6 @@
 "use client";
 
-import { SUBJECTS } from "@/lib/ibismuh/scene-illustration";
+import { SUBJECTS, type IllustrationDirection } from "@/lib/ibismuh/scene-illustration";
 import { useMemo, useState } from "react";
 import { sceneReview, type TimedScene } from "@/lib/ibismuh/scene-review";
 
@@ -28,7 +28,7 @@ export function SceneReviewBar<T extends TimedScene>({
   disabled: boolean;
   select: (index: number) => void;
   replace: (scene: T, preview?: boolean) => void;
-  rebuild: (subjects: string[]) => T;
+  rebuild: (subjects: string[], direction: IllustrationDirection) => T;
 }) {
   const state = useMemo(
     () => sceneReview(scenes, index, saved, voice, limits),
@@ -86,8 +86,8 @@ export function SceneReviewBar<T extends TimedScene>({
         <IllustrationPicker
           key={scene.id}
           disabled={disabled}
-          preview={(subjects) => {
-            const replacement = rebuild(subjects);
+          preview={(subjects, direction) => {
+            const replacement = rebuild(subjects, direction);
             if (
               !restore ||
               window.confirm(
@@ -129,8 +129,9 @@ function IllustrationPicker({
   preview,
 }: {
   disabled: boolean;
-  preview: (subjects: string[]) => void;
+  preview: (subjects: string[], direction: IllustrationDirection) => void;
 }) {
+  const [direction, setDirection] = useState<IllustrationDirection>("sequence");
   const [first, setFirst] = useState("lightbulb");
   const [second, setSecond] = useState("");
   const [error, setError] = useState("");
@@ -167,13 +168,24 @@ function IllustrationPicker({
           <option value="">Single subject</option>
           {SUBJECTS.filter((id) => id !== first).map(option)}
         </select>
+        {second && (
+          <select
+            className="rounded bg-slate-900 p-2"
+            aria-label="Illustration direction"
+            value={direction}
+            onChange={(e) => setDirection(e.target.value === "compare" ? "compare" : "sequence")}
+          >
+            <option value="sequence">Show a sequence</option>
+            <option value="compare">Compare subjects</option>
+          </select>
+        )}
         <button
           type="button"
           className={action}
           onClick={() => {
             setError("");
             try {
-              preview(second ? [first, second] : [first]);
+              preview(second ? [first, second] : [first], second ? direction : "sequence");
             } catch (err) {
               setError(err instanceof Error ? err.message : "Could not rebuild this illustration.");
             }

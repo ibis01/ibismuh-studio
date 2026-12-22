@@ -631,7 +631,9 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // per style; absent = 1 = the legacy byte-identical wob). The photoreal
     // hand rides 0.35 — a large dark mass jittering ±5° at this rate both
     // looks wrong and trips the S36 flicker lens's mean-luma floor.
-    const wob = (Number(hand.dataset.tremble) || 1) * 5 * Math.sin(p.tMs / 210.0);
+    const cropped = hand.dataset.wristCrop === "true";
+    const wob = cropped && p.hand.pose === "rest" ? 0
+      : (Number(hand.dataset.tremble) || 1) * 5 * Math.sin(p.tMs / 210.0);
     // G15 — SCREEN-SPACE HAND SIZE: the hand lives inside the camera group
     // (the pen-tip lockstep requires it), so the camera's zoom used to
     // resize it — three audit rounds read the same asset at three apparent
@@ -658,8 +660,8 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // keeps the damped-lean arithmetic (the D1 mirror law).
     const rot = typeof p.hand.tiltDeg === "number"
       ? p.hand.tiltDeg + wob
-      // Limit wrist rotation on short reversing strokes.
-      : hand.dataset.wristCrop === "true" ? -22 + tilt * 0.16 + wob
+      // A reversing stroke keeps the same slant. Avoid a jump across +/- pi.
+      : cropped ? -22 + (p.hand.pose === "rest" ? 0 : 3.84 * Math.sin(2 * (Number(p.hand.angle) || 0))) + wob
       : -32 + tilt + wob;
     hand.setAttribute("transform",
       "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + rot + ") scale(" + s + ")");

@@ -1263,8 +1263,8 @@ export default function WhiteboardStudio({ onDirtyChange, videoId, hasVideo, onR
           setTMs(0);
           setRuntimeInfo(null);
         }}
-        rebuild={subjects => rebuildBoard(
-          project.scenes[sceneIndex], project.width, project.height, data?.library ?? [], subjects, project.scenes[sceneIndex + 1]
+        rebuild={(subjects, direction) => rebuildBoard(
+          project.scenes[sceneIndex], project.width, project.height, data?.library ?? [], subjects, project.scenes[sceneIndex + 1], direction
         )}
         replace={(replacement, preview) => {
           setEditing(true);
