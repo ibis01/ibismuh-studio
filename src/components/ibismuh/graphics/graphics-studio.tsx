@@ -1,5 +1,6 @@
 "use client";
 
+import { rebuildGraphics } from "@/lib/ibismuh/scene-illustration";
 import { SceneReviewBar } from "../scene-review-bar";
 import { useEditorGuard } from "../use-editor-guard";
 
@@ -737,10 +738,14 @@ export default function GraphicsStudio({ onDirtyChange, videoId, hasVideo, onRen
           setSelectedId(null);
           seekTo(sceneMs.slice(0, index).reduce((a, b) => a + b, 0));
         }}
-        replace={(replacement) => {
+        rebuild={subjects => rebuildGraphics(
+          buffer.scenes[activeSceneIndex], buffer.width, buffer.height, subjects, sceneMs[activeSceneIndex]
+        )}
+        replace={(replacement, preview) => {
           setPlaying(false);
           setSelectedId(null);
-          seekTo(sceneMs.slice(0, activeSceneIndex).reduce((a, b) => a + b, 0));
+          seekTo(sceneMs.slice(0, activeSceneIndex).reduce((a, b) => a + b, 0) +
+            (preview ? Math.floor(sceneMs[activeSceneIndex] * 0.94) : 0));
           patchSceneDoc(activeSceneIndex, () => replacement);
           if (data?.doc) {
             const scenes = buffer.scenes.map((s, i) => i === activeSceneIndex ? replacement : s);

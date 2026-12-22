@@ -1,3 +1,4 @@
+import { SUBJECTS, rebuildBoard, rebuildGraphics } from "../src/lib/ibismuh/scene-illustration";
 import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/wrist-hand";
 import { writingSequence } from "../src/lib/ibismuh/graphics/writing-art";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
@@ -16,7 +17,7 @@ import { buildGeometry } from "../src/lib/ibismuh/whiteboard/timing";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { processSteps } from "../src/lib/ibismuh/process-steps";
 import { buildProcessAssets } from "../src/lib/ibismuh/whiteboard/process-diagram";
-import { frameAt } from "../src/lib/ibismuh/graphics/frame";
+import { frameAt, graphicsSceneDurationsMs } from "../src/lib/ibismuh/graphics/frame";
 
 assert.equal(handPoseSvgFor({ id: "pen", tags: [] }, "original"), "original");
 for (const id of ["hand", "hand-l"]) {
@@ -105,6 +106,43 @@ for (const [width, height] of [
       assert.ok(i === 0 || label.enter.delayMs > labels[i - 1].enter.delayMs);
       const last = frameAt(gfx.doc, 30000).elements.find((e) => e.id === label.id);
       assert.ok(last && last.opacity > 0.99);
+    }
+    const library = Array.from(lib.assets, ([id, asset]) => ({ id, ...asset.viewBox }));
+    const graphics = gfx.doc.scenes[0];
+    const pair = ["lightbulb", "rocket"];
+    const draw = (subjects: string[]) => rebuildBoard(board, width, height, library, subjects);
+    const clock = graphicsSceneDurationsMs(gfx.doc)[0];
+    const animate = (subjects: string[]) => rebuildGraphics(graphics, width, height, subjects, clock);
+    if (script === narration) {
+      const before = JSON.stringify([board, graphics]);
+      for (const subjects of [pair, ...SUBJECTS.map(id => [id])]) {
+        const w = validateWhiteboardProject(JSON.parse(JSON.stringify({
+          ...checked.project, scenes: [draw(subjects), { ...board, id: "original" }],
+        })), lib.libraryIndex);
+        assert.ok(w.project, w.errors.join("; "));
+        const g = validateGraphicsDoc(JSON.parse(writeGraphicsDoc({
+          ...gfx.doc, scenes: [animate(subjects), { ...graphics, id: "original" }],
+        })));
+        assert.ok(g.doc, JSON.stringify(g.errors));
+        assert.deepEqual(g.warnings, []);
+        for (const [doc, original] of [[w.project, board], [g.doc, graphics]] as const) {
+          assert.equal(doc.scenes[0].id, original.id);
+          assert.equal(doc.scenes[0].durationMs, original.durationMs);
+          assert.equal(doc.scenes[0].narration, original.narration);
+          assert.deepEqual(doc.scenes[1], { ...original, id: "original" });
+        }
+      }
+      assert.equal(JSON.stringify([board, graphics]), before);
+      assert.throws(() => draw(["unknown"]));
+      assert.throws(() => animate(["gear", "gear"]));
+      assert.throws(() => rebuildBoard({ ...board, groupLocks: ["a"] }, width, height, library, pair));
+      assert.throws(() => rebuildBoard(board, width, height, library, pair,
+        { ...board, board: { mode: "continuous" } }));
+    }
+    if (process.argv.includes("--illustrate")) {
+      checked.project.qualityProfile = "whiteboard-wb03b-directed-v1";
+      checked.project.scenes[0] = draw(pair);
+      gfx.doc.scenes[0] = animate(pair);
     }
     if (width === 1920 && script === narration && process.argv.includes("--render")) {
       const { renderWhiteboard } = await import("../src/lib/ibismuh/whiteboard/render");

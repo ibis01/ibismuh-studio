@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { SUBJECTS } from "@/lib/ibismuh/scene-illustration";
+import { useMemo, useState } from "react";
 import { sceneReview, type TimedScene } from "@/lib/ibismuh/scene-review";
 
 const action = "rounded-md border border-white/15 px-2.5 py-1.5 hover:bg-white/10 disabled:opacity-40";
@@ -16,6 +17,7 @@ export function SceneReviewBar<T extends TimedScene>({
   disabled,
   select,
   replace,
+  rebuild,
 }: {
   scenes: T[];
   saved?: T[];
@@ -25,7 +27,8 @@ export function SceneReviewBar<T extends TimedScene>({
   limits: Parameters<typeof sceneReview>[4];
   disabled: boolean;
   select: (index: number) => void;
-  replace: (scene: T) => void;
+  replace: (scene: T, preview?: boolean) => void;
+  rebuild: (subjects: string[]) => T;
 }) {
   const state = useMemo(
     () => sceneReview(scenes, index, saved, voice, limits),
@@ -79,6 +82,23 @@ export function SceneReviewBar<T extends TimedScene>({
           )}
         </div>
       </div>
+      {saved?.some((item) => item.id === scene.id) && (
+        <IllustrationPicker
+          key={scene.id}
+          disabled={disabled}
+          preview={(subjects) => {
+            const replacement = rebuild(subjects);
+            if (
+              !restore ||
+              window.confirm(
+                "Replace this scene’s unsaved visual edits? Restore scene returns to the last save.",
+              )
+            ) {
+              replace(replacement, true);
+            }
+          }}
+        />
+      )}
       {measured && mismatch && (
         <p className="text-amber-200">
           The narration changed. Check the recording before adjusting timing.
@@ -101,5 +121,72 @@ export function SceneReviewBar<T extends TimedScene>({
         </div>
       )}
     </section>
+  );
+}
+
+function IllustrationPicker({
+  disabled,
+  preview,
+}: {
+  disabled: boolean;
+  preview: (subjects: string[]) => void;
+}) {
+  const [first, setFirst] = useState("lightbulb");
+  const [second, setSecond] = useState("");
+  const [error, setError] = useState("");
+  const option = (id: string) => (
+    <option key={id} value={id}>
+      {id.replaceAll("-", " ")}
+    </option>
+  );
+  return (
+    <details>
+      <summary className="cursor-pointer text-teal-200">Rebuild illustration</summary>
+      <p className="my-2 text-white/70">
+        Replaces the visuals, camera and motion in this scene. Narration and timing stay in place. Save
+        to keep your changes.
+      </p>
+      <fieldset disabled={disabled} className="flex flex-wrap gap-2">
+        <select
+          className="rounded bg-slate-900 p-2"
+          aria-label="Main subject"
+          value={first}
+          onChange={(e) => {
+            setFirst(e.target.value);
+            if (second === e.target.value) setSecond("");
+          }}
+        >
+          {SUBJECTS.map(option)}
+        </select>
+        <select
+          className="rounded bg-slate-900 p-2"
+          aria-label="Second subject"
+          value={second}
+          onChange={(e) => setSecond(e.target.value)}
+        >
+          <option value="">Single subject</option>
+          {SUBJECTS.filter((id) => id !== first).map(option)}
+        </select>
+        <button
+          type="button"
+          className={action}
+          onClick={() => {
+            setError("");
+            try {
+              preview(second ? [first, second] : [first]);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not rebuild this illustration.");
+            }
+          }}
+        >
+          Preview in scene
+        </button>
+      </fieldset>
+      {error && (
+        <p role="alert" className="mt-2 text-amber-200">
+          {error}
+        </p>
+      )}
+    </details>
   );
 }

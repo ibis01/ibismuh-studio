@@ -1,5 +1,6 @@
 "use client";
 
+import { rebuildBoard } from "@/lib/ibismuh/scene-illustration";
 import { SceneReviewBar } from "../scene-review-bar";
 import { useEditorGuard } from "../use-editor-guard";
 
@@ -1262,12 +1263,15 @@ export default function WhiteboardStudio({ onDirtyChange, videoId, hasVideo, onR
           setTMs(0);
           setRuntimeInfo(null);
         }}
-        replace={(replacement) => {
+        rebuild={subjects => rebuildBoard(
+          project.scenes[sceneIndex], project.width, project.height, data?.library ?? [], subjects, project.scenes[sceneIndex + 1]
+        )}
+        replace={(replacement, preview) => {
           setEditing(true);
           setPlaying(false);
           setSelKey(null);
           setSelAsset(null);
-          setTMs(0);
+          setTMs(preview ? Math.floor(sceneMs * 0.94) : 0);
           setRuntimeInfo(null);
           mutateScene(() => replacement);
           if (data?.project) {
