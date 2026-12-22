@@ -38,7 +38,7 @@ import { createHash, randomUUID } from "crypto";
 
 import { zaiClientFor } from "../zai-client";
 import {
-  getCapability,
+  selectedCapability,
   getProviderCredential,
   type CapabilityConfig,
 } from "./settings";
@@ -859,7 +859,7 @@ export async function ttsSynthesize(
   req: TtsRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<Buffer> {
-  let config = await getCapability("tts", overrides);
+  let config = await selectedCapability("tts", overrides);
 
   // T-4.11 — the acting user's pronunciation overrides, applied at the ONE
   // synthesis choke point so every flow inherits them (full-script voiceover,
@@ -1659,7 +1659,7 @@ export async function probeSelfhostHealth(
   health?: VoiceServerHealth;
   shared: boolean;
 }> {
-  const cfg = await getCapability("tts", overrides);
+  const cfg = await selectedCapability("tts", overrides);
   if (cfg.provider !== "selfhost")
     throw new Error(
       "The health probe only applies to the self-hosted provider",

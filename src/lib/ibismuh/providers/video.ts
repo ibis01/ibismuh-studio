@@ -13,7 +13,7 @@
 //   ltxstudio   → POST {baseUrl}/v2/image-to-video (async polling)
 
 import { zaiClientFor } from "../zai-client";
-import { getCapability, type CapabilityConfig } from "./settings";
+import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMetaRequired } from "./registry";
 import { joinUrl, providerFetch, providerFetchJson } from "./http";
 import { zaiVideoViaClient } from "./zai-video-core";
@@ -28,7 +28,7 @@ export async function imageToVideo(
   req: ImageToVideoRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<Buffer> {
-  const config = await getCapability("video", overrides);
+  const config = await selectedCapability("video", overrides);
 
   switch (config.provider) {
     case "fal":

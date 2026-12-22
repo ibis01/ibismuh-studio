@@ -1,6 +1,6 @@
 // Per-capability AI provider settings — Stage 2 per-user edition.
 
-import { DEFAULT_CHAT_MODEL } from "../types";
+
 import { log } from "../log";
 import {
   PROVIDERS_BY_CAPABILITY,
@@ -36,25 +36,6 @@ const CAPABILITY_KEYS: Record<CapabilityId, string> = {
 
 export const VIDEO_DEFAULT_MODEL = "cogvideox-3";
 
-function defaultFor(capability: CapabilityId): CapabilityConfig {
-  switch (capability) {
-    case "chat":
-      return {
-        provider: "zai",
-        model: DEFAULT_CHAT_MODEL,
-        visionModel: "",
-      };
-    case "video":
-      // The zai default rides the SHARED-credentials story (one account,
-      // every capability); fal remains available in the registry.
-      return { provider: "zai", model: VIDEO_DEFAULT_MODEL };
-    case "image":
-      return { provider: "zai", model: "" };
-    default:
-      return { provider: "zai", model: "" };
-  }
-}
-
 export async function readLegacyZai(): Promise<{
   baseUrl: string;
   apiKey: string;
@@ -69,7 +50,7 @@ export async function readLegacyZai(): Promise<{
       apiKey: "",
       chatModel: "",
       visionModel: "",
-      provider: "zai",
+      provider: "",
     };
   const map = await getUserSettings([
     "zai.baseUrl",
@@ -83,7 +64,7 @@ export async function readLegacyZai(): Promise<{
     apiKey: map.get("zai.apiKey")?.trim() || "",
     chatModel: map.get("zai.chatModel")?.trim() || "",
     visionModel: map.get("zai.visionModel")?.trim() || "",
-    provider: map.get("zai.provider")?.trim() || "zai",
+    provider: map.get("zai.provider")?.trim() || "",
   };
 }
 
@@ -138,7 +119,7 @@ export async function getCapability(
       }
     }
   }
-  const config = defaultFor(capability);
+  const config = freshSelection("");
 
   // -- Half 1: the persisted selection (non-secret) -------------------------
   // Isolated: a corrupt row or DB hiccup degrades to the capability default
@@ -160,9 +141,9 @@ export async function getCapability(
         PROVIDERS_BY_CAPABILITY[capability]?.some(
           (p) => p.id === legacy.provider,
         ) ?? false;
-      if (legacy.provider !== "zai" && sharedSupportsCap) {
+      if (sharedSupportsCap) {
         config.provider = legacy.provider as ProviderId;
-        config.model = "";
+        config.model = capability === "chat" ? legacy.chatModel : "";
         config.baseUrl = legacy.baseUrl;
         config.apiKey = legacy.apiKey;
       } else if (capability === "chat") {
@@ -343,4 +324,12 @@ export function publicCapability(config: CapabilityConfig) {
     hasKey: Boolean(config.apiKey),
     maskedKey: maskKey(config.apiKey ?? ""),
   };
+}
+
+export async function selectedCapability(capability: CapabilityId, overrides?: Partial<CapabilityConfig>) {
+  const config = await getCapability(capability, overrides);
+  if (!PROVIDERS_BY_CAPABILITY[capability].some(p => p.id === config.provider)) {
+    throw new Error("Choose a provider for " + capability + " in Settings → AI Providers.");
+  }
+  return config;
 }

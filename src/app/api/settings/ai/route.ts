@@ -154,8 +154,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     zai: {
-      provider: legacy.provider || "zai",
-      baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+      provider: legacy.provider,
+      baseUrl: legacy.baseUrl,
       baseUrlSaved: Boolean(legacy.baseUrl),
       hasKey: Boolean(legacy.apiKey),
       maskedKey: maskKey(legacy.apiKey),
@@ -196,7 +196,7 @@ export async function PUT(req: NextRequest) {
     if (body.scope === "zai" || (!body.scope && !body.capability)) {
       const updates: Record<string, string> = {};
 
-      const provider = String(body.provider ?? "zai").trim();
+      const provider = String(body.provider ?? "").trim();
       if (provider) {
         const previous = await readLegacyZai();
         if (previous.provider !== provider) {
@@ -240,8 +240,8 @@ export async function PUT(req: NextRequest) {
       const legacy = await readLegacyZai();
       return NextResponse.json({
         zai: {
-          provider: legacy.provider || "zai",
-          baseUrl: legacy.baseUrl || DEFAULT_ZAI_BASE_URL,
+          provider: legacy.provider,
+          baseUrl: legacy.baseUrl,
           hasKey: Boolean(legacy.apiKey),
           maskedKey: maskKey(legacy.apiKey),
         },

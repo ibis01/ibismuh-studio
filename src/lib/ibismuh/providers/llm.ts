@@ -6,24 +6,11 @@
 // declared deterministic path instead of poisoning the plan. Markdown code
 // fences are tolerated; the first JSON object/array in the answer wins.
 
-import ZAI from "z-ai-web-dev-sdk";
-
-interface ChatCompletionShape {
-  choices?: Array<{ message?: { content?: unknown } }>;
-}
+import { chatComplete } from "./chat";
 
 async function requestText(system: string, user: string): Promise<string | null> {
-  const zai = await ZAI.create();
-  const completion: unknown = await zai.chat.completions.create({
-    messages: [
-      { role: "assistant", content: system },
-      { role: "user", content: user },
-    ],
-    thinking: { type: "disabled" },
-  });
-  if (typeof completion !== "object" || completion === null) return null;
-  const content = (completion as ChatCompletionShape).choices?.[0]?.message?.content;
-  return typeof content === "string" && content.trim().length > 0 ? content : null;
+  const content = await chatComplete({ system, user });
+  return content.trim() ? content : null;
 }
 
 /** Raw-text pass — the model's answer verbatim, or null on any failure. */
