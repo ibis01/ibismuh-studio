@@ -25,7 +25,18 @@ import type { CapabilityId } from "./registry";
 import { PROVIDERS_BY_CAPABILITY, type ProviderMeta } from "./registry";
 import { LANE_CONTRACTS, LANE_ORDER } from "../lane-contracts";
 
+export function keyOptionalFor(meta: ProviderMeta | undefined, baseUrl?: string): boolean {
+  if (meta?.id !== "voicestudio") return meta?.requiresKey === false;
+  try {
+    const url = new URL(baseUrl?.trim() || meta.defaultBaseUrl);
+    return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export interface CapabilityReadinessInput {
+  baseUrl?: string;
   provider: string;
   model: string;
   hasKey: boolean;
@@ -86,8 +97,8 @@ export function computeCapabilityReadiness(
     (p) => p.id === input.provider,
   );
   const providerKnown = known !== undefined;
-  const keyOptional = known?.requiresKey === false;
-  const platformBacked = input.platformBacked === true;
+  const keyOptional = keyOptionalFor(known, input.baseUrl);
+  const platformBacked = input.provider === "zai" && input.platformBacked === true;
   const ready = providerKnown && (keyOptional || input.hasKey || platformBacked);
   const lanes = lanesForCapability(capability);
   const degradation = ready

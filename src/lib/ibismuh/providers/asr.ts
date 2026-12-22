@@ -261,7 +261,7 @@ async function openaiAsr(
   const key = config.apiKey?.trim();
   if (!key) throw new Error("OpenAI-compatible transcription needs an API key");
 
-  const model = config.model?.trim() || "whisper-1";
+  const model = config.model?.trim() || meta.models[0]?.id || "whisper-1";
   try {
     const data = await providerFetchJson<unknown>(
       "OpenAI-compatible ASR",
@@ -396,6 +396,7 @@ async function asrPass(
   if (provider === "nvidia") {
     return nvidiaAsr(wavBuffer, config);
   }
+  if (provider !== "zai") throw new Error("Select a transcription provider in AI Settings.");
   return zaiAsr(wavBuffer);
 }
 

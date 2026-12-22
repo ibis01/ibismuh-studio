@@ -115,6 +115,17 @@ for (const [width, height] of [
     const animate = (subjects: string[]) => rebuildGraphics(graphics, width, height, subjects, clock);
     if (script === narration) {
       const before = JSON.stringify([board, graphics]);
+      for (const subjects of [["airplane","bicycle"], ["clock","target"], ["credit-card","money-bag"]]) {
+        const detailed = rebuildBoard({ ...board, durationMs: 8000 }, width, height, library, subjects);
+        assert.equal(detailed.placements.length, 5);
+        const short = rebuildBoard({ ...board, durationMs: 2000 }, width, height, library, subjects);
+        assert.equal(short.placements.length, 3);
+        const rich = animate(subjects);
+        assert.ok(rich.elements.filter(e => e.id.startsWith("art-")).length >= 8);
+        const parsed = validateGraphicsDoc(JSON.parse(writeGraphicsDoc({ ...gfx.doc, scenes: [rich] })));
+        assert.ok(parsed.doc, JSON.stringify(parsed.errors));
+        assert.deepEqual(parsed.warnings, []);
+      }
       for (const subjects of [pair, ...SUBJECTS.map(id => [id])]) {
         const w = validateWhiteboardProject(JSON.parse(JSON.stringify({
           ...checked.project, scenes: [draw(subjects), { ...board, id: "original" }],

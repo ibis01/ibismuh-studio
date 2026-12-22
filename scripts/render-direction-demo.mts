@@ -21,13 +21,20 @@ mkdirSync(dir);
 const beats: { narration: string; subjects: string[]; direction: IllustrationDirection }[] = [
   {
     narration:
-      "For a trip across town, you might ride a bicycle. For a trip across an ocean, you might fly.",
+      "A bicycle can take you across town without buying fuel. For a journey across the ocean, a plane can cover thousands of miles in hours.",
     subjects: ["bicycle", "airplane"],
     direction: "compare",
   },
   {
-    narration: "How do you choose? First, pick your destination. Then, check how much time you have.",
+    narration:
+      "How do you choose the best route? Mark your destination on a map. Then check the clock and work backwards from your arrival time.",
     subjects: ["target", "clock"],
+    direction: "sequence",
+  },
+  {
+    narration:
+      "Finally, compare the full cost. Add the fare, luggage and airport transfers before you pay. A cheaper ticket can still mean a more expensive trip.",
+    subjects: ["money-bag", "credit-card"],
     direction: "sequence",
   },
 ];

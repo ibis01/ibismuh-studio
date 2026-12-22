@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   let platformZai = false;
   try {
     const zai = await readZaiCredentials();
-    platformZai = Boolean(zai.apiKey);
+    platformZai = Boolean(zai.apiKey?.trim());
   } catch {
     platformZai = false; // an unreadable platform grant reads as absent
   }
@@ -32,14 +32,15 @@ export async function GET(req: NextRequest) {
   for (const capability of PROVIDER_CAPABILITIES) {
     try {
       const config = await getCapability(capability);
-      const platformBacked = config.provider === "zai" && platformZai && !config.apiKey;
+      const platformBacked = config.provider === "zai" && platformZai && !config.apiKey?.trim();
       capabilities[capability] = computeCapabilityReadiness(capability, {
         provider: config.provider,
+        baseUrl: config.baseUrl,
         model: config.model ?? "",
-        hasKey: Boolean(config.apiKey),
+        hasKey: Boolean(config.apiKey?.trim()),
         platformBacked,
       });
-    } catch (err) {
+    } catch {
       // The readiness surface NEVER lies by omission: a capability whose
       // resolution throws reports explicitly not-ready with the reason.
       capabilities[capability] = {
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
         ready: false,
         lanes: [],
         degradation: [],
-        error: err instanceof Error ? err.message.slice(0, 200) : "resolution failed",
+        error: "Could not read provider settings. Check the saved credentials.",
       };
     }
   }

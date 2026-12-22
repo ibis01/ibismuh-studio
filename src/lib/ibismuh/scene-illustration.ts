@@ -1,3 +1,4 @@
+import { subjectArt } from "./graphics/subject-art";
 import { GRAPHICS_ICON_LIBRARY } from "./graphics/icons";
 import type { GraphicsElement, GraphicsScene } from "./graphics/types";
 import type { WhiteboardScene } from "./whiteboard/storyboard";
@@ -54,7 +55,31 @@ export function rebuildBoard(
       size: direction === "compare" ? Math.min(width, height) * 0.62 : Math.max(width, height) * 0.16,
     });
   }
-  const placements = items.map(({ id, x, y, size }, order) => {
+  // Add context only when there is time for the extra strokes. Short
+  // scenes and custom libraries without these assets keep the simple layout.
+  const context: Record<string, string> = {
+    bicycle: "home-house",
+    airplane: "mountain-peaks",
+    target: "map-scroll",
+    clock: "calendar-page",
+    "money-bag": "coin",
+    "credit-card": "receipt-paper",
+  };
+  const staged = items.flatMap((item) => {
+    const prop = context[item.id];
+    if (
+      !prop ||
+      (scene.durationMs ?? 0) < (subjects.length === 2 ? 7000 : 4000) ||
+      !library.some((a) => a.id === prop)
+    )
+      return [item];
+    const { x, y, size } = item;
+    return [
+      { ...item, x: x - size * 0.09, y: y + size * 0.085, size: size * 0.79 },
+      { id: prop, x: x + size * 0.29, y: y - size * 0.315, size: size * 0.31 },
+    ];
+  });
+  const placements = staged.map(({ id, x, y, size }, order) => {
     const asset = library.find((a) => a.id === id);
     if (!asset) throw new Error("Missing drawing: " + id);
     const scale = size / Math.max(asset.w, asset.h);
@@ -106,9 +131,10 @@ export function rebuildBoard(
     placements,
     animations: [],
     // Keep both subjects visible, including the final reading hold.
-    camera: subjects.length === 2
-      ? [{ startMs: 0, durationMs: 0, cx: width / 2, cy: height / 2, scale: 1 }]
-      : [],
+    camera:
+      subjects.length === 2
+        ? [{ startMs: 0, durationMs: 0, cx: width / 2, cy: height / 2, scale: 1 }]
+        : [],
   };
 }
 
@@ -177,18 +203,21 @@ export function rebuildGraphics(
       enter: { kind: "fade", delayMs, durationMs: time(0.09), ease: "linear" },
     });
     const side = size * 0.45;
-    elements.push({
-      id: "subject-" + id,
-      kind: "icon",
-      at: at(x - side / 2, cy - side / 2),
-      icon: { sizePx: side, paths: [...GRAPHICS_ICON_LIBRARY[id].paths], color, strokeWidth: 1.3 },
-      enter: {
-        kind: "draw",
-        delayMs: delayMs + time(0.04),
-        durationMs: time(paired ? 0.3 : 0.55),
-        ease: "measured-out",
-      },
-    });
+    const layers = subjectArt(id, x, cy, side * 1.1, delayMs + time(0.04), time(paired ? 0.3 : 0.55));
+    if (layers.length) elements.push(...layers);
+    else
+      elements.push({
+        id: "subject-" + id,
+        kind: "icon",
+        at: at(x - side / 2, cy - side / 2),
+        icon: { sizePx: side, paths: [...GRAPHICS_ICON_LIBRARY[id].paths], color, strokeWidth: 1.3 },
+        enter: {
+          kind: "draw",
+          delayMs: delayMs + time(0.04),
+          durationMs: time(paired ? 0.3 : 0.55),
+          ease: "measured-out",
+        },
+      });
     const label = id[0].toUpperCase() + id.slice(1).replaceAll("-", " ");
     elements.push({
       id: "caption-" + i,

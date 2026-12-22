@@ -128,7 +128,15 @@ export async function getCapability(
     } catch {
       savedRow = null; // no tenant context / DB hiccup → follow tts
     }
-    if (!savedRow) return getCapability("tts", overrides);
+    if (!savedRow) {
+      const inherited = await getCapability("tts");
+      // An explicit transcription test must look up the ASR credential,
+      // even when the user has never saved an ASR selection.
+      if (!overrides?.provider || overrides.provider === inherited.provider) {
+        // A speech synthesis model is not a transcription model.
+        return { ...inherited, model: "", ...overrides };
+      }
+    }
   }
   const config = defaultFor(capability);
 
@@ -142,7 +150,7 @@ export async function getCapability(
     if (parsed && typeof parsed.provider === "string") {
       // A specific capability config was explicitly saved — the durable truth.
       config.provider = parsed.provider as ProviderId;
-      config.model = parsed.model ?? config.model;
+      config.model = parsed.model ?? (parsed.provider === "zai" ? config.model : "");
       config.visionModel = parsed.visionModel ?? config.visionModel;
       config.baseUrl = parsed.baseUrl ?? config.baseUrl;
     } else {
@@ -154,6 +162,7 @@ export async function getCapability(
         ) ?? false;
       if (legacy.provider !== "zai" && sharedSupportsCap) {
         config.provider = legacy.provider as ProviderId;
+        config.model = "";
         config.baseUrl = legacy.baseUrl;
         config.apiKey = legacy.apiKey;
       } else if (capability === "chat") {
@@ -167,6 +176,12 @@ export async function getCapability(
         `serving the capability default until the storage issue is fixed`,
       { detail: err instanceof Error ? err.message : String(err) },
     );
+  }
+
+  // Resolve the target before reading a secret. A test request can switch
+  // providers without changing the saved selection.
+  if (overrides?.provider && overrides.provider !== config.provider) {
+    Object.assign(config, freshSelection(overrides.provider));
   }
 
   // -- Half 2: the secret (ProviderCredential, encrypted at rest) -----------
@@ -199,11 +214,19 @@ export async function getCapability(
   // override-driven dispatch (the settings Test button). Precedence law:
   // a stored (encrypted) user key always wins — the env var only fills the
   // gap when no usable key resolved above.
-  if (!merged.apiKey?.trim() && merged.provider === "nvidia") {
+  if (!merged.apiKey?.trim() && merged.provider === "nvidia" &&
+      (!merged.baseUrl?.trim() || PROVIDERS_BY_CAPABILITY[capability].some(p =>
+        p.id === "nvidia" && p.defaultBaseUrl.startsWith("https://") &&
+        p.defaultBaseUrl.replace(/\/+$/, "") === merged.baseUrl?.trim().replace(/\/+$/, "")
+      )) && capability !== "video") {
     const envKey = (process.env.NVIDIA_API_KEY ?? "").trim();
     if (envKey) merged.apiKey = envKey;
   }
   return merged;
+}
+
+function freshSelection(provider: ProviderId): CapabilityConfig {
+  return { provider, model: "", visionModel: "", baseUrl: "", apiKey: "" };
 }
 
 export async function saveCapability(
@@ -211,11 +234,14 @@ export async function saveCapability(
   patch: Partial<CapabilityConfig>,
 ): Promise<CapabilityConfig> {
   const current = await getCapability(capability);
+  const selected = patch.provider && patch.provider !== current.provider
+    ? freshSelection(patch.provider)
+    : current;
   const next: CapabilityConfig = {
-    ...current,
+    ...selected,
     ...patch,
     provider: (patch.provider ?? current.provider) as ProviderId,
-    model: (patch.model ?? current.model)?.trim() ?? "",
+    model: (patch.model ?? selected.model)?.trim() ?? "",
   };
 
   if (capability === "chat") {
