@@ -21,8 +21,7 @@
  *      timestamp table answers true (the detailed ladder stays honest).
  *   5. Z.AI LEVELED — the video lane's zai-only wall is GONE (render.ts
  *      source pin: the generic imageToVideo dispatch is imported, the
- *      "only supports Z.ai" refusal no longer exists); the default video
- *      provider is zai with the cogvideox-3 model (settings.ts pins).
+ *      "only supports Z.ai" refusal no longer exists); fresh settings require explicit provider selection.
  *   6. CONFIG DEDUPE — providers/config.ts is a barrel over zai-config.ts
  *      (ONE syncZaiConfigFile — the ProviderCredential fallback rides for
  *      every importer).
@@ -178,14 +177,12 @@ check("the video lane's zai-only wall is gone (generic dispatch present)", () =>
   assert.ok(src.includes("await imageToVideo("), "non-zai dispatch site");
   assert.ok(src.includes("zaiVideoViaClient("), "zai fast path kept");
 });
-check("default video provider is zai + cogvideox-3", () => {
-  const src = fs.readFileSync("src/lib/ibismuh/providers/settings.ts", "utf8");
-  assert.ok(src.includes('VIDEO_DEFAULT_MODEL = "cogvideox-3"'), "model default");
-  assert.ok(
-    /case "video":[\s\S]{0,220}provider: "zai"/.test(src),
-    "video defaultFor zai"
-  );
-});
+const { getCapability, selectedCapability } = await import("../src/lib/ibismuh/providers/settings");
+for (const task of ["chat", "tts", "asr", "image", "video"] as const) {
+  const config = await getCapability(task);
+  check(task + " starts without a selected provider", () => assert.equal(config.provider, ""));
+  await assert.rejects(selectedCapability(task), /Choose a provider/);
+}
 check("the per-scene i2v readiness no longer demands zai", () => {
   const src = fs.readFileSync("src/lib/ibismuh/render.ts", "utf8");
   assert.ok(!src.includes('provider === "zai";\n      } catch'), "old readiness shape gone");

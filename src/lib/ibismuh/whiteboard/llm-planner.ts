@@ -1,3 +1,4 @@
+import { FLOW_PREFIX } from "./process-diagram";
 // S73 — the Whiteboard LLM scaffold planner (E5 phase 2,
 // WHITEBOARD_ENGINE_DESIGN.md §9: "phase 2 (LLM planner via aiCallJson)").
 //
@@ -84,6 +85,7 @@ export function isPlannerReservedAssetId(id: string): boolean {
     // G16 — the per-scene keyword chips are captions, not concepts: the
     // LLM catalog never offers them (the native scaffold places them).
     id.startsWith(WB_KW_PREFIX) ||
+    id.startsWith(FLOW_PREFIX) ||
     // WB-P5 A2 — the deterministic director lanes (see the doc comment).
     isDirectorLaneAssetId(id)
   );

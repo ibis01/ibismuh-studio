@@ -530,6 +530,35 @@ await test("8. PROVIDER SWITCHING: zai→nvidia→zai round trip; the nvapi key 
   }
 });
 
+await test("Provider tests isolate credentials and models across every registry entry", async () => {
+  const { withCtx } = await import("../src/lib/ibismuh/tenant.ts");
+  const { saveCapability, getCapability } = await import("../src/lib/ibismuh/providers/settings.ts");
+  const { PROVIDERS_BY_CAPABILITY } = await import("../src/lib/ibismuh/providers/registry.ts");
+  const ids = await seedIdentity("isolation");
+  await withCtx({ ...ids, role: "owner" } as never, async () => {
+    for (const task of ["chat", "tts", "asr", "image", "video"] as const) {
+      await saveCapability(task, {
+        provider: "zai", apiKey: FIXTURE_SWITCH, baseUrl: "https://fixture.invalid",
+        model: "saved-model", visionModel: "saved-vision",
+      });
+      for (const target of PROVIDERS_BY_CAPABILITY[task]) {
+        const cfg = await getCapability(task, { provider: target.id });
+        const same = target.id === "zai";
+        eq(cfg.apiKey === FIXTURE_SWITCH, same, task + " key isolation for " + target.id);
+        eq(cfg.model, same ? "saved-model" : "", task + " model isolation for " + target.id);
+        eq(cfg.baseUrl ?? "", same ? "https://fixture.invalid" : "", task + " endpoint " + target.id);
+      }
+      const alternative = PROVIDERS_BY_CAPABILITY[task].find(p => p.id !== "zai");
+      if (!alternative) throw new Error("Missing alternative provider for " + task);
+      const changed = await saveCapability(task, { provider: alternative.id });
+      eq(changed.model, "", "switch drops old model");
+      eq(changed.baseUrl ?? "", "", "switch drops old URL");
+      const restored = await getCapability(task, { provider: "zai" });
+      eq(restored.apiKey, FIXTURE_SWITCH, "test retrieves target's own key");
+    }
+  });
+});
+
 // ---------- 9. real API integration (credentials-conditional) ----------
 await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (honest skip otherwise)", async () => {
   const key = (process.env.NVIDIA_API_KEY ?? "").trim();

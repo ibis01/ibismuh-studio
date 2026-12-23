@@ -12,6 +12,11 @@ import type { Placement } from "./svg";
 import { cameraPolicies } from "./camera-director";
 import { WHITEBOARD_PROFILE_IDS, type WhiteboardProfileId } from "./profiles";
 import {
+  auditSceneBoardGeometry,
+  WB_BOARD_SAFE_INSET_PX,
+  WB_PLACEMENT_GUTTER_FLOOR_PX,
+} from "./board-geometry";
+import {
   WHITEBOARD_QUALITY_PROFILE_IDS,
   resolveWhiteboardQualityProfile,
 } from "./quality-profile";
@@ -40,7 +45,7 @@ export interface WhiteboardAssetPlacement {
    *  instance identity IS the assetId — byte-identical keys, wire format,
    *  and rendered output for every stored doc (the additive-parse law).
    *  Charset = validWhiteboardId (it becomes part of DOM ids and frame keys
-   *  through the same `${key}--${pathId}` / `${key}::${pathId}` seams). */
+   *  through the same `${assetId}--${pathId}` / `${key}::${pathId}` seams). */
   placementId?: string;
   /** The compound INSTANCE this placement belongs to (the re-audit's P0:
    *  the group member mark). Present ONLY on compound-expanded parts — the
@@ -432,6 +437,10 @@ export const WB_PRODUCTION_INTENTS: readonly WhiteboardProductionIntent[] = [
 export interface ValidationResult {
   project: WhiteboardProject | null;
   errors: string[];
+  /** WB-05a — the advisory channel (professional-intent collision/safe-area
+   *  findings). Present only when non-empty: a deliberate authored collage is
+   *  honored and flagged, never refused. */
+  warnings?: string[];
 }
 
 // -------------------------------------------------------------------------
@@ -468,8 +477,15 @@ export const WB_BUDGETS = {
   animationsPerScene: 256,
   /** Max camera keyframes per scene. */
   cameraKeysPerScene: 32,
-  /** Max EXPLICIT scene duration (narration estimates clamp lower). */
-  sceneDurationMsMax: 120_000,
+  /** Max EXPLICIT scene duration (narration estimates clamp lower).
+   *  WB-03B-S — the wall now ALIGNS WITH THE PROJECT's own explicit-duration
+   *  budget (projectExplicitDurationMsMax): ONE scene may ride the whole
+   *  project's wall. The capacity scheduler's authorized natural durations
+   *  (the §4 option-6 extension — a heavy certified board can need minutes
+   *  at the §5 law's own speeds) ride THIS wall; the old 120 s wall
+   *  predated any natural-duration schedule and refused what the renderer
+   *  itself could produce (the render frame budget allows 18 min). */
+  sceneDurationMsMax: 900_000,
   /** A-contract — max AUTHORED readability hold (the closing read pause).
    *  A hold beyond 8s is a pacing smell the validator refuses. */
   sceneHoldMsMax: 8_000,
@@ -570,8 +586,18 @@ export function validateWhiteboardProject(
   }
 ): ValidationResult {
   const errors: string[] = [];
+  const warnings: string[] = [];
   if (typeof raw !== "object" || raw === null) return { project: null, errors: ["not an object"] };
   const p = raw as Record<string, unknown>;
+  // WB-05a — the gate's intent selector, read tolerantly HERE (the scene
+  // loop runs before the formal intent refusal below): a junk intent row
+  // refuses the whole doc there anyway, so no gate fires on invalid input;
+  // absent = legacy behavior (byte-identical, no gate); "legacy" = no gate.
+  const geometryIntent =
+    typeof p.productionIntent === "string" &&
+    WB_PRODUCTION_INTENTS.includes(p.productionIntent as WhiteboardProductionIntent)
+      ? (p.productionIntent as WhiteboardProductionIntent)
+      : undefined;
 
   // S68 — the project dimensions parsed ONCE here (same clamp as the tail):
   // the default camera key inserted below must center on the dimensions the
@@ -881,6 +907,44 @@ export function validateWhiteboardProject(
         if (carriedKeys.has(key)) {
           errors.push(`scene ${i + 1}: asset "${pl.assetId}" (placement "${key}") is carried AND re-placed — carried ink must not be placed again (drop the placement or narrow carryPlacements)`);
         }
+      }
+    }
+    // WB-05a — the collision gate (audit F-8): every placement's box (the
+    // asset's viewBox through composeScene's exact translate→rotate→scale)
+    // is audited pairwise against the 24px gutter floor and against the 20px
+    // safe area. draft intent REFUSES (scaffold/agent boards must not ship
+    // overlapping or off-board ink — the 241%-oversubscription class becomes
+    // structurally impossible on the machine-authored path); professional
+    // intent carries ADVISORY warnings (a deliberate human collage is honored
+    // and flagged); legacy/absent intent leaves the scene untouched
+    // (byte-identical law). Members of ONE compound instance are exempt from
+    // each other: their relative geometry is the registry's own authored
+    // intent (the group law judges membership, not spacing).
+    if (library.viewBoxByAsset && geometryIntent && geometryIntent !== "legacy") {
+      const groupByKey = new Map(placements.map((pl) => [placementKey(pl), pl.groupId]));
+      const geometry = auditSceneBoardGeometry({
+        placements: placements.map((pl) => ({
+          key: placementKey(pl),
+          assetId: pl.assetId,
+          placement: pl.placement,
+        })),
+        viewBoxByAsset: library.viewBoxByAsset,
+        board: { w: projW, h: projH },
+      });
+      const crossPairs = geometry.pairs.filter((pair) => {
+        const ga = groupByKey.get(pair.a);
+        const gb = groupByKey.get(pair.b);
+        return !(ga !== undefined && ga === gb);
+      });
+      for (const pair of crossPairs) {
+        const msg = `scene ${i + 1}: placements "${pair.a}" and "${pair.b}" collide — boundary separation ${pair.separationPx}px is below the ${WB_PLACEMENT_GUTTER_FLOOR_PX}px gutter floor (shrink, move, or re-plan the layout)`;
+        if (geometryIntent === "draft") errors.push(msg);
+        else warnings.push(msg);
+      }
+      for (const v of geometry.safeArea) {
+        const msg = `scene ${i + 1}: placement "${v.key}" leaves the ${WB_BOARD_SAFE_INSET_PX}px safe area (${v.detail})`;
+        if (geometryIntent === "draft") errors.push(msg);
+        else warnings.push(msg);
       }
     }
     // THE GROUP LAW (the re-audit's P0 closure): every compound GROUP in
@@ -1228,7 +1292,8 @@ export function validateWhiteboardProject(
       ...(timelineLocks !== undefined ? { timelineLocks } : {}),
     });
   }
-  if (errors.length > 0 || scenes.length === 0) return { project: null, errors };
+  if (errors.length > 0 || scenes.length === 0)
+    return { project: null, errors, ...(warnings.length > 0 ? { warnings } : {}) };
   if (explicitDurationTotalMs > WB_BUDGETS.projectExplicitDurationMsMax) {
     errors.push(`Σ explicit scene durations ${Math.round(explicitDurationTotalMs / 1000)}s exceeds the ${WB_BUDGETS.projectExplicitDurationMsMax / 1000}s project budget`);
     return { project: null, errors };
@@ -1242,6 +1307,11 @@ export function validateWhiteboardProject(
       ? "pencil"
       : (p.hand as Record<string, unknown>)?.style === "chalk" ? "chalk"
       : (p.hand as Record<string, unknown>)?.style === "photo" ? "photo"
+      // WB-SPRINT-01B-R6 WP-H — the presentation vocabulary: the fine-tip
+      // pen hand, the pen-only register, and the no-hand presentation.
+      : (p.hand as Record<string, unknown>)?.style === "pen" ? "pen"
+      : (p.hand as Record<string, unknown>)?.style === "pen-only" ? "pen-only"
+      : (p.hand as Record<string, unknown>)?.style === "none" ? "none"
       : "marker";
   const handSide: HandSide | undefined =
     typeof p.hand === "object" && p.hand !== null && (p.hand as Record<string, unknown>).side === "left"
@@ -1334,5 +1404,6 @@ export function validateWhiteboardProject(
       scenes,
     },
     errors: [],
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }

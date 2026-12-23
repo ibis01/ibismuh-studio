@@ -1,0 +1,287 @@
+===== /tmp/battery-test-ci-registration.log =====
+
+1. the must-run list (unshieldable — every entry must be a ci.yml step)
+  ✓ test:compiled-stroke-ir runs in ci.yml
+  ✓ test:stroke-choreography runs in ci.yml
+  ✓ test:p2b-integration runs in ci.yml
+  ✓ bench:p2b-render runs in ci.yml
+  ✓ test:ci-registration runs in ci.yml
+
+2. the chain law (the batteries + this script must ride the local check chain too)
+  ✓ test:compiled-stroke-ir rides the local npm run check chain
+  ✓ test:stroke-choreography rides the local npm run check chain
+  ✓ test:p2b-integration rides the local npm run check chain
+  ✓ test:ci-registration rides the local npm run check chain
+
+3. the exclusion table (structural claims verified at runtime)
+  ✓ bench:whiteboard-recon (bench-harness) — on-demand, claimed
+  ✓ bench:whiteboard-recon-provider (bench-harness) — on-demand, claimed
+  ✓ bench:lanes (bench-harness) — on-demand, claimed
+  ✓ bench:stroke-choreography (bench-harness) — on-demand, claimed
+  ✓ bench:classic (bench-harness) — on-demand, claimed
+  ✓ bench:story (bench-harness) — on-demand, claimed
+  ✓ bench:character (bench-harness) — on-demand, claimed
+  ✓ bench:failure-injection (bench-harness) — on-demand, claimed
+  ✓ test:whiteboard-wb01-production-contract (bench-harness) — on-demand, claimed
+  ✓ test:whiteboard-quality-profile (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-wb02a-thinning (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-wb02b-graph-extraction (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-e2-boundary (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-workspace (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-render (check-chain-local) — chain-only, claimed
+  ✓ test:playbook-create-flow (check-chain-local) — chain-only, claimed
+  ✓ test:nvidia (check-chain-local) — chain-only, claimed
+  ✓ test:s186-truncation (check-chain-local) — chain-only, claimed
+  ✓ test:voice-director (check-chain-local) — chain-only, claimed
+  ✓ test:tts-contract (check-chain-local) — chain-only, claimed
+  ✓ test:voice-router-identity (check-chain-local) — chain-only, claimed
+  ✓ test:voice-library (check-chain-local) — chain-only, claimed
+  ✓ test:voice-segments (check-chain-local) — chain-only, claimed
+  ✓ test:media-ledger (check-chain-local) — chain-only, claimed
+  ✓ test:journey-ux (check-chain-local) — chain-only, claimed
+  ✓ test:stage-cache (check-chain-local) — chain-only, claimed
+  ✓ test:net-guard (check-chain-local) — chain-only, claimed
+  ✓ test:tenant-registry (check-chain-local) — chain-only, claimed
+  ✓ test:tenant-isolation (check-chain-local) — chain-only, claimed
+  ✓ test:upload-limits (check-chain-local) — chain-only, claimed
+  ✓ test:api-schemas (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-camera-groups (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-semantic-groups (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-behaviours (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-timeline-edit (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-path-authoring (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-scene-recipes (check-chain-local) — chain-only, claimed
+  ✓ test:scene-recipe-route (check-chain-local) — chain-only, claimed
+  ✓ test:whiteboard-layout (check-chain-local) — chain-only, claimed
+  ✓ test:draw-map-route (check-chain-local) — chain-only, claimed
+  ✓ test:log-contract (check-chain-local) — chain-only, claimed
+  ✓ test:provider-status (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-graphics2d (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-graphics-workspace (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-compositor (check-chain-local) — chain-only, claimed
+  ✓ test:playbooks-row-workspace (check-chain-local) — chain-only, claimed
+  ✓ test:import-wall (drill) — on-demand, claimed
+  ✓ test:voicestudio (drill) — on-demand, claimed
+  ✓ test:s3-signer (drill) — on-demand, claimed
+  ✓ test:drill:pg (drill) — on-demand, claimed
+  ✓ test:whiteboard-e2 (drill) — on-demand, claimed
+
+4. no silent absence (every registered script is a ci.yml step or an exclusion)
+  ✓ all 132 registered test:*/bench:* scripts accounted for
+
+5. no dead steps (every test:*/bench:* step in ci.yml is a registered script)
+  ✓ no dead test:*/bench:* steps in ci.yml
+
+--- summary ---
+registered test:*/bench:* scripts: 132
+running as ci.yml steps:            80
+exclusions: bench-harness 9, check-chain-local 38, drill 5 (total 52)
+unexplained: 0
+
+PASSED: CI registration matches package.json — no silent absence, no dead steps, no rotted exclusions
+
+===== /tmp/battery-test-typography-scale.log =====
+typography-scale: PASS — 0 sub-12px utilities across 722 scanned files (12px floor holds)
+
+===== /tmp/battery-test-whiteboard-wb01-production-contract.log =====
+
+◆ A — resolver correctness
+  ✓ A1 absent fields resolve intent legacy
+  ✓ A1 absent fields resolve origin legacy-compatibility
+  ✓ A1 absent stamp → no quality profile (never inferred)
+  ✓ A1 absent stamp → every law OFF (the byte-identical legacy set)
+  ✓ A1 legacy resolves with no error diagnostics
+  ✓ A1 absent choreography resolves explicitly OFF
+  ✓ A2 professional creation stamps intent professional
+  ✓ A2 professional creation stamps the premium profile
+  ✓ A2 the premium law set is fully ON
+  ✓ A2 every scene carries an EXPLICIT strokeChoreography true (resolved at creation, not inferred)
+  ✓ A2 the creation boundary's origin hint is honored
+  ✓ A2 the professional configuration admits clean
+  ✓ A2 no implicit-choreography warning (creation wrote every scene's flag)
+  ✓ A3 the resolver refuses an unknown authored profile
+  ✓ A3 the refusal names the invalid stamp (actionable, never silent)
+  ✓ A3 the render admission refuses the project
+  ✓ A3 the project validator refuses the unknown id (the first gate)
+  ✓ A4 artistic profile applications (twice) never touch execution settings
+  ✓ A4 the artistic stamp itself moved (the recipe applied)
+  ✓ A4 the artistic recipe's hand rode (the creative lane)
+  ✓ A4 the resolved execution configuration survives the artistic pass unchanged
+  ✓ A5 authored per-scene choreography survives resolution exactly (true/false mix)
+  ✓ A6 repeated resolution is byte-equivalent (idempotent)
+  ✓ A6 a re-parsed equivalent project resolves identically
+  ✓ A7 resolution never mutates the (frozen) input
+  ✓ A8 an authored draft intent is honored verbatim
+  ✓ A8 an authored standard profile is honored verbatim
+  ✓ A8 the standard tier's own law set resolved (not premium's, not legacy's)
+  ✓ A8 an authored configuration resolves origin authored
+  ✓ A8 a valid draft configuration admits clean
+  ✓ A9 professional-over-standard is a blocking diagnostic (no silent downgrade)
+  ✓ A9 the validator refuses the professional/non-premium pairing
+  ✓ A9 professional intent without a quality profile is an actionable error diagnostic
+  ✓ A9 a junk intent is a validation error (closed vocabulary)
+  ✓ A9 the intent vocabulary is the closed legacy|draft|professional set
+
+◆ B — entry-point consistency
+  ✓ B1 native and LLM creation routes resolve EQUIVALENT execution configuration (identical creative output NOT required)
+  ✓ B1 the LLM composition preserves the per-scene choreography stamps
+prisma:query PRAGMA journal_mode=WAL
+prisma:query SELECT COUNT(*) as n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+  ✓ B2 a model reply cannot activate execution capabilities (untrusted structured data)
+  ✓ B3 the doc parses back
+  ✓ B3 save → reload preserves the resolved production configuration byte-for-byte
+  ✓ B3 the revision stamp survives the round-trip
+  ✓ B4 an imported legacy doc parses
+  ✓ B4 an imported legacy project preserves legacy compatibility (never silently upgraded)
+  ✓ B5 the preview schedule builds through the canonical laws
+  ✓ B5 preview and export camera seams produce identical keys for equivalent arguments (the WB-01 wiring)
+  ✓ B6 the shared validator refuses an invalid professional config (route AND worker ride it)
+  ✓ B6 the resolver admission refuses it too (defense in depth)
+  ✓ B7 the coordinator's visuals stage passes the explicit intent to the native contract
+  ✓ B7 the scaffold route validates the intent against the closed vocabulary (refuse, never coerce)
+  ✓ B8 equivalent professional configs claim configuration parity
+  ✓ B8 config parity + passing pixels → the parity CLAIM passes
+  ✓ B8 a premium-preview/legacy-export pair is NAMED as divergent (profile + laws + intent)
+  ✓ B8 the claim is REJECTED on configuration divergence alone (even with passing pixels)
+
+◆ C — fingerprint integrity
+  ✓ C1 identical inputs hash identically
+  ✓ C2 object-key order is canonical (sorted)
+  ✓ C3 array reordering changes the project hash (arrays are ORDERED data)
+  ✓ C5 equal-length but geometrically different paths alter the asset content hash
+  ✓ C4 the legacy asset-manifest hash CANNOT distinguish this change (the documented gap) — and keeps its own meaning
+  ✓ C4 any path-command change alters the asset content hash
+  ✓ C6 a quality-profile change alters the resolved-configuration hash
+  ✓ C6 the composite production hash moves with the profile
+  ✓ C7 a choreography change alters the project hash
+  ✓ C7 a choreography change alters the resolved-configuration hash
+  ✓ C8 a hand-artwork path change alters the asset content hash
+  ✓ C9 a narration change alters the project content hash
+  ✓ C10 the identity carries the output fps
+  ✓ C10 an fps change alters the production hash
+  ✓ C11 no wall-clock input exists — the same payload hashes identically whenever computed
+  ✓ C11 the identity carries NO volatile field (no timestamp enters the digest by construction)
+  ✓ C11 undefined-valued optional fields serialize identically (the optional-field law)
+  ✓ C11 an EXTRA key DOES change the serializer output — the payload boundary (the schema) is what keeps volatile state out, honestly
+  ✓ C12 NaN has no canonical form — rejected, never stringified
+  ✓ C12 Infinity is rejected
+  ✓ C12 a Map (prototype object) is rejected — plain data only
+  ✓ C13 the identity stamps the fingerprint version
+  ✓ C13 the renderer identity binds the sub-law version stamps
+  ✓ C13 the production hash is SHA-256 over the canonical identity itself (spec §8.3)
+
+◆ D — backward compatibility
+  ✓ D1 the legacy scaffold carries NO qualityProfile field
+  ✓ D1 the legacy scaffold carries NO productionIntent field
+  ✓ D1 the legacy scaffold carries NO scene choreography fields
+  ✓ D2 the resolver's legacy OFF set IS resolveQualityLaws(null) (byte-identical frame plans)
+  ✓ D2 the registry reference holds
+  ✓ D3 legacy frameAt is deterministic (same input → same semantic state)
+  ✓ D3 the legacy frame states carry real content
+  ✓ D3 the WB-01 seam produces byte-identical schedules for a legacy project (the additive law)
+  ✓ D3 the camera seam is byte-identical for a legacy project (OFF laws ⇒ the legacy cap + no holds)
+  ✓ D4 a historical project validates clean against the LIVE merged library
+  ✓ D4 the pixel parity lens keeps its byte-identical shortcut
+  ✓ D4 a configuration divergence rejects the parity CLAIM (never weakened)
+
+◆ E — capability evidence
+  ✓ E1 the evidence covers the FULL closed law set in registry order
+  ✓ E2 a configured law with no pen events reports NOT EXECUTED (not-applicable, count 0)
+  ✓ E2 camera arrival hold with no camera travel reports count 0 (configured ≠ executed)
+  ✓ E2 the not-applicable row carries an actionable reason
+  ✓ E3 the fixture scene carries real pen work
+  ✓ E3 per-stroke/per-travel laws report their REAL gate counts
+  ✓ E3 eased travel is configured AND applicable in this scene
+  ✓ E4 authored camera keys BLOCK the camera laws with the named reason (never a fake execution)
+  ✓ E4 a blocked law reports executionCount 0
+  ✓ E5 identical inputs → identical evidence (deterministic)
+  ✓ E6 evidence derivation never mutates the events (frames untouched)
+  ✓ E7 the aggregate is deterministic
+  ✓ E7 per-scene counts SUM across the render (the receipt's scene-order accounting)
+  ✓ E7 every law appears in the aggregate
+  ✓ E8 the legacy config reports the law unconfigured and unexecuted
+  ✓ E8 the premium config reports the SAME law genuinely executed (the delta the receipts exist to show)
+  ✓ E9 the multi-beat scene directs multiple camera keys
+  ✓ E9 premium camera laws CHANGE the directed keys (arrival holds + distance travel execute — the configured-but-dead seam is wired)
+  ✓ E9 authored keys stay senior inside the seam (the override law holds)
+  ✓ E9 the receipt's camera evidence counts the premium travel gates the director actually ran
+  ✓ E10 the one-line receipt summary names intent + quality (the inspector's text)
+  ✓ E10 the production hash is a 64-hex SHA-256
+  ✓ E10 the identity binds the full-library asset content (hand artwork included)
+  ✓ E10 the same render inputs → the same production hash (reproducible)
+
+whiteboard-wb01-production-contract: 113 passed, 0 failed
+
+===== /tmp/battery-test-whiteboard-wb02a-thinning.log =====
+WB-02A canonical thinning battery
+  PASS validation: non-integer dimensions rejected
+  PASS validation: mask length mismatch rejected
+  PASS validation: pixel wall enforced
+  PASS validation: {0,255} masks normalize to 0/1
+  PASS validation: ambiguous representation rejected (no silent threshold)
+  PASS validation: maxCycles bounded positive integer
+  PASS validation: legacy algorithm rejected by the canonical module
+  PASS validation: caller buffer never mutated (spec §16.8)
+  PASS exhaustive: 256 configs × 4 subiterations — tables match the battery's independent predicates (1,024/1,024)
+  PASS exhaustive: bit order pinned (bit0 = p2 N … bit7 = p9 NW)
+  PASS exhaustive: circular transition counting (A) pinned on constructed rings
+  PASS exhaustive: foreground-center requirement + background-center preservation
+  PASS exhaustive: simultaneous deletion semantics (one immutable snapshot per subiteration)
+  PASS legacy discrepancy: 6/256 configs differ at the single-decision level (frozen)
+  PASS legacy discrepancy: 14/256 configs differ at the converged whole-image level — byte-equal to the M1-C audit's frozen list
+  PASS legacy discrepancy: the regression set demonstrates REAL divergence on a whole fixture (legacy ≠ canonical ZS bytes)
+  PASS convergence regression: frozen fixture — cycle 2 has firstSubiterationDeleted=0 AND secondSubiterationDeleted>=1; canonical continues to convergence
+  PASS convergence regression: legacy's early break stops at the same fixture and leaves the skeleton thicker (characterized)
+  PASS convergence: already-stable skeleton converges in one cycle with zero deletions
+  PASS convergence: empty mask, single pixel, filled region
+  PASS convergence: cycle-limit termination reports NOT converged (spec §4.5)
+  PASS convergence: border-touching foreground thins identically to the padded interior (spec §4.4)
+  PASS property: anti-extensivity — skeleton ⊆ input foreground, every fixture, both algorithms
+  PASS property: determinism — identical input ⇒ byte-identical output (double run)
+  PASS property: idempotence — thinning a converged skeleton is a no-op
+  PASS property: monotonic deletion — foreground count never increases (per cycle too)
+  PASS property: connectivity — required topology preserved on certified fixtures (both algorithms)
+  PASS property: translation — a translated mask thins to the translated skeleton (border effects excluded)
+  PASS property: rotation/reflection — topology consistency measured (geometry may legitimately differ)
+  PASS property: input immutability across the whole corpus (spec §16.8)
+  PASS corpus: annotation self-consistency — describeTopology matches every annotated required topology
+  PASS corpus: every fixture converges within the budget (both algorithms)
+  PASS corpus: certified arms ≥ 95% CONNECTED coverage (spec §10.5); pre-registered exceptions honored
+  PASS corpus: pre-registered expectations hold (the known-collapse class measured, not assumed)
+  PASS held-out: frozen set evaluated with the SAME thresholds — topology + certified arms ≥ 95% (spec §15.7)
+  PASS integration: the isolated experimental entry point — wrapper WITHOUT selection (and with legacy) is BYTE-IDENTICAL to production traceRasterToStrokes; canonical selections carry receipt.thinning with explicit convergence (spec §9)
+
+  36 passed, 0 failed, 0 skipped
+
+===== /tmp/battery-test-whiteboard-wb02b-graph-extraction.log =====
+WB-02B junction-aware graph extraction battery
+  PASS graph: degree classification — endpoint/chain/junction/isolated on constructed masks
+  PASS graph: deterministic edge identities — double build byte-identical, canonical a:b keys
+  PASS graph: diagonal suppression — a 2px band suppresses every diagonal; a 1px staircase keeps them and stays a tree
+  PASS graph: suppression never splits components — corpus-wide graph components == raw 8-connected count
+  PASS junction: the plus fixture contracts to ONE region with FOUR ports; representative on ink
+  PASS junction: the thick 12px-disk junction consolidates EVERY high-degree pixel into one region
+  PASS traversal: ZERO unaccounted edges on the WHOLE corpus + held-out (both algorithms)
+  PASS traversal: closed rings are detected as loops; isolated dots survive as isolated chains (never deleted)
+  PASS continuation: the X joins into TWO crossing strokes — each quadrant arm reached, junction attached
+  PASS continuation: the T joins its crossbar only — the stem keeps its own stroke
+  PASS continuation: the plus joins its TWO collinear pairs (a plus draws as two crossing strokes); the Y keeps THREE branches (ambiguous junctions never forced)
+  PASS continuation: ring-with-branch closes the ring and keeps the branch separate
+  PASS anchors: classification covers endpoints, loop closures, junction ports and sharp corners
+  PASS anchors: DP between protected anchors keeps EVERY anchor EXACTLY (corner survival under ε=2)
+  PASS refinement: a smoothing fit that misses the deviation budget is REJECTED with a recorded reason (anchors exact)
+  PASS refinement: the guarded merge preserves the endpoint multiset (no structural endpoint moves)
+  PASS metrics: house + circuit — EVERY certified arm ≥ 95% at EVERY stage (the §4 attribution experiment)
+  PASS metrics: corpus certified sweep — every dev fixture: certified arms ≥ 95% (Chebyshev frozen law), cycleRank ≥ holes, no lost components
+  PASS determinism: full extraction is byte-identical on double run (guides + receipts JSON, both benchmarks)
+  PASS variants: D's protected endpoints displace ZERO px; D never increases stroke count over C
+  PASS M1-C regression: the inline synthetic X — four-arm geometry law on the junction-aware pipeline
+  PASS M1-C regression: the thin (binarized 2px) diagonal extracts at ≥ 95% coverage
+  PASS held-out: frozen thresholds — zero unaccounted edges + certified arms ≥ 95% (both algorithms)
+  PASS adapter: guide fragments carry WB_ID_RE-valid ids, single subpaths, and coverage evidence attaches
+  PASS generator: the corpus generator version is pinned
+
+  25 passed, 0 failed
+  test-results.json written
+

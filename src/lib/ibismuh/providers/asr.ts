@@ -24,7 +24,7 @@
 // pure and unit-pinned (fixture tests, no live service in CI).
 
 import { zaiClientFor } from "../zai-client";
-import { getCapability, type CapabilityConfig } from "./settings";
+import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMetaRequired } from "./registry";
 import { joinUrl, providerFetchJson, ProviderHttpError, timeoutFor } from "./http";
 
@@ -261,7 +261,7 @@ async function openaiAsr(
   const key = config.apiKey?.trim();
   if (!key) throw new Error("OpenAI-compatible transcription needs an API key");
 
-  const model = config.model?.trim() || "whisper-1";
+  const model = config.model?.trim() || meta.models[0]?.id || "whisper-1";
   try {
     const data = await providerFetchJson<unknown>(
       "OpenAI-compatible ASR",
@@ -378,7 +378,7 @@ async function asrPass(
   detailed: boolean,
   overrides?: Partial<CapabilityConfig>
 ): Promise<{ text: string; words: AsrWord[] | null }> {
-  const config = await getCapability("asr", overrides);
+  const config = await selectedCapability("asr", overrides);
   const provider = config.provider;
 
   if (detailed && !asrSupportsWordTimestamps(provider)) {
@@ -396,6 +396,7 @@ async function asrPass(
   if (provider === "nvidia") {
     return nvidiaAsr(wavBuffer, config);
   }
+  if (provider !== "zai") throw new Error("Select a transcription provider in AI Settings.");
   return zaiAsr(wavBuffer);
 }
 
@@ -419,7 +420,7 @@ export async function asrTranscribeDetailed(
   overrides?: Partial<CapabilityConfig>
 ): Promise<{ text: string; words: AsrWord[]; provider: string }> {
   const { text, words } = await asrPass(wavBuffer, true, overrides);
-  const provider = (await getCapability("asr", overrides)).provider;
+  const provider = (await selectedCapability("asr", overrides)).provider;
   return { text, words: words ?? [], provider };
 }
 

@@ -15,6 +15,7 @@ import { HAND_TIP, type WhiteboardAsset } from "./assets";
 import type { CarriedInkPlan, FrameState } from "./timing";
 import { placementKey, type WhiteboardProject, type WhiteboardScene, type WhiteboardSurface } from "./storyboard";
 import type { Placement } from "./svg";
+import { registeredInkGuideLength, registeredInkOf, type RegisteredInkGuide } from "./registered-ink";
 import { WB_SECONDARY_COLORS } from "./library-pack";
 import { fnv1aHex, resolveQualityLaws, type WhiteboardQualityLaws } from "./quality-profile";
 
@@ -85,6 +86,133 @@ export function applyGlyphVariants(svg: string, seed: string): string {
   });
 }
 
+// ---------------------------------------------------------------------------
+// WB-03A — the REGISTERED-INK compose branch (registered-ink.ts owns the
+// representation; THIS is the renderer half of the contract).
+//
+// The separation, expressed as DOM:
+//   * the ORIGINAL artwork renders exactly once per object view, as a
+//     <use> of a defs-local group — its RGB and alpha are never repainted;
+//   * the GUIDES render as WHITE STROKES inside <mask> content — a guide
+//     stroked at width 2·revealRadius with round caps/joins IS the
+//     mathematical disk-union R(t) (the mask and the model are one
+//     object, never two implementations to drift);
+//   * the OBJECT masks are <clipPath>s (geometry intersection) —
+//     V(x,y,t) = A · O · R composes as clip(O) under mask(R) nesting;
+//   * the reveal strokes ride the ORDINARY dash machinery (data-len,
+//     stroke-dashoffset, the draws map): the scheduler schedules guides,
+//     the hand follows the same segments, the lockstep law survives
+//     without a second timing engine.
+//
+// Monotonicity: a guide's dashoffset only decreases inside its window and
+// completed guides stay complete — R(t2) ⊇ R(t1) for t2 ≥ t1 (ordinary
+// drawing events; erase/transition events are outside this milestone).
+// No completion snap: the artwork has NO reveal path other than the masks
+// — at no frame does remaining ink "expose"; ink the guides cannot reach
+// stays hidden forever (the certification receipt says so honestly).
+// ---------------------------------------------------------------------------
+
+function registeredInkRevealStroke(key: string, guide: RegisteredInkGuide): { elId: string; markup: string } {
+  const L = registeredInkGuideLength(guide.pathData);
+  const elId = `${key}--ri-g-${guide.id}`;
+  const markup =
+    `<path id="${elId}" d="${guide.pathData}" fill="none" stroke="#ffffff" ` +
+    `stroke-width="${guide.revealRadius * 2}" stroke-linecap="round" stroke-linejoin="round" ` +
+    `stroke-dasharray="${L} ${L}" stroke-dashoffset="${L}" data-ri="1"/>`;
+  return { elId, markup };
+}
+
+function renderPlacementRegisteredInk(
+  assetId: string,
+  key: string,
+  placement: Placement,
+  asset: WhiteboardAsset,
+  body: string[],
+  pathEls: Map<string, string>,
+  pathAssetIds: Map<string, string>,
+  accent: string | null
+): void {
+  const ri = registeredInkOf(asset);
+  if (!ri) {
+    // Compose-time invariant: loadLibrary validated the document before
+    // registration; a missing document here is a programming error.
+    throw new Error(`registered-ink compose: asset "${assetId}" carries no registered-ink document`);
+  }
+  const gid = `g-${key}`;
+  // The artwork undergoes the SAME accent remap + id namespacing surgery
+  // the generic branch runs (WB-P2-A's one remap; the page's namespace
+  // law) — then it is parked in <defs> and referenced through <use>, so
+  // the object-isolated stack renders N masked VIEWS of ONE artwork copy.
+  const namespaced = remapAccent(asset.svg, accent)
+    .replace(/id="([^"]+)"/g, (_m, id: string) => `id="${key}--${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${key}--${id})`);
+  const defs: string[] = [`<g id="${key}--ri-art">${namespaced}</g>`];
+  const views: string[] = [];
+  // The mask region: user space + a pad ≥ the largest reveal radius (a
+  // round cap's disk extends r past the guide endpoint — the region must
+  // never clip a legitimate disk).
+  const maxR = Math.max(...ri.objects.flatMap((o) => o.guides.map((g) => g.revealRadius)));
+  const pad = Math.ceil(maxR) + 2;
+  const region = `maskUnits="userSpaceOnUse" x="${-pad}" y="${-pad}" width="${ri.source.width + pad * 2}" height="${ri.source.height + pad * 2}"`;
+
+  const registerRevealMask = (maskId: string, guides: RegisteredInkGuide[]): void => {
+    const strokes = guides.map((g) => {
+      const s = registeredInkRevealStroke(key, g);
+      // The frame key the scheduler addresses (eventPlacementKey::guideId)
+      // resolves to the MASK stroke element — the applier's dashoffset
+      // drive IS the reveal. The artwork paths are deliberately NOT
+      // registered: they are never scheduled, never dash-driven.
+      pathEls.set(`${key}::${g.id}`, s.elId);
+      pathAssetIds.set(`${key}::${g.id}`, assetId);
+      return s.markup;
+    }).join("");
+    defs.push(`<mask id="${maskId}" ${region}>${strokes}</mask>`);
+  };
+
+  if (ri.isolation === "shared") {
+    // The "shared" arm (the B variant): every guide strokes ONE reveal
+    // mask over the whole artwork — V = A · R. The object masks are
+    // authored (certification reports their leakage honestly) but NOT
+    // applied.
+    registerRevealMask(`${key}--ri-reveal`, ri.objects.flatMap((o) => [...o.guides].sort((a, b) => a.order - b.order)));
+    views.push(`<g mask="url(#${key}--ri-reveal)"><use href="#${key}--ri-art"/></g>`);
+  } else {
+    // The "object" arm (the C variant): per object, the artwork view is
+    // MASKED by the authorized object mask (a luminance capsule mask —
+    // white strokes of width 2·pad along the object's own ink AND its
+    // scribble-fill sweeps, each shape at its own pad: the mask hugs
+    // curved and diagonal ink exactly, and the certification probe
+    // rasterizes THE SAME stroked capsules, so the receipt and the render
+    // agree by construction) and MASKED by that object's reveal —
+    // V = A · O_i · R_i. Cross-object reveal is structurally impossible:
+    // a disk of object i's reveal can only land on ink inside O_i.
+    for (const o of ri.objects) {
+      const mask = ri.sourceMasks.find((m) => m.id === o.sourceMaskId);
+      if (!mask) {
+        throw new Error(`registered-ink compose: object "${o.id}" of asset "${assetId}" references missing source mask "${o.sourceMaskId}"`);
+      }
+      const objMaskId = `${key}--ri-obj-${o.id}`;
+      const capsuleStrokes = mask.shapes
+        .map((s, i) => {
+          const pad = mask.shapePads?.[i] ?? ri.maskPad;
+          return `<path d="${s}" fill="none" stroke="#ffffff" stroke-width="${pad * 2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        })
+        .join("");
+      defs.push(`<mask id="${objMaskId}" ${region}>${capsuleStrokes}</mask>`);
+      registerRevealMask(`${key}--ri-reveal-${o.id}`, [...o.guides].sort((a, b) => a.order - b.order));
+      views.push(`<g mask="url(#${key}--ri-reveal-${o.id})"><use href="#${key}--ri-art" mask="url(#${objMaskId})"/></g>`);
+    }
+  }
+  // P5 for registered ink: the reveal masks START EMPTY (dashoffset = L,
+  // authored above) — the pre-setup paint shows a clean board through the
+  // same fail-closed law the generic branch enforces with data-managed.
+  body.push(
+    `<g id="${gid}" transform="translate(${placement.x} ${placement.y}) rotate(${placement.rotateDeg}) scale(${placement.scale})">` +
+      `<defs>${defs.join("")}</defs>${views.join("")}` +
+      `</g>`,
+  );
+}
+
 /** Render one placed asset into the page body + register its element ids
  *  (the namespacing seam shared by the scene's placements and — W6 — the
  *  carried ink). Phase B — the group id and the inner namespacing key off
@@ -104,6 +232,14 @@ function renderPlacement(
   accent: string | null = null,
   laws?: WhiteboardQualityLaws
 ): void {
+  // WB-03A — the explicit-mode dispatch: an asset carrying a registered-ink
+  // document renders through the registered-ink branch (the ONLY way the
+  // mode activates — nothing auto-converts legacy art). Legacy assets take
+  // the byte-identical direct-stroke path below.
+  if (asset.registeredInk) {
+    renderPlacementRegisteredInk(assetId, key, placement, asset, body, pathEls, pathAssetIds, accent);
+    return;
+  }
   const gid = `g-${key}`;
   // Namespace inner ids so page-level lookups stay unambiguous. The accent
   // remap rides the same surgery (WB-P2-A) — one pass, byte-stable order:
@@ -352,6 +488,17 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     if (!el) continue;
     const L = Number(el.dataset.len || 0);
     el.setAttribute("stroke-dashoffset", String(Math.max(0, L * (1 - prog))));
+    // WB-03A — the registered-ink reveal strokes: the dashoffset above IS
+    // the whole reveal contract (the disk-union front). The stroke's
+    // opacity must track the reveal (the setup pass pre-hides every
+    // registered element), its width must stay EXACTLY 2·revealRadius
+    // (the radius is a certified quantity — pen-width breathing would
+    // breathe the mask), and the derived-pass classification does not
+    // apply (a mask stroke is not ink).
+    if (el.dataset.ri === "1") {
+      el.style.opacity = prog <= 0 ? "0" : "1";
+      continue;
+    }
     // S139 — the derived-path law: an overdraw (-od) SHADOWS its main
     // stroke (half opacity — a second pass of the same pen, not a second
     // ink), a hatch (-h) reads as crayon body (three-quarter). Derived ids
@@ -467,7 +614,14 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
   // left its shadow hovering at its last opacity, a floating dark blob the
   // total-application law exists to kill).
   const shadow = document.getElementById("hand-shadow");
-  if (!p.hand.visible) {
+  // WB-SPRINT-01B-R6 WP-H — the no-hand presentation: the setup stamps
+  // data-hand="none"; the applier hides the agent EVERY frame regardless of
+  // the plan's hand state (a presentation choice — the follow math is
+  // untouched, nothing renders).
+  if (hand.dataset.hand === "none") {
+    hand.style.display = "none";
+    if (shadow) shadow.setAttribute("opacity", "0");
+  } else if (!p.hand.visible) {
     hand.style.display = "none";
     if (shadow) shadow.setAttribute("opacity", "0");
   } else {
@@ -477,7 +631,9 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // per style; absent = 1 = the legacy byte-identical wob). The photoreal
     // hand rides 0.35 — a large dark mass jittering ±5° at this rate both
     // looks wrong and trips the S36 flicker lens's mean-luma floor.
-    const wob = (Number(hand.dataset.tremble) || 1) * 5 * Math.sin(p.tMs / 210.0);
+    const cropped = hand.dataset.wristCrop === "true";
+    const wob = cropped && p.hand.pose === "rest" ? 0
+      : (Number(hand.dataset.tremble) || 1) * 5 * Math.sin(p.tMs / 210.0);
     // G15 — SCREEN-SPACE HAND SIZE: the hand lives inside the camera group
     // (the pen-tip lockstep requires it), so the camera's zoom used to
     // resize it — three audit rounds read the same asset at three apparent
@@ -504,6 +660,8 @@ export const APPLY_FRAME_FN = `(payloadJson) => {
     // keeps the damped-lean arithmetic (the D1 mirror law).
     const rot = typeof p.hand.tiltDeg === "number"
       ? p.hand.tiltDeg + wob
+      // A reversing stroke keeps the same slant. Avoid a jump across +/- pi.
+      : cropped ? -22 + (p.hand.pose === "rest" ? 0 : 3.84 * Math.sin(2 * (Number(p.hand.angle) || 0))) + wob
       : -32 + tilt + wob;
     hand.setAttribute("transform",
       "translate(" + p.hand.x + " " + p.hand.y + ") rotate(" + rot + ") scale(" + s + ")");

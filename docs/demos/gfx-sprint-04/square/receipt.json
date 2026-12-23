@@ -1,0 +1,68 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "square",
+  "topic": "The 1:1 square recomposition of the flagship arc (genuine re-solve)",
+  "doc": {
+    "title": "Where sunlight goes after dark — the square recomposition",
+    "scenes": 6,
+    "sceneDurationsMs": [
+      5000,
+      5000,
+      5000,
+      5000,
+      5000,
+      5000
+    ],
+    "fps": 24,
+    "surface": "1080x1080",
+    "deliveredFrames": 720,
+    "deliveredSec": 30,
+    "strictWriteSha256": "041b91ed211dd2fcefb944d23078974e6f5c45c6964182cb688ea6858e5e553f"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 0,
+    "framesChecked": 94,
+    "framesTextScanned": 720
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 24.2,
+        "screenshotsTaken": 24,
+        "reusedFrames": 444,
+        "events": 0
+      },
+      {
+        "wallSec": 22.2,
+        "screenshotsTaken": 24,
+        "reusedFrames": 444,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "965c488a757aaa4f723f14c7e1942d0e18955fd0d46c497f2492dd5c029f2806",
+      "shaB": "965c488a757aaa4f723f14c7e1942d0e18955fd0d46c497f2492dd5c029f2806",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 253999,
+    "sha256": "965c488a757aaa4f723f14c7e1942d0e18955fd0d46c497f2492dd5c029f2806",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 30,
+    "video": {
+      "codec": "h264",
+      "width": 1080,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

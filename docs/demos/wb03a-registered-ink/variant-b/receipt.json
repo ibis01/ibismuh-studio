@@ -1,0 +1,167 @@
+{
+  "variant": "b",
+  "label": "registered ink, shared reveal domain (V = A·R)",
+  "asset": {
+    "id": "wb03a-house-registered",
+    "registeredInk": {
+      "isolation": "shared",
+      "maskPad": 3,
+      "guides": 319
+    }
+  },
+  "production": {
+    "config": {
+      "schemaVersion": 1,
+      "intent": "legacy",
+      "artisticProfileId": null,
+      "qualityProfileId": null,
+      "effectiveQualityLaws": {
+        "tangentOrientation": false,
+        "poseFamilies": false,
+        "easedTravel": false,
+        "inkAwarePark": false,
+        "contactShadow": false,
+        "payloadOcclusion": false,
+        "pressureProfiles": false,
+        "glyphVariants": false,
+        "microPauses": false,
+        "minorPropFastReveal": false,
+        "cameraArrivalHold": false,
+        "cameraDistanceTravel": false,
+        "rhetoricalAccents": false
+      },
+      "sceneConfigurations": [
+        {
+          "sceneId": "wb03a-house",
+          "strokeChoreography": false
+        }
+      ],
+      "origin": "legacy-compatibility",
+      "diagnostics": [
+        {
+          "code": "wb-production-quality-absent",
+          "severity": "info",
+          "message": "No qualityProfile stamp — every premium law OFF (the legacy frame plan, byte for byte)."
+        }
+      ]
+    },
+    "capabilityEvidence": [
+      {
+        "capabilityId": "tangentOrientation",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "poseFamilies",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "easedTravel",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "inkAwarePark",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "contactShadow",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "payloadOcclusion",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "pressureProfiles",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "glyphVariants",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no supported glyph/text events in this scene"
+      },
+      {
+        "capabilityId": "microPauses",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "minorPropFastReveal",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      },
+      {
+        "capabilityId": "cameraArrivalHold",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no camera travel in this scene"
+      },
+      {
+        "capabilityId": "cameraDistanceTravel",
+        "configured": false,
+        "applicability": "not-applicable",
+        "executionCount": 0,
+        "reason": "no camera travel in this scene"
+      },
+      {
+        "capabilityId": "rhetoricalAccents",
+        "configured": false,
+        "applicability": "applicable",
+        "executionCount": 0
+      }
+    ],
+    "identity": {
+      "fingerprintVersion": 1,
+      "projectContentHash": "4ef6922afbb3b9706280b419f87cfd0123207bcf25e719983d8129d687f32baa",
+      "resolvedConfigurationHash": "7502e0a892df7c84d8f019d37ed51ee45b9ea664b603cdaf632bc973d23e3bb9",
+      "assetContentHash": "49ea34abffc812845d089047f5944e6e584296168a3ec03371e0605be3ffe6c5",
+      "rendererIdentity": "whiteboard-render|wbq:wbq-v1|timing:timing-naturalist-v1|hand:hand-library-g2-v1|camera:camera-policy-g8-v1|fp:1",
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24
+      }
+    },
+    "productionHash": "70f64a7376cee47b0749f563111f9a0ff48f541478fbd8bec4ffed0e1512da0d"
+  },
+  "artifact": {
+    "file": "final.mp4",
+    "sha256": "6c0d28b3da483e0196d0e4fcfc5a47f659613800f387ef5a944ba1fffa3f3302",
+    "durationSec": 30.02322,
+    "frames": 720
+  },
+  "audio": {
+    "mixed": false,
+    "integratedLUFS": null,
+    "truePeakDBTP": null
+  },
+  "genuineness": [
+    {
+      "progressiveStrokes": 319,
+      "handwrittenStrokes": 0,
+      "maskWipeTexts": 0,
+      "fadedReveals": 0,
+      "tracedRemainderFades": 0,
+      "progressiveShare": 1
+    }
+  ],
+  "deliveryProfile": "web-1080p"
+}

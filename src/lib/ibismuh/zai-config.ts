@@ -22,6 +22,7 @@ export const ZAI_SETTING_KEYS = {
 
 export async function readZaiCredentials(): Promise<{ baseUrl: string; apiKey: string }> {
   const legacy = await readLegacyZai();
+  if (legacy.provider !== "zai") return { baseUrl: "", apiKey: "" };
   return { baseUrl: legacy.baseUrl, apiKey: legacy.apiKey };
 }
 

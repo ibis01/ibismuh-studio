@@ -38,7 +38,11 @@ export const WB_QUALITY_POLICY_VERSION = "wbq-v1";
 /** Sub-law versions — pinned so a frame change is attributable to the layer
  *  that moved (the spec's profile-record fields). */
 export const WB_TIMING_LAW_VERSION = "timing-naturalist-v1";
-export const WB_HAND_LIBRARY_VERSION = "hand-library-g2-v1";
+/** WB-03B-R WP1 — the photo style's ART swapped to the photographic raster
+ *  (photo-hand-raster.ts, sha-pinned there); the follow math, poses, tremble
+ *  and scale laws are untouched. A frame-moving change → the version moves
+ *  → every production identity moves with it. */
+export const WB_HAND_LIBRARY_VERSION = "hand-library-r7-pen-v1";
 export const WB_CAMERA_POLICY_VERSION = "camera-policy-g8-v1";
 
 /** The closed law set. Every field defaults to false (legacy) — a profile
@@ -82,6 +86,40 @@ export interface WhiteboardQualityLaws {
    *  rhetorical field (claim → check, mechanism/comparison → arrow) under
    *  the one-accent-per-scene budget. */
   rhetoricalAccents: boolean;
+  // ---- WB-03B — professional hand realism, drawing choreography and
+  // ---- camera direction. Additive laws (default off; legacy byte-identical).
+  /** Natural drawing velocity (WB-03B §5): the curvature-aware,
+   *  acceleration-constrained distance-to-time law. ONE evaluation feeds
+   *  the ink front (dash/reveal masks), the reveal and the hand — the
+   *  lockstep law survives because every consumer reads the same LUT.
+   *  Off = the S139 sine penProgress (byte-identical). */
+  naturalVelocity: boolean;
+  /** Connected-pen flow (WB-03B §6): strokes that share a tip (junction
+   *  within the connected epsilon) keep CONTACT — no pen lift, no
+   *  re-acceleration — and the hand ships a `phase` field (the measurable
+   *  ENTER/APPROACH/CONTACT/DRAW/LIFT/TRAVEL/EXIT/HIDDEN state machine).
+   *  Off = the W7 travel block verbatim (byte-identical). */
+  connectedPenFlow: boolean;
+  /** Fill-guide sweep choreography (WB-03B §9): fill guides ride the
+   *  sweep velocity profile (steadier, broader) so color appears through
+   *  convincing marker sweeps — never an abrupt object appearance, never
+   *  outside the certified reveal. Off = fill guides ride the outline
+   *  profile (byte-identical). */
+  fillSweeps: boolean;
+  /** Hand exit (WB-03B §11): the tail hand leaves the board after the
+   *  final authorized stroke — lift, glide out, HIDE — and the finished
+   *  artwork holds with no stationary hand. Off = the P0-A on-board park
+   *  (byte-identical). */
+  handExit: boolean;
+  /** Capacity-aware semantic scheduling (WB-03B-S): the beat compiler's
+   *  fill rides the §3 capacity estimate + the §4 ordered negotiation
+   *  (merge continuous guides → eliminate pen-ups → redistribute across
+   *  windows → scene slack → pauses → authorized clock extension → typed
+   *  conflict) instead of the weight-fit + 30 ms floor compression. The
+   *  schedule emits the §6 feasibility contract alongside the events.
+   *  Requires naturalVelocity (the ONE LUT). Off = the legacy fit
+   *  arithmetic byte-for-byte. */
+  capacityAwareScheduling: boolean;
 }
 
 export type WhiteboardQualityLawName = keyof WhiteboardQualityLaws;
@@ -92,6 +130,14 @@ export const WHITEBOARD_QUALITY_PROFILE_IDS = [
   "whiteboard-legacy-v1",
   "whiteboard-standard-v1",
   "whiteboard-premium-v1",
+  // WB-03B — the drawing-performance tiers (the milestone's own arms; the
+  // pre-existing tiers keep their exact law sets so the premium meaning,
+  // the professional-creation lane and every frozen baseline stay put).
+  "whiteboard-wb03b-performance-v1",
+  "whiteboard-wb03b-directed-v1",
+  // WB-03B-S — the capacity-aware semantic scheduler tier (the directed
+  // production laws + the §3/§4/§6 capacity negotiation).
+  "whiteboard-wb03bs-capacity-v1",
 ] as const;
 
 export type WhiteboardQualityProfileId = (typeof WHITEBOARD_QUALITY_PROFILE_IDS)[number];
@@ -125,6 +171,11 @@ const OFF: WhiteboardQualityLaws = {
   cameraArrivalHold: false,
   cameraDistanceTravel: false,
   rhetoricalAccents: false,
+  naturalVelocity: false,
+  connectedPenFlow: false,
+  fillSweeps: false,
+  handExit: false,
+  capacityAwareScheduling: false,
 };
 
 function laws(on: Partial<WhiteboardQualityLaws>): WhiteboardQualityLaws {
@@ -183,7 +234,86 @@ export const WHITEBOARD_QUALITY_PROFILES: Record<
     }),
     versions: VERSIONS,
   },
+  // ---- WB-03B — the two drawing-performance tiers (spec §12's arms C/D).
+  // C (performance): the natural-motion laws only — velocity, pen-up flow,
+  // fill sweeps, orientation. D (directed): C plus the presentation laws —
+  // camera holds + distance travel, ink-aware parking, contact shadow,
+  // payload occlusion and the hand exit.
+  "whiteboard-wb03b-performance-v1": {
+    id: "whiteboard-wb03b-performance-v1",
+    version: WB_QUALITY_POLICY_VERSION,
+    description:
+      "WB-03B arm C — natural drawing performance: curvature-aware velocity, connected pen flow, fill sweeps, tangent orientation, pose families, phased travel, role pressure.",
+    laws: laws({
+      tangentOrientation: true,
+      poseFamilies: true,
+      easedTravel: true,
+      pressureProfiles: true,
+      naturalVelocity: true,
+      connectedPenFlow: true,
+      fillSweeps: true,
+    }),
+    versions: VERSIONS,
+  },
+  "whiteboard-wb03b-directed-v1": {
+    id: "whiteboard-wb03b-directed-v1",
+    version: WB_QUALITY_POLICY_VERSION,
+    description:
+      "WB-03B arm D — directed production: arm C plus camera arrival holds + distance travel, ink-aware parking, contact shadow, payload occlusion and the hand exit (the final presentation hides the hand).",
+    laws: laws({
+      tangentOrientation: true,
+      poseFamilies: true,
+      easedTravel: true,
+      pressureProfiles: true,
+      naturalVelocity: true,
+      connectedPenFlow: true,
+      fillSweeps: true,
+      inkAwarePark: true,
+      contactShadow: true,
+      payloadOcclusion: true,
+      cameraArrivalHold: true,
+      cameraDistanceTravel: true,
+      handExit: true,
+    }),
+    versions: VERSIONS,
+  },
+  "whiteboard-wb03bs-capacity-v1": {
+    id: "whiteboard-wb03bs-capacity-v1",
+    version: WB_QUALITY_POLICY_VERSION,
+    description:
+      "WB-03B-S — the capacity-aware semantic scheduler: the directed production laws plus the schedule-capacity negotiation (per-guide capacity estimate, ordered timing options, frame observability classification, the typed feasibility contract).",
+    laws: laws({
+      tangentOrientation: true,
+      poseFamilies: true,
+      easedTravel: true,
+      pressureProfiles: true,
+      naturalVelocity: true,
+      connectedPenFlow: true,
+      fillSweeps: true,
+      inkAwarePark: true,
+      contactShadow: true,
+      payloadOcclusion: true,
+      cameraArrivalHold: true,
+      cameraDistanceTravel: true,
+      handExit: true,
+      capacityAwareScheduling: true,
+    }),
+    versions: VERSIONS,
+  },
 };
+
+/** The WB-03B-era law names — the additive §5/§6/§9/§11 set (WB-03B) plus
+ *  the WB-03B-S capacity scheduler. Exported so the registries' own battery
+ *  pins the premium tier against THESE only (the P0 law set) without
+ *  silently adopting the drawing-performance laws: premium's meaning stays
+ *  frozen — these laws ride the dedicated tiers, never premium. */
+export const WB03B_LAW_NAMES = [
+  "naturalVelocity",
+  "connectedPenFlow",
+  "fillSweeps",
+  "handExit",
+  "capacityAwareScheduling",
+] as const satisfies readonly (keyof WhiteboardQualityLaws)[];
 
 /** Resolve a profile id → meta, or null when unknown (the caller decides:
  *  the VALIDATOR refuses an authored unknown; resolveQualityLaws degrades

@@ -132,14 +132,32 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["bench:story", "bench-harness", "the story-lane benchmark harness (benchmark-story.mts) — on-demand measurement"],
   ["bench:character", "bench-harness", "the character-lane benchmark harness (benchmark-character.mts) — on-demand measurement"],
   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
-  ["test:whiteboard-wb01-production-contract", "bench-harness", "the WB-01 production-contract battery (113 checks) — registered by the WB-01 merge (PR #111) without a ci.yml entry or exclusion row; on-demand, the operator should reclassify (chain-local or CI-widening)"],
+  ["bench:route-lesson", "bench-harness", "the narrated route-lesson benchmark (render-route-lesson.mts) — on-demand cross-engine measurement, not a CI gate"],
+  ["test:whiteboard-wb02b-graph-extraction", "check-chain-local", "rides the local check chain — the WB-02B junction-aware graph-extraction battery (25 pins); CI-widening is a per-suite decision recorded HERE when made"],
   // check-chain suites awaiting a deliberate CI-widening decision — each rides
   // the local `npm run check` chain; CI runs its own step list and has never
   // run these as steps. Widening CI is a per-suite decision (runner minutes),
   // recorded HERE when made — never silently.
+  // WB-SPRINT-01B-R WP8 widening (recorded): the EIGHT whiteboard acceptance
+  // suites (wb02a, zs-canonical, wb03a, wb03b, wb03bs-capacity,
+  // wb03bs-production-receipt, upload-transport, visual-gates) graduated
+  // from chain-only to REAL CI steps in the dedicated `wb-acceptance` job
+  // (ci.yml) — their exclusion rows were PRUNED per this checker's own
+  // drift law (a claimed-claim must match reality).
   ["test:whiteboard-quality-profile", "check-chain-local", "rides the local check chain"],
-  ["test:whiteboard-wb02a-thinning", "check-chain-local", "rides the local check chain — the WB-02A canonical-thinning battery (36 pins, registered by the WB-02B milestone per the spec §2 authorization; CI-widening is a per-suite decision recorded HERE when made)"],
-  ["test:whiteboard-wb02b-graph-extraction", "check-chain-local", "rides the local check chain — the WB-02B junction-aware graph-extraction battery (25 pins); CI-widening is a per-suite decision recorded HERE when made"],
+  // WB-SPRINT-01B-R4 widening reconciliation (recorded): main widened the
+  // WB-01 battery into ci.yml (via the PR #116/#129 merge lineage — main's
+  // ci.yml carries the step while this branch's ci.yml copy predates it).
+  // On the pull_request MERGE tree the step exists, so the chain-local row
+  // below it claimed against STALE reality and this checker's own drift law
+  // fired on CI ("claims chain-only but ci.yml now runs it — prune the
+  // entry and record it"). The row is PRUNED per the law; on a branch-only
+  // checkout (whose ci.yml still predates main's widening) the battery is
+  // accounted by main's ci.yml step through the merge — and the recovery
+  // artifact (docs/wb-sprint-01b lineage) carries main's ci.yml verbatim
+  // plus the two R4 milestone steps, so the pruned state holds everywhere.
+  // (The one-command completion for the two R4 batteries rides an
+  // authorized transport — the workflows-scope 403 recorded above.)
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],

@@ -1,0 +1,46 @@
+{
+  "film-a": {
+    "valid": true,
+    "errors": [],
+    "totalSec": 72,
+    "collisions": [
+      { "sceneId": "scene-2", "a": "s2-sun", "b": "s2-ray", "overlapArea": 13, "kind": "partial" },
+      { "sceneId": "scene-2", "a": "s2-sun", "b": "s2-ray2", "overlapArea": 13, "kind": "partial" },
+      { "sceneId": "scene-2", "a": "s2-pv", "b": "s2-ray", "overlapArea": 263, "kind": "partial" },
+      { "sceneId": "scene-2", "a": "s2-pv", "b": "s2-ray2", "overlapArea": 263, "kind": "partial" },
+      { "sceneId": "scene-3", "a": "s3-flow", "b": "s3-electron", "overlapArea": 896, "kind": "partial" },
+      { "sceneId": "scene-4", "a": "s4-acline", "b": "s4-home", "overlapArea": 2600, "kind": "partial" },
+      { "sceneId": "scene-6", "a": "s6-chart", "b": "s6-counter", "overlapArea": 10138, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-sun", "b": "s7-l1", "overlapArea": 336, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-sun", "b": "s7-cap1", "overlapArea": 2700, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-pv", "b": "s7-l2", "overlapArea": 416, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-pv", "b": "s7-cap2", "overlapArea": 675, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-inv", "b": "s7-l3", "overlapArea": 176, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-inv", "b": "s7-cap3", "overlapArea": 675, "kind": "partial" },
+      { "sceneId": "scene-7", "a": "s7-home", "b": "s7-cap4", "overlapArea": 3038, "kind": "partial" }
+    ]
+  },
+  "film-b": {
+    "valid": true,
+    "errors": [],
+    "totalSec": 50,
+    "collisions": []
+  },
+  "film-c": {
+    "valid": true,
+    "errors": [],
+    "totalSec": 52,
+    "collisions": [
+      { "sceneId": "c2", "a": "c2-belt", "b": "c2-letter", "overlapArea": 5520, "kind": "partial" },
+      { "sceneId": "c4", "a": "c4-map", "b": "c4-truck", "overlapArea": 3680, "kind": "partial" },
+      { "sceneId": "c4", "a": "c4-map", "b": "c4-cap", "overlapArea": 3754, "kind": "partial" },
+      { "sceneId": "c5", "a": "c5-lastleg", "b": "c5-letter", "overlapArea": 12220, "kind": "partial" }
+    ]
+  },
+  "film-portrait": {
+    "valid": true,
+    "errors": [],
+    "totalSec": 9,
+    "collisions": []
+  }
+}

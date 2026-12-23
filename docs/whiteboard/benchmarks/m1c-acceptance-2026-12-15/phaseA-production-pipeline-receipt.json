@@ -1,0 +1,160 @@
+{
+  "x-junction": {
+    "fixture": "x-junction",
+    "maskConstruction": "fixed grayscale<128 (local forensics aid) — production uses Otsu (receipt.thresholdUsed); the two masks differ slightly, so manual rethinned/support numbers are approximate",
+    "raster": {
+      "w": 160,
+      "h": 160,
+      "ink": 3740,
+      "components": 1
+    },
+    "zhangSuenSkeleton": {
+      "ink": 54,
+      "support": 0.08208556149732621
+    },
+    "safeguard": {
+      "rethinned": 1,
+      "components": 1,
+      "ink": 180,
+      "support": 0.4299465240641711
+    },
+    "strokeIR": {
+      "strokes": 4,
+      "totalPoints": 183
+    },
+    "trace": {
+      "strokes": 4,
+      "commands": 4,
+      "junctions": 1,
+      "safeguardRethinned": 1,
+      "quality": "line-art",
+      "viewBox": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 13.895212000000015,
+    "geometryOfRecordPathGeometryEqual": true,
+    "geometryOfRecordPathCount": {
+      "committed": 4,
+      "local": 4
+    }
+  },
+  "thin-diagonal": {
+    "fixture": "thin-diagonal",
+    "maskConstruction": "fixed grayscale<128 (local forensics aid) — production uses Otsu (receipt.thresholdUsed); the two masks differ slightly, so manual rethinned/support numbers are approximate",
+    "raster": {
+      "w": 160,
+      "h": 160,
+      "ink": 712,
+      "components": 1
+    },
+    "zhangSuenSkeleton": {
+      "ink": 238,
+      "support": 1
+    },
+    "safeguard": {
+      "rethinned": 0,
+      "components": 1,
+      "ink": 238,
+      "support": 1
+    },
+    "strokeIR": {
+      "strokes": 10,
+      "totalPoints": 247
+    },
+    "trace": {
+      "strokes": 4,
+      "commands": 4,
+      "junctions": 3,
+      "safeguardRethinned": 1,
+      "quality": "icon",
+      "viewBox": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 11.821377999999982,
+    "geometryOfRecordPathGeometryEqual": true,
+    "geometryOfRecordPathCount": {
+      "committed": 4,
+      "local": 4
+    }
+  },
+  "t-junction": {
+    "fixture": "t-junction",
+    "maskConstruction": "fixed grayscale<128 (local forensics aid) — production uses Otsu (receipt.thresholdUsed); the two masks differ slightly, so manual rethinned/support numbers are approximate",
+    "raster": {
+      "w": 240,
+      "h": 80,
+      "ink": 1470,
+      "components": 1
+    },
+    "zhangSuenSkeleton": {
+      "ink": 204,
+      "support": 0.454421768707483
+    },
+    "safeguard": {
+      "rethinned": 1,
+      "components": 1,
+      "ink": 202,
+      "support": 0.710204081632653
+    },
+    "strokeIR": {
+      "strokes": 5,
+      "totalPoints": 206
+    },
+    "trace": {
+      "strokes": 3,
+      "commands": 3,
+      "junctions": 4,
+      "safeguardRethinned": 0,
+      "quality": "icon",
+      "viewBox": {
+        "w": 200,
+        "h": 67
+      }
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 3.53678699999989
+  },
+  "diagram": {
+    "fixture": "diagram",
+    "maskConstruction": "fixed grayscale<128 (local forensics aid) — production uses Otsu (receipt.thresholdUsed); the two masks differ slightly, so manual rethinned/support numbers are approximate",
+    "raster": {
+      "w": 480,
+      "h": 320,
+      "ink": 5369,
+      "components": 4
+    },
+    "zhangSuenSkeleton": {
+      "ink": 1389,
+      "support": 0.9152542372881356
+    },
+    "safeguard": {
+      "rethinned": 0,
+      "components": 4,
+      "ink": 1389,
+      "support": 0.9152542372881356
+    },
+    "strokeIR": {
+      "strokes": 380,
+      "totalPoints": 1718
+    },
+    "trace": {
+      "strokes": 16,
+      "commands": 27,
+      "junctions": 378,
+      "safeguardRethinned": 0,
+      "quality": "icon",
+      "viewBox": {
+        "w": 200,
+        "h": 133
+      }
+    },
+    "deterministic": true,
+    "runtimeMsMedian5": 13.663044000000014
+  }
+}

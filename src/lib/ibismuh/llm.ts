@@ -1,37 +1,14 @@
-// Provider-agnostic LLM layer — chat + vision.
-//
-//   provider "zai"    → z-ai-web-dev-sdk (gateway from .z-ai-config) — default,
-//                       used for every AI stage when no custom provider is set.
-//   provider "openai" → ANY OpenAI-compatible /chat/completions endpoint
-//                       (OpenAI, DeepSeek, Groq, Mistral, OpenRouter, Ollama,
-//                       LM Studio, vLLM …) configured in Settings → AI Provider.
-//
-// Settings resolution (cached ~8s per user):
-//   1. the MODERN per-capability rows (Settings → AI Providers writes
-//      UserSetting "ai.chat" + ProviderCredential("chat", …) via
-//      saveCapability) — the source of truth since the capability UI;
-//   2. the LEGACY flat rows (aiProvider / aiBaseUrl / aiModel — the pre-
-//      capability onboarding) as a fallback for accounts that never touched
-//      the capability UI.
-// If the custom provider is half-configured the layer fails safe and falls
-// back to the Z.ai gateway.
-//
-// The response shape matches zai.chat.completions.create —
-// { choices: [{ message: { content } }] } — so call sites stay untouched.
-// Image / TTS / ASR / video stages intentionally stay on the Z.ai SDK: those
-// APIs are not standardized across providers.
-
 import { zaiClientFor } from "./zai-client";
 import { safeFetch } from "./net-guard";
 import { allowPrivateProviderHosts, privateProviderAllowlist } from "./providers/http";
 import { getCapability } from "./providers/settings";
 import { providerMeta } from "./providers/registry";
-import { currentCtx } from "./tenant";
-import { getProviderCredential, getUserSettings } from "./settings";
-import { log } from "./log";
+
+
+
 
 // S57/T-57.2 — the module's logger (the old [llm] prefix became a binding).
-const llmLog = log.child({ mod: "llm" });
+
 import {
   admitDispatch,
   emitUsage,
@@ -72,86 +49,24 @@ export function invalidateLLMSettings() {
 
 /** Raw saved settings for the ACTING USER (may be an incomplete "openai" config). Cached ~8s. */
 async function readLLMSettings(): Promise<LLMSettings> {
-  const now = Date.now();
-  const ctx = currentCtx();
-  if (!ctx) return { provider: "zai", baseUrl: "", apiKey: "", model: "" }; // no acting user (platform path) — Z.ai gateway
-  const cached = llmGlobal.cache.get(ctx.userId);
-  if (cached && now - cached.at < 8_000) return cached.cfg;
-
-  const cfg: LLMSettings = { provider: "zai", baseUrl: "", apiKey: "", model: "" };
-  try {
-    const map = await getUserSettings(["ai.chat", "aiProvider", "aiBaseUrl", "aiModel"]);
-    // Modern capability row FIRST — the Settings → AI Providers card writes
-    // here (saveCapability). Without this, a provider picked in the modern
-    // UI never reached the Director: llmChat kept reading the legacy flat
-    // rows and silently stayed on the Z.ai gateway.
-    const modern = map.get("ai.chat");
-    if (modern) {
-      try {
-        const blob = JSON.parse(modern) as { provider?: string; model?: string };
-        if (blob.provider === "openai") {
-          // getCapability re-uses the same parser as the settings route and
-          // injects the ProviderCredential secret half (baseUrl fallback).
-          const cap = await getCapability("chat");
-          cfg.provider = "openai";
-          cfg.baseUrl = (cap.baseUrl ?? "").trim().replace(/\/+$/, "");
-          cfg.model = (blob.model ?? "").trim();
-          cfg.apiKey = (cap.apiKey ?? "").trim();
-        } else if (blob.provider === "nvidia") {
-          // S-NVIDIA — the hosted NIM catalog speaks /chat/completions, so a
-          // saved nvidia pick joins the "openai" TRANSPORT lane (Director,
-          // planners, QC — the same door openai picks take) while metering
-          // stays attributed to "nvidia" via meterProvider. The base URL
-          // falls back to the registry default (the official
-          // integrate.api.nvidia.com endpoint) when the saved row left it
-          // blank — the legacy "openai" branch keeps its exact behavior
-          // (no registry fallback) untouched. getCapability injects the
-          // stored credential OR the NVIDIA_API_KEY env fallback.
-          const cap = await getCapability("chat");
-          const meta = providerMeta("chat", "nvidia");
-          cfg.provider = "openai";
-          cfg.meterProvider = "nvidia";
-          cfg.baseUrl =
-            (cap.baseUrl ?? "").trim().replace(/\/+$/, "") ||
-            meta?.defaultBaseUrl ||
-            "https://integrate.api.nvidia.com/v1";
-          cfg.model = (blob.model ?? "").trim();
-          cfg.apiKey = (cap.apiKey ?? "").trim();
-        } else {
-          // Z.ai gateway — an explicit chat-model pick rides along to the
-          // SDK call (previously the pick only ever reached image/TTS paths).
-          cfg.model = typeof blob.model === "string" ? blob.model.trim() : "";
-        }
-      } catch {
-        /* corrupt ai.chat row — fall through to the legacy rows */
-      }
-    }
-    if (!modern) {
-      cfg.provider = map.get("aiProvider") === "openai" ? "openai" : "zai";
-      cfg.baseUrl = (map.get("aiBaseUrl") ?? "").trim().replace(/\/+$/, "");
-      cfg.model = (map.get("aiModel") ?? "").trim();
-      if (cfg.provider === "openai") {
-        const cred = await getProviderCredential("chat", "openai");
-        cfg.apiKey = cred?.apiKey?.trim() ?? "";
-      }
-    }
-  } catch (err) {
-    llmLog.warn("settings read failed, defaulting to Z.ai", { err });
-  }
-
-  llmGlobal.cache.set(ctx.userId, { at: now, cfg });
-  return cfg;
+  const cap = await getCapability("chat");
+  const meta = providerMeta("chat", cap.provider);
+  if (!meta) throw new Error("Choose a script provider in Settings → AI Providers.");
+  return {
+    provider: meta.kind === "zai" ? "zai" : "openai",
+    meterProvider: cap.provider,
+    baseUrl: (cap.baseUrl || meta.defaultBaseUrl).replace(/\/+$/, ""),
+    apiKey: cap.apiKey || "",
+    model: cap.model || meta.models[0]?.id || "",
+  };
 }
 
-/** Effective settings — an "openai" choice only applies when fully configured. */
 async function effectiveSettings(): Promise<LLMSettings> {
   const s = await readLLMSettings();
-  if (s.provider === "openai" && s.baseUrl && s.apiKey) return s;
-  if (s.provider === "openai")
-    llmLog.warn("custom LLM selected but baseUrl/apiKey incomplete — using Z.ai gateway");
-  // The half-configured provider's model name must NOT ride to the gateway —
-  // it names a model the gateway may not serve.
-  return { ...s, provider: "zai", model: "" };
+  const meta = providerMeta("chat", s.meterProvider || s.provider);
+  if (s.provider !== "zai" && meta?.requiresKey !== false && !s.apiKey)
+    throw new Error("Enter the key for " + meta?.label + " in AI Providers.");
+  return s;
 }
 
 // ---------- Z.ai gateway client (Settings-first, via zai-client) ----------
@@ -165,6 +80,7 @@ async function getZai() {
   // resolves the per-user credential (cached per user+key-hash, so this is
   // no slower than the singleton) and throws an honest error when no
   // provider is configured at all.
+  if ((await getCapability("chat")).provider !== "zai") throw new Error("Z.ai is not selected for chat.");
   return zaiClientFor("chat");
 }
 
@@ -358,12 +274,35 @@ export async function llmChat(
   body: LLMChatBody,
   opts?: { modelHint?: string }
 ): Promise<LLMCompletion> {
-  return chatWith(await effectiveSettings(), body, 300_000, opts?.modelHint);
+  const settings = await effectiveSettings();
+  const provider = settings.meterProvider;
+  if (provider === "anthropic" || provider === "gemini") {
+    const { chatComplete } = await import("./providers/chat");
+    const content = await chatComplete({
+      system: body.messages.filter(m => m.role === "system").map(m => contentText(m.content)).join("\n"),
+      user: body.messages.filter(m => m.role !== "system").map(m => contentText(m.content)).join("\n"),
+    }, { provider });
+    return { choices: [{ message: { content } }] };
+  }
+  return chatWith(settings, body, 300_000, settings.provider === "zai" ? opts?.modelHint : undefined);
 }
 
 /** Provider-agnostic vision completion. Drop-in for zai.chat.completions.createVision. */
 export async function llmVision(body: LLMChatBody): Promise<LLMCompletion> {
-  return visionWith(await effectiveSettings(), body);
+  const settings = await effectiveSettings();
+  if (settings.meterProvider === "anthropic" || settings.meterProvider === "gemini") {
+    const parts = body.messages.flatMap(m => Array.isArray(m.content) ? m.content : []);
+    const image = parts.find(p => typeof p?.image_url?.url === "string")?.image_url.url;
+    if (!image?.startsWith("data:image/png;base64,")) throw new Error("Supply a PNG image for visual review.");
+    const { visionComplete } = await import("./providers/vision");
+    const content = await visionComplete({
+      system: body.messages.filter(m => m.role === "system").map(m => contentText(m.content)).join("\n"),
+      user: parts.filter(p => p.type === "text").map(p => p.text).join("\n"),
+      imagePngBase64: image.slice("data:image/png;base64,".length),
+    });
+    return { choices: [{ message: { content } }] };
+  }
+  return visionWith(settings, body);
 }
 
 export interface WebSearchResult {
@@ -409,7 +348,7 @@ export async function llmWebSearch(query: string, num = 10): Promise<WebSearchRe
 export async function testLLM(
   override?: Partial<LLMSettings>
 ): Promise<{ settings: LLMSettings; reply: string }> {
-  const saved = await readLLMSettings();
+  const saved = override?.provider ? { provider: override.provider, baseUrl: "", model: "", apiKey: "" } : await readLLMSettings();
   const s: LLMSettings = {
     provider: override?.provider ?? saved.provider,
     baseUrl: (override?.baseUrl ?? saved.baseUrl).trim().replace(/\/+$/, ""),

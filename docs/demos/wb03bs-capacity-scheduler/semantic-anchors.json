@@ -1,0 +1,252 @@
+{
+  "b": {
+    "narrationSpan": {
+      "sentences": 5,
+      "endMs": 27200
+    },
+    "note": "drift = the anchor's first stroke − its best-matching narration window's start. Positive drift = the anchor draws after its sentence begins (the capacity law fills the certified order across the windows); past-narration anchors draw after the narration ENDS (the authorized extended clock — arm C/D's option 6), which is the extension's honest consequence, not a sync defect.",
+    "pastNarrationAnchors": 0,
+    "rows": [
+      {
+        "anchor": "walls",
+        "guides": 75,
+        "firstStrokeStartMs": 400,
+        "lastStrokeEndMs": 7634,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 0
+      },
+      {
+        "anchor": "roof",
+        "guides": 70,
+        "firstStrokeStartMs": 7656,
+        "lastStrokeEndMs": 13619,
+        "matchedSentence": 1,
+        "matchedPhrase": "Watch the outline rise first, then the roof and its shingles.",
+        "matchedWindowStartMs": 3811,
+        "matchScore": 1,
+        "driftMs": 3845
+      },
+      {
+        "anchor": "door",
+        "guides": 6,
+        "firstStrokeStartMs": 13641,
+        "lastStrokeEndMs": 14302,
+        "matchedSentence": 2,
+        "matchedPhrase": "The door and windows follow, each frame drawn line by line.",
+        "matchedWindowStartMs": 9171,
+        "matchScore": 1,
+        "driftMs": 4470
+      },
+      {
+        "anchor": "windows",
+        "guides": 25,
+        "firstStrokeStartMs": 14324,
+        "lastStrokeEndMs": 16544,
+        "matchedSentence": 2,
+        "matchedPhrase": "The door and windows follow, each frame drawn line by line.",
+        "matchedWindowStartMs": 9171,
+        "matchScore": 1,
+        "driftMs": 5153
+      },
+      {
+        "anchor": "chimney",
+        "guides": 15,
+        "firstStrokeStartMs": 16566,
+        "lastStrokeEndMs": 17693,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 16166
+      },
+      {
+        "anchor": "brick",
+        "guides": 27,
+        "firstStrokeStartMs": 17715,
+        "lastStrokeEndMs": 19498,
+        "matchedSentence": 3,
+        "matchedPhrase": "Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves.",
+        "matchedWindowStartMs": 14531,
+        "matchScore": 1,
+        "driftMs": 3184
+      },
+      {
+        "anchor": "land",
+        "guides": 57,
+        "firstStrokeStartMs": 19520,
+        "lastStrokeEndMs": 24384,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 19120
+      },
+      {
+        "anchor": "shade",
+        "guides": 44,
+        "firstStrokeStartMs": 24406,
+        "lastStrokeEndMs": 27200,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 24006
+      }
+    ]
+  },
+  "c": {
+    "narrationSpan": {
+      "sentences": 5,
+      "endMs": 151402
+    },
+    "note": "drift = the anchor's first stroke − its best-matching narration window's start. Positive drift = the anchor draws after its sentence begins (the capacity law fills the certified order across the windows); past-narration anchors draw after the narration ENDS (the authorized extended clock — arm C/D's option 6), which is the extension's honest consequence, not a sync defect.",
+    "pastNarrationAnchors": 0,
+    "rows": [
+      {
+        "anchor": "walls",
+        "guides": 75,
+        "firstStrokeStartMs": 400,
+        "lastStrokeEndMs": 48318,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 0
+      },
+      {
+        "anchor": "roof",
+        "guides": 70,
+        "firstStrokeStartMs": 48362,
+        "lastStrokeEndMs": 81733,
+        "matchedSentence": 1,
+        "matchedPhrase": "Watch the outline rise first, then the roof and its shingles.",
+        "matchedWindowStartMs": 19618,
+        "matchScore": 1,
+        "driftMs": 28744
+      },
+      {
+        "anchor": "door",
+        "guides": 6,
+        "firstStrokeStartMs": 81777,
+        "lastStrokeEndMs": 86509,
+        "matchedSentence": 2,
+        "matchedPhrase": "The door and windows follow, each frame drawn line by line.",
+        "matchedWindowStartMs": 49819,
+        "matchScore": 1,
+        "driftMs": 31958
+      },
+      {
+        "anchor": "windows",
+        "guides": 25,
+        "firstStrokeStartMs": 86553,
+        "lastStrokeEndMs": 101396,
+        "matchedSentence": 2,
+        "matchedPhrase": "The door and windows follow, each frame drawn line by line.",
+        "matchedWindowStartMs": 49819,
+        "matchScore": 1,
+        "driftMs": 36734
+      },
+      {
+        "anchor": "chimney",
+        "guides": 15,
+        "firstStrokeStartMs": 101440,
+        "lastStrokeEndMs": 107737,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 101040
+      },
+      {
+        "anchor": "brick",
+        "guides": 27,
+        "firstStrokeStartMs": 107781,
+        "lastStrokeEndMs": 115292,
+        "matchedSentence": 3,
+        "matchedPhrase": "Brick courses and landscaping textures fill the scene, while soft shading settles under the eaves.",
+        "matchedWindowStartMs": 80019,
+        "matchScore": 1,
+        "driftMs": 27762
+      },
+      {
+        "anchor": "land",
+        "guides": 57,
+        "firstStrokeStartMs": 115336,
+        "lastStrokeEndMs": 143214,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 114936
+      },
+      {
+        "anchor": "shade",
+        "guides": 44,
+        "firstStrokeStartMs": 143258,
+        "lastStrokeEndMs": 151402,
+        "matchedSentence": 0,
+        "matchedPhrase": "Every great building begins as a drawing.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 142858
+      }
+    ]
+  },
+  "d": {
+    "narrationSpan": {
+      "sentences": 5,
+      "endMs": 40559
+    },
+    "note": "drift = the anchor's first stroke − its best-matching narration window's start. Positive drift = the anchor draws after its sentence begins (the capacity law fills the certified order across the windows); past-narration anchors draw after the narration ENDS (the authorized extended clock — arm C/D's option 6), which is the extension's honest consequence, not a sync defect.",
+    "pastNarrationAnchors": 0,
+    "rows": [
+      {
+        "anchor": "fx-person",
+        "guides": 38,
+        "firstStrokeStartMs": 400,
+        "lastStrokeEndMs": 12710,
+        "matchedSentence": 1,
+        "matchedPhrase": "The engineer sketches the person who runs it.",
+        "matchedWindowStartMs": 4318,
+        "matchScore": 1,
+        "driftMs": -3918
+      },
+      {
+        "anchor": "fx-circuit",
+        "guides": 37,
+        "firstStrokeStartMs": 12710,
+        "lastStrokeEndMs": 21942,
+        "matchedSentence": 2,
+        "matchedPhrase": "Power flows through the circuit that lights the lamp.",
+        "matchedWindowStartMs": 12154,
+        "matchScore": 1,
+        "driftMs": 556
+      },
+      {
+        "anchor": "fx-solar",
+        "guides": 46,
+        "firstStrokeStartMs": 21942,
+        "lastStrokeEndMs": 31175,
+        "matchedSentence": 0,
+        "matchedPhrase": "Meet the team.",
+        "matchedWindowStartMs": 400,
+        "matchScore": 0,
+        "driftMs": 21542
+      },
+      {
+        "anchor": "fx-process",
+        "guides": 39,
+        "firstStrokeStartMs": 31175,
+        "lastStrokeEndMs": 39632,
+        "matchedSentence": 4,
+        "matchedPhrase": "And the process ties every step together from start to finish.",
+        "matchedWindowStartMs": 29785,
+        "matchScore": 1,
+        "driftMs": 1390
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "sprint": "GFX-SPRINT-03",
+  "film": "square",
+  "topic": "Solar Energy — 1:1 square program (independent composition)",
+  "doc": {
+    "title": "Solar Energy — 1:1 Square Program",
+    "scenes": 2,
+    "fps": 24,
+    "surface": "1080x1080",
+    "deliveredFrames": 336,
+    "deliveredSec": 14
+  },
+  "render": {
+    "determinism": {
+      "shaA": "b32e0fbf338d1e6e8d041307be1caed4cbdb28e86e93e83efda4c9ed1a2ec7d5",
+      "shaB": "b32e0fbf338d1e6e8d041307be1caed4cbdb28e86e93e83efda4c9ed1a2ec7d5",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "sha256": "b32e0fbf338d1e6e8d041307be1caed4cbdb28e86e93e83efda4c9ed1a2ec7d5",
+    "durationSec": 14.0,
+    "video": { "codec": "h264", "width": 1080, "height": 1080, "fps": "24/1", "pixFmt": "yuv420p" },
+    "audio": null
+  },
+  "audioNote": "no narration audio rendered — no approved voice provider in the sandbox",
+  "sourceRevision": { "note": "recorded by the driver at render time; tree = the sprint-03 evidence branch" }
+}

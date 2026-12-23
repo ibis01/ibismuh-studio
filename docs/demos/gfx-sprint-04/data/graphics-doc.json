@@ -1,0 +1,1136 @@
+{
+  "version": 1,
+  "title": "One household, one sunny day — an editorial data film",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "data-1",
+      "narration": "Here is one household's sunny day, in kilowatt-hours. The panels generate five kilowatt-hours — every other number comes from that one dataset.",
+      "durationMs": 12000,
+      "background": "#1a1c22",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#1a1c22",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "d1-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "One household, one sunny day",
+            "sizePx": 68,
+            "weight": 800,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d1-baseline",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 200,
+                "y": 688
+              },
+              {
+                "x": 1720,
+                "y": 688
+              }
+            ],
+            "stroke": "#F6F8FF",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 700,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          },
+          "opacity": 0.7
+        },
+        {
+          "id": "d1-gen-bar",
+          "kind": "shape",
+          "at": {
+            "x": 240,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 96,
+            "fill": "#FFCA56",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d1-gen-val",
+          "kind": "subhead",
+          "at": {
+            "x": 780,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "5.0 kWh",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d1-gen-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 780,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "generated",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "d1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "kWh per day (illustrative) — one declared dataset, every number derived from it",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2700,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "data-2",
+      "narration": "Most of it powers the home directly: three point one kilowatt-hours. The comparison stands on a zero baseline, to scale.",
+      "durationMs": 12000,
+      "background": "#1a1c22",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#1a1c22",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "d2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Where the energy goes",
+            "sizePx": 68,
+            "weight": 800,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d2-baseline",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 200,
+                "y": 688
+              },
+              {
+                "x": 1720,
+                "y": 688
+              }
+            ],
+            "stroke": "#F6F8FF",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.7
+        },
+        {
+          "id": "d2-ref-bar",
+          "kind": "shape",
+          "at": {
+            "x": 240,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 640,
+            "h": 96,
+            "fill": "#44598a",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d2-ref-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 560,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "generated (reference)",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d2-use-bar",
+          "kind": "shape",
+          "at": {
+            "x": 980,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 397,
+            "h": 96,
+            "fill": "#FFCA56",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d2-use-val",
+          "kind": "subhead",
+          "at": {
+            "x": 1178.5,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "3.1 kWh",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d2-use-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 1178.5,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "used directly",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "d2-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Three point one kWh powers the home directly —\ndrawn to scale against the same zero baseline",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5400,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "data-3",
+      "narration": "One point two kilowatt-hours charge the battery for the evening. The remaining zero point seven is exported to the grid. Storage is highlighted; nothing is lost and nothing appears from nowhere.",
+      "durationMs": 12000,
+      "background": "#1a1c22",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#1a1c22",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "d3-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Storage and export",
+            "sizePx": 68,
+            "weight": 800,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-baseline",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 200,
+                "y": 688
+              },
+              {
+                "x": 1720,
+                "y": 688
+              }
+            ],
+            "stroke": "#F6F8FF",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 600,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.7
+        },
+        {
+          "id": "d3-ref-bar",
+          "kind": "shape",
+          "at": {
+            "x": 240,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 640,
+            "h": 96,
+            "fill": "#44598a",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-ref-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 560,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "generated (reference)",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-batt-bar",
+          "kind": "shape",
+          "at": {
+            "x": 980,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 154,
+            "h": 96,
+            "fill": "#52E6BA",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-batt-val",
+          "kind": "subhead",
+          "at": {
+            "x": 1057,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "1.2 kWh",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-batt-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 1057,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "battery input",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-exp-bar",
+          "kind": "shape",
+          "at": {
+            "x": 1290,
+            "y": 640,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 90,
+            "h": 96,
+            "fill": "#A1CBE6",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 900,
+            "delayMs": 5200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-exp-val",
+          "kind": "subhead",
+          "at": {
+            "x": 1335,
+            "y": 560,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "0.7 kWh",
+            "sizePx": 44,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d3-exp-lbl",
+          "kind": "subhead",
+          "at": {
+            "x": 1335,
+            "y": 730,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "exported",
+            "sizePx": 38,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "d3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "One point two kWh charges the battery; zero point seven\nis exported — both drawn to scale, units on every value",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 6000,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "data-4",
+      "narration": "Three point one plus one point two plus zero point seven: five point zero kilowatt-hours — the balance reconciles with the morning's generation.",
+      "durationMs": 12000,
+      "background": "#1a1c22",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1920,
+            "h": 1080,
+            "fill": "#1a1c22",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "d4-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The balance reconciles",
+            "sizePx": 68,
+            "weight": 800,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 620,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-row-0",
+          "kind": "shape",
+          "at": {
+            "x": 760,
+            "y": 440,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 397,
+            "h": 56,
+            "fill": "#FFCA56",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 700,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowlbl-0",
+          "kind": "subhead",
+          "at": {
+            "x": 380,
+            "y": 440,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "used directly",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "right"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowval-0",
+          "kind": "subhead",
+          "at": {
+            "x": 1247,
+            "y": 440,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "3.1 kWh",
+            "sizePx": 40,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-row-1",
+          "kind": "shape",
+          "at": {
+            "x": 760,
+            "y": 550,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 154,
+            "h": 56,
+            "fill": "#52E6BA",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 700,
+            "delayMs": 1050,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowlbl-1",
+          "kind": "subhead",
+          "at": {
+            "x": 380,
+            "y": 550,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "battery input",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "right"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1050,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowval-1",
+          "kind": "subhead",
+          "at": {
+            "x": 1004,
+            "y": 550,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "1.2 kWh",
+            "sizePx": 40,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1150,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-row-2",
+          "kind": "shape",
+          "at": {
+            "x": 760,
+            "y": 660,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 90,
+            "h": 56,
+            "fill": "#A1CBE6",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 700,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowlbl-2",
+          "kind": "subhead",
+          "at": {
+            "x": 380,
+            "y": 660,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "exported",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "right"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-rowval-2",
+          "kind": "subhead",
+          "at": {
+            "x": 940,
+            "y": 660,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "0.7 kWh",
+            "sizePx": 40,
+            "weight": 700,
+            "color": "#F6F8FF",
+            "align": "left"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 1500,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-total",
+          "kind": "counter",
+          "at": {
+            "x": 960,
+            "y": 790,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "counter": {
+            "from": 0,
+            "to": 5,
+            "unit": " kWh",
+            "decimals": 1,
+            "sizePx": 84,
+            "color": "#FFCA56"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1200,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "d4-totallbl",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 860,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "= generated (the dataset closes)",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1728,
+            "h": 142,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "d4-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 955,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "kWh per day (illustrative) — illustrative values; the arithmetic is checked at build time",
+            "sizePx": 42,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "recipe": "comparison-bars"
+}

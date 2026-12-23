@@ -44,6 +44,7 @@ import sharp from "sharp";
 
 import {
   TRACE_REFINE_DEFAULTS,
+  TRACE_SAFEGUARD_THRESHOLDS,
   TRACE_VIEWBOX_MAX,
   classifyQuality,
   followCenterlines,
@@ -109,6 +110,11 @@ async function svgToPng(svg: string, density = 72): Promise<Buffer> {
 const svgBar = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="80"><rect width="220" height="80" fill="white"/><rect x="30" y="20" width="160" height="16" fill="black"/></svg>`;
 
 const svgX = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="white"/><rect x="10" y="72" width="140" height="14" fill="black" transform="rotate(45 80 80)"/><rect x="10" y="72" width="140" height="14" fill="black" transform="rotate(-45 80 80)"/></svg>`;
+
+/** The M1-C thin-diagonal fixture: 2px strokes at ±45° — the class the
+ *  Zhang-Suen thinning erased to ~5% coverage (the M1-C audit's Phase 3
+ *  receipt); the regression gate for the skeletonization safeguard. */
+const svgThinDiagonal = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="white"/><line x1="20" y1="20" x2="140" y2="140" stroke="black" stroke-width="2"/><line x1="140" y1="20" x2="20" y2="140" stroke="black" stroke-width="2"/></svg>`;
 
 /** The P1 merge fixture: a crossbar + a short hair. The rects sit on half-
  *  pixels so the raster carries antialiased gray bins — a bilevel (pure
@@ -227,6 +233,61 @@ async function main(): Promise<void> {
     for (const m of r.svgFragment.matchAll(/<path id="tr-\d+" d="([^"]+)"/g)) {
       assert.equal((m[1].match(/M /g) ?? []).length, 1, `path has one M: ${m[1].slice(0, 40)}`);
     }
+  });
+
+  // ------------------------------------------------------------------
+  // 2.5. M1-C SKELETONIZATION SAFEGUARD PINS (2026-12-14) — the defect
+  // class: parallel Zhang-Suen thinning (under BOTH the shipped and the
+  // canonical condition sets) erases antialiased 45° diagonal linework to
+  // a central stub (the X measured ink-IoU 0.0504; 2px diagonals ~5%
+  // coverage). The safeguard re-thins components whose skeleton support
+  // collapsed below the calibrated floor with the published Guo-Hall
+  // (1989) conditions (256/256-decision-table-validated); healthy
+  // fixtures are byte-identity no-ops. The forensics + calibration table
+  // are the M1-C report's; the thresholds are the exported law.
+  // ------------------------------------------------------------------
+
+  await pin("M1-C: the X fixture's arms survive skeletonization (the geometry pin)", async () => {
+    const png = await svgToPng(svgX);
+    const r = await traceRasterToStrokes(png);
+    const again = await traceRasterToStrokes(png);
+    assert.equal(r.receipt.safeguardRethinned, 1, "the collapsed component is re-thinned and recorded");
+    const coords = [...r.svgFragment.matchAll(/([\d.]+) ([\d.]+)/g)].map((m) => [parseFloat(m[1]), parseFloat(m[2])]);
+    const xs = coords.map((c) => c[0]);
+    const ys = coords.map((c) => c[1]);
+    const spanX = Math.max(...xs) - Math.min(...xs);
+    const spanY = Math.max(...ys) - Math.min(...ys);
+    assert.ok(spanX >= 85 && spanY >= 85, `the X's arms span the fixture (got ${spanX}x${spanY}; the collapse spans ~22)`);
+    assert.ok(r.strokes >= 3, `the armed X traces as >=3 strokes (got ${r.strokes})`);
+    assert.equal(r.svgFragment, again.svgFragment, "the safeguarded trace is deterministic");
+  });
+
+  await pin("M1-C: thin 45-degree diagonals survive (the roof-diagonal class)", async () => {
+    const png = await svgToPng(svgThinDiagonal);
+    const r = await traceRasterToStrokes(png);
+    assert.ok(r.receipt.safeguardRethinned >= 1, "the collapsed diagonal component is re-thinned");
+    const coords = [...r.svgFragment.matchAll(/([\d.]+) ([\d.]+)/g)].map((m) => [parseFloat(m[1]), parseFloat(m[2])]);
+    const xs = coords.map((c) => c[0]);
+    const ys = coords.map((c) => c[1]);
+    const spanX = Math.max(...xs) - Math.min(...xs);
+    const spanY = Math.max(...ys) - Math.min(...ys);
+    assert.ok(spanX >= 100 && spanY >= 100, `the diagonals span the fixture (got ${spanX}x${spanY}; the collapse spans ~7)`);
+  });
+
+  await pin("M1-C: the safeguard is a byte-identity no-op on healthy fixtures", async () => {
+    for (const [name, svg] of [
+      ["t-junction", svgT],
+      ["diagram", svgDiagram],
+    ] as const) {
+      const png = await svgToPng(svg);
+      const r = await traceRasterToStrokes(png);
+      assert.equal(r.receipt.safeguardRethinned, 0, `${name}: no component re-thinned (the skeleton is the production Zhang-Suen result)`);
+    }
+  });
+
+  await pin("M1-C: the safeguard thresholds are the exported calibration law", () => {
+    assert.equal(TRACE_SAFEGUARD_THRESHOLDS.supportFloor, 0.5);
+    assert.equal(TRACE_SAFEGUARD_THRESHOLDS.fillCeiling, 0.5);
   });
 
   await pin("stage: Douglas-Peucker preserves endpoints exactly", () => {

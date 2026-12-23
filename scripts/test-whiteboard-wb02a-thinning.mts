@@ -846,7 +846,13 @@ async function main(): Promise<void> {
     const runGh = await traceRasterToStrokesExperimental(png, { thinningAlgorithm: "guo-hall" });
     assert.ok(runGh.receipt.thinning);
     assert.equal(runGh.receipt.thinning.algorithm, "guo-hall");
-    assert.notEqual(runZs.svgFragment, production.svgFragment, "canonical ZS must move the T trace (the audit's Decision A class)");
+    // Issue #118 closure (WB-SPRINT-01B): the production skeletonizer's
+    // sub-1 predicate IS canonical now, so on healthy linework the
+    // canonical-ZS route is byte-identical to production — the audit's
+    // Decision A divergence class is gone, not merely moved. (The 45°
+    // antialiased-diagonal class rides the M1-C safeguard; see the trace
+    // battery's M1-C pins.)
+    assert.equal(runZs.svgFragment, production.svgFragment, "canonical ZS ≡ production on healthy linework (the production predicate is canonical — Issue #118 closed)");
     const runZs2 = await traceRasterToStrokesExperimental(png, { thinningAlgorithm: "zhang-suen" });
     assert.equal(runZs.svgFragment, runZs2.svgFragment);
   });

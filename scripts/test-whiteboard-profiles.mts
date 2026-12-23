@@ -230,14 +230,15 @@ check("absent profileId = the house-default scaffold (no stamp, house defaults �
   assert.equal(p.profile, undefined);
   // G3: the scaffold's house-default hand is the photoreal human hand
   // (style "photo") — the explainer draws with the human hand. The hand
-  // SCALE law is unchanged (the G2 calibration below still pins 1.8).
+  // SCALE law is unchanged (the WP3 re-calibration below pins 1.5).
   assert.equal(p.hand.style, "photo");
-  // The Real Hand Visual Gate's calibrated default (7ff522f: WB_HAND_SCALE_
-  // DEFAULT = 1.8 — the rendered-pixel readability evidence). The pin rode
-  // the pre-G2 literal 1 and was never refreshed by that commit — repaired
-  // here to cite the ONE constant instead of a second number.
+  // The WP3 evidence sweep's re-calibrated default (WB_HAND_SCALE_
+  // DEFAULT = 1.5 — docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md: occlusion
+  // P95 10.0% at the §7 proposal, footprint 5.9%, bbox median 295px; the
+  // blind 0.65 flip measured a 154px speck and was rejected). The pin
+  // cites the ONE constant plus the literal for the review's eye.
   assert.equal(p.hand.scale, WB_HAND_SCALE_DEFAULT);
-  assert.equal(p.hand.scale, 1.8);
+  assert.equal(p.hand.scale, 1.5);
   assert.equal(p.sfxOn, undefined);
   assert.equal(p.scenes.every((s) => s.board === undefined), true);
 });

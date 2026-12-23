@@ -1,0 +1,151 @@
+diff --git a/scripts/gen-photo-art.py b/scripts/gen-photo-art.py
+index 7b0bd38..400a1ed 100644
+--- a/scripts/gen-photo-art.py
++++ b/scripts/gen-photo-art.py
+@@ -20,12 +20,16 @@ header = """// photo-hand-art.ts - the PHOTO-REAL hand family (style "photo", G3
+ // registered at HAND_TIP (70, 150) in asset units, so the page's
+ // tip-anchored follow math stays pose/style-blind.
+ //
+-// SIZE RECEIPT: the family is authored so the fist reads ~18-19% of a 1080
+-// frame at the scaffold's 1.8 hand scale - the S36 flicker lens samples the
+-// frame's mean luma at 8 Hz and the full-size hand's dark mass swung the
++// SIZE RECEIPT: the family is authored so the fist reads ~15% of a 1080
++// frame at the scaffold's 1.5 hand scale (the WB-SPRINT-01B WP3 evidence
++// point; the pre-WP3 1.8-scale read was ~18-19%) - the S36 flicker lens
++// samples the frame's mean luma at 8 Hz and the full-size hand's dark
++// mass swung the
+ // mean past the pumping floor (12) on the stamp sequence's law-bound hand
+ // toggles; the trim (x0.855) + palette contrast compression (x0.82) keep
+-// the mean-luma swing under the floor. The COMPACT register (integer
++// the mean-luma swing under the floor - at the smaller 1.5 scale the
++// dark mass is smaller still, so the floor holds with more margin. The
++// COMPACT register (integer
+ // coords, 6-10 k-means bands, coarse crossing-safe ladder) keeps the
+ // traced text small enough to ride the repo; at render size the facets
+ // stay sub-perceptual.
+diff --git a/scripts/test-unit.mts b/scripts/test-unit.mts
+index afc0d80..aefa1f4 100644
+--- a/scripts/test-unit.mts
++++ b/scripts/test-unit.mts
+@@ -9133,13 +9133,16 @@ await test("S137 rich scaffold: the topic's cards, large primary + support, alte
+   eq(p.scenes[1].board?.exit, "fade", "the carried ink leaves as a DELIBERATE fade, never a passive crop (G15b)");
+   eq(p.scenes[1].board?.transitionMs, 1600, "the exit fade is a graceful 1.6s (G15b)");
+   eq(p.scenes[3].board?.mode, "continuous", "middle scenes stay continuous (G12)");
+-  // G13→G14a→G2 — the scaffolded hand rides the GATE-CALIBRATED default
+-  // (WB_HAND_SCALE_DEFAULT, 1.8). History: the 0.85 experiment read as a
+-  // speck with a glitch-arm (reverted to 1.0); the Real Hand Visual Gate
+-  // then measured 1.0 under the readability wall on every pose even with
+-  // the G2 art filling its viewBox, and 1.8 is the calibrated raise (the
+-  // const's receipt in whiteboard-planner.ts carries the numbers).
+-  eq(p.hand.scale, 1.8, "the scaffolded hand rides the gate-calibrated scale (G14a→G2)");
++  // G13→G14a→G2→WP3 — the scaffolded hand rides the EVIDENCE-CALIBRATED
++  // default (WB_HAND_SCALE_DEFAULT, 1.5). History: the 0.85 experiment
++  // read as a speck with a glitch-arm (reverted to 1.0); the Real Hand
++  // Visual Gate measured 1.0 under the readability wall and calibrated
++  // 1.8; the WB-SPRINT-01B WP3 sweep then re-measured the integrated
++  // photographic hand per scale and moved the default to 1.5 (occlusion
++  // P95 10.0% at the §7 proposal, bbox median 295px inside the genre
++  // norm — the const's receipt in whiteboard-planner.ts and
++  // docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md carry the numbers).
++  eq(p.hand.scale, 1.5, "the scaffolded hand rides the evidence-calibrated scale (WP3)");
+   // The rich doc validates clean against the MERGED library (built-ins + cards).
+   const lib = loadLibrary(cards);
+   ok(lib.warnings.length === 0, `cards pass the W3 validator: ${lib.warnings.map((w) => w.reasons.join(",")).join(" · ")}`);
+diff --git a/scripts/test-whiteboard-profiles.mts b/scripts/test-whiteboard-profiles.mts
+index 2edb364..b2c6de9 100755
+--- a/scripts/test-whiteboard-profiles.mts
++++ b/scripts/test-whiteboard-profiles.mts
+@@ -230,14 +230,15 @@ check("absent profileId = the house-default scaffold (no stamp, house defaults 
+   assert.equal(p.profile, undefined);
+   // G3: the scaffold's house-default hand is the photoreal human hand
+   // (style "photo") — the explainer draws with the human hand. The hand
+-  // SCALE law is unchanged (the G2 calibration below still pins 1.8).
++  // SCALE law is unchanged (the WP3 re-calibration below pins 1.5).
+   assert.equal(p.hand.style, "photo");
+-  // The Real Hand Visual Gate's calibrated default (7ff522f: WB_HAND_SCALE_
+-  // DEFAULT = 1.8 — the rendered-pixel readability evidence). The pin rode
+-  // the pre-G2 literal 1 and was never refreshed by that commit — repaired
+-  // here to cite the ONE constant instead of a second number.
++  // The WP3 evidence sweep's re-calibrated default (WB_HAND_SCALE_
++  // DEFAULT = 1.5 — docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md: occlusion
++  // P95 10.0% at the §7 proposal, footprint 5.9%, bbox median 295px; the
++  // blind 0.65 flip measured a 154px speck and was rejected). The pin
++  // cites the ONE constant plus the literal for the review's eye.
+   assert.equal(p.hand.scale, WB_HAND_SCALE_DEFAULT);
+-  assert.equal(p.hand.scale, 1.8);
++  assert.equal(p.hand.scale, 1.5);
+   assert.equal(p.sfxOn, undefined);
+   assert.equal(p.scenes.every((s) => s.board === undefined), true);
+ });
+diff --git a/src/lib/ibismuh/whiteboard/photo-hand-art.ts b/src/lib/ibismuh/whiteboard/photo-hand-art.ts
+index cf9f563..2d6e18e 100644
+--- a/src/lib/ibismuh/whiteboard/photo-hand-art.ts
++++ b/src/lib/ibismuh/whiteboard/photo-hand-art.ts
+@@ -11,12 +11,16 @@
+ // registered at HAND_TIP (70, 150) in asset units, so the page's
+ // tip-anchored follow math stays pose/style-blind.
+ //
+-// SIZE RECEIPT: the family is authored so the fist reads ~18-19% of a 1080
+-// frame at the scaffold's 1.8 hand scale - the S36 flicker lens samples the
++// SIZE RECEIPT: the family is authored so the fist reads ~15% of a 1080
++// frame at the scaffold's 1.5 hand scale (the WB-SPRINT-01B WP3 evidence
++// point; the pre-WP3 1.8-scale read was ~18-19%) - the S36 flicker lens
++// samples the
+ // frame's mean luma at 8 Hz and the full-size hand's dark mass swung the
+ // mean past the pumping floor (12) on the stamp sequence's law-bound hand
+ // toggles; the trim (x0.855) + palette contrast compression (x0.82) keep
+-// the mean-luma swing under the floor. The COMPACT register (integer
++// the mean-luma swing under the floor - at the smaller 1.5 scale the
++// dark mass is smaller still, so the floor holds with more margin. The
++// COMPACT register (integer
+ // coords, 6-10 k-means bands, coarse crossing-safe ladder) keeps the
+ // traced text small enough to ride the repo; at render size the facets
+ // stay sub-perceptual.
+diff --git a/src/lib/ibismuh/whiteboard/whiteboard-planner.ts b/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
+index f63c191..000dee2 100755
+--- a/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
++++ b/src/lib/ibismuh/whiteboard/whiteboard-planner.ts
+@@ -924,21 +924,29 @@ function accentForScene(narration: string, position: number, exclude: ReadonlySe
+ 
+ /**
+  * G2 (the Real Hand Visual Gate, 2026-12-08) — the scaffolded project's
+- * DEFAULT hand scale. The gate's rendered pixel evidence measured the G1
+- * house scale 1.0 hand at ~131 px of painted extent on a 1080-tall frame
+- * (~12% of frame height; the scribe genre reads the hand at ~20%+), with
+- * the gate's bbox law failing on every pose. The 0.85 experiment (round
+- * 8's audit) proved SMALLER reads as a speck with a glitch arm; the gate
+- * proved 1.0 is still under the readability wall even with the G2 art
+- * filling its 140×170 viewBox (~135 px painted long side is the box's
+- * rotated ceiling). 1.8 puts the G2 art at ~243 px (~22.5% of frame
+- * height) — VideoScribe/Doodly-class presence — while every other law is
+- * untouched: the screen-space size law (G15) still cancels the camera
+- * zoom, authored `hand.scale` still wins per project, profiles still
+- * overwrite on apply, and the frozen W1 fixtures hardcode their own hand
+- * config (the baselines do not move).
++ * DEFAULT hand scale, re-calibrated by the WB-SPRINT-01B WP3 evidence
++ * sweep (docs/wb-sprint-01b/HAND-SCALE-EVIDENCE.md — the WB-03B §7
++ * Chromium arithmetic on the registered-ink house fixture, 12
++ * draw-midpoint probes per candidate scale). The G2 history: the 0.85
++ * experiment (round 8's audit) proved SMALLER reads as a speck with a
++ * glitch arm; the gate measured 1.0 under the readability wall on every
++ * pose (~131 px painted extent, ~12% of frame height) and calibrated 1.8.
++ * The WP3 sweep then re-measured the integrated WB-03B-R photographic
++ * hand per scale: at 1.8 the completed-artwork occlusion P95 hits 12.61%
++ * — above the §7 proposal's 10% — while the blind 0.65 flip collapses
++ * the whole-hand bbox to a 154px median (the G2 "speck" failure mode,
++ * outside the 250-300px genre norm). 1.5 is the evidence point:
++ * footprint 5.9% (gate 22%), occlusion P95 10.0%, max occlusion outside
++ * the approved passes 10.0% (gate 20%), tip error P95 2.00px
++ * (scale-blind anchoring), whole-hand bbox median 295px — inside the
++ * genre norm, the VLM's genre-canonical verdict ("standard professional
++ * scribe hand"; 1.8 reads oversized, 1.4 loses the scribe presence).
++ * Every other law is untouched: the screen-space size law (G15) still
++ * cancels the camera zoom, authored `hand.scale` still wins per project,
++ * profiles still overwrite on apply, and the frozen W1 fixtures
++ * hardcode their own hand config (the baselines do not move).
+  */
+-export const WB_HAND_SCALE_DEFAULT = 1.8;
++export const WB_HAND_SCALE_DEFAULT = 1.5;
+ 
+ /**
+  * Build the starter project. PURE and DETERMINISTIC: same scenes → the same

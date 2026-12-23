@@ -1,0 +1,168 @@
+{
+  "raster": {
+    "w": 320,
+    "h": 180,
+    "inkFloor": 0.01,
+    "revealShare": 0.6
+  },
+  "verdictCount": 31,
+  "passed": 31,
+  "failed": 0,
+  "verdicts": [
+    {
+      "gate": "G1/solar-budget",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/solar-budget",
+      "pass": true,
+      "detail": "scheduled 21 draw events but the scene's max ink fraction is 0.0646 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/solar-budget",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/solar-budget",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 26.3% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/solar-budget",
+      "pass": true,
+      "detail": "ink grew 0.0000 → peak 0.0646 while drawing, and ends at 0.0125 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G1/panel-structure",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/panel-structure",
+      "pass": true,
+      "detail": "scheduled 12 draw events but the scene's max ink fraction is 0.0696 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/panel-structure",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/panel-structure",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 17.2% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/panel-structure",
+      "pass": true,
+      "detail": "ink grew 0.0122 → peak 0.0696 while drawing, and ends at 0.0252 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G1/pv-principle",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/pv-principle",
+      "pass": true,
+      "detail": "scheduled 17 draw events but the scene's max ink fraction is 0.0592 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/pv-principle",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/pv-principle",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 26.0% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/pv-principle",
+      "pass": true,
+      "detail": "ink grew 0.0249 → peak 0.0592 while drawing, and ends at 0.0116 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G1/inverter",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/inverter",
+      "pass": true,
+      "detail": "scheduled 14 draw events but the scene's max ink fraction is 0.0598 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/inverter",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/inverter",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 29.0% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/inverter",
+      "pass": true,
+      "detail": "ink grew 0.0109 → peak 0.0598 while drawing, and ends at 0.0123 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G1/grid-load",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/grid-load",
+      "pass": true,
+      "detail": "scheduled 16 draw events but the scene's max ink fraction is 0.0615 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/grid-load",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/grid-load",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 26.0% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/grid-load",
+      "pass": true,
+      "detail": "ink grew 0.0126 → peak 0.0615 while drawing, and ends at 0.0147 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G1/summary",
+      "pass": true,
+      "detail": "carries placements and executed drawing"
+    },
+    {
+      "gate": "G2/summary",
+      "pass": true,
+      "detail": "scheduled 22 draw events but the scene's max ink fraction is 0.0605 (floor 0.01)"
+    },
+    {
+      "gate": "G4a/summary",
+      "pass": true,
+      "detail": "the engine's genuineness receipt reports progressiveShare 100% — a drawing scene must deliver REAL progressive strokes"
+    },
+    {
+      "gate": "G4b/summary",
+      "pass": true,
+      "detail": "the largest single-frame ink step is 36.4% of the scene's max ink (reveal limit 60%)"
+    },
+    {
+      "gate": "G5/summary",
+      "pass": true,
+      "detail": "ink grew 0.0152 → peak 0.0605 while drawing, and ends at 0.0151 (growth floor 0.005, persistence floor 0.01)"
+    },
+    {
+      "gate": "G3/summary",
+      "pass": true,
+      "detail": "the delivered timeline ENDS at ink 0.0151 (floor 0.01) — the final artwork must survive to the last frame"
+    }
+  ]
+}

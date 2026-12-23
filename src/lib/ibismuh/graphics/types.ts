@@ -283,6 +283,14 @@ export interface TextPayload {
   /** #rrggbb. */
   color?: string;
   align?: "left" | "center" | "right";
+  /** GFX-04 §4 — the placement space for TOP-LEVEL text. Absent (the
+   *  "world" default) keeps the legacy compositor bytes: the text rides
+   *  inside #gcam when a camera exists, scaling with it. "screen" draws
+   *  the element in a separate sibling group AFTER the camera group, so
+   *  captions hold their screen size and band under any camera move.
+   *  A group MUST NOT claim screen text (validator-refused — the claim
+   *  would nest it back inside the camera transform). */
+  space?: "world" | "screen";
 }
 
 export interface CounterPayload {
@@ -294,6 +302,12 @@ export interface CounterPayload {
   /** "%", "×", "k" … rendered after the number. */
   unit?: string;
   decimals?: 0 | 1 | 2;
+  /** GFX-A08 (sprint 01) — opt-in drawn size (px). Absent = the compose
+   * default 48 (byte-identical v1); present, clamped 12..288 like text. */
+  sizePx?: number;
+  /** GFX (sprint 01) — opt-in fill (#rrggbb). Absent = the compose ink
+   * (byte-identical v1); the cinematic dark surfaces need light ink. */
+  color?: string;
   /** Master plan Phase 6 — DATA PROVENANCE: where this number comes from
    *  (a citation, a dataset name, a scene-narration reference). Optional
    *  (absent = the author owes the audience nothing machine-checkable
@@ -307,9 +321,12 @@ export interface BarDatum {
   /** finite, ≥ 0. */
   value: number;
   /** Master plan Phase 6 — DATA PROVENANCE: where this row's number comes
-   *  from (bounded by the provenance wall, 200 chars). Optional; carried
-   *  intact by the validator; visible to QC by its absence. */
+   * from (bounded by the provenance wall, 200 chars). Optional; carried
+   * intact by the validator; visible to QC by its absence. */
   source?: string;
+  /** GFX-A03 (sprint 01) — opt-in per-row fill (#rrggbb). Absent = the
+   * compose ink (v1 byte-identical). */
+  color?: string;
 }
 
 export interface BarPayload {
@@ -320,31 +337,92 @@ export interface BarPayload {
   max?: number;
   /** default false. */
   horizontal?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in value labels at the bar ends (formatted
+   * with `unit`). Absent = no value labels (v1 byte-identical). */
+  showValues?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in baseline axis line at the chart's value
+   * origin. Absent = no axis (v1 byte-identical). */
+  axis?: boolean;
+  /** GFX-A03 (sprint 01) — opt-in chart-wide fills (#rrggbb), cycling per
+   * row; a row's own `color` wins. Absent = the compose ink. */
+  palette?: string[];
+  /** GFX (sprint 01) — opt-in label/axis ink (#rrggbb): category labels,
+   * value labels and the axis line. Absent = the compose ink (v1
+   * byte-identical); dark surfaces need light ink. */
+  labelColor?: string;
+  /** GFX-SPRINT-03 (data storytelling) — opt-in VALUE-label decimals for
+   * the `showValues` labels (0|1|2). Absent = 0 (the v1 integer law,
+   * byte-identical); fractional illustrative data must reconcile exactly
+   * on screen ("3.2 kWh" must not render as "3 kWh"). */
+  valueDecimals?: 0 | 1 | 2;
+  /** GFX-SPRINT-03 (data storytelling) — opt-in faint gridline count
+   * across the value axis (0..8). Absent = no gridlines (v1
+   * byte-identical). Gridlines give the chart its scale context. */
+  gridlines?: number;
 }
 
 export interface IconPayload {
   /** SVG path `d` strings — parsed (command budget; countPathCommands is
-   *  the unit of account) at validation; sanitized at compose time (G1.3,
-   *  svg.ts#sanitizeSvg). */
+   * the unit of account) at validation; sanitized at compose time (G1.3,
+   * svg.ts#sanitizeSvg). */
   paths: string[];
   color?: string;
   strokeWidth?: number;
+  /** GFX-A01 (sprint 01) — opt-in drawn box (px): the library's 24-unit
+   * design box scales to this size, preserving the authored relative
+   * stroke weight. Absent = the raw path units (v1 byte-identical). */
+  sizePx?: number;
+  /** GFX-SPRINT-03 (illustrations) — opt-in path FILL (#rrggbb). Absent =
+   * the v1 fill="none" (byte-identical); layered illustration art needs
+   * filled silhouette layers under the stroke layers. */
+  fill?: string;
 }
 
 export interface CalloutPayload {
   text: string;
   /** scene units — the tail's target. */
   pointsAt?: { x: number; y: number };
+  /** GFX-SPRINT-03 (art direction) — opt-in bubble fill (#rrggbb).
+   *  Absent = the compose default white bubble (byte-identical v1); the
+   *  cinematic dark surfaces need a themed bubble. */
+  bubbleColor?: string;
+  /** GFX-SPRINT-03 (art direction) — opt-in callout text ink (#rrggbb).
+   *  Absent = the compose default ink (byte-identical v1). */
+  textColor?: string;
 }
 
 export interface ShapePayload {
-  kind: "rect" | "line" | "circle";
+  kind: "rect" | "line" | "circle" | "polyline" | "path";
   w?: number;  // rect / line extent
   h?: number;  // rect
   r?: number;  // circle
+  /** GFX-A05 (sprint 01) — polyline vertices (scene units, element-local),
+   * ≥ 2 points, ≤ shapePointsMax. Required for kind "polyline". */
+  points?: { x: number; y: number }[];
+  /** GFX-04 §2 — the typed path silhouette: closed filled polygons with
+   *  exact Bézier geometry (the roof trapezoid, the bilinear-projected
+   *  array quads — geometry a rect/rotation cannot express). Only M, L,
+   *  Q, C and Z numeric commands; the FIRST command must be M; arity is
+   *  exact (M/L 2, Q 4, C 6, Z 0); every coordinate finite; counts bounded
+   *  by shapeCommandsMax/shapePathCoordsMax. Coordinates are scene units
+   *  in the element's LOCAL space (the polyline convention). Never accept
+   *  arbitrary SVG markup — the typed command array is the whole grammar. */
+  commands?: { cmd: "M" | "L" | "Q" | "C" | "Z"; coords: number[] }[];
   stroke?: string;
   fill?: string;
   strokeWidth?: number;
+  /** GFX-05B — the SCREEN-space shape law: a shape marked "screen" draws in
+   *  the gscreen sibling group (AFTER the camera group) exactly like
+   *  screen-space text — a label's leader line holds its label under any
+   *  camera move instead of drifting away from it. Absent = the v1 world
+   *  space (byte-identical). */
+  space?: "screen";
+  /** GFX-SPRINT-03 (art direction) — opt-in linear-gradient fill for the
+   *  rect shape (background treatments). Both stops are #rrggbb; the
+   *  angle is the gradient direction in degrees (0 = right, 90 = down,
+   *  clamped 0..360). Absent = the flat `fill` (byte-identical v1);
+   *  when present it WINS over `fill`. */
+  gradient?: { from: string; to: string; angleDeg?: number };
 }
 
 export interface GroupPayload {
@@ -564,8 +642,18 @@ export const GRAPHICS_BUDGETS = {
    *  belongs in the planner (decorations beyond the wall warn-drop). */
   eventsPerSceneMax: 16,
   /** S131 — max chars per event label (optional decoration; junk drops,
-   *  the event stays). */
+   * the event stays). */
   eventLabelMax: 64,
+  /** GFX-A05 (sprint 01) — max vertices per polyline shape. More points
+   * than this and the art belongs in an icon path (the icon command
+   * budget is the right wall for path data). */
+  shapePointsMax: 64,
+  /** GFX-04 §2 — max commands per path shape (the typed silhouette). */
+  shapeCommandsMax: 64,
+  /** GFX-04 §2 — max total coordinates per path shape (64 commands ×
+   *  average arity stays far below this; the wall bounds the serializer
+   *  and the bounds hull). */
+  shapePathCoordsMax: 512,
 } as const;
 
 /** Borrowed readable-ink wall (the whiteboard's WB_STROKE_WIDTH_MAX
@@ -636,12 +724,12 @@ function parseRecipeField(raw: unknown, where: string, errors: string[]): string
 
 const ROUTING_KEYS = new Set(["suggestedEngine", "confidence", "reason"]);
 
-const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align"]);
-const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "source"]);
-const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "source"]);
-const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth"]);
-const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt"]);
-const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "stroke", "fill", "strokeWidth"]);
+const TEXT_PAYLOAD_KEYS = new Set(["text", "sizePx", "weight", "color", "align", "space"]);
+const COUNTER_PAYLOAD_KEYS = new Set(["from", "to", "unit", "decimals", "sizePx", "color", "source"]);
+const BAR_PAYLOAD_KEYS = new Set(["data", "unit", "max", "horizontal", "showValues", "axis", "palette", "labelColor", "source", "valueDecimals", "gridlines"]);
+const ICON_PAYLOAD_KEYS = new Set(["paths", "color", "strokeWidth", "sizePx", "fill"]);
+const CALLOUT_PAYLOAD_KEYS = new Set(["text", "pointsAt", "bubbleColor", "textColor"]);
+const SHAPE_PAYLOAD_KEYS = new Set(["kind", "w", "h", "r", "points", "stroke", "fill", "strokeWidth", "gradient", "commands", "space"]);
 const GROUP_PAYLOAD_KEYS = new Set(["children"]);
 const SPRITE_PAYLOAD_KEYS = new Set(["assetKey", "layout", "frames", "fps", "frameW", "frameH"]);
 
@@ -1163,6 +1251,10 @@ function parseTextPayload(raw: unknown, where: string, warnings: string[], error
   const align = str(raw.align);
   if (align === "left" || align === "center" || align === "right") out.align = align;
   else if (raw.align !== undefined) warnings.push(`${where}: align dropped — not left|center|right`);
+  const space = str(raw.space);
+  if (space === "screen") out.space = "screen";
+  else if (space === "world") out.space = "world";
+  else if (raw.space !== undefined) warnings.push(`${where}: space dropped — not world|screen`);
   warnUnknownKeys(raw, TEXT_PAYLOAD_KEYS, `${where} text payload`, warnings);
   return out;
 }
@@ -1188,6 +1280,15 @@ function parseCounterPayload(raw: unknown, where: string, warnings: string[], er
     );
   } else if (unit !== null) out.unit = unit;
   else if (raw.unit !== undefined) warnings.push(`${where}: unit dropped — not a string`);
+  const cSize = num(raw.sizePx);
+  if (cSize !== null) {
+    if (cSize < 12 || cSize > 288) {
+      warnings.push(`${where}: counter sizePx ${cSize} clamped to 12..288`);
+      out.sizePx = clamp(cSize, 12, 288);
+    } else out.sizePx = cSize;
+  } else if (raw.sizePx !== undefined) warnings.push(`${where}: counter sizePx dropped — not a finite number`);
+  const cColor = parseColor(raw.color, where, "color", warnings);
+  if (cColor !== undefined) out.color = cColor;
   const decimals = num(raw.decimals);
   if (decimals === 0 || decimals === 1 || decimals === 2) out.decimals = decimals;
   else if (raw.decimals !== undefined) warnings.push(`${where}: decimals dropped — must be 0|1|2`);
@@ -1236,7 +1337,12 @@ function parseBarPayload(raw: unknown, where: string, warnings: string[], errors
     if (rowSource !== null && rowSource.length > GRAPHICS_BUDGETS.provenanceCharsMax) {
       warnings.push(`${where}: bar row source dropped — ${rowSource.length} chars exceeds the provenance wall (${GRAPHICS_BUDGETS.provenanceCharsMax})`);
     }
-    data.push({ label, value, ...(rowSource !== null && rowSource.length <= GRAPHICS_BUDGETS.provenanceCharsMax ? { source: rowSource } : {}) });
+    const rowColor = parseColor(row.color, `${where} bar row "${label}"`, "color", warnings);
+    data.push({
+      label, value,
+      ...(rowSource !== null && rowSource.length <= GRAPHICS_BUDGETS.provenanceCharsMax ? { source: rowSource } : {}),
+      ...(rowColor !== undefined ? { color: rowColor } : {}),
+    });
   }
   const out: BarPayload = { data };
   const unit = str(raw.unit);
@@ -1251,6 +1357,31 @@ function parseBarPayload(raw: unknown, where: string, warnings: string[], errors
   else if (raw.max !== undefined) warnings.push(`${where}: max dropped — must be finite > 0`);
   if (typeof raw.horizontal === "boolean") out.horizontal = raw.horizontal;
   else if (raw.horizontal !== undefined) warnings.push(`${where}: horizontal dropped — not a boolean`);
+  if (typeof raw.showValues === "boolean") out.showValues = raw.showValues;
+  else if (raw.showValues !== undefined) warnings.push(`${where}: showValues dropped — not a boolean`);
+  if (typeof raw.axis === "boolean") out.axis = raw.axis;
+  else if (raw.axis !== undefined) warnings.push(`${where}: axis dropped — not a boolean`);
+  if (Array.isArray(raw.palette)) {
+    const palette: string[] = [];
+    let paletteJunk = false;
+    for (const c of raw.palette) {
+      const color = parseColor(c, `${where} palette`, "color", warnings);
+      if (color !== undefined) palette.push(color);
+      else paletteJunk = true;
+    }
+    if (palette.length > 0) out.palette = palette;
+    else if (paletteJunk) warnings.push(`${where}: palette dropped — no well-formed colors`);
+  } else if (raw.palette !== undefined) warnings.push(`${where}: palette dropped — not an array`);
+  const labelColor = parseColor(raw.labelColor, `${where} bar payload`, "labelColor", warnings);
+  if (labelColor !== undefined) out.labelColor = labelColor;
+  // GFX-SPRINT-03 — the value-label decimals (0|1|2; junk drops).
+  const vDec = num(raw.valueDecimals);
+  if (vDec === 0 || vDec === 1 || vDec === 2) out.valueDecimals = vDec;
+  else if (raw.valueDecimals !== undefined) warnings.push(`${where}: valueDecimals dropped — must be 0, 1 or 2`);
+  // GFX-SPRINT-03 — the gridline count (integer 0..8; junk drops).
+  const grid = num(raw.gridlines);
+  if (grid !== null && Number.isInteger(grid) && grid >= 0 && grid <= 8) out.gridlines = grid;
+  else if (raw.gridlines !== undefined) warnings.push(`${where}: gridlines dropped — must be an integer 0..8`);
   warnUnknownKeys(raw, BAR_PAYLOAD_KEYS, `${where} bar payload`, warnings);
   return out;
 }
@@ -1293,6 +1424,16 @@ function parseIconPayload(raw: unknown, where: string, warnings: string[], error
   if (color !== undefined) out.color = color;
   const strokeWidth = parseStrokeWidth(raw.strokeWidth, where, warnings);
   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
+  const iSize = num(raw.sizePx);
+  if (iSize !== null) {
+    if (iSize < 24 || iSize > 1024) {
+      warnings.push(`${where}: icon sizePx ${iSize} clamped to 24..1024 (the drawn-box law)`);
+      out.sizePx = clamp(iSize, 24, 1024);
+    } else out.sizePx = iSize;
+  } else if (raw.sizePx !== undefined) warnings.push(`${where}: icon sizePx dropped — not a finite number`);
+  // GFX-SPRINT-03 — the illustration fill (junk drops honestly).
+  const iFill = parseColor(raw.fill, where, "fill", warnings);
+  if (iFill !== undefined) out.fill = iFill;
   warnUnknownKeys(raw, ICON_PAYLOAD_KEYS, `${where} icon payload`, warnings);
   return out;
 }
@@ -1318,6 +1459,11 @@ function parseCalloutPayload(raw: unknown, where: string, warnings: string[], er
     if (px !== null && py !== null) out.pointsAt = { x: px, y: py };
     else warnings.push(`${where}: pointsAt dropped — must be {x, y} finite`);
   }
+  // GFX-SPRINT-03 — the themed bubble (junk drops honestly).
+  const bubble = parseColor(raw.bubbleColor, where, "bubbleColor", warnings);
+  if (bubble !== undefined) out.bubbleColor = bubble;
+  const calloutInk = parseColor(raw.textColor, where, "textColor", warnings);
+  if (calloutInk !== undefined) out.textColor = calloutInk;
   warnUnknownKeys(raw, CALLOUT_PAYLOAD_KEYS, `${where} callout payload`, warnings);
   return out;
 }
@@ -1326,11 +1472,84 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (raw === undefined) return null; // absent — the caller warns; tolerant parse never refuses
   if (!isObj(raw)) { errors.push(`${where}: shape payload unreadable — not an object`); return null; }
   const kind = str(raw.kind);
-  if (kind !== "rect" && kind !== "line" && kind !== "circle") {
-    errors.push(`${where}: shape payload requires kind rect|line|circle — got "${String(raw.kind)}"`);
+  if (kind !== "rect" && kind !== "line" && kind !== "circle" && kind !== "polyline" && kind !== "path") {
+    errors.push(`${where}: shape payload requires kind rect|line|circle|polyline|path — got "${String(raw.kind)}"`);
     return null;
   }
   const out: ShapePayload = { kind };
+  if (kind === "path") {
+    // GFX-04 §2 — the typed path grammar: leading M, exact arity, finite
+    // coordinates, bounded counts. Junk refuses (never coerced — the
+    // geometry IS the art; a silent drop would render a different film).
+    if (!Array.isArray(raw.commands) || raw.commands.length === 0) {
+      errors.push(`${where}: path requires a non-empty "commands" array`);
+      return null;
+    }
+    if (raw.commands.length > GRAPHICS_BUDGETS.shapeCommandsMax) {
+      errors.push(`${where}: ${raw.commands.length} path commands exceeds the shapeCommandsMax wall (${GRAPHICS_BUDGETS.shapeCommandsMax})`);
+      return null;
+    }
+    const ARITY: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+    const commands: { cmd: "M" | "L" | "Q" | "C" | "Z"; coords: number[] }[] = [];
+    let coordCount = 0;
+    for (let i = 0; i < raw.commands.length; i++) {
+      const c = raw.commands[i];
+      if (!isObj(c)) { errors.push(`${where}: path command ${i} unreadable — not an object`); return null; }
+      const cmd = str(c.cmd);
+      if (cmd === null || !(cmd in ARITY)) {
+        errors.push(`${where}: path command ${i} carries cmd "${String(c.cmd)}" — only M|L|Q|C|Z are legal`);
+        return null;
+      }
+      if (i === 0 && cmd !== "M") {
+        errors.push(`${where}: path command 0 must be M (a leading move) — got ${cmd}`);
+        return null;
+      }
+      if (!Array.isArray(c.coords) || c.coords.length !== ARITY[cmd]) {
+        errors.push(`${where}: path command ${i} (${cmd}) requires exactly ${ARITY[cmd]} coordinates — got ${Array.isArray(c.coords) ? c.coords.length : "non-array"}`);
+        return null;
+      }
+      const coords: number[] = [];
+      for (const v of c.coords) {
+        const n = num(v);
+        if (n === null || !Number.isFinite(n)) {
+          errors.push(`${where}: path command ${i} (${cmd}) carries a non-finite coordinate`);
+          return null;
+        }
+        coords.push(n);
+      }
+      coordCount += coords.length;
+      commands.push({ cmd: cmd as "M" | "L" | "Q" | "C" | "Z", coords });
+    }
+    if (coordCount > GRAPHICS_BUDGETS.shapePathCoordsMax) {
+      errors.push(`${where}: ${coordCount} path coordinates exceeds the shapePathCoordsMax wall (${GRAPHICS_BUDGETS.shapePathCoordsMax})`);
+      return null;
+    }
+    out.commands = commands;
+  }
+  if (kind === "polyline") {
+    if (!Array.isArray(raw.points) || raw.points.length < 2) {
+      errors.push(`${where}: polyline requires a "points" array of >= 2 vertices`);
+      return null;
+    }
+    if (raw.points.length > GRAPHICS_BUDGETS.shapePointsMax) {
+      errors.push(
+        `${where}: ${raw.points.length} polyline points exceeds the shapePointsMax wall (${GRAPHICS_BUDGETS.shapePointsMax})`,
+      );
+      return null;
+    }
+    const points: { x: number; y: number }[] = [];
+    for (const pt of raw.points) {
+      if (!isObj(pt)) { errors.push(`${where}: polyline vertex unreadable — not an object`); return null; }
+      const x = num(pt.x);
+      const y = num(pt.y);
+      if (x === null || y === null) {
+        errors.push(`${where}: polyline vertices require finite "x" and "y"`);
+        return null;
+      }
+      points.push({ x, y });
+    }
+    out.points = points;
+  }
   for (const dim of ["w", "h", "r"] as const) {
     const v = num(raw[dim]);
     if (v !== null && v > 0) out[dim] = v;
@@ -1342,6 +1561,29 @@ function parseShapePayload(raw: unknown, where: string, warnings: string[], erro
   if (fill !== undefined) out.fill = fill;
   const strokeWidth = parseStrokeWidth(raw.strokeWidth, where, warnings);
   if (strokeWidth !== undefined) out.strokeWidth = strokeWidth;
+  // GFX-05B — the screen-space shape law (leader lines): "screen" passes;
+  // anything else drops with a warning (tolerant parse never refuses).
+  if (raw.space !== undefined) {
+    if (raw.space === "screen") out.space = "screen";
+    else warnings.push(`${where}: shape space "${String(raw.space)}" dropped — only "screen" is legal`);
+  }
+  // GFX-SPRINT-03 — the gradient fill (both stops must be well-formed hex;
+  // junk drops honestly; angle clamps 0..360).
+  if (raw.gradient !== undefined) {
+    if (isObj(raw.gradient)) {
+      const from = parseColor(raw.gradient.from, `${where} gradient`, "from", warnings);
+      const to = parseColor(raw.gradient.to, `${where} gradient`, "to", warnings);
+      if (from !== undefined && to !== undefined) {
+        const ang = num(raw.gradient.angleDeg);
+        out.gradient = {
+          from, to,
+          ...(ang !== null ? { angleDeg: clamp(ang, 0, 360) } : {}),
+        };
+      } else if (raw.gradient.from !== undefined || raw.gradient.to !== undefined) {
+        warnings.push(`${where}: gradient dropped — both stops must be well-formed #rrggbb colors`);
+      }
+    } else warnings.push(`${where}: gradient dropped — not an object`);
+  }
   warnUnknownKeys(raw, SHAPE_PAYLOAD_KEYS, `${where} shape payload`, warnings);
   return out;
 }
@@ -1671,6 +1913,13 @@ function parseScene(
         warnings.push(`${where}: group "${el.id}" lists "${child}" twice — deduplicated`);
         continue;
       }
+      const childText = childEl !== undefined && childEl.text !== undefined ? childEl.text : undefined;
+      if (childText !== undefined && childText.space === "screen") {
+        errors.push(
+          `${where}: group "${el.id}" claims screen-space text "${child}" — screen text is top-level only (the claim would nest it back inside the camera transform)`,
+        );
+        return null;
+      }
       seen.add(child);
       children.push(child);
     }
@@ -1971,6 +2220,7 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.weight !== undefined) out.weight = p.weight;
       if (p.color !== undefined) out.color = p.color;
       if (p.align !== undefined) out.align = p.align;
+      if (p.space !== undefined) out.space = p.space;
       return out;
     }
     case "counter": {
@@ -1979,6 +2229,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const out: Rec = { from: p.from, to: p.to };
       if (p.unit !== undefined) out.unit = p.unit;
       if (p.decimals !== undefined) out.decimals = p.decimals;
+      if (p.sizePx !== undefined) out.sizePx = p.sizePx;
+      if (p.color !== undefined) out.color = p.color;
       if (p.source !== undefined) out.source = p.source;
       return out;
     }
@@ -1987,11 +2239,21 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (el.bar === undefined) return null;
       const p = el.bar;
       const out: Rec = {
-        data: p.data.map((d) => ({ label: d.label, value: d.value, ...(d.source !== undefined ? { source: d.source } : {}) })),
+        data: p.data.map((d) => ({
+          label: d.label, value: d.value,
+          ...(d.source !== undefined ? { source: d.source } : {}),
+          ...(d.color !== undefined ? { color: d.color } : {}),
+        })),
       };
       if (p.unit !== undefined) out.unit = p.unit;
       if (p.max !== undefined) out.max = p.max;
       if (p.horizontal !== undefined) out.horizontal = p.horizontal;
+      if (p.showValues !== undefined) out.showValues = p.showValues;
+      if (p.axis !== undefined) out.axis = p.axis;
+      if (p.palette !== undefined) out.palette = [...p.palette];
+      if (p.labelColor !== undefined) out.labelColor = p.labelColor;
+      if (p.valueDecimals !== undefined) out.valueDecimals = p.valueDecimals;
+      if (p.gridlines !== undefined) out.gridlines = p.gridlines;
       return out;
     }
     case "icon": {
@@ -2000,6 +2262,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const out: Rec = { paths: [...p.paths] };
       if (p.color !== undefined) out.color = p.color;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
+      if (p.sizePx !== undefined) out.sizePx = p.sizePx;
+      if (p.fill !== undefined) out.fill = p.fill;
       return out;
     }
     case "callout": {
@@ -2007,6 +2271,8 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       const p = el.callout;
       const out: Rec = { text: p.text };
       if (p.pointsAt !== undefined) out.pointsAt = { x: p.pointsAt.x, y: p.pointsAt.y };
+      if (p.bubbleColor !== undefined) out.bubbleColor = p.bubbleColor;
+      if (p.textColor !== undefined) out.textColor = p.textColor;
       return out;
     }
     case "shape": {
@@ -2016,9 +2282,13 @@ function serializePayload(kind: GraphicsElementKind, el: GraphicsElement): Rec |
       if (p.w !== undefined) out.w = p.w;
       if (p.h !== undefined) out.h = p.h;
       if (p.r !== undefined) out.r = p.r;
+      if (p.points !== undefined) out.points = p.points.map((pt) => ({ x: pt.x, y: pt.y }));
+      if (p.commands !== undefined) out.commands = p.commands.map((c) => ({ cmd: c.cmd, coords: [...c.coords] }));
       if (p.stroke !== undefined) out.stroke = p.stroke;
       if (p.fill !== undefined) out.fill = p.fill;
       if (p.strokeWidth !== undefined) out.strokeWidth = p.strokeWidth;
+      if (p.space !== undefined) out.space = p.space;
+      if (p.gradient !== undefined) out.gradient = { from: p.gradient.from, to: p.gradient.to, ...(p.gradient.angleDeg !== undefined ? { angleDeg: p.gradient.angleDeg } : {}) };
       return out;
     }
     case "group": {

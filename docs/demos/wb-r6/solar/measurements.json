@@ -1,0 +1,32 @@
+{
+  "finalInkFraction": 0.1028125,
+  "latePeakInkFraction": 0.1298,
+  "gateVerdicts": [
+    { "gate": "G1/s1-question", "pass": true },
+    { "gate": "G2/s1-question", "pass": true },
+    { "gate": "G4b/s1-question", "pass": true },
+    { "gate": "G5/s1-question", "pass": true },
+    { "gate": "G1/s2-panel", "pass": true },
+    { "gate": "G2/s2-panel", "pass": true },
+    { "gate": "G4b/s2-panel", "pass": true },
+    { "gate": "G5/s2-panel", "pass": true },
+    { "gate": "G1/s3-cell", "pass": true },
+    { "gate": "G2/s3-cell", "pass": true },
+    { "gate": "G4b/s3-cell", "pass": true },
+    { "gate": "G5/s3-cell", "pass": true },
+    { "gate": "G1/s4-dc", "pass": true },
+    { "gate": "G2/s4-dc", "pass": true },
+    { "gate": "G4b/s4-dc", "pass": true },
+    { "gate": "G5/s4-dc", "pass": true },
+    { "gate": "G1/s5-inverter", "pass": true },
+    { "gate": "G2/s5-inverter", "pass": true },
+    { "gate": "G4b/s5-inverter", "pass": true },
+    { "gate": "G5/s5-inverter", "pass": true },
+    { "gate": "G1/s6-loop", "pass": true },
+    { "gate": "G2/s6-loop", "pass": true },
+    { "gate": "G4b/s6-loop", "pass": true },
+    { "gate": "G5/s6-loop", "pass": true },
+    { "gate": "G3/s6-loop", "pass": true }
+  ],
+  "note": "measured on the delivered solar final.mp4 (79.333 s, 1920×1080@24): the full R5 G-battery over the decoded pixels, 25/25 green; the media itself rides the delivery channel (SHA256SUMS.txt in the same directory pins it)"
+}

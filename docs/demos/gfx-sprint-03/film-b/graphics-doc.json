@@ -1,0 +1,1369 @@
+{
+  "version": 1,
+  "title": "Understanding Household Solar Energy (Illustrative Data)",
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "b1",
+      "narration": "One roof, one year. How much energy does a home's worth of solar panels actually make? The next seventy seconds answer that with one honest table of numbers.",
+      "durationMs": 10000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b1-q",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 367.20000000000005,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Just how much energy\ndoes one roof make?",
+            "sizePx": 84,
+            "weight": 800,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 2000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b1-rule",
+          "kind": "shape",
+          "at": {
+            "x": 960,
+            "y": 561.6,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "line",
+            "w": 380,
+            "stroke": "#c2410c",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 480,
+            "delayMs": 2400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 920,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative example data for one home's year — every number in this film derives from one declared table",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2800,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "narration": "Across the year this illustrative home makes 4600 kilowatt hours. Every figure that follows is cut from the same table.",
+      "durationMs": 9000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b2-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 220,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "One year of rooftop sunshine",
+            "sizePx": 62,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b2-count",
+          "kind": "counter",
+          "at": {
+            "x": 960,
+            "y": 520,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "counter": {
+            "from": 0,
+            "to": 4600,
+            "unit": " kWh",
+            "decimals": 0,
+            "sizePx": 150,
+            "color": "#14161c",
+            "source": "Illustrative example data for one home's year"
+          },
+          "enter": {
+            "kind": "count",
+            "durationMs": 2200,
+            "delayMs": 1500,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "b2-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 700,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "generated across the year — enough for this home and a little to share",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 440,
+            "delayMs": 3100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "sun",
+          "kind": "group",
+          "at": {
+            "x": 875,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "sun-core",
+              "sun-rays"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "sun-core",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 7.2 A 4.8 4.8 0 1 1 11.99 7.2 Z"
+            ],
+            "color": "#f59e0b",
+            "strokeWidth": 1.6,
+            "sizePx": 170,
+            "fill": "#f59e0b"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 550,
+            "delayMs": 3900,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "sun-rays",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 1.6 L 12 4.4",
+              "M 12 19.6 L 12 22.4",
+              "M 1.6 12 L 4.4 12",
+              "M 19.6 12 L 22.4 12",
+              "M 4.8 4.8 L 6.8 6.8",
+              "M 17.2 17.2 L 19.2 19.2",
+              "M 4.8 19.2 L 6.8 17.2",
+              "M 17.2 6.8 L 19.2 4.8"
+            ],
+            "color": "#f59e0b",
+            "strokeWidth": 2.2,
+            "sizePx": 170
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 4150,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "narration": "Month by month the curve climbs to a July peak and settles into the winter trough — the year's rhythm in one line.",
+      "durationMs": 11000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b3-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The shape of a solar year",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-curve",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 360,
+                "y": 522.6666666666666
+              },
+              {
+                "x": 469.0909090909091,
+                "y": 510
+              },
+              {
+                "x": 578.1818181818182,
+                "y": 484.6666666666667
+              },
+              {
+                "x": 687.2727272727273,
+                "y": 453
+              },
+              {
+                "x": 796.3636363636364,
+                "y": 415
+              },
+              {
+                "x": 905.4545454545455,
+                "y": 383.3333333333333
+              },
+              {
+                "x": 1014.5454545454545,
+                "y": 370.66666666666663
+              },
+              {
+                "x": 1123.6363636363635,
+                "y": 396
+              },
+              {
+                "x": 1232.7272727272727,
+                "y": 434
+              },
+              {
+                "x": 1341.818181818182,
+                "y": 472
+              },
+              {
+                "x": 1450.909090909091,
+                "y": 510
+              },
+              {
+                "x": 1560,
+                "y": 535.3333333333333
+              }
+            ],
+            "stroke": "#1e3a5f",
+            "strokeWidth": 7
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 2800,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m0",
+          "kind": "subhead",
+          "at": {
+            "x": 360,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Jan",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m1",
+          "kind": "subhead",
+          "at": {
+            "x": 469.0909090909091,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Feb",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3460,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m2",
+          "kind": "subhead",
+          "at": {
+            "x": 578.1818181818182,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Mar",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3520,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m3",
+          "kind": "subhead",
+          "at": {
+            "x": 687.2727272727273,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Apr",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3580,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m4",
+          "kind": "subhead",
+          "at": {
+            "x": 796.3636363636364,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "May",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3640,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m5",
+          "kind": "subhead",
+          "at": {
+            "x": 905.4545454545455,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Jun",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m6",
+          "kind": "subhead",
+          "at": {
+            "x": 1014.5454545454545,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Jul",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3760,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m7",
+          "kind": "subhead",
+          "at": {
+            "x": 1123.6363636363635,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Aug",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3820,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m8",
+          "kind": "subhead",
+          "at": {
+            "x": 1232.7272727272727,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Sep",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3880,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m9",
+          "kind": "subhead",
+          "at": {
+            "x": 1341.818181818182,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Oct",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3940,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m10",
+          "kind": "subhead",
+          "at": {
+            "x": 1450.909090909091,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Nov",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 4000,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-m11",
+          "kind": "subhead",
+          "at": {
+            "x": 1560,
+            "y": 742,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Dec",
+            "sizePx": 26,
+            "weight": 700,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 4060,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-peak",
+          "kind": "callout",
+          "at": {
+            "x": 1204.5454545454545,
+            "y": 308.66666666666663,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "callout": {
+            "text": "July: 520 kWh — the year's high point",
+            "pointsAt": {
+              "x": 1014.5454545454545,
+              "y": 370.66666666666663
+            }
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 5600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 940,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative example data for one home's year — monthly totals, kWh",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4000,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "narration": "Grouped by season, summer leads with fifteen hundred kilowatt hours and winter rests at eight hundred forty — a two-to-one gap the home plans around.",
+      "durationMs": 10000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b4-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Seasons set the pace",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b4-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 860,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Spring",
+                "value": 1180,
+                "source": "Illustrative example data for one home's year"
+              },
+              {
+                "label": "Summer",
+                "value": 1500,
+                "source": "Illustrative example data for one home's year"
+              },
+              {
+                "label": "Autumn",
+                "value": 1080,
+                "source": "Illustrative example data for one home's year"
+              },
+              {
+                "label": "Winter",
+                "value": 840,
+                "source": "Illustrative example data for one home's year"
+              }
+            ],
+            "unit": " kWh",
+            "max": 1600,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "palette": [
+              "#4d7c0f",
+              "#f59e0b",
+              "#b45309",
+              "#64748b"
+            ],
+            "labelColor": "#14161c",
+            "valueDecimals": 0,
+            "gridlines": 3
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 1500,
+            "delayMs": 1700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b4-note",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 880,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Summer's best month delivers about 2.0× the winter low (jul produces about 2× the energy of dec)",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 440,
+            "delayMs": 5200,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "narration": "Against the year's generation stands the home's own appetite: thirty-eight hundred kilowatt hours — about eighty-three percent of what the roof makes.",
+      "durationMs": 9000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b5-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Generation meets appetite",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b5-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 860,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Generated",
+                "value": 4600,
+                "source": "Illustrative example data for one home's year",
+                "color": "#f59e0b"
+              },
+              {
+                "label": "Used at home",
+                "value": 3800,
+                "source": "Illustrative example data for one home's year",
+                "color": "#4d7c0f"
+              }
+            ],
+            "unit": " kWh",
+            "max": 5200,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "labelColor": "#14161c",
+            "valueDecimals": 0,
+            "gridlines": 3
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 1400,
+            "delayMs": 1600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b5-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 880,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The home keeps 83% of its own generation — the rest has plans of its own",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 440,
+            "delayMs": 3000,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "narration": "The leftover eight hundred kilowatt hours split two ways: six hundred ride in the battery for dark evenings, two hundred flow out to share with the grid.",
+      "durationMs": 10000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b6-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "What the surplus becomes",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b6-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 860,
+            "y": 520,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Battery storage",
+                "value": 600,
+                "source": "Illustrative example data for one home's year",
+                "color": "#3b82f6"
+              },
+              {
+                "label": "Shared with grid",
+                "value": 200,
+                "source": "Illustrative example data for one home's year",
+                "color": "#0f766e"
+              }
+            ],
+            "unit": " kWh",
+            "max": 800,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "labelColor": "#14161c",
+            "valueDecimals": 0,
+            "gridlines": 3
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 1400,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt",
+          "kind": "group",
+          "at": {
+            "x": 1520,
+            "y": 620,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "batt-case",
+              "batt-bars"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "batt-case",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4.4 L 19 4.4 L 19 21.8 L 5 21.8 Z"
+            ],
+            "color": "#14161c",
+            "strokeWidth": 1.8,
+            "sizePx": 190,
+            "fill": "#78716c"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 550,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-bars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.4 18.6 L 10 18.6 L 10 14.4 L 7.4 14.4 Z",
+              "M 11.2 18.6 L 13.8 18.6 L 13.8 11.2 L 11.2 11.2 Z",
+              "M 15 18.6 L 16.6 18.6 L 16.6 7.6 L 15 7.6 Z"
+            ],
+            "color": "#15803d",
+            "strokeWidth": 1,
+            "sizePx": 190,
+            "fill": "#15803d"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 4900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b6-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 880,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Surplus splits two ways:\n600 kWh into the battery for winter evenings, 200 kWh shared with the grid",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 440,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "narration": "What does six hundred kilowatt hours of storage mean? For this illustrative home, about two winter evenings of ordinary living, held in reserve.",
+      "durationMs": 9000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b7-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "What storage really buys",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt",
+          "kind": "group",
+          "at": {
+            "x": 870,
+            "y": 330,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "group": {
+            "children": [
+              "batt-terminal",
+              "batt-case",
+              "batt-bars"
+            ]
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "batt-terminal",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 9.5 2.2 L 14.5 2.2 L 14.5 4.4 L 9.5 4.4 Z"
+            ],
+            "color": "#14161c",
+            "strokeWidth": 1.5,
+            "sizePx": 300,
+            "fill": "#78716c"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 250,
+            "delayMs": 600,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-case",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5 4.4 L 19 4.4 L 19 21.8 L 5 21.8 Z"
+            ],
+            "color": "#14161c",
+            "strokeWidth": 1.8,
+            "sizePx": 300,
+            "fill": "#78716c"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 650,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "batt-bars",
+          "kind": "icon",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 7.4 18.6 L 10 18.6 L 10 14.4 L 7.4 14.4 Z",
+              "M 11.2 18.6 L 13.8 18.6 L 13.8 11.2 L 11.2 11.2 Z",
+              "M 15 18.6 L 16.6 18.6 L 16.6 7.6 L 15 7.6 Z"
+            ],
+            "color": "#15803d",
+            "strokeWidth": 1,
+            "sizePx": 300,
+            "fill": "#15803d"
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1400,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b7-sub",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 705,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "A full battery carries roughly two winter evenings of ordinary use",
+            "sizePx": 40,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 440,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b7-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 940,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative example data for one home's year — battery sized at 600 kWh usable",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 2600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "narration": "The year closes balanced: thirty-eight hundred used, six hundred stored, two hundred shared — all 4600 kilowatt hours accounted for, exactly as the table declared.",
+      "durationMs": 9000,
+      "background": "#f7f4ee",
+      "elements": [
+        {
+          "id": "b8-title",
+          "kind": "headline",
+          "at": {
+            "x": 960,
+            "y": 200,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The year, reconciled",
+            "sizePx": 58,
+            "weight": 700,
+            "color": "#14161c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "rise",
+            "durationMs": 550,
+            "delayMs": 300,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b8-chart",
+          "kind": "barChart",
+          "at": {
+            "x": 820,
+            "y": 540,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "bar": {
+            "data": [
+              {
+                "label": "Used at home",
+                "value": 3800,
+                "source": "Illustrative example data for one home's year"
+              },
+              {
+                "label": "Battery storage",
+                "value": 600,
+                "source": "Illustrative example data for one home's year"
+              },
+              {
+                "label": "Shared with grid",
+                "value": 200,
+                "source": "Illustrative example data for one home's year"
+              }
+            ],
+            "unit": " kWh",
+            "max": 4200,
+            "horizontal": true,
+            "showValues": true,
+            "axis": true,
+            "palette": [
+              "#4d7c0f",
+              "#3b82f6",
+              "#0f766e"
+            ],
+            "labelColor": "#14161c",
+            "valueDecimals": 0,
+            "gridlines": 3
+          },
+          "enter": {
+            "kind": "wipe",
+            "durationMs": 1400,
+            "delayMs": 1900,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b8-total",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 880,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "= 4600 kWh generated — every unit accounted for",
+            "sizePx": 34,
+            "weight": 700,
+            "color": "#c2410c",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 360,
+            "delayMs": 3200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "b8-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 960,
+            "y": 940,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Illustrative example data for one home's year",
+            "sizePx": 28,
+            "weight": 500,
+            "color": "#4c5464",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 4600,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "nativeTransitions": [
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    },
+    {
+      "type": "crossfade",
+      "frames": 12
+    }
+  ],
+  "recipe": "chart-grow"
+}

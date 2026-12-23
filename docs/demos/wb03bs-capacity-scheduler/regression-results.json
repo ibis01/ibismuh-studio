@@ -1,0 +1,42 @@
+{
+  "batteries": [
+    {
+      "name": "whiteboard-wb03bs-capacity",
+      "result": "25 passed, 0 failed",
+      "note": "the capacity scheduler's own battery (this milestone)"
+    },
+    {
+      "name": "whiteboard-wb03b-drawing-performance",
+      "result": "50 passed, 0 failed",
+      "note": "the WB-03B/WB-03B-R battery — the legacy schedules byte-identical"
+    },
+    {
+      "name": "whiteboard-wb03a-registered-ink",
+      "result": "70 passed, 0 failed",
+      "note": "the registered-ink engine unchanged"
+    },
+    {
+      "name": "whiteboard-wb01-production-contract",
+      "result": "113 passed, 0 failed",
+      "note": "the production contract + capability evidence (the new law's evidence row included)"
+    },
+    {
+      "name": "whiteboard-quality-profile",
+      "result": "55 passed, 0 failed",
+      "note": "the registry (the new tier + premium frozen)"
+    },
+    {
+      "name": "whiteboard-smoke-render",
+      "result": "7 passed, 0 failed"
+    },
+    {
+      "name": "test-p2b-choreography-integration",
+      "result": "24 passed, 0 failed"
+    },
+    {
+      "name": "typecheck",
+      "result": "tsc --noEmit clean"
+    }
+  ],
+  "gate": "the legacy batteries pin byte-identity: the capacity law is OFF in every legacy tier and the compile paths are untouched when it is off"
+}

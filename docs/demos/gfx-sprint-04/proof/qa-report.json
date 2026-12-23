@@ -1,0 +1,73 @@
+{
+  "docTitle": "Where sunlight goes after dark — the 18-second proof (shots 2–4)",
+  "framesChecked": 77,
+  "framesTextScanned": 432,
+  "sampleCount": 77,
+  "failCount": 0,
+  "noteCount": 7,
+  "findings": [
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5999,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5625,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5120,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5120,
+      "kind": "text-collision",
+      "a": "house-winR",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 634px² between \"house-winR\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5500,
+      "kind": "text-collision",
+      "a": "house-walls",
+      "b": "approach-cap",
+      "detail": "backed-caption broad-phase note 47922px² between \"house-walls\" and \"approach-cap\" (containment is not a blessing for text)",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5125.000000000002,
+      "kind": "text-collision",
+      "a": "approach-cap",
+      "b": "house-walls",
+      "detail": "backed-caption broad-phase note 47922px² between \"approach-cap\" and \"house-walls\" — persists for 21 scanned frames",
+      "severity": "note"
+    },
+    {
+      "sampleSceneId": "p3-approach",
+      "tMs": 5125.000000000002,
+      "kind": "text-collision",
+      "a": "approach-cap",
+      "b": "house-winR",
+      "detail": "backed-caption broad-phase note 600px² between \"approach-cap\" and \"house-winR\" — persists for 2 scanned frames",
+      "severity": "note"
+    }
+  ]
+}

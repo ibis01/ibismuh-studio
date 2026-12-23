@@ -1,6 +1,6 @@
 // Per-capability AI provider settings — Stage 2 per-user edition.
 
-import { DEFAULT_CHAT_MODEL } from "../types";
+
 import { log } from "../log";
 import {
   PROVIDERS_BY_CAPABILITY,
@@ -36,25 +36,6 @@ const CAPABILITY_KEYS: Record<CapabilityId, string> = {
 
 export const VIDEO_DEFAULT_MODEL = "cogvideox-3";
 
-function defaultFor(capability: CapabilityId): CapabilityConfig {
-  switch (capability) {
-    case "chat":
-      return {
-        provider: "zai",
-        model: DEFAULT_CHAT_MODEL,
-        visionModel: "",
-      };
-    case "video":
-      // The zai default rides the SHARED-credentials story (one account,
-      // every capability); fal remains available in the registry.
-      return { provider: "zai", model: VIDEO_DEFAULT_MODEL };
-    case "image":
-      return { provider: "zai", model: "" };
-    default:
-      return { provider: "zai", model: "" };
-  }
-}
-
 export async function readLegacyZai(): Promise<{
   baseUrl: string;
   apiKey: string;
@@ -69,7 +50,7 @@ export async function readLegacyZai(): Promise<{
       apiKey: "",
       chatModel: "",
       visionModel: "",
-      provider: "zai",
+      provider: "",
     };
   const map = await getUserSettings([
     "zai.baseUrl",
@@ -83,7 +64,7 @@ export async function readLegacyZai(): Promise<{
     apiKey: map.get("zai.apiKey")?.trim() || "",
     chatModel: map.get("zai.chatModel")?.trim() || "",
     visionModel: map.get("zai.visionModel")?.trim() || "",
-    provider: map.get("zai.provider")?.trim() || "zai",
+    provider: map.get("zai.provider")?.trim() || "",
   };
 }
 
@@ -128,9 +109,17 @@ export async function getCapability(
     } catch {
       savedRow = null; // no tenant context / DB hiccup → follow tts
     }
-    if (!savedRow) return getCapability("tts", overrides);
+    if (!savedRow) {
+      const inherited = await getCapability("tts");
+      // An explicit transcription test must look up the ASR credential,
+      // even when the user has never saved an ASR selection.
+      if (!overrides?.provider || overrides.provider === inherited.provider) {
+        // A speech synthesis model is not a transcription model.
+        return { ...inherited, model: "", ...overrides };
+      }
+    }
   }
-  const config = defaultFor(capability);
+  const config = freshSelection("");
 
   // -- Half 1: the persisted selection (non-secret) -------------------------
   // Isolated: a corrupt row or DB hiccup degrades to the capability default
@@ -142,7 +131,7 @@ export async function getCapability(
     if (parsed && typeof parsed.provider === "string") {
       // A specific capability config was explicitly saved — the durable truth.
       config.provider = parsed.provider as ProviderId;
-      config.model = parsed.model ?? config.model;
+      config.model = parsed.model ?? (parsed.provider === "zai" ? config.model : "");
       config.visionModel = parsed.visionModel ?? config.visionModel;
       config.baseUrl = parsed.baseUrl ?? config.baseUrl;
     } else {
@@ -152,8 +141,9 @@ export async function getCapability(
         PROVIDERS_BY_CAPABILITY[capability]?.some(
           (p) => p.id === legacy.provider,
         ) ?? false;
-      if (legacy.provider !== "zai" && sharedSupportsCap) {
+      if (sharedSupportsCap) {
         config.provider = legacy.provider as ProviderId;
+        config.model = capability === "chat" ? legacy.chatModel : "";
         config.baseUrl = legacy.baseUrl;
         config.apiKey = legacy.apiKey;
       } else if (capability === "chat") {
@@ -167,6 +157,12 @@ export async function getCapability(
         `serving the capability default until the storage issue is fixed`,
       { detail: err instanceof Error ? err.message : String(err) },
     );
+  }
+
+  // Resolve the target before reading a secret. A test request can switch
+  // providers without changing the saved selection.
+  if (overrides?.provider && overrides.provider !== config.provider) {
+    Object.assign(config, freshSelection(overrides.provider));
   }
 
   // -- Half 2: the secret (ProviderCredential, encrypted at rest) -----------
@@ -199,11 +195,19 @@ export async function getCapability(
   // override-driven dispatch (the settings Test button). Precedence law:
   // a stored (encrypted) user key always wins — the env var only fills the
   // gap when no usable key resolved above.
-  if (!merged.apiKey?.trim() && merged.provider === "nvidia") {
+  if (!merged.apiKey?.trim() && merged.provider === "nvidia" &&
+      (!merged.baseUrl?.trim() || PROVIDERS_BY_CAPABILITY[capability].some(p =>
+        p.id === "nvidia" && p.defaultBaseUrl.startsWith("https://") &&
+        p.defaultBaseUrl.replace(/\/+$/, "") === merged.baseUrl?.trim().replace(/\/+$/, "")
+      )) && capability !== "video") {
     const envKey = (process.env.NVIDIA_API_KEY ?? "").trim();
     if (envKey) merged.apiKey = envKey;
   }
   return merged;
+}
+
+function freshSelection(provider: ProviderId): CapabilityConfig {
+  return { provider, model: "", visionModel: "", baseUrl: "", apiKey: "" };
 }
 
 export async function saveCapability(
@@ -211,11 +215,14 @@ export async function saveCapability(
   patch: Partial<CapabilityConfig>,
 ): Promise<CapabilityConfig> {
   const current = await getCapability(capability);
+  const selected = patch.provider && patch.provider !== current.provider
+    ? freshSelection(patch.provider)
+    : current;
   const next: CapabilityConfig = {
-    ...current,
+    ...selected,
     ...patch,
     provider: (patch.provider ?? current.provider) as ProviderId,
-    model: (patch.model ?? current.model)?.trim() ?? "",
+    model: (patch.model ?? selected.model)?.trim() ?? "",
   };
 
   if (capability === "chat") {
@@ -317,4 +324,12 @@ export function publicCapability(config: CapabilityConfig) {
     hasKey: Boolean(config.apiKey),
     maskedKey: maskKey(config.apiKey ?? ""),
   };
+}
+
+export async function selectedCapability(capability: CapabilityId, overrides?: Partial<CapabilityConfig>) {
+  const config = await getCapability(capability, overrides);
+  if (!PROVIDERS_BY_CAPABILITY[capability].some(p => p.id === config.provider)) {
+    throw new Error("Choose a provider for " + capability + " in Settings → AI Providers.");
+  }
+  return config;
 }

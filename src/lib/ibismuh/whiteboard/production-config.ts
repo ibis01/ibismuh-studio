@@ -50,6 +50,8 @@ import {
   type WhiteboardQualityLawName,
 } from "./quality-profile";
 import type { AnimationEvent, CameraEvent, WhiteboardProject, WhiteboardScene } from "./storyboard";
+import { strokeVelocityRoleOf } from "./timing";
+import type { ScheduleFeasibilityReport } from "./schedule-capacity";
 
 // ---------------------------------------------------------------------------
 // The closed vocabularies (spec §5).
@@ -352,16 +354,31 @@ export function aggregateWhiteboardCapabilityEvidence(
   rows: ReadonlyArray<WhiteboardCapabilityExecutionEvidence>
 ): WhiteboardCapabilityExecutionEvidence[] {
   const byId = new Map<string, WhiteboardCapabilityExecutionEvidence>();
+  // WB-SPRINT-01B-R WP2 — the fold's reason can no longer contradict the
+  // summed counts. The legacy fold kept the FIRST non-applicable reason, so
+  // a mixed outcome (e.g. one scene's capacity row reports the typed
+  // refusal while the others report acceptance) aggregated into a row
+  // whose reason said "accepted" while the summed executionCount exposed
+  // the refusal — the per-scene failure was concealed by prose that
+  // disagreed with its own arithmetic. The fold now counts DISTINCT
+  // reasons: agreeing rows keep the single reason byte-identical (the
+  // legacy shape, pinned by the batteries); disagreeing rows fold into a
+  // deterministic counted summary (insertion order, `n× reason`), so the
+  // aggregate's prose always matches its counts.
+  const reasonCountsById = new Map<string, Map<string, number>>();
   for (const row of rows) {
     const prev = byId.get(row.capabilityId);
     if (!prev) {
       byId.set(row.capabilityId, { ...row });
+      const counts = new Map<string, number>();
+      if (row.reason) counts.set(row.reason, 1);
+      reasonCountsById.set(row.capabilityId, counts);
       continue;
     }
     // Deterministic fold: execution counts sum; applicability escalates
     // blocked > applicable > not-applicable (one blocked instance blocks
     // the aggregate claim — an honest receipt never averages away a
-    // refusal); the reason rides the FIRST non-applicable row.
+    // refusal); reasons are counted, never averaged away.
     const rank: Record<WhiteboardCapabilityApplicability, number> = {
       "not-applicable": 0,
       applicable: 1,
@@ -376,8 +393,15 @@ export function aggregateWhiteboardCapabilityEvidence(
       executionCount: prev.executionCount + row.executionCount,
       ...(prev.reason ?? row.reason ? { reason: prev.reason ?? row.reason } : {}),
     });
+    const counts = reasonCountsById.get(row.capabilityId) as Map<string, number>;
+    if (row.reason) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
   }
-  return [...byId.values()];
+  return [...byId.values()].map((row) => {
+    const counts = reasonCountsById.get(row.capabilityId);
+    if (!counts || counts.size <= 1) return row;
+    const summary = [...counts.entries()].map(([reason, n]) => `${n}× ${reason}`).join(" · ");
+    return { ...row, reason: summary };
+  });
 }
 
 /** The law names whose evidence must appear in a receipt, in registry
@@ -411,13 +435,23 @@ export function capabilityEvidenceForScene(
   durationMs: number,
   events: AnimationEvent[],
   camKeys: CameraEvent[],
-  config: ResolvedWhiteboardProductionConfig
+  config: ResolvedWhiteboardProductionConfig,
+  // WP5 (Issue #120 defect 1) — the scheduler's TYPED §6 feasibility
+  // report, threaded from the parallel choreography report map by the
+  // production renderer (choreographyReportOf(events)). undefined = a
+  // pre-WP5 caller shape (the report was never threaded — the row keeps
+  // the legacy shape with an honest reason); null = the law rode but the
+  // compile took a fallback path (no scheduler execution); present = the
+  // verdict drives executionCount honestly.
+  capacityFeasibility?: ScheduleFeasibilityReport | null
 ): WhiteboardCapabilityExecutionEvidence[] {
   const laws = config.effectiveQualityLaws;
   const penEvents = events.filter((e) => e.type === "draw_path" || e.type === "write_text");
   const penCount = penEvents.length;
   const travelWindows = penCount > 1 ? penCount - 1 : 0;
   const textEvents = events.filter((e) => e.type === "write_text");
+  const drawEvents = events.filter((e) => e.type === "draw_path");
+  const fillEvents = drawEvents.filter((e) => strokeVelocityRoleOf(e.pathId) === "fill");
   const fxAccents = events.filter((e) => e.assetId.startsWith(WB_RHETORICAL_ACCENT_PREFIX));
   const hasInk = penCount > 0;
   const cameraTravels = Math.max(0, camKeys.length - 1);
@@ -431,6 +465,55 @@ export function capabilityEvidenceForScene(
     configured: laws[capabilityId] === true,
     ...evidence,
   });
+
+  // WP5 (Issue #120 defect 1) — the capacity row's verdict-aware shape.
+  // undefined feasibility = a pre-WP5 caller (the report was never threaded)
+  // → the legacy shape with an honest reason; null = the law rode but the
+  // compile took a fallback path (no scheduler execution → 0); a typed
+  // CONFLICT verdict → 0 + the conflict codes in the reason (never silently
+  // "executed" while refused); feasible → 1.
+  const capacityRow = (): {
+    applicability: WhiteboardCapabilityApplicability;
+    executionCount: number;
+    reason?: string;
+  } => {
+    if (!(drawEvents.length > 0)) {
+      return { applicability: "not-applicable", executionCount: 0, reason: "no draw strokes — nothing for the capacity negotiation to schedule" };
+    }
+    if (capacityFeasibility === undefined) {
+      return {
+        applicability: "applicable",
+        executionCount: laws.capacityAwareScheduling ? 1 : 0,
+        ...(laws.capacityAwareScheduling ? { reason: "pre-WP5 caller: the §6 feasibility report was not threaded — the verdict is unverified by this row" } : {}),
+      };
+    }
+    if (capacityFeasibility === null) {
+      return laws.capacityAwareScheduling
+        ? {
+            applicability: "applicable",
+            executionCount: 0,
+            reason: "the compile took the fallback path (traced-split/degenerate beats) — the capacity scheduler did not execute",
+          }
+        : {
+            applicability: "applicable",
+            executionCount: 0,
+            reason: "the capacity law is off — no capacity compile ran",
+          };
+    }
+    if (capacityFeasibility.verdict === "conflict") {
+      const codes = capacityFeasibility.conflicts.map((c) => c.code).join(",") || "untyped";
+      return {
+        applicability: "applicable",
+        executionCount: 0,
+        reason: `the scheduler REFUSED this window (verdict conflict: ${codes}; requiredDrawingTimeMs ${capacityFeasibility.requiredDrawingTimeMs}ms vs availableDrawingTimeMs ${capacityFeasibility.availableDrawingTimeMs}ms) — the typed §6 conflict rides the receipt`,
+      };
+    }
+    return {
+      applicability: "applicable",
+      executionCount: laws.capacityAwareScheduling ? 1 : 0,
+      reason: `the scheduler accepted this window (verdict ${capacityFeasibility.verdict}; maxEffectiveVelocity ${Math.round(capacityFeasibility.maxEffectiveVelocity)} units/s)`,
+    };
+  };
 
   return [
     // Per-stroke orientation laws: the stable-tangent + pose-family
@@ -534,5 +617,46 @@ export function capabilityEvidenceForScene(
         ? {}
         : { reason: "no narration — no rhetorical lens to classify" }),
     }),
+    // ---- WB-03B — the drawing-performance capabilities (§5/§6/§9/§11).
+    // Per-stroke: the velocity LUT gate runs for every draw_path event
+    // (timing.ts — the ONE mapping the ink front and the hand share).
+    row("naturalVelocity", {
+      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.naturalVelocity ? drawEvents.length : 0,
+      ...(drawEvents.length > 0
+        ? {}
+        : { reason: "no draw strokes — text wipes keep penProgress (a wipe is a mask reveal, not a pen move)" }),
+    }),
+    // Per-travel: the connected-junction gate runs for every pen-up window.
+    row("connectedPenFlow", {
+      applicability: travelWindows > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.connectedPenFlow ? travelWindows : 0,
+      ...(travelWindows > 0
+        ? {}
+        : { reason: "no pen-up transitions — nothing for the junction gate to classify" }),
+    }),
+    // Per-fill-guide: the sweep profile classifies the fill family.
+    row("fillSweeps", {
+      applicability: fillEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.fillSweeps ? fillEvents.length : 0,
+      ...(fillEvents.length > 0
+        ? {}
+        : { reason: "no fill-guide strokes in this scene" }),
+    }),
+    // The exit decision: once per scene with ink (the tail law). BLOCKED
+    // when the scene carries authored camera keys? No — the exit is a
+    // TAIL law, orthogonal to the camera; blocked only when the scene has
+    // no ink (nothing to exit from).
+    row("handExit", {
+      applicability: drawEvents.length > 0 ? "applicable" : "not-applicable",
+      executionCount: laws.handExit && drawEvents.length > 0 ? 1 : 0,
+      ...(drawEvents.length > 0 ? {} : { reason: "no ink — no hand journey to end" }),
+    }),
+    // WB-03B-S — the capacity negotiation: once per compile (the beat
+    // compiler's ordered §4 options over the scene's draw demand; the
+    // §6 feasibility contract rides the same compile). WP5 (Issue #120):
+    // the row reads the scheduler's TYPED verdict — a refused window is
+    // never counted as "executed".
+    row("capacityAwareScheduling", capacityRow()),
   ];
 }

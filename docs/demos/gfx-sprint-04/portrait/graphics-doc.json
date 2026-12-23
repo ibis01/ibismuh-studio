@@ -1,0 +1,1477 @@
+{
+  "version": 1,
+  "title": "Where sunlight goes after dark — the portrait recomposition",
+  "width": 1080,
+  "height": 1920,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "portrait-1",
+      "narration": "The sun has set. So what's keeping this house lit?",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-walls",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  240,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  1180
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  240,
+                  1180
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#F4DEC0",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-roof",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  190,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  190,
+                  820
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#B65041",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-array",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  260,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  790
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  260,
+                  790
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "fill": "#184B84",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.35
+        },
+        {
+          "id": "hs-win",
+          "kind": "shape",
+          "at": {
+            "x": 340,
+            "y": 1010,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 150,
+            "h": 130,
+            "stroke": "#8f6a3c",
+            "fill": "#FFCA56",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 300,
+            "ease": "ease-out"
+          },
+          "opacity": 0.95
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-1-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The sun has set. So what's keeping this house lit?",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portrait-2",
+      "narration": "Dawn: sunlight reaches the rooftop array.",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-walls",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  240,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  1180
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  240,
+                  1180
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#F4DEC0",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-roof",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  190,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  190,
+                  820
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#B65041",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-array",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  260,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  790
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  260,
+                  790
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "fill": "#184B84",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "as-sun",
+          "kind": "shape",
+          "at": {
+            "x": 200,
+            "y": 420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "circle",
+            "r": 70,
+            "fill": "#FFCA56",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 700,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-2-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Dawn: sunlight reaches the rooftop array.",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portrait-3",
+      "narration": "Inside a cell, light frees electrons in the silicon.",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "c-body",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 560,
+            "h": 240,
+            "stroke": "#A1CBE6",
+            "fill": "#184B84",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 700,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "c-photon",
+          "kind": "icon",
+          "at": {
+            "x": 600,
+            "y": 650,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -4.4 0 a 4.4 4.4 0 1 0 8.8 0 a 4.4 4.4 0 1 0 -8.8 0"
+            ],
+            "color": "#FFCA56",
+            "strokeWidth": 0.5,
+            "sizePx": 36,
+            "fill": "#FFCA56"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 200,
+            "delayMs": 1800,
+            "ease": "linear"
+          },
+          "exit": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 2750,
+            "ease": "ease-out"
+          },
+          "tweens": [
+            {
+              "delayMs": 1800,
+              "durationMs": 800,
+              "channels": [
+                {
+                  "channel": "dy",
+                  "keys": [
+                    {
+                      "tMs": 0,
+                      "value": 0
+                    },
+                    {
+                      "tMs": 800,
+                      "value": 90,
+                      "ease": "linear"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c-electron",
+          "kind": "icon",
+          "at": {
+            "x": 480,
+            "y": 840,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 12 m -3.4 0 a 3.4 3.4 0 1 0 6.8 0 a 3.4 3.4 0 1 0 -6.8 0"
+            ],
+            "color": "#52E6BA",
+            "strokeWidth": 0.5,
+            "sizePx": 28,
+            "fill": "#52E6BA"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 200,
+            "delayMs": 3400,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-3-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "Inside a cell, light frees electrons in the silicon.",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portrait-4",
+      "narration": "The inverter turns DC into AC for the home.",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "dc-line",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 120,
+                "y": 800
+              },
+              {
+                "x": 400,
+                "y": 800
+              }
+            ],
+            "stroke": "#52E6BA",
+            "strokeWidth": 7
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "inv-unit",
+          "kind": "icon",
+          "at": {
+            "x": 430,
+            "y": 670,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 5.8 4.5 L 18.2 4.5 L 18.2 19.5 L 5.8 19.5 Z",
+              "M 9 10.5 C 10 8.2, 11 8.2, 12 10.5 S 14 12.8, 15 10.5"
+            ],
+            "color": "#34466A",
+            "strokeWidth": 1.6,
+            "sizePx": 260,
+            "fill": "#22314f"
+          },
+          "enter": {
+            "kind": "pop",
+            "durationMs": 600,
+            "delayMs": 1800,
+            "ease": "pop"
+          }
+        },
+        {
+          "id": "ac-wave",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 710,
+                "y": 800
+              },
+              {
+                "x": 770,
+                "y": 720
+              },
+              {
+                "x": 830,
+                "y": 800
+              },
+              {
+                "x": 890,
+                "y": 880
+              },
+              {
+                "x": 950,
+                "y": 800
+              },
+              {
+                "x": 1010,
+                "y": 720
+              },
+              {
+                "x": 1030,
+                "y": 800
+              }
+            ],
+            "stroke": "#FFCA56",
+            "strokeWidth": 7
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 1100,
+            "delayMs": 3400,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "lbl-dc",
+          "kind": "subhead",
+          "at": {
+            "x": 250,
+            "y": 710,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "DC",
+            "sizePx": 40,
+            "weight": 700,
+            "color": "#52E6BA",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 700,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "lbl-ac",
+          "kind": "subhead",
+          "at": {
+            "x": 810,
+            "y": 650,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "AC",
+            "sizePx": 40,
+            "weight": 700,
+            "color": "#FFCA56",
+            "align": "center"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 3800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-4-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The inverter turns DC into AC for the home.",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portrait-5",
+      "narration": "The home uses the power; the battery stores the rest.",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hb-house",
+          "kind": "shape",
+          "at": {
+            "x": 300,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 380,
+            "h": 220,
+            "stroke": "#8f6a3c",
+            "fill": "#F4DEC0",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 600,
+            "delayMs": 200,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "hb-lamp",
+          "kind": "icon",
+          "at": {
+            "x": 490,
+            "y": 780,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "icon": {
+            "paths": [
+              "M 12 5 A 4.6 4.6 0 0 1 16.6 9.6 C 16.6 12.4 14.6 13.4 14.2 15.4 L 9.8 15.4 C 9.4 13.4 7.4 12.4 7.4 9.6 A 4.6 4.6 0 0 1 12 5 Z",
+              "M 9.8 17.6 L 14.2 17.6"
+            ],
+            "color": "#FFCA56",
+            "strokeWidth": 1.4,
+            "sizePx": 70,
+            "fill": "#FFCA56"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 500,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "hb-batt",
+          "kind": "shape",
+          "at": {
+            "x": 720,
+            "y": 800,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 180,
+            "h": 220,
+            "stroke": "#A1CBE6",
+            "fill": "#22314f",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 600,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "hb-wire",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 680,
+                "y": 800
+              },
+              {
+                "x": 630,
+                "y": 800
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 800,
+            "delayMs": 2100,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-5-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "The home uses the power; the battery stores the rest.",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portrait-6",
+      "narration": "After sunset, the battery keeps the electricity flowing.",
+      "durationMs": 5000,
+      "background": "#28395e",
+      "elements": [
+        {
+          "id": "bg-fill",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 960,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 1080,
+            "h": 1920,
+            "fill": "#28395e",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-walls",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  240,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  840,
+                  1180
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  240,
+                  1180
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#F4DEC0",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-roof",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  190,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  640
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  890,
+                  820
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  190,
+                  820
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "fill": "#B65041",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          }
+        },
+        {
+          "id": "hs-array",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "path",
+            "commands": [
+              {
+                "cmd": "M",
+                "coords": [
+                  260,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  680
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  820,
+                  790
+                ]
+              },
+              {
+                "cmd": "L",
+                "coords": [
+                  260,
+                  790
+                ]
+              },
+              {
+                "cmd": "Z",
+                "coords": []
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "fill": "#184B84",
+            "strokeWidth": 4
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 1,
+            "delayMs": 0,
+            "ease": "linear"
+          },
+          "opacity": 0.35
+        },
+        {
+          "id": "hs-win",
+          "kind": "shape",
+          "at": {
+            "x": 340,
+            "y": 1010,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 150,
+            "h": 130,
+            "stroke": "#8f6a3c",
+            "fill": "#FFCA56",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 600,
+            "delayMs": 300,
+            "ease": "ease-out"
+          },
+          "opacity": 0.95
+        },
+        {
+          "id": "nr-batt",
+          "kind": "shape",
+          "at": {
+            "x": 760,
+            "y": 1420,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 170,
+            "h": 200,
+            "stroke": "#A1CBE6",
+            "fill": "#22314f",
+            "strokeWidth": 6
+          },
+          "enter": {
+            "kind": "grow",
+            "durationMs": 600,
+            "delayMs": 200,
+            "ease": "ease-out"
+          },
+          "opacity": 0.85
+        },
+        {
+          "id": "nr-flow",
+          "kind": "shape",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "polyline",
+            "points": [
+              {
+                "x": 675,
+                "y": 1420
+              },
+              {
+                "x": 540,
+                "y": 1460
+              },
+              {
+                "x": 290,
+                "y": 1430
+              }
+            ],
+            "stroke": "#A1CBE6",
+            "strokeWidth": 5
+          },
+          "enter": {
+            "kind": "draw",
+            "durationMs": 900,
+            "delayMs": 1800,
+            "ease": "ease-out"
+          }
+        },
+        {
+          "id": "bg-capback",
+          "kind": "shape",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "shape": {
+            "kind": "rect",
+            "w": 984,
+            "h": 150,
+            "fill": "#101B36",
+            "strokeWidth": 0.01
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 0,
+            "ease": "ease-out"
+          },
+          "opacity": 0.82
+        },
+        {
+          "id": "arc-6-cap",
+          "kind": "subhead",
+          "at": {
+            "x": 540,
+            "y": 1690,
+            "scale": 1,
+            "rotateDeg": 0
+          },
+          "text": {
+            "text": "After sunset, the battery keeps the electricity flowing.",
+            "sizePx": 40,
+            "weight": 600,
+            "color": "#F6F8FF",
+            "align": "center",
+            "space": "screen"
+          },
+          "enter": {
+            "kind": "fade",
+            "durationMs": 420,
+            "delayMs": 500,
+            "ease": "ease-out"
+          }
+        }
+      ]
+    }
+  ],
+  "recipe": "final-summary"
+}

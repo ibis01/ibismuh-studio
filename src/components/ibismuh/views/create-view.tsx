@@ -74,6 +74,7 @@ import {
   Save,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { compatibleLane, generationFlows, generationLane, requiresStudioPlan } from "@/lib/ibismuh/generation-flow";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META } from "@/lib/ibismuh/video-lanes";
 import { hasDifferentiatedRecommendation, recommendLanes } from "@/lib/ibismuh/director/recommend";
 import {
@@ -489,6 +490,8 @@ export function CreateView() {
   const [scriptSaving, setScriptSaving] = useState(false);
   const [justCopied, setJustCopied] = useState(false);
 
+  const selectedLane = generationLane(pickedType, format, renderMode, characterId !== "none");
+  const studioPlan = requiresStudioPlan(selectedLane);
   const isStory = format === "story";
   // S135 — the engine lanes draw natively (whiteboard pen, graphics doc);
   // their "storyboard" leg scaffolds the doc instead of painting AI art.
@@ -557,6 +560,7 @@ export function CreateView() {
         if (typeof d.characterId === "string") setCharacterId(d.characterId);
         if (d.format === "story" || d.format === "script") setFormat(d.format);
         if (typeof d.renderMode === "string" && d.renderMode) setRenderMode(d.renderMode);
+        setPickedType(typeof d.pickedType === "string" ? d.pickedType : null);
         if (typeof d.useOwnScript === "boolean") setUseOwnScript(d.useOwnScript);
         if (typeof d.customScript === "string" && d.customScript) setCustomScript(d.customScript);
         if (typeof d.batchCount === "number") setBatchCount(d.batchCount);
@@ -718,6 +722,7 @@ export function CreateView() {
             characterId,
             format,
             renderMode,
+            pickedType,
             useOwnScript,
             customScript,
             batchCount,
@@ -747,6 +752,7 @@ export function CreateView() {
     characterId,
     format,
     renderMode,
+    pickedType,
     useOwnScript,
     customScript,
     batchCount,
@@ -780,6 +786,7 @@ export function CreateView() {
     setTopic("");
     setUseOwnScript(false);
     setCustomScript("");
+    setPickedType(null);
     setFormat("story");
     setRenderMode("kenburns");
     setNiche("Motivation");
@@ -871,7 +878,7 @@ export function CreateView() {
           // from birth (character and story share the derived pair — the
           // picked card is the only honest disambiguator). Cross-validated
           // fail-closed by the route; absent (restored draft) -> NULL.
-          ...(pickedType ? { lane: pickedType } : {}),
+          lane: compatibleLane(generationLane(pickedType, format, renderMode, characterId !== "none"), format, renderMode),
           // Stage 5 (module A) — the radar idea's web sources riding the prefill
           ...(heldSourcesRef.current?.length
             ? { researchSources: heldSourcesRef.current }
@@ -1247,6 +1254,13 @@ export function CreateView() {
         if (!v) return;
         bumpRefresh();
 
+        // Campaign and episode plans own their script and graphics document.
+        // Hand off before a generic scaffold, voice job or render can run.
+        if (autopilot && studioPlan) {
+          useAppStore.getState().setFocusVideoId(v.id);
+          setView("storyboard");
+          return;
+        }
         if (autopilot && isStory) {
           // Story pipeline: engine doc (whiteboard/graphics — the native
           // planner scaffolds the doc from the landed scenes; NO AI image
@@ -1356,6 +1370,8 @@ export function CreateView() {
       startRender,
       startEngineDoc,
       isEngineLaneMode,
+      studioPlan,
+      setView,
       autoVoice,
       autoThumb,
       bumpRefresh,
@@ -1397,7 +1413,7 @@ export function CreateView() {
           if (thumbed) bumpRefresh();
         } else if (stage === "render") {
           const rendered = await runStage("render", () =>
-            startRender(video.id, renderMode),
+            startRender(video.id, video.renderMode),
           );
           if (rendered) bumpRefresh();
         }
@@ -1406,7 +1422,7 @@ export function CreateView() {
         setAnyRunning(false);
       }
     },
-    [video, busy, renderMode, runStage, retryStoryboardLeg, startStock, startVoiceover, startThumbnail, startRender, bumpRefresh]
+    [video, busy, runStage, retryStoryboardLeg, startStock, startVoiceover, startThumbnail, startRender, bumpRefresh]
   );
 
   const handleBatch = useCallback(
@@ -1430,6 +1446,7 @@ export function CreateView() {
             characterId: characterId !== "none" ? characterId : null,
             format,
             renderMode,
+            lane: compatibleLane(generationLane(pickedType, format, renderMode, characterId !== "none"), format, renderMode),
           }),
         });
         toast({
@@ -1446,7 +1463,7 @@ export function CreateView() {
         setBatchRunning(false);
       }
     },
-    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, toast, bumpRefresh, setView]
+    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, toast, bumpRefresh, setView]
   );
 
   const tags = video?.tags
@@ -1455,22 +1472,26 @@ export function CreateView() {
         .map((t) => t.trim())
         .filter(Boolean)
     : [];
-  const stages: Stage[] = isStory
-    ? renderMode === "stock"
-      ? ["script", "storyboard", "stock", "voiceover", "thumbnail", "render"]
-      : ["script", "storyboard", "voiceover", "thumbnail", "render"]
-    : ["script", "voiceover", "thumbnail"];
-  const allDone =
-    stageState.script === "done" &&
-    stages
-      .filter((s) => s !== "script")
-      .every(
-        (s) =>
-          stageState[s] === "done" ||
-          (s === "voiceover" && (!autoVoice || video?.hasVoiceover)) ||
-          (s === "thumbnail" && (!autoThumb || video?.hasThumbnail)) ||
-          (s === "render" && (renderMode === "animated" || video?.hasVideo)),
-      );
+  // The production line belongs to the created project even when the
+  // creator starts drafting a different type in the picker.
+  const projectMode = video?.renderMode ?? renderMode;
+  const projectStory = video ? video.format === "story" : isStory;
+  const projectLane = video
+    ? generationLane(video.lane, video.format, projectMode, !!video.characterId)
+    : selectedLane;
+  const projectPlan = requiresStudioPlan(projectLane);
+  const projectNative = projectMode === "graphics" || projectMode === "whiteboard";
+  const stages: Stage[] = projectPlan
+    ? ["script"]
+    : !projectStory
+      ? ["script", "voiceover", "thumbnail"]
+      : projectMode === "slides"
+        ? ["script", "voiceover", "thumbnail", "render"]
+        : projectMode === "stock"
+          ? ["script", "storyboard", "stock", "voiceover", "thumbnail", "render"]
+          : ["script", "storyboard", "voiceover", "thumbnail", "render"];
+  const allDone = !!video && !projectPlan && stageState.script === "done" &&
+    (projectStory ? video.hasVideo : ((!autoVoice || video.hasVoiceover) && (!autoThumb || video.hasThumbnail)));
 
   // Check if the TTS provider is missing an API key (ignoring localhost)
   const ttsConfig = aiConfig?.capabilities?.tts;
@@ -1577,6 +1598,15 @@ export function CreateView() {
           </div>
         )}
 
+          <section aria-label="Production steps" className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+            <p className="text-sm font-semibold">{LANE_UI_META[selectedLane].title}</p>
+            <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {generationFlows[selectedLane].map(([, label], index) => (
+                <li key={label}><span className="text-primary">{index + 1}. </span>{label}</li>
+              ))}
+            </ol>
+            {studioPlan && <p className="mt-2 text-xs">Launch opens your {selectedLane === "podcast" ? "episode" : "campaign"} editor after the first draft. Review the plan there before generating audio or rendering.</p>}
+          </section>
           {step === 0 && (
             <>
           <SectionLabel
@@ -1585,23 +1615,7 @@ export function CreateView() {
           />
           <div className="grid grid-cols-2 gap-2.5">
             {VIDEO_TYPES.map((t) => {
-              // S135 — the highlight semantics with six types: kenburns now
-              // serves TWO story presets (scene story vs character
-              // animation), so the format+mode pair alone is lossy. The
-              // discriminator is the cast: a cast character = character
-              // animation; no cast = scene story.
-              const active =
-                t.id === "classic"
-                  ? format === "script"
-                  : t.id === "character"
-                    ? format === "story" &&
-                      renderMode === "kenburns" &&
-                      characterId !== "none"
-                    : t.id === "story"
-                      ? format === "story" &&
-                        (renderMode === "kenburns" || renderMode === "stock") &&
-                        characterId === "none"
-                      : format === "story" && t.renderMode === renderMode;
+              const active = t.id === selectedLane;
               const Icon = t.icon;
               return (
                 <button
@@ -1666,7 +1680,7 @@ export function CreateView() {
             >
               <PersonStanding className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 leading-snug">
-                Character animation needs a cast character — pick one on the Launch step. Without one, this brief runs as a Scene story.
+                Character animation needs a cast character — pick one on the Launch step. Without one, the preview runs as a Scene story using still images.
               </span>
               <Button
                 type="button"
@@ -1897,7 +1911,10 @@ export function CreateView() {
                     key={m.id}
                     type="button"
                     disabled={busy}
-                    onClick={() => setRenderMode(m.id)}
+                    onClick={() => {
+                      if (m.id !== renderMode) setPickedType(null);
+                      setRenderMode(m.id);
+                    }}
                     className={clsx(
                       "rounded-lg border p-2.5 text-left transition-all",
                       renderMode === m.id
@@ -2178,7 +2195,7 @@ export function CreateView() {
             <p className="tf-kicker mb-2.5">Your brief</p>
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="outline" className="border-white/15 bg-white/5 text-white/80 text-xs">
-                {isStory ? "Scene story" : "Classic narration"}
+                {LANE_UI_META[selectedLane].title}
               </Badge>
               {isStory && (
                 <Badge variant="outline" className="border-white/15 bg-white/5 text-white/80 text-xs">
@@ -2291,7 +2308,7 @@ export function CreateView() {
               ) : (
                 <Zap className="h-4.5 w-4.5" />
               )}
-              {busy ? "Production running…" : "Run full production"}
+              {busy ? "Production running…" : studioPlan ? (selectedLane === "podcast" ? "Open episode planner" : "Open campaign planner") : !isStory ? "Prepare narration package" : "Run full production"}
             </Button>
             <Button
               onClick={() => handleGenerate(false)}
@@ -2404,10 +2421,10 @@ export function CreateView() {
               <p className="text-xs text-muted-foreground">
                 {video
                   ? allDone
-                    ? isStory && renderMode !== "animated"
+                    ? projectStory
                       ? "Video rendered — ready to upload"
                       : "Package complete — ready to upload"
-                    : "The studio is assembling your video"
+                    : busy ? "Production in progress" : projectPlan ? "Review the first draft in your planner" : "Ready for the next step"
                   : "Waiting for a topic…"}
               </p>
             </div>
@@ -2417,12 +2434,12 @@ export function CreateView() {
                 size="sm"
                 className="border-white/15 bg-white/4"
                 onClick={() => {
-                  setView("workspace");
                   useAppStore.getState().setFocusVideoId(video.id);
+                  setView(projectPlan ? "storyboard" : "workspace");
                 }}
               >
                 <Library className="h-3.5 w-3.5" />
-                Open in workspace
+                {projectPlan ? "Open planner" : "Open in workspace"}
               </Button>
             )}
           </div>
@@ -2480,8 +2497,8 @@ export function CreateView() {
                   <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
                     {/* S135 — engine lanes scaffold the doc from the landed
                         scenes (native planner, $0); only art lanes paint. */}
-                    {isStory
-                      ? stage === "storyboard" && isEngineLaneMode
+                    {projectStory
+                      ? stage === "storyboard" && projectNative
                         ? "Builds the engine doc from the scene script (native planner, $0)"
                         : def.storyDesc
                       : def.desc}
@@ -2623,8 +2640,8 @@ export function CreateView() {
                     </h3>
                     <p className="text-xs text-muted-foreground mt-1.5">
                       {video.niche} · {video.wordCount ?? 0} words ·{" "}
-                      {isStory
-                        ? `${video.sceneCount ?? 0} scenes · ${video.renderMode === "animated" ? "AI animation" : video.renderMode === "stock" ? "Stock b-roll" : "Ken Burns"}`
+                      {projectStory
+                        ? `${video.sceneCount ?? 0} scenes · ${LANE_UI_META[projectLane].title}`
                         : LENGTHS.find((l) => l.id === video.length)?.label ?? video.length}
                     </p>
                   </div>
@@ -2655,7 +2672,7 @@ export function CreateView() {
                 </div>
               )}
 
-              {isStory && (video.scenes ?? []).length > 0 && (
+              {projectStory && (video.scenes ?? []).length > 0 && (
                 <div className="p-5 border-b border-white/6">
                   <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2">
                     Storyboard · {video.sceneCount} scenes
@@ -2741,7 +2758,7 @@ export function CreateView() {
             <Card className="glass rounded-2xl p-5">
               <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  {isStory ? "Scene Narration" : "Full Script"}
+                  {projectStory ? "Scene Narration" : "Full Script"}
                 </p>
                 <div className="flex items-center gap-2">
                   {video.description && !editingScript && (
@@ -2768,7 +2785,7 @@ export function CreateView() {
                         )}
                         {justCopied ? "Copied" : "Copy"}
                       </Button>
-                      {!isStory && (
+                      {!projectStory && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -2840,7 +2857,7 @@ export function CreateView() {
                 </div>
               )}
 
-              {isStory && !editingScript && (
+              {projectStory && !editingScript && (
                 <p className="mt-3 text-xs text-muted-foreground/80 leading-relaxed">
                   Scene-by-scene narration lives in the Storyboard — open the Scene Editor to tweak individual scene lines.
                 </p>
@@ -2870,10 +2887,10 @@ export function CreateView() {
               (s) =>
                 stageState[s] === "idle" &&
                 ((s === "storyboard" && !video.hasStoryboard) ||
-                  (s === "stock" && video.hasStoryboard && renderMode === "stock") ||
+                  (s === "stock" && video.hasStoryboard && projectMode === "stock") ||
                   (s === "voiceover" && !video.hasVoiceover) ||
                   (s === "thumbnail" && !video.hasThumbnail) ||
-                  (s === "render" && !video.hasVideo && renderMode !== "animated"))
+                  (s === "render" && !video.hasVideo && projectMode !== "animated"))
             ) &&
               video.status !== "published" && (
                 <Card className="glass rounded-2xl p-5">
@@ -2884,7 +2901,7 @@ export function CreateView() {
                     Finish the remaining stages to complete this video.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {isStory && !video.hasStoryboard && (
+                    {projectStory && projectMode !== "slides" && !video.hasStoryboard && (
                       <Button
                         size="sm"
                         disabled={busy}
@@ -2892,10 +2909,10 @@ export function CreateView() {
                         className="bg-brand-gradient hover:opacity-90 font-medium"
                       >
                         <LayoutGrid className="h-3.5 w-3.5" />
-                        Generate Storyboard
+                        {projectMode === "whiteboard" ? "Build drawings" : projectMode === "graphics" ? "Build graphics" : "Generate Storyboard"}
                       </Button>
                     )}
-                    {isStory && renderMode === "stock" && video.hasStoryboard && (
+                    {projectStory && projectMode === "stock" && video.hasStoryboard && (
                       <Button
                         size="sm"
                         disabled={busy}
@@ -2913,12 +2930,12 @@ export function CreateView() {
                         disabled={busy}
                         onClick={() => resumeStage("voiceover")}
                         className={clsx(
-                          isStory && video.hasStoryboard
+                          projectStory && video.hasStoryboard
                             ? "bg-brand-gradient hover:opacity-90 font-medium"
                             : "border-white/15 bg-white/4",
                         )}
                         variant={
-                          isStory && video.hasStoryboard ? "default" : "outline"
+                          projectStory && video.hasStoryboard ? "default" : "outline"
                         }
                       >
                         <Mic className="h-3.5 w-3.5" />
@@ -2937,9 +2954,9 @@ export function CreateView() {
                         Generate Thumbnail
                       </Button>
                     )}
-                    {isStory &&
+                    {projectStory &&
                       !video.hasVideo &&
-                      video.hasStoryboard &&
+                      (projectMode === "slides" || video.hasStoryboard) &&
                       video.hasVoiceover && (
                         <Button
                           size="sm"

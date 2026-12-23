@@ -1,0 +1,66 @@
+{
+  "what": "the premiumHandTilt rewrite (raw-heading lean → wrap-safe sway) on the RELEASED whiteboard-premium-v1 tier, measured per the repo's re-baseline law (Issue #123, audit F-6)",
+  "fixture": "one full revolution of a circular guide's tangent (−180°..+180° at 0.25° steps; the loop's seam closed: +180° ≡ −180° is the same physical tangent)",
+  "measurementBasis": "the applier consumes premiumHandTilt's number VERBATIM (FrameHandState.tiltDeg — no second formula in the page), so the measured trajectory IS the rendered wrist rotation by construction",
+  "thresholds": {
+    "HAND_TILT_BASE_DEG": -32,
+    "families": {
+      "horizontal": {
+        "gain": 0.45,
+        "maxDeg": 30
+      },
+      "vertical": {
+        "gain": 0.25,
+        "maxDeg": 18
+      },
+      "diagonal": {
+        "gain": 0.35,
+        "maxDeg": 24
+      },
+      "tight": {
+        "gain": 0.15,
+        "maxDeg": 12
+      }
+    }
+  },
+  "verdict": {
+    "shippedWrapSeamSwingDeg": 0,
+    "legacyWrapSeamSwingDeg": 60,
+    "wrapSafe": true,
+    "note": "across the ±180° seam the shipped sway moves 0° (the sinusoid is zero at BOTH endpoints — continuous through the wrap) while the legacy lean spins 60° in ONE frame step (2·maxDeg on the horizontal family — the §7 defect)"
+  },
+  "revolutions": [
+    {
+      "fixture": "circular guide (smooth arcs)",
+      "curvatureDeg": 0,
+      "shippedMaxAdjacentSwingDeg": 6,
+      "shippedWrapSeamSwingDeg": 0,
+      "shippedMaxAbsTiltDeg": 30,
+      "legacyMaxAdjacentSwingDeg": 60,
+      "legacyWrapSeamSwingDeg": 60,
+      "legacyMaxAbsTiltDeg": 30,
+      "perFamilyMaxAbsTiltDeg": {
+        "horizontal": 30,
+        "vertical": 18,
+        "diagonal": 24,
+        "tight": 0
+      }
+    },
+    {
+      "fixture": "high-curvature guide",
+      "curvatureDeg": 60,
+      "shippedMaxAdjacentSwingDeg": 0.118,
+      "shippedWrapSeamSwingDeg": 0,
+      "shippedMaxAbsTiltDeg": 12,
+      "legacyMaxAdjacentSwingDeg": 24,
+      "legacyWrapSeamSwingDeg": 24,
+      "legacyMaxAbsTiltDeg": 12,
+      "perFamilyMaxAbsTiltDeg": {
+        "horizontal": 0,
+        "vertical": 0,
+        "diagonal": 0,
+        "tight": 12
+      }
+    }
+  ]
+}

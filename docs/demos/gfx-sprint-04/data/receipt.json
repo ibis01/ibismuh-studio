@@ -1,0 +1,66 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "data",
+  "topic": "One household, one sunny day — the editorial data film (4 × 12s)",
+  "doc": {
+    "title": "One household, one sunny day — an editorial data film",
+    "scenes": 4,
+    "sceneDurationsMs": [
+      12000,
+      12000,
+      12000,
+      12000
+    ],
+    "fps": 24,
+    "surface": "1920x1080",
+    "deliveredFrames": 1152,
+    "deliveredSec": 48,
+    "strictWriteSha256": "ad93bc9eabfe8a406a73832a6aabb0ff3d6b4b8b82e35c9a33d109eedb7587c5"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 0,
+    "framesChecked": 116,
+    "framesTextScanned": 1156
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 33.8,
+        "screenshotsTaken": 20,
+        "reusedFrames": 842,
+        "events": 0
+      },
+      {
+        "wallSec": 33.3,
+        "screenshotsTaken": 20,
+        "reusedFrames": 842,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "a2b757bc670cb1abb2f7c5468f763f894bda6b85ed01af38ad614ee2fb36371c",
+      "shaB": "a2b757bc670cb1abb2f7c5468f763f894bda6b85ed01af38ad614ee2fb36371c",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 778446,
+    "sha256": "a2b757bc670cb1abb2f7c5468f763f894bda6b85ed01af38ad614ee2fb36371c",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 48,
+    "video": {
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

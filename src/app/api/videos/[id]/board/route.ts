@@ -1,3 +1,6 @@
+import { parseGraphicsProject } from "@/lib/ibismuh/graphics/types";
+import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import { loadSlideDeck } from "@/lib/ibismuh/slides";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -62,19 +65,18 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   // ---- storyboard progress (lane-appropriate) ----
   let boardDone = 0;
   let boardTotal = 0;
-  if (video.renderMode === "whiteboard") {
-    // The whiteboard lane's "storyboard" IS the project doc.
-    boardTotal = 1;
-    try {
-      const doc = video.whiteboardProject ? JSON.parse(video.whiteboardProject) : null;
-      const sceneList = Array.isArray(doc?.scenes) ? doc.scenes.length : 0;
-      if (sceneList > 0) {
-        boardTotal = sceneList;
-        boardDone = sceneList; // the scaffold is authored, not painted per-scene
-      }
-    } catch {
-      /* corrupt doc — 0/1 stays */
-    }
+  if (video.renderMode === "whiteboard" || video.renderMode === "graphics") {
+    // Count authored scenes in the saved project, including compiled ads and
+    // podcasts. These studios produce documents rather than scene JPGs.
+    const authored = video.renderMode === "whiteboard"
+      ? parseWhiteboardDoc(video.whiteboardProject)?.project.scenes
+      : parseGraphicsProject(video.graphicsDoc)?.doc.scenes;
+    boardDone = Array.isArray(authored) ? authored.length : 0;
+    boardTotal = Math.max(1, boardDone);
+  } else if (video.renderMode === "slides") {
+    const deck = loadSlideDeck(id);
+    boardTotal = Math.max(1, scenes.length);
+    boardDone = scenes.filter((_, i) => !!deck?.[i]).length;
   } else if (scenes.length > 0) {
     // Image lanes: the scene-art files (storage stats — driver-safe).
     boardTotal = scenes.length;

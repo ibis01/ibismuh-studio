@@ -44,6 +44,8 @@ export function videoDir(videoId: string) {
  * provider is configured at all; it owns the VERCEL HOME=/tmp fix too.
  */
 export async function getZAI() {
+  const { selectedCapability } = await import("./providers/settings");
+  if ((await selectedCapability("chat")).provider !== "zai") throw new Error("This operation requires a selected Z.ai provider.");
   return zaiClientFor("chat");
 }
 

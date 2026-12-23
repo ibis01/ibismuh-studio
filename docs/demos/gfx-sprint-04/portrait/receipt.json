@@ -1,0 +1,68 @@
+{
+  "sprint": "GFX-SPRINT-04",
+  "program": "portrait",
+  "topic": "The 9:16 portrait recomposition of the flagship arc (genuine re-solve)",
+  "doc": {
+    "title": "Where sunlight goes after dark — the portrait recomposition",
+    "scenes": 6,
+    "sceneDurationsMs": [
+      5000,
+      5000,
+      5000,
+      5000,
+      5000,
+      5000
+    ],
+    "fps": 24,
+    "surface": "1080x1920",
+    "deliveredFrames": 720,
+    "deliveredSec": 30,
+    "strictWriteSha256": "b310f217fb607cc8870cc9f1b02a7a5ffadd6b3d7a11ec40ab34d17d0626500c"
+  },
+  "qa": {
+    "fails": 0,
+    "notes": 0,
+    "framesChecked": 94,
+    "framesTextScanned": 720
+  },
+  "render": {
+    "runs": [
+      {
+        "wallSec": 28.4,
+        "screenshotsTaken": 24,
+        "reusedFrames": 444,
+        "events": 0
+      },
+      {
+        "wallSec": 28.1,
+        "screenshotsTaken": 24,
+        "reusedFrames": 444,
+        "events": 0
+      }
+    ],
+    "determinism": {
+      "shaA": "318adf16a492aaa3e038ef194f37dcc8eb85d0f3b0e6ae1382a09ebb15a45300",
+      "shaB": "318adf16a492aaa3e038ef194f37dcc8eb85d0f3b0e6ae1382a09ebb15a45300",
+      "identical": true
+    }
+  },
+  "output": {
+    "file": "final.mp4",
+    "bytes": 293648,
+    "sha256": "318adf16a492aaa3e038ef194f37dcc8eb85d0f3b0e6ae1382a09ebb15a45300",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "durationSec": 30,
+    "video": {
+      "codec": "h264",
+      "width": 1080,
+      "height": 1920,
+      "fps": "24/1",
+      "pixFmt": "yuvj420p"
+    },
+    "audio": null
+  },
+  "audioNote": "silent render — no approved TTS provider in the sandbox; narration rides the caption track + subtitle files (the honesty law)",
+  "sourceRevision": {
+    "commit": "unknown-at-render-time"
+  }
+}

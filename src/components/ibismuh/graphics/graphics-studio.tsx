@@ -1,5 +1,9 @@
 "use client";
 
+import { rebuildGraphics } from "@/lib/ibismuh/scene-illustration";
+import { SceneReviewBar } from "../scene-review-bar";
+import { useEditorGuard } from "../use-editor-guard";
+
 // S123 (G1) P4 — the Motion Graphics Studio (the whiteboard-studio mirror,
 // scaled to the graphics v1 surface): scaffold from the story (native rule
 // table or the metered LLM pass), scrub + play the WHOLE DOC through the
@@ -38,7 +42,8 @@ import {
 import { LoadingState } from "@/components/ibismuh/shared";
 import GraphicsCanvas from "./graphics-canvas";
 import { graphicsGroupClaims } from "@/lib/ibismuh/graphics/compose";
-import { GRAPHICS_VO_TAIL_MS } from "@/lib/ibismuh/graphics/frame";
+import { GRAPHICS_BUDGETS } from "@/lib/ibismuh/graphics/types";
+import { graphicsSceneDurationsMs } from "@/lib/ibismuh/graphics/frame";
 import {
   applyZOrder,
   ELEMENT_EDITOR_LIMITS,
@@ -93,6 +98,7 @@ interface GraphicsGetResponse {
 }
 
 export interface GraphicsStudioProps {
+  onDirtyChange?: (dirty: boolean) => void;
   videoId: string;
   /** The video row's hasVideo — lets the surface show the standing render. */
   hasVideo: boolean;
@@ -166,7 +172,7 @@ function PlacementNumber({ label, value, min, max, step, onCommit }: {
   );
 }
 
-export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: GraphicsStudioProps) {
+export default function GraphicsStudio({ onDirtyChange, videoId, hasVideo, onRenderQueued }: GraphicsStudioProps) {
   const [data, setData] = useState<GraphicsGetResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -179,6 +185,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
   // The doc-under-edit (the studio's working buffer) + the dirty flag.
   const [buffer, setBuffer] = useState<GraphicsDoc | null>(null);
   const [dirty, setDirty] = useState(false);
+  useEditorGuard(dirty, onDirtyChange);
 
   // The save conflict (the whiteboard precedent): the server's current
   // {rev, doc} plus the rev we saved against. The working buffer is NEVER
@@ -273,28 +280,10 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
     [data]
   );
   const sceneMs = useMemo(
-    () =>
-      buffer
-        ? buffer.scenes.map((s) => {
-            if (s.durationMs !== undefined && s.durationMs > 0) return s.durationMs;
-            const vo = voMsMap.get(s.id);
-            if (vo !== undefined && vo > 0) return Math.round(vo + GRAPHICS_VO_TAIL_MS);
-            return estimateMs(s);
-          })
-        : [],
+    () => buffer?.scenes.length ? graphicsSceneDurationsMs(buffer, voMsMap) : [],
     [buffer, voMsMap]
   );
   const totalMs = useMemo(() => sceneMs.reduce((a, b) => a + b, 0), [sceneMs]);
-
-  // The client-side estimate floor (the doc rule's last rung) — the same
-  // arithmetic frame.ts applies, for the transport labels only.
-  function estimateMs(scene: GraphicsScene): number {
-    // 2.6 words-per-second house clock (timing.ts estimateNarrationMs) —
-    // mirrored here as a display-only lower bound; the doc/explicit truth
-    // always wins on the server.
-    const words = scene.narration.trim().split(/\s+/).filter(Boolean).length;
-    return Math.max(4000, Math.min(30_000, Math.round((words / 2.6) * 1000)));
-  }
 
   const seekTo = useCallback((ms: number) => {
     seekNonce.current += 1;
@@ -389,6 +378,10 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
   };
 
   const render = async (opts: { sceneId?: string; draft?: boolean }): Promise<void> => {
+    if (dirty) {
+      setError("Save the current edits before rendering. Drafts and exports use the saved project.");
+      return;
+    }
     setBusy(opts.draft ? (opts.sceneId ? `draft:${opts.sceneId}` : "draft") : "render");
     setError(null);
     setNotice(null);
@@ -405,8 +398,8 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
       }
       setNotice(
         opts.draft
-          ? `Draft render queued @ ${scale}× — a labelled look: non-reviewable, no review credit`
-          : "Full render queued — the native engine render is $0 (no image-generation charge)"
+          ? `Draft queued at ${scale}×. Review the saved version before exporting.`
+          : "Full video queued for rendering."
       );
       onRenderQueued();
     } catch {
@@ -732,6 +725,35 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
         </span>
       </div>
 
+      <SceneReviewBar
+        scenes={buffer.scenes}
+        saved={data?.doc?.scenes}
+        index={activeSceneIndex}
+        voice={data?.voMs}
+        clock={sceneMs[activeSceneIndex]}
+        limits={GRAPHICS_BUDGETS}
+        disabled={!!busy || !!conflict}
+        select={(index) => {
+          setPlaying(false);
+          setSelectedId(null);
+          seekTo(sceneMs.slice(0, index).reduce((a, b) => a + b, 0));
+        }}
+        rebuild={(subjects, direction) => rebuildGraphics(
+          buffer.scenes[activeSceneIndex], buffer.width, buffer.height, subjects, sceneMs[activeSceneIndex], direction
+        )}
+        replace={(replacement, preview) => {
+          setPlaying(false);
+          setSelectedId(null);
+          seekTo(sceneMs.slice(0, activeSceneIndex).reduce((a, b) => a + b, 0) +
+            (preview ? Math.floor(sceneMs[activeSceneIndex] * 0.94) : 0));
+          patchSceneDoc(activeSceneIndex, () => replacement);
+          if (data?.doc) {
+            const scenes = buffer.scenes.map((s, i) => i === activeSceneIndex ? replacement : s);
+            setDirty(JSON.stringify({ ...buffer, scenes }) !== JSON.stringify(data.doc));
+          }
+        }}
+      />
+
       {/* S124 — the element strip (Layout mode): doc order (the last row
           paints on top), the four z-order actions, exact placement fields
           for the selection. Claimed members render read-only with their
@@ -955,7 +977,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
         {buffer.scenes.map((scene, i) => {
           const vo = data?.voMs[scene.id];
           const clockMs = sceneMs[i];
-          const voOverrun = vo !== undefined && vo > clockMs + 120;
+          const voOverrun = vo !== undefined && vo > clockMs;
           return (
             <details key={scene.id} className="rounded-lg border border-white/10 bg-white/3 p-3" open={i === activeSceneIndex}>
               <summary className="cursor-pointer text-xs font-medium">
@@ -971,7 +993,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
                   {fmtSec(clockMs)} · {scene.elements.length} element{scene.elements.length === 1 ? "" : "s"}
                   {vo !== undefined ? ` · VO ${fmtSec(vo)}` : ""}
                   {voOverrun && scene.durationMs !== undefined && scene.durationMs > 0
-                    ? " · VO overruns the explicit duration (the render cuts at the boundary — your explicit cut wins)"
+                    ? " · Voice runs past the cut"
                     : ""}
                 </span>
               </summary>
@@ -990,7 +1012,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
                     <input
                       type="checkbox"
                       checked={scene.durationMs !== undefined}
-                      onChange={(e) => patchScene(i, { durationMs: e.target.checked ? estimateMs(scene) : undefined })}
+                      onChange={(e) => patchScene(i, { durationMs: e.target.checked ? clockMs : undefined })}
                     />
                     <span className="text-white/50">explicit duration</span>
                   </label>
@@ -1024,8 +1046,8 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
                   <button
                     type="button"
                     className={btnGhost}
-                    disabled={busy !== null}
-                    onClick={() => void render({ sceneId: scene.id })}
+                    disabled={dirty || busy !== null}
+                    onClick={() => void render({ sceneId: scene.id, draft: true })}
                   >
                     {busy === `draft:${scene.id}` ? "Rendering…" : `Draft ${scene.id}`}
                   </button>
@@ -1050,6 +1072,7 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
       </div>
 
       {/* Save + render controls */}
+      {dirty && <p className="text-xs text-amber-200">Save your edits to include them in drafts and exports.</p>}
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-white/3 p-3">
         <button className={dirty ? btnSolid : btnFaint} disabled={!dirty || busy !== null} onClick={() => void save()}>
           {busy === "save" ? "Saving…" : dirty ? "Save doc" : "Saved"}
@@ -1067,13 +1090,13 @@ export default function GraphicsStudio({ videoId, hasVideo, onRenderQueued }: Gr
             ))}
           </select>
         </label>
-        <button className={btnGhost} disabled={busy !== null} onClick={() => void render({ draft: true })}>
+        <button className={btnGhost} disabled={dirty || busy !== null} onClick={() => void render({ draft: true })}>
           {busy === "draft" ? "Rendering…" : `Draft look (${scale}×)`}
         </button>
         <span className="text-white/30">|</span>
         <button
           className={btnSolid}
-          disabled={busy !== null || (preflight ? !preflight.ok : false)}
+          disabled={dirty || busy !== null || (preflight ? !preflight.ok : false)}
           onClick={() => void render({})}
           title={preflight && !preflight.ok ? preflight.refusal ?? "the doc exceeds the budget wall" : undefined}
         >

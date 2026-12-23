@@ -50,7 +50,7 @@ import {
   WB_PRODUCTION_FINGERPRINT_VERSION,
 } from "../src/lib/ibismuh/whiteboard/production-identity";
 import { applyWhiteboardProfile } from "../src/lib/ibismuh/whiteboard/profiles";
-import { resolveQualityLaws, WHITEBOARD_QUALITY_PROFILE_IDS } from "../src/lib/ibismuh/whiteboard/quality-profile";
+import { resolveQualityLaws, WB03B_LAW_NAMES, WHITEBOARD_QUALITY_PROFILE_IDS } from "../src/lib/ibismuh/whiteboard/quality-profile";
 import { compareFrameRgb, compareWhiteboardProductionConfigurations, whiteboardParityEvidence } from "../src/lib/ibismuh/whiteboard/parity";
 import {
   scaffoldWhiteboardProject,
@@ -154,8 +154,10 @@ section("A — resolver correctness");
   ok(config.intent === "professional", "A2 professional creation stamps intent professional");
   ok(config.qualityProfileId === "whiteboard-premium-v1", "A2 professional creation stamps the premium profile");
   ok(
-    Object.values(config.effectiveQualityLaws).every((v) => v === true),
-    "A2 the premium law set is fully ON"
+    Object.entries(config.effectiveQualityLaws).every(([k, v]) =>
+      (WB03B_LAW_NAMES as readonly string[]).includes(k) ? v === false : v === true
+    ),
+    "A2 the premium law set is fully ON (the WB-03B additive laws stay OFF — the tier's meaning is frozen)"
   );
   ok(
     p.scenes.every((s) => s.strokeChoreography === true),
@@ -685,6 +687,14 @@ section("D — backward compatibility");
   ok(validated.project !== null && validated.errors.length === 0, "D4 a historical project validates clean against the LIVE merged library");
   ok(compareFrameRgb(Buffer.from([1, 2, 3]), Buffer.from([1, 2, 3])).byteIdentical, "D4 the pixel parity lens keeps its byte-identical shortcut");
   ok(whiteboardParityEvidence({ equivalent: false, divergences: ["x"] }).claim === "fail", "D4 a configuration divergence rejects the parity CLAIM (never weakened)");
+  // Issue #122 — the pixel-less "pass" defect (parity.ts:293): a config-only
+  // call used to claim full parity via `pixelPass = pixels ? … : true`. A
+  // claim is a MEASURED statement: config equivalence alone ABSTAINS.
+  const configOnly = whiteboardParityEvidence({ equivalent: true, divergences: [] });
+  ok(configOnly.claim === "abstain", "D4 (Issue #122) a config-only parity call ABSTAINS — the absent pixel gate is never a passing gate");
+  ok(configOnly.reasons.some((r) => r.includes("abstains")), "D4 (Issue #122) the abstention names its honest reason");
+  ok(whiteboardParityEvidence({ equivalent: true, divergences: [] }, null).claim === "abstain", "D4 (Issue #122) an explicit null pixel verdict abstains too (a run with no verdict is not a pass)");
+  ok(whiteboardParityEvidence({ equivalent: true, divergences: [] }, { pass: false, reasons: ["pixel drift"] }).claim === "fail", "D4 (Issue #122) a real pixel gate still rides pass/fail untouched");
 }
 
 // ===========================================================================

@@ -1,0 +1,345 @@
+{
+  "docTitle": "How Rain Forms (the same engine, a new subject)",
+  "framesChecked": 68,
+  "framesTextScanned": 528,
+  "sampleCount": 68,
+  "failCount": 37,
+  "noteCount": 0,
+  "findings": [
+    {
+      "sampleSceneId": "r1",
+      "tMs": 7999,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 1200,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 1710,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 2020,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 1920,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 2220,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 2150,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 2600,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 3600,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 3940,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 4800,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 5600,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 4340,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 4400,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 5200,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 4740,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 6400,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 2000,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 7500,
+      "kind": "text-collision",
+      "a": "r1-sea",
+      "b": "r1-cap",
+      "detail": "text/art collision 19732px² between \"r1-sea\" and \"r1-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 6999,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 2200,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 2500,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 3950,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4300,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4240,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4900,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 5500,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4640,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4700,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 5300,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 5900,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 4000,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 6000,
+      "kind": "text-collision",
+      "a": "r3-mtn",
+      "b": "r3-cap",
+      "detail": "text/art collision 23581px² between \"r3-mtn\" and \"r3-cap\" (containment is not a blessing for text)",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r1",
+      "tMs": 1208.3333333333333,
+      "kind": "text-collision",
+      "a": "r1-cap",
+      "b": "r1-sea",
+      "detail": "per-frame text/art collision 19732px² between \"r1-cap\" and \"r1-sea\" — persists for 163 scanned frames",
+      "severity": "fail"
+    },
+    {
+      "sampleSceneId": "r3",
+      "tMs": 2208.3333333333344,
+      "kind": "text-collision",
+      "a": "r3-cap",
+      "b": "r3-mtn",
+      "detail": "per-frame text/art collision 23581px² between \"r3-cap\" and \"r3-mtn\" — persists for 115 scanned frames",
+      "severity": "fail"
+    }
+  ],
+  "languageFindings": [],
+  "validatorWarnings": 3
+}
