@@ -219,6 +219,8 @@ interface ShotOptions {
   events?: ReturnType<typeof beatSceneEvents>;
   skipSetup?: boolean;
   isolate?: boolean;
+  /** Hide the animated hand when measuring artwork-only raster properties. */
+  hideHand?: boolean;
 }
 
 async function shotRGB(probe: FrameProbe, opts: ShotOptions): Promise<{ rgb: Buffer; width: number; height: number }> {
@@ -256,6 +258,12 @@ async function shotRGB(probe: FrameProbe, opts: ShotOptions): Promise<{ rgb: Buf
   }
   const frame = frameAt(project, scene, events, geometry, tMs, null, undefined, undefined);
   await page.evaluate(`(${APPLY_FRAME_FN})(${JSON.stringify(framePayload(frame, project.width, project.height))})`);
+  if (opts.hideHand) {
+    await page.evaluate(() => {
+      const hand = document.getElementById("hand");
+      if (hand) hand.style.display = "none";
+    });
+  }
   const png = await page.screenshot({ type: "png" });
   await context.close();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wb03a-shot-"));
@@ -550,13 +558,15 @@ try {
   {
     const project = houseProject(fx.assetRegisteredObject, "object", "none");
     const tEarly = 2000; // the roof rake draws first — the door region is untouched
-    const early = await shotRGB(probe, { project, uploads: houseUploads, tMs: tEarly });
-    // The door slab's interior in board coords (source 652, 720).
+    // The door slab's certified interior probe in board coords (source
+    // 652,720). Hide the travelling hand in both frames: this contract is
+    // about the artwork's alpha, not the hand layer's transient pixels.
     const px = { x: Math.round(140 + 652 * 1.02), y: Math.round(40 + 720 * 1.02) };
+    const early = await shotRGB(probe, { project, uploads: houseUploads, tMs: tEarly, hideHand: true });
     const idx = (px.y * early.width + px.x) * 3;
     const isPaper = early.rgb[idx] > 248 && early.rgb[idx + 1] > 248 && early.rgb[idx + 2] > 248;
     ok(isPaper, "5a at t=2s the untouched door interior is pure paper (the original alpha hides it)");
-    const end = await shotRGB(probe, { project, uploads: houseUploads, tMs: 29900 });
+    const end = await shotRGB(probe, { project, uploads: houseUploads, tMs: 29900, hideHand: true });
     const idx2 = (px.y * end.width + px.x) * 3;
     ok(end.rgb[idx2] < 250 || end.rgb[idx2 + 1] < 250, "5b at the end the same pixel shows the artwork (the reveal, not a global fade)");
   }
@@ -589,12 +599,12 @@ try {
     const endT = fourth.startMs + fourth.durationMs;
     const counts: Array<{ t: number; dark: number }> = [];
     for (const t of [endT - 400, endT - 200, endT - 42, endT, endT + 42, endT + 200]) {
-      const f = await shotRGB(probe, { project, uploads: houseUploads, tMs: Math.max(1, t) });
+      const f = await shotRGB(probe, { project, uploads: houseUploads, tMs: Math.max(1, t), hideHand: true });
       counts.push({ t, dark: countDarkInRegion(f.rgb, f.width, { x0: 0, y0: 0, x1: f.width, y1: f.height }) });
     }
     let nonMonotone = false;
     for (let i = 1; i < counts.length; i++) if (counts[i].dark < counts[i - 1].dark) nonMonotone = true;
-    ok(!nonMonotone, `14a the full-frame ink count is monotonic across the completion boundary (${counts.map((c) => c.dark).join("→")})`);
+    ok(!nonMonotone, `14a the artwork-only full-frame ink count is monotonic across the completion boundary (${counts.map((c) => c.dark).join("→")})`);
     const jump = counts[counts.length - 1].dark - counts[0].dark;
     ok(jump < 40000, `14b no completion snap: the boundary window's growth is a stroke's worth (${jump}px), never a block expose`);
   }
