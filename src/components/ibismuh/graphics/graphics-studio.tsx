@@ -399,7 +399,7 @@ export default function GraphicsStudio({ onDirtyChange, videoId, hasVideo, onRen
       setNotice(
         opts.draft
           ? `Draft queued at ${scale}×. Review the saved version before exporting.`
-          : "Full video queued for rendering."
+          : "Full video queued for rendering — the native engine render is $0 (no image-generation charge)"
       );
       onRenderQueued();
     } catch {
