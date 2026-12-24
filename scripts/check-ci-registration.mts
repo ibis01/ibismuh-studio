@@ -159,6 +159,13 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   // (The one-command completion for the two R4 batteries rides an
   // authorized transport — the workflows-scope 403 recorded above.)
   ["test:whiteboard-e2-boundary", "check-chain-local", "rides the local check chain — the R6 e2/ boundary battery (mission M1); CI-widening is a per-suite decision recorded HERE when made"],
+  // KB-01 (recorded): the beat-budget battery's ci.yml step was authored and
+  // byte-verified against the working tree, but the workflow-scope write was
+  // REFUSED (the PR #92 precedent — the integration token cannot write
+  // workflow files), so the battery gates the LOCAL chain until a
+  // workflow-scoped write lands the step. Graduation = add the ci.yml step
+  // AND prune this row in the same change.
+  ["test:story-duration", "check-chain-local", "rides the local check chain — the KB-01 beat-budget battery; its ci.yml step is authored but the workflow-scope write was refused (the PR #92 precedent), so the step rides the PR branch and the battery gates the local chain until a workflow-scoped write lands it — graduation prunes this row in the same change"],
   ["test:playbooks", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-workspace", "check-chain-local", "rides the local check chain"],
   ["test:playbooks-render", "check-chain-local", "rides the local check chain"],
