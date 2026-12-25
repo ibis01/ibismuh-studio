@@ -183,13 +183,19 @@ test("all eight choices survive shared render modes and point to supported works
   const { generationLane, generationFlows, requiresStudioPlan, compatibleLane } = await import("../src/lib/ibismuh/generation-flow");
   for (const type of LANE_ORDER) {
     const { format, renderMode } = LANE_CONTRACTS[type];
-    ok(generationLane(type, format, renderMode, false) === type, type + " selection lost");
+    // G5 — the character lane is only REAL once a cast member rides the
+    // brief: without one the honest derivation is a Scene story (the picker
+    // hint names it, the E2E picker battery pins the unpressed card). Every
+    // OTHER lane's explicit pick survives untouched.
+    const expected = type === "character" ? "story" : type;
+    ok(generationLane(type, format, renderMode, false) === expected, type + " selection lost");
     ok(compatibleLane(type, format, renderMode) === type, type + " request lost");
     ok(requiresStudioPlan(type) === (type === "podcast" || type === "advertisement"), type + " handoff");
     const areas = generationFlows[type].map(([area]) => area);
     ok(areas[0] === "director" && areas.includes("inspector"), type + " needs script and audio");
     ok(type === "classic" ? areas.length === 2 : areas.includes("timeline") && areas.includes("storyboard"), type + " editor");
   }
+  ok(generationLane("character","story","kenburns",true) === "character", "the character pick survives once a cast member rides");
   ok(generationLane("podcast","story","whiteboard",false) === "whiteboard", "stale podcast after style change");
   ok(generationLane(null,"story","graphics",false) === "graphics2d", "legacy graphics draft");
   ok(compatibleLane("story","story","stock") === undefined, "stock cannot send a contradictory lane");

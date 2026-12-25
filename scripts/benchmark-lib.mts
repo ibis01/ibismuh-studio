@@ -26,7 +26,9 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 
 export function die(script: string, msg: string): never {
   console.error(`${script}: FAIL — ${msg}`);
@@ -256,4 +258,68 @@ export class Ledger {
     console.log(`\n${script}: ${this.passed} passed, ${this.failed} failed`);
     if (this.failed > 0) process.exit(1);
   }
+}
+
+// ---------- the golden baseline storage seam ----------
+//
+// A committed golden baseline may live in EITHER of two forms:
+//   · raw bytes  — `whiteboard-golden.mp4` (the historical form);
+//   · text parts — `whiteboard-golden.mp4.gz.b64-partNN`: the baseline's
+//     gzip bytes, base64'd, split into ordered text chunks.
+// The text-part form exists because the baseline must sometimes ride
+// TEXT-ONLY delivery paths (review diffs, write surfaces that carry
+// strings, not bytes) — and a text diff of a golden re-baseline is
+// reviewable line by line, which a binary blob never is. The DECODED
+// bytes are exactly what --write-golden rendered; the comparison law
+// (per-frame PSNR vs the committed bytes) is untouched — the resolver is
+// a storage seam, not a gate change.
+const GOLDEN_PART_SUFFIX = ".gz.b64-part";
+
+export function goldenPartPrefix(name: string): string {
+  return `${name}${GOLDEN_PART_SUFFIX}`;
+}
+
+/** Resolve a golden baseline to a LOCAL FILE PATH. Raw form wins when
+ *  present; otherwise the ordered text parts are concatenated, decoded
+ *  (base64 → gunzip) and materialized once in the OS temp dir. Returns the
+ *  raw path unchanged when NEITHER form exists — the caller's own
+ *  missing-baseline check names the failure (fail-visible, as before). */
+export function resolveGoldenFile(dir: string, name: string): string {
+  const raw = path.join(dir, name);
+  if (fs.existsSync(raw)) return raw;
+  const prefix = goldenPartPrefix(name);
+  const parts = fs
+    .readdirSync(dir)
+    .filter((f) => f.startsWith(prefix))
+    .sort();
+  if (parts.length === 0) return raw;
+  const b64 = parts
+    .map((p) => fs.readFileSync(path.join(dir, p), "utf8").replace(/\s+/g, ""))
+    .join("");
+  const out = path.join(os.tmpdir(), `golden-decoded-${name}`);
+  fs.writeFileSync(out, zlib.gunzipSync(Buffer.from(b64, "base64")));
+  return out;
+}
+
+/** The WRITE twin of resolveGoldenFile: chunk a rendered baseline into the
+ *  committed text-part form (gzip → base64 → ordered chunks) and REMOVE the
+ *  raw binary — the parts are the ONE committed form, so the two copies can
+ *  never drift apart. Returns the part file paths in order. */
+export function writeGoldenParts(dir: string, name: string, srcFile: string): string[] {
+  const prefix = goldenPartPrefix(name);
+  for (const f of fs.readdirSync(dir).filter((f) => f.startsWith(prefix))) {
+    fs.rmSync(path.join(dir, f));
+  }
+  const b64 = zlib.gzipSync(fs.readFileSync(srcFile)).toString("base64");
+  const CHUNK_CHARS = 96_000; // per-part text budget (one reviewable chunk)
+  const count = Math.ceil(b64.length / CHUNK_CHARS);
+  const outs: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const p = path.join(dir, `${prefix}${String(i + 1).padStart(2, "0")}`);
+    fs.writeFileSync(p, b64.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) + "\n");
+    outs.push(p);
+  }
+  const raw = path.join(dir, name);
+  if (fs.existsSync(raw)) fs.rmSync(raw);
+  return outs;
 }

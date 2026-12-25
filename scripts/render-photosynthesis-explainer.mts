@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 import { loadLibrary } from "../src/lib/ibismuh/whiteboard/assets";
 import { scaffoldWhiteboardProject, buildGeneratedCards, buildKeywordChips, type ScaffoldSceneInput } from "../src/lib/ibismuh/whiteboard/whiteboard-planner";
-import { buildGeometry, estimateSceneInkWindowMs, sceneDurationMs } from "../src/lib/ibismuh/whiteboard/timing";
+import { buildGeometry, estimateSceneInkWindowMs } from "../src/lib/ibismuh/whiteboard/timing";
 import { renderWhiteboard, probeDurationSec } from "../src/lib/ibismuh/whiteboard/render";
 import { validateWhiteboardProject } from "../src/lib/ibismuh/whiteboard/storyboard";
 import { musicProfileForNiche, droneSource } from "../src/lib/ibismuh/render";
