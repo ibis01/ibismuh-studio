@@ -52,6 +52,19 @@ function sessionHeader(sessionValue: string): Record<string, string> {
   return { cookie: `ibismuh_session=${sessionValue}` };
 }
 
+/** Keep THIS spec's incidental music-picker fetches from consuming the
+ *  harness's one-shot music seed (create-types.stubIncidentalMusic's exact
+ *  precedent): the workspace tuning grid mounts MusicPickerCard, and an
+ *  empty library makes the CLIENT auto-seed — a full ffmpeg synthesis pass
+ *  under THIS probe's org that the teardown deletes. This spec does not
+ *  test music; the stub keeps the real auto-seed behavior with the specs
+ *  that own it (integrity.spec.ts). */
+function stubIncidentalMusic(page: Page): Promise<void> {
+  return page.route("**/api/music**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tracks: [], settings: null, needsSeed: false }) }),
+  ).then(() => undefined);
+}
+
 function handAuthoredWhiteboard(title: string) {
   // The S68 shape: validator-clean, library assets ("spark" / "heart-main")
   // placed, empty animation lists (the engine's fill law schedules draws).
@@ -232,11 +245,15 @@ test.describe("whiteboard keyboard loop — select, nudge, undo, save from the k
 
   async function openWhiteboardStudio(page: Page): Promise<void> {
     await signIn(page, session);
+    await stubIncidentalMusic(page);
     await page.goto(`/#/workspace/${videoId}`);
     // The workspace deep link lands on the Director area for a fresh video.
-    // The Whiteboard Studio owns the Storyboard area; its editor panels (and
+    // The Whiteboard Studio owns the storyboard area; its editor panels (and
     // the keyboard path under test) render once "Edit board" is toggled.
-    await page.getByRole("tab", { name: "Storyboard" }).click();
+    // The tab speaks the LANE's language (88a59a50's studioLabel map —
+    // story: "Storyboard", whiteboard: "Drawing studio", graphics: "Motion
+    // studio"…), so the whiteboard lane's tab is the Drawing studio.
+    await page.getByRole("tab", { name: "Drawing studio" }).click();
     await page.getByRole("button", { name: "Edit board" }).click();
     await page.locator("#wb-placement-select").waitFor({ state: "visible", timeout: 30_000 });
   }
