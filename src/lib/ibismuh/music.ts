@@ -566,7 +566,15 @@ async function dedupeOriginals(): Promise<number> {
 
 // Single-flight: every GET /api/music seeds, so concurrent opens must share
 // ONE pass — the old findFirst→create race double-seeded the library tail.
+// The queue is per-ORG: a pass is owned by the requesting org's tenant scope
+// (the tenant-scoped db reads the ALS context at enqueue time), so a second
+// org's seed waits out a foreign pass and runs its own instead of joining
+// someone else's library. The completed flag is PROCESS-scoped; the library
+// is ORG-scoped — the no-op below re-checks the requesting org's rows, or
+// every account after the first (fresh signups, post-teardown orgs) would
+// inherit a permanently empty library.
 let seedChain: Promise<{ created: number; skipped: number }> | null = null;
+let seedChainOrg: string | null = null;
 let seedCompleted = false;
 
 // Phase 2 (master plan after 941a6ee) — the seed-account liveness check.
@@ -586,16 +594,58 @@ async function seedAccountAlive() {
 export function seedMusicLibrary(
   force = false
 ): Promise<{ created: number; skipped: number }> {
-  // A completed pass in this process makes re-seeding a no-op (the route's
-  // repair path — vanished files — already ran in that pass).
-  if (!force && seedCompleted) return Promise.resolve({ created: 0, skipped: 0 });
-  // Join an in-flight pass instead of racing it.
-  if (seedChain) return seedChain;
-  seedChain = (async () => {
-    const removed = await dedupeOriginals();
-    if (removed > 0) musicLog.info("removed duplicate original tracks", { removed });
-    let created = 0;
-    let skipped = 0;
+  const ctx = currentCtx();
+  const orgId = ctx?.organizationId ?? null;
+  // A completed pass in this process makes re-seeding a no-op — but ONLY for
+  // an org that actually HAS its library. The flag is process-scoped while
+  // the library is org-scoped: a fresh signup (or any org created after
+  // another org's cascade delete) with zero original tracks is still owed a
+  // real pass — the old blanket no-op left every account after the first
+  // with a permanently empty music library (surfaced by the integrity
+  // battery: another spec's incidental seed consumed the one-shot, and this
+  // org's explicit seed honestly reported {created:0, skipped:0}).
+  if (!force && seedCompleted) {
+    if (!orgId) return Promise.resolve({ created: 0, skipped: 0 });
+    return (async () => {
+      const mine = await db.musicTrack.findFirst({ where: { isOriginal: true }, select: { id: true } });
+      if (mine) return { created: 0, skipped: 0 };
+      return enqueueSeedPass(force, orgId);
+    })();
+  }
+  return enqueueSeedPass(force, orgId);
+}
+
+/** Serialize seed passes; a same-org caller joins the in-flight pass, a
+ *  foreign-org caller waits it out and then runs its OWN pass (joining a
+ *  foreign pass would synthesize another org's library and report someone
+ *  else's counts). runSeedPass starts synchronously inside the caller's
+ *  frame, so the tenant ALS context rides the awaiting route handler. */
+async function enqueueSeedPass(
+  force: boolean,
+  orgId: string | null
+): Promise<{ created: number; skipped: number }> {
+  if (seedChain) {
+    if (seedChainOrg === orgId) return seedChain;
+    await seedChain.catch(() => null);
+  }
+  seedChainOrg = orgId;
+  const pass = runSeedPass(force);
+  seedChain = pass.finally(() => {
+    if (seedChain === pass) {
+      seedChain = null;
+      seedChainOrg = null;
+    }
+  });
+  return pass;
+}
+
+async function runSeedPass(
+  force: boolean
+): Promise<{ created: number; skipped: number }> {
+  const removed = await dedupeOriginals();
+  if (removed > 0) musicLog.info("removed duplicate original tracks", { removed });
+  let created = 0;
+  let skipped = 0;
 
     for (const def of ORIGINAL_LIBRARY) {
       // Phase 2 (master plan after 941a6ee) — the seed-account guard: this
@@ -689,11 +739,7 @@ export function seedMusicLibrary(
 
     seedCompleted = true;
     return { created, skipped };
-  })().finally(() => {
-    seedChain = null;
-  });
-  return seedChain;
-}
+  }
 
 // ---------------------------------------------------------------------------
 // User uploads
