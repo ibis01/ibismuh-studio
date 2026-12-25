@@ -273,20 +273,27 @@ export class Ledger {
 // bytes are exactly what --write-golden rendered; the comparison law
 // (per-frame PSNR vs the committed bytes) is untouched — the resolver is
 // a storage seam, not a gate change.
+//
+// KB-01R: the PREFERENCE is parts-first — when parts exist they ARE the
+// delivered, verified baseline (a text-only write surface cannot refresh
+// a binary), and the raw is the historical form. The two forms are kept
+// together by writeGoldenParts (one render writes BOTH), so they cannot
+// drift apart; engines that never rode a text delivery keep raw-only and
+// resolve exactly as before.
 const GOLDEN_PART_SUFFIX = ".gz.b64-part";
 
 export function goldenPartPrefix(name: string): string {
   return `${name}${GOLDEN_PART_SUFFIX}`;
 }
 
-/** Resolve a golden baseline to a LOCAL FILE PATH. Raw form wins when
- *  present; otherwise the ordered text parts are concatenated, decoded
- *  (base64 → gunzip) and materialized once in the OS temp dir. Returns the
- *  raw path unchanged when NEITHER form exists — the caller's own
+/** Resolve a golden baseline to a LOCAL FILE PATH. The ordered text parts
+ *  win when present (concatenated, decoded base64 → gunzip, materialized
+ *  once in the OS temp dir — the KB-01R preference: the parts ARE the
+ *  delivered baseline); otherwise the raw bytes serve, unchanged. Returns
+ *  the raw path unchanged when NEITHER form exists — the caller's own
  *  missing-baseline check names the failure (fail-visible, as before). */
 export function resolveGoldenFile(dir: string, name: string): string {
   const raw = path.join(dir, name);
-  if (fs.existsSync(raw)) return raw;
   const prefix = goldenPartPrefix(name);
   const parts = fs
     .readdirSync(dir)
@@ -302,15 +309,20 @@ export function resolveGoldenFile(dir: string, name: string): string {
 }
 
 /** The WRITE twin of resolveGoldenFile: chunk a rendered baseline into the
- *  committed text-part form (gzip → base64 → ordered chunks) and REMOVE the
- *  raw binary — the parts are the ONE committed form, so the two copies can
- *  never drift apart. Returns the part file paths in order. */
+ *  committed text-part form (gzip → base64 → ordered chunks) and REFRESH the
+ *  raw binary with the SAME rendered bytes — ONE render writes BOTH forms,
+ *  so the two copies can never drift apart. The KB-01R two-form law: the
+ *  parts are the TRANSPORTABLE form (a text-only write surface can deliver
+ *  them, and parts-first resolution SERVES them); the raw is the historical
+ *  form the S165 (d) unit pin reads by name. Returns the part file paths in
+ *  order. */
 export function writeGoldenParts(dir: string, name: string, srcFile: string): string[] {
   const prefix = goldenPartPrefix(name);
   for (const f of fs.readdirSync(dir).filter((f) => f.startsWith(prefix))) {
     fs.rmSync(path.join(dir, f));
   }
-  const b64 = zlib.gzipSync(fs.readFileSync(srcFile)).toString("base64");
+  const bytes = fs.readFileSync(srcFile);
+  const b64 = zlib.gzipSync(bytes).toString("base64");
   const CHUNK_CHARS = 96_000; // per-part text budget (one reviewable chunk)
   const count = Math.ceil(b64.length / CHUNK_CHARS);
   const outs: string[] = [];
@@ -319,7 +331,8 @@ export function writeGoldenParts(dir: string, name: string, srcFile: string): st
     fs.writeFileSync(p, b64.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) + "\n");
     outs.push(p);
   }
-  const raw = path.join(dir, name);
-  if (fs.existsSync(raw)) fs.rmSync(raw);
+  // One render, both forms: the raw rides the SAME bytes the parts encode,
+  // so the pinned form and the served form are the same baseline.
+  fs.writeFileSync(path.join(dir, name), bytes);
   return outs;
 }

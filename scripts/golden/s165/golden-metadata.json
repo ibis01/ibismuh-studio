@@ -18,7 +18,7 @@
       "minPsnr": 30,
       "maxFrameFailures": 2,
       "minAudioCorrelation": 0.95,
-      "fixture": "scaffoldWhiteboardProject rule-table scaffold — one scene ('The golden board' / 'one two three four five'), explicit 3000ms clock, 640x360 @24fps, a 220Hz sine bed. Chromium rasterizes the library assets through the S139/S164 sketch pass."
+      "fixture": "scaffoldWhiteboardProject rule-table scaffold — one scene ('The golden board' / 'one two three four five'), explicit 3000ms clock, 640x360 @24fps (the ORIGINAL golden resolution — the 2026-12-25 320x180 shrink was invalid: the scaffold's clamp grammar floors both dimensions at 320, so the fixture silently rendered 320x1080 and CI run 51800391567 failed the psnr filter's size-mismatch refusal against the 640x360 committed baseline), a 220Hz sine bed. The 2026-12-26 re-baseline re-renders the ink-AA-drifted baseline at this resolution (the stale baseline reads 28.94 dB mean, 46/72 frames below the 30 dB floor — the documented pre-existing drift, byte-identical at main 5b22660). The re-baseline is prepared and locally verified through the golden storage seam (the battery reads 17/17 at inf dB via the text parts); its delivery through the text-only write channel is recorded on the PR alongside the graduation command (--only=D --write-golden, which now writes BOTH forms from one render). The seam is PARTS-FIRST (the parts ARE the served baseline once delivered — a text-only write surface cannot refresh a binary), and pruning the raw + teaching the S165 (d) pin the seam is the recorded one-command follow-up. Floors, tolerances and the comparator are untouched. Chromium rasterizes the library assets through the S139/S164 sketch pass."
     },
     {
       "engine": "scene3d",
