@@ -1019,7 +1019,7 @@ export function slideSegmentGraph(opts: {
     i === shotCount - 1 ? Math.max(totalFrames - per * (shotCount - 1), 2) : per
   );
 
-  const cover = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1`;
+  const cover = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,format=yuv444p`;
   if (shotCount === 1) {
     const zp = zoompanForShot(plan.shots[0], frames[0], opts.settings, work, out, fps, frames[0]);
     return `[0:v]${cover},${zp},format=yuv420p[v]`;
