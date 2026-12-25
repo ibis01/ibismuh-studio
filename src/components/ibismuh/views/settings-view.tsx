@@ -1756,15 +1756,14 @@ export function SettingsView() {
               setGuideOpen((g) => ({ ...g, [cap]: true }));
             };
 
-            if (!active) return (
-              <label key={cap} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
-                {meta.label}
-                <select aria-label={meta.label} className="rounded bg-slate-900 p-2" value="" onChange={e => changeProvider(e.target.value)}>
-                  <option value="" disabled>Choose a provider</option>
-                  {providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
-              </label>
-            );
+            // The unselected state ("" since 96551241 — explicit provider
+            // selection) renders the SAME designed row, not a compact
+            // fallback: the row's identity line (the desc the workspace
+            // language names), the affordability chips, and the real combobox
+            // belong to every row. The compact <label><select></label> shim
+            // dropped all of that on EVERY fresh account — all five rows
+            // start unselected, so the whole section silently lost its
+            // anatomy (found by the S98 provider-row honesty pass).
             return (
               <div
                 key={cap}
@@ -1809,7 +1808,7 @@ export function SettingsView() {
                         title={providers.find((p) => p.id === row.provider)?.label}
                         className="bg-white/5 border-white/10 text-xs h-9 w-[230px] max-w-full"
                       >
-                        <SelectValue />
+                        <SelectValue placeholder="Choose a provider" />
                       </SelectTrigger>
                       <SelectContent>
                         {providers.map((p) => (
@@ -1827,7 +1826,7 @@ export function SettingsView() {
                 </div>
 
                 {/* The selected provider's pricing, in one honest line */}
-                {active.pricing && (
+                {active?.pricing && (
                   <p className="text-xs text-white/55 leading-relaxed">
                     {active.pricing}
                   </p>
@@ -2088,7 +2087,10 @@ export function SettingsView() {
                     </p>
                   </div>
                 )}
-                {row.provider !== "zai" && (
+                {/* The provider's own credential block — only once a provider
+                    is actually picked (the unselected state shows identity
+                    + the combobox + the affordable picks, no config half-row). */}
+                {active && row.provider !== "zai" && (
                   <div className="space-y-3">
                     <div className="grid sm:grid-cols-2 gap-3 [&>*]:min-w-0">
                       <div className="space-y-1.5">
