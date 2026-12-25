@@ -186,7 +186,7 @@ import type {
   TimelineSceneDTO,
 } from "@/lib/ibismuh/types";
 import { TRANSITIONS, resolveTransition } from "@/lib/ibismuh/transitions";
-import { MOTION_MODES, sanitizeMotion } from "@/lib/ibismuh/motion";
+import { MOTION_MODES, planSceneMovements, sanitizeMotion, type MotionScenePlan } from "@/lib/ibismuh/motion";
 import { MUSIC_MOODS as MUSIC_MOOD_PRESETS, THUMB_STYLES, RENDER_ASPECTS, RENDER_FRAME_RATES } from "@/lib/ibismuh/types";
 import {
   GRADE_PRESETS,
@@ -511,6 +511,35 @@ export function TimelineStudio({
       }),
     [video.renderMode, video.aspectRatio, video.frameRate, video.motionIntensity, video.motionCurve, video.motionVary, video.transitionDuration]
   );
+
+  // The render's own Smart Motion plan per scene, so the preview shows the
+  // moves the export will make. Planned over all scenes at once: direction
+  // variation carries from one scene to the next.
+  const motionPlans = useMemo(() => {
+    const byIndex = new Map<number, MotionScenePlan>();
+    if (!timeline || video.renderMode === "slides" || video.renderMode === "animated") return byIndex;
+    const byScene = new Map(scenes.map((s) => [s.index, s]));
+    const ordered = timeline.scenes.flatMap((t) => {
+      const scene = byScene.get(t.index);
+      return scene ? [{ scene, durationSec: t.durationSec }] : [];
+    });
+    const plans = planSceneMovements(
+      ordered.map((o) => o.scene),
+      sanitizeMotion({
+        mode: video.motionMode,
+        intensity: video.motionIntensity,
+        curve: video.motionCurve,
+        vary: video.motionVary,
+      }),
+      {
+        aspect: settings.aspectRatio,
+        ctx: { tone: video.tone, niche: video.niche },
+        durationsSec: ordered.map((o) => o.durationSec),
+      }
+    );
+    ordered.forEach((o, i) => byIndex.set(o.scene.index, plans[i]));
+    return byIndex;
+  }, [timeline, scenes, settings.aspectRatio, video.renderMode, video.motionMode, video.motionIntensity, video.motionCurve, video.motionVary, video.tone, video.niche]);
 
   const scenesByIdx = useMemo(() => {
     const m = new Map<number, SceneDTO>();
@@ -2100,7 +2129,7 @@ export function TimelineStudio({
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const f = resolveFrame(playhead, timeline, settings);
+    const f = resolveFrame(playhead, timeline, settings, motionPlans);
     if (!f) return;
 
     // S2 wave 2 — the doc's per-scene creative layer in the preview.
@@ -2474,7 +2503,7 @@ export function TimelineStudio({
         ctx.fillText(lines[i], W / 2, y);
       }
     }
-  }, [playhead, timeline, settings, canvasSize, playing, scenesByIdx, mediaVersion]);
+  }, [playhead, timeline, settings, canvasSize, playing, scenesByIdx, mediaVersion, motionPlans]);
 
   useEffect(() => {
     draw();
