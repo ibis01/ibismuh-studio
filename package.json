@@ -26,7 +26,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
-    "test": "node scripts/preflight-prisma.mjs && node --import tsx scripts/test-unit.mts",
+    "test": "node scripts/preflight-prisma.mjs && node --import tsx scripts/test-unit.mts && node --import tsx scripts/test-story-protocol.mts",
     "bench:route-lesson": "node --import tsx scripts/render-route-lesson.mts",
     "test:preview-clock": "node --import tsx scripts/test-preview-clock.mts",
     "test:whiteboard-proc": "node --import tsx scripts/test-whiteboard-proc.mts",
