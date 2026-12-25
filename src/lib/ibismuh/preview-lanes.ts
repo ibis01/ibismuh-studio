@@ -22,17 +22,20 @@
 // pipeline (ffmpeg) stays the source of truth for the final MP4; the
 // preview is a close, instant approximation of it.
 //
-// Camera approximation note: the render's real camera plans come from
-// motion.ts (Smart Motion, director plans, pseudo crops). Reproducing that
-// graph client-side would duplicate a 1,000-line engine for marginal gain;
-// instead the preview mirrors the DEFAULTS the vast majority of renders use
-// — a 12% push with smooth easing, direction varied per scene — and honors
-// the per-video motionIntensity / motionCurve / motionVary overrides.
+// Camera note: given the scene's Smart Motion plan, the preview samples the
+// same camera the render uses. Without one it falls back to a simple cycle.
+// Director shot plans, approved motion overrides and rig/i2v scenes are
+// decided server-side and are not reflected here.
 
 import type { AssembledTimeline } from "./timeline";
 import type { AssembledTimelineDTO } from "./types";
 import { cameraAtKeys, type SceneCameraKeys } from "./studio-doc";
-import { sanitizeMotion } from "./motion";
+import {
+  sanitizeMotion,
+  sampleMotionPlan,
+  type MotionScenePlan,
+  type MotionSettings,
+} from "./motion";
 import { sanitizeTransitionDuration } from "./transitions";
 import { docMusicPick } from "./studio-doc";
 
@@ -407,7 +410,8 @@ export function cameraAt(
   localSec: number,
   durationSec: number,
   s: PreviewSettings,
-  keys?: SceneCameraKeys | null
+  keys?: SceneCameraKeys | null,
+  plan?: MotionScenePlan | null
 ): CameraTransform {
   if (durationSec <= 0) return IDENTITY;
   const p = Math.min(1, Math.max(0, localSec / durationSec));
@@ -418,6 +422,16 @@ export function cameraAt(
       dx: (0.5 - k.cx) * k.scale,
       dy: (0.5 - k.cy) * k.scale,
     };
+  }
+  if (plan) {
+    const motion: MotionSettings = {
+      mode: "smart", // the mode is already baked into the plan's moves
+      intensity: s.motionIntensity,
+      curve: s.motionCurve,
+      vary: s.motionVary,
+    };
+    const c = sampleMotionPlan(plan, motion, localSec, durationSec, s.frameRate, s.aspectRatio);
+    return { scale: c.scale, dx: (0.5 - c.cx) * c.scale, dy: (0.5 - c.cy) * c.scale };
   }
   const e = ease(s.motionCurve, p);
   const amp = s.motionIntensity / 100; // 0.12 default
@@ -498,7 +512,8 @@ export interface TimelineProjectionInput {
 export function resolveFrame(
   tSec: number,
   timeline: TimelineProjectionInput,
-  s: PreviewSettings
+  s: PreviewSettings,
+  plans?: ReadonlyMap<number, MotionScenePlan>
 ): FrameLayout | null {
   const scenes = timeline.scenes;
   if (scenes.length === 0) return null;
@@ -575,18 +590,18 @@ export function resolveFrame(
     layers.push({
       sceneIndex: outgoing.index,
       localSec: outgoing.durationSec,
-      camera: cameraAt(outgoing.index, outgoing.durationSec, outgoing.durationSec, s, outgoing.cameraKeys),
+      camera: cameraAt(outgoing.index, outgoing.durationSec, outgoing.durationSec, s, outgoing.cameraKeys, plans?.get(outgoing.index)),
     });
     layers.push({
       sceneIndex: incoming.index,
       localSec: Math.max(0, t - incoming.startSec),
-      camera: cameraAt(incoming.index, Math.max(0, t - incoming.startSec), incoming.durationSec, s, incoming.cameraKeys),
+      camera: cameraAt(incoming.index, Math.max(0, t - incoming.startSec), incoming.durationSec, s, incoming.cameraKeys, plans?.get(incoming.index)),
     });
   } else {
     layers.push({
       sceneIndex: scene.index,
       localSec: localSec,
-      camera: cameraAt(scene.index, localSec, scene.durationSec, s, scene.cameraKeys),
+      camera: cameraAt(scene.index, localSec, scene.durationSec, s, scene.cameraKeys, plans?.get(scene.index)),
     });
   }
 
