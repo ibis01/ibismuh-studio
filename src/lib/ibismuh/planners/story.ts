@@ -1,12 +1,21 @@
 // story.ts — the story-lane planner (scene story + bible + continuity).
 //
-// Creator-authored scenes win as-is; otherwise the script is split into
-// DURATION-AWARE visual compositions: the LLM drafts them against the same
-// budget when a provider answers, and a deterministic sentence grouping is
+// Creator-authored scenes win as-is; otherwise the script is ATOMIZED into
+// indexed sentence ranges (KB-01R) and split into DURATION-AWARE visual
+// compositions: the LLM drafts them against the same budget when a provider
+// answers, and a deterministic sentence grouping is the declared fallback.
+// The narration guarantee (KB-01R): the model returns ORDERED, CONSECUTIVE,
+// NON-OVERLAPPING sentence RANGES plus visual intents — never narration
+// text — and the planner reconstructs each scene's narration directly from
+// the script's own atoms, so omissions, duplicates, overlaps, reordering,
+// unknown indices and invented text are REFUSED with a named reason into
 // the declared fallback. The scene count follows the narration's estimated
 // speaking time (KB-01) — never a fixed quota: ~7–10 compositions for a
 // 60–90s script, ~20–25 for a five-minute script, proportionally more for
-// longer narrations. The bible palette is chosen deterministically from the
+// longer narrations, with a justified, declared exception for short/sparse
+// scripts. Paragraph boundaries are preserved by the atomizer (the RAW
+// script is atomized — collapse() would flatten them away) and ride as the
+// strongest seams. The bible palette is chosen deterministically from the
 // topic hash over a fixed warm table, and adjacent scenes get an honest,
 // light continuity pass (location keyword overlap + wardrobe anchoring).
 
@@ -27,6 +36,20 @@ import {
 } from "./index";
 
 const LANE = LANE_REGISTRY.story;
+
+// KB-01R — the adversarial battery's ONLY seam: the provider transport.
+// Production never sets this; the default transport is the real chatJson
+// gateway call. Tests drive planStory (the actual planner entry point)
+// while stubbing ONLY the transport, so every refusal law is exercised
+// end-to-end through the planner itself. Callers must clear the override
+// in a finally block.
+let llmTransportOverride: ((system: string, user: string) => Promise<unknown>) | null = null;
+
+export function setStoryLlmTransportForTests(
+  transport: ((system: string, user: string) => Promise<unknown>) | null,
+): void {
+  llmTransportOverride = transport;
+}
 
 const WARM_PALETTE: readonly string[] = [
   "#c77b4a",
@@ -70,10 +93,22 @@ export function targetCompositionCount(totalMs: number): number {
  * draft is under-composed (the six-oversized-scenes failure KB-01 removes),
  * above it the plan is shredded past meaning — both fall back to the
  * deterministic splitter, DECLARED, never silently truncated.
+ *
+ * The optional atom count carries the JUSTIFIED short/sparse-script
+ * exception (KB-01R): a plan cannot shred the script past its own atoms —
+ * the band collapses to what the source physically supports (never under
+ * 1). A full script keeps the strict duration band; a sparse script is
+ * never forced to invent compositions it has no sentences for.
  */
-export function compositionBand(totalMs: number): { min: number; max: number } {
+export function compositionBand(totalMs: number, atomCount?: number): { min: number; max: number } {
   const target = targetCompositionCount(totalMs);
-  return { min: Math.max(1, target - 5), max: target + 6 };
+  let min = Math.max(1, target - 5);
+  let max = target + 6;
+  if (atomCount !== undefined) {
+    max = Math.max(1, Math.min(max, atomCount));
+    min = Math.min(min, max);
+  }
+  return { min, max };
 }
 
 interface SceneDraft {
@@ -101,41 +136,52 @@ export async function planStory(input: PlannerInput): Promise<PlannerOutput> {
     }));
     note = `creator-authored scenes used as-is (${drafts.length} scenes); llm pass not required`;
   } else {
-    const script = collapse(brief.script ?? brief.topic ?? "");
+    const scriptRaw = brief.script ?? brief.topic ?? "";
+    const script = collapse(scriptRaw);
     if (script.length > 0) {
+      // The script is atomized BEFORE planning (KB-01R): numbered sentences
+      // with their estimated clocks and paragraph-seam flags. The atomizer
+      // reads the RAW script — collapse() would flatten the blank lines
+      // that carry the paragraph boundaries, and paragraphs are the
+      // strongest seams the script itself declares.
+      const atoms = atomizeNarration(scriptRaw);
       const scriptMs = estimateNarrationMs(script);
       const target = targetCompositionCount(scriptMs);
-      const band = compositionBand(scriptMs);
+      const band = compositionBand(scriptMs, atoms.length);
+      const atomList = atoms.map((a) => `${a.index}: ${a.text}`).join("\n");
       const system = [
         `You are the story-lane planner for Ibismuh Studio.`,
-        `Split the script into about ${target} visual compositions (between ${band.min} and ${band.max}), sized to the narration's natural sentence boundaries and shifts of subject, action or setting.`,
+        `The script arrives atomized into numbered sentences (index: text). Split it into about ${target} visual compositions (between ${band.min} and ${band.max}), sized to the narration's natural sentence boundaries and shifts of subject, action or setting.`,
         `Reply with ONLY JSON (no prose, no fences):`,
-        `{"scenes":[{"narration":"...","visualIntent":"...","location":"..."}],"characters":[{"name":"...","description":"...","wardrobe":"..."}],"locations":[{"name":"...","description":"..."}]}`,
-        `Each scene's narration is 1-4 consecutive script sentences, in order, covering the whole script exactly once — nothing dropped, nothing duplicated.`,
-        `visualIntent is an image prompt (subject, setting, mood, lighting); location names the setting for continuity.`,
+        `{"scenes":[{"first":0,"last":2,"visualIntent":"..."}],"characters":[{"name":"...","description":"...","wardrobe":"..."}],"locations":[{"name":"...","description":"..."}]}`,
+        `Each scene names an INCLUSIVE first..last range of sentence indices. The ranges must be ordered, consecutive and non-overlapping, and together cover every sentence exactly once — 0 through the last index. Nothing dropped, nothing duplicated, nothing reordered, nothing outside the script.`,
+        `Do NOT write narration text: the planner reconstructs each scene's narration directly from the script's own sentences — the answer never paraphrases or invents script words.`,
+        `visualIntent is an image prompt (subject, setting, mood, lighting) for the scene's sentences; location names the setting for continuity.`,
       ].join(" ");
       const user = [
         brief.topic ? `Topic: ${brief.topic}` : "",
         input.tone ? `Tone: ${input.tone}` : "",
         brief.characterName ? `Lead character: ${brief.characterName}` : "",
         brief.characterDescription ? `Character description: ${brief.characterDescription}` : "",
-        `Script: ${script}`,
+        `Script sentences (index: text):\n${atomList}`,
       ]
         .filter(Boolean)
         .join("\n");
-      const raw = await chatJson<unknown>(system, user);
-      const validated = validateLlmStory(raw, band);
+      const raw = llmTransportOverride
+        ? await llmTransportOverride(system, user)
+        : await chatJson<unknown>(system, user);
+      const validated = validateLlmStory(raw, band, atoms);
       if (validated.ok) {
         drafts = validated.scenes;
         llmBible = validated.bible;
         llmPass = "full";
-        note = `llm scene plan accepted (${drafts.length} scenes, budget ${band.min}-${band.max})`;
+        note = `llm scene plan accepted (${drafts.length} scenes, budget ${band.min}-${band.max}, narration reconstructed from ${atoms.length} script sentences)`;
       } else {
         note = `llm scene plan rejected: ${validated.reason} — deterministic duration-aware split (declared)`;
       }
     }
     if (drafts === null) {
-      drafts = deterministicScenes(script);
+      drafts = deterministicScenes(scriptRaw);
     }
   }
 
@@ -158,39 +204,77 @@ export async function planStory(input: PlannerInput): Promise<PlannerOutput> {
 }
 
 /**
- * The LLM plan validator (KB-01): structural validity inside the SAME
- * duration budget the deterministic splitter follows. No silent truncation
- * — every refusal is NAMED so the declared fallback note can carry it.
+ * The LLM plan validator (KB-01 + KB-01R): structural validity inside the
+ * SAME duration budget the deterministic splitter follows, and the
+ * narration-completeness law — the answer names ordered, consecutive,
+ * non-overlapping SENTENCE RANGES over the atomized script and together
+ * they cover every atom exactly once. Omissions, duplicates, overlaps,
+ * reordering, unknown indices and invented text are refused WITH A NAMED
+ * REASON; each scene's narration is reconstructed directly from the
+ * source's atoms. No silent truncation — every refusal names its reason so
+ * the declared fallback note can carry it.
  */
 export function validateLlmStory(
   raw: unknown,
   band: { min: number; max: number },
+  atoms: readonly NarrationAtom[],
 ): { ok: true; scenes: SceneDraft[]; bible: LlmBible } | { ok: false; reason: string } {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return { ok: false, reason: "the answer is not a JSON object" };
   }
   const doc = raw as Record<string, unknown>;
-  // No cap-slice: every well-formed row is read, and an out-of-band count
-  // is REFUSED (never truncated into a silently losing plan).
-  const rows = Array.isArray(doc.scenes)
-    ? doc.scenes.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x))
-    : [];
-  if (rows.length < band.min) {
-    return { ok: false, reason: `only ${rows.length} scene(s) — under the duration budget (min ${band.min})` };
+  // No cap-slice and no silent row-dropping: a non-object row is itself a
+  // named refusal, and an out-of-band count is REFUSED (never truncated
+  // into a silently losing plan).
+  const rows = Array.isArray(doc.scenes) ? doc.scenes : [];
+  for (const [i, row] of rows.entries()) {
+    if (typeof row !== "object" || row === null || Array.isArray(row)) {
+      return { ok: false, reason: `scene ${i + 1} is not an object` };
+    }
   }
-  if (rows.length > band.max) {
-    return { ok: false, reason: `${rows.length} scenes — over the duration budget (max ${band.max})` };
+  const typed = rows as Record<string, unknown>[];
+  if (typed.length < band.min) {
+    return { ok: false, reason: `only ${typed.length} scene(s) — under the duration budget (min ${band.min})` };
+  }
+  if (typed.length > band.max) {
+    return { ok: false, reason: `${typed.length} scenes — over the duration budget (max ${band.max})` };
   }
   const scenes: SceneDraft[] = [];
-  for (const [i, row] of rows.entries()) {
-    const narration = asString(row.narration);
-    if (narration === null) {
-      return { ok: false, reason: `scene ${i + 1} carries no narration` };
+  let cursor = 0;
+  for (const [i, row] of typed.entries()) {
+    const first = row.first;
+    const last = row.last;
+    if (
+      typeof first !== "number" || !Number.isInteger(first) ||
+      typeof last !== "number" || !Number.isInteger(last) ||
+      first > last
+    ) {
+      return { ok: false, reason: `scene ${i + 1} names a malformed sentence range (first=${JSON.stringify(first)}, last=${JSON.stringify(last)})` };
     }
+    if (first < 0 || last >= atoms.length) {
+      return { ok: false, reason: `scene ${i + 1} names an unknown sentence index — the script has ${atoms.length} sentences` };
+    }
+    if (first < cursor) {
+      return { ok: false, reason: `scene ${i + 1} reorders or overlaps the sentence ranges — the next range must open at sentence ${cursor}` };
+    }
+    if (first > cursor) {
+      return { ok: false, reason: `scene ${i + 1} skips sentences ${cursor}-${first - 1} — the narration would be missing` };
+    }
+    const visualIntent = asString(row.visualIntent);
+    if (visualIntent === null || collapse(visualIntent).length === 0) {
+      return { ok: false, reason: `scene ${i + 1} carries no visual intent` };
+    }
+    // THE NARRATION IS THE SOURCE'S OWN WORDS: reconstructed from the
+    // script's atoms, never read from the answer — an invented narration
+    // field cannot reach the plan.
     scenes.push({
-      narration: collapse(narration),
-      visualIntent: collapse(asString(row.visualIntent) ?? ""),
+      narration: collapse(atoms.slice(first, last + 1).map((a) => a.text).join(" ")),
+      visualIntent: collapse(visualIntent),
     });
+    cursor = last + 1;
+  }
+  if (cursor !== atoms.length) {
+    return { ok: false, reason: `the plan stops at sentence ${cursor - 1} — sentences ${cursor}-${atoms.length - 1} are uncovered (missing narration)` };
   }
   const characters = (Array.isArray(doc.characters) ? doc.characters : [])
     .filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x))
@@ -340,6 +424,24 @@ function beatAtoms(script: string): BeatAtom[] {
     if (clauses.length > atoms.length) return clauses;
   }
   return atoms;
+}
+
+/** The indexed view of the atomized script (KB-01R): the planner's shared
+ *  source of truth. The LLM protocol names SENTENCE RANGES over these atoms
+ *  and every scene's narration is reconstructed from them — the delivered
+ *  narration is the script's own words, covered exactly once. Paragraph
+ *  boundaries ride as seam flags (the strongest declared seams). */
+export interface NarrationAtom {
+  index: number;
+  text: string;
+  ms: number;
+  seam: boolean;
+}
+
+/** Atomize a RAW script (uncollapsed — paragraph blank lines must survive)
+ *  into indexed, ordered atoms. Same script → same atoms, byte for byte. */
+export function atomizeNarration(script: string): NarrationAtom[] {
+  return beatAtoms(script).map((atom, index) => ({ index, text: atom.text, ms: atom.ms, seam: atom.seam }));
 }
 
 /**
