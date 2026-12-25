@@ -14,11 +14,15 @@
 //                          temporal-cue seams, and rebalances both ways
 //                          (merge-down / split-up). Same script → same
 //                          plan, byte for byte.
-//   C. THE VALIDATOR LAW  — validateLlmStory: structural validity inside
-//                          the SAME budget; out-of-band and malformed plans
-//                          are REFUSED WITH A REASON (never silently
-//                          truncated); the deterministic splitter serves as
-//                          the declared fallback.
+//   C. THE VALIDATOR LAW  — validateLlmStory (the KB-01R range protocol):
+//                          ordered, consecutive, non-overlapping sentence
+//                          ranges covering every atom exactly once, inside
+//                          the SAME budget; gaps, overlaps, reordering,
+//                          unknown indices and malformed plans are REFUSED
+//                          WITH A REASON (never silently truncated); the
+//                          narration is reconstructed FROM THE SOURCE; the
+//                          deterministic splitter serves as the declared
+//                          fallback.
 //   D. THE PLANNER SEAM   — planStory end-to-end (offline): creator scenes
 //                          win as-is; a script-only brief plans inside the
 //                          budget through the declared deterministic path;
@@ -30,11 +34,13 @@
 import assert from "node:assert/strict";
 import {
   estimateNarrationMs,
+  collapse,
   planLane,
   planStory,
   type PlannerInput,
 } from "../src/lib/ibismuh/planners/index";
 import {
+  atomizeNarration,
   compositionBand,
   splitNarrationBeats,
   targetCompositionCount,
@@ -233,76 +239,139 @@ await test("B12 the cue seams genuinely change the cut points (not a coincidence
   );
 });
 
-// ---------- C. the validator law ----------
+// ---------- C. the validator law (the KB-01R range protocol) ----------
 
-function llmScenes(n: number): Record<string, unknown> {
+const ATOMS_60 = atomizeNarration(SCRIPT_60);
+const ATOMS_300 = atomizeNarration(SCRIPT_300);
+
+/** The validator's reconstruction of one scene: the atoms' own text. */
+const collapseOf = (atoms: { text: string }[]): string => collapse(atoms.map((a) => a.text).join(" "));
+
+/** A well-formed consecutive range plan: `sceneCount` ordered, contiguous,
+ *  non-overlapping ranges covering ALL atoms exactly once, with the
+ *  protocol's visual intents and the bible rows. `bend` corrupts a copy
+ *  for the adversarial refusals. */
+function rangeAnswer(
+  atomsCount: number,
+  sceneCount: number,
+  bend?: (scenes: Record<string, unknown>[]) => void,
+): Record<string, unknown> {
+  const per = Math.floor(atomsCount / sceneCount);
+  const rem = atomsCount % sceneCount;
+  const scenes: Record<string, unknown>[] = [];
+  let cursor = 0;
+  for (let i = 0; i < sceneCount; i++) {
+    const size = per + (i < rem ? 1 : 0);
+    scenes.push({ first: cursor, last: cursor + size - 1, visualIntent: `board ${i}` });
+    cursor += size;
+  }
+  if (bend) bend(scenes);
   return {
-    scenes: Array.from({ length: n }, (_, i) => ({ narration: sentence(i), visualIntent: `board ${i}` })),
+    scenes,
     characters: [{ name: "The Guide", description: "seasoned traveler", wardrobe: "travel cloak" }],
     locations: [{ name: "The Ridge", description: "high wind-swept rocks" }],
   };
 }
 
 await test("C1 malformed answers are refused with a named reason (no throw)", () => {
-  const band = compositionBand(300000);
+  const band = compositionBand(300000, ATOMS_300.length);
   for (const raw of [null, "hello", 42, [1, 2, 3], {}, { scenes: "junk" }, { scenes: [1, "x", {}] }]) {
-    const v = validateLlmStory(raw, band);
+    const v = validateLlmStory(raw, band, ATOMS_300);
     assert.equal(v.ok, false, `raw ${JSON.stringify(raw).slice(0, 40)} must be refused`);
     if (!v.ok) assert.ok(v.reason.length > 0, "every refusal names its reason");
   }
 });
 
 await test("C2 an under-budget plan is refused, never padded", () => {
-  const band = compositionBand(300000);
-  const v = validateLlmStory(llmScenes(band.min - 1), band);
+  const band = compositionBand(300000, ATOMS_300.length);
+  const v = validateLlmStory(rangeAnswer(ATOMS_300.length, band.min - 1), band, ATOMS_300);
   assert.equal(v.ok, false);
   if (!v.ok) assert.match(v.reason, /under the duration budget/);
 });
 
 await test("C3 an over-budget plan is REFUSED, never silently truncated", () => {
-  const band = compositionBand(300000);
-  const v = validateLlmStory(llmScenes(band.max + 1), band);
+  const band = compositionBand(300000, ATOMS_300.length);
+  const v = validateLlmStory(rangeAnswer(ATOMS_300.length, band.max + 1), band, ATOMS_300);
   assert.equal(v.ok, false, "the no-truncation law: an over-band plan is a refusal, not a clipped plan");
   if (!v.ok) assert.match(v.reason, /over the duration budget/);
 });
 
-await test("C4 a scene without narration is refused with its index", () => {
-  const band = compositionBand(300000);
-  const raw = llmScenes(band.min + 2);
-  (raw.scenes as Record<string, unknown>[])[1] = { visualIntent: "no words" };
-  const v = validateLlmStory(raw, band);
-  assert.equal(v.ok, false);
-  if (!v.ok) assert.match(v.reason, /scene 2 carries no narration/);
+await test("C4 the range law's refusals, each NAMED: gap, overlap, reorder, unknown, inverted, non-integer, junk row, no intent, uncovered tail", () => {
+  const band = compositionBand(300000, ATOMS_300.length);
+  const N = ATOMS_300.length;
+  const refused = (answer: Record<string, unknown>, pattern: RegExp, label: string): void => {
+    const v = validateLlmStory(answer, band, ATOMS_300);
+    assert.equal(v.ok, false, `${label} must be refused`);
+    if (!v.ok) assert.match(v.reason, pattern, `${label}: ${v.reason}`);
+  };
+  // A 22-scene plan rides INSIDE the 300s band [20,31] — every corruption
+  // below is caught by the RANGE law, not the count law.
+  refused(rangeAnswer(N, 22, (s) => { s[1].first = 10; }), /skips sentences .*missing/, "gap");
+  refused(rangeAnswer(N, 22, (s) => { s[1].first = 2; }), /reorders or overlaps/, "overlap");
+  refused(
+    rangeAnswer(N, 22, (s) => { const a = s[0]; s[0] = s[1]; s[1] = a; }),
+    /(skips sentences|reorders or overlaps)/,
+    "reorder",
+  );
+  refused(rangeAnswer(N, 22, (s) => { s[21].last = N + 3; }), /unknown sentence index/, "unknown index");
+  refused(
+    rangeAnswer(N, 22, (s) => { s[10].first = 60; s[10].last = 50; }),
+    /malformed sentence range/,
+    "inverted",
+  );
+  refused(rangeAnswer(N, 22, (s) => { s[4].first = 20.5; }), /malformed sentence range/, "non-integer index");
+  refused(rangeAnswer(N, 22, (s) => { s[2] = "junk"; }), /scene 3 is not an object/, "junk row");
+  refused(rangeAnswer(N, 22, (s) => { delete s[3].visualIntent; }), /no visual intent/, "missing intent");
+  refused(rangeAnswer(N, 22, (s) => { s[21].last = N - 4; }), /uncovered \(missing narration\)/, "uncovered tail");
 });
 
-await test("C5 a valid in-band plan is accepted with its bible", () => {
-  const band = compositionBand(300000);
-  const v = validateLlmStory(llmScenes(22), band);
+await test("C5 a valid in-band plan is accepted: narration reconstructed FROM THE SOURCE", () => {
+  const band = compositionBand(300000, ATOMS_300.length);
+  const answer = rangeAnswer(ATOMS_300.length, 22);
+  (answer.scenes as Record<string, unknown>[])[7].narration = "INVENTED WORDS THAT WERE NEVER IN THE SCRIPT";
+  const v = validateLlmStory(answer, band, ATOMS_300);
   assert.equal(v.ok, true, JSON.stringify(v.ok ? "" : v.reason));
   if (v.ok) {
     assert.equal(v.scenes.length, 22);
-    assert.equal(v.scenes[0].narration, sentence(0));
+    // The answer's invented narration field is IGNORED — the reconstruction
+    // is the atoms' own text.
+    assert.equal(v.scenes[0].narration, collapseOf(ATOMS_300.slice(0, 6)));
+    assert.equal(v.scenes[7].narration, collapseOf(ATOMS_300.slice(37, 42)));
     assert.equal(v.bible.characters.length, 1);
     assert.equal(v.bible.locations.length, 1);
+    // The full-coverage law at the validator: the reconstructed narrations
+    // re-cover the script exactly once (whitespace aside).
+    assert.equal(v.scenes.map((s) => strip(s.narration)).join(""), strip(SCRIPT_300));
   }
 });
 
 await test("C6 the band edges are accepted (min and max)", () => {
-  const band = compositionBand(300000);
-  assert.equal(validateLlmStory(llmScenes(band.min), band).ok, true);
-  assert.equal(validateLlmStory(llmScenes(band.max), band).ok, true);
+  const band = compositionBand(300000, ATOMS_300.length);
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_300.length, band.min), band, ATOMS_300).ok, true);
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_300.length, band.max), band, ATOMS_300).ok, true);
 });
 
 await test("C7 the validator rides the SAME budget the splitter follows", () => {
-  // A 60s script's band [2,13]: the one-oversized-scene plan (and the old
-  // 6-scene-ceiling MINIMUM at tiny scripts) cannot masquerade as valid,
-  // while the budget target itself is accepted.
-  const band = compositionBand(estimateNarrationMs(SCRIPT_60));
+  // A 60s script's band [2,13]: the one-oversized-scene plan cannot
+  // masquerade as valid, while the budget target itself is accepted.
+  const band = compositionBand(estimateNarrationMs(SCRIPT_60), ATOMS_60.length);
   assert.equal(band.min, 2, JSON.stringify(band));
   assert.equal(band.max, 13, JSON.stringify(band));
-  assert.equal(validateLlmStory(llmScenes(1), band).ok, false, "one oversized scene for a 60s script is refused");
-  assert.equal(validateLlmStory(llmScenes(7), band).ok, true, "the 7-composition target is accepted");
-  assert.equal(validateLlmStory(llmScenes(14), band).ok, false, "over the 60s band is refused");
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 1), band, ATOMS_60).ok, false, "one oversized scene for a 60s script is refused");
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 7), band, ATOMS_60).ok, true, "the 7-composition target is accepted");
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 14), band, ATOMS_60).ok, false, "over the 60s band is refused");
+});
+
+await test("C8 the JUSTIFIED sparse-script exception: the band collapses to the atoms", () => {
+  // Three atoms: the naive target (4) cannot be forced — the band collapses
+  // to what the source supports ([1,3]), a 2-scene plan is accepted, and a
+  // 4-scene over-shred is refused.
+  const sparse = "The plane lifts. The air accelerates. The wing holds.";
+  const atoms = atomizeNarration(sparse);
+  const band = compositionBand(estimateNarrationMs(sparse), atoms.length);
+  assert.deepEqual(band, { min: 1, max: 3 }, JSON.stringify(band));
+  assert.equal(validateLlmStory(rangeAnswer(atoms.length, 2), band, atoms).ok, true, "a sparse script may plan fewer compositions");
+  assert.equal(validateLlmStory(rangeAnswer(atoms.length, 4), band, atoms).ok, false, "more scenes than atoms is refused");
 });
 
 // ---------- D. the planner seam (offline end-to-end) ----------
