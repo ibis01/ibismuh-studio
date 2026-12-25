@@ -34,6 +34,7 @@ import {
 } from "../src/lib/ibismuh/lane-contracts";
 import { compareFrameRgb, parityVerdict } from "../src/lib/ibismuh/whiteboard/parity";
 import { buildContactSheet, fileSha256 } from "./contact-sheet.mts";
+import { resolveGoldenFile } from "./benchmark-lib.mts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -195,7 +196,9 @@ manifest.contactSheet = {
 
 // --- 3. THE PARITY EXERCISE (real golden frames through the real metric) ----
 
-const wbGolden = path.join(GOLDEN_DIRS.s165, "whiteboard-golden.mp4");
+// The golden storage seam: raw bytes or the ordered gzip+base64 text parts
+// (resolveGoldenFile) — the decoded bytes are identical either way.
+const wbGolden = resolveGoldenFile(GOLDEN_DIRS.s165, "whiteboard-golden.mp4");
 if (!fs.existsSync(wbGolden)) die("whiteboard golden missing — parity exercise needs it");
 const dims = ffprobeDims(wbGolden);
 const frameA = path.join(VALIDATION, "parity-a.png");

@@ -29,6 +29,20 @@ async function register(request: APIRequestContext): Promise<string> {
   return cookie;
 }
 
+/** Keep THIS spec's incidental music-picker fetches from consuming the
+ *  harness's one-shot music seed (create-types.stubIncidentalMusic's exact
+ *  precedent): the workspace tuning grid and the Settings music section
+ *  mount MusicPickerCard/MusicLibrarySection, and an empty library makes the
+ *  CLIENT auto-seed — a full ffmpeg synthesis pass under THIS probe's org
+ *  that the teardown deletes. This spec does not test music; the stub (an
+ *  empty library, the same shape the picker parses) keeps the real
+ *  auto-seed behavior with the specs that own it (integrity.spec.ts). */
+function stubIncidentalMusic(page: import("@playwright/test").Page): Promise<void> {
+  return page.route("**/api/music**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tracks: [], settings: null, needsSeed: false }) }),
+  ).then(() => undefined);
+}
+
 // The end-state law: both describes register accounts through the shared
 // helper, so ONE sweep here deletes them through the account's own front
 // door (login → POST /api/account/delete).
@@ -117,6 +131,7 @@ test.describe("Stage 4a premium UX", () => {
     await page.context().addCookies([
       { name: "ibismuh_session", value: cookie.split("=")[1], url: "http://localhost:3000" },
     ]);
+    await stubIncidentalMusic(page);
 
     // Classic-format video with a custom script (synchronous, no AI calls).
     const classic = await request.post("/api/videos", {
@@ -246,6 +261,7 @@ test.describe("Stage 4b premium UX", () => {
     await page.context().addCookies([
       { name: "ibismuh_session", value: cookie.split("=")[1], url: "http://localhost:3000" },
     ]);
+    await stubIncidentalMusic(page);
 
     const classic = await request.post("/api/videos", {
       headers: { cookie },
@@ -300,6 +316,7 @@ test.describe("Stage 4b premium UX", () => {
 test.describe("S98 settings provider row honesty", () => {
   test("artwork row: attributed factors, visible model hints, free-lane test hint", async ({ page, request }) => {
     const cookie = await register(request);
+    await stubIncidentalMusic(page);
     await page.context().addCookies([
       { name: "ibismuh_session", value: cookie.split("=")[1], url: "http://localhost:3000" },
     ]);

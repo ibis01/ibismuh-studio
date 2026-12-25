@@ -37,6 +37,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile as execFileCb } from "child_process";
 import { promisify } from "util";
+import { resolveGoldenFile, writeGoldenParts } from "./benchmark-lib.mts";
 
 const execFileP = promisify(execFileCb);
 
@@ -540,8 +541,13 @@ async function renderGoldenWhiteboard(dir: string): Promise<string> {
   const project = scaffoldWhiteboardProject({
     scenes: [{ index: 1, title: "The golden board", narration: "one two three four five" }],
     topic: "s165 golden whiteboard",
-    width: 640,
-    height: 360,
+    // 320x180 (the 2026-12-25 re-baseline): the same fixture at a quarter
+    // of the pixels — the ink-AA drift the gate exists to catch covers a
+    // LARGER fraction of the frame at this size, so the 30 dB floor is
+    // MORE sensitive here, and the committed baseline rides the
+    // text-part storage seam at a reviewable size.
+    width: 320,
+    height: 180,
     fps: 24,
   });
   project.scenes[0].durationMs = 3000; // explicit clock — the fixture stays small
@@ -668,7 +674,10 @@ async function partD(): Promise<void> {
     fs.mkdirSync(dir, { recursive: true });
 
     const fresh = await render(dir);
-    const baselinePath = path.join(GOLDEN_DIR, engine.baseline);
+    // The baseline storage seam: raw bytes or the ordered gzip+base64 text
+    // parts (resolveGoldenFile) — the compared bytes are identical either
+    // way; the law is untouched.
+    const baselinePath = resolveGoldenFile(GOLDEN_DIR, engine.baseline);
     if (!fs.existsSync(baselinePath)) {
       check("GOLDEN", `${engine.engine}: the committed baseline exists`, false, `${engine.baseline} missing — run --only=D --write-golden to baseline deliberately`);
       continue;
@@ -719,8 +728,8 @@ async function partD(): Promise<void> {
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(dir, { recursive: true });
       const fresh = await rebaseline(dir);
-      fs.copyFileSync(fresh, path.join(GOLDEN_DIR, engine.baseline));
-      console.log(`  ✓ ${engine.engine}: baseline rewritten (${engine.baseline})`);
+      const parts = writeGoldenParts(GOLDEN_DIR, engine.baseline, fresh);
+      console.log(`  ✓ ${engine.engine}: baseline rewritten (${path.basename(parts[0])} … ${path.basename(parts[parts.length - 1])} — ${parts.length} part${parts.length === 1 ? "" : "s"}, the text-part form)`);
     }
   }
 }

@@ -56,10 +56,16 @@ export const generationFlows: Record<VideoType, readonly FlowStep[]> = {
 
 // Shared renderers cannot identify a format by themselves. Retain an explicit
 // choice only while it agrees with the current brief, including restored drafts.
+// G5 (creation entry) — the character lane is only REAL once a cast member
+// rides the brief: a character pick without a cast member IS a Scene story
+// (the honest derivation the picker hint names out loud), at the highlight,
+// the POSTed lane, and the workspace alike — never a silent mismatch. The
+// early return predates that law (cffdda32) and silently kept the character
+// pick pressed with no cast member; the cast check closes the gap.
 export function generationLane(pick: unknown, format: string, mode: string, cast: boolean): VideoType {
   if (typeof pick === "string" && isVideoType(pick)) {
     const lane = LANE_CONTRACTS[pick];
-    if (lane.format === format && lane.renderMode === mode) return pick;
+    if (lane.format === format && lane.renderMode === mode && (pick !== "character" || cast)) return pick;
   }
   if (format === "script") return "classic";
   if (mode === "graphics") return "graphics2d";
