@@ -373,7 +373,17 @@ async function recordAiUsage(
     let model: string | null = null;
     try {
       const cfg = await settingsMod.getCapability(capability);
-      provider = cfg.provider;
+      // The row's provider is the row's IDENTITY — score/usage surfaces key
+      // observations on REGISTRY provider ids, so an unattributable row is a
+      // lost row. Since 96551241 (explicit provider selection) an unselected
+      // capability reads provider "" — a real attempt (a failed dispatch is
+      // still 3 retried calls of real work) must not land as "" and vanish
+      // from every surface. "" keeps its meaning INSIDE getCapability (the
+      // honest "nothing selected"; dispatch still refuses); here, at the
+      // attribution boundary, the attempt keeps the platform-gateway lane
+      // name. No provider gains a selection default: dispatch behavior is
+      // untouched, only the metering attribution stays visible.
+      provider = cfg.provider || provider;
       model = cfg.model || null;
     } catch {
       /* defaults are fine — the row still counts the call */
