@@ -18,7 +18,7 @@
       "minPsnr": 30,
       "maxFrameFailures": 2,
       "minAudioCorrelation": 0.95,
-      "fixture": "scaffoldWhiteboardProject rule-table scaffold — one scene ('The golden board' / 'one two three four five'), explicit 3000ms clock, 320x180 @24fps (the 2026-12-25 re-baseline fixture shrink — a quarter of the pixels, so the ink-AA drift this gate exists to catch covers a larger frame fraction and the 30 dB floor reads MORE sensitive; the smaller baseline also rides the text-part storage seam at a reviewable size), a 220Hz sine bed. Chromium rasterizes the library assets through the S139/S164 sketch pass."
+      "fixture": "scaffoldWhiteboardProject rule-table scaffold — one scene ('The golden board' / 'one two three four five'), explicit 3000ms clock, 640x360 @24fps, a 220Hz sine bed. Chromium rasterizes the library assets through the S139/S164 sketch pass."
     },
     {
       "engine": "scene3d",
