@@ -541,8 +541,13 @@ async function renderGoldenWhiteboard(dir: string): Promise<string> {
   const project = scaffoldWhiteboardProject({
     scenes: [{ index: 1, title: "The golden board", narration: "one two three four five" }],
     topic: "s165 golden whiteboard",
-    width: 640,
-    height: 360,
+    // 320x180 (the 2026-12-25 re-baseline): the same fixture at a quarter
+    // of the pixels — the ink-AA drift the gate exists to catch covers a
+    // LARGER fraction of the frame at this size, so the 30 dB floor is
+    // MORE sensitive here, and the committed baseline rides the
+    // text-part storage seam at a reviewable size.
+    width: 320,
+    height: 180,
     fps: 24,
   });
   project.scenes[0].durationMs = 3000; // explicit clock — the fixture stays small
