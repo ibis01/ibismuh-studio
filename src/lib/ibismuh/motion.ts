@@ -6,17 +6,17 @@
 // filter_complex graph the renderer feeds a still image through.
 //
 // Design rules (from the Ken Burns product spec):
-//   • Movement must feel INTENTIONAL, not "every image zooms in" — the move
-//     is chosen from what the scene IS (emotional close-up, map, action…).
-//   • Default amplitude is subtle: 12% (zoom 1.00 -> 1.12) across the scene,
-//     smooth cinematic easing, direction varied between scenes.
-//   • A focal point (face / key object, suggested by the storyboard LLM or
-//     heuristics) is LOCKED in frame while zooming/panning — no drifting
-//     faces, no cut-off subjects.
-//   • No empty borders: images are supersampled to 2x output, zoom is always
-//     >= 1.0 and pan endpoints are clamped to the legal window.
-//   • Both aspects are first-class: 16:9 master and 9:16 Shorts get plans
-//     shaped for their frame (vertical favours tilts over lateral pans).
+// • Movement must feel INTENTIONAL, not "every image zooms in" — the move
+// is chosen from what the scene IS (emotional close-up, map, action…).
+// • Default amplitude is subtle: 12% (zoom 1.00 -> 1.12) across the scene,
+// smooth cinematic easing, direction varied between scenes.
+// • A focal point (face / key object, suggested by the storyboard LLM or
+// heuristics) is LOCKED in frame while zooming/panning — no drifting
+// faces, no cut-off subjects.
+// • No empty borders: images are supersampled to 2x output, zoom is always
+// >= 1.0 and pan endpoints are clamped to the legal window.
+// • Both aspects are first-class: 16:9 master and 9:16 Shorts get plans
+// shaped for their frame (vertical favours tilts over lateral pans).
 //
 // Pure module — no fs, no Prisma, no side effects. Unit-tested against the
 // REAL source in scripts/test-motion.ts (bun imports this file directly).
@@ -65,19 +65,8 @@ export const MOTION_CURVE_IDS: readonly string[] = MOTION_CURVES.map((c) => c.id
 export const MOTION_INTENSITY_MIN = 0;
 export const MOTION_INTENSITY_MAX = 30;
 
-/** Coerce anything (API body, DB row) into a valid MotionSettings.
- *
- * S15 law: a null field means "follow the built-in default" EXACTLY like
- * an absent one. `Number(null)` is 0 — the naive coercion used to turn
- * every unset intensity into 0 (dead still) instead of the 12 default,
- * the same bug class sanitizeTransitionDuration's comment documents
- * (a naive Number() turned every unset duration into the MINIMUM). */
-export function sanitizeMotion(raw: {
-  mode?: unknown;
-  intensity?: unknown;
-  curve?: unknown;
-  vary?: unknown;
-} | null | undefined): MotionSettings {
+/** Coerce anything (API body, DB row) into a valid MotionSettings. * * S15 law: a null field means "follow the built-in default" EXACTLY like * an absent one. `Number(null)` is 0 — the naive coercion used to turn * every unset intensity into 0 (dead still) instead of the 12 default, * the same bug class sanitizeTransitionDuration's comment documents * (a naive Number() turned every unset duration into the MINIMUM). */
+export function sanitizeMotion(raw: { mode?: unknown; intensity?: unknown; curve?: unknown; vary?: unknown; } | null | undefined): MotionSettings {
   const mode = MOTION_MODE_IDS.includes(String(raw?.mode))
     ? (String(raw?.mode) as MotionMode)
     : MOTION_DEFAULTS.mode;
@@ -96,11 +85,7 @@ export function sanitizeMotion(raw: {
 
 // ---------- scene classification ----------
 
-/**
- * What a scene IS, decided from its own words. This drives the movement
- * table below — the same mapping a documentary editor applies by hand:
- * emotional close-ups creep in, landscapes reveal, maps sweep, action cuts.
- */
+/** * What a scene IS, decided from its own words. This drives the movement * table below — the same mapping a documentary editor applies by hand: * emotional close-ups creep in, landscapes reveal, maps sweep, action cuts. */
 export type SceneKind =
   | "emotional" // faces / close-ups / discoveries -> slow zoom IN
   | "establishing" // landscapes / settings / endings -> slow zoom OUT
@@ -122,12 +107,7 @@ export interface SceneContext {
   niche?: string | null; // video niche ("Mysteries"…)
 }
 
-/**
- * Classify one scene. Order matters: text-legibility wins over everything
- * (moving text-heavy art destroys readability), then maps/documents, then
- * emotional faces, then action, suspense, landscape; standard falls back to
- * the storyboard LLM's own camera intent.
- */
+/** * Classify one scene. Order matters: text-legibility wins over everything * (moving text-heavy art destroys readability), then maps/documents, then * emotional faces, then action, suspense, landscape; standard falls back to * the storyboard LLM's own camera intent. */
 export function classifyScene(scene: Scene, ctx?: SceneContext): SceneKind {
   const haystack = `${scene.visual} ${scene.mood} ${scene.title} ${scene.caption}`;
   if (RE_TEXTY.test(haystack)) return "text";
@@ -179,30 +159,20 @@ export function normalizeFocalToken(raw: string | null | undefined): string | nu
   return token in FOCAL_TOKENS ? token : null;
 }
 
-/** S48 — resolve a Director focal token to its anchor point (null when the
- *  token is absent/unknown — the caller then falls back to its own
- *  heuristic). The single seam the plan layer uses; FOCAL_TOKENS stays
- * private to this module. */
+/** S48 — resolve a Director focal token to its anchor point (null when the * token is absent/unknown — the caller then falls back to its own * heuristic). The single seam the plan layer uses; FOCAL_TOKENS stays * private to this module. */
 export function focalFromToken(raw: string | null | undefined): Focal | null {
   const token = normalizeFocalToken(raw);
   return token ? FOCAL_TOKENS[token] : null;
 }
 
-/** S48 — the per-shot Ken Burns intensity: the video-level base multiplied
- * by the Director's moveSpeed (slow 0.7 / normal 1 / fast 1.35), clamped to
- * the 0..30 setting range so a "fast" request can never exceed what the
- * intensity knob itself allows. */
+/** S48 — the per-shot Ken Burns intensity: the video-level base multiplied * by the Director's moveSpeed (slow 0.7 / normal 1 / fast 1.35), clamped to * the 0..30 setting range so a "fast" request can never exceed what the * intensity knob itself allows. */
 export function shotIntensity(base: number, speed?: number): number {
   const b = Number.isFinite(base) ? base : 0;
   const m = Number.isFinite(speed) && speed !== undefined ? speed : 1;
   return Math.max(0, Math.min(MOTION_INTENSITY_MAX, b * m));
 }
 
-/**
- * Where the eye must stay. Priority: the storyboard LLM's explicit "focal"
- * token > composition keywords in the visual prompt > center.
- * Faces sit slightly above frame center (eyes on the upper third).
- */
+/** * Where the eye must stay. Priority: the storyboard LLM's explicit "focal" * token > composition keywords in the visual prompt > center. * Faces sit slightly above frame center (eyes on the upper third). */
 export function focalForScene(scene: Scene): Focal {  // exported for the M2 shot path (render.ts)
   const token = normalizeFocalToken(scene.focal);
   if (token) return FOCAL_TOKENS[token];
@@ -255,10 +225,7 @@ export interface MotionShot {
   focal: Focal; // point locked in frame for this shot
   travel: number; // 0..1 fraction of max window travel (pans/tilts/diags)
   sec: number; // target seconds for this shot
-  /** S2 "studio" shots — the user's two-key camera, expressed in the SAME
-   *  vocabulary as the studio preview (window center fractions + scale).
-   *  Absent on every engine-authored shot; optional so all existing
-   *  constructors stay untouched. */
+  /** S2 "studio" shots — the user's two-key camera, expressed in the SAME * vocabulary as the studio preview (window center fractions + scale). * Absent on every engine-authored shot; optional so all existing * constructors stay untouched. */
   from?: { scale: number; x: number; y: number };
   to?: { scale: number; x: number; y: number };
   ease?: "smooth" | "linear" | "pop";
@@ -296,9 +263,7 @@ export const SHAKE_AMP_FRAC_Y = 0.004; // of the work raster's height
 export const SHAKE_CYCLES_PER_SEC = 2.2;
 export const DRIFT_CRAWL_ZOOM = 0.03; // the crawl's total zoom creep
 
-/** S2 — build the ONE-shot plan a doc's cameraKeys renders through: the user
- *  two-key camera spans the whole scene, outranking the Director's auto
- *  camera for that scene (an explicit user edit is senior by definition). */
+/** S2 — build the ONE-shot plan a doc's cameraKeys renders through: the user * two-key camera spans the whole scene, outranking the Director's auto * camera for that scene (an explicit user edit is senior by definition). */
 export function studioCameraPlan(keys: { from: { scale: number; x: number; y: number }; to: { scale: number; x: number; y: number }; ease: "smooth" | "linear" | "pop" }, sec: number): MotionScenePlan {
   return {
     sceneType: "standard",
@@ -399,19 +364,8 @@ function allowedByMode(kind: MoveKind, mode: MotionMode): boolean {
 const _flipPan = (k: MoveKind): MoveKind =>
   k === "pan-left" ? "pan-right" : k === "pan-right" ? "pan-left" : k === "diag-tl" ? "diag-br" : "diag-tl";
 
-/**
- * Build the shot list for ONE scene, honoring mode/intensity/vary and the
- * mandatory-movement table. `durSec` sizes the shot pool to the scene.
- */
-function planSceneShots(
-  scene: Scene,
-  kind: SceneKind,
-  settings: MotionSettings,
-  aspect: Aspect,
-  ctx: SceneContext | undefined,
-  vary: VaryState,
-  durSec: number | undefined
-): MotionScenePlan {
+/** * Build the shot list for ONE scene, honoring mode/intensity/vary and the * mandatory-movement table. `durSec` sizes the shot pool to the scene. */
+function planSceneShots( scene: Scene, kind: SceneKind, settings: MotionSettings, aspect: Aspect, ctx: SceneContext | undefined, vary: VaryState, durSec: number | undefined ): MotionScenePlan {
   const intensity = settings.intensity;
   const focal = focalForScene(scene);
   const vertical = aspect === "9:16";
@@ -615,11 +569,7 @@ function planSceneShots(
     const prev = shots[shots.length - 1];
     if (next === prev.kind) continue;
 
-    /**
-     * Band choice: pick the framing band whose START zoom is FARTHEST from
-     * the previous shot's end — the cut then reads as a deliberate re-frame
-     * (~11-20% FOV jump) instead of a near-continuous drift.
-     */
+    /** * Band choice: pick the framing band whose START zoom is FARTHEST from * the previous shot's end — the cut then reads as a deliberate re-frame * (~11-20% FOV jump) instead of a near-continuous drift. */
     const startFor = (tight: boolean): number => {
       if (next === "zoom-in") return tight ? TIGHT : 1;
       if (next === "zoom-out") return Math.min((tight ? TIGHT : 1) + (tight ? amp * 0.5 : amp), 1.36);
@@ -689,16 +639,8 @@ export interface PlanOptions {
   durationsSec?: number[];
 }
 
-/**
- * Plan every scene of a video. Cross-scene state (next pan/tilt/zoom
- * direction) makes movement VARY between scenes instead of every scene
- * zooming the same way — the difference between a camera plan and a loop.
- */
-export function planSceneMovements(
-  scenes: Scene[],
-  settings: MotionSettings,
-  opts: PlanOptions = {}
-): MotionScenePlan[] {
+/** * Plan every scene of a video. Cross-scene state (next pan/tilt/zoom * direction) makes movement VARY between scenes instead of every scene * zooming the same way — the difference between a camera plan and a loop. */
+export function planSceneMovements( scenes: Scene[], settings: MotionSettings, opts: PlanOptions = {} ): MotionScenePlan[] {
   const aspect = opts.aspect ?? "16:9";
   const vary: VaryState = { pan: 1, tilt: -1, zoom: "in" };
   return scenes.map((scene, i) =>
@@ -727,9 +669,7 @@ export function planSummaryLine(settings: MotionSettings): string {
   if (settings.mode === "off" || settings.intensity < 1) return modeLine;
   const intensity =
     settings.intensity <= 16 ? `${settings.intensity}% (subtle)` : `${settings.intensity}% (strong)`;
-  return `${modeLine} · ${intensity} · ${settings.curve === "smooth" ? "smooth easing" : "linear"}${
-    settings.vary ? " · direction variation on" : ""
-  }`;
+  return `${modeLine} · ${intensity} · ${settings.curve === "smooth" ? "smooth easing" : "linear"}${ settings.vary ? " · direction variation on" : "" }`;
 }
 
 // ---------- ffmpeg graph ----------
@@ -755,31 +695,14 @@ function progressExpr(curve: MotionCurve, last: number): string {
   return curve === "smooth" ? `(0.5-0.5*cos(PI*on/${last}))` : `(on/${last})`;
 }
 
-/**
- * X/Y expressions that keep the focal point at the OUTPUT center while the
- * window zooms: x = fx*iw - 0.5*iw/zoom, clamped to the legal window. With
- * zoom >= 1 the clamp mathematically guarantees the focal point never
- * leaves the frame.
- */
+/** * X/Y expressions that keep the focal point at the OUTPUT center while the * window zooms: x = fx*iw - 0.5*iw/zoom, clamped to the legal window. With * zoom >= 1 the clamp mathematically guarantees the focal point never * leaves the frame. */
 function focalAnchorExpr(axis: "x" | "y", f: number): string {
   const dim = axis === "x" ? "iw" : "ih";
   return `clip(${dim}*${fmt(f, 4)}-${dim}/(2*zoom),0,${dim}-${dim}/zoom)`;
 }
 
-/**
- * Clamped sweep endpoints on one axis (exported for tests — the graph builder
- * and the test suite must agree on focal-safety math). `center` = focal
- * dead-center; the sweep stays inside [lo, hi] so the focal keeps a safety
- * pad of 8% of the window — a face near the edge stays in frame throughout.
- */
-export function panEndpoints(
-  axis: "x" | "y",
-  f: number,
-  dir: -1 | 1,
-  travel: number,
-  zStart: number,
-  work: [number, number]
-): [number, number] {
+/** * Clamped sweep endpoints on one axis (exported for tests — the graph builder * and the test suite must agree on focal-safety math). `center` = focal * dead-center; the sweep stays inside [lo, hi] so the focal keeps a safety * pad of 8% of the window — a face near the edge stays in frame throughout. */
+export function panEndpoints( axis: "x" | "y", f: number, dir: -1 | 1, travel: number, zStart: number, work: [number, number] ): [number, number] {
   const dim = axis === "x" ? work[0] : work[1];
   const window = dim / zStart;
   const maxTravel = dim - window;
@@ -808,18 +731,8 @@ export function panEndpoints(
   return [from, to];
 }
 
-/** zoompan filter segment for one shot. `d` = output frames per input frame
- * (1 for a pre-timed stream; the full shot length when the input is a single
- * still frame — the slides compositor's canonical shape). */
-function shotZoompan(
-  shot: MotionShot,
-  frames: number,
-  settings: MotionSettings,
-  work: [number, number],
-  out: [number, number],
-  fps: number,
-  d = 1
-): string {
+/** zoompan filter segment for one shot. `d` = output frames per input frame * (1 for a pre-timed stream; the full shot length when the input is a single * still frame — the slides compositor's canonical shape). */
+function shotZoompan( shot: MotionShot, frames: number, settings: MotionSettings, work: [number, number], out: [number, number], fps: number, d = 1 ): string {
   const last = Math.max(frames - 1, 1);
   const p = progressExpr(settings.curve, last);
   const [ow, oh] = out;
@@ -955,20 +868,19 @@ function shotZoompan(
   return `zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=${d}:s=${ow}x${oh}:fps=${fps}`;
 }
 
-/**
- * Build the visual filter graph for one scene: the still is supersampled to
- * 2x output, split into N shots, each driven by its own zoompan move, then
- * concat'd — hard camera cuts without extra images — and finished with the
- * grade. A static plan skips zoompan entirely.
- */
-export function sceneFilterGraph(opts: {
-  dur: number;
-  plan: MotionScenePlan;
-  settings: MotionSettings;
-  fps: number;
-  aspect?: Aspect;
-  grade?: string;
-}): string {
+/** True when `b` carries on exactly where the zoom `a` ended. */
+function continuesZoom(a: MotionShot, b: MotionShot): boolean {
+  return (
+    (a.kind === "zoom-in" || a.kind === "zoom-out") &&
+    a.kind === b.kind &&
+    Math.abs(a.zEnd - b.zStart) < 0.001 &&
+    a.focal.x === b.focal.x &&
+    a.focal.y === b.focal.y
+  );
+}
+
+/** * Build the visual filter graph for one scene: the still is supersampled to * 2x output, split into N shots, each driven by its own zoompan move, then * concat'd — hard camera cuts without extra images — and finished with the * grade. A static plan skips zoompan entirely. */
+export function sceneFilterGraph(opts: { dur: number; plan: MotionScenePlan; settings: MotionSettings; fps: number; aspect?: Aspect; grade?: string; }): string {
   const { dur, plan, settings, fps, grade = "" } = opts;
   const aspect = opts.aspect ?? "16:9";
   const { work, out } = OUTPUT_SIZES[aspect];
@@ -987,15 +899,30 @@ export function sceneFilterGraph(opts: {
   const bounds: number[] = [];
   for (let i = 1; i < shotCount; i++) bounds.push(Math.min(per * i, totalFrames - 1));
 
+  // A creep that CONTINUES across a boundary is one move: easing each piece
+  // on its own would stop and restart the camera at every join.
+  const runs: { shot: MotionShot; end: number }[] = [];
+  for (let i = 0; i < shotCount; i++) {
+    const shot = plan.shots[Math.min(i, plan.shots.length - 1)];
+    const end = i < shotCount - 1 ? bounds[i] : totalFrames;
+    const prev = runs[runs.length - 1];
+    if (prev && continuesZoom(prev.shot, shot)) {
+      prev.shot = { ...prev.shot, zEnd: shot.zEnd, sec: prev.shot.sec + shot.sec };
+      prev.end = end;
+    } else {
+      runs.push({ shot, end });
+    }
+  }
+
+  // 4:4:4 before zoompan: on 4:2:0 the window moves in 2px steps (judder).
   const parts: string[] = [
-    `[0:v]${cover},split=${shotCount}${plan.shots.slice(0, shotCount).map((_, i) => `[s${i}]`).join("")}`,
+    `[0:v]${cover},format=yuv444p,split=${runs.length}${runs.map((_, i) => `[s${i}]`).join("")}`,
   ];
 
   let start = 0;
-  for (let i = 0; i < shotCount; i++) {
-    const end = i < shotCount - 1 ? bounds[i] : totalFrames;
+  for (let i = 0; i < runs.length; i++) {
+    const { shot, end } = runs[i];
     const frames = Math.max(end - start, 2);
-    const shot = plan.shots[Math.min(i, plan.shots.length - 1)];
     const zp = shotZoompan(shot, frames, settings, work, out, fps);
     parts.push(
       `[s${i}]trim=start_frame=${start}:end_frame=${end},setpts=PTS-STARTPTS,${zp},format=yuv420p[v${i}]`
@@ -1004,7 +931,7 @@ export function sceneFilterGraph(opts: {
   }
 
   parts.push(
-    `${Array.from({ length: shotCount }, (_, i) => `[v${i}]`).join("")}concat=n=${shotCount}:v=1:a=0[vc]`,
+    `${runs.map((_, i) => `[v${i}]`).join("")}concat=n=${runs.length}:v=1:a=0[vc]`,
     `[vc]${grade ? grade : "null"}[v]`
   );
   return parts.join(";");
@@ -1012,20 +939,8 @@ export function sceneFilterGraph(opts: {
 
 // ---------- M2 — multi-image shot graph (docs/director-m1-m2-spec.md §1.7) ----------
 
-/**
- * MotionShot for ONE Director-chosen MoveKind, using the engine's own
- * amplitude conventions (the visible-motion floor, PAN_BASE_ZOOM, the punch
- * attack). Each shot of the M2 path animates a DIFFERENT image, so zooms
- * always start wide at 1 — the wide<->tight re-frame banding of
- * planSceneShots exists to reframe ONE image across cuts, which per-shot
- * images make unnecessary (the cut itself is the re-frame).
- */
-/** S55 (T-55.3b — owner option ii of the three on record in
- * docs/audits/s55-render-forensics.md) — the ambient drift a DECLARED
- * static shot executes with: z 1.00→1.03 across the shot. Perceptually
- * still (~1%/s on a 3 s shot) while the pixels move, so the
- * motion-everywhere law keeps catching real freezes without exempting
- * anything. Exported for the tests that pin the law. */
+/** * MotionShot for ONE Director-chosen MoveKind, using the engine's own * amplitude conventions (the visible-motion floor, PAN_BASE_ZOOM, the punch * attack). Each shot of the M2 path animates a DIFFERENT image, so zooms * always start wide at 1 — the wide<->tight re-frame banding of * planSceneShots exists to reframe ONE image across cuts, which per-shot * images make unnecessary (the cut itself is the re-frame). */
+/** S55 (T-55.3b — owner option ii of the three on record in * docs/audits/s55-render-forensics.md) — the ambient drift a DECLARED * static shot executes with: z 1.00→1.03 across the shot. Perceptually * still (~1%/s on a 3 s shot) while the pixels move, so the * motion-everywhere law keeps catching real freezes without exempting * anything. Exported for the tests that pin the law. */
 export const STATIC_AMBIENT_DRIFT = 0.03;
 
 export function movementForKind(kind: MoveKind, focal: Focal, intensity: number): MotionShot {
@@ -1061,39 +976,26 @@ export function movementForKind(kind: MoveKind, focal: Focal, intensity: number)
   return { kind, zStart: z, zEnd: z, focal, travel: 0.5, sec: 3 };
 }
 
-/** One entry of the M2 multi-image graph — a shot execution projected onto
- *  the ffmpeg command. `input` is the index of the `-i` that carries this
- *  shot's still; several shots may share one input (pseudo crops). */
+/** One entry of the M2 multi-image graph — a shot execution projected onto * the ffmpeg command. `input` is the index of the `-i` that carries this * shot's still; several shots may share one input (pseudo crops). */
 export interface GraphShotInput {
   kind: MoveKind;
   sec: number;
   input: number;
-  /** Pseudo-shot crop in 3840x2160 REFERENCE pixels (PSEUDO_CROPS space),
-   *  scaled to the actual work canvas by the builder. */
+  /** Pseudo-shot crop in 3840x2160 REFERENCE pixels (PSEUDO_CROPS space), * scaled to the actual work canvas by the builder. */
   crop?: { w: number; h: number; x: number; y: number };
   /** Per-shot override of the scene focal (defaults to opts.focal). */
   focal?: Focal;
-  /** S48 — per-shot intensity multiplier (Director moveSpeed; 1 = the
-   *  video-level motion intensity, the pre-S48 behavior). */
+  /** S48 — per-shot intensity multiplier (Director moveSpeed; 1 = the * video-level motion intensity, the pre-S48 behavior). */
   speed?: number;
-  /** S50 — the S48 deferred field, executing: "fade" crossfades THIS shot
-   *  into the next ("cut"/absent = the hard concat cut, the pre-S50
-   *  behavior). The LAST shot's hand-off is ignored — the scene-level
-   *  transitionIn governs scene boundaries. */
+  /** S50 — the S48 deferred field, executing: "fade" crossfades THIS shot * into the next ("cut"/absent = the hard concat cut, the pre-S50 * behavior). The LAST shot's hand-off is ignored — the scene-level * transitionIn governs scene boundaries. */
   transitionOut?: string;
 }
 
 /** PSEUDO_CROPS coordinates are authored against the 16:9 work canvas. */
 const CROP_REF: [number, number] = [3840, 2160];
 
-/** Crop chain for one pseudo shot, reference-space → work-canvas, clamped
- *  legal for any aspect (the rect is a framing hint; cover already scaled
- *  the art, so an approximate mapping on 9:16/1:1 is acceptable). */
-function cropChain(
-  c: { w: number; h: number; x: number; y: number },
-  W: number,
-  H: number
-): string {
+/** Crop chain for one pseudo shot, reference-space → work-canvas, clamped * legal for any aspect (the rect is a framing hint; cover already scaled * the art, so an approximate mapping on 9:16/1:1 is acceptable). */
+function cropChain( c: { w: number; h: number; x: number; y: number }, W: number, H: number ): string {
   const sx = W / CROP_REF[0];
   const sy = H / CROP_REF[1];
   const w = Math.max(2, Math.min(Math.round(c.w * sx), W));
@@ -1103,9 +1005,7 @@ function cropChain(
   return `crop=${w}:${h}:${x}:${y},`;
 }
 
-/** Exact per-shot frame counts: proportional scaling of the planned frame
- *  counts to hit `total` exactly, every shot ≥ 2 frames (largest-remainder
- *  distribution — no shot absorbs the whole rounding drift). */
+/** Exact per-shot frame counts: proportional scaling of the planned frame * counts to hit `total` exactly, every shot ≥ 2 frames (largest-remainder * distribution — no shot absorbs the whole rounding drift). */
 function fitFrames(raw: number[], total: number): number[] {
   const sum = raw.reduce((a, b) => a + b, 0);
   if (sum <= 0) return raw.map(() => Math.max(2, Math.floor(total / raw.length)));
@@ -1125,45 +1025,15 @@ function fitFrames(raw: number[], total: number): number[] {
   return out;
 }
 
-/** S50 — the intra-scene shot hand-off duration (seconds) when the plan asks
- * for transitionOut "fade". Capped at 1/4 of the shorter adjacent shot so a
- * dissolve never eats a beat. Exported for the tests that pin the math. */
+/** S50 — the intra-scene shot hand-off duration (seconds) when the plan asks * for transitionOut "fade". Capped at 1/4 of the shorter adjacent shot so a * dissolve never eats a beat. Exported for the tests that pin the math. */
 export const SHOT_FADE_SEC = 0.4;
 
-/** S50 — the palindrome loop graph (render.ts#ensureSceneLoop executes it):
- * forward + reverse joined, so a clip shorter than its scene loops with NO
- * visible rewind (the raw forward loop's jump-cut every clip-length
- * seconds). The two turning points duplicate one frame each — 33 ms at
- * 30 fps, imperceptible — and looping the palindrome crosses the boundary
- * with a 1-frame step. Exported so the real-ffmpeg test pins the exact graph
- * the renderer runs. */
+/** S50 — the palindrome loop graph (render.ts#ensureSceneLoop executes it): * forward + reverse joined, so a clip shorter than its scene loops with NO * visible rewind (the raw forward loop's jump-cut every clip-length * seconds). The two turning points duplicate one frame each — 33 ms at * 30 fps, imperceptible — and looping the palindrome crosses the boundary * with a 1-frame step. Exported so the real-ffmpeg test pins the exact graph * the renderer runs. */
 export const PALINDROME_LOOP_GRAPH =
   "[0:v]split=2[f][r];[r]reverse[rr];[f][rr]concat=n=2:v=1:a=0[v]";
 
-/**
- * M2 — the multi-image scene graph (the spec's ONE real render change).
- * Where sceneFilterGraph splits ONE image into N movement segments, this
- * gives every shot its OWN input image (the scene art for shot 0 and pseudo
- * crops, fresh AI renders for extras), runs each through its own zoompan
- * (d=1, pre-timed — the same shape the single-image graph uses, and the
- * slides compositor's no-looped-demuxer lesson), then joins them. S50: the
- * join honors the plan's per-shot hand-off — "fade" pairs blend through an
- * xfade chain (frame-budget compensated, below), everything else keeps the
- * single hard concat. The frame budget stays EXACT either way: per-shot
- * frame counts (minus the xfade overlaps) sum to round(dur*fps), so the cut
- * points land on the reconciled ShotExecution.sec boundaries and the audio
- * (mixed against the same timeline) never drifts.
- */
-export function multiShotSceneGraph(opts: {
-  dur: number;
-  shots: GraphShotInput[];
-  settings: MotionSettings;
-  fps: number;
-  aspect?: Aspect;
-  grade?: string;
-  /** Scene-level focal for shots without their own (focalForScene). */
-  focal?: Focal;
-}): string {
+/** * M2 — the multi-image scene graph (the spec's ONE real render change). * Where sceneFilterGraph splits ONE image into N movement segments, this * gives every shot its OWN input image (the scene art for shot 0 and pseudo * crops, fresh AI renders for extras), runs each through its own zoompan * (d=1, pre-timed — the same shape the single-image graph uses, and the * slides compositor's no-looped-demuxer lesson), then joins them. S50: the * join honors the plan's per-shot hand-off — "fade" pairs blend through an * xfade chain (frame-budget compensated, below), everything else keeps the * single hard concat. The frame budget stays EXACT either way: per-shot * frame counts (minus the xfade overlaps) sum to round(dur*fps), so the cut * points land on the reconciled ShotExecution.sec boundaries and the audio * (mixed against the same timeline) never drifts. */
+export function multiShotSceneGraph(opts: { dur: number; shots: GraphShotInput[]; settings: MotionSettings; fps: number; aspect?: Aspect; grade?: string; /** Scene-level focal for shots without their own (focalForScene). */ focal?: Focal; }): string {
   const { dur, settings, fps, grade = "" } = opts;
   const aspect = opts.aspect ?? "16:9";
   const { work, out } = OUTPUT_SIZES[aspect];
@@ -1200,9 +1070,7 @@ export function multiShotSceneGraph(opts: {
   for (const [input, positions] of byInput) {
     const labels = positions.map((_, j) => `[b${input}_${j}]`);
     parts.push(
-      `[${input}:v]${cover}${
-        positions.length > 1 ? `,split=${positions.length}${labels.join("")}` : labels[0]
-      }`
+      `[${input}:v]${cover},format=yuv444p${ positions.length > 1 ? `,split=${positions.length}${labels.join("")}` : labels[0] }`
     );
   }
 
@@ -1259,27 +1127,14 @@ export function multiShotSceneGraph(opts: {
 /** Unused-import guard: FOCAL_CENTER is exported for tests. */
 export { FOCAL_CENTER };
 
-/** S55 (T-55.3a) — one intra-scene shot join on the scene-LOCAL clock (the
- * segment's own timeline, before the stitch shifts it onto the blended
- * clock). `fadeSec` 0 = the hard-concat flip; > 0 = the xfade hand-off
- * (SHOT_FADE_SEC), with `at` = the xfade offset. */
+/** S55 (T-55.3a) — one intra-scene shot join on the scene-LOCAL clock (the * segment's own timeline, before the stitch shifts it onto the blended * clock). `fadeSec` 0 = the hard-concat flip; > 0 = the xfade hand-off * (SHOT_FADE_SEC), with `at` = the xfade offset. */
 export interface ShotJoinMark {
   at: number;
   fadeSec: number;
 }
 
-/** S55 (T-55.3a) — the M2 shot graph's own boundaries, frame-exact by
- * construction: the SAME fitted allocation multiShotSceneGraph executes
- * (shared allocateShotFrames), walked with the same accumulator the join
- * loop uses, so the marks can never drift from the rendered graph. The
- * render→QC contract books these (expectedCutsForTimeline) so the
- * cut-alignment lens stops reading the graph's own flips as "unexpected"
- * (T-55.2: the expectation was incomplete, not the render). */
-export function shotGraphJoins(opts: {
-  dur: number;
-  shots: GraphShotInput[];
-  fps: number;
-}): ShotJoinMark[] {
+/** S55 (T-55.3a) — the M2 shot graph's own boundaries, frame-exact by * construction: the SAME fitted allocation multiShotSceneGraph executes * (shared allocateShotFrames), walked with the same accumulator the join * loop uses, so the marks can never drift from the rendered graph. The * render→QC contract books these (expectedCutsForTimeline) so the * cut-alignment lens stops reading the graph's own flips as "unexpected" * (T-55.2: the expectation was incomplete, not the render). */
+export function shotGraphJoins(opts: { dur: number; shots: GraphShotInput[]; fps: number; }): ShotJoinMark[] {
   const totalFrames = Math.max(Math.round(opts.dur * opts.fps), 2);
   const list = opts.shots.slice(0, MAX_SHOTS);
   if (list.length < 2) return [];
@@ -1301,15 +1156,8 @@ export function shotGraphJoins(opts: {
   return joins;
 }
 
-/** S55 — the fitted per-shot frame allocation + re-capped fades, extracted
- * VERBATIM from multiShotSceneGraph so the graph and shotGraphJoins (the
- * render→QC boundary contract) can never disagree about where a join sits.
- * Output invariant: Σframes − Σfades === totalFrames (the audio-sync law). */
-function allocateShotFrames(
-  list: GraphShotInput[],
-  totalFrames: number,
-  fps: number
-): { frames: number[]; fades: number[] } {
+/** S55 — the fitted per-shot frame allocation + re-capped fades, extracted * VERBATIM from multiShotSceneGraph so the graph and shotGraphJoins (the * render→QC boundary contract) can never disagree about where a join sits. * Output invariant: Σframes − Σfades === totalFrames (the audio-sync law). */
+function allocateShotFrames( list: GraphShotInput[], totalFrames: number, fps: number ): { frames: number[]; fades: number[] } {
   const wantsFade = (i: number) =>
     i >= 0 && i < list.length - 1 && list[i].transitionOut === "fade";
   const fadeRaw = list.map((s, i) =>
@@ -1353,10 +1201,5 @@ function allocateShotFrames(
   }
   return { frames, fades };
 }
-/**
- * zoompan segment builder shared with the slides compositor — slides feed a
- * SINGLE still frame and let zoompan `d` emit the whole shot, which avoids
- * the looped-image demuxer entirely (large looped PNGs deadlock this ffmpeg
- * build's teardown). Exported so the shot math stays in one place.
- */
+/** * zoompan segment builder shared with the slides compositor — slides feed a * SINGLE still frame and let zoompan `d` emit the whole shot, which avoids * the looped-image demuxer entirely (large looped PNGs deadlock this ffmpeg * build's teardown). Exported so the shot math stays in one place. */
 export { shotZoompan as zoompanForShot };
