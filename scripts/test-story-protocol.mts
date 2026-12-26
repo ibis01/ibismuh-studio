@@ -22,7 +22,7 @@
 //   P9  malformed provider responses (null, junk text, arrays, non-object
 //       rows, fractional indices) are refused with a named reason into the
 //       deterministic fallback; coverage survives every refusal.
-//   P10 the justified sparse-script exception end-to-end: a three-sentence
+//   P10 the justified sparse-script exception end-to-end: a two-sentence
 //       script accepts a 2-composition plan and refuses over-shredding.
 //
 // Pure — no DB, no network, no provider. Rides `npm run test` (the CI
@@ -80,7 +80,11 @@ const SCRIPT = (() => {
 })();
 
 /** The sparse fixture: three atoms in one paragraph. */
-const SPARSE = "The plane lifts. The air accelerates. The wing holds.";
+const SPARSE = "The plane lifts. The wing holds.";
+
+const SEVEN_ATOM_MINUTE = Array.from({ length: 7 }, (_, i) =>
+  `This sentence ${i + 1} explains the lesson context with clear examples and careful transitions so viewers can follow each important idea from beginning to end.`
+).join(" ");
 
 const ATOMS = atomizeNarration(SCRIPT);
 const strip = (s: string): string => s.replace(/\s+/g, "");
@@ -258,9 +262,9 @@ await test("P9 malformed provider responses are refused with a named reason; cov
 
 // ---------- P10 — the justified sparse-script exception, end-to-end ----------
 
-await test("P10 the sparse-script exception: a 3-atom script accepts 2 compositions and refuses over-shredding", async () => {
+await test("P10 the sparse-script exception: a 2-atom script accepts 2 compositions and refuses over-shredding", async () => {
   const okOut = await driven(
-    { scenes: [{ first: 0, last: 1, visualIntent: "lift" }, { first: 2, last: 2, visualIntent: "hold" }] },
+    { scenes: [{ first: 0, last: 0, visualIntent: "lift" }, { first: 1, last: 1, visualIntent: "hold" }] },
     SPARSE,
   );
   assert.equal(okOut.plannerMeta.llmPass, "full", JSON.stringify(okOut.plannerMeta));
@@ -272,14 +276,29 @@ await test("P10 the sparse-script exception: a 3-atom script accepts 2 compositi
         { first: 0, last: 0, visualIntent: "a" },
         { first: 1, last: 1, visualIntent: "b" },
         { first: 2, last: 2, visualIntent: "c" },
-        { first: 3, last: 3, visualIntent: "d" },
       ],
     },
     SPARSE,
   );
-  assert.equal(refusedOut.plannerMeta.llmPass, "skipped", "4 scenes for 3 atoms is refused");
+  assert.equal(refusedOut.plannerMeta.llmPass, "skipped", "3 scenes for 2 atoms is refused");
   assert.match(refusedOut.plannerMeta.note ?? "", /over the duration budget/);
   coverageExact(refusedOut.scenes.map((s) => s.narration), SPARSE);
+});
+
+await test("P11 a normal one-minute seven-atom entry-point plan rejects two scenes", async () => {
+  const atoms = atomizeNarration(SEVEN_ATOM_MINUTE);
+  assert.equal(atoms.length, 7);
+  const answer = {
+    scenes: [
+      { first: 0, last: 2, visualIntent: "opening context" },
+      { first: 3, last: 6, visualIntent: "closing explanation" },
+    ],
+  };
+  const out = await driven(answer, SEVEN_ATOM_MINUTE);
+  assert.equal(out.plannerMeta.llmPass, "skipped");
+  assert.match(out.plannerMeta.note ?? "", /under the duration budget/);
+  assert.ok(out.scenes.length >= 7, `fallback should preserve the usable seven-atom budget, got ${out.scenes.length}`);
+  coverageExact(out.scenes.map((s) => s.narration), SEVEN_ATOM_MINUTE);
 });
 
 console.log(`\nstory-protocol: ${passed} passed, ${failed} failed`);

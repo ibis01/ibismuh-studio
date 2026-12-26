@@ -32,7 +32,7 @@
 import type { AssembledTimeline } from "./timeline";
 import type { AssembledTimelineDTO } from "./types";
 import { cameraAtKeys, type SceneCameraKeys } from "./studio-doc";
-import { sanitizeMotion } from "./motion";
+import { sanitizeMotion, type MotionScenePlan } from "./motion";
 import { sanitizeTransitionDuration } from "./transitions";
 import { docMusicPick } from "./studio-doc";
 
@@ -480,6 +480,38 @@ function blendDuration(prevDur: number, nextDur: number, s: PreviewSettings): nu
   return Math.max(0.2, cap);
 }
 
+/** Project the render's Smart Motion plan onto the preview clock. Export
+ * allocates a scene's shots in equal frame windows; the preview uses the same
+ * equal windows so authored and automatic motion do not diverge at playback.
+ */
+function plannedCameraAt(
+  sceneIndex: number,
+  localSec: number,
+  durationSec: number,
+  settings: PreviewSettings,
+  plan: MotionScenePlan | undefined,
+): CameraTransform {
+  if (!plan || plan.shots.length === 0 || durationSec <= 0) return cameraAt(sceneIndex, localSec, durationSec, settings);
+  const shotSize = durationSec / plan.shots.length;
+  const shotIndex = Math.min(plan.shots.length - 1, Math.floor(Math.max(0, localSec) / shotSize));
+  const shot = plan.shots[shotIndex];
+  const p = Math.min(1, Math.max(0, (localSec - shotIndex * shotSize) / shotSize));
+  const eased = shot.ease === "linear" ? p : shot.ease === "pop" ? 1 - (1 - p) ** 2 : ease(settings.motionCurve, p);
+  if (shot.kind === "studio" && shot.from && shot.to) {
+    const scale = shot.from.scale + (shot.to.scale - shot.from.scale) * eased;
+    return { scale, dx: (0.5 - (shot.from.x + (shot.to.x - shot.from.x) * eased)) * scale, dy: (0.5 - (shot.from.y + (shot.to.y - shot.from.y) * eased)) * scale };
+  }
+  if (shot.kind === "hold") return { scale: 1, dx: 0, dy: 0 };
+  const scale = shot.zStart + (shot.zEnd - shot.zStart) * eased;
+  const travel = Math.max(0, Math.min(1, shot.travel)) * 0.5;
+  const sweep = -travel + 2 * travel * eased;
+  if (shot.kind === "pan-left" || shot.kind === "diag-tl") return { scale, dx: -sweep, dy: shot.kind === "diag-tl" ? sweep : 0 };
+  if (shot.kind === "pan-right" || shot.kind === "diag-br") return { scale, dx: sweep, dy: shot.kind === "diag-br" ? sweep : 0 };
+  if (shot.kind === "tilt-up") return { scale, dx: 0, dy: -sweep };
+  if (shot.kind === "tilt-down") return { scale, dx: 0, dy: sweep };
+  return { scale, dx: 0, dy: 0 };
+}
+
 /** The timeline shape the projection helpers below read — satisfied by
  *  BOTH the server's AssembledTimeline and the client's
  *  AssembledTimelineDTO (S87: the doc's schema stamp is required on the
@@ -498,7 +530,8 @@ export interface TimelineProjectionInput {
 export function resolveFrame(
   tSec: number,
   timeline: TimelineProjectionInput,
-  s: PreviewSettings
+  s: PreviewSettings,
+  motionPlans?: ReadonlyMap<number, MotionScenePlan>,
 ): FrameLayout | null {
   const scenes = timeline.scenes;
   if (scenes.length === 0) return null;
@@ -575,18 +608,24 @@ export function resolveFrame(
     layers.push({
       sceneIndex: outgoing.index,
       localSec: outgoing.durationSec,
-      camera: cameraAt(outgoing.index, outgoing.durationSec, outgoing.durationSec, s, outgoing.cameraKeys),
+      camera: outgoing.cameraKeys
+        ? cameraAt(outgoing.index, outgoing.durationSec, outgoing.durationSec, s, outgoing.cameraKeys)
+        : plannedCameraAt(outgoing.index, outgoing.durationSec, outgoing.durationSec, s, motionPlans?.get(outgoing.index)),
     });
     layers.push({
       sceneIndex: incoming.index,
       localSec: Math.max(0, t - incoming.startSec),
-      camera: cameraAt(incoming.index, Math.max(0, t - incoming.startSec), incoming.durationSec, s, incoming.cameraKeys),
+      camera: incoming.cameraKeys
+        ? cameraAt(incoming.index, Math.max(0, t - incoming.startSec), incoming.durationSec, s, incoming.cameraKeys)
+        : plannedCameraAt(incoming.index, Math.max(0, t - incoming.startSec), incoming.durationSec, s, motionPlans?.get(incoming.index)),
     });
   } else {
     layers.push({
       sceneIndex: scene.index,
       localSec: localSec,
-      camera: cameraAt(scene.index, localSec, scene.durationSec, s, scene.cameraKeys),
+      camera: scene.cameraKeys
+        ? cameraAt(scene.index, localSec, scene.durationSec, s, scene.cameraKeys)
+        : plannedCameraAt(scene.index, localSec, scene.durationSec, s, motionPlans?.get(scene.index)),
     });
   }
 

@@ -371,15 +371,15 @@ await test("C7 the validator rides the SAME budget the splitter follows", () => 
 });
 
 await test("C8 the JUSTIFIED sparse-script exception: the band collapses to the atoms", () => {
-  // Three atoms: the naive target (4) cannot be forced — the band collapses
-  // to what the source supports ([1,3]), a 2-scene plan is accepted, and a
-  // 4-scene over-shred is refused.
-  const sparse = "The plane lifts. The air accelerates. The wing holds.";
+  // Two atoms: the normal minimum (3) is infeasible, so the exception
+  // collapses to what the source supports ([1,2]); a 2-scene plan is accepted
+  // and a 3-scene over-shred is refused.
+  const sparse = "The plane lifts. The wing holds.";
   const atoms = atomizeNarration(sparse);
   const band = compositionBand(estimateNarrationMs(sparse), atoms.length);
-  assert.deepEqual(band, { min: 1, max: 3 }, JSON.stringify(band));
+  assert.deepEqual(band, { min: 1, max: 2 }, JSON.stringify(band));
   assert.equal(validateLlmStory(rangeAnswer(atoms.length, 2), band, atoms).ok, true, "a sparse script may plan fewer compositions");
-  assert.equal(validateLlmStory(rangeAnswer(atoms.length, 4), band, atoms).ok, false, "more scenes than atoms is refused");
+  assert.equal(validateLlmStory(rangeAnswer(atoms.length, 3), band, atoms).ok, false, "more scenes than atoms is refused");
 });
 
 // ---------- D. the planner seam (offline end-to-end) ----------

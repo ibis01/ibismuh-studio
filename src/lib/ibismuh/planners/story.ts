@@ -120,7 +120,7 @@ export function compositionBand(totalMs: number, atomCount?: number): { min: num
     max = Math.max(min, target + 1);
   }
   if (atomCount !== undefined) {
-    if (atomCount <= target || atomCount < min) {
+    if (atomCount < min) {
       // A genuinely sparse source is allowed to use fewer compositions; it
       // must never be forced to invent scenes just to satisfy a duration band.
       min = 1;
