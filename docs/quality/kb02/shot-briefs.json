@@ -4,8 +4,8 @@
       {
         "sceneIndex": 0,
         "sceneId": "s1",
-        "narration": "Long ago merchants crossed the desert road. They carried ideas between distant cities.",
-        "subject": "editorial illustration: Long ago merchants crossed the desert road. They carried ideas between distant",
+        "narration": "Long ago, merchants crossed the desert road between distant cities. They carried grain, tools, stories, and ideas across difficult ground.",
+        "subject": "editorial illustration: Long ago, merchants crossed the desert road between distant cities. They carried",
         "action": "holding on the central idea",
         "setting": "a desert",
         "mood": "documentary",
@@ -33,10 +33,10 @@
             "crossed",
             "desert",
             "road",
-            "they",
-            "carried",
-            "ideas",
-            "between"
+            "between",
+            "distant",
+            "cities",
+            "they"
           ],
           "requiredTags": [
             "documentary",
@@ -50,11 +50,11 @@
       {
         "sceneIndex": 1,
         "sceneId": "s2",
-        "narration": "A reliable water source shaped the journey. Maps turned memory into shared knowledge.",
-        "subject": "editorial illustration: A reliable water source shaped the journey. Maps turned memory into shared",
+        "narration": "A reliable water source shaped each day of the journey.",
+        "subject": "editorial illustration: A reliable water source shaped each day of the journey.",
         "action": "moving through the scene",
         "setting": "a desert",
-        "mood": "reflective and historical",
+        "mood": "documentary",
         "composition": "wide establishing shot with directional movement",
         "continuity": {
           "characters": [],
@@ -77,16 +77,15 @@
             "water",
             "source",
             "shaped",
+            "each",
+            "day",
             "journey",
-            "maps",
-            "turned",
-            "memory",
-            "shared",
-            "moving"
+            "moving",
+            "through",
+            "scene"
           ],
           "requiredTags": [
             "documentary",
-            "reflective and historical",
             "a desert",
             "cinematic natural light"
           ],
@@ -97,8 +96,8 @@
       {
         "sceneIndex": 2,
         "sceneId": "s3",
-        "narration": "Markets grew around each safe stop. The route connected families and languages.",
-        "subject": "editorial illustration: Markets grew around each safe stop. The route connected families and languages.",
+        "narration": "Guides remembered the wells and marked safe places for travelers. Maps turned memory into shared knowledge for the next generation. Markets grew around every safe stop along the route.",
+        "subject": "editorial illustration: Guides remembered the wells and marked safe places for travelers. Maps turned",
         "action": "holding on the central idea",
         "setting": "a desert",
         "mood": "hopeful and forward-looking",
@@ -109,10 +108,10 @@
             "a desert"
           ],
           "props": [
-            "markets",
-            "grew",
-            "around",
-            "each"
+            "guides",
+            "remembered",
+            "wells",
+            "marked"
           ]
         },
         "assetNeeds": {
@@ -120,16 +119,16 @@
           "searchTerms": [
             "editorial",
             "illustration",
-            "markets",
-            "grew",
-            "around",
-            "each",
+            "guides",
+            "remembered",
+            "wells",
+            "marked",
             "safe",
-            "stop",
-            "route",
-            "connected",
-            "families",
-            "languages"
+            "places",
+            "travelers",
+            "maps",
+            "turned",
+            "holding"
           ],
           "requiredTags": [
             "documentary",
@@ -144,22 +143,22 @@
       {
         "sceneIndex": 3,
         "sceneId": "s4",
-        "narration": "Its legacy remains visible today.",
-        "subject": "editorial illustration: Its legacy remains visible today.",
+        "narration": "Families exchanged languages, customs, and methods beside the busy stalls. The connected road changed how communities understood their wider world. Its legacy remains visible in old bridges, walls, and paths.",
+        "subject": "editorial illustration: Families exchanged languages, customs, and methods beside the busy stalls. The connected",
         "action": "holding on the central idea",
-        "setting": "a desert",
-        "mood": "documentary",
+        "setting": "a road",
+        "mood": "reflective and historical",
         "composition": "balanced medium shot with one dominant visual idea",
         "continuity": {
           "characters": [],
           "locations": [
-            "a desert"
+            "a road"
           ],
           "props": [
-            "its",
-            "legacy",
-            "remains",
-            "visible"
+            "families",
+            "exchanged",
+            "languages",
+            "customs"
           ]
         },
         "assetNeeds": {
@@ -167,20 +166,161 @@
           "searchTerms": [
             "editorial",
             "illustration",
-            "its",
-            "legacy",
-            "remains",
-            "visible",
-            "today",
-            "holding",
-            "central",
-            "idea",
-            "desert",
-            "documentary"
+            "families",
+            "exchanged",
+            "languages",
+            "customs",
+            "methods",
+            "beside",
+            "busy",
+            "stalls",
+            "connected",
+            "holding"
           ],
           "requiredTags": [
             "documentary",
-            "a desert",
+            "reflective and historical",
+            "a road",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 4,
+        "sceneId": "s5",
+        "narration": "Studying that network reveals how cooperation moves through history. Records from travelers preserve names that might otherwise disappear. Each surviving route shows a choice between isolation and exchange.",
+        "subject": "editorial illustration: Studying that network reveals how cooperation moves through history. Records from travelers",
+        "action": "holding on the central idea",
+        "setting": "a road",
+        "mood": "reflective and historical",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a road"
+          ],
+          "props": [
+            "studying",
+            "that",
+            "network",
+            "reveals"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "studying",
+            "that",
+            "network",
+            "reveals",
+            "how",
+            "cooperation",
+            "moves",
+            "through",
+            "history",
+            "records"
+          ],
+          "requiredTags": [
+            "documentary",
+            "reflective and historical",
+            "a road",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 5,
+        "sceneId": "s6",
+        "narration": "The past becomes clearer when objects and places are read together. Historical research connects ordinary decisions to a much larger movement.",
+        "subject": "editorial illustration: The past becomes clearer when objects and places are read together. Historical",
+        "action": "holding on the central idea",
+        "setting": "a road",
+        "mood": "reflective and historical",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a road"
+          ],
+          "props": [
+            "past",
+            "becomes",
+            "clearer",
+            "when"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "past",
+            "becomes",
+            "clearer",
+            "when",
+            "objects",
+            "places",
+            "read",
+            "together",
+            "historical",
+            "holding"
+          ],
+          "requiredTags": [
+            "documentary",
+            "reflective and historical",
+            "a road",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 6,
+        "sceneId": "s7",
+        "narration": "A surviving journal gives one traveler a voice across centuries. These journeys still explain why neighboring communities meet and trade.",
+        "subject": "editorial illustration: A surviving journal gives one traveler a voice across centuries. These journeys",
+        "action": "holding on the central idea",
+        "setting": "a road",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a road"
+          ],
+          "props": [
+            "surviving",
+            "journal",
+            "gives",
+            "one"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "surviving",
+            "journal",
+            "gives",
+            "one",
+            "traveler",
+            "voice",
+            "across",
+            "centuries",
+            "these",
+            "journeys"
+          ],
+          "requiredTags": [
+            "documentary",
+            "a road",
             "cinematic natural light"
           ],
           "fallbackAllowed": true
@@ -188,7 +328,7 @@
         "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
       }
     ],
-    "sourceSceneCount": 4,
+    "sourceSceneCount": 7,
     "narrationCoveredExactly": true,
     "mode": "deterministic-offline"
   },
@@ -197,11 +337,11 @@
       {
         "sceneIndex": 0,
         "sceneId": "s1",
-        "narration": "A bridge begins with a question about distance. Engineers measure the ground before choosing a form.",
-        "subject": "editorial illustration: A bridge begins with a question about distance. Engineers measure the ground",
+        "narration": "A bridge begins with a question about distance and safe passage. Engineers measure the ground before choosing a form for the span.",
+        "subject": "editorial illustration: A bridge begins with a question about distance and safe passage. Engineers",
         "action": "examining evidence or information",
         "setting": "an appropriate documentary setting",
-        "mood": "documentary",
+        "mood": "hopeful and forward-looking",
         "composition": "medium close-up with evidence or labels in the foreground",
         "continuity": {
           "characters": [],
@@ -225,14 +365,15 @@
             "question",
             "about",
             "distance",
+            "safe",
+            "passage",
             "engineers",
-            "measure",
-            "ground",
             "examining",
             "evidence"
           ],
           "requiredTags": [
             "documentary",
+            "hopeful and forward-looking",
             "an appropriate documentary setting",
             "cinematic natural light"
           ],
@@ -243,22 +384,22 @@
       {
         "sceneIndex": 1,
         "sceneId": "s2",
-        "narration": "Materials carry forces through connected paths. Tension pulls while compression pushes.",
-        "subject": "editorial illustration: Materials carry forces through connected paths. Tension pulls while compression pushes.",
-        "action": "holding on the central idea",
+        "narration": "The design records where weight will travel through each support. Steel and concrete carry forces through connected paths inside the structure.",
+        "subject": "editorial illustration: The design records where weight will travel through each support. Steel and",
+        "action": "moving through the scene",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
-        "composition": "balanced medium shot with one dominant visual idea",
+        "composition": "wide establishing shot with directional movement",
         "continuity": {
           "characters": [],
           "locations": [
             "an appropriate documentary setting"
           ],
           "props": [
-            "materials",
-            "carry",
-            "forces",
-            "through"
+            "design",
+            "records",
+            "where",
+            "weight"
           ]
         },
         "assetNeeds": {
@@ -266,16 +407,16 @@
           "searchTerms": [
             "editorial",
             "illustration",
-            "materials",
-            "carry",
-            "forces",
+            "design",
+            "records",
+            "where",
+            "weight",
+            "will",
+            "travel",
             "through",
-            "connected",
-            "paths",
-            "tension",
-            "pulls",
-            "while",
-            "compression"
+            "each",
+            "support",
+            "steel"
           ],
           "requiredTags": [
             "documentary",
@@ -289,12 +430,58 @@
       {
         "sceneIndex": 2,
         "sceneId": "s3",
-        "narration": "Small tests reveal weak assumptions early.",
-        "subject": "editorial illustration: Small tests reveal weak assumptions early.",
+        "narration": "Tension pulls in one direction while compression pushes in another.",
+        "subject": "editorial illustration: Tension pulls in one direction while compression pushes in another.",
         "action": "holding on the central idea",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "tension",
+            "pulls",
+            "one",
+            "direction"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "tension",
+            "pulls",
+            "one",
+            "direction",
+            "while",
+            "compression",
+            "pushes",
+            "another",
+            "holding",
+            "central"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 3,
+        "sceneId": "s4",
+        "narration": "Small tests reveal weak assumptions before construction reaches its most difficult stage. Inspectors compare the finished work with drawings, measurements, and safety limits.",
+        "subject": "editorial illustration: Small tests reveal weak assumptions before construction reaches its most difficult stage.",
+        "action": "examining evidence or information",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "medium close-up with evidence or labels in the foreground",
         "continuity": {
           "characters": [],
           "locations": [
@@ -317,11 +504,11 @@
             "reveal",
             "weak",
             "assumptions",
-            "early",
-            "holding",
-            "central",
-            "idea",
-            "appropriate"
+            "before",
+            "construction",
+            "reaches",
+            "its",
+            "most"
           ],
           "requiredTags": [
             "documentary",
@@ -333,10 +520,102 @@
         "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
       },
       {
-        "sceneIndex": 3,
-        "sceneId": "s4",
-        "narration": "Careful inspection keeps the structure safe. The final span joins people and places.",
-        "subject": "editorial illustration: Careful inspection keeps the structure safe. The final span joins people and",
+        "sceneIndex": 4,
+        "sceneId": "s5",
+        "narration": "The final span joins people and places without hiding the forces involved. Understanding those forces makes the bridge easier to maintain over time.",
+        "subject": "editorial illustration: The final span joins people and places without hiding the forces involved.",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "final",
+            "span",
+            "joins",
+            "people"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "final",
+            "span",
+            "joins",
+            "people",
+            "places",
+            "without",
+            "hiding",
+            "forces",
+            "involved",
+            "holding"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 5,
+        "sceneId": "s6",
+        "narration": "Good engineering turns a physical constraint into a dependable public connection. Workers inspect joints and foundations before opening the route to traffic.",
+        "subject": "editorial illustration: Good engineering turns a physical constraint into a dependable public connection. Workers",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "good",
+            "engineering",
+            "turns",
+            "physical"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "good",
+            "engineering",
+            "turns",
+            "physical",
+            "constraint",
+            "dependable",
+            "public",
+            "connection",
+            "workers",
+            "holding"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 6,
+        "sceneId": "s7",
+        "narration": "Sensors can reveal movement long before a visible crack appears. Maintenance keeps the original calculation honest through changing seasons. A safe bridge is a system of evidence, care, and accountability.",
+        "subject": "editorial illustration: Sensors can reveal movement long before a visible crack appears. Maintenance keeps",
         "action": "holding on the central idea",
         "setting": "an appropriate documentary setting",
         "mood": "hopeful and forward-looking",
@@ -347,10 +626,10 @@
             "an appropriate documentary setting"
           ],
           "props": [
-            "careful",
-            "inspection",
-            "keeps",
-            "structure"
+            "sensors",
+            "can",
+            "reveal",
+            "movement"
           ]
         },
         "assetNeeds": {
@@ -358,16 +637,16 @@
           "searchTerms": [
             "editorial",
             "illustration",
-            "careful",
-            "inspection",
-            "keeps",
-            "structure",
-            "safe",
-            "final",
-            "span",
-            "joins",
-            "people",
-            "holding"
+            "sensors",
+            "can",
+            "reveal",
+            "movement",
+            "long",
+            "before",
+            "visible",
+            "crack",
+            "appears",
+            "maintenance"
           ],
           "requiredTags": [
             "documentary",
@@ -378,9 +657,55 @@
           "fallbackAllowed": true
         },
         "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 7,
+        "sceneId": "s8",
+        "narration": "Engineers revisit the assumptions whenever the environment or traffic changes. The structure lasts because its evidence is reviewed rather than assumed.",
+        "subject": "editorial illustration: Engineers revisit the assumptions whenever the environment or traffic changes. The structure",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "engineers",
+            "revisit",
+            "assumptions",
+            "whenever"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "engineers",
+            "revisit",
+            "assumptions",
+            "whenever",
+            "environment",
+            "traffic",
+            "changes",
+            "structure",
+            "holding",
+            "central"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
       }
     ],
-    "sourceSceneCount": 4,
+    "sourceSceneCount": 8,
     "narrationCoveredExactly": true,
     "mode": "deterministic-offline"
   },
@@ -389,11 +714,11 @@
       {
         "sceneIndex": 0,
         "sceneId": "s1",
-        "narration": "An ordinary cup of tea starts with clean water. Heat changes the water and releases its energy.",
-        "subject": "editorial illustration: An ordinary cup of tea starts with clean water. Heat changes the",
+        "narration": "An ordinary cup of tea starts with clean water and a quiet routine. Heat changes the water and releases energy into the waiting kettle.",
+        "subject": "editorial illustration: An ordinary cup of tea starts with clean water and a quiet",
         "action": "showing a visible change",
         "setting": "an appropriate documentary setting",
-        "mood": "documentary",
+        "mood": "calm and contemplative",
         "composition": "clear before-and-after or process composition",
         "continuity": {
           "characters": [],
@@ -418,13 +743,14 @@
             "starts",
             "clean",
             "water",
-            "heat",
-            "changes",
+            "quiet",
             "showing",
-            "visible"
+            "visible",
+            "change"
           ],
           "requiredTags": [
             "documentary",
+            "calm and contemplative",
             "an appropriate documentary setting",
             "cinematic natural light"
           ],
@@ -435,8 +761,8 @@
       {
         "sceneIndex": 1,
         "sceneId": "s2",
-        "narration": "The leaves open as the temperature rises. Timing shapes the flavor more than speed.",
-        "subject": "editorial illustration: The leaves open as the temperature rises. Timing shapes the flavor more",
+        "narration": "The leaves open as the temperature rises around their folded edges. Timing shapes the flavor more than speed or a hurried hand.",
+        "subject": "editorial illustration: The leaves open as the temperature rises around their folded edges. Timing",
         "action": "holding on the central idea",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
@@ -462,10 +788,10 @@
             "open",
             "temperature",
             "rises",
+            "around",
+            "folded",
+            "edges",
             "timing",
-            "shapes",
-            "flavor",
-            "more",
             "holding",
             "central"
           ],
@@ -481,11 +807,11 @@
       {
         "sceneIndex": 2,
         "sceneId": "s3",
-        "narration": "A quiet pause lets the aroma settle. Small choices make a familiar routine personal.",
-        "subject": "editorial illustration: A quiet pause lets the aroma settle. Small choices make a familiar",
+        "narration": "A short pause lets the aroma settle above the warm cup. Small choices about quantity and heat make the routine personal.",
+        "subject": "editorial illustration: A short pause lets the aroma settle above the warm cup. Small",
         "action": "building or making",
         "setting": "an appropriate documentary setting",
-        "mood": "calm and contemplative",
+        "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
         "continuity": {
           "characters": [],
@@ -493,7 +819,7 @@
             "an appropriate documentary setting"
           ],
           "props": [
-            "quiet",
+            "short",
             "pause",
             "lets",
             "aroma"
@@ -504,20 +830,19 @@
           "searchTerms": [
             "editorial",
             "illustration",
-            "quiet",
+            "short",
             "pause",
             "lets",
             "aroma",
             "settle",
+            "above",
+            "warm",
+            "cup",
             "small",
-            "choices",
-            "make",
-            "familiar",
             "building"
           ],
           "requiredTags": [
             "documentary",
-            "calm and contemplative",
             "an appropriate documentary setting",
             "cinematic natural light"
           ],
@@ -528,8 +853,100 @@
       {
         "sceneIndex": 3,
         "sceneId": "s4",
-        "narration": "The finished cup becomes a moment to share.",
-        "subject": "editorial illustration: The finished cup becomes a moment to share.",
+        "narration": "The kitchen becomes a familiar setting where attention replaces unnecessary haste.",
+        "subject": "editorial illustration: The kitchen becomes a familiar setting where attention replaces unnecessary haste.",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "kitchen",
+            "becomes",
+            "familiar",
+            "setting"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "kitchen",
+            "becomes",
+            "familiar",
+            "setting",
+            "where",
+            "attention",
+            "replaces",
+            "unnecessary",
+            "haste",
+            "holding"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 4,
+        "sceneId": "s5",
+        "narration": "Someone pours the finished drink and notices its color before tasting. A simple cup can turn an ordinary morning into shared time.",
+        "subject": "editorial illustration: Someone pours the finished drink and notices its color before tasting. A",
+        "action": "showing a visible change",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "clear before-and-after or process composition",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "someone",
+            "pours",
+            "finished",
+            "drink"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "someone",
+            "pours",
+            "finished",
+            "drink",
+            "notices",
+            "its",
+            "color",
+            "before",
+            "tasting",
+            "showing"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 5,
+        "sceneId": "s6",
+        "narration": "The finished tea becomes a small moment that is easy to remember. Washing the cup first removes yesterday's taste and prepares the ritual.",
+        "subject": "editorial illustration: The finished tea becomes a small moment that is easy to remember.",
         "action": "holding on the central idea",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
@@ -541,9 +958,9 @@
           ],
           "props": [
             "finished",
-            "cup",
+            "tea",
             "becomes",
-            "moment"
+            "small"
           ]
         },
         "assetNeeds": {
@@ -552,15 +969,107 @@
             "editorial",
             "illustration",
             "finished",
-            "cup",
+            "tea",
             "becomes",
+            "small",
             "moment",
-            "share",
+            "that",
+            "easy",
+            "remember",
             "holding",
-            "central",
-            "idea",
-            "appropriate",
-            "documentary"
+            "central"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 6,
+        "sceneId": "s7",
+        "narration": "The kettle's sound becomes a signal that the pause has begun. A measured spoon keeps the next cup close to the last one.",
+        "subject": "editorial illustration: The kettle's sound becomes a signal that the pause has begun. A",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "kettle's",
+            "sound",
+            "becomes",
+            "signal"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "kettle's",
+            "sound",
+            "becomes",
+            "signal",
+            "that",
+            "pause",
+            "has",
+            "begun",
+            "holding",
+            "central"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 7,
+        "sceneId": "s8",
+        "narration": "Sharing the drink gives a private routine a human ending. The next morning begins with the same careful sequence. Repetition turns a few ingredients into a dependable comfort.",
+        "subject": "editorial illustration: Sharing the drink gives a private routine a human ending. The next",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "sharing",
+            "drink",
+            "gives",
+            "private"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "sharing",
+            "drink",
+            "gives",
+            "private",
+            "routine",
+            "human",
+            "ending",
+            "next",
+            "holding",
+            "central"
           ],
           "requiredTags": [
             "documentary",
@@ -572,7 +1081,7 @@
         "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
       }
     ],
-    "sourceSceneCount": 4,
+    "sourceSceneCount": 8,
     "narrationCoveredExactly": true,
     "mode": "deterministic-offline"
   }

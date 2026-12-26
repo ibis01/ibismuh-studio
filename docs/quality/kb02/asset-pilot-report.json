@@ -1,70 +1,42 @@
 {
   "inventory": {
     "existingCatalogRows": 435,
-    "checksumUniqueRows": 428,
-    "duplicateRows": 7,
-    "approvedPilotRows": 428
+    "checksumUniqueRows": 0,
+    "duplicateRows": 435,
+    "approvedPilotRows": 0,
+    "cinematicImageSubset": 0,
+    "gap": "No verified rights-cleared cinematic image files exist in the repository; no remote or paid images were added."
   },
   "scripts": [
-    "historical",
-    "engineering",
-    "everyday"
-  ],
-  "storyboard": [
     {
-      "sceneId": "historical:s1",
-      "assetId": "story-032617987b888301",
-      "rationale": "1 subject term match; 1 action term match"
+      "id": "historical",
+      "estimatedSeconds": 75,
+      "measuredScenes": 7
     },
     {
-      "sceneId": "historical:s2",
-      "assetId": "story-13b6c0dbc9e04fc6",
-      "rationale": "1 subject term match; 1 action term match"
+      "id": "engineering",
+      "estimatedSeconds": 75,
+      "measuredScenes": 8
     },
     {
-      "sceneId": "historical:s3",
-      "assetId": "story-032617987b888301",
-      "rationale": "1 subject term match; 1 action term match"
-    },
-    {
-      "sceneId": "engineering:s1",
-      "assetId": "story-12fd58383dae78cd",
-      "rationale": "2 subject term matches; 1 action term match"
-    },
-    {
-      "sceneId": "engineering:s2",
-      "assetId": "story-032617987b888301",
-      "rationale": "1 subject term match; 1 action term match"
-    },
-    {
-      "sceneId": "engineering:s3",
-      "assetId": "story-032617987b888301",
-      "rationale": "1 subject term match; 1 action term match"
-    },
-    {
-      "sceneId": "everyday:s1",
-      "assetId": "story-18d824e23b48eb02",
-      "rationale": "2 subject term matches; 1 action term match"
-    },
-    {
-      "sceneId": "everyday:s2",
-      "assetId": "story-032617987b888301",
-      "rationale": "1 subject term match; 1 action term match"
-    },
-    {
-      "sceneId": "everyday:s3",
-      "assetId": "story-018d6338e31f2e2e",
-      "rationale": "1 subject term match; 1 action term match"
+      "id": "everyday",
+      "estimatedSeconds": 75,
+      "measuredScenes": 8
     }
   ],
+  "storyboard": [],
   "relevance": {
-    "manuallyLabeledTop3": "not yet independently labeled",
-    "target": 0.8
+    "candidateSlots": 0,
+    "relevantSlots": 0,
+    "score": 0,
+    "target": 0.8,
+    "labels": "independent expected-subject arrays in the fixture; no generic fallback labels"
   },
   "renderedVideo": false,
   "paidProviders": 0,
+  "browserJourney": "not run in CI; review requires the deployed Scene Story UI",
   "limitations": [
-    "Existing pilot rows are repository-owned SVG/line assets; licensed photographic inventory is not claimed.",
-    "Top-3 relevance requires a human-reviewed label pass before production-quality claims."
+    "Existing pilot rows are repository-owned SVG/line assets; licensed photographic inventory is unavailable and therefore not fabricated.",
+    "The actual contact sheet is withheld because no admitted cinematic preview content exists; generic icons are not substituted."
   ]
 }
