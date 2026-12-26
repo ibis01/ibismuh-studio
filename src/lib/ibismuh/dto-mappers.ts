@@ -278,7 +278,7 @@ export function mapProjectSummary(
     durationMs: rev ? planDurationMs(rev.planJson) : null,
     updatedAt: row.updatedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
-    contentPolicy: row.contentPolicy === "islamic-history" ? "islamic-history" : row.contentPolicy === "standard" ? "standard" : null,
+    contentPolicy: null,
   };
 }
 
