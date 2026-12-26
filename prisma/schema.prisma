@@ -1484,7 +1484,6 @@ model StudioProject {
   fps                   Int                  @default(30)
   voice                 String               @default("tongtong")
   tone                  String               @default("informative")
-  contentPolicy         String?
   currentPlanRevisionId String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt

@@ -187,7 +187,6 @@ export const BASELINE_SENTINELS = [
   { migration: "20261120000000_s123_graphics_project", column: ["Video", "graphicsProject"] },
   { migration: "20261121000000_s125_character_rig", column: ["Character", "rigDoc"] },
   { migration: "20261122000000_s126_graphics_imports", table: "GraphicsImport" },
-  { migration: "20261226100000_kb02_story_asset_catalog", column: ["StudioProject", "contentPolicy"] },
   // s_hardening_tenant_fk fingerprints on its composite UNIQUE INDEX — a
   // column/table check cannot see it (it only adds constraints), and a
   // db-push'd current schema HAS "Channel_id_organizationId_key", so
