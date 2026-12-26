@@ -138,3 +138,43 @@ function scopeCreateData(data: any, organizationId: string, userId: string | und
 
 function tenantMismatch(model: string, operation: string): Error {
   return new Error(
+    `tenant-db: ${model}.${operation} carries a different organizationId than the acting tenant — refusing the cross-tenant write`
+  );
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export const db = rawDb.$extends({
+  query: {
+    $allModels: {
+      async $allOperations({ model, operation, args, query }) {
+        const ctx = currentCtx();
+        // Prisma passes the SCHEMA model name ("Video"), the client property
+        // is camelCase ("video") — normalize so both conventions match.
+        const modelKey = String(model).toLowerCase();
+        if (ctx && ORG_SCOPED_MODELS.has(modelKey)) {
+          /* eslint-disable @typescript-eslint/no-explicit-any */
+          const a = args as any;
+          switch (operation) {
+            case "findUnique":
+            case "findUniqueOrThrow":
+            case "findFirst":
+            case "findFirstOrThrow":
+            case "findMany":
+            case "count":
+            case "aggregate":
+            case "groupBy":
+              scopeRead(a, ctx.organizationId);
+              break;
+            case "create":
+              scopeCreateData(a.data, ctx.organizationId, ctx.userId, modelKey);
+              break;
+            case "createMany":
+              if (Array.isArray(a.data)) {
+                for (const row of a.data) scopeCreateData(row, ctx.organizationId, ctx.userId, modelKey);
+              }
+              break;
+            case "update":
+            case "updateMany":
+            case "delete":
+            case "deleteMany":
+              if (
