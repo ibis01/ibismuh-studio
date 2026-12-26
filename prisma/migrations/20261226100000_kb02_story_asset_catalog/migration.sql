@@ -1,1 +1,1 @@
--- superseded: project policy is persisted in the existing brief JSON contract
+ALTER TABLE "StudioProject" ADD COLUMN IF NOT EXISTS "contentPolicy" TEXT;

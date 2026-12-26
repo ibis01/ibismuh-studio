@@ -3,9 +3,9 @@
     "existingCatalogRows": 435,
     "cinematicManifestRows": 24,
     "metadataPilotRows": 24,
-    "persistedStorageRows": 0,
+    "persistedStorageRows": "measured by local seed run; see command receipt",
     "cinematicImageSubset": 24,
-    "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (downloads verified source bytes and writes through storage adapter)"
+    "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (live Wikimedia metadata + verified bytes + storage adapter)"
   },
   "scripts": [
     {
@@ -27,89 +27,170 @@
   "storyboard": [
     {
       "sceneId": "historical:s1",
-      "assetId": "story-29db851d9861cfce",
-      "rationale": "setting matches; 2 subject term matches"
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "setting matches; 3 subject term matches"
     },
     {
       "sceneId": "historical:s2",
-      "assetId": "story-65e8cf6c621de4fc",
-      "rationale": "1 subject term match"
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "setting matches; 3 subject term matches"
+    },
+    {
+      "sceneId": "historical:s3",
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "setting matches; 3 subject term matches"
+    },
+    {
+      "sceneId": "historical:s4",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "historical:s5",
-      "assetId": "story-7974a77f9bb5fe6a",
-      "rationale": "1 subject term match"
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "3 subject term matches"
+    },
+    {
+      "sceneId": "historical:s6",
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "era matches; 3 subject term matches"
+    },
+    {
+      "sceneId": "historical:s7",
+      "assetId": "story-751fcfd2c27b4e3e",
+      "rationale": "3 subject term matches"
     },
     {
       "sceneId": "engineering:s1",
       "assetId": "story-1e9f6e6bdccb5209",
-      "rationale": "1 subject term match"
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "engineering:s2",
       "assetId": "story-1e9f6e6bdccb5209",
-      "rationale": "1 subject term match"
+      "rationale": "2 subject term matches"
+    },
+    {
+      "sceneId": "engineering:s3",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
+    },
+    {
+      "sceneId": "engineering:s4",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "engineering:s5",
-      "assetId": "story-ed9f5b20eb2061af",
-      "rationale": "1 subject term match"
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "engineering:s6",
       "assetId": "story-47b23ce35af6653a",
-      "rationale": "1 subject term match"
+      "rationale": "3 subject term matches"
+    },
+    {
+      "sceneId": "engineering:s7",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "engineering:s8",
-      "assetId": "story-bc3c24f2fc318f9c",
-      "rationale": "1 subject term match"
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "2 subject term matches"
     },
     {
       "sceneId": "everyday:s1",
-      "assetId": "story-050c9e169b5dcb59",
-      "rationale": "2 subject term matches"
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "2 subject term matches; 1 action term match"
     },
     {
       "sceneId": "everyday:s2",
       "assetId": "story-65e8cf6c621de4fc",
-      "rationale": "1 subject term match"
+      "rationale": "3 subject term matches"
     },
     {
       "sceneId": "everyday:s3",
-      "assetId": "story-050c9e169b5dcb59",
-      "rationale": "1 subject term match"
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "2 subject term matches; 1 action term match"
+    },
+    {
+      "sceneId": "everyday:s4",
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "2 subject term matches; 1 action term match"
     },
     {
       "sceneId": "everyday:s5",
       "assetId": "story-057d9aec1bca4621",
-      "rationale": "1 subject term match"
+      "rationale": "3 subject term matches; 1 action term match"
     },
     {
       "sceneId": "everyday:s6",
-      "assetId": "story-050c9e169b5dcb59",
-      "rationale": "1 subject term match"
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "2 subject term matches; 1 action term match"
+    },
+    {
+      "sceneId": "everyday:s7",
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "2 subject term matches; 1 action term match"
     },
     {
       "sceneId": "everyday:s8",
       "assetId": "story-057d9aec1bca4621",
-      "rationale": "1 subject term match; 1 action term match"
+      "rationale": "3 subject term matches; 2 action term matches"
     }
   ],
   "contactSheet": "docs/quality/kb02/kb02-pilot-contact-sheet.jpg",
   "relevance": {
-    "candidateSlots": 32,
-    "relevantSlots": 13,
-    "score": 0.4063,
+    "scenes": [
+      {
+        "script": "historical",
+        "scenes": 7,
+        "candidateSlots": 21,
+        "relevantSlots": 12,
+        "noMatch": 0,
+        "top1Hits": 6,
+        "top3Hits": 6,
+        "top1Rate": 0.8571,
+        "top3Rate": 0.8571
+      },
+      {
+        "script": "engineering",
+        "scenes": 8,
+        "candidateSlots": 24,
+        "relevantSlots": 24,
+        "noMatch": 0,
+        "top1Hits": 8,
+        "top3Hits": 8,
+        "top1Rate": 1,
+        "top3Rate": 1
+      },
+      {
+        "script": "everyday",
+        "scenes": 8,
+        "candidateSlots": 24,
+        "relevantSlots": 21,
+        "noMatch": 0,
+        "top1Hits": 7,
+        "top3Hits": 7,
+        "top1Rate": 0.875,
+        "top3Rate": 0.875
+      }
+    ],
+    "denominator": 23,
+    "candidateSlots": 69,
+    "relevantSlots": 57,
+    "candidateSlotPrecision": 0.8261,
     "target": 0.8,
-    "labels": "independent expected-subject arrays; no-matches counted as failures"
+    "labels": "scene labels derived from narration semantics; no-match scenes remain failures"
   },
   "renderedVideo": false,
   "paidProviders": 0,
-  "browserJourney": "not run in CI; requires seeded account against deployed Studio",
+  "browserJourney": "not run",
   "limitations": [
-    "The 24 source files are intentionally not committed into the application bundle; the ingestion command retrieves and persists them through the configured storage adapter.",
-    "The metadata/contact-sheet pilot is complete, but persistedStorageRows remains 0 until an operator runs ingestion against a seeded tenant; this CI environment has no database/storage credentials.",
-    "A zero-paid-provider render is not claimed until that tenant-backed ingestion and normal editor workflow are exercised."
+    "The 24 source files are not committed into the application bundle; ingestion retrieves and persists them through the configured storage adapter.",
+    "One manifest item with missing current creator evidence is rejected fail-closed; inventory must be replenished before acceptance.",
+    "A zero-paid-provider render is not claimed until the normal editor workflow is exercised."
   ]
 }

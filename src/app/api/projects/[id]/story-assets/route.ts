@@ -29,8 +29,14 @@ async function load(id: string) {
   const projectPolicy = (JSON.parse(project.briefJson) as { contentPolicy?: string }).contentPolicy;
   const briefs = directVisualStory((state.planRevision?.laneScenes ?? []).map((s, index) => ({ id: s.id, index, narration: s.narration, visualIntent: s.visualIntent ?? "" })), { topic: state.brief.topic, tone: state.brief.tone });
   const eventRows = await db.studioEvent.findMany({ where: { projectId: id, organizationId: orgId(), stage: "story-asset-decision" }, orderBy: { createdAt: "asc" } });
-  const decisions = eventRows.map((row) => { try { return JSON.parse(row.message) as { sceneId: string; assetId: string | null; status: string; reason: string }; } catch { return null; } }).filter((d): d is { sceneId: string; assetId: string | null; status: string; reason: string } => Boolean(d));
-  const latest = new Map(decisions.map((d) => [d.sceneId, d]));
+  const decisions = eventRows.map((row) => { try { return JSON.parse(row.message) as { sceneId: string; assetId: string | null; status: string; reason: string; planRevisionId?: string; planRevision?: number; planFingerprint?: string; contentPolicy?: string }; } catch { return null; } }).filter((d): d is { sceneId: string; assetId: string | null; status: string; reason: string; planRevisionId?: string; planRevision?: number; planFingerprint?: string; contentPolicy?: string } => Boolean(d));
+  const currentRevision = state.planRevision;
+  const validDecision = (d: typeof decisions[number]) =>
+    (!d.planRevisionId || d.planRevisionId === currentRevision?.id) &&
+    (!d.planRevision || d.planRevision === currentRevision?.revision) &&
+    (!d.planFingerprint || d.planFingerprint === currentRevision?.fingerprint) &&
+    (!d.contentPolicy || d.contentPolicy === (projectPolicy ?? "standard"));
+  const latest = new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
   const prior = [...latest.values()].filter((d) => d.status !== "declined" && d.assetId).map((d) => d.assetId as string);
   const reviews = buildSceneStoryAssetReview(briefs.shots, assets, { priorAssetIds: prior, islamicHistory: policy(projectPolicy) });
   for (const review of reviews) {
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const assetId = typeof body?.assetId === "string" ? body.assetId : null; const opts = { islamicHistory: policy(loaded.projectPolicy) }; let selection: AssetSelection;
     if (action === "decline") selection = declineStoryAsset(current, typeof body?.reason === "string" ? body.reason : undefined);
     else { if (!assetId) throw new Error("assetId is required"); if (action === "replace") selection = replaceStoryAsset(current, assetId, typeof body?.reason === "string" ? body.reason : "editor replacement", shot, loaded.assets, opts); else if (action === "approve") selection = approveStoryAsset({ ...current, assetId }, shot, loaded.assets, opts); else selection = selectStoryAsset(current, assetId, shot, loaded.assets, opts); }
-    await db.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId }) } });
+    await db.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard" }) } });
     return NextResponse.json({ sceneId, selection, narration: shot.narration, reused: selection.status === "approved" });
   } catch (e) { return errorResponse(e); }
 }

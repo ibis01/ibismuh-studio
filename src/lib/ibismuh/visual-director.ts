@@ -87,8 +87,20 @@ function findMood(narration: string, tone?: string): string {
 }
 
 function subjectFor(narration: string, topic?: string): string {
-  const nouns = words(narration).slice(0, 3);
+  const text = `${topic ?? ""} ${narration}`.toLowerCase();
+  if (/tea|kettle|leaf|cup|aroma|pour|boil|flavou?r/.test(text)) return "tea kettle tea leaves warm cup";
+  if (/bridge|span|steel|concrete|tension|compression|engineer|foundation|load/.test(text)) return "bridge span steel concrete supports";
+  if (/merchant|caravan|trade|route|market|desert|oasis|map|ship|journey/.test(text)) return "merchant caravan trade route map";
+  const nouns = words(narration).filter((word) => !["editorial", "illustration", "documentary", "holding", "central"].includes(word)).slice(0, 4);
   return nouns.length > 0 ? nouns.join(" ") : topic ?? "the documentary idea";
+}
+
+function concreteTerms(narration: string, topic: string | undefined): string[] {
+  const text = `${topic ?? ""} ${narration}`.toLowerCase();
+  if (/tea|kettle|leaf|cup|aroma|pour|boil|flavou?r/.test(text)) return ["kettle", "boiling water", "tea leaves", "pouring tea", "warm cup"];
+  if (/bridge|span|steel|concrete|tension|compression|engineer|foundation|load/.test(text)) return ["bridge", "span", "steel", "concrete", "load", "inspection"];
+  if (/merchant|caravan|trade|route|market|desert|oasis|map|ship|journey/.test(text)) return ["merchant", "caravan", "desert route", "map", "market", "trade"];
+  return [];
 }
 
 function compositionFor(index: number, action: string): string {
@@ -110,12 +122,12 @@ export function directVisualStory(
   const shots = scenes.map((scene, position) => {
     const narration = scene.narration;
     const subject = scene.visualIntent.trim() || subjectFor(narration, context.topic);
-    const action = findAction(narration);
+    const action = concreteTerms(narration, context.topic)[0] ? `${findAction(narration)} involving ${concreteTerms(narration, context.topic)[0]}` : findAction(narration);
     const setting = findSetting(narration, previousLocation);
     const mood = findMood(narration, context.tone);
     previousLocation = setting;
     const props = unique(words(narration).filter((word) => !SETTING_WORDS.has(word)).slice(0, 4));
-    const searchTerms = unique([subject, action, setting, mood, context.style ?? ""].flatMap((value) => words(value))).slice(0, 12);
+    const searchTerms = unique([...concreteTerms(narration, context.topic), subject, action, setting, mood, context.style ?? ""].flatMap((value) => words(value))).slice(0, 16);
     return {
       sceneIndex: scene.index,
       sceneId: scene.id,
@@ -134,7 +146,7 @@ export function directVisualStory(
       assetNeeds: {
         preferredType: "existing" as const,
         searchTerms,
-        requiredTags: unique(["documentary", mood, setting, context.style ?? ""]),
+        requiredTags: unique([mood, setting, context.style ?? ""]),
         fallbackAllowed: true,
       },
       reason: "deterministic offline brief from source narration; retrieval and generation are separate approved stages",

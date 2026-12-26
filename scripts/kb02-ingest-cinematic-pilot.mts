@@ -22,11 +22,33 @@ const manifest = JSON.parse(await fs.readFile(path.join(process.cwd(), "docs/qua
 const root = "story-library/kb02";
 const licenseUrl = "https://creativecommons.org/publicdomain/zero/1.0/";
 
+async function currentCommonsMetadata(file: string): Promise<({ width: number; height: number; url: string; license: string; artist: string; source: string } | null)> {
+  const query = new URL("https://commons.wikimedia.org/w/api.php");
+  query.searchParams.set("action", "query"); query.searchParams.set("format", "json");
+  query.searchParams.set("prop", "imageinfo"); query.searchParams.set("iiprop", "url|size|mime|extmetadata");
+  query.searchParams.set("titles", `File:${file}`); query.searchParams.set("origin", "*");
+  const response = await fetch(query, { headers: { "User-Agent": "IbismuhStudio-KB02/1.0 (rights-cleared pilot)" } });
+  if (!response.ok) throw new Error(`${file}: Wikimedia metadata failed (${response.status})`);
+  const json = await response.json() as { query?: { pages?: Record<string, { imageinfo?: Array<{ url?: string; width?: number; height?: number; mime?: string; extmetadata?: Record<string, { value?: string }> }> }> } };
+  const page = Object.values(json.query?.pages ?? {})[0];
+  const info = page?.imageinfo?.[0];
+  if (!info?.url || !info.width || !info.height) throw new Error(`${file}: Wikimedia metadata is incomplete`);
+  const license = (info.extmetadata?.LicenseShortName?.value ?? "").toLowerCase();
+  const artist = (info.extmetadata?.Artist?.value ?? info.extmetadata?.Credit?.value ?? "").trim();
+  const source = (info.extmetadata?.Source?.value ?? info.url).trim();
+  const allowed = license.includes("cc0") || license.includes("public domain") || license.includes("pdm");
+  if (!allowed || !artist || !source) return null;
+  return { ...info, license, artist, source };
+}
+
 for (const row of manifest.assets) {
   if (row.license !== "CC0-1.0" && row.license !== "PDM-1.0") throw new Error(`${row.id}: unapproved license`);
+  let current: Awaited<ReturnType<typeof currentCommonsMetadata>>;
+  try { current = await currentCommonsMetadata(row.sourceFile); } catch (error) { console.error(`${row.id}: rejected — ${error instanceof Error ? error.message : String(error)}`); continue; }
+  if (!current) { console.error(`${row.id}: rejected — current Wikimedia metadata lacks CC0/public-domain plus creator/source evidence`); continue; }
   const source = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(row.sourceFile)}?width=1600`;
   const response = await fetch(source, { headers: { "User-Agent": "IbismuhStudio-KB02/1.0 (rights-cleared pilot)" } });
-  if (!response.ok) throw new Error(`${row.id}: source download failed (${response.status})`);
+  if (!response.ok) { console.error(`${row.id}: rejected — source download failed (${response.status})`); continue; }
   const bytes = Buffer.from(await response.arrayBuffer());
   const image = sharp(bytes, { failOn: "error" });
   const meta = await image.metadata();
@@ -37,9 +59,10 @@ for (const row of manifest.assets) {
   const thumb = await image.resize({ width: 480, withoutEnlargement: true }).jpeg({ quality: 84 }).toBuffer();
   await storage.put(key, bytes, { system: true });
   await storage.put(thumbKey, thumb, { system: true });
-  const requestJson = JSON.stringify({ source: "Wikimedia Commons", script: row.script, subject: row.subject, action: row.action, location: row.location, era: row.era, style: row.style, focalRegion: row.focalRegion, thumbnailKey: thumbKey, rightsEvidence: row.sourcePage });
+  if (current.width !== meta.width || current.height !== meta.height) console.warn(`${row.id}: downloaded derivative is ${meta.width}x${meta.height}; source metadata is ${current.width}x${current.height}`);
+  const requestJson = JSON.stringify({ source: "Wikimedia Commons", script: row.script, subject: row.subject, action: row.action, location: row.location, era: row.era, style: row.style, focalRegion: row.focalRegion, thumbnailKey: thumbKey, rightsEvidence: row.sourcePage, creator: current.artist, currentSource: current.source, faceStatus: "unknown", metadataLicense: current.license });
   const existing = await db.mediaAsset.findFirst({ where: { organizationId: org, videoId: null, provider: "wikimedia", providerAssetId: row.id }, select: { id: true } });
-  const data = { organizationId: org, videoId: null, sceneId: null, sceneIndex: null, kind: "image", sourceKind: "stock", provider: "wikimedia", providerAssetId: row.id, sourcePageUrl: row.sourcePage, storageKey: key, contentHash: checksum, bytes: bytes.length, width: meta.width, height: meta.height, licenseLabel: row.license, licenseUrl: row.license === "CC0-1.0" ? licenseUrl : row.sourcePage, attributionRequired: false, attributionText: row.attribution, rightsStatus: "approved", verificationStatus: "pass", verificationJson: JSON.stringify({ sourcePage: row.sourcePage, contentType: meta.format, thumbnailKey: thumbKey }), requestJson };
+  const data = { organizationId: org, videoId: null, sceneId: null, sceneIndex: null, kind: "image", sourceKind: "stock", provider: "wikimedia", providerAssetId: row.id, sourcePageUrl: row.sourcePage, storageKey: key, contentHash: checksum, bytes: bytes.length, width: meta.width, height: meta.height, licenseLabel: row.license, licenseUrl: row.license === "CC0-1.0" ? licenseUrl : row.sourcePage, attributionRequired: false, attributionText: `${row.attribution}; Wikimedia creator: ${current.artist}`, rightsStatus: "approved", verificationStatus: "pass", verificationJson: JSON.stringify({ sourcePage: row.sourcePage, currentSource: current.source, creator: current.artist, contentType: meta.format, thumbnailKey: thumbKey, checksum }), requestJson };
   if (existing) await db.mediaAsset.update({ where: { id: existing.id }, data });
   else await db.mediaAsset.create({ data });
   console.log(`${row.id}: ${meta.width}x${meta.height} ${bytes.length} bytes -> ${key}`);

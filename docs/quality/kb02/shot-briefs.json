@@ -6,7 +6,7 @@
         "sceneId": "s1",
         "narration": "Long ago, merchants crossed the desert road between distant cities. They carried grain, tools, stories, and ideas across difficult ground.",
         "subject": "editorial illustration: Long ago, merchants crossed the desert road between distant cities. They carried",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving merchant",
         "setting": "a desert",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -25,18 +25,22 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "long",
             "ago",
             "merchants",
             "crossed",
-            "desert",
             "road",
             "between",
-            "distant",
-            "cities",
-            "they"
+            "distant"
           ],
           "requiredTags": [
             "documentary",
@@ -52,7 +56,7 @@
         "sceneId": "s2",
         "narration": "A reliable water source shaped each day of the journey.",
         "subject": "editorial illustration: A reliable water source shaped each day of the journey.",
-        "action": "moving through the scene",
+        "action": "moving through the scene involving merchant",
         "setting": "a desert",
         "mood": "documentary",
         "composition": "wide establishing shot with directional movement",
@@ -71,6 +75,13 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "reliable",
@@ -79,10 +90,7 @@
             "shaped",
             "each",
             "day",
-            "journey",
-            "moving",
-            "through",
-            "scene"
+            "journey"
           ],
           "requiredTags": [
             "documentary",
@@ -98,7 +106,7 @@
         "sceneId": "s3",
         "narration": "Guides remembered the wells and marked safe places for travelers. Maps turned memory into shared knowledge for the next generation. Markets grew around every safe stop along the route.",
         "subject": "editorial illustration: Guides remembered the wells and marked safe places for travelers. Maps turned",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving merchant",
         "setting": "a desert",
         "mood": "hopeful and forward-looking",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -117,6 +125,13 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "guides",
@@ -125,13 +140,9 @@
             "marked",
             "safe",
             "places",
-            "travelers",
-            "maps",
-            "turned",
-            "holding"
+            "travelers"
           ],
           "requiredTags": [
-            "documentary",
             "hopeful and forward-looking",
             "a desert",
             "cinematic natural light"
@@ -145,7 +156,7 @@
         "sceneId": "s4",
         "narration": "Families exchanged languages, customs, and methods beside the busy stalls. The connected road changed how communities understood their wider world. Its legacy remains visible in old bridges, walls, and paths.",
         "subject": "editorial illustration: Families exchanged languages, customs, and methods beside the busy stalls. The connected",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "a road",
         "mood": "reflective and historical",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -164,6 +175,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "families",
@@ -173,12 +190,9 @@
             "methods",
             "beside",
             "busy",
-            "stalls",
-            "connected",
-            "holding"
+            "stalls"
           ],
           "requiredTags": [
-            "documentary",
             "reflective and historical",
             "a road",
             "cinematic natural light"
@@ -192,7 +206,7 @@
         "sceneId": "s5",
         "narration": "Studying that network reveals how cooperation moves through history. Records from travelers preserve names that might otherwise disappear. Each surviving route shows a choice between isolation and exchange.",
         "subject": "editorial illustration: Studying that network reveals how cooperation moves through history. Records from travelers",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving merchant",
         "setting": "a road",
         "mood": "reflective and historical",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -211,6 +225,13 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "studying",
@@ -219,13 +240,9 @@
             "reveals",
             "how",
             "cooperation",
-            "moves",
-            "through",
-            "history",
-            "records"
+            "moves"
           ],
           "requiredTags": [
-            "documentary",
             "reflective and historical",
             "a road",
             "cinematic natural light"
@@ -239,7 +256,7 @@
         "sceneId": "s6",
         "narration": "The past becomes clearer when objects and places are read together. Historical research connects ordinary decisions to a much larger movement.",
         "subject": "editorial illustration: The past becomes clearer when objects and places are read together. Historical",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving merchant",
         "setting": "a road",
         "mood": "reflective and historical",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -258,6 +275,13 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "past",
@@ -266,13 +290,9 @@
             "when",
             "objects",
             "places",
-            "read",
-            "together",
-            "historical",
-            "holding"
+            "read"
           ],
           "requiredTags": [
-            "documentary",
             "reflective and historical",
             "a road",
             "cinematic natural light"
@@ -286,7 +306,7 @@
         "sceneId": "s7",
         "narration": "A surviving journal gives one traveler a voice across centuries. These journeys still explain why neighboring communities meet and trade.",
         "subject": "editorial illustration: A surviving journal gives one traveler a voice across centuries. These journeys",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving merchant",
         "setting": "a road",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -305,6 +325,13 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "merchant",
+            "caravan",
+            "desert",
+            "route",
+            "map",
+            "market",
+            "trade",
             "editorial",
             "illustration",
             "surviving",
@@ -313,10 +340,7 @@
             "one",
             "traveler",
             "voice",
-            "across",
-            "centuries",
-            "these",
-            "journeys"
+            "across"
           ],
           "requiredTags": [
             "documentary",
@@ -339,7 +363,7 @@
         "sceneId": "s1",
         "narration": "A bridge begins with a question about distance and safe passage. Engineers measure the ground before choosing a form for the span.",
         "subject": "editorial illustration: A bridge begins with a question about distance and safe passage. Engineers",
-        "action": "examining evidence or information",
+        "action": "examining evidence or information involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "hopeful and forward-looking",
         "composition": "medium close-up with evidence or labels in the foreground",
@@ -358,9 +382,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
-            "bridge",
             "begins",
             "question",
             "about",
@@ -368,11 +397,9 @@
             "safe",
             "passage",
             "engineers",
-            "examining",
-            "evidence"
+            "examining"
           ],
           "requiredTags": [
-            "documentary",
             "hopeful and forward-looking",
             "an appropriate documentary setting",
             "cinematic natural light"
@@ -386,7 +413,7 @@
         "sceneId": "s2",
         "narration": "The design records where weight will travel through each support. Steel and concrete carry forces through connected paths inside the structure.",
         "subject": "editorial illustration: The design records where weight will travel through each support. Steel and",
-        "action": "moving through the scene",
+        "action": "moving through the scene involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "wide establishing shot with directional movement",
@@ -405,6 +432,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "design",
@@ -414,9 +447,7 @@
             "will",
             "travel",
             "through",
-            "each",
-            "support",
-            "steel"
+            "each"
           ],
           "requiredTags": [
             "documentary",
@@ -432,7 +463,7 @@
         "sceneId": "s3",
         "narration": "Tension pulls in one direction while compression pushes in another.",
         "subject": "editorial illustration: Tension pulls in one direction while compression pushes in another.",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -451,6 +482,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "tension",
@@ -460,9 +497,7 @@
             "while",
             "compression",
             "pushes",
-            "another",
-            "holding",
-            "central"
+            "another"
           ],
           "requiredTags": [
             "documentary",
@@ -478,7 +513,7 @@
         "sceneId": "s4",
         "narration": "Small tests reveal weak assumptions before construction reaches its most difficult stage. Inspectors compare the finished work with drawings, measurements, and safety limits.",
         "subject": "editorial illustration: Small tests reveal weak assumptions before construction reaches its most difficult stage.",
-        "action": "examining evidence or information",
+        "action": "examining evidence or information involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "medium close-up with evidence or labels in the foreground",
@@ -497,6 +532,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "small",
@@ -506,9 +547,7 @@
             "assumptions",
             "before",
             "construction",
-            "reaches",
-            "its",
-            "most"
+            "reaches"
           ],
           "requiredTags": [
             "documentary",
@@ -524,7 +563,7 @@
         "sceneId": "s5",
         "narration": "The final span joins people and places without hiding the forces involved. Understanding those forces makes the bridge easier to maintain over time.",
         "subject": "editorial illustration: The final span joins people and places without hiding the forces involved.",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -543,18 +582,22 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "final",
-            "span",
             "joins",
             "people",
             "places",
             "without",
             "hiding",
             "forces",
-            "involved",
-            "holding"
+            "involved"
           ],
           "requiredTags": [
             "documentary",
@@ -570,7 +613,7 @@
         "sceneId": "s6",
         "narration": "Good engineering turns a physical constraint into a dependable public connection. Workers inspect joints and foundations before opening the route to traffic.",
         "subject": "editorial illustration: Good engineering turns a physical constraint into a dependable public connection. Workers",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -589,6 +632,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "good",
@@ -598,9 +647,7 @@
             "constraint",
             "dependable",
             "public",
-            "connection",
-            "workers",
-            "holding"
+            "connection"
           ],
           "requiredTags": [
             "documentary",
@@ -616,7 +663,7 @@
         "sceneId": "s7",
         "narration": "Sensors can reveal movement long before a visible crack appears. Maintenance keeps the original calculation honest through changing seasons. A safe bridge is a system of evidence, care, and accountability.",
         "subject": "editorial illustration: Sensors can reveal movement long before a visible crack appears. Maintenance keeps",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "hopeful and forward-looking",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -635,6 +682,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "sensors",
@@ -644,12 +697,9 @@
             "long",
             "before",
             "visible",
-            "crack",
-            "appears",
-            "maintenance"
+            "crack"
           ],
           "requiredTags": [
-            "documentary",
             "hopeful and forward-looking",
             "an appropriate documentary setting",
             "cinematic natural light"
@@ -663,7 +713,7 @@
         "sceneId": "s8",
         "narration": "Engineers revisit the assumptions whenever the environment or traffic changes. The structure lasts because its evidence is reviewed rather than assumed.",
         "subject": "editorial illustration: Engineers revisit the assumptions whenever the environment or traffic changes. The structure",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving bridge",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -682,6 +732,12 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "bridge",
+            "span",
+            "steel",
+            "concrete",
+            "load",
+            "inspection",
             "editorial",
             "illustration",
             "engineers",
@@ -691,9 +747,7 @@
             "environment",
             "traffic",
             "changes",
-            "structure",
-            "holding",
-            "central"
+            "structure"
           ],
           "requiredTags": [
             "documentary",
@@ -716,7 +770,7 @@
         "sceneId": "s1",
         "narration": "An ordinary cup of tea starts with clean water and a quiet routine. Heat changes the water and releases energy into the waiting kettle.",
         "subject": "editorial illustration: An ordinary cup of tea starts with clean water and a quiet",
-        "action": "showing a visible change",
+        "action": "showing a visible change involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "calm and contemplative",
         "composition": "clear before-and-after or process composition",
@@ -735,21 +789,24 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "ordinary",
-            "cup",
-            "tea",
             "starts",
             "clean",
-            "water",
             "quiet",
             "showing",
-            "visible",
-            "change"
+            "visible"
           ],
           "requiredTags": [
-            "documentary",
             "calm and contemplative",
             "an appropriate documentary setting",
             "cinematic natural light"
@@ -763,7 +820,7 @@
         "sceneId": "s2",
         "narration": "The leaves open as the temperature rises around their folded edges. Timing shapes the flavor more than speed or a hurried hand.",
         "subject": "editorial illustration: The leaves open as the temperature rises around their folded edges. Timing",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -782,18 +839,22 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
-            "leaves",
             "open",
             "temperature",
             "rises",
             "around",
             "folded",
-            "edges",
-            "timing",
-            "holding",
-            "central"
+            "edges"
           ],
           "requiredTags": [
             "documentary",
@@ -809,7 +870,7 @@
         "sceneId": "s3",
         "narration": "A short pause lets the aroma settle above the warm cup. Small choices about quantity and heat make the routine personal.",
         "subject": "editorial illustration: A short pause lets the aroma settle above the warm cup. Small",
-        "action": "building or making",
+        "action": "building or making involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -828,6 +889,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "short",
@@ -835,11 +904,7 @@
             "lets",
             "aroma",
             "settle",
-            "above",
-            "warm",
-            "cup",
-            "small",
-            "building"
+            "above"
           ],
           "requiredTags": [
             "documentary",
@@ -855,7 +920,7 @@
         "sceneId": "s4",
         "narration": "The kitchen becomes a familiar setting where attention replaces unnecessary haste.",
         "subject": "editorial illustration: The kitchen becomes a familiar setting where attention replaces unnecessary haste.",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -874,6 +939,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "kitchen",
@@ -881,11 +954,7 @@
             "familiar",
             "setting",
             "where",
-            "attention",
-            "replaces",
-            "unnecessary",
-            "haste",
-            "holding"
+            "attention"
           ],
           "requiredTags": [
             "documentary",
@@ -901,7 +970,7 @@
         "sceneId": "s5",
         "narration": "Someone pours the finished drink and notices its color before tasting. A simple cup can turn an ordinary morning into shared time.",
         "subject": "editorial illustration: Someone pours the finished drink and notices its color before tasting. A",
-        "action": "showing a visible change",
+        "action": "showing a visible change involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "clear before-and-after or process composition",
@@ -920,6 +989,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "someone",
@@ -927,11 +1004,7 @@
             "finished",
             "drink",
             "notices",
-            "its",
-            "color",
-            "before",
-            "tasting",
-            "showing"
+            "its"
           ],
           "requiredTags": [
             "documentary",
@@ -947,7 +1020,7 @@
         "sceneId": "s6",
         "narration": "The finished tea becomes a small moment that is easy to remember. Washing the cup first removes yesterday's taste and prepares the ritual.",
         "subject": "editorial illustration: The finished tea becomes a small moment that is easy to remember.",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -966,18 +1039,22 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "finished",
-            "tea",
             "becomes",
             "small",
             "moment",
             "that",
-            "easy",
-            "remember",
-            "holding",
-            "central"
+            "easy"
           ],
           "requiredTags": [
             "documentary",
@@ -993,7 +1070,7 @@
         "sceneId": "s7",
         "narration": "The kettle's sound becomes a signal that the pause has begun. A measured spoon keeps the next cup close to the last one.",
         "subject": "editorial illustration: The kettle's sound becomes a signal that the pause has begun. A",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -1012,6 +1089,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "kettle's",
@@ -1019,11 +1104,7 @@
             "becomes",
             "signal",
             "that",
-            "pause",
-            "has",
-            "begun",
-            "holding",
-            "central"
+            "pause"
           ],
           "requiredTags": [
             "documentary",
@@ -1039,7 +1120,7 @@
         "sceneId": "s8",
         "narration": "Sharing the drink gives a private routine a human ending. The next morning begins with the same careful sequence. Repetition turns a few ingredients into a dependable comfort.",
         "subject": "editorial illustration: Sharing the drink gives a private routine a human ending. The next",
-        "action": "holding on the central idea",
+        "action": "holding on the central idea involving kettle",
         "setting": "an appropriate documentary setting",
         "mood": "documentary",
         "composition": "balanced medium shot with one dominant visual idea",
@@ -1058,6 +1139,14 @@
         "assetNeeds": {
           "preferredType": "existing",
           "searchTerms": [
+            "kettle",
+            "boiling",
+            "water",
+            "tea",
+            "leaves",
+            "pouring",
+            "warm",
+            "cup",
             "editorial",
             "illustration",
             "sharing",
@@ -1065,11 +1154,7 @@
             "gives",
             "private",
             "routine",
-            "human",
-            "ending",
-            "next",
-            "holding",
-            "central"
+            "human"
           ],
           "requiredTags": [
             "documentary",
