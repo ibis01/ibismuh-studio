@@ -1,5 +1,1 @@
--- KB-02 policy uses the existing StudioProject.briefJson contract.
--- This migration is intentionally a no-op: the earlier review branch briefly
--- proposed a column, but the canonical schema never owns project policy there.
--- Keeping the migration name preserves applied-migration history without
--- creating drift against prisma/schema.prisma.
+ALTER TABLE "StudioProject" ADD COLUMN IF NOT EXISTS "contentPolicy" TEXT;
