@@ -90,7 +90,7 @@ try {
     let noMatch = 0;
     let top1Hits = 0;
     let top3Hits = 0;
-    for (const review of reviews) {
+    for (const [index, review] of reviews.entries()) {
       const expected = expectedByNarration(item.id, review.narration);
       if (review.match.status === "no-match") { noMatch += 1; continue; }
       const top1 = review.match.candidates[0];

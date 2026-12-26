@@ -187,7 +187,11 @@
     "target": 0.8,
     "labels": "scene labels derived from narration semantics; no-match scenes remain failures"
   },
-  "renderedVideo": false,
+  "renderedVideo": {
+    "path": "docs/quality/kb02/tea-offline-evidence.mp4",
+    "durationSeconds": 80,
+    "workflow": "offline contact-sheet render; normal Studio render not claimed"
+  },
   "paidProviders": 0,
   "browserJourney": "not run; local seeded API checks only",
   "limitations": [
