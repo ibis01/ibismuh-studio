@@ -1091,7 +1091,7 @@ export function TimelineStudio({
   // session (no retry storm).
   useEffect(() => {
     if (!timeline) return;
-    const f = resolveFrame(playhead, timeline, settings);
+    const f = resolveFrame(playhead, timeline, settings, motionPlans);
     if (!f) return;
     const scene = timeline.scenes.find((s) => s.index === f.activeIndex);
     const pool = voPool.current;
@@ -1142,7 +1142,7 @@ export function TimelineStudio({
     }
     if (playing && el.paused) void el.play().catch(() => {});
     if (!playing && !el.paused) el.pause();
-  }, [playhead, playing, timeline, settings, videoId, brokenVo, wavDurations]);
+  }, [playhead, playing, timeline, settings, motionPlans, videoId, brokenVo, wavDurations]);
 
   // ---------- clip operations (server row edits: split / duplicate / delete) ----------
 

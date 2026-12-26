@@ -955,6 +955,133 @@ function shotZoompan(
   return `zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=${d}:s=${ow}x${oh}:fps=${fps}`;
 }
 
+/** The camera moves of one scene with their end frames, exactly as the render
+ *  cuts them: equal slices, then continuing zooms merged into one move. */
+export function motionRuns(plan: MotionScenePlan, totalFrames: number): { shot: MotionShot; end: number }[] {
+  const shotCount = Math.max(1, Math.min(MAX_SHOTS, plan.shots.length));
+  const per = Math.max(Math.floor(totalFrames / shotCount), 2);
+  // A creep that CONTINUES across a boundary is one move: easing each piece
+  // on its own would stop and restart the camera at every join.
+  const runs: { shot: MotionShot; end: number }[] = [];
+  for (let i = 0; i < shotCount; i++) {
+    const shot = plan.shots[Math.min(i, plan.shots.length - 1)];
+    const end = i < shotCount - 1 ? Math.min(per * (i + 1), totalFrames - 1) : totalFrames;
+    const prev = runs[runs.length - 1];
+    if (prev && continuesZoom(prev.shot, shot)) {
+      prev.shot = { ...prev.shot, zEnd: shot.zEnd, sec: prev.shot.sec + shot.sec };
+      prev.end = end;
+    } else {
+      runs.push({ shot, end });
+    }
+  }
+  return runs;
+}
+
+/** The camera window at one instant: zoom plus window centre (0..1). */
+export interface CameraSample {
+  scale: number;
+  cx: number;
+  cy: number;
+}
+
+/**
+ * The browser-side twin of shotZoompan: where the render's window sits at
+ * `tSec` into a scene. Keep the two in step when a move's math changes.
+ */
+export function sampleMotionPlan(
+  plan: MotionScenePlan,
+  settings: MotionSettings,
+  tSec: number,
+  durSec: number,
+  fps: number,
+  aspect: Aspect = "16:9"
+): CameraSample {
+  if (plan.staticImage) return { scale: 1, cx: 0.5, cy: 0.5 };
+  const { work } = OUTPUT_SIZES[aspect];
+  const [W, H] = work;
+  const totalFrames = Math.max(Math.round(durSec * fps), 2);
+  const runs = motionRuns(plan, totalFrames);
+  const frame = Math.min(Math.max(tSec * fps, 0), totalFrames - 1);
+  let start = 0;
+  let i = 0;
+  while (i < runs.length - 1 && frame >= runs[i].end) start = runs[i++].end;
+  const { shot, end } = runs[i];
+  const frames = Math.max(end - start, 2);
+  const last = frames - 1;
+  const on = Math.min(Math.max(frame - start, 0), last);
+  const lin = on / last;
+  const cos = 0.5 - 0.5 * Math.cos(Math.PI * lin);
+  const p = settings.curve === "smooth" ? cos : lin;
+  const clip = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+  const { kind, focal } = shot;
+  const travel = clip(shot.travel, 0, 1);
+  const awayX: -1 | 1 = focal.x > 0.6 ? -1 : 1;
+
+  let z = shot.zStart;
+  let x: number | null = null; // window left, work px (null = focal anchor)
+  let y: number | null = null;
+
+  if (kind === "studio" && shot.from && shot.to) {
+    const e = shot.ease === "linear" ? lin : shot.ease === "pop" ? 1 - (1 - lin) * (1 - lin) : cos;
+    z = lerp(clip(shot.from.scale, 1, 2.2), clip(shot.to.scale, 1, 2.2), e);
+    x = W * lerp(clip(shot.from.x, 0, 1), clip(shot.to.x, 0, 1), e) - W / (2 * z);
+    y = H * lerp(clip(shot.from.y, 0, 1), clip(shot.to.y, 0, 1), e) - H / (2 * z);
+  } else if (kind === "hold") {
+    if (shot.zEnd > shot.zStart) z = lerp(shot.zStart, shot.zEnd, p);
+    else return { scale: 1, cx: 0.5, cy: 0.5 };
+  } else if (kind === "zoom-in" || kind === "zoom-out") {
+    z = lerp(shot.zStart, shot.zEnd, p);
+  } else if (kind === "punch") {
+    const attack = Math.max(Math.round(0.45 * fps), 2);
+    z =
+      on <= attack
+        ? shot.zStart + ((shot.zEnd - shot.zStart) * on) / attack
+        : shot.zEnd + (0.04 * (on - attack)) / Math.max(last - attack, 1);
+  } else if (kind === "shake") {
+    const cycles = Math.max(1, Math.round(shot.sec * SHAKE_CYCLES_PER_SEC));
+    const phase = 2 * Math.PI * cycles * lin;
+    x = clip(W * focal.x - W / (2 * z), 0, W - W / z) + W * SHAKE_AMP_FRAC_X * Math.sin(phase);
+    y = clip(H * focal.y - H / (2 * z), 0, H - H / z) + H * SHAKE_AMP_FRAC_Y * Math.cos(phase);
+  } else if (kind === "push-follow") {
+    z = lerp(shot.zStart, shot.zEnd, p);
+    x = lerp(...panEndpoints("x", focal.x, awayX, travel, shot.zStart, work), p);
+  } else if (kind === "drift-crawl") {
+    z = shot.zStart + DRIFT_CRAWL_ZOOM * lin;
+    const dirY: -1 | 1 = focal.y > 0.6 ? -1 : focal.y < 0.4 ? 1 : -1;
+    x = lerp(...panEndpoints("x", focal.x, awayX, travel, shot.zStart, work), lin);
+    y = lerp(...panEndpoints("y", focal.y, dirY, travel * 0.5, shot.zStart, work), lin);
+  } else {
+    const diag = kind === "diag-tl" || kind === "diag-br";
+    if (diag) z = shot.zStart + Math.max(Math.min(shot.zEnd - shot.zStart, 0.08), 0) * p;
+    const horiz = diag || kind === "pan-left" || kind === "pan-right";
+    const vert = diag || kind === "tilt-up" || kind === "tilt-down";
+    const dirX: -1 | 1 = kind === "pan-left" || kind === "diag-tl" ? -1 : kind === "pan-right" || kind === "diag-br" ? 1 : awayX;
+    const dirY: -1 | 1 = kind === "tilt-up" || kind === "diag-tl" ? -1 : 1;
+    x = lerp(...panEndpoints("x", focal.x, horiz ? dirX : 1, horiz ? travel : 0, shot.zStart, work), p);
+    y = lerp(...panEndpoints("y", focal.y, vert ? dirY : 1, vert ? travel : 0, shot.zStart, work), p);
+  }
+
+  // zoompan keeps the window inside the image; so does the preview.
+  const scale = Math.max(z, 1);
+  const w = W / scale;
+  const h = H / scale;
+  const left = clip(x ?? W * focal.x - w / 2, 0, W - w);
+  const top = clip(y ?? H * focal.y - h / 2, 0, H - h);
+  return { scale, cx: (left + w / 2) / W, cy: (top + h / 2) / H };
+}
+
+/** True when `b` carries on exactly where the zoom `a` ended. */
+function continuesZoom(a: MotionShot, b: MotionShot): boolean {
+  return (
+    (a.kind === "zoom-in" || a.kind === "zoom-out") &&
+    a.kind === b.kind &&
+    Math.abs(a.zEnd - b.zStart) < 0.001 &&
+    a.focal.x === b.focal.x &&
+    a.focal.y === b.focal.y
+  );
+}
+
 /**
  * Build the visual filter graph for one scene: the still is supersampled to
  * 2x output, split into N shots, each driven by its own zoompan move, then
@@ -982,20 +1109,17 @@ export function sceneFilterGraph(opts: {
     return `[0:v]${cover},scale=${ow}:${oh},format=yuv420p${grade ? `,${grade}` : ""}[v]`;
   }
 
-  const shotCount = Math.max(1, Math.min(MAX_SHOTS, plan.shots.length));
-  const per = Math.max(Math.floor(totalFrames / shotCount), 2);
-  const bounds: number[] = [];
-  for (let i = 1; i < shotCount; i++) bounds.push(Math.min(per * i, totalFrames - 1));
+  const runs = motionRuns(plan, totalFrames);
 
+  // 4:4:4 before zoompan: on 4:2:0 the window moves in 2px steps (judder).
   const parts: string[] = [
-    `[0:v]${cover},split=${shotCount}${plan.shots.slice(0, shotCount).map((_, i) => `[s${i}]`).join("")}`,
+    `[0:v]${cover},format=yuv444p,split=${runs.length}${runs.map((_, i) => `[s${i}]`).join("")}`,
   ];
 
   let start = 0;
-  for (let i = 0; i < shotCount; i++) {
-    const end = i < shotCount - 1 ? bounds[i] : totalFrames;
+  for (let i = 0; i < runs.length; i++) {
+    const { shot, end } = runs[i];
     const frames = Math.max(end - start, 2);
-    const shot = plan.shots[Math.min(i, plan.shots.length - 1)];
     const zp = shotZoompan(shot, frames, settings, work, out, fps);
     parts.push(
       `[s${i}]trim=start_frame=${start}:end_frame=${end},setpts=PTS-STARTPTS,${zp},format=yuv420p[v${i}]`
@@ -1004,7 +1128,7 @@ export function sceneFilterGraph(opts: {
   }
 
   parts.push(
-    `${Array.from({ length: shotCount }, (_, i) => `[v${i}]`).join("")}concat=n=${shotCount}:v=1:a=0[vc]`,
+    `${runs.map((_, i) => `[v${i}]`).join("")}concat=n=${runs.length}:v=1:a=0[vc]`,
     `[vc]${grade ? grade : "null"}[v]`
   );
   return parts.join(";");
@@ -1200,7 +1324,7 @@ export function multiShotSceneGraph(opts: {
   for (const [input, positions] of byInput) {
     const labels = positions.map((_, j) => `[b${input}_${j}]`);
     parts.push(
-      `[${input}:v]${cover}${
+      `[${input}:v]${cover},format=yuv444p${
         positions.length > 1 ? `,split=${positions.length}${labels.join("")}` : labels[0]
       }`
     );

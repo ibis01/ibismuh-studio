@@ -12,7 +12,8 @@ import { waterCycleRegistry, waterCyclePlan } from "../src/lib/ibismuh/graphics/
 import { batteryLampRegistry, batteryLampPlan } from "../src/lib/ibismuh/graphics/authoring/fixtures/battery-lamp";
 import { cameraAt, PREVIEW_DEFAULTS, resolveFrame } from "../src/lib/ibismuh/preview-lanes";
 import { cameraAtKeys, type SceneCameraKeys } from "../src/lib/ibismuh/studio-doc";
-import { studioCameraPlan } from "../src/lib/ibismuh/motion";
+import { planSceneMovements, sampleMotionPlan, studioCameraPlan, type MotionScenePlan } from "../src/lib/ibismuh/motion";
+import type { Scene } from "../src/lib/ibismuh/types";
 
 function compile(registry: ReturnType<typeof waterCycleRegistry>, plan: typeof waterCyclePlan) {
   const {doc, qualityReport} = compileVisualProduction(plan(registry), defaultArtDirection(), registry);
@@ -129,6 +130,39 @@ assert.equal(panRightEnd.dx, auto.motionIntensity / 400);
 assert.equal(cameraAt(3, 0, 4, auto).scale, 1 + auto.motionIntensity / 100);
 assert.equal(cameraAt(3, 4, 4, auto).scale, 1);
 
+const motionScene: Scene = {
+  index: 1,
+  title: "A moving landscape",
+  narration: "The landscape opens.",
+  visual: "wide mountain landscape",
+  camera: "zoom-in",
+  mood: "calm",
+  caption: "The landscape opens",
+  hostInScene: false,
+  rehook: false,
+  sfx: "none",
+};
+const sharedPlan = planSceneMovements([motionScene], {
+  mode: "smart",
+  intensity: auto.motionIntensity,
+  curve: auto.motionCurve,
+  vary: auto.motionVary,
+}, { aspect: auto.aspectRatio, durationsSec: [4] })[0];
+for (const t of [0, 2, 3.999]) {
+  const preview = cameraAt(1, t, 4, auto, null, sharedPlan);
+  const sampled = sampleMotionPlan(sharedPlan, {
+    mode: "smart",
+    intensity: auto.motionIntensity,
+    curve: auto.motionCurve,
+    vary: auto.motionVary,
+  }, t, 4, auto.frameRate, auto.aspectRatio);
+  assert.deepEqual(preview, {
+    scale: sampled.scale,
+    dx: (0.5 - sampled.cx) * sampled.scale,
+    dy: (0.5 - sampled.cy) * sampled.scale,
+  });
+}
+
 for (const ease of ["smooth", "linear", "pop"] as const) {
   const keys: SceneCameraKeys = {
     from: { scale: 1.04, x: 0.22, y: 0.38 },
@@ -163,7 +197,8 @@ const parityTimeline = {
   ],
 } as Parameters<typeof resolveFrame>[1];
 for (const t of [0, 3, 5.999]) {
-  const frame = resolveFrame(t, parityTimeline, auto);
+  const plans = new Map<number, MotionScenePlan>([[1, sharedPlan], [2, sharedPlan], [3, sharedPlan]]);
+  const frame = resolveFrame(t, parityTimeline, auto, plans);
   assert.ok(frame, `preview resolves frame at ${t}s`);
   assert.ok(frame.layers.some((layer) => layer.sceneIndex === frame.activeIndex));
   assert.ok(Number.isFinite(frame.layers[0].camera.scale));
