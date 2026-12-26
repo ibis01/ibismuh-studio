@@ -1520,6 +1520,7 @@ model StoryAssetDecision {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   project        StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
   @@unique([projectId, sceneId])
   @@index([organizationId, status])
 }
