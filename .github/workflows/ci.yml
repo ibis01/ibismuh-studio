@@ -1524,6 +1524,17 @@ jobs:
       - name: S87 acceptance battery (the Universal Timeline §4.C close)
         run: node --import tsx scripts/s87-acceptance-battery.mts --out /tmp/s87-battery
 
+      # Temporary KB-01 golden-review receipt: retain the fresh S87 render
+      # even when the PSNR gate fails, so the approved replacement can be
+      # reviewed byte-for-byte without changing thresholds.
+      - name: Upload S87 golden review receipt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: s87-golden-review
+          path: /tmp/s87-battery
+          if-no-files-found: ignore
+
       # S136 — the Stabilisation Gate (blocker B3): the K1 rig smoke joins CI.
       # It renders a REAL character scene with chromium+ffmpeg and proves the
       # acceptance evidence on pixels: a second fixture whose part ids differ
