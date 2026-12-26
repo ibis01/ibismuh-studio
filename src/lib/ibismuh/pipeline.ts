@@ -480,6 +480,23 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     });
     if (existing) continue;
 
+    // KB-02: an approved reusable-library image is a hard cache hit. Reuse
+    // the exact storage key and provenance; never call a provider again for a
+    // creator-approved scene.
+    const approved = await db.storyAssetDecision.findFirst({
+      where: { projectId, organizationId: orgId(), sceneId: scene.id, status: "approved", assetId: { not: null } },
+    });
+    if (approved?.assetId) {
+      const library = await db.mediaAsset.findFirst({
+        where: { id: approved.assetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
+      });
+      if (library?.storageKey) {
+        await db.assetRecord.create({ data: { projectId, organizationId: orgId(), assetId, kind: "image", sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash ?? "", width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes } });
+        await writeStudioEvent(projectId, "asset-generate", `scene ${scene.id} reused approved library image ${library.id}`, "info", scene.id);
+        continue;
+      }
+    }
+
     const prompt = `${scene.visualIntent}, ${project.tone} tone, editorial style, high quality, detailed`;
     const { image, error } = await generateImage(prompt, aspect);
     if (!image) {

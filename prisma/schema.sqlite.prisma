@@ -1489,6 +1489,7 @@ model StudioProject {
   fps                   Int                  @default(30)
   voice                 String               @default("tongtong")
   tone                  String               @default("informative")
+  contentPolicy         String?
   currentPlanRevisionId String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
@@ -1498,12 +1499,29 @@ model StudioProject {
   jobs                  RenderJob[]
   qcReports             QcReportRecord[]
   events                StudioEvent[]
+  storyAssetDecisions   StoryAssetDecision[]
 
   @@index([organizationId, updatedAt])
   // 2026-12 P2 (remote review F-09): the composite tenant key — children
   // reference (id, organizationId) so a child can never point at another
   // org's project (the DB now enforces what the routes assumed).
   @@unique([id, organizationId])
+}
+
+model StoryAssetDecision {
+  id             String        @id @default(cuid())
+  projectId      String
+  organizationId String
+  sceneId        String
+  assetId        String?
+  status         String
+  reason         String?
+  actor          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  project        StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  @@unique([projectId, sceneId])
+  @@index([organizationId, status])
 }
 
 model PlanRevision {

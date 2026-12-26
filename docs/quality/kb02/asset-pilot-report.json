@@ -1,11 +1,11 @@
 {
   "inventory": {
     "existingCatalogRows": 435,
-    "checksumUniqueRows": 0,
-    "duplicateRows": 435,
-    "approvedPilotRows": 0,
-    "cinematicImageSubset": 0,
-    "gap": "No verified rights-cleared cinematic image files exist in the repository; no remote or paid images were added."
+    "cinematicManifestRows": 24,
+    "checksumUniqueRows": 24,
+    "approvedPilotRows": 24,
+    "cinematicImageSubset": 24,
+    "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (downloads verified source bytes and writes through storage adapter)"
   },
   "scripts": [
     {
@@ -24,19 +24,91 @@
       "measuredScenes": 8
     }
   ],
-  "storyboard": [],
+  "storyboard": [
+    {
+      "sceneId": "historical:s1",
+      "assetId": "story-29db851d9861cfce",
+      "rationale": "setting matches; 2 subject term matches"
+    },
+    {
+      "sceneId": "historical:s2",
+      "assetId": "story-65e8cf6c621de4fc",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "historical:s5",
+      "assetId": "story-7974a77f9bb5fe6a",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "engineering:s1",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "engineering:s2",
+      "assetId": "story-1e9f6e6bdccb5209",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "engineering:s5",
+      "assetId": "story-ed9f5b20eb2061af",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "engineering:s6",
+      "assetId": "story-47b23ce35af6653a",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "engineering:s8",
+      "assetId": "story-bc3c24f2fc318f9c",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "everyday:s1",
+      "assetId": "story-050c9e169b5dcb59",
+      "rationale": "2 subject term matches"
+    },
+    {
+      "sceneId": "everyday:s2",
+      "assetId": "story-65e8cf6c621de4fc",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "everyday:s3",
+      "assetId": "story-050c9e169b5dcb59",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "everyday:s5",
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "everyday:s6",
+      "assetId": "story-050c9e169b5dcb59",
+      "rationale": "1 subject term match"
+    },
+    {
+      "sceneId": "everyday:s8",
+      "assetId": "story-057d9aec1bca4621",
+      "rationale": "1 subject term match; 1 action term match"
+    }
+  ],
+  "contactSheet": "docs/quality/kb02/kb02-pilot-contact-sheet.jpg",
   "relevance": {
-    "candidateSlots": 0,
-    "relevantSlots": 0,
-    "score": 0,
+    "candidateSlots": 32,
+    "relevantSlots": 13,
+    "score": 0.4063,
     "target": 0.8,
-    "labels": "independent expected-subject arrays in the fixture; no generic fallback labels"
+    "labels": "independent expected-subject arrays; no-matches counted as failures"
   },
   "renderedVideo": false,
   "paidProviders": 0,
-  "browserJourney": "not run in CI; review requires the deployed Scene Story UI",
+  "browserJourney": "not run in CI; requires seeded account against deployed Studio",
   "limitations": [
-    "Existing pilot rows are repository-owned SVG/line assets; licensed photographic inventory is unavailable and therefore not fabricated.",
-    "The actual contact sheet is withheld because no admitted cinematic preview content exists; generic icons are not substituted."
+    "The 24 source files are intentionally not committed into the application bundle; the ingestion command retrieves and persists them through the configured storage adapter.",
+    "A zero-paid-provider render requires a seeded tenant with the ingestion command run; this CI environment has no database/storage credentials."
   ]
 }
