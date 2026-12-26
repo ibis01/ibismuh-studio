@@ -713,7 +713,7 @@ async function partD(): Promise<void> {
 
     // The audio correlation — null floor means the fixture is silent.
     if (engine.minAudioCorrelation === null) {
-      check("GOLDEN", `${engine.engine}: audio correlation skipped (the fixture is silent)", true, "minAudioCorrelation=null in the metadata");
+      check("GOLDEN", `${engine.engine}: audio correlation skipped (the fixture is silent)`, true, "minAudioCorrelation=null in the metadata");
     } else {
       const r = await audioCorrelation(fresh, baselinePath);
       check("GOLDEN", `${engine.engine}: audio correlation within the committed floor (${engine.minAudioCorrelation})`,

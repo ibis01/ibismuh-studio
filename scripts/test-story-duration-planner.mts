@@ -119,10 +119,18 @@ await test("A2 the budget is monotone and stays proportional above five minutes"
 
 await test("A3 the acceptance band brackets the target and never goes under 1", () => {
   const band300 = compositionBand(300000);
-  assert.ok(band300.min <= 20 && band300.max >= 25, `the 300s band brackets ~20–25: ${band300.min}–${band300.max}`);
+  assert.deepEqual(band300, { min: 20, max: 25 });
   const band60 = compositionBand(60000);
-  assert.ok(band60.min >= 1 && band60.max >= 7, `the 60s band admits the 7-composition target: ${band60.min}–${band60.max}`);
+  assert.deepEqual(band60, { min: 7, max: 10 });
   assert.ok(compositionBand(1200).min >= 1, "even a tiny script keeps a ≥1 floor");
+});
+
+await test("A4 adversarial normal one-minute two-scene plan is refused", () => {
+  const atoms = atomizeNarration(SCRIPT_60);
+  const band = compositionBand(60000, atoms.length);
+  const v = validateLlmStory(rangeAnswer(atoms.length, 2), band, atoms);
+  assert.equal(v.ok, false, "two oversized scenes must not pass a normal one-minute budget");
+  if (!v.ok) assert.match(v.reason, /under the duration budget/);
 });
 
 // ---------- B. the splitter law ----------
@@ -352,12 +360,12 @@ await test("C6 the band edges are accepted (min and max)", () => {
 });
 
 await test("C7 the validator rides the SAME budget the splitter follows", () => {
-  // A 60s script's band [2,13]: the one-oversized-scene plan cannot
+  // A 60s script's production band [7,10]: the two-oversized-scene plan cannot
   // masquerade as valid, while the budget target itself is accepted.
   const band = compositionBand(estimateNarrationMs(SCRIPT_60), ATOMS_60.length);
-  assert.equal(band.min, 2, JSON.stringify(band));
-  assert.equal(band.max, 13, JSON.stringify(band));
+  assert.deepEqual(band, { min: 7, max: 10 }, JSON.stringify(band));
   assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 1), band, ATOMS_60).ok, false, "one oversized scene for a 60s script is refused");
+  assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 2), band, ATOMS_60).ok, false, "two oversized scenes for a 60s script are refused");
   assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 7), band, ATOMS_60).ok, true, "the 7-composition target is accepted");
   assert.equal(validateLlmStory(rangeAnswer(ATOMS_60.length, 14), band, ATOMS_60).ok, false, "over the 60s band is refused");
 });

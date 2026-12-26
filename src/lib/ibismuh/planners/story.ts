@@ -101,12 +101,34 @@ export function targetCompositionCount(totalMs: number): number {
  * never forced to invent compositions it has no sentences for.
  */
 export function compositionBand(totalMs: number, atomCount?: number): { min: number; max: number } {
+  const sec = Math.max(0, totalMs / 1000);
   const target = targetCompositionCount(totalMs);
-  let min = Math.max(1, target - 5);
-  let max = target + 6;
+  // KB-01's production bands are deliberately narrow: a normal minute-long
+  // lesson needs 7–10 visual beats, while a five-minute lesson needs 20–25.
+  // Outside those pins, keep a small target±1 tolerance instead of allowing
+  // the old, under-composed six-scene loophole back into the validator.
+  let min: number;
+  let max: number;
+  if (sec >= 55 && sec <= 90) {
+    min = 7;
+    max = 10;
+  } else if (sec >= 240 && sec <= 360) {
+    min = 20;
+    max = 25;
+  } else {
+    min = Math.max(1, target - 1);
+    max = Math.max(min, target + 1);
+  }
   if (atomCount !== undefined) {
-    max = Math.max(1, Math.min(max, atomCount));
-    min = Math.min(min, max);
+    if (atomCount <= target || atomCount < min) {
+      // A genuinely sparse source is allowed to use fewer compositions; it
+      // must never be forced to invent scenes just to satisfy a duration band.
+      min = 1;
+      max = Math.max(1, atomCount);
+    } else {
+      max = Math.max(1, Math.min(max, atomCount));
+      min = Math.min(min, max);
+    }
   }
   return { min, max };
 }

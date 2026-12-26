@@ -85,7 +85,7 @@ const SPARSE = "The plane lifts. The air accelerates. The wing holds.";
 const ATOMS = atomizeNarration(SCRIPT);
 const strip = (s: string): string => s.replace(/\s+/g, "");
 
-// 24 six-word sentences ≈ 64.3s → target 7 → band [2,13] (24 atoms ≥ 13,
+// 24 six-word sentences ≈ 64.3s → target 7 → band [7,10] (24 atoms ≥ 10,
 // no collapse). 24/7 = per 3 + rem 3 → sizes 4,4,4,3,3,3,3.
 const SCENE_COUNT = 7;
 
@@ -146,7 +146,7 @@ await test("P1 an ordered, consecutive range plan is accepted end-to-end", async
   assert.equal(out.plannerMeta.llmPass, "full", JSON.stringify(out.plannerMeta));
   assert.match(
     out.plannerMeta.note ?? "",
-    /llm scene plan accepted \(7 scenes, budget 2-13, narration reconstructed from 24 script sentences\)/,
+    /llm scene plan accepted \(7 scenes, budget 7-10, narration reconstructed from 24 script sentences\)/,
     JSON.stringify(out.plannerMeta),
   );
   assert.deepEqual(out.scenes.map((s) => s.id), ["s1", "s2", "s3", "s4", "s5", "s6", "s7"], "stable scene identity");
@@ -243,8 +243,8 @@ await test("P9 malformed provider responses are refused with a named reason; cov
     ["a bare array", [1, 2, 3], /the answer is not a JSON object/],
     ["scenes is a string", { scenes: "junk" }, /under the duration budget/],
     ["a non-object row", { scenes: [1, "x", {}] }, /scene 1 is not an object/],
-    ["a fractional index", { scenes: [{ first: 0.5, last: 2, visualIntent: "x" }, { first: 3, last: 23, visualIntent: "y" }] }, /malformed sentence range/],
-    ["a missing intent", { scenes: [{ first: 0, last: 11, visualIntent: "a" }, { first: 12, last: 23 }] }, /no visual intent/],
+    ["a fractional index", plan((s) => { s[0].first = 0.5; }), /malformed sentence range/],
+    ["a missing intent", plan((s) => { delete s[0].visualIntent; }), /no visual intent/],
   ];
   for (const [label, answer, pattern] of malformed) {
     const out = await driven(answer);
