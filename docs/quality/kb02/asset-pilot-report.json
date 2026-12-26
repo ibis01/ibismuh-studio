@@ -2,8 +2,8 @@
   "inventory": {
     "existingCatalogRows": 435,
     "cinematicManifestRows": 24,
-    "checksumUniqueRows": 24,
-    "approvedPilotRows": 24,
+    "metadataPilotRows": 24,
+    "persistedStorageRows": 0,
     "cinematicImageSubset": 24,
     "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (downloads verified source bytes and writes through storage adapter)"
   },
@@ -109,6 +109,7 @@
   "browserJourney": "not run in CI; requires seeded account against deployed Studio",
   "limitations": [
     "The 24 source files are intentionally not committed into the application bundle; the ingestion command retrieves and persists them through the configured storage adapter.",
-    "A zero-paid-provider render requires a seeded tenant with the ingestion command run; this CI environment has no database/storage credentials."
+    "The metadata/contact-sheet pilot is complete, but persistedStorageRows remains 0 until an operator runs ingestion against a seeded tenant; this CI environment has no database/storage credentials.",
+    "A zero-paid-provider render is not claimed until that tenant-backed ingestion and normal editor workflow are exercised."
   ]
 }
