@@ -483,12 +483,12 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     // KB-02: an approved reusable-library image is a hard cache hit. Reuse
     // the exact storage key and provenance; never call a provider again for a
     // creator-approved scene.
-    const approved = await db.storyAssetDecision.findFirst({
-      where: { projectId, organizationId: orgId(), sceneId: scene.id, status: "approved", assetId: { not: null } },
-    });
-    if (approved?.assetId) {
+    const decisionEvents = await db.studioEvent.findMany({ where: { projectId, organizationId: orgId(), stage: "story-asset-decision", sceneRef: scene.id }, orderBy: { createdAt: "desc" }, take: 1 });
+    let approvedAssetId: string | null = null;
+    try { const parsed = decisionEvents[0]?.message ? JSON.parse(decisionEvents[0].message) as { status?: string; assetId?: string | null } : null; if (parsed?.status === "approved" && parsed.assetId) approvedAssetId = parsed.assetId; } catch { approvedAssetId = null; }
+    if (approvedAssetId) {
       const library = await db.mediaAsset.findFirst({
-        where: { id: approved.assetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
+        where: { id: approvedAssetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
       });
       if (library?.storageKey) {
         await db.assetRecord.create({ data: { projectId, organizationId: orgId(), assetId, kind: "image", sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash ?? "", width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes } });
