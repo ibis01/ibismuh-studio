@@ -1,0 +1,47 @@
+/** Read-only KB-02 acceptance evidence.  Unlike the unit battery, this command
+ * never constructs records from the manifest: it reads the admitted tenant
+ * rows, verifies original/thumbnail bytes and hashes, then evaluates the same
+ * three Story plans against those persisted assets.
+ *
+ * Run with DATABASE_URL, IBISMUH_STUDIO_UPLOAD_ROOT and KB02_PILOT_ORG_ID.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { db } from "../src/lib/db";
+import * as storage from "../src/lib/ibismuh/storage";
+import { planStory, setStoryLlmTransportForTests } from "../src/lib/ibismuh/planners/story";
+import { directVisualStory } from "../src/lib/ibismuh/visual-director";
+import { matchStoryAsset, type StoryAssetRecord } from "../src/lib/ibismuh/story-asset-catalog";
+
+const org = process.env.KB02_PILOT_ORG_ID;
+if (!org) throw new Error("KB02_PILOT_ORG_ID is required");
+const rights = new Set(["approved", "provider-licensed", "attribution-required"]);
+const rows = await db.mediaAsset.findMany({ where: { organizationId: org, videoId: null, kind: "image" }, orderBy: { createdAt: "asc" } });
+const assets: StoryAssetRecord[] = [];
+const verification: Array<{ id: string; checksum: string; bytes: number; thumbnail: boolean }> = [];
+for (const row of rows) {
+  if (!row.storageKey || !row.contentHash || !row.width || !row.height || !rights.has(row.rightsStatus)) continue;
+  let meta: Record<string, unknown>;
+  try { meta = row.requestJson ? JSON.parse(row.requestJson) as Record<string, unknown> : {}; } catch { continue; }
+  const bytes = await storage.get(row.storageKey);
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  const thumbKey = typeof meta.thumbnailKey === "string" ? meta.thumbnailKey : "";
+  const thumb = thumbKey ? await storage.exists(thumbKey) : false;
+  if (checksum !== row.contentHash || !thumb) throw new Error(`${row.id}: persisted bytes/thumbnail verification failed`);
+  const list = (key: string) => Array.isArray(meta[key]) ? meta[key].filter((v): v is string => typeof v === "string") : [];
+  assets.push({ id: row.id, checksum, sourceUrl: row.sourcePageUrl ?? "", license: { spdx: row.licenseLabel, sourceUrl: row.licenseUrl ?? row.sourcePageUrl ?? undefined, approved: true }, width: row.width, height: row.height, aspectRatio: row.width / row.height, subject: list("subject"), action: list("action"), location: typeof meta.location === "string" ? meta.location : undefined, era: typeof meta.era === "string" ? meta.era : undefined, style: typeof meta.style === "string" ? meta.style : undefined, palette: [], focalRegion: typeof meta.focalRegion === "string" ? meta.focalRegion as StoryAssetRecord["focalRegion"] : undefined, safetyFlags: list("safetyFlags"), previewKey: thumbKey, storageKey: row.storageKey, provenance: "stock", rightsStatus: row.rightsStatus as StoryAssetRecord["rightsStatus"], faceStatus: meta.faceStatus === "none" || meta.faceStatus === "non-prominent" || meta.faceStatus === "prominent" ? meta.faceStatus : "unknown" });
+  verification.push({ id: row.id, checksum, bytes: bytes.length, thumbnail: thumb });
+}
+if (assets.length !== rows.length) throw new Error(`persisted catalog has ${rows.length} rows but only ${assets.length} verifiable admitted assets`);
+
+const scripts = [
+  { id: "historical", topic: "trade routes", script: "Long ago, merchants crossed the desert road between distant cities. They carried grain, tools, stories, and ideas across difficult ground. A reliable water source shaped each day of the journey. Guides remembered the wells and marked safe places for travelers. Maps turned memory into shared knowledge for the next generation. Markets grew around every safe stop along the route. Families exchanged languages, customs, and methods beside the busy stalls. The connected road changed how communities understood their wider world. Its legacy remains visible in old bridges, walls, and paths. Studying that network reveals how cooperation moves through history. Records from travelers preserve names that might otherwise disappear. Each surviving route shows a choice between isolation and exchange. The past becomes clearer when objects and places are read together. Historical research connects ordinary decisions to a much larger movement. A surviving journal gives one traveler a voice across centuries. These journeys still explain why neighboring communities meet and trade." },
+  { id: "engineering", topic: "how a bridge carries load", script: "A bridge begins with a question about distance and safe passage. Engineers measure the ground before choosing a form for the span. The design records where weight will travel through each support. Steel and concrete carry forces through connected paths inside the structure. Tension pulls in one direction while compression pushes in another. Small tests reveal weak assumptions before construction reaches its most difficult stage. Inspectors compare the finished work with drawings, measurements, and safety limits. The final span joins people and places without hiding the forces involved. Understanding those forces makes the bridge easier to maintain over time. Good engineering turns a physical constraint into a dependable public connection. Workers inspect joints and foundations before opening the route to traffic. Sensors can reveal movement long before a visible crack appears. Maintenance keeps the original calculation honest through changing seasons. A safe bridge is a system of evidence, care, and accountability. Engineers revisit the assumptions whenever the environment or traffic changes. The structure lasts because its evidence is reviewed rather than assumed." },
+  { id: "everyday", topic: "making tea", script: "An ordinary cup of tea starts with clean water and a quiet routine. Heat changes the water and releases energy into the waiting kettle. The leaves open as the temperature rises around their folded edges. Timing shapes the flavor more than speed or a hurried hand. A short pause lets the aroma settle above the warm cup. Small choices about quantity and heat make the routine personal. The kitchen becomes a familiar setting where attention replaces unnecessary haste. Someone pours the finished drink and notices its color before tasting. A simple cup can turn an ordinary morning into shared time. The finished tea becomes a small moment that is easy to remember. Washing the cup first removes yesterday's taste and prepares the ritual. The kettle's sound becomes a signal that the pause has begun. A measured spoon keeps the next cup close to the last one. Sharing the drink gives a private routine a human ending. The next morning begins with the same careful sequence. Repetition turns a few ingredients into a dependable comfort." },
+];
+const label = (id: string, narration: string) => { const t = narration.toLowerCase(); if (id === "everyday") return /water|kettle/.test(t) ? ["water", "kettle", "cup"] : /heat|temperature/.test(t) ? ["heat", "tea"] : /leaf/.test(t) ? ["leaf", "tea"] : /aroma|pause|pour|tea/.test(t) ? ["tea", "cup"] : ["tea"]; if (id === "engineering") return /steel|concrete|tension|compression|force/.test(t) ? ["steel", "concrete", "bridge"] : /test|inspect|measure/.test(t) ? ["bridge", "inspection", "test"] : ["bridge", "span"]; return /water|well/.test(t) ? ["water", "desert"] : /map|record/.test(t) ? ["map", "route"] : /market|trade|exchange/.test(t) ? ["market", "trade"] : ["desert", "merchant", "caravan"]; };
+const result: unknown[] = [];
+try { setStoryLlmTransportForTests(async () => ({})); for (const item of scripts) { const plan = await planStory({ brief: { topic: item.topic, script: item.script }, aspect: "16:9", fps: 24, voice: "kazi", tone: "documentary" }); const directed = directVisualStory(plan.scenes, { topic: item.topic, tone: "documentary" }); let prior: string[] = []; let top1 = 0; let top3 = 0; let noMatch = 0; let slots = 0; let relevant = 0; const scenes = directed.shots.map((shot) => { const match = matchStoryAsset(shot, assets, { priorAssetIds: prior }); const expected = label(item.id, shot.narration); if (match.status === "no-match") { noMatch += 1; return { sceneId: shot.sceneId, top1: false, top3: false, noMatch: true, expected }; } const hit = (c: typeof match.candidates[number]) => expected.some((term) => c.asset.subject.concat(c.asset.action).some((tag) => tag.toLowerCase().includes(term))); const h1 = hit(match.candidates[0]); const h3 = match.candidates.some(hit); if (h1) top1 += 1; if (h3) top3 += 1; for (const c of match.candidates) { slots += 1; if (hit(c)) relevant += 1; } if (match.candidates[0]) prior = [...prior, match.candidates[0].asset.id]; return { sceneId: shot.sceneId, top1: h1, top3: h3, noMatch: false, expected, candidates: match.candidates.map((c) => ({ assetId: c.asset.id, reasons: c.reasons })) }; }); result.push({ id: item.id, scenes: scenes.length, top1, top3, noMatch, top1Rate: top1 / scenes.length, top3Rate: top3 / scenes.length, scenes, candidatePrecision: relevant / slots }); } } finally { setStoryLlmTransportForTests(null); }
+const out = { organizationId: org, persistedRows: rows.length, verifiedAssets: verification, scripts: result, generatedAt: new Date().toISOString() };
+const outPath = path.join(process.cwd(), "docs/quality/kb02/persisted-asset-evaluation.json"); fs.writeFileSync(outPath, `${JSON.stringify(out, null, 2)}\n`); console.log(JSON.stringify({ outPath, persistedRows: rows.length, scripts: result }, null, 2));
