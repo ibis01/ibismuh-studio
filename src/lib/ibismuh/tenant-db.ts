@@ -178,3 +178,36 @@ export const db = rawDb.$extends({
             case "delete":
             case "deleteMany":
               if (
+                a.where?.organizationId &&
+                a.where.organizationId !== ctx.organizationId
+              ) {
+                throw tenantMismatch(model, operation);
+              }
+              scopeWrite(a, ctx.organizationId);
+              break;
+            case "upsert": {
+              if (
+                a.where?.organizationId &&
+                a.where.organizationId !== ctx.organizationId
+              ) {
+                throw tenantMismatch(model, operation);
+              }
+              scopeWrite(a, ctx.organizationId);
+              scopeCreateData(a.create, ctx.organizationId, ctx.userId, modelKey);
+              break;
+            }
+            default:
+              break;
+          }
+          /* eslint-enable @typescript-eslint/no-explicit-any */
+        }
+        return query(args);
+      },
+    },
+  },
+});
+
+/** The un-scoped client — ONLY for auth bootstrap, scripts and boot recovery. */
+export const rawDatabase = rawDb;
+
+export type TenantDb = typeof db;
