@@ -116,7 +116,10 @@ export async function createProject(body: unknown): Promise<ProjectState> {
   const aspect = resolveRenderAspect(lane.renderMode, typeof b.aspect === "string" ? b.aspect : null);
   const tone = optionalTrimmed(b.tone, "tone") ?? "informative";
   const title = optionalTrimmed(b.title, "title") ?? topic.slice(0, 80);
+  const contentPolicy = b.contentPolicy === undefined ? null : (b.contentPolicy === "islamic-history" || b.contentPolicy === "standard" ? b.contentPolicy : null);
+  if (b.contentPolicy !== undefined && contentPolicy === null) throw new HttpError(400, "contentPolicy must be standard or islamic-history");
   const brief = buildBrief(b);
+  if (contentPolicy) (brief as StudioBrief & { contentPolicy?: string }).contentPolicy = contentPolicy;
   const briefHash = sha256Hex(canonicalStringify(brief));
 
   const row = await db.studioProject.create({
@@ -254,6 +257,13 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     }
     voice = p.voice;
   }
+  let contentPolicy: "standard" | "islamic-history" | null = null;
+  const storedPolicy = (JSON.parse(row.briefJson) as { contentPolicy?: string }).contentPolicy;
+  if (storedPolicy === "standard" || storedPolicy === "islamic-history") contentPolicy = storedPolicy;
+  if (p.contentPolicy !== undefined) {
+    if (p.contentPolicy !== "standard" && p.contentPolicy !== "islamic-history") throw new HttpError(400, "contentPolicy must be standard or islamic-history");
+    contentPolicy = p.contentPolicy;
+  }
 
   // Brief merge — only provided fields change; undefined keys stay untouched.
   const currentBrief = parseBriefRow(row.briefJson);
@@ -301,6 +311,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
   const hadRevision = Boolean(row.currentPlanRevisionId);
   const revisionToSupersede = row.currentPlanRevisionId;
 
+  if (p.contentPolicy !== undefined) (nextBrief as StudioBrief & { contentPolicy?: string }).contentPolicy = contentPolicy ?? undefined;
   const briefJson = canonicalStringify(nextBrief);
   const briefHash = sha256Hex(briefJson);
   await db.studioProject.update({

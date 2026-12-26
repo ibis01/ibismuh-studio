@@ -480,6 +480,32 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     });
     if (existing) continue;
 
+    // KB-02: an approved reusable-library image is a hard cache hit. Reuse
+    // the exact storage key and provenance; never call a provider again for a
+    // creator-approved scene.
+    const decisionEvents = await db.studioEvent.findMany({ where: { projectId, organizationId: orgId(), stage: "story-asset-decision", sceneRef: scene.id }, orderBy: { createdAt: "desc" }, take: 1 });
+    let approvedAssetId: string | null = null;
+    type ApprovedDecision = { status?: string; assetId?: string | null; planRevisionId?: string; planFingerprint?: string; contentPolicy?: string };
+    let approvedDecision: ApprovedDecision | null = null;
+    try { approvedDecision = decisionEvents[0]?.message ? JSON.parse(decisionEvents[0].message) as ApprovedDecision : null; } catch { approvedDecision = null; }
+    const briefPolicy = (() => { try { const value = (JSON.parse(project.briefJson) as { contentPolicy?: unknown }).contentPolicy; return value === "islamic-history" ? "islamic-history" : "standard"; } catch { return "standard"; } })();
+    if (approvedDecision?.status === "approved") {
+      if (!approvedDecision.assetId) throw new Error(`approved story asset for ${scene.id} has no asset ID; refusing generation`);
+      if (approvedDecision.planRevisionId !== revRow.id || approvedDecision.planFingerprint !== revRow.fingerprint || approvedDecision.contentPolicy !== briefPolicy) {
+        throw new Error(`approved story asset for ${scene.id} is stale for the current plan revision or content policy; review it again`);
+      }
+      approvedAssetId = approvedDecision.assetId;
+    }
+    if (approvedAssetId) {
+      const library = await db.mediaAsset.findFirst({
+        where: { id: approvedAssetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
+      });
+      if (!library?.storageKey || !library.contentHash || !library.width || !library.height) throw new Error(`approved story asset ${approvedAssetId} for ${scene.id} is unavailable or has invalid rights/storage; refusing paid fallback`);
+      await db.assetRecord.create({ data: { projectId, organizationId: orgId(), assetId, kind: "image", sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes } });
+      await writeStudioEvent(projectId, "asset-generate", `scene ${scene.id} reused approved library image ${library.id}`, "info", scene.id);
+      continue;
+    }
+
     const prompt = `${scene.visualIntent}, ${project.tone} tone, editorial style, high quality, detailed`;
     const { image, error } = await generateImage(prompt, aspect);
     if (!image) {

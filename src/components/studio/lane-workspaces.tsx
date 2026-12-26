@@ -6,7 +6,7 @@
 // edits (camera, transitions, rig assignment) are DECLARED as repair-flow
 // operations, not silently faked here.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { AssetDTO, ProjectState } from "@/lib/ibismuh/api-dto";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
+import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
 
 // ---------- shared types ----------
 
@@ -295,6 +296,11 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
   const bible = state.planRevision?.storyBible ?? null;
   const continuity = state.planRevision?.continuity ?? [];
+  const [reviews, setReviews] = useState<StoryAssetReviewDTO[]>([]);
+  const [assetError, setAssetError] = useState<string | null>(null);
+  useEffect(() => { let alive = true; getStoryAssetReviews(state.project.id).then((r) => alive && setReviews(r.scenes)).catch((e) => alive && setAssetError(e instanceof Error ? e.message : "asset review unavailable")); return () => { alive = false; }; }, [state.project.id, state.planRevision?.revision]);
+  const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
+  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setReviews(fresh.scenes); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-stone-800">
@@ -335,6 +341,14 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
+        <Card className="studio-panel border-stone-800">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Reusable image library</CardTitle></CardHeader>
+          <CardContent className="grid gap-2">
+            {assetError ? <p className="text-xs text-red-300">{assetError}</p> : null}
+            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved images."}</p> : review.match.candidates.map((candidate) => <div key={candidate.asset.id} className="flex gap-2 rounded border border-stone-800 bg-stone-950/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-stone-900">{candidate.previewUrl ? <img src={candidate.previewUrl} alt="candidate" className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-stone-700 px-2 py-0.5 text-xs text-zinc-200" onClick={() => decide(review.selection.assetId === candidate.asset.id ? "replace" : "select", candidate.asset.id)}>Select</button><button className="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-200" onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>)}
+            {review && <button className="justify-self-start rounded border border-stone-700 px-2 py-1 text-xs text-zinc-400" onClick={() => decide("decline")}>Decline all</button>}
+          </CardContent>
+        </Card>
         <Card className="studio-panel border-stone-800">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Story bible</CardTitle>
