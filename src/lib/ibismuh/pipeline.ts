@@ -180,10 +180,6 @@ function readWavHeader(bytes: Uint8Array): { sampleRate: number; channels: numbe
   return { sampleRate, channels, bitsPerSample };
 }
 
-function wavDataSize(bytes: Uint8Array): number {
-  return wavDataPayload(bytes).length;
-}
-
 function wavDataPayload(bytes: Uint8Array): Uint8Array {
   if (bytes.length < 44) return new Uint8Array();
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
