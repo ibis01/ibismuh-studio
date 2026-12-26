@@ -1,0 +1,217 @@
+{
+  "startedAt": "2026-12-26T22:30:38.588Z",
+  "base": "http://127.0.0.1:3000",
+  "workflow": "Studio Story editor via Playwright request context",
+  "plan": {
+    "status": 201,
+    "revision": 1,
+    "durationMs": 73310,
+    "sceneCount": 8
+  },
+  "previewChecks": [
+    {
+      "sceneId": "s1",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s2",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s3",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s4",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s5",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s6",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s7",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "3 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "3 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    },
+    {
+      "sceneId": "s8",
+      "previewUrls": [
+        "/api/media-assets/cmy4c8qiy000205pln5gvlja0",
+        "/api/media-assets/cmy4c9adg000405plm5jt4lrh",
+        "/api/media-assets/cmy4c9ikd000505plz9j7iie1"
+      ],
+      "reasons": [
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches",
+          "1 action term match"
+        ],
+        [
+          "2 subject term matches"
+        ]
+      ]
+    }
+  ],
+  "decisions": {
+    "select": 200,
+    "replace": 200,
+    "decline": 200,
+    "approve": 200,
+    "restoredAfterReload": true,
+    "restored": {
+      "sceneId": "s1",
+      "narration": "Making tea begins with fresh water, a quiet kitchen, and the simple promise of a warm drink shared with someone we care about.",
+      "assetId": "cmy4c9adg000405plm5jt4lrh",
+      "status": "approved",
+      "reason": "user approved licensed asset for this scene"
+    }
+  },
+  "crossProjectReuse": {
+    "listStatus": 200,
+    "approvalStatus": 200,
+    "assetId": "cmy4c9adg000405plm5jt4lrh"
+  },
+  "missingAssetRefused": true,
+  "staleApproval": {
+    "editStatus": 200,
+    "decisionStatus": 404,
+    "refused": true
+  },
+  "crossTenant": {
+    "status": 404,
+    "refused": true
+  },
+  "browserPage": {
+    "transport": "Playwright APIRequestContext",
+    "route": "/api/projects/:id/story-assets",
+    "uiChromiumUnavailable": true
+  },
+  "finishedAt": "2026-12-26T22:30:40.740Z"
+}
