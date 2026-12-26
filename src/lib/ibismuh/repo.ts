@@ -119,7 +119,6 @@ export async function createProject(body: unknown): Promise<ProjectState> {
   const contentPolicy = b.contentPolicy === undefined ? null : (b.contentPolicy === "islamic-history" || b.contentPolicy === "standard" ? b.contentPolicy : null);
   if (b.contentPolicy !== undefined && contentPolicy === null) throw new HttpError(400, "contentPolicy must be standard or islamic-history");
   const brief = buildBrief(b);
-  if (contentPolicy) (brief as StudioBrief & { contentPolicy?: string }).contentPolicy = contentPolicy;
   const briefHash = sha256Hex(canonicalStringify(brief));
 
   const row = await db.studioProject.create({
@@ -136,6 +135,7 @@ export async function createProject(body: unknown): Promise<ProjectState> {
       fps: lane.supportedFps.includes(30) ? 30 : lane.supportedFps[0],
       voice,
       tone,
+      contentPolicy,
     },
   });
   await writeStudioEvent(row.id, "project", `project created (lane ${lane.type}, aspect ${aspect}, voice ${voice})`);
@@ -257,9 +257,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     }
     voice = p.voice;
   }
-  let contentPolicy: "standard" | "islamic-history" | null = null;
-  const storedPolicy = (JSON.parse(row.briefJson) as { contentPolicy?: string }).contentPolicy;
-  if (storedPolicy === "standard" || storedPolicy === "islamic-history") contentPolicy = storedPolicy;
+  let contentPolicy = row.contentPolicy;
   if (p.contentPolicy !== undefined) {
     if (p.contentPolicy !== "standard" && p.contentPolicy !== "islamic-history") throw new HttpError(400, "contentPolicy must be standard or islamic-history");
     contentPolicy = p.contentPolicy;
@@ -311,7 +309,6 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
   const hadRevision = Boolean(row.currentPlanRevisionId);
   const revisionToSupersede = row.currentPlanRevisionId;
 
-  if (p.contentPolicy !== undefined) (nextBrief as StudioBrief & { contentPolicy?: string }).contentPolicy = contentPolicy ?? undefined;
   const briefJson = canonicalStringify(nextBrief);
   const briefHash = sha256Hex(briefJson);
   await db.studioProject.update({
@@ -320,6 +317,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
       title,
       aspect,
       voice,
+      contentPolicy,
       briefJson,
       briefHash,
       ...(invalidated && hadRevision ? { currentPlanRevisionId: null, status: "planned" } : {}),
