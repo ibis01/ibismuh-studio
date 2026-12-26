@@ -3,9 +3,11 @@
     "existingCatalogRows": 435,
     "cinematicManifestRows": 24,
     "metadataPilotRows": 24,
-    "persistedStorageRows": "measured by local seed run; see command receipt",
+    "persistedStorageRows": 22,
     "cinematicImageSubset": 24,
-    "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (live Wikimedia metadata + verified bytes + storage adapter)"
+    "storageIngestion": "scripts/kb02-ingest-cinematic-pilot.mts (live Wikimedia metadata + verified bytes + storage adapter)",
+    "admittedRightsCleared": 22,
+    "rejectedManifestRows": 2
   },
   "scripts": [
     {
@@ -187,7 +189,7 @@
   },
   "renderedVideo": false,
   "paidProviders": 0,
-  "browserJourney": "not run",
+  "browserJourney": "not run; local seeded API checks only",
   "limitations": [
     "The 24 source files are not committed into the application bundle; ingestion retrieves and persists them through the configured storage adapter.",
     "One manifest item with missing current creator evidence is rejected fail-closed; inventory must be replenished before acceptance.",
