@@ -1,0 +1,70 @@
+{
+  "inventory": {
+    "existingCatalogRows": 435,
+    "checksumUniqueRows": 428,
+    "duplicateRows": 7,
+    "approvedPilotRows": 428
+  },
+  "scripts": [
+    "historical",
+    "engineering",
+    "everyday"
+  ],
+  "storyboard": [
+    {
+      "sceneId": "historical:s1",
+      "assetId": "story-032617987b888301",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "historical:s2",
+      "assetId": "story-13b6c0dbc9e04fc6",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "historical:s3",
+      "assetId": "story-032617987b888301",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "engineering:s1",
+      "assetId": "story-12fd58383dae78cd",
+      "rationale": "2 subject term matches; 1 action term match"
+    },
+    {
+      "sceneId": "engineering:s2",
+      "assetId": "story-032617987b888301",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "engineering:s3",
+      "assetId": "story-032617987b888301",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "everyday:s1",
+      "assetId": "story-18d824e23b48eb02",
+      "rationale": "2 subject term matches; 1 action term match"
+    },
+    {
+      "sceneId": "everyday:s2",
+      "assetId": "story-032617987b888301",
+      "rationale": "1 subject term match; 1 action term match"
+    },
+    {
+      "sceneId": "everyday:s3",
+      "assetId": "story-018d6338e31f2e2e",
+      "rationale": "1 subject term match; 1 action term match"
+    }
+  ],
+  "relevance": {
+    "manuallyLabeledTop3": "not yet independently labeled",
+    "target": 0.8
+  },
+  "renderedVideo": false,
+  "paidProviders": 0,
+  "limitations": [
+    "Existing pilot rows are repository-owned SVG/line assets; licensed photographic inventory is not claimed.",
+    "Top-3 relevance requires a human-reviewed label pass before production-quality claims."
+  ]
+}

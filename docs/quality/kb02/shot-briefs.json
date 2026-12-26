@@ -1,0 +1,579 @@
+{
+  "historical": {
+    "shots": [
+      {
+        "sceneIndex": 0,
+        "sceneId": "s1",
+        "narration": "Long ago merchants crossed the desert road. They carried ideas between distant cities.",
+        "subject": "editorial illustration: Long ago merchants crossed the desert road. They carried ideas between distant",
+        "action": "holding on the central idea",
+        "setting": "a desert",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a desert"
+          ],
+          "props": [
+            "long",
+            "ago",
+            "merchants",
+            "crossed"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "long",
+            "ago",
+            "merchants",
+            "crossed",
+            "desert",
+            "road",
+            "they",
+            "carried",
+            "ideas",
+            "between"
+          ],
+          "requiredTags": [
+            "documentary",
+            "a desert",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 1,
+        "sceneId": "s2",
+        "narration": "A reliable water source shaped the journey. Maps turned memory into shared knowledge.",
+        "subject": "editorial illustration: A reliable water source shaped the journey. Maps turned memory into shared",
+        "action": "moving through the scene",
+        "setting": "a desert",
+        "mood": "reflective and historical",
+        "composition": "wide establishing shot with directional movement",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a desert"
+          ],
+          "props": [
+            "reliable",
+            "water",
+            "source",
+            "shaped"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "reliable",
+            "water",
+            "source",
+            "shaped",
+            "journey",
+            "maps",
+            "turned",
+            "memory",
+            "shared",
+            "moving"
+          ],
+          "requiredTags": [
+            "documentary",
+            "reflective and historical",
+            "a desert",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 2,
+        "sceneId": "s3",
+        "narration": "Markets grew around each safe stop. The route connected families and languages.",
+        "subject": "editorial illustration: Markets grew around each safe stop. The route connected families and languages.",
+        "action": "holding on the central idea",
+        "setting": "a desert",
+        "mood": "hopeful and forward-looking",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a desert"
+          ],
+          "props": [
+            "markets",
+            "grew",
+            "around",
+            "each"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "markets",
+            "grew",
+            "around",
+            "each",
+            "safe",
+            "stop",
+            "route",
+            "connected",
+            "families",
+            "languages"
+          ],
+          "requiredTags": [
+            "documentary",
+            "hopeful and forward-looking",
+            "a desert",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 3,
+        "sceneId": "s4",
+        "narration": "Its legacy remains visible today.",
+        "subject": "editorial illustration: Its legacy remains visible today.",
+        "action": "holding on the central idea",
+        "setting": "a desert",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "a desert"
+          ],
+          "props": [
+            "its",
+            "legacy",
+            "remains",
+            "visible"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "its",
+            "legacy",
+            "remains",
+            "visible",
+            "today",
+            "holding",
+            "central",
+            "idea",
+            "desert",
+            "documentary"
+          ],
+          "requiredTags": [
+            "documentary",
+            "a desert",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      }
+    ],
+    "sourceSceneCount": 4,
+    "narrationCoveredExactly": true,
+    "mode": "deterministic-offline"
+  },
+  "engineering": {
+    "shots": [
+      {
+        "sceneIndex": 0,
+        "sceneId": "s1",
+        "narration": "A bridge begins with a question about distance. Engineers measure the ground before choosing a form.",
+        "subject": "editorial illustration: A bridge begins with a question about distance. Engineers measure the ground",
+        "action": "examining evidence or information",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "medium close-up with evidence or labels in the foreground",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "bridge",
+            "begins",
+            "question",
+            "about"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "bridge",
+            "begins",
+            "question",
+            "about",
+            "distance",
+            "engineers",
+            "measure",
+            "ground",
+            "examining",
+            "evidence"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 1,
+        "sceneId": "s2",
+        "narration": "Materials carry forces through connected paths. Tension pulls while compression pushes.",
+        "subject": "editorial illustration: Materials carry forces through connected paths. Tension pulls while compression pushes.",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "materials",
+            "carry",
+            "forces",
+            "through"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "materials",
+            "carry",
+            "forces",
+            "through",
+            "connected",
+            "paths",
+            "tension",
+            "pulls",
+            "while",
+            "compression"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 2,
+        "sceneId": "s3",
+        "narration": "Small tests reveal weak assumptions early.",
+        "subject": "editorial illustration: Small tests reveal weak assumptions early.",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "small",
+            "tests",
+            "reveal",
+            "weak"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "small",
+            "tests",
+            "reveal",
+            "weak",
+            "assumptions",
+            "early",
+            "holding",
+            "central",
+            "idea",
+            "appropriate"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 3,
+        "sceneId": "s4",
+        "narration": "Careful inspection keeps the structure safe. The final span joins people and places.",
+        "subject": "editorial illustration: Careful inspection keeps the structure safe. The final span joins people and",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "hopeful and forward-looking",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "careful",
+            "inspection",
+            "keeps",
+            "structure"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "careful",
+            "inspection",
+            "keeps",
+            "structure",
+            "safe",
+            "final",
+            "span",
+            "joins",
+            "people",
+            "holding"
+          ],
+          "requiredTags": [
+            "documentary",
+            "hopeful and forward-looking",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      }
+    ],
+    "sourceSceneCount": 4,
+    "narrationCoveredExactly": true,
+    "mode": "deterministic-offline"
+  },
+  "everyday": {
+    "shots": [
+      {
+        "sceneIndex": 0,
+        "sceneId": "s1",
+        "narration": "An ordinary cup of tea starts with clean water. Heat changes the water and releases its energy.",
+        "subject": "editorial illustration: An ordinary cup of tea starts with clean water. Heat changes the",
+        "action": "showing a visible change",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "clear before-and-after or process composition",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "ordinary",
+            "cup",
+            "tea",
+            "starts"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "ordinary",
+            "cup",
+            "tea",
+            "starts",
+            "clean",
+            "water",
+            "heat",
+            "changes",
+            "showing",
+            "visible"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 1,
+        "sceneId": "s2",
+        "narration": "The leaves open as the temperature rises. Timing shapes the flavor more than speed.",
+        "subject": "editorial illustration: The leaves open as the temperature rises. Timing shapes the flavor more",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "leaves",
+            "open",
+            "temperature",
+            "rises"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "leaves",
+            "open",
+            "temperature",
+            "rises",
+            "timing",
+            "shapes",
+            "flavor",
+            "more",
+            "holding",
+            "central"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 2,
+        "sceneId": "s3",
+        "narration": "A quiet pause lets the aroma settle. Small choices make a familiar routine personal.",
+        "subject": "editorial illustration: A quiet pause lets the aroma settle. Small choices make a familiar",
+        "action": "building or making",
+        "setting": "an appropriate documentary setting",
+        "mood": "calm and contemplative",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "quiet",
+            "pause",
+            "lets",
+            "aroma"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "quiet",
+            "pause",
+            "lets",
+            "aroma",
+            "settle",
+            "small",
+            "choices",
+            "make",
+            "familiar",
+            "building"
+          ],
+          "requiredTags": [
+            "documentary",
+            "calm and contemplative",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      },
+      {
+        "sceneIndex": 3,
+        "sceneId": "s4",
+        "narration": "The finished cup becomes a moment to share.",
+        "subject": "editorial illustration: The finished cup becomes a moment to share.",
+        "action": "holding on the central idea",
+        "setting": "an appropriate documentary setting",
+        "mood": "documentary",
+        "composition": "balanced medium shot with one dominant visual idea",
+        "continuity": {
+          "characters": [],
+          "locations": [
+            "an appropriate documentary setting"
+          ],
+          "props": [
+            "finished",
+            "cup",
+            "becomes",
+            "moment"
+          ]
+        },
+        "assetNeeds": {
+          "preferredType": "existing",
+          "searchTerms": [
+            "editorial",
+            "illustration",
+            "finished",
+            "cup",
+            "becomes",
+            "moment",
+            "share",
+            "holding",
+            "central",
+            "idea",
+            "appropriate",
+            "documentary"
+          ],
+          "requiredTags": [
+            "documentary",
+            "an appropriate documentary setting",
+            "cinematic natural light"
+          ],
+          "fallbackAllowed": true
+        },
+        "reason": "deterministic offline brief from source narration; retrieval and generation are separate approved stages"
+      }
+    ],
+    "sourceSceneCount": 4,
+    "narrationCoveredExactly": true,
+    "mode": "deterministic-offline"
+  }
+}
