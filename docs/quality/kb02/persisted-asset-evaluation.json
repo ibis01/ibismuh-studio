@@ -1,0 +1,56 @@
+{
+  "acceptance": "KB-02 persisted tenant asset evaluation",
+  "generatedAt": "2026-12-26T16:26:44.501Z",
+  "method": "Read-only evaluator over persisted MediaAsset rows; verifies storage bytes SHA-256, thumbnails, dimensions, rights and tenant scope before matching.",
+  "organizationId": "cmy4byv7o000002pl5ppucjsn",
+  "persistedRows": 22,
+  "rejectedManifestRows": 2,
+  "scenes": 23,
+  "aggregate": {
+    "top1Hits": 22,
+    "top1Rate": 0.9565,
+    "top3Hits": 22,
+    "top3Rate": 0.9565,
+    "noMatch": 0,
+    "candidateSlots": 69,
+    "relevantCandidateSlots": 57,
+    "candidateSlotPrecision": 0.8261
+  },
+  "scripts": [
+    {
+      "id": "historical",
+      "scenes": 7,
+      "top1Hits": 6,
+      "top1Rate": 0.8571,
+      "top3Hits": 6,
+      "top3Rate": 0.8571,
+      "noMatch": 0,
+      "candidateSlotPrecision": 0.5714
+    },
+    {
+      "id": "engineering",
+      "scenes": 8,
+      "top1Hits": 8,
+      "top1Rate": 1,
+      "top3Hits": 8,
+      "top3Rate": 1,
+      "noMatch": 0,
+      "candidateSlotPrecision": 1
+    },
+    {
+      "id": "everyday",
+      "scenes": 8,
+      "top1Hits": 8,
+      "top1Rate": 1,
+      "top3Hits": 8,
+      "top3Rate": 1,
+      "noMatch": 0,
+      "candidateSlotPrecision": 1
+    }
+  ],
+  "limitations": [
+    "Deterministic semantic scoring is not an independent human visual review.",
+    "No normal Story-editor tea render with narration/captions is claimed by this receipt.",
+    "The 22 admitted rows are persisted tenant assets; two manifest rows were rejected fail-closed for insufficient rights/source evidence."
+  ]
+}
