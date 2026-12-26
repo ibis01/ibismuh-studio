@@ -92,7 +92,7 @@ export function qaFramePlan(doc: GraphicsDoc, opts?: { intervalMs?: number }): Q
 export interface QaFinding {
   sampleSceneId: string;
   tMs: number;
-  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision" | "text-contrast";
+  kind: "overlap" | "detached-connector" | "out-of-safe" | "blank-frame" | "disappearance" | "below-floor" | "text-collision" | "text-contrast" | "leader-crossing";
   detail: string;
   a?: string;
   b?: string;
@@ -207,6 +207,46 @@ function solidRectColor(el: GraphicsElement): string | undefined {
   if (a[1] === b[1] && b[0] === d[0] && d[1] === e[1] && e[0] === a[0]) return s.fill;
 }
 
+// GFX-06A — the LEADER-CROSSING law helpers. A label's screen-space leader
+// polyline must not cross a FOREIGN text element's screen box. The leader's
+// OWN label is the same instance (the isOwnLeaderPair exemption); its far
+// end lands on the annotated object (the attachment).
+
+/** Liang–Barsky segment-vs-rect clip: true when the segment's INTERIOR
+ *  passes through the box's interior (boundary grazes within `eps` are
+ *  not crossings — a leader ENDS on edges by construction). */
+function segCrossesRect(
+  p: { x: number; y: number }, q: { x: number; y: number }, r: Box, eps = 1,
+): boolean {
+  const x0 = r.x + eps, y0 = r.y + eps, x1 = r.x + r.w - eps, y1 = r.y + r.h - eps;
+  const dx = q.x - p.x, dy = q.y - p.y;
+  let t0 = 0, t1 = 1;
+  const checks: [number, number][] = [
+    [-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y],
+  ];
+  for (const [den, num] of checks) {
+    if (den === 0) {
+      if (num < 0) return false;
+      continue;
+    }
+    const t = num / den;
+    if (den < 0) {
+      if (t > t1) return false;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return false;
+      if (t < t1) t1 = t;
+    }
+  }
+  return t1 - t0 > 0.0001;
+}
+
+/** The leader-own-label exemption: a leader polyline belongs to its label
+ *  (same instance) — the pair (X-leader, X) is never a collision. */
+function isOwnLeaderPair(a: string, b: string): boolean {
+  return a === `${b}-leader` || b === `${a}-leader`;
+}
+
 function projectBox(b: Box, cam: GraphicsCameraState, cx: number, cy: number): Box {
   return {
     x: cam.zoom * (b.x + cam.tx - cx) + cx,
@@ -245,6 +285,9 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
   const findings: QaFinding[] = [];
   let framesChecked = 0;
   let framesTextScanned = 0;
+  // GFX-06A — the per-sweep dedup for the leader law: a crossing is
+  // reported ONCE (first sample, evidence-bearing), never a flood.
+  const leaderSeen = new Set<string>();
 
   // The static per-scene facts: text-bearing element ids (the collision
   // law's subject class) and the element lookup.
@@ -424,6 +467,9 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
           const abB = screenArtBoxes.get(B[0]) ?? B[1];
           const ovText = overlap(abA, abB);
           if (ovText <= 0) continue;
+          // GFX-06A same-instance law: a leader belongs to its label — the
+          // (X-leader, X) pair is the annotation itself, never a collision.
+          if (isOwnLeaderPair(A[0], B[0])) continue;
           const textBox = textIds.has(A[0]) ? (screenBoxes.get(A[0]) ?? A[1]) : (screenBoxes.get(B[0]) ?? B[1]);
           const protectedCap = backedBy(textBox, live, (id) => screenBoxes.get(id));
           findings.push({
@@ -438,10 +484,66 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
         if (ov <= 0) continue;
         if (contained(A[1], B[1]) || contained(B[1], A[1])) continue;
         if (intentionalRelationship(A[0], B[0], A[1], B[1])) continue;
+        // GFX-06A leader-own-label: a leader's far end lands on the object
+        // it annotates — that attachment is the connection (the detached-
+        // connector law proves both ends land on real elements).
+        if (A[0].endsWith("-leader") || B[0].endsWith("-leader")) continue;
+        // GFX-06A — the SAME-INSTANCE construction law (the GFX-05B
+        // receipt's "same-instance law", integrated at last): every element
+        // id shaped `<instance>.<part>` belongs to ONE SceneInstance's
+        // compiled asset. A real object's own construction layers overlap
+        // by design — the hero house's roof sits on its walls, a cloud's
+        // highlight lobes sit on its shade mass — and those mutual overlaps
+        // are the artwork itself, never composition defects. Distinct
+        // instances still police each other (narrowly scoped: the shared
+        // stem is the full instance id, unique per scene by validation).
+        {
+          const dotA = A[0].indexOf(".");
+          const dotB = B[0].indexOf(".");
+          if (dotA > 0 && dotB > 0 && A[0].slice(0, dotA) === B[0].slice(0, dotB)) continue;
+        }
         findings.push({
           sampleSceneId: scene.id, tMs: sample.tMs, kind: "overlap",
           a: A[0], b: B[0],
           detail: `partial overlap ${Math.round(ov)}px² between "${A[0]}" and "${B[0]}"`,
+          severity: "fail",
+        });
+      }
+    }
+
+    // GFX-06A — the LEADER-CROSSING law: a label's screen-space leader
+    // polyline must not cross a FOREIGN text element's screen box. The
+    // leader's own label is the same instance (exempt); its far end lands
+    // on the annotated object (the attachment, exempt); anything else the
+    // segment's interior passes through is a defect. Screen-space shapes
+    // are screen truth (no camera projection) — the compose seam's QA twin.
+    for (const el of scene.elements) {
+      if (el.kind !== "shape") continue;
+      if (!el.id.endsWith("-leader")) continue;
+      const p = el.shape;
+      if (p === undefined || p.kind !== "polyline") continue;
+      const pts = p.points ?? [];
+      if (pts.length < 2) continue;
+      const f = posById.get(el.id);
+      if (f === undefined || (f.opacity ?? 1) < 0.05 || (f.progress ?? 1) < 0.02) continue;
+      const ownLabel = el.id.slice(0, el.id.length - "-leader".length);
+      const seg = [pts[0], pts[pts.length - 1]].map((q) => ({
+        x: f.x + q.x * f.scale,
+        y: f.y + q.y * f.scale,
+      }));
+      for (const [tid] of live) {
+        if (tid === el.id || tid === ownLabel || !textIdsByScene.get(sample.sceneIndex)?.has(tid)) continue;
+        if (midMotion.has(tid)) continue;
+        const tb = screenBoxes.get(tid);
+        if (tb === undefined) continue;
+        if (!segCrossesRect(seg[0], seg[1], tb)) continue;
+        const key = `${scene.id}|${el.id}|${tid}`;
+        if (leaderSeen.has(key)) continue;
+        leaderSeen.add(key);
+        findings.push({
+          sampleSceneId: scene.id, tMs: sample.tMs, kind: "leader-crossing",
+          a: el.id, b: tid,
+          detail: `leader "${el.id}" crosses foreign label "${tid}" (the leader law: leaders connect, they never cross other text)`,
           severity: "fail",
         });
       }
@@ -611,6 +713,9 @@ export function visualQaSweep(doc: GraphicsDoc, opts: QaOptions = {}): { finding
             if (aid === tid || textIds.has(aid)) continue;
             if (aid.startsWith("bg-") || aid.endsWith("-road") || midMotion.has(aid)) continue;
             if (pairAllowed(tid, aid, allow, opts.allowPrefixPairs)) continue;
+            // GFX-06A same-instance law: a leader belongs to its label —
+            // the (X-leader, X) pair never collides, per frame or otherwise.
+            if (isOwnLeaderPair(tid, aid)) continue;
             const ab = screenF.get(aid);
             if (ab === undefined) continue;
             const ov = overlap(tb, ab);
