@@ -541,13 +541,18 @@ async function renderGoldenWhiteboard(dir: string): Promise<string> {
   const project = scaffoldWhiteboardProject({
     scenes: [{ index: 1, title: "The golden board", narration: "one two three four five" }],
     topic: "s165 golden whiteboard",
-    // 320x180 (the 2026-12-25 re-baseline): the same fixture at a quarter
-    // of the pixels — the ink-AA drift the gate exists to catch covers a
-    // LARGER fraction of the frame at this size, so the 30 dB floor is
-    // MORE sensitive here, and the committed baseline rides the
-    // text-part storage seam at a reviewable size.
-    width: 320,
-    height: 180,
+    // 640x360 — the ORIGINAL golden resolution, restored (KB-01R). The
+    // interim 320x180 shrink was INVALID: the scaffold's clamp grammar
+    // floors both dimensions at 320, so height 180 silently fell back to
+    // the house 1080 and the fixture actually rendered 320x1080 — CI run
+    // 51800391567 then compared a 320x1080 fresh render against the
+    // 640x360 committed baseline and the psnr filter refused the size
+    // mismatch. The deliberate re-baseline (the drifted ink-AA baseline is
+    // re-rendered — the receipt rides the golden metadata) stays at the
+    // original resolution through the text-part storage seam; the floors,
+    // tolerances and comparator are untouched.
+    width: 640,
+    height: 360,
     fps: 24,
   });
   project.scenes[0].durationMs = 3000; // explicit clock — the fixture stays small

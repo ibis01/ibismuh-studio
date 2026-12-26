@@ -10,6 +10,10 @@ import { compileVisualProduction } from "../src/lib/ibismuh/graphics/authoring/d
 import { defaultArtDirection } from "../src/lib/ibismuh/graphics/authoring/style-bible";
 import { waterCycleRegistry, waterCyclePlan } from "../src/lib/ibismuh/graphics/authoring/fixtures/water-cycle";
 import { batteryLampRegistry, batteryLampPlan } from "../src/lib/ibismuh/graphics/authoring/fixtures/battery-lamp";
+import { cameraAt, PREVIEW_DEFAULTS, resolveFrame } from "../src/lib/ibismuh/preview-lanes";
+import { cameraAtKeys, type SceneCameraKeys } from "../src/lib/ibismuh/studio-doc";
+import { planSceneMovements, sampleMotionPlan, studioCameraPlan, type MotionScenePlan } from "../src/lib/ibismuh/motion";
+import type { Scene } from "../src/lib/ibismuh/types";
 
 function compile(registry: ReturnType<typeof waterCycleRegistry>, plan: typeof waterCyclePlan) {
   const {doc, qualityReport} = compileVisualProduction(plan(registry), defaultArtDirection(), registry);
@@ -109,3 +113,94 @@ for (const delivery of [false,true]) {
 }
 assert.throws(()=>windTurbine({id:"test",x:0,y:0,scale:1,durationMs:9000,turns:5}));
 console.log("Rotor alignment and lamp timing passed");
+
+// KB-01 Smart Motion parity: the preview camera and the export's authored
+// studio shot must agree at the endpoints and midpoint. The same assertions
+// cover zooms, pans, both easing curves, and the first/middle/last timeline
+// frames without invoking a provider or an encoder.
+const auto = PREVIEW_DEFAULTS;
+const zoomInStart = cameraAt(1, 0, 4, auto);
+const zoomInMid = cameraAt(1, 2, 4, auto);
+const panRightStart = cameraAt(2, 0, 4, auto);
+const panRightEnd = cameraAt(2, 4, 4, auto);
+assert.equal(zoomInStart.scale, 1);
+assert.ok(zoomInMid.scale > 1 && zoomInMid.scale < 1 + auto.motionIntensity / 100);
+assert.equal(panRightStart.dx, -auto.motionIntensity / 400);
+assert.equal(panRightEnd.dx, auto.motionIntensity / 400);
+assert.equal(cameraAt(3, 0, 4, auto).scale, 1 + auto.motionIntensity / 100);
+assert.equal(cameraAt(3, 4, 4, auto).scale, 1);
+
+const motionScene: Scene = {
+  index: 1,
+  title: "A moving landscape",
+  narration: "The landscape opens.",
+  visual: "wide mountain landscape",
+  camera: "zoom-in",
+  mood: "calm",
+  caption: "The landscape opens",
+  hostInScene: false,
+  rehook: false,
+  sfx: "none",
+};
+const sharedPlan = planSceneMovements([motionScene], {
+  mode: "smart",
+  intensity: auto.motionIntensity,
+  curve: auto.motionCurve,
+  vary: auto.motionVary,
+}, { aspect: auto.aspectRatio, durationsSec: [4] })[0];
+for (const t of [0, 2, 3.999]) {
+  const preview = cameraAt(1, t, 4, auto, null, sharedPlan);
+  const sampled = sampleMotionPlan(sharedPlan, {
+    mode: "smart",
+    intensity: auto.motionIntensity,
+    curve: auto.motionCurve,
+    vary: auto.motionVary,
+  }, t, 4, auto.frameRate, auto.aspectRatio);
+  assert.deepEqual(preview, {
+    scale: sampled.scale,
+    dx: (0.5 - sampled.cx) * sampled.scale,
+    dy: (0.5 - sampled.cy) * sampled.scale,
+  });
+}
+
+for (const ease of ["smooth", "linear", "pop"] as const) {
+  const keys: SceneCameraKeys = {
+    from: { scale: 1.04, x: 0.22, y: 0.38 },
+    to: { scale: 1.42, x: 0.74, y: 0.62 },
+    ease,
+  };
+  const exported = studioCameraPlan(
+    { from: { scale: keys.from.scale, x: keys.from.x, y: keys.from.y }, to: { scale: keys.to.scale, x: keys.to.x, y: keys.to.y }, ease },
+    4,
+  );
+  assert.equal(exported.shots[0].kind, "studio");
+  assert.deepEqual(exported.shots[0].from, keys.from);
+  assert.deepEqual(exported.shots[0].to, keys.to);
+  assert.equal(exported.shots[0].ease, ease);
+  for (const p of [0, 0.5, 1]) {
+    const preview = cameraAt(1, p * 4, 4, auto, keys);
+    const core = cameraAtKeys(keys, p);
+    assert.deepEqual(preview, {
+      scale: core.scale,
+      dx: (0.5 - core.cx) * core.scale,
+      dy: (0.5 - core.cy) * core.scale,
+    });
+  }
+}
+
+const parityTimeline = {
+  totalDurationSec: 6,
+  scenes: [
+    { index: 1, startSec: 0, endSec: 2, durationSec: 2, transitionIn: "cut", cameraKeys: null, caption: null },
+    { index: 2, startSec: 2, endSec: 4, durationSec: 2, transitionIn: "cut", cameraKeys: null, caption: null },
+    { index: 3, startSec: 4, endSec: 6, durationSec: 2, transitionIn: "cut", cameraKeys: null, caption: null },
+  ],
+} as Parameters<typeof resolveFrame>[1];
+for (const t of [0, 3, 5.999]) {
+  const plans = new Map<number, MotionScenePlan>([[1, sharedPlan], [2, sharedPlan], [3, sharedPlan]]);
+  const frame = resolveFrame(t, parityTimeline, auto, plans);
+  assert.ok(frame, `preview resolves frame at ${t}s`);
+  assert.ok(frame.layers.some((layer) => layer.sceneIndex === frame.activeIndex));
+  assert.ok(Number.isFinite(frame.layers[0].camera.scale));
+}
+console.log("Preview/export Smart Motion parity passed (zooms, pans, easing, authored keyframes, first/middle/last frames)");

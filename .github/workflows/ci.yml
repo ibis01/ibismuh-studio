@@ -258,6 +258,14 @@ jobs:
       - name: Unit + regression suite
         run: npm run test
 
+      # KB-01 duration and narration-protocol batteries are explicit CI gates;
+      # keeping them separate makes a planner regression visible rather than
+      # hiding it inside the broader unit command.
+      - name: Story narration protocol battery (KB-01R)
+        run: npm run test:story-protocol
+      - name: Story duration planner battery (KB-01)
+        run: npm run test:story-duration
+
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
       # the W3 validator pins, the scheduler cap+fade pins, the benchmark
