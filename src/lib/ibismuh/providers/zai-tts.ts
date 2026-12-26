@@ -10,6 +10,12 @@
 // assuming a fixed offset.
 
 import ZAI from "z-ai-web-dev-sdk";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 export interface TtsResult {
   wav: Uint8Array;
@@ -49,6 +55,11 @@ export async function synthesizeWav(text: string, voice: string, speed?: number)
   try {
     const clean = text.replace(/\s+/g, " ").trim();
     if (clean.length === 0) return null;
+    // Offline/free acceptance path.  It is explicit so production never
+    // silently changes providers: the normal Z.ai route remains untouched.
+    if (process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite") {
+      return synthesizeFlite(clean, speed);
+    }
     const safeVoice = KNOWN_VOICES.includes(voice) ? voice : DEFAULT_VOICE;
     const chunks = splitForTts(clean, MAX_INPUT_CHARS);
     if (chunks.length === 0) return null;
@@ -89,6 +100,36 @@ export async function synthesizeWav(text: string, voice: string, speed?: number)
     return { wav: buildWav(first, pcm), durationMs, sampleRate: first.sampleRate, channels: first.channels };
   } catch {
     return null;
+  }
+}
+
+async function synthesizeFlite(text: string, speed = 1): Promise<TtsResult | null> {
+  const dir = await mkdtemp(`${tmpdir()}/ibismuh-flite-`);
+  const source = `${dir}/narration.txt`;
+  const wavPath = `${dir}/narration.wav`;
+  try {
+    await writeFile(source, text, "utf8");
+    const rate = Math.max(0.5, Math.min(2, Number.isFinite(speed) ? speed : 1));
+    await execFileAsync("ffmpeg", [
+      "-v", "error", "-y", "-f", "lavfi", "-i", `flite=textfile=${source}`,
+      "-filter:a", `atempo=${rate}`,
+      "-ar", "22050", "-ac", "1", "-c:a", "pcm_s16le", wavPath,
+    ]);
+    const bytes = new Uint8Array(await readFile(wavPath));
+    const parsed = parseWav(bytes);
+    if (parsed === null || !saneFormat(parsed.format) || parsed.pcm.length === 0) return null;
+    const bytesPerFrame = parsed.format.sampleRate * parsed.format.channels * (parsed.format.bitsPerSample / 8);
+    if (bytesPerFrame <= 0) return null;
+    return {
+      wav: bytes,
+      durationMs: Math.round((parsed.pcm.length / bytesPerFrame) * 1000),
+      sampleRate: parsed.format.sampleRate,
+      channels: parsed.format.channels,
+    };
+  } catch {
+    return null;
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
