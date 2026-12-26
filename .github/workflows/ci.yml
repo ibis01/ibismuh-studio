@@ -265,6 +265,8 @@ jobs:
         run: npm run test:story-protocol
       - name: Story duration planner battery (KB-01)
         run: npm run test:story-duration
+      - name: KB-02 Visual Director contract (offline)
+        run: npm run test:kb02-visual-director
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
