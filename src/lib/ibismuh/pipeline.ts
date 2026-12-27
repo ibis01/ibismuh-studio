@@ -1168,6 +1168,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         fps: ctx.plan.fps,
         scenes: state.scenes,
         narrationPath: state.narrationPath,
+        normalizeStoryNarration: ctx.lane === "story",
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
         },
@@ -1197,7 +1198,9 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       state.audioPath = await mixStudioAudio(state.ctx, state.scratch, state.totalMs);
       run.status = "done";
       run.detail = ctx.receipt
-        ? "narration mixed to 48 kHz stereo AAC against the measured receipt"
+        ? ctx.lane === "story"
+          ? "Story narration normalized toward −16 LUFS in 48 kHz stereo AAC against the measured receipt"
+          : "narration mixed to 48 kHz stereo AAC against the measured receipt"
         : "silent mix declared (no measured narration)";
       return;
     }

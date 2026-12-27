@@ -27,6 +27,7 @@ import path from "path";
 import { runProcess } from "./proc";
 import { scratchDir } from "./storage";
 import { RENDERER_VERSION } from "./planner-types";
+import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -66,6 +67,8 @@ export interface ComposeContext {
   scenes: ComposeSceneInput[];
   /** Measured narration WAV path (safeAssetPath) or null → silent mix. */
   narrationPath: string | null;
+  /** Story delivery loudness contract; other lanes preserve their existing mix. */
+  normalizeStoryNarration?: boolean;
   /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
   checkCancelled: () => Promise<void>;
   onSceneDone: (done: number, total: number) => Promise<void>;
@@ -268,6 +271,29 @@ export async function mixStudioAudio(ctx: ComposeContext, scratch: string, total
   const audioPath = path.join(scratch, "audio.m4a");
   const durSec = (totalMs / 1000).toFixed(3);
   if (ctx.narrationPath && fs.existsSync(ctx.narrationPath)) {
+    if (ctx.normalizeStoryNarration) {
+      // Measure the SAME stereo signal sent to the delivery encoder. Measuring
+      // a mono TTS file and then duplicating its channels would bias the result.
+      const stereoPath = path.join(scratch, "story-narration-stereo.wav");
+      await runProcess(
+        "ffmpeg",
+        ["-y", "-i", ctx.narrationPath, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", stereoPath],
+        { timeoutMs: 120_000, label: "studio-compose stereo narration" },
+      );
+      await ctx.checkCancelled();
+      const measured = await measureLoudness(stereoPath);
+      await ctx.checkCancelled();
+      // Reserve additional lossy-encode true-peak headroom. Reuse the shared
+      // house two-pass loudnorm and limiter rather than inventing a gain law.
+      const targets = { ...MIX_TARGETS, truePeakDBTP: -2 };
+      await runProcess(
+        "ffmpeg",
+        ["-y", "-i", stereoPath, "-af", normalizationFilter(measured, targets), "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
+        { timeoutMs: 120_000, label: "studio-compose normalized Story narration" },
+      );
+      fs.rmSync(stereoPath, { force: true });
+      return audioPath;
+    }
     await runProcess(
       "ffmpeg",
       ["-y", "-i", ctx.narrationPath, "-af", "aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
