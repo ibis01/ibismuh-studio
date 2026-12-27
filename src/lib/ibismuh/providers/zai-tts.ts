@@ -103,13 +103,20 @@ export async function synthesizeWav(text: string, voice: string, speed?: number)
   }
 }
 
-async function synthesizeFlite(text: string, speed = 1): Promise<TtsResult | null> {
+async function synthesizeFlite(text: string, speed?: number): Promise<TtsResult | null> {
   const dir = await mkdtemp(`${tmpdir()}/ibismuh-flite-`);
   const source = `${dir}/narration.txt`;
   const wavPath = `${dir}/narration.wav`;
   try {
     await writeFile(source, text, "utf8");
-    const rate = Math.max(0.5, Math.min(2, Number.isFinite(speed) ? speed : 1));
+    // KB-04: an optional, env-gated narration pace (default 1.0 — production
+    // behavior unchanged). Long-form documentary narration is conventionally
+    // voiced at ~150 wpm; flite's default voice runs ~170 wpm, so a production
+    // run may pace it down without touching any provider. An explicit speed
+    // argument always wins.
+    const pace = Number(process.env.IBISMUH_STUDIO_FLITE_PACE ?? "1");
+    const effective = speed ?? (Number.isFinite(pace) && pace > 0 ? pace : 1);
+    const rate = Math.max(0.5, Math.min(2, effective));
     await execFileAsync("ffmpeg", [
       "-v", "error", "-y", "-f", "lavfi", "-i", `flite=textfile=${source}`,
       "-filter:a", `atempo=${rate}`,

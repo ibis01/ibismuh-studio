@@ -273,6 +273,12 @@ jobs:
         run: npm run test:kb03-kenburns-quality
       - name: KB-03 caption integrity (offline)
         run: npm run test:kb03-caption-integrity
+      - name: KB-04 library rotation (offline)
+        run: npm run test:kb04-library-rotation
+      - name: KB-04 preview/export parity (offline)
+        run: npm run test:kb04-preview-parity
+      - name: KB-04 studio audio targets (offline)
+        run: npm run test:kb04-audio-targets
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

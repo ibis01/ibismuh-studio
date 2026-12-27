@@ -1,0 +1,112 @@
+{
+  "jobId": "cmy5uj4gi007udju7cpx6k74j",
+  "state": "ready",
+  "planFingerprint": "80ba165a3186c556111a5ed785a1976743113f52ca95caf30ffe575abc7a8a99",
+  "output": {
+    "bytes": 67658571,
+    "sha256": "7f070941588474265bfde1e70a7cf4000342392adffa9c14f62cf0b20b8d4786",
+    "container": "mp4",
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "durationMs": 298333
+  },
+  "validation": {
+    "checks": [
+      {
+        "detail": "67658571 bytes",
+        "id": "size",
+        "pass": true
+      },
+      {
+        "detail": "ffprobe answered",
+        "id": "probe",
+        "pass": true
+      },
+      {
+        "detail": "format_name=mov,mp4,m4a,3gp,3g2,mj2",
+        "id": "container",
+        "pass": true
+      },
+      {
+        "detail": "codec=h264",
+        "id": "video-stream",
+        "pass": true
+      },
+      {
+        "detail": "probe=1920x1080 expect=1920x1080",
+        "id": "dimensions",
+        "pass": true
+      },
+      {
+        "detail": "codec=aac",
+        "id": "audio-stream",
+        "pass": true
+      },
+      {
+        "detail": "probe=298333ms expect=298288ms tolerance=14914ms",
+        "id": "duration",
+        "pass": true
+      }
+    ],
+    "passed": true
+  },
+  "stages": [
+    {
+      "stage": "brief-validate",
+      "status": "done",
+      "fingerprint": "74d891d2b47c"
+    },
+    {
+      "stage": "content-plan",
+      "status": "done",
+      "fingerprint": "44b38595dbbc"
+    },
+    {
+      "stage": "asset-generate",
+      "status": "done",
+      "fingerprint": "3c1074da82e8"
+    },
+    {
+      "stage": "asset-normalize",
+      "status": "done",
+      "fingerprint": "358a4b4d374d"
+    },
+    {
+      "stage": "audio-measure",
+      "status": "done",
+      "fingerprint": "f407be90bc86"
+    },
+    {
+      "stage": "lane-timeline",
+      "status": "done",
+      "fingerprint": "04648fccf9bd"
+    },
+    {
+      "stage": "scene-render",
+      "status": "done",
+      "fingerprint": "75f2431afedc"
+    },
+    {
+      "stage": "audio-mix",
+      "status": "done",
+      "fingerprint": "cb0420597b9d"
+    },
+    {
+      "stage": "final-compose",
+      "status": "done",
+      "fingerprint": "2ea3bdf77816"
+    },
+    {
+      "stage": "qc-report",
+      "status": "done",
+      "fingerprint": "f318007714be"
+    }
+  ],
+  "rendererVersion": "ibismuh-studio-renderer-v1",
+  "startedAt": "2026-12-27T12:50:21.148Z",
+  "endedAt": "2026-12-27T12:53:09.874Z",
+  "downloadedViaUi": "docs/quality/kb04/journey/downloaded-final.mp4 (same bytes as kb04-documentary-production.mp4)"
+}

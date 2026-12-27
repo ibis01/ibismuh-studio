@@ -1,0 +1,266 @@
+{
+  "licensePolicy": {
+    "admissible": [
+      "CC0-1.0",
+      "PDM-1.0"
+    ],
+    "statement": "Every row is a genuinely missing image for the KB-04 story, verified against LIVE Wikimedia Commons metadata at import time (CC0 or Public Domain Mark only, creator + source evidence required). The existing 24-row KB-02 shared catalog already covers the remaining imagery; nothing here duplicates an existing catalog checksum.",
+    "importer": "scripts/kb04-ingest-missing-images.mts"
+  },
+  "source": "Wikimedia Commons — live API revalidation, 1600px-class derivatives, sha256 checksums, focal regions curated from the actual image content",
+  "assets": [
+    {
+      "id": "kb04-tea-leaves",
+      "script": "Tea: The Leaf That Connected the World — the plant itself",
+      "sourceFile": "Tea Leaves. Also known as \"Camellia Sinensis\".jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_Leaves._Also_known_as_%22Camellia_Sinensis%22.jpg",
+      "license": "CC0-1.0",
+      "attribution": "VickyOmondi (Wikimedia Commons, CC0 1.0)",
+      "subject": [
+        "tea",
+        "leaves",
+        "plant",
+        "camellia",
+        "sinensis"
+      ],
+      "action": [
+        "growing",
+        "picking"
+      ],
+      "location": "plantation",
+      "era": "present",
+      "style": "cinematic still life",
+      "focalRegion": "center",
+      "reason": "The story opens on the plant itself; the KB-02 catalog holds only prepared tea (cups, pots, glasses), no plant or leaf imagery."
+    },
+    {
+      "id": "kb04-ceylon-picking",
+      "script": "Tea: The Leaf That Connected the World — gardens of India and Ceylon",
+      "sourceFile": "Tea Picking, C.W.S. Mahavilla Group of Tea Estates, Ceylon.png",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_Picking,_C.W.S._Mahavilla_Group_of_Tea_Estates,_Ceylon.png",
+      "license": "PDM-1.0",
+      "attribution": "Unknown author, C.W.S. Mahavilla Group of Tea Estates, Ceylon (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "leaves",
+        "seeds",
+        "seedlings",
+        "ceylon",
+        "picking",
+        "garden"
+      ],
+      "action": [
+        "picking",
+        "harvesting"
+      ],
+      "location": "plantation",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "left",
+      "reason": "The plantation chapter needs estate picking imagery; no plantation photo exists in the shared catalog."
+    },
+    {
+      "id": "kb04-shiouka-picking",
+      "script": "Tea: The Leaf That Connected the World — pickers on the hill rows",
+      "sourceFile": "Picking tea leaves at Shiouka tea plantation, c. 1930-1939, from the Digital Commonwealth, Vincent Starrett Collection - commonwealth pv63jt23g.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Picking_tea_leaves_at_Shiouka_tea_plantation,_c._1930-1939,_from_the_Digital_Commonwealth,_Vincent_Starrett_Collection_-_commonwealth_pv63jt23g.jpg",
+      "license": "PDM-1.0",
+      "attribution": "Unknown author, c. 1930-1939, Vincent Starrett Collection / Digital Commonwealth (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "leaves",
+        "pickers",
+        "plucking",
+        "plantation",
+        "plantations",
+        "hill",
+        "hills"
+      ],
+      "action": [
+        "picking",
+        "harvesting"
+      ],
+      "location": "plantation",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "left",
+      "reason": "The pickers scene needs a distinct hand-plucking image; the Ceylon estate photo is already assigned to the gardens scene."
+    },
+    {
+      "id": "kb04-tea-brick",
+      "script": "Tea: The Leaf That Connected the World — pressed bricks on horseback",
+      "sourceFile": "Pu'er tea bricks.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Pu'er_tea_bricks.jpg",
+      "license": "CC0-1.0",
+      "attribution": "Fumikas Sagisavas (Wikimedia Commons, CC0 1.0)",
+      "subject": [
+        "tea",
+        "leaves",
+        "brick",
+        "bricks",
+        "pressed",
+        "compressed"
+      ],
+      "action": [
+        "pressing",
+        "trading"
+      ],
+      "location": "market",
+      "era": "historical",
+      "style": "cinematic still life",
+      "focalRegion": "center",
+      "reason": "Tang-era compressed tea bricks are central to the story (caravan currency); the catalog holds no brick imagery."
+    },
+    {
+      "id": "kb04-chanoyu",
+      "script": "Tea: The Leaf That Connected the World — the Japanese tea ceremony",
+      "sourceFile": "The Chanoyu, or Japanese tea ceremony - DPLA - e9f081159c1b2718cd00b211a41071c9.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Chanoyu,_or_Japanese_tea_ceremony_-_DPLA_-_e9f081159c1b2718cd00b211a41071c9.jpg",
+      "license": "PDM-1.0",
+      "attribution": "Catalog record, Digital Public Library of America (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "ceremony",
+        "japan",
+        "matcha",
+        "bowl"
+      ],
+      "action": [
+        "serving",
+        "preparing"
+      ],
+      "location": "room",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "center",
+      "reason": "The Japan chapter needs ceremony imagery; the catalog has no Japanese tea scene."
+    },
+    {
+      "id": "kb04-masala-chai",
+      "script": "Tea: The Leaf That Connected the World — chai on every corner",
+      "sourceFile": "Masala Chai.JPG",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG",
+      "license": "PDM-1.0",
+      "attribution": "Miansari66 (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "chai",
+        "india",
+        "milk",
+        "spice"
+      ],
+      "action": [
+        "serving",
+        "simmering"
+      ],
+      "location": "market",
+      "era": "present",
+      "style": "cinematic still life",
+      "focalRegion": "center",
+      "reason": "The India chapter names chai specifically; the catalog's tea imagery is glass/cup service, not masala chai."
+    },
+    {
+      "id": "kb04-tea-clipper",
+      "script": "Tea: The Leaf That Connected the World — the clipper races",
+      "sourceFile": "F. I. Sorensen - The tea clipper Thermopylae.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:F._I._Sorensen_-_The_tea_clipper_Thermopylae.jpg",
+      "license": "PDM-1.0",
+      "attribution": "F. I. Sorensen (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "merchant",
+        "ship",
+        "trade",
+        "clipper",
+        "sea",
+        "racing",
+        "sailing"
+      ],
+      "action": [
+        "sailing",
+        "racing"
+      ],
+      "location": "sea",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "center",
+      "reason": "The maritime chapter's racing-clipper beat needs a tea clipper; the catalog's single merchant-ship photo is assigned to the ocean-route scene."
+    },
+    {
+      "id": "kb04-tea-painting",
+      "script": "Tea: The Leaf That Connected the World — the Tang dynasty ritual",
+      "sourceFile": "Tang Yin - Tea Drinking Under the Wutong Tree - 1941.13 - Art Institute of Chicago.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tang_Yin_-_Tea_Drinking_Under_the_Wutong_Tree_-_1941.13_-_Art_Institute_of_Chicago.jpg",
+      "license": "PDM-1.0",
+      "attribution": "Tang Yin, Art Institute of Chicago (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "tang",
+        "china",
+        "painting",
+        "ritual",
+        "drinking"
+      ],
+      "action": [
+        "drinking",
+        "serving"
+      ],
+      "location": "room",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "center",
+      "reason": "The Tang chapter needs Chinese tea-art imagery; the catalog holds none (also exercises an extreme-panorama crop)."
+    },
+    {
+      "id": "kb04-london-docks",
+      "script": "Tea: The Leaf That Connected the World — the London market",
+      "sourceFile": "Wooden Ship in Milwall Dock, London, (s.d.) (imp-cswc-GB-237-CSWC47-LS5-1-006).jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Wooden_Ship_in_Milwall_Dock,_London,_(s.d.)_(imp-cswc-GB-237-CSWC47-LS5-1-006).jpg",
+      "license": "PDM-1.0",
+      "attribution": "Unknown author, Commonwealth Forestry Institute collection (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "tea",
+        "london",
+        "docks",
+        "england",
+        "market",
+        "ship",
+        "port"
+      ],
+      "action": [
+        "sailing",
+        "transport"
+      ],
+      "location": "city",
+      "era": "historical",
+      "style": "archival photograph",
+      "focalRegion": "center",
+      "reason": "The London chapter needs dock imagery; the catalog's bridges are city scenery, not the tea docks (also exercises a square crop)."
+    },
+    {
+      "id": "kb04-sf-golden-gate",
+      "script": "Tea: The Leaf That Connected the World — San Francisco and the Pacific gate",
+      "sourceFile": "Crissy Field beach and Golden Gate Bridge.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Crissy_Field_beach_and_Golden_Gate_Bridge.jpg",
+      "license": "PDM-1.0",
+      "attribution": "Brocken Inaglory (Wikimedia Commons, Public Domain Mark 1.0)",
+      "subject": [
+        "bridge",
+        "span",
+        "san",
+        "francisco",
+        "gate",
+        "pacific",
+        "bay"
+      ],
+      "action": [
+        "spanning",
+        "connecting"
+      ],
+      "location": "bay",
+      "era": "present",
+      "style": "cinematic landscape",
+      "focalRegion": "center",
+      "reason": "The catalog's GoldenGateBridge.jpg now fails the live rights gate (its Commons extmetadata no longer carries creator or source evidence), so the San Francisco scene needs a verified replacement; this file passes the CC0/PD + creator + source gate. Also exercises an extreme-panorama crop."
+    }
+  ]
+}

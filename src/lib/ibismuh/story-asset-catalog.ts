@@ -149,7 +149,7 @@ function policyEligible(asset: StoryAssetRecord, islamicHistory: boolean): boole
   return !prominent;
 }
 
-function scoreAsset(shot: VisualShotBrief, asset: StoryAssetRecord, prior: readonly StoryAssetRecord[]): StoryAssetCandidate {
+function scoreAsset(shot: VisualShotBrief, asset: StoryAssetRecord): StoryAssetCandidate {
   const query = new Set(MEANINGFUL([...shot.assetNeeds.searchTerms, shot.subject, shot.action]));
   const subject = new Set(MEANINGFUL(asset.subject));
   const action = new Set(MEANINGFUL(asset.action));
@@ -163,21 +163,29 @@ function scoreAsset(shot: VisualShotBrief, asset: StoryAssetRecord, prior: reado
   if ((subjectHits + actionHits) > 0 && asset.style && MEANINGFUL(shot.assetNeeds.requiredTags).includes(asset.style)) { score += 5; reasons.push("style matches"); }
   if (subjectHits) reasons.push(`${subjectHits} subject term match${subjectHits === 1 ? "" : "es"}`);
   if (actionHits) reasons.push(`${actionHits} action term match${actionHits === 1 ? "" : "es"}`);
-  if (prior.some((row) => row.id === asset.id)) { score -= 12; reasons.push("repeated asset penalty"); }
   return { asset, score, reasons };
 }
 
-/** Deterministic retrieval with mandatory rights/policy filters and an honest no-match. */
+/** Deterministic retrieval with mandatory rights/policy filters and an honest
+ * no-match. KB-04 long-form law: assets already chosen for other scenes are
+ * ranked ONLY AFTER every not-yet-used candidate, so a multi-scene film
+ * rotates through the shared library instead of repeating the same top hit;
+ * a repeat can still fill a leftover candidate slot when the eligible library
+ * is smaller than the candidate count. */
 export function matchStoryAsset(shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { priorAssetIds?: readonly string[]; islamicHistory?: boolean } = {}): StoryAssetMatch {
-  const prior = assets.filter((asset) => options.priorAssetIds?.includes(asset.id));
+  const priorIds = new Set(options.priorAssetIds ?? []);
   const eligible = assets.filter((asset) => policyEligible(asset, options.islamicHistory === true));
-  const ranked = eligible.map((asset) => scoreAsset(shot, asset, prior)).filter((hit) => hit.score > 0).sort((a, b) => b.score - a.score || a.asset.id.localeCompare(b.asset.id));
+  const scored = eligible.map((asset) => scoreAsset(shot, asset)).filter((hit) => hit.score > 0);
+  const byRank = (a: StoryAssetCandidate, b: StoryAssetCandidate): number => b.score - a.score || a.asset.id.localeCompare(b.asset.id);
+  const fresh = scored.filter((hit) => !priorIds.has(hit.asset.id)).sort(byRank);
+  const repeats = scored.filter((hit) => priorIds.has(hit.asset.id)).sort(byRank).map((hit) => ({ ...hit, reasons: [...hit.reasons, "repeat fill — already chosen for another scene"] }));
+  const ranked = [...fresh, ...repeats];
   if (ranked.length === 0) return { status: "no-match", sceneId: shot.sceneId, narration: shot.narration, candidates: [], reason: "no licensed, policy-safe asset matches the subject/action query" };
   return { status: "matched", sceneId: shot.sceneId, narration: shot.narration, candidates: ranked.slice(0, 3), reason: "ranked subject/action first, then context and continuity" };
 }
 
 export interface AssetSelection { sceneId: string; narration?: string; assetId: string | null; status: "candidate" | "selected" | "approved" | "declined" | "no-match"; reason: string; }
-export interface SceneStoryAssetReview { sceneId: string; narration: string; match: StoryAssetMatch; selection: AssetSelection; }
+export interface SceneStoryAssetReview { sceneId: string; narration: string; match: StoryAssetMatch; selection: AssetSelection; /** KB-04 preview parity: the approved scene asset's real dimensions + focal region (set by the API route; approved decisions only). */ selectedAsset?: { id: string; width: number; height: number; focalRegion: string } | null; }
 function eligibleForScene(assetId: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean } = {}): StoryAssetRecord {
   const asset = assets.find((row) => row.id === assetId);
   if (!asset || !policyEligible(asset, options.islamicHistory === true)) throw new Error("asset is missing, unlicensed, restricted, or policy-ineligible");

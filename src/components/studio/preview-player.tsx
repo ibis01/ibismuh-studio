@@ -16,6 +16,8 @@ import type { ProjectState } from "@/lib/ibismuh/api-dto";
 import { ASPECT_GEOMETRY, type AspectId } from "@/lib/ibismuh/studio-catalogs";
 import { drawFrame, imageCache, preloadImages, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
 import { useStudioTransport } from "./studio-store";
+import { getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
+import type { StoryAssetCameraMeta } from "@/lib/ibismuh/story-preview-camera";
 
 /** mm:ss.d — tabular monospace clock format. */
 export function formatTimeMs(ms: number): string {
@@ -73,6 +75,27 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
     return state.assets.filter((a) => a.kind === "image" && !imageCache.get(a.url)?.complete).length;
   }, [state.assets, imageSettled]);
 
+  // KB-04 preview parity: the approved scene assets' focal metadata lets the
+  // preview resolve the SAME KB-03 camera runRenderJob resolves at export.
+  const [storyAssetByScene, setStoryAssetByScene] = useState<Map<string, StoryAssetCameraMeta>>(new Map());
+  useEffect(() => {
+    // Only story lanes consume the map; the renderer also gates on the lane,
+    // so a stale map is inert for other lanes (no synchronous setState here).
+    if (state.project.lane !== "story") return;
+    let alive = true;
+    getStoryAssetReviews(state.project.id).then((r: { scenes: StoryAssetReviewDTO[] }) => {
+      if (!alive) return;
+      const map = new Map<string, StoryAssetCameraMeta>();
+      for (const review of r.scenes) {
+        if (review.selection.status === "approved" && review.selectedAsset) {
+          map.set(review.sceneId, review.selectedAsset);
+        }
+      }
+      setStoryAssetByScene(map);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [state.project.id, state.project.lane, state.planRevision?.revision, state.assets]);
+
   const rc: FrameRenderCtx | null = useMemo(() => {
     if (!state.planRevision) return null;
     return {
@@ -82,8 +105,9 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
       assets: state.assets,
       images: imageCache,
       accentHex,
+      storyAssetByScene,
     };
-  }, [state.planRevision, state.project.lane, state.assets, accentHex]);
+  }, [state.planRevision, state.project.lane, state.assets, accentHex, storyAssetByScene]);
 
   const pushClock = useCallback(() => {
     const t = timeRef.current;

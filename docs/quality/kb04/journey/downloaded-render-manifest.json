@@ -1,0 +1,2608 @@
+{
+  "manifest": {
+    "plan": {
+      "aspect": "16:9",
+      "assets": [
+        {
+          "assetId": "img-s1",
+          "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+          "height": 3410,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-moroccan.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s2",
+          "contentHash": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+          "height": 2560,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-juice.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s3",
+          "contentHash": "45409b4de085bba81029c2ef62375e59969e243db7b4107a8fdb0329accbed06",
+          "height": 1440,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-tea-leaves.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s4",
+          "contentHash": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+          "height": 2880,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-herbal-relaxation.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s5",
+          "contentHash": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+          "height": 1920,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-herbal-glass.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s6",
+          "contentHash": "9c92eccb421d776dbb248562b1212a7ba5999ffe9c275602f429acb69e7c1b93",
+          "height": 417,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-tea-painting.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s7",
+          "contentHash": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+          "height": 2560,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-warm-cup.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s8",
+          "contentHash": "44cc85639f99d871befad8ead257c06b99e3a0c9c10f3fdcd3ae75d649b73803",
+          "height": 1920,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-tea-brick.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s9",
+          "contentHash": "aadb43a7d856a211325aed7dbdfcda21a1436b82d159ae60734224c6bb3910c0",
+          "height": 1052,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-chanoyu.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1567
+        },
+        {
+          "assetId": "img-s10",
+          "contentHash": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+          "height": 1280,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-cold-hot.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s11",
+          "contentHash": "846dcb78bfc6119df1f4c548731a45715cebbda71af62f19b38c5febb9f3da61",
+          "height": 1440,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/trade-desert-dunes.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s12",
+          "contentHash": "7c928abe6d14cbdea3cc9ad358c5fba78f29a4f5cd2d1099464001009c36b5bb",
+          "height": 1407,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/trade-historical-map.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s13",
+          "contentHash": "45d1de70be14a8142b97ca77420c5e5cdef20cb560d4300e7b2d26c8ae9c47fa",
+          "height": 857,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/trade-merchant-ship.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 510
+        },
+        {
+          "assetId": "img-s14",
+          "contentHash": "7e6b789ff5f5c32338dd2060f2c708965e6966fb24f4e30f35a9e14dce9f7bfa",
+          "height": 1199,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-tea-clipper.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s15",
+          "contentHash": "1b21863de122de79668c5acaf1cc7778bf5408ba5eef445e74299eacc045da49",
+          "height": 1921,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-london-docks.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s16",
+          "contentHash": "47b1cd96e6bb439d53ac9ca404bfa9678da6ad8e9e07aa8f461c896f64367cbd",
+          "height": 1427,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/bridge-london.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s17",
+          "contentHash": "73555f54c7dedf534d616b9c40c8f6f35072957f1ffbd79082fab5026f6cebe6",
+          "height": 1240,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-ceylon-picking.png",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s18",
+          "contentHash": "fa19252d523093bb87ced8593bef3f1616c66db87db27fa0becfb74e5ab56386",
+          "height": 1437,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-shiouka-picking.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s19",
+          "contentHash": "5f86c94a7c52d9efd495706751f59d189cdd679aafcb026537a70797f8a7d96a",
+          "height": 539,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-sf-golden-gate.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s20",
+          "contentHash": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+          "height": 1032,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-turkish.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 774
+        },
+        {
+          "assetId": "img-s21",
+          "contentHash": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+          "height": 1154,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-northern-nigeria.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1080
+        },
+        {
+          "assetId": "img-s22",
+          "contentHash": "7220225a9abe0e110bd9f037c9b7b956f040da00e5544019df13829b1364d5c9",
+          "height": 1440,
+          "license": "PDM-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb04/kb04-masala-chai.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s23",
+          "contentHash": "7c071705ddfd0225160bfffe17cfb12e1bf99ffeea1805061ae9e21aa4184af1",
+          "height": 1440,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/trade-algerian-desert.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s24",
+          "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+          "height": 3410,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-moroccan.jpg",
+          "tenantId": "cmy5q2qrl0001dju7vkg3xz9k",
+          "width": 1920
+        }
+      ],
+      "audioReceipt": {
+        "channels": 1,
+        "durationMs": 298288,
+        "model": "ffmpeg-flite",
+        "normalization": {
+          "applied": false
+        },
+        "provider": "flite",
+        "sampleRate": 22050,
+        "sentenceSpans": [
+          {
+            "endMs": 10938,
+            "id": "sent-1",
+            "startMs": 0
+          },
+          {
+            "endMs": 15987,
+            "id": "sent-2",
+            "startMs": 10938
+          },
+          {
+            "endMs": 20615,
+            "id": "sent-3",
+            "startMs": 15987
+          },
+          {
+            "endMs": 31133,
+            "id": "sent-4",
+            "startMs": 20615
+          },
+          {
+            "endMs": 37443,
+            "id": "sent-5",
+            "startMs": 31133
+          },
+          {
+            "endMs": 42913,
+            "id": "sent-6",
+            "startMs": 37443
+          },
+          {
+            "endMs": 53010,
+            "id": "sent-7",
+            "startMs": 42913
+          },
+          {
+            "endMs": 66052,
+            "id": "sent-8",
+            "startMs": 53010
+          },
+          {
+            "endMs": 70680,
+            "id": "sent-9",
+            "startMs": 66052
+          },
+          {
+            "endMs": 83722,
+            "id": "sent-10",
+            "startMs": 70680
+          },
+          {
+            "endMs": 90454,
+            "id": "sent-11",
+            "startMs": 83722
+          },
+          {
+            "endMs": 92978,
+            "id": "sent-12",
+            "startMs": 90454
+          },
+          {
+            "endMs": 100130,
+            "id": "sent-13",
+            "startMs": 92978
+          },
+          {
+            "endMs": 108544,
+            "id": "sent-14",
+            "startMs": 100130
+          },
+          {
+            "endMs": 115276,
+            "id": "sent-15",
+            "startMs": 108544
+          },
+          {
+            "endMs": 118642,
+            "id": "sent-16",
+            "startMs": 115276
+          },
+          {
+            "endMs": 127056,
+            "id": "sent-17",
+            "startMs": 118642
+          },
+          {
+            "endMs": 144305,
+            "id": "sent-18",
+            "startMs": 127056
+          },
+          {
+            "endMs": 156085,
+            "id": "sent-19",
+            "startMs": 144305
+          },
+          {
+            "endMs": 176280,
+            "id": "sent-20",
+            "startMs": 156085
+          },
+          {
+            "endMs": 179645,
+            "id": "sent-21",
+            "startMs": 176280
+          },
+          {
+            "endMs": 188901,
+            "id": "sent-22",
+            "startMs": 179645
+          },
+          {
+            "endMs": 198998,
+            "id": "sent-23",
+            "startMs": 188901
+          },
+          {
+            "endMs": 205309,
+            "id": "sent-24",
+            "startMs": 198998
+          },
+          {
+            "endMs": 214144,
+            "id": "sent-25",
+            "startMs": 205309
+          },
+          {
+            "endMs": 230552,
+            "id": "sent-26",
+            "startMs": 214144
+          },
+          {
+            "endMs": 240229,
+            "id": "sent-27",
+            "startMs": 230552
+          },
+          {
+            "endMs": 252850,
+            "id": "sent-28",
+            "startMs": 240229
+          },
+          {
+            "endMs": 257899,
+            "id": "sent-29",
+            "startMs": 252850
+          },
+          {
+            "endMs": 263368,
+            "id": "sent-30",
+            "startMs": 257899
+          },
+          {
+            "endMs": 275569,
+            "id": "sent-31",
+            "startMs": 263368
+          },
+          {
+            "endMs": 298288,
+            "id": "sent-32",
+            "startMs": 275569
+          }
+        ],
+        "silenceSpans": [],
+        "sourceHash": "97564ac3a51ba04ffe2625219bc018cdbcbb9e8891c5f26fb9fafd2c33faec29",
+        "version": 1
+      },
+      "beats": [
+        {
+          "id": "s1",
+          "narrationWindow": {
+            "endMs": 10938,
+            "startMs": 0
+          },
+          "sceneRef": "s1",
+          "visualIntent": "editorial illustration: Look at almost any city on Earth and you will find it:"
+        },
+        {
+          "id": "s2",
+          "narrationWindow": {
+            "endMs": 20615,
+            "startMs": 10938
+          },
+          "sceneRef": "s2",
+          "visualIntent": "editorial illustration: This is the story of how one quiet leaf connected continents. All"
+        },
+        {
+          "id": "s3",
+          "narrationWindow": {
+            "endMs": 31133,
+            "startMs": 20615
+          },
+          "sceneRef": "s3",
+          "visualIntent": "editorial illustration: The leaves look simple, but the plant can live for more than"
+        },
+        {
+          "id": "s4",
+          "narrationWindow": {
+            "endMs": 37443,
+            "startMs": 31133
+          },
+          "sceneRef": "s4",
+          "visualIntent": "editorial illustration: Science adds a firmer date: archaeologists found real tea leaves in the"
+        },
+        {
+          "id": "s5",
+          "narrationWindow": {
+            "endMs": 42913,
+            "startMs": 37443
+          },
+          "sceneRef": "s5",
+          "visualIntent": "editorial illustration: Gentler herbal infusions grew alongside it: for centuries the leaf was medicine"
+        },
+        {
+          "id": "s6",
+          "narrationWindow": {
+            "endMs": 53010,
+            "startMs": 42913
+          },
+          "sceneRef": "s6",
+          "visualIntent": "editorial illustration: By the Tang dynasty, tea had grown from remedy into ritual."
+        },
+        {
+          "id": "s7",
+          "narrationWindow": {
+            "endMs": 66052,
+            "startMs": 53010
+          },
+          "sceneRef": "s7",
+          "visualIntent": "editorial illustration: Around the year 760, the scholar Lu Yu wrote the Classic of"
+        },
+        {
+          "id": "s8",
+          "narrationWindow": {
+            "endMs": 83722,
+            "startMs": 66052
+          },
+          "sceneRef": "s8",
+          "visualIntent": "editorial illustration: Pressed bricks carried tea on horseback and camel across Asia, hard enough"
+        },
+        {
+          "id": "s9",
+          "narrationWindow": {
+            "endMs": 92978,
+            "startMs": 83722
+          },
+          "sceneRef": "s9",
+          "visualIntent": "editorial illustration: In a quiet room, the tea ceremony turns a bowl of matcha"
+        },
+        {
+          "id": "s10",
+          "narrationWindow": {
+            "endMs": 100130,
+            "startMs": 92978
+          },
+          "sceneRef": "s10",
+          "visualIntent": "editorial illustration: Tea had become a philosophy you can drink."
+        },
+        {
+          "id": "s11",
+          "narrationWindow": {
+            "endMs": 108544,
+            "startMs": 100130
+          },
+          "sceneRef": "s11",
+          "visualIntent": "editorial illustration: Then commerce put the drink on the road: pressed bricks were traded"
+        },
+        {
+          "id": "s12",
+          "narrationWindow": {
+            "endMs": 118642,
+            "startMs": 108544
+          },
+          "sceneRef": "s12",
+          "visualIntent": "editorial illustration: Caravans crossed the desert from oasis to oasis, mapping each route that"
+        },
+        {
+          "id": "s13",
+          "narrationWindow": {
+            "endMs": 127056,
+            "startMs": 118642
+          },
+          "sceneRef": "s13",
+          "visualIntent": "editorial illustration: The ocean changed the pace of trade: merchant ships opened a direct"
+        },
+        {
+          "id": "s14",
+          "narrationWindow": {
+            "endMs": 156085,
+            "startMs": 127056
+          },
+          "sceneRef": "s14",
+          "visualIntent": "editorial illustration: Demand grew so fierce that shipyards built the fastest sailing ships ever"
+        },
+        {
+          "id": "s15",
+          "narrationWindow": {
+            "endMs": 176280,
+            "startMs": 156085
+          },
+          "sceneRef": "s15",
+          "visualIntent": "editorial illustration: In London the cargo met its greatest market. The docks received most"
+        },
+        {
+          "id": "s16",
+          "narrationWindow": {
+            "endMs": 179645,
+            "startMs": 176280
+          },
+          "sceneRef": "s16",
+          "visualIntent": "editorial illustration: Along the Thames, the great city warehouses fed the docks, and the"
+        },
+        {
+          "id": "s17",
+          "narrationWindow": {
+            "endMs": 198998,
+            "startMs": 179645
+          },
+          "sceneRef": "s17",
+          "visualIntent": "editorial illustration: What began as an expensive luxury had become the daily ritual of"
+        },
+        {
+          "id": "s18",
+          "narrationWindow": {
+            "endMs": 214144,
+            "startMs": 198998
+          },
+          "sceneRef": "s18",
+          "visualIntent": "editorial illustration: Today, pickers still walk the hill rows, plucking two leaves and a"
+        },
+        {
+          "id": "s19",
+          "narrationWindow": {
+            "endMs": 230552,
+            "startMs": 214144
+          },
+          "sceneRef": "s19",
+          "visualIntent": "editorial illustration: On the far side of the world, the fleet reached San Francisco,"
+        },
+        {
+          "id": "s20",
+          "narrationWindow": {
+            "endMs": 240229,
+            "startMs": 230552
+          },
+          "sceneRef": "s20",
+          "visualIntent": "editorial illustration: In Turkey, tea is served hot in a small tulip glass from"
+        },
+        {
+          "id": "s21",
+          "narrationWindow": {
+            "endMs": 252850,
+            "startMs": 240229
+          },
+          "sceneRef": "s21",
+          "visualIntent": "editorial illustration: In northern Nigeria, teapots move from hand to hand in the street."
+        },
+        {
+          "id": "s22",
+          "narrationWindow": {
+            "endMs": 257899,
+            "startMs": 252850
+          },
+          "sceneRef": "s22",
+          "visualIntent": "editorial illustration: In India, chai boiled with milk and spice is sold on every"
+        },
+        {
+          "id": "s23",
+          "narrationWindow": {
+            "endMs": 263368,
+            "startMs": 257899
+          },
+          "sceneRef": "s23",
+          "visualIntent": "editorial illustration: One plant, carried by monks, merchants, and emigrants, now marks the pause"
+        },
+        {
+          "id": "s24",
+          "narrationWindow": {
+            "endMs": 298288,
+            "startMs": 263368
+          },
+          "sceneRef": "s24",
+          "visualIntent": "editorial illustration: The kettle asks for patience; the glass is passed, and the day"
+        }
+      ],
+      "briefHash": "f0dfeec2d20986e4e807c5c9cea3c0f57879357b7c3676f5d1f96e6c255a5fbb",
+      "fallback": {
+        "declared": true,
+        "mode": "kenburns",
+        "reason": "no footage or rig guarantee at plan time — Smart Motion kenburns is the lane's declared default"
+      },
+      "fingerprint": "80ba165a3186c556111a5ed785a1976743113f52ca95caf30ffe575abc7a8a99",
+      "format": "story",
+      "fps": 30,
+      "height": 1080,
+      "laneContract": {
+        "fingerprint": "fb3984cd962cfc476e83cb7eaec4f5c7cfad0b53d1bfc20d2234dffb7688b9c5",
+        "version": 3
+      },
+      "narration": {
+        "source": "sentence-timestamps",
+        "text": "Look at almost any city on Earth and you will find it: a kettle, a glass, a shared pause in the middle of a busy day. Tea is the second most consumed drink in the world, after water.\n\nThis is the story of how one quiet leaf connected continents. All tea comes from a single plant: Camellia sinensis, an evergreen tree with soft green leaves, native to the river valleys of south west China.\n\nThe leaves look simple, but the plant can live for more than a hundred years. Chinese tradition says tea appeared when leaves drifted into an emperor's boiling water.\n\nScience adds a firmer date: archaeologists found real tea leaves in the tomb of a Han emperor, buried more than two thousand years ago.\n\nGentler herbal infusions grew alongside it: for centuries the leaf was medicine first, boiled into a bitter brew against tiredness, while other flowers were brewed into softer drinks across the countryside.\n\nBy the Tang dynasty, tea had grown from remedy into ritual.\n\nAround the year 760, the scholar Lu Yu wrote the Classic of Tea, the first book devoted to the leaf, from growing to heating the water to serving it with care.\n\nPressed bricks carried tea on horseback and camel across Asia, hard enough to travel for months. A drink had become a culture. In Japan, Buddhist monks carried the leaf east, and preparing tea slowly became a discipline of attention.\n\nIn a quiet room, the tea ceremony turns a bowl of matcha into a choreography of gesture, season, and hospitality. Teahouses were built around a single quiet question: how do you share a moment without hurry?\n\nTea had become a philosophy you can drink.\n\nThen commerce put the drink on the road: pressed bricks were traded for horses, salt, and wool in Central Asia.\n\nCaravans crossed the desert from oasis to oasis, mapping each route that would carry goods for a thousand years; on the long climb into Tibet, traders crossed rivers on iron chains; wherever the caravans stopped at night, fire and hospitality followed.\n\nThe ocean changed the pace of trade: merchant ships opened a direct sea route, and by the eighteenth century hundreds of vessels carried the cargo westward every year.\n\nDemand grew so fierce that shipyards built the fastest sailing ships ever made; their races home with the season's first cargo became a public sport, and crowds watched the horizon for the winning ship; for a few decades, the fastest prize on the ocean was this one harvest.\n\nIn London the cargo met its greatest market. The docks received most of the tea England drank, and the drink crossed every class line, from Parliament to the cheapest teahouse.\n\nAlong the Thames, the great city warehouses fed the docks, and the bridges linked bank to bank above the busiest port in the world.\n\nWhat began as an expensive luxury had become the daily ritual of an entire nation. In the nineteenth century, seeds and seedlings reached India and Ceylon, and hillsides of wild forest were cleared into tea gardens.\n\nToday, pickers still walk the hill rows, plucking two leaves and a bud by hand, exactly as growers have done for centuries; a tea garden takes years to mature, so planting a hillside was always an act of patience.\n\nOn the far side of the world, the fleet reached San Francisco, where a famous bridge still spans the gate of the Pacific.\n\nIn Turkey, tea is served hot in a small tulip glass from a double kettle; in Morocco green tea with fresh mint is poured from high above for every guest.\n\nIn northern Nigeria, teapots move from hand to hand in the street.\n\nIn India, chai boiled with milk and spice is sold on every corner.\n\nOne plant, carried by monks, merchants, and emigrants, now marks the pause in almost every language on Earth; few commodities have left so gentle a trace on ordinary life.\n\nThe kettle asks for patience; the glass is passed, and the day resumes a little warmer; hand a stranger a warm cup, and for a minute you share something older than borders; the story of tea is the story of people learning to share a quiet moment, and that story is still being poured.",
+        "voiceId": "tongtong"
+      },
+      "parentRevision": 11,
+      "planId": "plan-cmy5qkqx90004dju78jiee4og",
+      "qcProfile": "story-compositor-v1",
+      "renderMode": "kenburns",
+      "rendererVersion": "ibismuh-studio-renderer-v1",
+      "revision": 12,
+      "timeline": {
+        "ops": [
+          {
+            "beatId": "s1",
+            "endMs": 10938,
+            "id": "caption:s1:0",
+            "op": "caption",
+            "params": {
+              "text": "Look at almost any city on Earth and you will find it: a kettle, a glass, a…"
+            },
+            "role": "caption",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s1",
+            "endMs": 400,
+            "id": "transition:s1:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "assetRef": "s1",
+            "beatId": "s1",
+            "endMs": 10938,
+            "id": "showAsset:s1:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s1"
+            },
+            "role": "board",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s1",
+            "endMs": 10938,
+            "id": "cameraMove:s1:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s2",
+            "endMs": 20615,
+            "id": "caption:s2:0",
+            "op": "caption",
+            "params": {
+              "text": "This is the story of how one quiet leaf connected continents."
+            },
+            "role": "caption",
+            "sceneRef": "s2",
+            "startMs": 10938
+          },
+          {
+            "beatId": "s2",
+            "endMs": 11338,
+            "id": "transition:s2:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s2",
+            "startMs": 10938
+          },
+          {
+            "assetRef": "s2",
+            "beatId": "s2",
+            "endMs": 20615,
+            "id": "showAsset:s2:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s2"
+            },
+            "role": "board",
+            "sceneRef": "s2",
+            "startMs": 10938
+          },
+          {
+            "beatId": "s2",
+            "endMs": 20615,
+            "id": "cameraMove:s2:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s2",
+            "startMs": 10938
+          },
+          {
+            "beatId": "s3",
+            "endMs": 31133,
+            "id": "caption:s3:0",
+            "op": "caption",
+            "params": {
+              "text": "The leaves look simple, but the plant can live for more than a hundred years."
+            },
+            "role": "caption",
+            "sceneRef": "s3",
+            "startMs": 20615
+          },
+          {
+            "beatId": "s3",
+            "endMs": 21015,
+            "id": "transition:s3:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s3",
+            "startMs": 20615
+          },
+          {
+            "assetRef": "s3",
+            "beatId": "s3",
+            "endMs": 31133,
+            "id": "showAsset:s3:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s3"
+            },
+            "role": "board",
+            "sceneRef": "s3",
+            "startMs": 20615
+          },
+          {
+            "beatId": "s3",
+            "endMs": 31133,
+            "id": "cameraMove:s3:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s3",
+            "startMs": 20615
+          },
+          {
+            "beatId": "s4",
+            "endMs": 37443,
+            "id": "caption:s4:0",
+            "op": "caption",
+            "params": {
+              "text": "Science adds a firmer date: archaeologists found real tea leaves in the tomb…"
+            },
+            "role": "caption",
+            "sceneRef": "s4",
+            "startMs": 31133
+          },
+          {
+            "beatId": "s4",
+            "endMs": 31533,
+            "id": "transition:s4:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s4",
+            "startMs": 31133
+          },
+          {
+            "assetRef": "s4",
+            "beatId": "s4",
+            "endMs": 37443,
+            "id": "showAsset:s4:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s4"
+            },
+            "role": "board",
+            "sceneRef": "s4",
+            "startMs": 31133
+          },
+          {
+            "beatId": "s4",
+            "endMs": 37443,
+            "id": "cameraMove:s4:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s4",
+            "startMs": 31133
+          },
+          {
+            "beatId": "s5",
+            "endMs": 42913,
+            "id": "caption:s5:0",
+            "op": "caption",
+            "params": {
+              "text": "Gentler herbal infusions grew alongside it: for centuries the leaf was…"
+            },
+            "role": "caption",
+            "sceneRef": "s5",
+            "startMs": 37443
+          },
+          {
+            "beatId": "s5",
+            "endMs": 37843,
+            "id": "transition:s5:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s5",
+            "startMs": 37443
+          },
+          {
+            "assetRef": "s5",
+            "beatId": "s5",
+            "endMs": 42913,
+            "id": "showAsset:s5:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s5"
+            },
+            "role": "board",
+            "sceneRef": "s5",
+            "startMs": 37443
+          },
+          {
+            "beatId": "s5",
+            "endMs": 42913,
+            "id": "cameraMove:s5:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s5",
+            "startMs": 37443
+          },
+          {
+            "beatId": "s6",
+            "endMs": 53010,
+            "id": "caption:s6:0",
+            "op": "caption",
+            "params": {
+              "text": "By the Tang dynasty, tea had grown from remedy into ritual."
+            },
+            "role": "caption",
+            "sceneRef": "s6",
+            "startMs": 42913
+          },
+          {
+            "beatId": "s6",
+            "endMs": 43313,
+            "id": "transition:s6:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s6",
+            "startMs": 42913
+          },
+          {
+            "assetRef": "s6",
+            "beatId": "s6",
+            "endMs": 53010,
+            "id": "showAsset:s6:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s6"
+            },
+            "role": "board",
+            "sceneRef": "s6",
+            "startMs": 42913
+          },
+          {
+            "beatId": "s6",
+            "endMs": 53010,
+            "id": "cameraMove:s6:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s6",
+            "startMs": 42913
+          },
+          {
+            "beatId": "s7",
+            "endMs": 66052,
+            "id": "caption:s7:0",
+            "op": "caption",
+            "params": {
+              "text": "Around the year 760, the scholar Lu Yu wrote the Classic of Tea, the first…"
+            },
+            "role": "caption",
+            "sceneRef": "s7",
+            "startMs": 53010
+          },
+          {
+            "beatId": "s7",
+            "endMs": 53410,
+            "id": "transition:s7:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s7",
+            "startMs": 53010
+          },
+          {
+            "assetRef": "s7",
+            "beatId": "s7",
+            "endMs": 66052,
+            "id": "showAsset:s7:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s7"
+            },
+            "role": "board",
+            "sceneRef": "s7",
+            "startMs": 53010
+          },
+          {
+            "beatId": "s7",
+            "endMs": 66052,
+            "id": "cameraMove:s7:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s7",
+            "startMs": 53010
+          },
+          {
+            "beatId": "s8",
+            "endMs": 83722,
+            "id": "caption:s8:0",
+            "op": "caption",
+            "params": {
+              "text": "Pressed bricks carried tea on horseback and camel across Asia, hard enough to…"
+            },
+            "role": "caption",
+            "sceneRef": "s8",
+            "startMs": 66052
+          },
+          {
+            "beatId": "s8",
+            "endMs": 66452,
+            "id": "transition:s8:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s8",
+            "startMs": 66052
+          },
+          {
+            "assetRef": "s8",
+            "beatId": "s8",
+            "endMs": 83722,
+            "id": "showAsset:s8:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s8"
+            },
+            "role": "board",
+            "sceneRef": "s8",
+            "startMs": 66052
+          },
+          {
+            "beatId": "s8",
+            "endMs": 83722,
+            "id": "cameraMove:s8:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s8",
+            "startMs": 66052
+          },
+          {
+            "beatId": "s9",
+            "endMs": 92978,
+            "id": "caption:s9:0",
+            "op": "caption",
+            "params": {
+              "text": "In a quiet room, the tea ceremony turns a bowl of matcha into a choreography…"
+            },
+            "role": "caption",
+            "sceneRef": "s9",
+            "startMs": 83722
+          },
+          {
+            "beatId": "s9",
+            "endMs": 84122,
+            "id": "transition:s9:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s9",
+            "startMs": 83722
+          },
+          {
+            "assetRef": "s9",
+            "beatId": "s9",
+            "endMs": 92978,
+            "id": "showAsset:s9:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s9"
+            },
+            "role": "board",
+            "sceneRef": "s9",
+            "startMs": 83722
+          },
+          {
+            "beatId": "s9",
+            "endMs": 92978,
+            "id": "cameraMove:s9:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s9",
+            "startMs": 83722
+          },
+          {
+            "beatId": "s10",
+            "endMs": 100130,
+            "id": "caption:s10:0",
+            "op": "caption",
+            "params": {
+              "text": "Tea had become a philosophy you can drink."
+            },
+            "role": "caption",
+            "sceneRef": "s10",
+            "startMs": 92978
+          },
+          {
+            "beatId": "s10",
+            "endMs": 93378,
+            "id": "transition:s10:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s10",
+            "startMs": 92978
+          },
+          {
+            "assetRef": "s10",
+            "beatId": "s10",
+            "endMs": 100130,
+            "id": "showAsset:s10:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s10"
+            },
+            "role": "board",
+            "sceneRef": "s10",
+            "startMs": 92978
+          },
+          {
+            "beatId": "s10",
+            "endMs": 100130,
+            "id": "cameraMove:s10:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s10",
+            "startMs": 92978
+          },
+          {
+            "beatId": "s11",
+            "endMs": 108544,
+            "id": "caption:s11:0",
+            "op": "caption",
+            "params": {
+              "text": "Then commerce put the drink on the road: pressed bricks were traded for…"
+            },
+            "role": "caption",
+            "sceneRef": "s11",
+            "startMs": 100130
+          },
+          {
+            "beatId": "s11",
+            "endMs": 100530,
+            "id": "transition:s11:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s11",
+            "startMs": 100130
+          },
+          {
+            "assetRef": "s11",
+            "beatId": "s11",
+            "endMs": 108544,
+            "id": "showAsset:s11:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s11"
+            },
+            "role": "board",
+            "sceneRef": "s11",
+            "startMs": 100130
+          },
+          {
+            "beatId": "s11",
+            "endMs": 108544,
+            "id": "cameraMove:s11:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s11",
+            "startMs": 100130
+          },
+          {
+            "beatId": "s12",
+            "endMs": 118642,
+            "id": "caption:s12:0",
+            "op": "caption",
+            "params": {
+              "text": "Caravans crossed the desert from oasis to oasis, mapping each route that would…"
+            },
+            "role": "caption",
+            "sceneRef": "s12",
+            "startMs": 108544
+          },
+          {
+            "beatId": "s12",
+            "endMs": 108944,
+            "id": "transition:s12:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s12",
+            "startMs": 108544
+          },
+          {
+            "assetRef": "s12",
+            "beatId": "s12",
+            "endMs": 118642,
+            "id": "showAsset:s12:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s12"
+            },
+            "role": "board",
+            "sceneRef": "s12",
+            "startMs": 108544
+          },
+          {
+            "beatId": "s12",
+            "endMs": 118642,
+            "id": "cameraMove:s12:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s12",
+            "startMs": 108544
+          },
+          {
+            "beatId": "s13",
+            "endMs": 127056,
+            "id": "caption:s13:0",
+            "op": "caption",
+            "params": {
+              "text": "The ocean changed the pace of trade: merchant ships opened a direct sea route,…"
+            },
+            "role": "caption",
+            "sceneRef": "s13",
+            "startMs": 118642
+          },
+          {
+            "beatId": "s13",
+            "endMs": 119042,
+            "id": "transition:s13:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s13",
+            "startMs": 118642
+          },
+          {
+            "assetRef": "s13",
+            "beatId": "s13",
+            "endMs": 127056,
+            "id": "showAsset:s13:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s13"
+            },
+            "role": "board",
+            "sceneRef": "s13",
+            "startMs": 118642
+          },
+          {
+            "beatId": "s13",
+            "endMs": 127056,
+            "id": "cameraMove:s13:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s13",
+            "startMs": 118642
+          },
+          {
+            "beatId": "s14",
+            "endMs": 156085,
+            "id": "caption:s14:0",
+            "op": "caption",
+            "params": {
+              "text": "Demand grew so fierce that shipyards built the fastest sailing ships ever…"
+            },
+            "role": "caption",
+            "sceneRef": "s14",
+            "startMs": 127056
+          },
+          {
+            "beatId": "s14",
+            "endMs": 127456,
+            "id": "transition:s14:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s14",
+            "startMs": 127056
+          },
+          {
+            "assetRef": "s14",
+            "beatId": "s14",
+            "endMs": 156085,
+            "id": "showAsset:s14:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s14"
+            },
+            "role": "board",
+            "sceneRef": "s14",
+            "startMs": 127056
+          },
+          {
+            "beatId": "s14",
+            "endMs": 156085,
+            "id": "cameraMove:s14:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s14",
+            "startMs": 127056
+          },
+          {
+            "beatId": "s15",
+            "endMs": 176280,
+            "id": "caption:s15:0",
+            "op": "caption",
+            "params": {
+              "text": "In London the cargo met its greatest market."
+            },
+            "role": "caption",
+            "sceneRef": "s15",
+            "startMs": 156085
+          },
+          {
+            "beatId": "s15",
+            "endMs": 156485,
+            "id": "transition:s15:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s15",
+            "startMs": 156085
+          },
+          {
+            "assetRef": "s15",
+            "beatId": "s15",
+            "endMs": 176280,
+            "id": "showAsset:s15:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s15"
+            },
+            "role": "board",
+            "sceneRef": "s15",
+            "startMs": 156085
+          },
+          {
+            "beatId": "s15",
+            "endMs": 176280,
+            "id": "cameraMove:s15:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s15",
+            "startMs": 156085
+          },
+          {
+            "beatId": "s16",
+            "endMs": 179645,
+            "id": "caption:s16:0",
+            "op": "caption",
+            "params": {
+              "text": "Along the Thames, the great city warehouses fed the docks, and the bridges…"
+            },
+            "role": "caption",
+            "sceneRef": "s16",
+            "startMs": 176280
+          },
+          {
+            "beatId": "s16",
+            "endMs": 176680,
+            "id": "transition:s16:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s16",
+            "startMs": 176280
+          },
+          {
+            "assetRef": "s16",
+            "beatId": "s16",
+            "endMs": 179645,
+            "id": "showAsset:s16:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s16"
+            },
+            "role": "board",
+            "sceneRef": "s16",
+            "startMs": 176280
+          },
+          {
+            "beatId": "s16",
+            "endMs": 179645,
+            "id": "cameraMove:s16:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s16",
+            "startMs": 176280
+          },
+          {
+            "beatId": "s17",
+            "endMs": 198998,
+            "id": "caption:s17:0",
+            "op": "caption",
+            "params": {
+              "text": "What began as an expensive luxury had become the daily ritual of an entire…"
+            },
+            "role": "caption",
+            "sceneRef": "s17",
+            "startMs": 179645
+          },
+          {
+            "beatId": "s17",
+            "endMs": 180045,
+            "id": "transition:s17:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s17",
+            "startMs": 179645
+          },
+          {
+            "assetRef": "s17",
+            "beatId": "s17",
+            "endMs": 198998,
+            "id": "showAsset:s17:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s17"
+            },
+            "role": "board",
+            "sceneRef": "s17",
+            "startMs": 179645
+          },
+          {
+            "beatId": "s17",
+            "endMs": 198998,
+            "id": "cameraMove:s17:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s17",
+            "startMs": 179645
+          },
+          {
+            "beatId": "s18",
+            "endMs": 214144,
+            "id": "caption:s18:0",
+            "op": "caption",
+            "params": {
+              "text": "Today, pickers still walk the hill rows, plucking two leaves and a bud by…"
+            },
+            "role": "caption",
+            "sceneRef": "s18",
+            "startMs": 198998
+          },
+          {
+            "beatId": "s18",
+            "endMs": 199398,
+            "id": "transition:s18:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s18",
+            "startMs": 198998
+          },
+          {
+            "assetRef": "s18",
+            "beatId": "s18",
+            "endMs": 214144,
+            "id": "showAsset:s18:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s18"
+            },
+            "role": "board",
+            "sceneRef": "s18",
+            "startMs": 198998
+          },
+          {
+            "beatId": "s18",
+            "endMs": 214144,
+            "id": "cameraMove:s18:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s18",
+            "startMs": 198998
+          },
+          {
+            "beatId": "s19",
+            "endMs": 230552,
+            "id": "caption:s19:0",
+            "op": "caption",
+            "params": {
+              "text": "On the far side of the world, the fleet reached San Francisco, where a famous…"
+            },
+            "role": "caption",
+            "sceneRef": "s19",
+            "startMs": 214144
+          },
+          {
+            "beatId": "s19",
+            "endMs": 214544,
+            "id": "transition:s19:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s19",
+            "startMs": 214144
+          },
+          {
+            "assetRef": "s19",
+            "beatId": "s19",
+            "endMs": 230552,
+            "id": "showAsset:s19:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s19"
+            },
+            "role": "board",
+            "sceneRef": "s19",
+            "startMs": 214144
+          },
+          {
+            "beatId": "s19",
+            "endMs": 230552,
+            "id": "cameraMove:s19:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s19",
+            "startMs": 214144
+          },
+          {
+            "beatId": "s20",
+            "endMs": 240229,
+            "id": "caption:s20:0",
+            "op": "caption",
+            "params": {
+              "text": "In Turkey, tea is served hot in a small tulip glass from a double kettle; in…"
+            },
+            "role": "caption",
+            "sceneRef": "s20",
+            "startMs": 230552
+          },
+          {
+            "beatId": "s20",
+            "endMs": 230952,
+            "id": "transition:s20:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s20",
+            "startMs": 230552
+          },
+          {
+            "assetRef": "s20",
+            "beatId": "s20",
+            "endMs": 240229,
+            "id": "showAsset:s20:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s20"
+            },
+            "role": "board",
+            "sceneRef": "s20",
+            "startMs": 230552
+          },
+          {
+            "beatId": "s20",
+            "endMs": 240229,
+            "id": "cameraMove:s20:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s20",
+            "startMs": 230552
+          },
+          {
+            "beatId": "s21",
+            "endMs": 252850,
+            "id": "caption:s21:0",
+            "op": "caption",
+            "params": {
+              "text": "In northern Nigeria, teapots move from hand to hand in the street."
+            },
+            "role": "caption",
+            "sceneRef": "s21",
+            "startMs": 240229
+          },
+          {
+            "beatId": "s21",
+            "endMs": 240629,
+            "id": "transition:s21:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s21",
+            "startMs": 240229
+          },
+          {
+            "assetRef": "s21",
+            "beatId": "s21",
+            "endMs": 252850,
+            "id": "showAsset:s21:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s21"
+            },
+            "role": "board",
+            "sceneRef": "s21",
+            "startMs": 240229
+          },
+          {
+            "beatId": "s21",
+            "endMs": 252850,
+            "id": "cameraMove:s21:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s21",
+            "startMs": 240229
+          },
+          {
+            "beatId": "s22",
+            "endMs": 257899,
+            "id": "caption:s22:0",
+            "op": "caption",
+            "params": {
+              "text": "In India, chai boiled with milk and spice is sold on every corner."
+            },
+            "role": "caption",
+            "sceneRef": "s22",
+            "startMs": 252850
+          },
+          {
+            "beatId": "s22",
+            "endMs": 253250,
+            "id": "transition:s22:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s22",
+            "startMs": 252850
+          },
+          {
+            "assetRef": "s22",
+            "beatId": "s22",
+            "endMs": 257899,
+            "id": "showAsset:s22:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s22"
+            },
+            "role": "board",
+            "sceneRef": "s22",
+            "startMs": 252850
+          },
+          {
+            "beatId": "s22",
+            "endMs": 257899,
+            "id": "cameraMove:s22:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s22",
+            "startMs": 252850
+          },
+          {
+            "beatId": "s23",
+            "endMs": 263368,
+            "id": "caption:s23:0",
+            "op": "caption",
+            "params": {
+              "text": "One plant, carried by monks, merchants, and emigrants, now marks the pause in…"
+            },
+            "role": "caption",
+            "sceneRef": "s23",
+            "startMs": 257899
+          },
+          {
+            "beatId": "s23",
+            "endMs": 258299,
+            "id": "transition:s23:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s23",
+            "startMs": 257899
+          },
+          {
+            "assetRef": "s23",
+            "beatId": "s23",
+            "endMs": 263368,
+            "id": "showAsset:s23:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s23"
+            },
+            "role": "board",
+            "sceneRef": "s23",
+            "startMs": 257899
+          },
+          {
+            "beatId": "s23",
+            "endMs": 263368,
+            "id": "cameraMove:s23:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s23",
+            "startMs": 257899
+          },
+          {
+            "beatId": "s24",
+            "endMs": 298288,
+            "id": "caption:s24:0",
+            "op": "caption",
+            "params": {
+              "text": "The kettle asks for patience; the glass is passed, and the day resumes a…"
+            },
+            "role": "caption",
+            "sceneRef": "s24",
+            "startMs": 263368
+          },
+          {
+            "beatId": "s24",
+            "endMs": 263768,
+            "id": "transition:s24:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s24",
+            "startMs": 263368
+          },
+          {
+            "assetRef": "s24",
+            "beatId": "s24",
+            "endMs": 298288,
+            "id": "showAsset:s24:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s24"
+            },
+            "role": "board",
+            "sceneRef": "s24",
+            "startMs": 263368
+          },
+          {
+            "beatId": "s24",
+            "endMs": 298288,
+            "id": "cameraMove:s24:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s24",
+            "startMs": 263368
+          }
+        ],
+        "planRef": "plan-cmy5qkqx90004dju78jiee4og",
+        "version": 1
+      },
+      "version": 1,
+      "videoType": "story",
+      "width": 1920
+    },
+    "laneDoc": {
+      "sceneCount": 24,
+      "planner": "storyboard-job",
+      "llmPass": "skipped"
+    },
+    "assets": [
+      {
+        "id": "cmy5qva1b0019dju7hayblf1s",
+        "assetId": "narration-audio",
+        "kind": "audio",
+        "sourceKind": "generated",
+        "provider": "flite",
+        "url": "/api/assets/cmy5qva1b0019dju7hayblf1s",
+        "contentHash": "97564ac3a51ba04ffe2625219bc018cdbcbb9e8891c5f26fb9fafd2c33faec29",
+        "width": null,
+        "height": null,
+        "durationMs": 298288,
+        "license": "Generated — creator owned",
+        "sceneRef": null,
+        "bytes": 13154548,
+        "createdAt": "2026-12-27T11:07:49.775Z"
+      },
+      {
+        "id": "cmy5rb9fh0030dju78o6sguyb",
+        "assetId": "img-s1",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9fh0030dju78o6sguyb",
+        "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+        "width": 1920,
+        "height": 3410,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s1",
+        "bytes": 1312259,
+        "createdAt": "2026-12-27T11:20:15.485Z"
+      },
+      {
+        "id": "cmy5rb9g40032dju701g2ibg8",
+        "assetId": "img-s2",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9g40032dju701g2ibg8",
+        "contentHash": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+        "width": 1920,
+        "height": 2560,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s2",
+        "bytes": 1622448,
+        "createdAt": "2026-12-27T11:20:15.508Z"
+      },
+      {
+        "id": "cmy5rb9gi0034dju7xgud4yfk",
+        "assetId": "img-s3",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9gi0034dju7xgud4yfk",
+        "contentHash": "45409b4de085bba81029c2ef62375e59969e243db7b4107a8fdb0329accbed06",
+        "width": 1920,
+        "height": 1440,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s3",
+        "bytes": 729227,
+        "createdAt": "2026-12-27T11:20:15.523Z"
+      },
+      {
+        "id": "cmy5rb9gy0036dju71590iy3q",
+        "assetId": "img-s4",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9gy0036dju71590iy3q",
+        "contentHash": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+        "width": 1920,
+        "height": 2880,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s4",
+        "bytes": 812658,
+        "createdAt": "2026-12-27T11:20:15.538Z"
+      },
+      {
+        "id": "cmy5rb9hx0038dju7f2sfq86z",
+        "assetId": "img-s5",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9hx0038dju7f2sfq86z",
+        "contentHash": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+        "width": 1920,
+        "height": 1920,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s5",
+        "bytes": 547355,
+        "createdAt": "2026-12-27T11:20:15.573Z"
+      },
+      {
+        "id": "cmy5rb9i5003adju7x9cm4mpt",
+        "assetId": "img-s6",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9i5003adju7x9cm4mpt",
+        "contentHash": "9c92eccb421d776dbb248562b1212a7ba5999ffe9c275602f429acb69e7c1b93",
+        "width": 1920,
+        "height": 417,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s6",
+        "bytes": 280802,
+        "createdAt": "2026-12-27T11:20:15.581Z"
+      },
+      {
+        "id": "cmy5rb9ii003cdju7zzuc8pp6",
+        "assetId": "img-s7",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9ii003cdju7zzuc8pp6",
+        "contentHash": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+        "width": 1920,
+        "height": 2560,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s7",
+        "bytes": 748736,
+        "createdAt": "2026-12-27T11:20:15.594Z"
+      },
+      {
+        "id": "cmy5rb9ip003edju7j9wo2cgg",
+        "assetId": "img-s8",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9ip003edju7j9wo2cgg",
+        "contentHash": "44cc85639f99d871befad8ead257c06b99e3a0c9c10f3fdcd3ae75d649b73803",
+        "width": 1920,
+        "height": 1920,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s8",
+        "bytes": 1037933,
+        "createdAt": "2026-12-27T11:20:15.601Z"
+      },
+      {
+        "id": "cmy5rb9j3003gdju7gkt1moxj",
+        "assetId": "img-s9",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9j3003gdju7gkt1moxj",
+        "contentHash": "aadb43a7d856a211325aed7dbdfcda21a1436b82d159ae60734224c6bb3910c0",
+        "width": 1567,
+        "height": 1052,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s9",
+        "bytes": 179996,
+        "createdAt": "2026-12-27T11:20:15.615Z"
+      },
+      {
+        "id": "cmy5rb9jd003idju734owk57q",
+        "assetId": "img-s10",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9jd003idju734owk57q",
+        "contentHash": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+        "width": 1920,
+        "height": 1280,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s10",
+        "bytes": 367001,
+        "createdAt": "2026-12-27T11:20:15.625Z"
+      },
+      {
+        "id": "cmy5rb9jp003kdju7u3lkb62t",
+        "assetId": "img-s11",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9jp003kdju7u3lkb62t",
+        "contentHash": "846dcb78bfc6119df1f4c548731a45715cebbda71af62f19b38c5febb9f3da61",
+        "width": 1920,
+        "height": 1440,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s11",
+        "bytes": 662083,
+        "createdAt": "2026-12-27T11:20:15.637Z"
+      },
+      {
+        "id": "cmy5rb9kv003mdju7q7vqda43",
+        "assetId": "img-s12",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9kv003mdju7q7vqda43",
+        "contentHash": "7c928abe6d14cbdea3cc9ad358c5fba78f29a4f5cd2d1099464001009c36b5bb",
+        "width": 1920,
+        "height": 1407,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s12",
+        "bytes": 1295676,
+        "createdAt": "2026-12-27T11:20:15.679Z"
+      },
+      {
+        "id": "cmy5rb9l5003odju7ton6elef",
+        "assetId": "img-s13",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9l5003odju7ton6elef",
+        "contentHash": "45d1de70be14a8142b97ca77420c5e5cdef20cb560d4300e7b2d26c8ae9c47fa",
+        "width": 510,
+        "height": 857,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s13",
+        "bytes": 475863,
+        "createdAt": "2026-12-27T11:20:15.689Z"
+      },
+      {
+        "id": "cmy5rb9li003qdju7y5kplhvd",
+        "assetId": "img-s14",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9li003qdju7y5kplhvd",
+        "contentHash": "7e6b789ff5f5c32338dd2060f2c708965e6966fb24f4e30f35a9e14dce9f7bfa",
+        "width": 1920,
+        "height": 1199,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s14",
+        "bytes": 891667,
+        "createdAt": "2026-12-27T11:20:15.702Z"
+      },
+      {
+        "id": "cmy5rb9m5003sdju7wbubd4lo",
+        "assetId": "img-s15",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9m5003sdju7wbubd4lo",
+        "contentHash": "1b21863de122de79668c5acaf1cc7778bf5408ba5eef445e74299eacc045da49",
+        "width": 1920,
+        "height": 1921,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s15",
+        "bytes": 842117,
+        "createdAt": "2026-12-27T11:20:15.725Z"
+      },
+      {
+        "id": "cmy5rb9nn003udju7lhsjd49t",
+        "assetId": "img-s16",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9nn003udju7lhsjd49t",
+        "contentHash": "47b1cd96e6bb439d53ac9ca404bfa9678da6ad8e9e07aa8f461c896f64367cbd",
+        "width": 1920,
+        "height": 1427,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s16",
+        "bytes": 712992,
+        "createdAt": "2026-12-27T11:20:15.779Z"
+      },
+      {
+        "id": "cmy5rb9o0003wdju722g0zu7j",
+        "assetId": "img-s17",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9o0003wdju722g0zu7j",
+        "contentHash": "73555f54c7dedf534d616b9c40c8f6f35072957f1ffbd79082fab5026f6cebe6",
+        "width": 1920,
+        "height": 1240,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s17",
+        "bytes": 1457122,
+        "createdAt": "2026-12-27T11:20:15.792Z"
+      },
+      {
+        "id": "cmy5rb9ou003ydju7iwyx3ef2",
+        "assetId": "img-s18",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9ou003ydju7iwyx3ef2",
+        "contentHash": "fa19252d523093bb87ced8593bef3f1616c66db87db27fa0becfb74e5ab56386",
+        "width": 1920,
+        "height": 1437,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s18",
+        "bytes": 498120,
+        "createdAt": "2026-12-27T11:20:15.822Z"
+      },
+      {
+        "id": "cmy5rb9pc0040dju70xe2n23y",
+        "assetId": "img-s19",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9pc0040dju70xe2n23y",
+        "contentHash": "5f86c94a7c52d9efd495706751f59d189cdd679aafcb026537a70797f8a7d96a",
+        "width": 1920,
+        "height": 539,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s19",
+        "bytes": 177331,
+        "createdAt": "2026-12-27T11:20:15.840Z"
+      },
+      {
+        "id": "cmy5rb9q90042dju79lvo70sm",
+        "assetId": "img-s20",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9q90042dju79lvo70sm",
+        "contentHash": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+        "width": 774,
+        "height": 1032,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s20",
+        "bytes": 97697,
+        "createdAt": "2026-12-27T11:20:15.873Z"
+      },
+      {
+        "id": "cmy5rb9qk0044dju758mynncc",
+        "assetId": "img-s21",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9qk0044dju758mynncc",
+        "contentHash": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+        "width": 1080,
+        "height": 1154,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s21",
+        "bytes": 873515,
+        "createdAt": "2026-12-27T11:20:15.884Z"
+      },
+      {
+        "id": "cmy5rb9qu0046dju7i5l919ig",
+        "assetId": "img-s22",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9qu0046dju7i5l919ig",
+        "contentHash": "7220225a9abe0e110bd9f037c9b7b956f040da00e5544019df13829b1364d5c9",
+        "width": 1920,
+        "height": 1440,
+        "durationMs": null,
+        "license": "PDM-1.0",
+        "sceneRef": "s22",
+        "bytes": 621804,
+        "createdAt": "2026-12-27T11:20:15.894Z"
+      },
+      {
+        "id": "cmy5rb9r40048dju77slv9wsg",
+        "assetId": "img-s23",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9r40048dju77slv9wsg",
+        "contentHash": "7c071705ddfd0225160bfffe17cfb12e1bf99ffeea1805061ae9e21aa4184af1",
+        "width": 1920,
+        "height": 1440,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s23",
+        "bytes": 742408,
+        "createdAt": "2026-12-27T11:20:15.904Z"
+      },
+      {
+        "id": "cmy5rb9ro004adju7d2rz4zyd",
+        "assetId": "img-s24",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy5rb9ro004adju7d2rz4zyd",
+        "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+        "width": 1920,
+        "height": 3410,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s24",
+        "bytes": 1312259,
+        "createdAt": "2026-12-27T11:20:15.924Z"
+      }
+    ],
+    "audioReceipt": {
+      "channels": 1,
+      "durationMs": 298288,
+      "model": "ffmpeg-flite",
+      "normalization": {
+        "applied": false
+      },
+      "provider": "flite",
+      "sampleRate": 22050,
+      "sentenceSpans": [
+        {
+          "endMs": 10938,
+          "id": "sent-1",
+          "startMs": 0
+        },
+        {
+          "endMs": 15987,
+          "id": "sent-2",
+          "startMs": 10938
+        },
+        {
+          "endMs": 20615,
+          "id": "sent-3",
+          "startMs": 15987
+        },
+        {
+          "endMs": 31133,
+          "id": "sent-4",
+          "startMs": 20615
+        },
+        {
+          "endMs": 37443,
+          "id": "sent-5",
+          "startMs": 31133
+        },
+        {
+          "endMs": 42913,
+          "id": "sent-6",
+          "startMs": 37443
+        },
+        {
+          "endMs": 53010,
+          "id": "sent-7",
+          "startMs": 42913
+        },
+        {
+          "endMs": 66052,
+          "id": "sent-8",
+          "startMs": 53010
+        },
+        {
+          "endMs": 70680,
+          "id": "sent-9",
+          "startMs": 66052
+        },
+        {
+          "endMs": 83722,
+          "id": "sent-10",
+          "startMs": 70680
+        },
+        {
+          "endMs": 90454,
+          "id": "sent-11",
+          "startMs": 83722
+        },
+        {
+          "endMs": 92978,
+          "id": "sent-12",
+          "startMs": 90454
+        },
+        {
+          "endMs": 100130,
+          "id": "sent-13",
+          "startMs": 92978
+        },
+        {
+          "endMs": 108544,
+          "id": "sent-14",
+          "startMs": 100130
+        },
+        {
+          "endMs": 115276,
+          "id": "sent-15",
+          "startMs": 108544
+        },
+        {
+          "endMs": 118642,
+          "id": "sent-16",
+          "startMs": 115276
+        },
+        {
+          "endMs": 127056,
+          "id": "sent-17",
+          "startMs": 118642
+        },
+        {
+          "endMs": 144305,
+          "id": "sent-18",
+          "startMs": 127056
+        },
+        {
+          "endMs": 156085,
+          "id": "sent-19",
+          "startMs": 144305
+        },
+        {
+          "endMs": 176280,
+          "id": "sent-20",
+          "startMs": 156085
+        },
+        {
+          "endMs": 179645,
+          "id": "sent-21",
+          "startMs": 176280
+        },
+        {
+          "endMs": 188901,
+          "id": "sent-22",
+          "startMs": 179645
+        },
+        {
+          "endMs": 198998,
+          "id": "sent-23",
+          "startMs": 188901
+        },
+        {
+          "endMs": 205309,
+          "id": "sent-24",
+          "startMs": 198998
+        },
+        {
+          "endMs": 214144,
+          "id": "sent-25",
+          "startMs": 205309
+        },
+        {
+          "endMs": 230552,
+          "id": "sent-26",
+          "startMs": 214144
+        },
+        {
+          "endMs": 240229,
+          "id": "sent-27",
+          "startMs": 230552
+        },
+        {
+          "endMs": 252850,
+          "id": "sent-28",
+          "startMs": 240229
+        },
+        {
+          "endMs": 257899,
+          "id": "sent-29",
+          "startMs": 252850
+        },
+        {
+          "endMs": 263368,
+          "id": "sent-30",
+          "startMs": 257899
+        },
+        {
+          "endMs": 275569,
+          "id": "sent-31",
+          "startMs": 263368
+        },
+        {
+          "endMs": 298288,
+          "id": "sent-32",
+          "startMs": 275569
+        }
+      ],
+      "silenceSpans": [],
+      "sourceHash": "97564ac3a51ba04ffe2625219bc018cdbcbb9e8891c5f26fb9fafd2c33faec29",
+      "version": 1
+    },
+    "timingSource": {
+      "source": "sentence-timestamps",
+      "reason": "measured audio receipt carries 32 sentence spans (no word spans)"
+    },
+    "qc": {
+      "overall": "pass",
+      "qcProfile": "story-compositor-v1",
+      "planFingerprint": "80ba165a3186c556111a5ed785a1976743113f52ca95caf30ffe575abc7a8a99",
+      "checks": [
+        {
+          "id": "plan-fingerprint",
+          "title": "Plan envelope integrity",
+          "severity": "info",
+          "pass": true,
+          "message": "envelope parsed and its fingerprint verified"
+        },
+        {
+          "id": "timing-source",
+          "title": "Timing source declared",
+          "severity": "info",
+          "pass": true,
+          "message": "timing source declared: sentence-timestamps"
+        },
+        {
+          "id": "duration-agreement",
+          "title": "Duration agreement",
+          "severity": "info",
+          "pass": true,
+          "message": "plan total 298288ms vs measured audio 298288ms (delta 0ms)"
+        },
+        {
+          "id": "caption-bounds",
+          "title": "Caption bounds",
+          "severity": "info",
+          "pass": true,
+          "message": "every caption is within 90 characters"
+        },
+        {
+          "id": "aspect-support",
+          "title": "Aspect support",
+          "severity": "info",
+          "pass": true,
+          "message": "16:9 @ 1920x1080 matches the lane contract"
+        },
+        {
+          "id": "asset-provenance",
+          "title": "Asset provenance",
+          "severity": "info",
+          "pass": true,
+          "message": "24 asset(s) carry full provenance"
+        },
+        {
+          "id": "continuity-report",
+          "title": "Continuity report",
+          "severity": "info",
+          "pass": true,
+          "message": "19 continuity note(s) surfaced: s2 location, s3 location, s5 location"
+        },
+        {
+          "id": "story-bible",
+          "title": "Story bible",
+          "severity": "info",
+          "pass": true,
+          "message": "story bible present"
+        }
+      ],
+      "ranAt": "2026-12-27T12:53:09.770Z"
+    },
+    "rendererVersion": "ibismuh-studio-renderer-v1",
+    "exportedAt": "2026-12-27T12:53:36.924Z",
+    "lane": {
+      "type": "story",
+      "format": "story",
+      "renderMode": "kenburns",
+      "qcProfile": "story-compositor-v1",
+      "fallbackPolicy": "no footage match → Smart Motion art; i2v unavailable → Ken Burns (declared per scene); board flips sweep artifacts"
+    }
+  },
+  "srt": "1\n00:00:00,000 --> 00:00:10,938\nLook at almost any city on Earth and you will find it: a kettle, a glass, a shared pause in the middle of a busy day. Tea is the second most consumed drink in the world, after water.\n\n2\n00:00:10,938 --> 00:00:20,615\nThis is the story of how one quiet leaf connected continents. All tea comes from a single plant: Camellia sinensis, an evergreen tree with soft green leaves, native to the river valleys of south west China.\n\n3\n00:00:20,615 --> 00:00:31,133\nThe leaves look simple, but the plant can live for more than a hundred years. Chinese tradition says tea appeared when leaves drifted into an emperor's boiling water.\n\n4\n00:00:31,133 --> 00:00:37,443\nScience adds a firmer date: archaeologists found real tea leaves in the tomb of a Han emperor, buried more than two thousand years ago.\n\n5\n00:00:37,443 --> 00:00:42,913\nGentler herbal infusions grew alongside it: for centuries the leaf was medicine first, boiled into a bitter brew against tiredness, while other flowers were brewed into softer drinks across the countryside.\n\n6\n00:00:42,913 --> 00:00:53,010\nBy the Tang dynasty, tea had grown from remedy into ritual.\n\n7\n00:00:53,010 --> 00:01:06,052\nAround the year 760, the scholar Lu Yu wrote the Classic of Tea, the first book devoted to the leaf, from growing to heating the water to serving it with care.\n\n8\n00:01:06,052 --> 00:01:23,722\nPressed bricks carried tea on horseback and camel across Asia, hard enough to travel for months. A drink had become a culture. In Japan, Buddhist monks carried the leaf east, and preparing tea slowly became a discipline of attention.\n\n9\n00:01:23,722 --> 00:01:32,978\nIn a quiet room, the tea ceremony turns a bowl of matcha into a choreography of gesture, season, and hospitality. Teahouses were built around a single quiet question: how do you share a moment without hurry?\n\n10\n00:01:32,978 --> 00:01:40,130\nTea had become a philosophy you can drink.\n\n11\n00:01:40,130 --> 00:01:48,544\nThen commerce put the drink on the road: pressed bricks were traded for horses, salt, and wool in Central Asia.\n\n12\n00:01:48,544 --> 00:01:58,642\nCaravans crossed the desert from oasis to oasis, mapping each route that would carry goods for a thousand years; on the long climb into Tibet, traders crossed rivers on iron chains; wherever the caravans stopped at night, fire and hospitality followed.\n\n13\n00:01:58,642 --> 00:02:07,056\nThe ocean changed the pace of trade: merchant ships opened a direct sea route, and by the eighteenth century hundreds of vessels carried the cargo westward every year.\n\n14\n00:02:07,056 --> 00:02:36,085\nDemand grew so fierce that shipyards built the fastest sailing ships ever made; their races home with the season's first cargo became a public sport, and crowds watched the horizon for the winning ship; for a few decades, the fastest prize on the ocean was this one harvest.\n\n15\n00:02:36,085 --> 00:02:56,280\nIn London the cargo met its greatest market. The docks received most of the tea England drank, and the drink crossed every class line, from Parliament to the cheapest teahouse.\n\n16\n00:02:56,280 --> 00:02:59,645\nAlong the Thames, the great city warehouses fed the docks, and the bridges linked bank to bank above the busiest port in the world.\n\n17\n00:02:59,645 --> 00:03:18,998\nWhat began as an expensive luxury had become the daily ritual of an entire nation. In the nineteenth century, seeds and seedlings reached India and Ceylon, and hillsides of wild forest were cleared into tea gardens.\n\n18\n00:03:18,998 --> 00:03:34,144\nToday, pickers still walk the hill rows, plucking two leaves and a bud by hand, exactly as growers have done for centuries; a tea garden takes years to mature, so planting a hillside was always an act of patience.\n\n19\n00:03:34,144 --> 00:03:50,552\nOn the far side of the world, the fleet reached San Francisco, where a famous bridge still spans the gate of the Pacific.\n\n20\n00:03:50,552 --> 00:04:00,229\nIn Turkey, tea is served hot in a small tulip glass from a double kettle; in Morocco green tea with fresh mint is poured from high above for every guest.\n\n21\n00:04:00,229 --> 00:04:12,850\nIn northern Nigeria, teapots move from hand to hand in the street.\n\n22\n00:04:12,850 --> 00:04:17,899\nIn India, chai boiled with milk and spice is sold on every corner.\n\n23\n00:04:17,899 --> 00:04:23,368\nOne plant, carried by monks, merchants, and emigrants, now marks the pause in almost every language on Earth; few commodities have left so gentle a trace on ordinary life.\n\n24\n00:04:23,368 --> 00:04:58,288\nThe kettle asks for patience; the glass is passed, and the day resumes a little warmer; hand a stranger a warm cup, and for a minute you share something older than borders; the story of tea is the story of people learning to share a quiet moment, and that story is still being poured.\n"
+}

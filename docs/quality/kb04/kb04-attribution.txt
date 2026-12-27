@@ -1,0 +1,180 @@
+TEA: THE LEAF THAT CONNECTED THE WORLD — image credits
+
+Every image is a rights-cleared Wikimedia Commons work used from the shared
+tenant catalog (KB-02 pilot rows + KB-04 genuinely-missing imports).
+Licenses: CC0 1.0 (no attribution required, given anyway) and
+Public Domain Mark 1.0. Live Commons metadata was revalidated at import.
+
+s1 — tea-moroccan
+    source: https://commons.wikimedia.org/wiki/File:Tea01.jpg
+    creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1" class="new" title="User:Marokistorique (page does not exist)">Marokistorique</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x3410 · sha256 a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1" class="new" title="User:Marokistorique (page does not exist)">Marokistorique</a>
+
+s2 — tea-juice
+    source: https://commons.wikimedia.org/wiki/File:Tea_juice.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Salma_kyari" title="User:Salma kyari">Salma kyari</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x2560 · sha256 039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Salma_kyari" title="User:Salma kyari">Salma kyari</a>
+
+s3 — kb04-tea-leaves
+    source: https://commons.wikimedia.org/wiki/File:Tea_Leaves._Also_known_as_%22Camellia_Sinensis%22.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:VickyOmondi" title="User:VickyOmondi">VickyOmondi</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x1440 · sha256 45409b4de085bba81029c2ef62375e59969e243db7b4107a8fdb0329accbed06
+    VickyOmondi (Wikimedia Commons, CC0 1.0); Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:VickyOmondi" title="User:VickyOmondi">VickyOmondi</a>
+
+s4 — tea-herbal-relaxation
+    source: https://commons.wikimedia.org/wiki/File:Herbal_tea_for_relaxation.jpg
+    creator: <a href="//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1" class="new" title="User:EDWIN010 (page does not exist)">EDWIN010</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x2880 · sha256 c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1" class="new" title="User:EDWIN010 (page does not exist)">EDWIN010</a>
+
+s5 — tea-herbal-glass
+    source: https://commons.wikimedia.org/wiki/File:Herbal_Tea_01.jpg
+    creator: <a href="//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1" class="new" title="User:PagesAndPathsPH (page does not exist)">PagesAndPathsPH</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x1920 · sha256 d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1" class="new" title="User:PagesAndPathsPH (page does not exist)">PagesAndPathsPH</a>
+
+s6 — kb04-tea-painting
+    source: https://commons.wikimedia.org/wiki/File:Tang_Yin_-_Tea_Drinking_Under_the_Wutong_Tree_-_1941.13_-_Art_Institute_of_Chicago.jpg
+    creator: <bdi><a href="https://en.wikipedia.org/wiki/en:Tang_Yin" class="extiw" title="w:en:Tang Yin"><span title="Ming dynasty painter (1470-1524)">Tang Yin</span></a></bdi>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Tang_Yin_-_Tea_Drinking_Under_the_Wutong_Tree_-_1941.13_-_Art_Institute_of_Chicago.jpg)
+    dimensions: 1920x417 · sha256 9c92eccb421d776dbb248562b1212a7ba5999ffe9c275602f429acb69e7c1b93
+    Tang Yin, Art Institute of Chicago (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <bdi><a href="https://en.wikipedia.org/wiki/en:Tang_Yin" class="extiw" title="w:en:Tang Yin"><span title="Ming dynasty painter (1470-1524)">Tang Yin</span></a></bdi>
+
+s7 — tea-warm-cup
+    source: https://commons.wikimedia.org/wiki/File:A_cup_of_warm_tea.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Fitrah_9131" title="User:Fitrah 9131">Fitrah 9131</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x2560 · sha256 04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Fitrah_9131" title="User:Fitrah 9131">Fitrah 9131</a>
+
+s8 — kb04-tea-brick
+    source: https://commons.wikimedia.org/wiki/File:Pu'er_tea_bricks.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Fumikas_Sagisavas" title="User:Fumikas Sagisavas">Fumikas Sagisavas</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x1920 · sha256 44cc85639f99d871befad8ead257c06b99e3a0c9c10f3fdcd3ae75d649b73803
+    Fumikas Sagisavas (Wikimedia Commons, CC0 1.0); Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Fumikas_Sagisavas" title="User:Fumikas Sagisavas">Fumikas Sagisavas</a>
+
+s9 — kb04-chanoyu
+    source: https://commons.wikimedia.org/wiki/File:The_Chanoyu,_or_Japanese_tea_ceremony_-_DPLA_-_e9f081159c1b2718cd00b211a41071c9.jpg
+    creator: <span style="display:inline-block; padding: 4px 16px; vertical-align: middle;"><span class="skin-invert" typeof="mw:File"><span><img alt="" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/40px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" width="24" height="24" class="mw-file-element" srcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/60px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" data-file-width="512" data-file-height="512"></span></span> <a rel="nofollow" class="external text" href="https://cudl.colorado.edu/luna/servlet/detail/UCBOULDERCB1~74~74~1092787~133001">Catalog record</a></span>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:The_Chanoyu,_or_Japanese_tea_ceremony_-_DPLA_-_e9f081159c1b2718cd00b211a41071c9.jpg)
+    dimensions: 1567x1052 · sha256 aadb43a7d856a211325aed7dbdfcda21a1436b82d159ae60734224c6bb3910c0
+    Catalog record, Digital Public Library of America (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <span style="display:inline-block; padding: 4px 16px; vertical-align: middle;"><span class="skin-invert" typeof="mw:File"><span><img alt="" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/40px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" width="24" height="24" class="mw-file-element" srcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/60px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" data-file-width="512" data-file-height="512"></span></span> <a rel="nofollow" class="external text" href="https://cudl.colorado.edu/luna/servlet/detail/UCBOULDERCB1~74~74~1092787~133001">Catalog record</a></span>
+
+s10 — tea-cold-hot
+    source: https://commons.wikimedia.org/wiki/File:Tea_made_in_cold_water_and_hot_water.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Mvolz" title="User:Mvolz">Mvolz</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x1280 · sha256 cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56
+    Mvolz; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Mvolz" title="User:Mvolz">Mvolz</a>
+
+s11 — trade-desert-dunes
+    source: https://commons.wikimedia.org/wiki/File:Desert_dunes.jpg
+    creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Wikigab&amp;action=edit&amp;redlink=1" class="new" title="User:Wikigab (page does not exist)">Wikigab</a>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Desert_dunes.jpg)
+    dimensions: 1920x1440 · sha256 846dcb78bfc6119df1f4c548731a45715cebbda71af62f19b38c5febb9f3da61
+    Wikigab; Wikimedia creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Wikigab&amp;action=edit&amp;redlink=1" class="new" title="User:Wikigab (page does not exist)">Wikigab</a>
+
+s12 — trade-historical-map
+    source: https://commons.wikimedia.org/wiki/File:Ethnographic_map_of_austrian_monarchy_czoernig_1855.jpg
+    creator: <div class="fn value">
+<a href="https://de.wikipedia.org/wiki/Karl_von_Czoernig-Czernhausen" class="extiw" title="de:Karl von Czoernig-Czernhausen">Karl Freiherr von Czoernig</a></div>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Ethnographic_map_of_austrian_monarchy_czoernig_1855.jpg)
+    dimensions: 1920x1407 · sha256 7c928abe6d14cbdea3cc9ad358c5fba78f29a4f5cd2d1099464001009c36b5bb
+    Karl Freiherr von Czoernig; Wikimedia creator: <div class="fn value">
+<a href="https://de.wikipedia.org/wiki/Karl_von_Czoernig-Czernhausen" class="extiw" title="de:Karl von Czoernig-Czernhausen">Karl Freiherr von Czoernig</a></div>
+
+s13 — trade-merchant-ship
+    source: https://commons.wikimedia.org/wiki/File:MERCHANT_(Ship)_(c112-02-04).jpg
+    creator: G.F. Nesbitt &amp; Co., printer
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:MERCHANT_(Ship)_(c112-02-04).jpg)
+    dimensions: 510x857 · sha256 45d1de70be14a8142b97ca77420c5e5cdef20cb560d4300e7b2d26c8ae9c47fa
+    G.F. Nesbitt & Co.; Wikimedia creator: G.F. Nesbitt &amp; Co., printer
+
+s14 — kb04-tea-clipper
+    source: https://commons.wikimedia.org/wiki/File:F._I._Sorensen_-_The_tea_clipper_Thermopylae.jpg
+    creator: <div class="fn value">
+<b>F. I. Sorensen</b> (<a href="https://en.wikipedia.org/wiki/en:Sweden" class="extiw" title="w:en:Sweden"><span title="country in Northern Europe">Sweden</span></a>, 19<sup>th</sup> century<div style="display: none;">date QS:P,+1850-00-00T00:00:00Z/7</div>)</div>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:F._I._Sorensen_-_The_tea_clipper_Thermopylae.jpg)
+    dimensions: 1920x1199 · sha256 7e6b789ff5f5c32338dd2060f2c708965e6966fb24f4e30f35a9e14dce9f7bfa
+    F. I. Sorensen (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <div class="fn value">
+<b>F. I. Sorensen</b> (<a href="https://en.wikipedia.org/wiki/en:Sweden" class="extiw" title="w:en:Sweden"><span title="country in Northern Europe">Sweden</span></a>, 19<sup>th</sup> century<div style="display: none;">date QS:P,+1850-00-00T00:00:00Z/7</div>)</div>
+
+s15 — kb04-london-docks
+    source: https://commons.wikimedia.org/wiki/File:Wooden_Ship_in_Milwall_Dock,_London,_(s.d.)_(imp-cswc-GB-237-CSWC47-LS5-1-006).jpg
+    creator: Unknown author<span style="display: none;">Unknown author</span>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Wooden_Ship_in_Milwall_Dock,_London,_(s.d.)_(imp-cswc-GB-237-CSWC47-LS5-1-006).jpg)
+    dimensions: 1920x1921 · sha256 1b21863de122de79668c5acaf1cc7778bf5408ba5eef445e74299eacc045da49
+    Unknown author, Commonwealth Forestry Institute collection (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Unknown author<span style="display: none;">Unknown author</span>
+
+s16 — bridge-london
+    source: https://commons.wikimedia.org/wiki/File:London_Bridge,_London,_England-LCCN2002696930.jpg
+    creator: <div class="fn value">
+Photochrom Print Collection</div>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:London_Bridge,_London,_England-LCCN2002696930.jpg)
+    dimensions: 1920x1427 · sha256 47b1cd96e6bb439d53ac9ca404bfa9678da6ad8e9e07aa8f461c896f64367cbd
+    Library of Congress; Wikimedia creator: <div class="fn value">
+Photochrom Print Collection</div>
+
+s17 — kb04-ceylon-picking
+    source: https://commons.wikimedia.org/wiki/File:Tea_Picking,_C.W.S._Mahavilla_Group_of_Tea_Estates,_Ceylon.png
+    creator: Unknown author<span style="display: none;">Unknown author</span>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Tea_Picking,_C.W.S._Mahavilla_Group_of_Tea_Estates,_Ceylon.png)
+    dimensions: 1920x1240 · sha256 73555f54c7dedf534d616b9c40c8f6f35072957f1ffbd79082fab5026f6cebe6
+    Unknown author, C.W.S. Mahavilla Group of Tea Estates, Ceylon (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Unknown author<span style="display: none;">Unknown author</span>
+
+s18 — kb04-shiouka-picking
+    source: https://commons.wikimedia.org/wiki/File:Picking_tea_leaves_at_Shiouka_tea_plantation,_c._1930-1939,_from_the_Digital_Commonwealth,_Vincent_Starrett_Collection_-_commonwealth_pv63jt23g.jpg
+    creator: Vincent Starrett (?)
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Picking_tea_leaves_at_Shiouka_tea_plantation,_c._1930-1939,_from_the_Digital_Commonwealth,_Vincent_Starrett_Collection_-_commonwealth_pv63jt23g.jpg)
+    dimensions: 1920x1437 · sha256 fa19252d523093bb87ced8593bef3f1616c66db87db27fa0becfb74e5ab56386
+    Unknown author, c. 1930-1939, Vincent Starrett Collection / Digital Commonwealth (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Vincent Starrett (?)
+
+s19 — kb04-sf-golden-gate
+    source: https://commons.wikimedia.org/wiki/File:Crissy_Field_beach_and_Golden_Gate_Bridge.jpg
+    creator: <a rel="nofollow" class="external text" href="https://sites.google.com/site/thebrockeninglory/">Brocken Inaglory</a>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Crissy_Field_beach_and_Golden_Gate_Bridge.jpg)
+    dimensions: 1920x539 · sha256 5f86c94a7c52d9efd495706751f59d189cdd679aafcb026537a70797f8a7d96a
+    Brocken Inaglory (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <a rel="nofollow" class="external text" href="https://sites.google.com/site/thebrockeninglory/">Brocken Inaglory</a>
+
+s20 — tea-turkish
+    source: https://commons.wikimedia.org/wiki/File:Turkish_tea_-WA0001.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Lemon_tart" title="User:Lemon tart">Lemon tart</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 774x1032 · sha256 990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Lemon_tart" title="User:Lemon tart">Lemon tart</a>
+
+s21 — tea-northern-nigeria
+    source: https://commons.wikimedia.org/wiki/File:Tea_pot_in_northern_Nigeria.jpg
+    creator: <a href="//commons.wikimedia.org/wiki/User:Apdoull" title="User:Apdoull">Apdoull</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1080x1154 · sha256 19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Apdoull" title="User:Apdoull">Apdoull</a>
+
+s22 — kb04-masala-chai
+    source: https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG
+    creator: <a href="//commons.wikimedia.org/wiki/User:Miansari66" title="User:Miansari66">Miansari66</a>
+    license: PDM-1.0 (https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG)
+    dimensions: 1920x1440 · sha256 7220225a9abe0e110bd9f037c9b7b956f040da00e5544019df13829b1364d5c9
+    Miansari66 (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Miansari66" title="User:Miansari66">Miansari66</a>
+
+s23 — trade-algerian-desert
+    source: https://commons.wikimedia.org/wiki/File:Desert_alg%C3%A9rien2.JPG
+    creator: <a href="//commons.wikimedia.org/wiki/User:Islapics" title="User:Islapics">Islapics</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x1440 · sha256 7c071705ddfd0225160bfffe17cfb12e1bf99ffeea1805061ae9e21aa4184af1
+    Islapics; Wikimedia creator: <a href="//commons.wikimedia.org/wiki/User:Islapics" title="User:Islapics">Islapics</a>
+
+s24 — tea-moroccan
+    source: https://commons.wikimedia.org/wiki/File:Tea01.jpg
+    creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1" class="new" title="User:Marokistorique (page does not exist)">Marokistorique</a>
+    license: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+    dimensions: 1920x3410 · sha256 a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef
+    Original uploader on Wikimedia Commons; Wikimedia creator: <a href="//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1" class="new" title="User:Marokistorique (page does not exist)">Marokistorique</a>

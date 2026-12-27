@@ -27,6 +27,8 @@ import path from "path";
 import { runProcess } from "./proc";
 import { scratchDir } from "./storage";
 import { RENDERER_VERSION } from "./planner-types";
+import { measureLoudness, MIX_TARGETS, normalizationFilter } from "./audiomix";
+import { AUDIO_TARGETS } from "./kenburns-quality";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -107,6 +109,22 @@ function num(v: number, fallback: number): string {
   return Number.isFinite(v) ? String(v) : String(fallback);
 }
 
+/**
+ * The zoompan progress expression for one scene's camera interpolation.
+ * KB-04 preview/export parity: the preview player samples the camera rect
+ * with the plan's declared easing curve, so the export must interpolate the
+ * SAME curve — "smooth" is the quadratic easeInOut the preview draws
+ * (t<0.5 ? 2t² : 1−(−2t+2)²/2), "linear" stays a plain lerp. Pure and
+ * deterministic; both consumers read the same rect pair from the plan.
+ */
+export function zoompanProgressExpr(easing: "smooth" | "linear" | undefined, frames: number): string {
+  const p = `on/${Math.max(1, frames - 1)}`;
+  if (easing === "smooth") {
+    return `if(lt(${p},0.5),2*pow(${p},2),1-pow(-2*(${p})+2,2)/2)`;
+  }
+  return p;
+}
+
 /** Validate the compose inputs and prepare the attempt scratch dir. */
 export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { width: number; height: number }; fps: number; totalMs: number } {
   if (!ctx.scenes.length) throw new Error("studio-compose: the plan declares zero scenes — nothing to compose");
@@ -144,12 +162,14 @@ async function renderSceneSegment(
   const frames = Math.max(1, Math.round((scene.durationMs / 1000) * fps));
 
   if (scene.imagePath && fs.existsSync(scene.imagePath)) {
-    // Ken Burns via zoompan: the declared rect pair is lerped across the
-    // scene's frames. Supersample 2x so the pan does not jitter on the
-    // per-frame crop; x/y are input-pixel expressions, z is 1/rect.w.
-    // SINGLE input frame (no -loop): zoompan duplicates that one frame d
-    // times and `on` counts 0..d-1 within it — a looped input would restart
-    // the d-cycle per input frame and push the zoom past its target.
+    // Ken Burns via zoompan: the declared rect pair is interpolated across
+    // the scene's frames with the declared easing curve (zoompanProgressExpr
+    // — the SAME curve the preview player samples, KB-04 parity).
+    // Supersample 2x so the pan does not jitter on the per-frame crop; x/y
+    // are input-pixel expressions, z is 1/rect.w. SINGLE input frame (no
+    // -loop): zoompan duplicates that one frame d times and `on` counts
+    // 0..d-1 within it — a looped input would restart the d-cycle per input
+    // frame and push the zoom past its target.
     const S = 2;
     const bigW = dims.width * S;
     const bigH = dims.height * S;
@@ -157,17 +177,17 @@ async function renderSceneSegment(
     let vf: string;
     if (cam && Number.isFinite(cam.start.w) && cam.start.w > 0 && cam.end.w > 0) {
       const d = frames;
-      const p = `on/${Math.max(1, d - 1)}`;
+      const pe = zoompanProgressExpr(cam.easing, d);
       const z0 = 1 / Math.min(1, cam.start.w);
       const z1 = 1 / Math.min(1, cam.end.w);
       const x0 = Math.min(Math.max(cam.start.x, 0), 1);
       const x1 = Math.min(Math.max(cam.end.x, 0), 1);
       const y0 = Math.min(Math.max(cam.start.y, 0), 1);
       const y1 = Math.min(Math.max(cam.end.y, 0), 1);
-      const zoomExpr = `${num(z0, 1)}+(${num(z1, 1)}-${num(z0, 1)})*${p}`;
+      const zoomExpr = `${num(z0, 1)}+(${num(z1, 1)}-${num(z0, 1)})*(${pe})`;
       vf =
         `scale=${bigW}:${bigH}:force_original_aspect_ratio=increase,crop=${bigW}:${bigH},` +
-        `zoompan=z='${zoomExpr}':x='(${x0}+(${x1}-${x0})*${p})*iw':y='(${y0}+(${y1}-${y0})*${p})*ih':d=${d}:s=${dims.width}x${dims.height}:fps=${fps},` +
+        `zoompan=z='${zoomExpr}':x='(${x0}+(${x1}-${x0})*(${pe}))*iw':y='(${y0}+(${y1}-${y0})*(${pe}))*ih':d=${d}:s=${dims.width}x${dims.height}:fps=${fps},` +
         `format=yuv420p`;
       await runProcess(
         "ffmpeg",
@@ -244,9 +264,22 @@ export async function mixStudioAudio(ctx: ComposeContext, scratch: string, total
   const audioPath = path.join(scratch, "audio.m4a");
   const durSec = (totalMs / 1000).toFixed(3);
   if (ctx.narrationPath && fs.existsSync(ctx.narrationPath)) {
+    // KB-04 delivery law: the studio mix must land on the declared audio
+    // targets (AUDIO_TARGETS: −16 LUFS integrated, ≤ −1 dBTP true peak).
+    // Measure the narration, then apply the shared LINEAR two-pass loudnorm
+    // from the audio engine — pure gain when headroom allows, no dynamic
+    // pumping — before the 48 kHz stereo AAC encode. A null measurement
+    // (undecodable or fully silent input) falls back to the dynamic
+    // single-pass filter, so the output is never raw.
+    const measured = await measureLoudness(ctx.narrationPath);
+    const filter = normalizationFilter(measured, {
+      integratedLUFS: AUDIO_TARGETS.integratedLUFS,
+      truePeakDBTP: AUDIO_TARGETS.truePeakDBTP,
+      lra: MIX_TARGETS.lra,
+    });
     await runProcess(
       "ffmpeg",
-      ["-y", "-i", ctx.narrationPath, "-af", "aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
+      ["-y", "-i", ctx.narrationPath, "-af", filter, "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
       { timeoutMs: 120_000, label: "studio-compose narration mix" },
     );
     return audioPath;

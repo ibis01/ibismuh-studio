@@ -12,6 +12,7 @@ import type { PlanBeat, VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
 import type { TimelineOp } from "@/lib/ibismuh/timeline-ops";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
+import { resolveStoryPreviewCamera, type StoryAssetCameraMeta } from "@/lib/ibismuh/story-preview-camera";
 
 // ---------- render context ----------
 
@@ -24,6 +25,10 @@ export interface FrameRenderCtx {
   /** Preloaded image cache keyed by asset url. */
   images: Map<string, HTMLImageElement>;
   accentHex: string;
+  /** KB-04 preview parity: sceneId -> the approved library asset's focal
+   * metadata; lets the preview resolve the SAME KB-03 camera runRenderJob
+   * resolves (see resolveStoryPreviewCamera). */
+  storyAssetByScene?: Map<string, StoryAssetCameraMeta>;
 }
 
 // ---------- image cache (shared by the preview player + static frames) ----------
@@ -349,14 +354,31 @@ function drawKenBurnsScene(
   const img = asset ? rc.images.get(asset.url) : undefined;
 
   if (showOp && img) {
-    // current camera pose: the active cameraMove op for this scene, eased
+    // current camera pose: the active cameraMove op for this scene, eased.
+    // KB-04 preview parity: for a Story scene whose approved library asset
+    // carries a focal region and real dimensions, resolve the camera through
+    // the SAME pure seam runRenderJob uses (cameraForResolvedStoryAsset) —
+    // preview and export consume the same effective motion plan.
     const camOps = ops.filter((op) => op.op === "cameraMove" && op.sceneRef === (beat?.sceneRef ?? undefined));
     const activeCam = opsActiveAt(camOps, tMs)[0] ?? null;
     let rect: CameraRect = { x: 0, y: 0, w: 1, h: 1 };
     if (activeCam) {
-      const start = safeJson<CameraRect | null>(activeCam.params?.start, null);
-      const end = safeJson<CameraRect | null>(activeCam.params?.end, null);
+      let start = safeJson<CameraRect | null>(activeCam.params?.start, null);
+      let end = safeJson<CameraRect | null>(activeCam.params?.end, null);
       if (start && end) {
+        const easing = String(activeCam.params?.easing ?? "smooth") === "linear" ? "linear" as const : "smooth" as const;
+        const resolved = resolveStoryPreviewCamera({
+          lane: rc.lane,
+          hasBoundImage: Boolean(asset),
+          camera: { start, end, easing },
+          sceneIndex: scene?.index ?? 0,
+          visualIntent: scene?.visualIntent ?? "",
+          narration: scene?.narration ?? "",
+          selectedAsset: beat?.sceneRef ? rc.storyAssetByScene?.get(beat.sceneRef) ?? null : null,
+          planWidth: rc.plan.width,
+          planHeight: rc.plan.height,
+        });
+        if (resolved) { start = resolved.start; end = resolved.end; }
         const k = kenBurnsProgress(activeCam, tMs, String(activeCam.params?.easing ?? "smooth"));
         rect = {
           x: lerp(start.x, end.x, k),

@@ -1,0 +1,1741 @@
+{
+  "workflow": "authenticated tenant → brief → duration-aware planner (deterministic, declared) → Visual Director → shared-catalog library matching → Chromium Select/Approve per scene → paced local flite narration → measured receipt → preview → 10-stage render (loudness-normalized mix) → QC → UI MP4 download",
+  "providerCalls": 0,
+  "paidSpendUsd": 0,
+  "narrationSource": "original script — docs/quality/kb04/kb04-narration-source.txt (references listed there)",
+  "narrationTts": "local ffmpeg flite, pace 0.83 (IBISMUH_STUDIO_FLITE_PACE — documentary ~150 wpm), no provider calls",
+  "timing": {
+    "timingSource": {
+      "source": "sentence-timestamps",
+      "reason": "measured audio receipt carries 32 sentence spans (no word spans)"
+    },
+    "receiptDurationMs": 298288,
+    "sentenceSpans": 32
+  },
+  "geometry": "1920x1080@30",
+  "planRevision": 12,
+  "catalog": {
+    "sharedTenantCatalogRows": 32,
+    "kb02CatalogReused": 22,
+    "kb04GenuinelyMissingImports": 10
+  },
+  "scenes": [
+    {
+      "sceneId": "s1",
+      "sceneIndex": 0,
+      "narration": "Look at almost any city on Earth and you will find it: a kettle, a glass, a shared pause in the middle of a busy day. Tea is the second most consumed drink in the world, after water.",
+      "visualIntent": "editorial illustration: Look at almost any city on Earth and you will find it:",
+      "estimatedDurationMs": 15640,
+      "captionWindowMs": {
+        "endMs": 10938,
+        "startMs": 0
+      },
+      "asset": {
+        "id": "cmy5qfssl000el0u7ehjdcess",
+        "providerAssetId": "tea-moroccan",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea01.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+        "dimensions": "1920x3410",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "cup",
+          "drink"
+        ],
+        "action": [
+          "pouring",
+          "sharing"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-moroccan.jpg",
+        "bytes": 1312259,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.3416422287390029,
+            "w": 1,
+            "h": 0.3167155425219942
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.35860913280268114,
+            "w": 0.8928571428571428,
+            "h": 0.28278173439463766
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s2",
+      "sceneIndex": 1,
+      "narration": "This is the story of how one quiet leaf connected continents. All tea comes from a single plant: Camellia sinensis, an evergreen tree with soft green leaves, native to the river valleys of south west China.",
+      "visualIntent": "editorial illustration: This is the story of how one quiet leaf connected continents. All",
+      "estimatedDurationMs": 14880,
+      "captionWindowMs": {
+        "endMs": 20615,
+        "startMs": 10938
+      },
+      "asset": {
+        "id": "cmy5qfvgc000gl0u7hm4kykox",
+        "providerAssetId": "tea-juice",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_juice.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Salma_kyari\" title=\"User:Salma kyari\">Salma kyari</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+        "dimensions": "1920x2560",
+        "focalRegion": "right",
+        "subject": [
+          "tea",
+          "drink",
+          "cup"
+        ],
+        "action": [
+          "pouring",
+          "resting"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-juice.jpg",
+        "bytes": 1622448,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Salma_kyari\" title=\"User:Salma kyari\">Salma kyari</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.2890625,
+            "w": 1,
+            "h": 0.421875
+          },
+          "end": {
+            "x": 0,
+            "y": 0.2890625,
+            "w": 1,
+            "h": 0.421875
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s3",
+      "sceneIndex": 2,
+      "narration": "The leaves look simple, but the plant can live for more than a hundred years. Chinese tradition says tea appeared when leaves drifted into an emperor's boiling water.",
+      "visualIntent": "editorial illustration: The leaves look simple, but the plant can live for more than",
+      "estimatedDurationMs": 11440,
+      "captionWindowMs": {
+        "endMs": 31133,
+        "startMs": 20615
+      },
+      "asset": {
+        "id": "cmy5q3kqu0000g9u7cn18nj0m",
+        "providerAssetId": "kb04-tea-leaves",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_Leaves._Also_known_as_%22Camellia_Sinensis%22.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:VickyOmondi\" title=\"User:VickyOmondi\">VickyOmondi</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "45409b4de085bba81029c2ef62375e59969e243db7b4107a8fdb0329accbed06",
+        "dimensions": "1920x1440",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "leaves",
+          "plant",
+          "camellia",
+          "sinensis"
+        ],
+        "action": [
+          "growing",
+          "picking"
+        ],
+        "location": "plantation",
+        "era": "present",
+        "storageKey": "story-library/kb04/kb04-tea-leaves.jpg",
+        "bytes": 729227,
+        "rightsStatus": "approved",
+        "attributionText": "VickyOmondi (Wikimedia Commons, CC0 1.0); Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:VickyOmondi\" title=\"User:VickyOmondi\">VickyOmondi</a>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.125,
+            "w": 1,
+            "h": 0.75
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.16517857142857145,
+            "w": 0.8928571428571428,
+            "h": 0.6696428571428571
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s4",
+      "sceneIndex": 3,
+      "narration": "Science adds a firmer date: archaeologists found real tea leaves in the tomb of a Han emperor, buried more than two thousand years ago.",
+      "visualIntent": "editorial illustration: Science adds a firmer date: archaeologists found real tea leaves in the",
+      "estimatedDurationMs": 9920,
+      "captionWindowMs": {
+        "endMs": 37443,
+        "startMs": 31133
+      },
+      "asset": {
+        "id": "cmy5qfzn7000jl0u7bug4q2x5",
+        "providerAssetId": "tea-herbal-relaxation",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Herbal_tea_for_relaxation.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:EDWIN010 (page does not exist)\">EDWIN010</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+        "dimensions": "1920x2880",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "herbal",
+          "cup"
+        ],
+        "action": [
+          "resting",
+          "brewing"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-herbal-relaxation.jpg",
+        "bytes": 812658,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:EDWIN010 (page does not exist)\">EDWIN010</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.3125,
+            "w": 1,
+            "h": 0.375
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.3325892857142857,
+            "w": 0.8928571428571428,
+            "h": 0.33482142857142855
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s5",
+      "sceneIndex": 4,
+      "narration": "Gentler herbal infusions grew alongside it: for centuries the leaf was medicine first, boiled into a bitter brew against tiredness, while other flowers were brewed into softer drinks across the countryside.",
+      "visualIntent": "editorial illustration: Gentler herbal infusions grew alongside it: for centuries the leaf was medicine",
+      "estimatedDurationMs": 12580,
+      "captionWindowMs": {
+        "endMs": 42913,
+        "startMs": 37443
+      },
+      "asset": {
+        "id": "cmy5qg1fd000kl0u778y0h2ai",
+        "providerAssetId": "tea-herbal-glass",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Herbal_Tea_01.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:PagesAndPathsPH (page does not exist)\">PagesAndPathsPH</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+        "dimensions": "1920x1920",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "herbal",
+          "glass"
+        ],
+        "action": [
+          "brewing",
+          "resting"
+        ],
+        "location": "table",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-herbal-glass.jpg",
+        "bytes": 547355,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:PagesAndPathsPH (page does not exist)\">PagesAndPathsPH</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.21875,
+            "w": 1,
+            "h": 0.5625
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.2488839285714286,
+            "w": 0.8928571428571428,
+            "h": 0.5022321428571428
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s6",
+      "sceneIndex": 5,
+      "narration": "By the Tang dynasty, tea had grown from remedy into ritual.",
+      "visualIntent": "editorial illustration: By the Tang dynasty, tea had grown from remedy into ritual.",
+      "estimatedDurationMs": 4580,
+      "captionWindowMs": {
+        "endMs": 53010,
+        "startMs": 42913
+      },
+      "asset": {
+        "id": "cmy5q3zwx0007g9u72dptvhvb",
+        "providerAssetId": "kb04-tea-painting",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tang_Yin_-_Tea_Drinking_Under_the_Wutong_Tree_-_1941.13_-_Art_Institute_of_Chicago.jpg",
+        "creator": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Tang_Yin\" class=\"extiw\" title=\"w:en:Tang Yin\"><span title=\"Ming dynasty painter (1470-1524)\">Tang Yin</span></a></bdi>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Tang_Yin_-_Tea_Drinking_Under_the_Wutong_Tree_-_1941.13_-_Art_Institute_of_Chicago.jpg",
+        "checksum": "9c92eccb421d776dbb248562b1212a7ba5999ffe9c275602f429acb69e7c1b93",
+        "dimensions": "1920x417",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "tang",
+          "china",
+          "painting",
+          "ritual",
+          "drinking"
+        ],
+        "action": [
+          "drinking",
+          "serving"
+        ],
+        "location": "room",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-tea-painting.jpg",
+        "bytes": 280802,
+        "rightsStatus": "approved",
+        "attributionText": "Tang Yin, Art Institute of Chicago (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <bdi><a href=\"https://en.wikipedia.org/wiki/en:Tang_Yin\" class=\"extiw\" title=\"w:en:Tang Yin\"><span title=\"Ming dynasty painter (1470-1524)\">Tang Yin</span></a></bdi>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0.30694444444444446,
+            "y": 0,
+            "w": 0.3861111111111111,
+            "h": 1
+          },
+          "end": {
+            "x": 0.32762896825396826,
+            "y": 0.0535714285714286,
+            "w": 0.3447420634920635,
+            "h": 0.8928571428571428
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s7",
+      "sceneIndex": 6,
+      "narration": "Around the year 760, the scholar Lu Yu wrote the Classic of Tea, the first book devoted to the leaf, from growing to heating the water to serving it with care.",
+      "visualIntent": "editorial illustration: Around the year 760, the scholar Lu Yu wrote the Classic of",
+      "estimatedDurationMs": 12180,
+      "captionWindowMs": {
+        "endMs": 66052,
+        "startMs": 53010
+      },
+      "asset": {
+        "id": "cmy5qg25w000ll0u72eyvjv4e",
+        "providerAssetId": "tea-warm-cup",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:A_cup_of_warm_tea.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Fitrah_9131\" title=\"User:Fitrah 9131\">Fitrah 9131</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+        "dimensions": "1920x2560",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "cup",
+          "warmth"
+        ],
+        "action": [
+          "resting",
+          "sharing"
+        ],
+        "location": "table",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-warm-cup.jpg",
+        "bytes": 748736,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Fitrah_9131\" title=\"User:Fitrah 9131\">Fitrah 9131</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.2890625,
+            "w": 1,
+            "h": 0.421875
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.31166294642857145,
+            "w": 0.8928571428571428,
+            "h": 0.3766741071428571
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s8",
+      "sceneIndex": 7,
+      "narration": "Pressed bricks carried tea on horseback and camel across Asia, hard enough to travel for months. A drink had become a culture. In Japan, Buddhist monks carried the leaf east, and preparing tea slowly became a discipline of attention.",
+      "visualIntent": "editorial illustration: Pressed bricks carried tea on horseback and camel across Asia, hard enough",
+      "estimatedDurationMs": 16020,
+      "captionWindowMs": {
+        "endMs": 83722,
+        "startMs": 66052
+      },
+      "asset": {
+        "id": "cmy5q3q1m0003g9u7cyof9xgj",
+        "providerAssetId": "kb04-tea-brick",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Pu'er_tea_bricks.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Fumikas_Sagisavas\" title=\"User:Fumikas Sagisavas\">Fumikas Sagisavas</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "44cc85639f99d871befad8ead257c06b99e3a0c9c10f3fdcd3ae75d649b73803",
+        "dimensions": "1920x1920",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "leaves",
+          "brick",
+          "bricks",
+          "pressed",
+          "compressed"
+        ],
+        "action": [
+          "pressing",
+          "trading"
+        ],
+        "location": "market",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-tea-brick.jpg",
+        "bytes": 1037933,
+        "rightsStatus": "approved",
+        "attributionText": "Fumikas Sagisavas (Wikimedia Commons, CC0 1.0); Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Fumikas_Sagisavas\" title=\"User:Fumikas Sagisavas\">Fumikas Sagisavas</a>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.21875,
+            "w": 1,
+            "h": 0.5625
+          },
+          "end": {
+            "x": 0.04761904761904767,
+            "y": 0.23214285714285715,
+            "w": 0.9523809523809523,
+            "h": 0.5357142857142857
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s9",
+      "sceneIndex": 8,
+      "narration": "In a quiet room, the tea ceremony turns a bowl of matcha into a choreography of gesture, season, and hospitality. Teahouses were built around a single quiet question: how do you share a moment without hurry?",
+      "visualIntent": "editorial illustration: In a quiet room, the tea ceremony turns a bowl of matcha",
+      "estimatedDurationMs": 14880,
+      "captionWindowMs": {
+        "endMs": 92978,
+        "startMs": 83722
+      },
+      "asset": {
+        "id": "cmy5q3rkk0004g9u7xdrfne8s",
+        "providerAssetId": "kb04-chanoyu",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Chanoyu,_or_Japanese_tea_ceremony_-_DPLA_-_e9f081159c1b2718cd00b211a41071c9.jpg",
+        "creator": "<span style=\"display:inline-block; padding: 4px 16px; vertical-align: middle;\"><span class=\"skin-invert\" typeof=\"mw:File\"><span><img alt=\"\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/40px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"24\" height=\"24\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/60px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"512\" data-file-height=\"512\"></span></span> <a rel=\"nofollow\" class=\"external text\" href=\"https://cudl.colorado.edu/luna/servlet/detail/UCBOULDERCB1~74~74~1092787~133001\">Catalog record</a></span>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:The_Chanoyu,_or_Japanese_tea_ceremony_-_DPLA_-_e9f081159c1b2718cd00b211a41071c9.jpg",
+        "checksum": "aadb43a7d856a211325aed7dbdfcda21a1436b82d159ae60734224c6bb3910c0",
+        "dimensions": "1567x1052",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "ceremony",
+          "japan",
+          "matcha",
+          "bowl"
+        ],
+        "action": [
+          "serving",
+          "preparing"
+        ],
+        "location": "room",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-chanoyu.jpg",
+        "bytes": 179996,
+        "rightsStatus": "approved",
+        "attributionText": "Catalog record, Digital Public Library of America (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <span style=\"display:inline-block; padding: 4px 16px; vertical-align: middle;\"><span class=\"skin-invert\" typeof=\"mw:File\"><span><img alt=\"\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/40px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"24\" height=\"24\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Breezeicons-actions-22-database-index.svg/60px-Breezeicons-actions-22-database-index.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"512\" data-file-height=\"512\"></span></span> <a rel=\"nofollow\" class=\"external text\" href=\"https://cudl.colorado.edu/luna/servlet/detail/UCBOULDERCB1~74~74~1092787~133001\">Catalog record</a></span>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.08106582699619769,
+            "w": 1,
+            "h": 0.8378683460076046
+          },
+          "end": {
+            "x": 0,
+            "y": 0.08106582699619769,
+            "w": 1,
+            "h": 0.8378683460076046
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s10",
+      "sceneIndex": 9,
+      "narration": "Tea had become a philosophy you can drink.",
+      "visualIntent": "editorial illustration: Tea had become a philosophy you can drink.",
+      "estimatedDurationMs": 3440,
+      "captionWindowMs": {
+        "endMs": 100130,
+        "startMs": 92978
+      },
+      "asset": {
+        "id": "cmy5qfx4x000hl0u79xo1vk4z",
+        "providerAssetId": "tea-cold-hot",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_made_in_cold_water_and_hot_water.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Mvolz\" title=\"User:Mvolz\">Mvolz</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+        "dimensions": "1920x1280",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "water",
+          "temperature"
+        ],
+        "action": [
+          "brewing",
+          "changing"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-cold-hot.jpg",
+        "bytes": 367001,
+        "rightsStatus": "approved",
+        "attributionText": "Mvolz; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Mvolz\" title=\"User:Mvolz\">Mvolz</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.078125,
+            "w": 1,
+            "h": 0.84375
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.1233258928571429,
+            "w": 0.8928571428571428,
+            "h": 0.7533482142857142
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s11",
+      "sceneIndex": 10,
+      "narration": "Then commerce put the drink on the road: pressed bricks were traded for horses, salt, and wool in Central Asia.",
+      "visualIntent": "editorial illustration: Then commerce put the drink on the road: pressed bricks were traded",
+      "estimatedDurationMs": 8400,
+      "captionWindowMs": {
+        "endMs": 108544,
+        "startMs": 100130
+      },
+      "asset": {
+        "id": "cmy5qf7lp0000l0u7a32vmze8",
+        "providerAssetId": "trade-desert-dunes",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Desert_dunes.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Wikigab&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Wikigab (page does not exist)\">Wikigab</a>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Desert_dunes.jpg",
+        "checksum": "846dcb78bfc6119df1f4c548731a45715cebbda71af62f19b38c5febb9f3da61",
+        "dimensions": "1920x1440",
+        "focalRegion": "center",
+        "subject": [
+          "desert",
+          "dunes",
+          "trade route"
+        ],
+        "action": [
+          "travel",
+          "crossing"
+        ],
+        "location": "desert",
+        "era": "historical",
+        "storageKey": "story-library/kb02/trade-desert-dunes.jpg",
+        "bytes": 662083,
+        "rightsStatus": "approved",
+        "attributionText": "Wikigab; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:Wikigab&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Wikigab (page does not exist)\">Wikigab</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.125,
+            "w": 1,
+            "h": 0.75
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.16517857142857145,
+            "w": 0.8928571428571428,
+            "h": 0.6696428571428571
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s12",
+      "sceneIndex": 11,
+      "narration": "Caravans crossed the desert from oasis to oasis, mapping each route that would carry goods for a thousand years; on the long climb into Tibet, traders crossed rivers on iron chains; wherever the caravans stopped at night, fire and hospitality followed.",
+      "visualIntent": "editorial illustration: Caravans crossed the desert from oasis to oasis, mapping each route that",
+      "estimatedDurationMs": 16780,
+      "captionWindowMs": {
+        "endMs": 118642,
+        "startMs": 108544
+      },
+      "asset": {
+        "id": "cmy5qfcbx0004l0u7riicf76e",
+        "providerAssetId": "trade-historical-map",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Ethnographic_map_of_austrian_monarchy_czoernig_1855.jpg",
+        "creator": "<div class=\"fn value\">\n<a href=\"https://de.wikipedia.org/wiki/Karl_von_Czoernig-Czernhausen\" class=\"extiw\" title=\"de:Karl von Czoernig-Czernhausen\">Karl Freiherr von Czoernig</a></div>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Ethnographic_map_of_austrian_monarchy_czoernig_1855.jpg",
+        "checksum": "7c928abe6d14cbdea3cc9ad358c5fba78f29a4f5cd2d1099464001009c36b5bb",
+        "dimensions": "1920x1407",
+        "focalRegion": "center",
+        "subject": [
+          "map",
+          "route",
+          "history"
+        ],
+        "action": [
+          "mapping",
+          "planning"
+        ],
+        "location": "archive",
+        "era": "1855",
+        "storageKey": "story-library/kb02/trade-historical-map.jpg",
+        "bytes": 1295676,
+        "rightsStatus": "approved",
+        "attributionText": "Karl Freiherr von Czoernig; Wikimedia creator: <div class=\"fn value\">\n<a href=\"https://de.wikipedia.org/wiki/Karl_von_Czoernig-Czernhausen\" class=\"extiw\" title=\"de:Karl von Czoernig-Czernhausen\">Karl Freiherr von Czoernig</a></div>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.11620469083155649,
+            "w": 1,
+            "h": 0.767590618336887
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.15732561681388973,
+            "w": 0.8928571428571428,
+            "h": 0.6853487663722205
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s13",
+      "sceneIndex": 12,
+      "narration": "The ocean changed the pace of trade: merchant ships opened a direct sea route, and by the eighteenth century hundreds of vessels carried the cargo westward every year.",
+      "visualIntent": "editorial illustration: The ocean changed the pace of trade: merchant ships opened a direct",
+      "estimatedDurationMs": 11440,
+      "captionWindowMs": {
+        "endMs": 127056,
+        "startMs": 118642
+      },
+      "asset": {
+        "id": "cmy5qfdje0005l0u7revsaqtp",
+        "providerAssetId": "trade-merchant-ship",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:MERCHANT_(Ship)_(c112-02-04).jpg",
+        "creator": "G.F. Nesbitt &amp; Co., printer",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:MERCHANT_(Ship)_(c112-02-04).jpg",
+        "checksum": "45d1de70be14a8142b97ca77420c5e5cdef20cb560d4300e7b2d26c8ae9c47fa",
+        "dimensions": "510x857",
+        "focalRegion": "center",
+        "subject": [
+          "merchant",
+          "ship",
+          "trade"
+        ],
+        "action": [
+          "sailing",
+          "transport"
+        ],
+        "location": "sea",
+        "era": "historical",
+        "storageKey": "story-library/kb02/trade-merchant-ship.jpg",
+        "bytes": 475863,
+        "rightsStatus": "approved",
+        "attributionText": "G.F. Nesbitt & Co.; Wikimedia creator: G.F. Nesbitt &amp; Co., printer",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.3326283547257876,
+            "w": 1,
+            "h": 0.3347432905484248
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.35056103100516756,
+            "w": 0.8928571428571428,
+            "h": 0.29887793798966494
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s14",
+      "sceneIndex": 13,
+      "narration": "Demand grew so fierce that shipyards built the fastest sailing ships ever made; their races home with the season's first cargo became a public sport, and crowds watched the horizon for the winning ship; for a few decades, the fastest prize on the ocean was this one harvest.",
+      "visualIntent": "editorial illustration: Demand grew so fierce that shipyards built the fastest sailing ships ever",
+      "estimatedDurationMs": 19440,
+      "captionWindowMs": {
+        "endMs": 156085,
+        "startMs": 127056
+      },
+      "asset": {
+        "id": "cmy5q3tzk0006g9u73qj1tx20",
+        "providerAssetId": "kb04-tea-clipper",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:F._I._Sorensen_-_The_tea_clipper_Thermopylae.jpg",
+        "creator": "<div class=\"fn value\">\n<b>F. I. Sorensen</b> (<a href=\"https://en.wikipedia.org/wiki/en:Sweden\" class=\"extiw\" title=\"w:en:Sweden\"><span title=\"country in Northern Europe\">Sweden</span></a>, 19<sup>th</sup> century<div style=\"display: none;\">date QS:P,+1850-00-00T00:00:00Z/7</div>)</div>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:F._I._Sorensen_-_The_tea_clipper_Thermopylae.jpg",
+        "checksum": "7e6b789ff5f5c32338dd2060f2c708965e6966fb24f4e30f35a9e14dce9f7bfa",
+        "dimensions": "1920x1199",
+        "focalRegion": "center",
+        "subject": [
+          "merchant",
+          "ship",
+          "trade",
+          "clipper",
+          "sea",
+          "racing",
+          "sailing"
+        ],
+        "action": [
+          "sailing",
+          "racing"
+        ],
+        "location": "sea",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-tea-clipper.jpg",
+        "bytes": 891667,
+        "rightsStatus": "approved",
+        "attributionText": "F. I. Sorensen (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <div class=\"fn value\">\n<b>F. I. Sorensen</b> (<a href=\"https://en.wikipedia.org/wiki/en:Sweden\" class=\"extiw\" title=\"w:en:Sweden\"><span title=\"country in Northern Europe\">Sweden</span></a>, 19<sup>th</sup> century<div style=\"display: none;\">date QS:P,+1850-00-00T00:00:00Z/7</div>)</div>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.04962468723936608,
+            "w": 1,
+            "h": 0.9007506255212678
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.09787918503514831,
+            "w": 0.8928571428571428,
+            "h": 0.8042416299297034
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s15",
+      "sceneIndex": 14,
+      "narration": "In London the cargo met its greatest market. The docks received most of the tea England drank, and the drink crossed every class line, from Parliament to the cheapest teahouse.",
+      "visualIntent": "editorial illustration: In London the cargo met its greatest market. The docks received most",
+      "estimatedDurationMs": 12200,
+      "captionWindowMs": {
+        "endMs": 176280,
+        "startMs": 156085
+      },
+      "asset": {
+        "id": "cmy5q41sf0008g9u7tzcooeny",
+        "providerAssetId": "kb04-london-docks",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Wooden_Ship_in_Milwall_Dock,_London,_(s.d.)_(imp-cswc-GB-237-CSWC47-LS5-1-006).jpg",
+        "creator": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Wooden_Ship_in_Milwall_Dock,_London,_(s.d.)_(imp-cswc-GB-237-CSWC47-LS5-1-006).jpg",
+        "checksum": "1b21863de122de79668c5acaf1cc7778bf5408ba5eef445e74299eacc045da49",
+        "dimensions": "1920x1921",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "london",
+          "docks",
+          "england",
+          "market",
+          "ship",
+          "port"
+        ],
+        "action": [
+          "sailing",
+          "transport"
+        ],
+        "location": "city",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-london-docks.jpg",
+        "bytes": 842117,
+        "rightsStatus": "approved",
+        "attributionText": "Unknown author, Commonwealth Forestry Institute collection (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Unknown author<span style=\"display: none;\">Unknown author</span>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.21889640812077044,
+            "w": 1,
+            "h": 0.5622071837584591
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.24901465010783075,
+            "w": 0.8928571428571428,
+            "h": 0.5019706997843385
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s16",
+      "sceneIndex": 15,
+      "narration": "Along the Thames, the great city warehouses fed the docks, and the bridges linked bank to bank above the busiest port in the world.",
+      "visualIntent": "editorial illustration: Along the Thames, the great city warehouses fed the docks, and the",
+      "estimatedDurationMs": 9520,
+      "captionWindowMs": {
+        "endMs": 179645,
+        "startMs": 176280
+      },
+      "asset": {
+        "id": "cmy5qfplz000cl0u7dj75ar7s",
+        "providerAssetId": "bridge-london",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:London_Bridge,_London,_England-LCCN2002696930.jpg",
+        "creator": "<div class=\"fn value\">\nPhotochrom Print Collection</div>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:London_Bridge,_London,_England-LCCN2002696930.jpg",
+        "checksum": "47b1cd96e6bb439d53ac9ca404bfa9678da6ad8e9e07aa8f461c896f64367cbd",
+        "dimensions": "1920x1427",
+        "focalRegion": "center",
+        "subject": [
+          "bridge",
+          "river",
+          "city"
+        ],
+        "action": [
+          "crossing",
+          "connecting"
+        ],
+        "location": "city",
+        "era": "historical",
+        "storageKey": "story-library/kb02/bridge-london.jpg",
+        "bytes": 712992,
+        "rightsStatus": "approved",
+        "attributionText": "Library of Congress; Wikimedia creator: <div class=\"fn value\">\nPhotochrom Print Collection</div>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.12158374211632794,
+            "w": 1,
+            "h": 0.7568325157673441
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.16212834117529284,
+            "w": 0.8928571428571428,
+            "h": 0.6757433176494143
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s17",
+      "sceneIndex": 16,
+      "narration": "What began as an expensive luxury had become the daily ritual of an entire nation. In the nineteenth century, seeds and seedlings reached India and Ceylon, and hillsides of wild forest were cleared into tea gardens.",
+      "visualIntent": "editorial illustration: What began as an expensive luxury had become the daily ritual of",
+      "estimatedDurationMs": 14480,
+      "captionWindowMs": {
+        "endMs": 198998,
+        "startMs": 179645
+      },
+      "asset": {
+        "id": "cmy5q3mkz0001g9u7at290acj",
+        "providerAssetId": "kb04-ceylon-picking",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_Picking,_C.W.S._Mahavilla_Group_of_Tea_Estates,_Ceylon.png",
+        "creator": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Tea_Picking,_C.W.S._Mahavilla_Group_of_Tea_Estates,_Ceylon.png",
+        "checksum": "73555f54c7dedf534d616b9c40c8f6f35072957f1ffbd79082fab5026f6cebe6",
+        "dimensions": "1920x1240",
+        "focalRegion": "left",
+        "subject": [
+          "tea",
+          "leaves",
+          "seeds",
+          "seedlings",
+          "ceylon",
+          "picking",
+          "garden"
+        ],
+        "action": [
+          "picking",
+          "harvesting"
+        ],
+        "location": "plantation",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-ceylon-picking.png",
+        "bytes": 1457122,
+        "rightsStatus": "approved",
+        "attributionText": "Unknown author, C.W.S. Mahavilla Group of Tea Estates, Ceylon (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Unknown author<span style=\"display: none;\">Unknown author</span>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.06451612903225806,
+            "w": 1,
+            "h": 0.8709677419354839
+          },
+          "end": {
+            "x": 0,
+            "y": 0.11117511520737333,
+            "w": 0.8928571428571428,
+            "h": 0.7776497695852533
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s18",
+      "sceneIndex": 17,
+      "narration": "Today, pickers still walk the hill rows, plucking two leaves and a bud by hand, exactly as growers have done for centuries; a tea garden takes years to mature, so planting a hillside was always an act of patience.",
+      "visualIntent": "editorial illustration: Today, pickers still walk the hill rows, plucking two leaves and a",
+      "estimatedDurationMs": 15620,
+      "captionWindowMs": {
+        "endMs": 214144,
+        "startMs": 198998
+      },
+      "asset": {
+        "id": "cmy5q3o710002g9u7xgtq4r9x",
+        "providerAssetId": "kb04-shiouka-picking",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Picking_tea_leaves_at_Shiouka_tea_plantation,_c._1930-1939,_from_the_Digital_Commonwealth,_Vincent_Starrett_Collection_-_commonwealth_pv63jt23g.jpg",
+        "creator": "Vincent Starrett (?)",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Picking_tea_leaves_at_Shiouka_tea_plantation,_c._1930-1939,_from_the_Digital_Commonwealth,_Vincent_Starrett_Collection_-_commonwealth_pv63jt23g.jpg",
+        "checksum": "fa19252d523093bb87ced8593bef3f1616c66db87db27fa0becfb74e5ab56386",
+        "dimensions": "1920x1437",
+        "focalRegion": "left",
+        "subject": [
+          "tea",
+          "leaves",
+          "pickers",
+          "plucking",
+          "plantation",
+          "plantations",
+          "hill",
+          "hills"
+        ],
+        "action": [
+          "picking",
+          "harvesting"
+        ],
+        "location": "plantation",
+        "era": "historical",
+        "storageKey": "story-library/kb04/kb04-shiouka-picking.jpg",
+        "bytes": 498120,
+        "rightsStatus": "approved",
+        "attributionText": "Unknown author, c. 1930-1939, Vincent Starrett Collection / Digital Commonwealth (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: Vincent Starrett (?)",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.12421711899791232,
+            "w": 1,
+            "h": 0.7515657620041754
+          },
+          "end": {
+            "x": 0,
+            "y": 0.12421711899791232,
+            "w": 1,
+            "h": 0.7515657620041754
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s19",
+      "sceneIndex": 18,
+      "narration": "On the far side of the world, the fleet reached San Francisco, where a famous bridge still spans the gate of the Pacific.",
+      "visualIntent": "editorial illustration: On the far side of the world, the fleet reached San Francisco,",
+      "estimatedDurationMs": 9140,
+      "captionWindowMs": {
+        "endMs": 230552,
+        "startMs": 214144
+      },
+      "asset": {
+        "id": "cmy5qkeur0000nnu7dxl3qtk5",
+        "providerAssetId": "kb04-sf-golden-gate",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Crissy_Field_beach_and_Golden_Gate_Bridge.jpg",
+        "creator": "<a rel=\"nofollow\" class=\"external text\" href=\"https://sites.google.com/site/thebrockeninglory/\">Brocken Inaglory</a>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Crissy_Field_beach_and_Golden_Gate_Bridge.jpg",
+        "checksum": "5f86c94a7c52d9efd495706751f59d189cdd679aafcb026537a70797f8a7d96a",
+        "dimensions": "1920x539",
+        "focalRegion": "center",
+        "subject": [
+          "bridge",
+          "span",
+          "san",
+          "francisco",
+          "gate",
+          "pacific",
+          "bay"
+        ],
+        "action": [
+          "spanning",
+          "connecting"
+        ],
+        "location": "bay",
+        "era": "present",
+        "storageKey": "story-library/kb04/kb04-sf-golden-gate.jpg",
+        "bytes": 177331,
+        "rightsStatus": "approved",
+        "attributionText": "Brocken Inaglory (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <a rel=\"nofollow\" class=\"external text\" href=\"https://sites.google.com/site/thebrockeninglory/\">Brocken Inaglory</a>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0.250462962962963,
+            "y": 0,
+            "w": 0.49907407407407406,
+            "h": 1
+          },
+          "end": {
+            "x": 0.250462962962963,
+            "y": 0,
+            "w": 0.49907407407407406,
+            "h": 1
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s20",
+      "sceneIndex": 19,
+      "narration": "In Turkey, tea is served hot in a small tulip glass from a double kettle; in Morocco green tea with fresh mint is poured from high above for every guest.",
+      "visualIntent": "editorial illustration: In Turkey, tea is served hot in a small tulip glass from",
+      "estimatedDurationMs": 12200,
+      "captionWindowMs": {
+        "endMs": 240229,
+        "startMs": 230552
+      },
+      "asset": {
+        "id": "cmy5qfxtt000il0u70j02qfdm",
+        "providerAssetId": "tea-turkish",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Turkish_tea_-WA0001.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Lemon_tart\" title=\"User:Lemon tart\">Lemon tart</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+        "dimensions": "774x1032",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "glass",
+          "drink"
+        ],
+        "action": [
+          "serving",
+          "sharing"
+        ],
+        "location": "table",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-turkish.jpg",
+        "bytes": 97697,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Lemon_tart\" title=\"User:Lemon tart\">Lemon tart</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.2890625,
+            "w": 1,
+            "h": 0.421875
+          },
+          "end": {
+            "x": 0.04761904761904767,
+            "y": 0.2991071428571429,
+            "w": 0.9523809523809523,
+            "h": 0.40178571428571425
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s21",
+      "sceneIndex": 20,
+      "narration": "In northern Nigeria, teapots move from hand to hand in the street.",
+      "visualIntent": "editorial illustration: In northern Nigeria, teapots move from hand to hand in the street.",
+      "estimatedDurationMs": 4960,
+      "captionWindowMs": {
+        "endMs": 252850,
+        "startMs": 240229
+      },
+      "asset": {
+        "id": "cmy5qfufn000fl0u7f9o0c4zt",
+        "providerAssetId": "tea-northern-nigeria",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_pot_in_northern_Nigeria.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Apdoull\" title=\"User:Apdoull\">Apdoull</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+        "dimensions": "1080x1154",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "pot",
+          "Nigeria"
+        ],
+        "action": [
+          "serving",
+          "pouring"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-northern-nigeria.jpg",
+        "bytes": 873515,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Apdoull\" title=\"User:Apdoull\">Apdoull</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.23678509532062392,
+            "w": 1,
+            "h": 0.5264298093587522
+          },
+          "end": {
+            "x": 0,
+            "y": 0.24931913840059422,
+            "w": 0.9523809523809523,
+            "h": 0.5013617231988116
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s22",
+      "sceneIndex": 21,
+      "narration": "In India, chai boiled with milk and spice is sold on every corner.",
+      "visualIntent": "editorial illustration: In India, chai boiled with milk and spice is sold on every",
+      "estimatedDurationMs": 5340,
+      "captionWindowMs": {
+        "endMs": 257899,
+        "startMs": 252850
+      },
+      "asset": {
+        "id": "cmy5q3sb40005g9u7d70l0q3s",
+        "providerAssetId": "kb04-masala-chai",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Miansari66\" title=\"User:Miansari66\">Miansari66</a>",
+        "license": "PDM-1.0",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Masala_Chai.JPG",
+        "checksum": "7220225a9abe0e110bd9f037c9b7b956f040da00e5544019df13829b1364d5c9",
+        "dimensions": "1920x1440",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "chai",
+          "india",
+          "milk",
+          "spice"
+        ],
+        "action": [
+          "serving",
+          "simmering"
+        ],
+        "location": "market",
+        "era": "present",
+        "storageKey": "story-library/kb04/kb04-masala-chai.jpg",
+        "bytes": 621804,
+        "rightsStatus": "approved",
+        "attributionText": "Miansari66 (Wikimedia Commons, Public Domain Mark 1.0); Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Miansari66\" title=\"User:Miansari66\">Miansari66</a>",
+        "faceStatus": "none"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.125,
+            "w": 1,
+            "h": 0.75
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.16517857142857145,
+            "w": 0.8928571428571428,
+            "h": 0.6696428571428571
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s23",
+      "sceneIndex": 22,
+      "narration": "One plant, carried by monks, merchants, and emigrants, now marks the pause in almost every language on Earth; few commodities have left so gentle a trace on ordinary life.",
+      "visualIntent": "editorial illustration: One plant, carried by monks, merchants, and emigrants, now marks the pause",
+      "estimatedDurationMs": 11820,
+      "captionWindowMs": {
+        "endMs": 263368,
+        "startMs": 257899
+      },
+      "asset": {
+        "id": "cmy5qfbij0003l0u7jpd0ltpn",
+        "providerAssetId": "trade-algerian-desert",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Desert_alg%C3%A9rien2.JPG",
+        "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Islapics\" title=\"User:Islapics\">Islapics</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "7c071705ddfd0225160bfffe17cfb12e1bf99ffeea1805061ae9e21aa4184af1",
+        "dimensions": "1920x1440",
+        "focalRegion": "center",
+        "subject": [
+          "desert",
+          "road"
+        ],
+        "action": [
+          "travel"
+        ],
+        "location": "desert",
+        "era": "historical",
+        "storageKey": "story-library/kb02/trade-algerian-desert.jpg",
+        "bytes": 742408,
+        "rightsStatus": "approved",
+        "attributionText": "Islapics; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Islapics\" title=\"User:Islapics\">Islapics</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.125,
+            "w": 1,
+            "h": 0.75
+          },
+          "end": {
+            "x": 0.0535714285714286,
+            "y": 0.16517857142857145,
+            "w": 0.8928571428571428,
+            "h": 0.6696428571428571
+          },
+          "easing": "smooth"
+        }
+      }
+    },
+    {
+      "sceneId": "s24",
+      "sceneIndex": 23,
+      "narration": "The kettle asks for patience; the glass is passed, and the day resumes a little warmer; hand a stranger a warm cup, and for a minute you share something older than borders; the story of tea is the story of people learning to share a quiet moment, and that story is still being poured.",
+      "visualIntent": "editorial illustration: The kettle asks for patience; the glass is passed, and the day",
+      "estimatedDurationMs": 22120,
+      "captionWindowMs": {
+        "endMs": 298288,
+        "startMs": 263368
+      },
+      "asset": {
+        "id": "cmy5qfssl000el0u7ehjdcess",
+        "providerAssetId": "tea-moroccan",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea01.jpg",
+        "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "checksum": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+        "dimensions": "1920x3410",
+        "focalRegion": "center",
+        "subject": [
+          "tea",
+          "cup",
+          "drink"
+        ],
+        "action": [
+          "pouring",
+          "sharing"
+        ],
+        "location": "kitchen",
+        "era": "present",
+        "storageKey": "story-library/kb02/tea-moroccan.jpg",
+        "bytes": 1312259,
+        "rightsStatus": "approved",
+        "attributionText": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+        "faceStatus": "unknown"
+      },
+      "camera": {
+        "plan": {
+          "start": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          },
+          "end": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.8,
+            "h": 0.8
+          },
+          "easing": "smooth"
+        },
+        "effective": {
+          "start": {
+            "x": 0,
+            "y": 0.3416422287390029,
+            "w": 1,
+            "h": 0.3167155425219942
+          },
+          "end": {
+            "x": 0,
+            "y": 0.3416422287390029,
+            "w": 1,
+            "h": 0.3167155425219942
+          },
+          "easing": "smooth"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "mp4": "kb04-documentary-production.mp4",
+    "burnedCaptions": "kb04-documentary-production-burned.mp4",
+    "srt": "kb04-documentary-production.srt",
+    "contactSheet": "kb04-contact-sheet.jpg"
+  }
+}

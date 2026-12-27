@@ -64,7 +64,10 @@ export interface AspectGeometry {
 
 /** The render geometry law: canonical pixel sizes per aspect (30fps lanes). */
 export const ASPECT_GEOMETRY: Record<AspectId, AspectGeometry> = {
-  "16:9": { width: 1280, height: 720 },
+  // KB-04 launch-readiness: 16:9 renders at full HD — the studio compositor's
+  // declared ceiling is 1920×1080 (COMPOSE_LIMITS), so the plan geometry now
+  // meets it instead of delivering a 720p artifact.
+  "16:9": { width: 1920, height: 1080 },
   "9:16": { width: 720, height: 1280 },
   "1:1": { width: 1080, height: 1080 },
 };

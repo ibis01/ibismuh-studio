@@ -39,10 +39,21 @@ async function load(id: string) {
   const latest = new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
   const prior = [...latest.values()].filter((d) => d.status !== "declined" && d.assetId).map((d) => d.assetId as string);
   const reviews = buildSceneStoryAssetReview(briefs.shots, assets, { priorAssetIds: prior, islamicHistory: policy(projectPolicy) });
+  // KB-04 preview parity: expose the approved scene asset's real dimensions
+  // and focal region so the browser preview can resolve the SAME KB-03
+  // camera the export resolves. Approved only — generateAssetsForPlan binds
+  // approved library images, so only those reach the render.
+  const rowsById = new Map(rows.map((row) => [row.id, row] as const));
   for (const review of reviews) {
     const saved = latest.get(review.sceneId);
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
     review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}` }));
+    const boundId = review.selection.status === "approved" ? review.selection.assetId : null;
+    const boundRow = boundId ? rowsById.get(boundId) : undefined;
+    const boundMeta = boundRow ? (() => { let meta: Record<string, unknown> = {}; try { meta = boundRow.requestJson ? JSON.parse(boundRow.requestJson) as Record<string, unknown> : {}; } catch { meta = {}; } return meta; })() : {};
+    review.selectedAsset = boundRow && boundRow.width && boundRow.height && typeof boundMeta.focalRegion === "string"
+      ? { id: boundRow.id, width: boundRow.width, height: boundRow.height, focalRegion: boundMeta.focalRegion as string }
+      : null;
   }
   return { state, project, projectPolicy, briefs, assets, reviews, decisions: [...latest.values()] };
 }

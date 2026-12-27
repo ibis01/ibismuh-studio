@@ -1,0 +1,60 @@
+KB-04 source narration — "Tea: The Leaf That Connected the World"
+================================================================
+
+ABOUT THIS SCRIPT
+- Original narration written for the KB-04 five-minute production benchmark.
+- Subject: tea (the plant, its history, and its cultures) — chosen because the
+  shared KB-02 tenant catalog already holds rights-cleared tea, trade-route
+  and bridge imagery, so the library can genuinely cover the story.
+- Facts are conservative and checkable; the reference list at the bottom
+  names the sources consulted. No dates or claims are invented.
+- The paragraph breaks are the script's declared seams; the duration-aware
+  planner (KB-01/KB-01R) atomizes the sentences and composes the visual
+  beats. Every sentence below is delivered exactly once in the final video.
+- Scene openings are worded so the planner's visual intent (the scene's own
+  first words) carries an honest, specific subject for library retrieval
+  ("In Japan...", "In northern Nigeria...", "Pressed bricks...").
+
+THE SCRIPT
+==========
+
+Look at almost any city on Earth and you will find it: a kettle, a glass, a shared pause in the middle of a busy day. Tea is the second most consumed drink in the world, after water. This is the story of how one quiet leaf connected continents.
+
+All tea comes from a single plant: Camellia sinensis, an evergreen tree with soft green leaves, native to the river valleys of south west China. The leaves look simple, but the plant can live for more than a hundred years. Chinese tradition says tea appeared when leaves drifted into an emperor's boiling water. Science adds a firmer date: archaeologists found real tea leaves in the tomb of a Han emperor, buried more than two thousand years ago. Gentler herbal infusions grew alongside it: for centuries the leaf was medicine first, boiled into a bitter brew against tiredness, while other flowers were brewed into softer drinks across the countryside.
+
+By the Tang dynasty, tea had grown from remedy into ritual. Around the year 760, the scholar Lu Yu wrote the Classic of Tea, the first book devoted to the leaf, from growing to heating the water to serving it with care. Pressed bricks carried tea on horseback and camel across Asia, hard enough to travel for months. A drink had become a culture.
+
+In Japan, Buddhist monks carried the leaf east, and preparing tea slowly became a discipline of attention. In a quiet room, the tea ceremony turns a bowl of matcha into a choreography of gesture, season, and hospitality. Teahouses were built around a single quiet question: how do you share a moment without hurry? Tea had become a philosophy you can drink.
+
+Then commerce put the drink on the road: pressed bricks were traded for horses, salt, and wool in Central Asia. Caravans crossed the desert from oasis to oasis, mapping each route that would carry goods for a thousand years; on the long climb into Tibet, traders crossed rivers on iron chains; wherever the caravans stopped at night, fire and hospitality followed.
+
+The ocean changed the pace of trade: merchant ships opened a direct sea route, and by the eighteenth century hundreds of vessels carried the cargo westward every year. Demand grew so fierce that shipyards built the fastest sailing ships ever made; their races home with the season's first cargo became a public sport, and crowds watched the horizon for the winning ship; for a few decades, the fastest prize on the ocean was this one harvest.
+
+In London the cargo met its greatest market. The docks received most of the tea England drank, and the drink crossed every class line, from Parliament to the cheapest teahouse. Along the Thames, the great city warehouses fed the docks, and the bridges linked bank to bank above the busiest port in the world. What began as an expensive luxury had become the daily ritual of an entire nation.
+
+In the nineteenth century, seeds and seedlings reached India and Ceylon, and hillsides of wild forest were cleared into tea gardens. Today, pickers still walk the hill rows, plucking two leaves and a bud by hand, exactly as growers have done for centuries; a tea garden takes years to mature, so planting a hillside was always an act of patience. On the far side of the world, the fleet reached San Francisco, where a famous bridge still spans the gate of the Pacific.
+
+In Turkey, tea is served hot in a small tulip glass from a double kettle; in Morocco green tea with fresh mint is poured from high above for every guest. In northern Nigeria, teapots move from hand to hand in the street. In India, chai boiled with milk and spice is sold on every corner.
+
+One plant, carried by monks, merchants, and emigrants, now marks the pause in almost every language on Earth; few commodities have left so gentle a trace on ordinary life. The kettle asks for patience; the glass is passed, and the day resumes a little warmer; hand a stranger a warm cup, and for a minute you share something older than borders; the story of tea is the story of people learning to share a quiet moment, and that story is still being poured.
+
+REFERENCES CONSULTED
+====================
+1. FAO, Intergovernmental Group on Tea — "Tea is the world's most consumed
+   beverage, after water." (https://www.fao.org/interactive/tea/en/)
+2. Scientific Reports 6, 18908 (2016), Houyuan Lü et al., "The earliest
+   tea as a funerary offering from Han Yangling" — physical tea remains in
+   the tomb of Emperor Jing of Han (d. 141 BCE).
+   (https://www.nature.com/articles/srep18908)
+3. Encyclopaedia Britannica, "Tea" — origins in China, Tang dynasty
+   commercialization, Lu Yu's Cha Jing (~760 CE), spread to Japan by Buddhist
+   monks. (https://www.britannica.com/topic/tea-beverage)
+4. UK Parliament / Museum of London histories of the London tea trade and
+   the clipper "tea races" of the 1860s; Cutty Sark, Royal Museums
+   Greenwich — clippers built for the China tea trade.
+   (https://www.rmg.co.uk/stories/topics/cutty-sark-history)
+5. Britannica / Kew, Assam indigenous tea tree discovered 1823 (Robert
+   Bruce / Robert Fortune era), plantation expansion in India and Ceylon.
+6. UNESCO Intangible Cultural Heritage listings: Chinese traditional tea
+   processing (2022); Turkish culture of çay (2022).
+   (https://ich.unesco.org)

@@ -27,7 +27,7 @@ async function currentCommonsMetadata(file: string): Promise<({ width: number; h
   query.searchParams.set("action", "query"); query.searchParams.set("format", "json");
   query.searchParams.set("prop", "imageinfo"); query.searchParams.set("iiprop", "url|size|mime|extmetadata");
   query.searchParams.set("titles", `File:${file}`); query.searchParams.set("origin", "*");
-  const response = await fetch(query, { headers: { "User-Agent": "IbismuhStudio-KB02/1.0 (rights-cleared pilot)" } });
+  const response = await fetch(query, { headers: { "User-Agent": "IbismuhStudio-KB04/1.0 (five-minute production benchmark; https://github.com/ibis01/ibismuh-studio)" } });
   if (!response.ok) throw new Error(`${file}: Wikimedia metadata failed (${response.status})`);
   const json = await response.json() as { query?: { pages?: Record<string, { imageinfo?: Array<{ url?: string; width?: number; height?: number; mime?: string; extmetadata?: Record<string, { value?: string }> }> }> } };
   const page = Object.values(json.query?.pages ?? {})[0];
@@ -47,7 +47,7 @@ for (const row of manifest.assets) {
   try { current = await currentCommonsMetadata(row.sourceFile); } catch (error) { console.error(`${row.id}: rejected — ${error instanceof Error ? error.message : String(error)}`); continue; }
   if (!current) { console.error(`${row.id}: rejected — current Wikimedia metadata lacks CC0/public-domain plus creator/source evidence`); continue; }
   const source = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(row.sourceFile)}?width=1600`;
-  const response = await fetch(source, { headers: { "User-Agent": "IbismuhStudio-KB02/1.0 (rights-cleared pilot)" } });
+  const response = await fetch(source, { headers: { "User-Agent": "IbismuhStudio-KB04/1.0 (five-minute production benchmark; https://github.com/ibis01/ibismuh-studio)" } });
   if (!response.ok) { console.error(`${row.id}: rejected — source download failed (${response.status})`); continue; }
   const bytes = Buffer.from(await response.arrayBuffer());
   const image = sharp(bytes, { failOn: "error" });

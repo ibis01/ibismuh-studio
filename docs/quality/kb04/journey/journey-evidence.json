@@ -1,0 +1,304 @@
+{
+  "project": "cmy5qkqx90004dju78jiee4og",
+  "email": "kb04-benchmark@ibismuh.test",
+  "decisions": [
+    {
+      "scene": "s1",
+      "asset": "tea-moroccan",
+      "rowId": "cmy5qfssl000el0u7ehjdcess",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s2",
+      "asset": "tea-juice",
+      "rowId": "cmy5qfvgc000gl0u7hm4kykox",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s3",
+      "asset": "kb04-tea-leaves",
+      "rowId": "cmy5q3kqu0000g9u7cn18nj0m",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s4",
+      "asset": "tea-herbal-relaxation",
+      "rowId": "cmy5q3mkz0001g9u7at290acj",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s5",
+      "asset": "tea-herbal-glass",
+      "rowId": "cmy5qfzn7000jl0u7bug4q2x5",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s6",
+      "asset": "kb04-tea-painting",
+      "rowId": "cmy5q3zwx0007g9u72dptvhvb",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s7",
+      "asset": "tea-warm-cup",
+      "rowId": "cmy5q3o710002g9u7xgtq4r9x",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s8",
+      "asset": "kb04-tea-brick",
+      "rowId": "cmy5q3q1m0003g9u7cyof9xgj",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s9",
+      "asset": "kb04-chanoyu",
+      "rowId": "cmy5q3rkk0004g9u7xdrfne8s",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s10",
+      "asset": "tea-cold-hot",
+      "rowId": "cmy5qfx4x000hl0u79xo1vk4z",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s11",
+      "asset": "trade-desert-dunes",
+      "rowId": "cmy5qf7lp0000l0u7a32vmze8",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s12",
+      "asset": "trade-historical-map",
+      "rowId": "cmy5qfcbx0004l0u7riicf76e",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s13",
+      "asset": "trade-merchant-ship",
+      "rowId": "cmy5qfdje0005l0u7revsaqtp",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s14",
+      "asset": "kb04-tea-clipper",
+      "rowId": "cmy5q3tzk0006g9u73qj1tx20",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s15",
+      "asset": "kb04-london-docks",
+      "rowId": "cmy5q41sf0008g9u7tzcooeny",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s16",
+      "asset": "bridge-london",
+      "rowId": "cmy5qfplz000cl0u7dj75ar7s",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s17",
+      "asset": "kb04-ceylon-picking",
+      "rowId": "cmy5qg25w000ll0u72eyvjv4e",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s18",
+      "asset": "kb04-shiouka-picking",
+      "rowId": "cmy5qfufn000fl0u7f9o0c4zt",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s19",
+      "asset": "kb04-sf-golden-gate",
+      "rowId": "cmy5qkeur0000nnu7dxl3qtk5",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s20",
+      "asset": "tea-turkish",
+      "rowId": "cmy5qfxtt000il0u70j02qfdm",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s21",
+      "asset": "tea-northern-nigeria",
+      "rowId": "cmy5q3sb40005g9u7d70l0q3s",
+      "status": "approved",
+      "via": "fresh-fallback"
+    },
+    {
+      "scene": "s22",
+      "asset": "kb04-masala-chai",
+      "rowId": "cmy5q3sb40005g9u7d70l0q3s",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s23",
+      "asset": "trade-algerian-desert",
+      "rowId": "cmy5qfbij0003l0u7jpd0ltpn",
+      "status": "approved",
+      "via": "intended"
+    },
+    {
+      "scene": "s24",
+      "asset": "cmy5qg1fd000kl0u778y0h2ai",
+      "rowId": "cmy5qg1fd000kl0u778y0h2ai",
+      "status": "approved",
+      "via": "fresh-fallback"
+    }
+  ],
+  "evidence": [
+    {
+      "step": "start",
+      "at": "2026-12-27T12:26:08.637Z",
+      "detail": "project cmy5qkqx90004dju78jiee4og",
+      "shot": "journey-01-start.png"
+    },
+    {
+      "step": "studio-authenticated",
+      "at": "2026-12-27T12:26:11.587Z",
+      "shot": "journey-02-studio-authenticated.png"
+    },
+    {
+      "step": "project-opened",
+      "at": "2026-12-27T12:26:14.809Z",
+      "shot": "journey-03-project-opened.png"
+    },
+    {
+      "step": "brief-tab",
+      "at": "2026-12-27T12:26:15.908Z",
+      "shot": "journey-04-brief-tab.png"
+    },
+    {
+      "step": "plan-already-compiled",
+      "at": "2026-12-27T12:26:16.321Z",
+      "detail": "24 compositions present — compile skipped to keep decision revisions valid",
+      "shot": "journey-05-plan-already-compiled.png"
+    },
+    {
+      "step": "lane-editor-open",
+      "at": "2026-12-27T12:26:17.810Z",
+      "detail": "24 scenes to curate",
+      "shot": "journey-06-lane-editor-open.png"
+    },
+    {
+      "step": "catalog-mapped",
+      "at": "2026-12-27T12:26:18.703Z",
+      "detail": "32 shared catalog rows",
+      "shot": "journey-07-catalog-mapped.png"
+    },
+    {
+      "step": "curated-6-of-24",
+      "at": "2026-12-27T12:26:28.305Z",
+      "detail": "s6 → kb04-tea-painting (intended)",
+      "shot": "journey-08-curated-6-of-24.png"
+    },
+    {
+      "step": "curated-12-of-24",
+      "at": "2026-12-27T12:26:37.973Z",
+      "detail": "s12 → trade-historical-map (intended)",
+      "shot": "journey-09-curated-12-of-24.png"
+    },
+    {
+      "step": "curated-18-of-24",
+      "at": "2026-12-27T12:26:47.305Z",
+      "detail": "s18 → kb04-shiouka-picking (fresh-fallback)",
+      "shot": "journey-10-curated-18-of-24.png"
+    },
+    {
+      "step": "curated-24-of-24",
+      "at": "2026-12-27T12:26:56.928Z",
+      "detail": "s24 → cmy5qg1fd000kl0u778y0h2ai (fresh-fallback)",
+      "shot": "journey-11-curated-24-of-24.png"
+    },
+    {
+      "step": "all-scenes-approved",
+      "at": "2026-12-27T12:26:57.396Z",
+      "detail": "24 scenes; intended picks: 17/24",
+      "shot": "journey-12-all-scenes-approved.png"
+    },
+    {
+      "step": "pipeline-tab",
+      "at": "2026-12-27T12:26:58.489Z",
+      "shot": "journey-13-pipeline-tab.png"
+    },
+    {
+      "step": "narration-already-measured",
+      "at": "2026-12-27T12:26:58.808Z",
+      "detail": "receipt present — synthesis skipped (measured 298288ms)",
+      "shot": "journey-14-narration-already-measured.png"
+    },
+    {
+      "step": "assets-generate-clicked",
+      "at": "2026-12-27T12:27:01.219Z",
+      "shot": "journey-15-assets-generate-clicked.png"
+    },
+    {
+      "step": "assets-generated",
+      "at": "2026-12-27T12:27:11.565Z",
+      "detail": "24 image assets bound",
+      "shot": "journey-16-assets-generated.png"
+    },
+    {
+      "step": "preview-playing",
+      "at": "2026-12-27T12:27:22.257Z",
+      "detail": "canvas motion from the effective plan",
+      "shot": "journey-17-preview-playing.png"
+    },
+    {
+      "step": "render-started",
+      "at": "2026-12-27T12:27:25.204Z",
+      "shot": "journey-18-render-started.png"
+    },
+    {
+      "step": "render-ready",
+      "at": "2026-12-27T12:31:28.650Z",
+      "detail": "ready 1.00 Render ready",
+      "shot": "journey-19-render-ready.png"
+    },
+    {
+      "step": "qc-run",
+      "at": "2026-12-27T12:31:36.043Z",
+      "shot": "journey-20-qc-run.png"
+    },
+    {
+      "step": "manifest-downloaded-via-ui",
+      "at": "2026-12-27T12:31:36.429Z",
+      "detail": "ibismuh-cmy5qkqx90004dju78jiee4og-manifest.json"
+    },
+    {
+      "step": "srt-downloaded-via-ui",
+      "at": "2026-12-27T12:31:36.538Z",
+      "detail": "ibismuh-cmy5qkqx90004dju78jiee4og.srt"
+    },
+    {
+      "step": "mp4-downloaded-via-ui",
+      "at": "2026-12-27T12:31:38.637Z",
+      "detail": "Tea-The-Leaf-That-Connected-the-World.mp4 → /home/z/my-project/ibismuh-studio/docs/quality/kb04/journey/downloaded-final.mp4"
+    }
+  ]
+}
