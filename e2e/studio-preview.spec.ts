@@ -92,6 +92,21 @@ test.describe("studio preview — the surface identifies itself", () => {
     await page.goto("/studio");
     // the identity marker lives in the rail's branding block (nav-rail.tsx)
     await expect(page.getByText("planner-pipeline preview")).toBeVisible();
+    // The additive preview reuses the canonical Studio mark and navy/cyan theme.
+    const mark = page.locator('svg[aria-label="Ibismuh Studio"]:visible');
+    await expect(mark).toHaveCount(1);
+    await expect(mark.locator('stop[stop-color="#2563EB"]')).toHaveCount(1);
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(mark).toHaveCount(1);
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const navigation = page.getByRole("dialog", { name: "Navigation" });
+    await expect(navigation.getByText("planner-pipeline preview")).toBeVisible();
+    await expect(navigation.locator('svg[aria-label="Ibismuh Studio"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.keyboard.press("Escape");
+    await expect(navigation).toBeHidden();
+
     // and this surface never presents itself as canonical: the quiet entry
     // lives on the dashboard, not here — no preview link appears in /studio.
     await expect(page.getByRole("link", { name: /Open the planner pipeline preview workspace/i })).toHaveCount(0);

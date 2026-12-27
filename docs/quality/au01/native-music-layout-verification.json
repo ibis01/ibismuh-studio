@@ -1,0 +1,48 @@
+[
+  {
+    "width": 1440,
+    "geometry": {
+      "card": {
+        "left": 304,
+        "right": 1072,
+        "width": 768
+      },
+      "main": {
+        "left": 224,
+        "right": 1152,
+        "width": 928
+      },
+      "audio": {
+        "left": 342,
+        "right": 1034,
+        "width": 692
+      },
+      "scrollWidth": 766,
+      "clientWidth": 766,
+      "viewport": 1440
+    }
+  },
+  {
+    "width": 390,
+    "geometry": {
+      "card": {
+        "left": 12,
+        "right": 378,
+        "width": 366
+      },
+      "main": {
+        "left": 0,
+        "right": 390,
+        "width": 390
+      },
+      "audio": {
+        "left": 50,
+        "right": 340,
+        "width": 290
+      },
+      "scrollWidth": 364,
+      "clientWidth": 364,
+      "viewport": 390
+    }
+  }
+]

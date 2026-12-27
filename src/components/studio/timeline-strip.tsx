@@ -11,9 +11,9 @@ import { formatTimeMs } from "./preview-player";
 import { useStudioTransport } from "./studio-store";
 
 const OP_FAMILY_COLORS: Record<string, string> = {
-  showAsset: "#d98f3e",
-  hideAsset: "#8a6a3f",
-  cameraMove: "#e8b64c",
+  showAsset: "#2563eb",
+  hideAsset: "#64748b",
+  cameraMove: "#22d3ee",
   drawPath: "#4ec9b0",
   writeText: "#a58fd8",
   fillRegion: "#5fbf77",
@@ -114,7 +114,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
   const seekFromPointer = useCallback(
     (clientX: number, target: HTMLElement) => {
       const rect = target.getBoundingClientRect();
-      const ms = Math.min(Math.max(0, clientX - rect.left), total) / scale;
+      const ms = Math.min(total, Math.max(0, (clientX - rect.left) / scale));
       requestSeek(ms * 1);
     },
     [requestSeek, scale, total],
@@ -173,11 +173,11 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
         ) : (
           <div className="flex h-full flex-col gap-px py-1">
             {/* row 1 — audio */}
-            <div className="relative h-8 shrink-0 rounded bg-stone-900/80 overflow-hidden" aria-label="Narration audio row">
+            <div className="relative h-7 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Narration audio row">
               {audioBars.map((bar, i) => (
                 <div
                   key={`ab-${i}`}
-                  className="absolute top-0 bottom-0 rounded-[2px] bg-stone-600/70"
+                  className="absolute top-0 bottom-0 rounded-[2px] bg-accent/70"
                   style={{ left: bar.left, width: bar.width }}
                 />
               ))}
@@ -192,18 +192,18 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
                     <div
                       key={`abp-${i}`}
                       className="absolute top-0 bottom-0 rounded-[2px]"
-                      style={{ left: bar.left, width: bar.width, background: accentHex, opacity: 0.85 }}
+                      style={{ left: bar.left, width: bar.width, background: state.project.lane === "story" ? "var(--primary)" : accentHex, opacity: 0.85 }}
                     />
                   ))}
                 </div>
               )}
               <span className="absolute right-2 top-0.5 text-xs tf-mono text-zinc-500 uppercase tracking-wide pointer-events-none">
-                audio
+                {state.audioReceipt ? "narration" : "estimated"}
               </span>
             </div>
 
             {/* row 2 — scenes */}
-            <div className="relative min-h-9 flex-1 rounded bg-stone-900/80 overflow-hidden" aria-label="Scenes row">
+            <div className="relative min-h-9 flex-1 rounded bg-card/80 overflow-hidden" aria-label="Scenes row">
               {beats.map((beat) => {
                 const selected = Boolean(beat.sceneRef && beat.sceneRef === selectedSceneRef);
                 return (
@@ -212,12 +212,12 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
                     type="button"
                     aria-label={`Select scene ${beat.sceneRef ?? beat.id}`}
                     className={`absolute top-1 bottom-1 rounded border text-left overflow-hidden transition-colors ${
-                      selected ? "border-amber-400" : "border-stone-700 hover:border-stone-500"
+                      selected ? "border-primary" : "border-input hover:border-primary"
                     }`}
                     style={{
                       left: beat.narrationWindow.startMs * scale,
                       width: Math.max(6, (beat.narrationWindow.endMs - beat.narrationWindow.startMs) * scale - 2),
-                      background: selected ? `${accentHex}55` : `${accentHex}2e`,
+                      background: state.project.lane === "story" ? `color-mix(in srgb, var(--primary) ${selected ? 25 : 12}%, var(--card))` : selected ? `${accentHex}55` : `${accentHex}2e`,
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -240,7 +240,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
             </div>
 
             {/* row 3 — ops */}
-            <div className="relative h-6 shrink-0 rounded bg-stone-900/80 overflow-hidden" aria-label="Operations row">
+            <div className="relative h-5 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Operations row">
               {ops.map((op) => {
                 const color = OP_FAMILY_COLORS[op.op] ?? "#8d8983";
                 return (
@@ -263,12 +263,12 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
             </div>
 
             {/* row 4 — markers */}
-            <div className="relative h-5 shrink-0 rounded bg-stone-900/80 overflow-hidden" aria-label="QC and repair markers row">
+            <div className="relative h-5 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="QC and repair markers row">
               {markers.map((m, i) => (
                 <span
                   key={`mk-${i}`}
                   title={m.label}
-                  className="absolute top-1/2 -translate-y-1/2 h-3 w-3 rounded-full border border-stone-950"
+                  className="absolute top-1/2 -translate-y-1/2 h-3 w-3 rounded-full border border-background"
                   style={{ left: m.x - 6, background: m.color }}
                 />
               ))}
@@ -281,14 +281,14 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
 
             {/* playhead across all rows */}
             <div
-              className="absolute top-0 bottom-0 w-0.5 bg-amber-400 pointer-events-none"
+              className="absolute top-0 bottom-0 w-0.5 bg-primary pointer-events-none"
               style={{ left: playheadX }}
               aria-hidden
             >
-              <span className="absolute -top-0 -left-[5px] h-2.5 w-3 bg-amber-400" style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
+              <span className="absolute -top-0 -left-[5px] h-2.5 w-3 bg-primary" style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
             </div>
             <span
-              className="absolute top-0 ml-2 text-xs tf-num text-amber-300/90 pointer-events-none"
+              className="absolute top-0 ml-2 text-xs tf-num text-primary/90 pointer-events-none"
               style={{ left: playheadX }}
               aria-hidden
             >

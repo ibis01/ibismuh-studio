@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, CheckCircle2 } from "lucide-react";
+import { IbismuhLogo } from "@/components/ibismuh/logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
@@ -72,16 +73,18 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
 
   return (
     <header className="studio-panel studio-line border-b px-3 py-2.5 md:px-4" aria-label="Project header">
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <Button
           variant="ghost"
           size="icon"
-          className="h-11 w-11 md:hidden shrink-0 text-zinc-300"
+          className="h-11 w-11 lg:hidden shrink-0 text-zinc-300"
           aria-label="Open navigation"
           onClick={onOpenNav}
         >
           <Menu className="h-5 w-5" aria-hidden />
         </Button>
+
+        <div className="shrink-0 lg:hidden"><IbismuhLogo size={28} /></div>
 
         {editing ? (
           <input
@@ -97,7 +100,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
               }
             }}
             aria-label="Project title"
-            className="min-w-0 flex-1 bg-transparent text-base md:text-lg font-semibold text-zinc-100 outline-none border-b border-amber-500/70 pb-0.5"
+            className="min-w-0 flex-1 bg-transparent text-base md:text-lg font-semibold text-zinc-100 outline-none border-b border-primary/70 pb-0.5"
           />
         ) : (
           <button
@@ -106,17 +109,17 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
             aria-label={`Rename project ${state.project.title}`}
             className="min-w-0 flex-1 text-left group"
           >
-            <h1 className="truncate text-base md:text-lg font-semibold text-zinc-100 group-hover:text-amber-300 transition-colors">
+            <h1 className="truncate text-base md:text-lg font-semibold text-zinc-100 group-hover:text-primary transition-colors">
               {state.project.title}
             </h1>
           </button>
         )}
 
         <TooltipProvider delayDuration={150}>
-          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto studio-scroll max-w-[68vw] md:max-w-none">
+          <div className="flex w-full min-w-0 items-center flex-wrap gap-1.5">
             {/* lane badge */}
             <span
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs text-zinc-300"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-input bg-card px-2.5 py-1 text-xs text-zinc-300"
               title={meta?.title ?? lane}
             >
               <span className="h-2 w-2 rounded-full shrink-0" style={{ background: meta?.accentHex ?? "#8d8983" }} aria-hidden />
@@ -127,7 +130,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
             {state.planRevision ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs text-zinc-300 tf-mono">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-input bg-card px-2.5 py-1 text-xs text-zinc-300 tf-mono">
                     rev {state.planRevision.revision}
                     <span className="text-zinc-500">{state.planRevision.fingerprint.slice(0, 8)}</span>
                   </span>
@@ -137,7 +140,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-stone-700 px-2.5 py-1 text-xs text-zinc-500">
+              <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-input px-2.5 py-1 text-xs text-zinc-500">
                 no plan
               </span>
             )}
@@ -181,14 +184,14 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
             ) : null}
 
             {/* geometry */}
-            <span className="inline-flex shrink-0 items-center rounded-full border border-stone-800 bg-stone-950/60 px-2.5 py-1 text-xs text-zinc-400 tf-mono">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs text-zinc-400 tf-mono">
               {state.project.aspect} · {state.project.fps}fps
             </span>
 
             {/* voice + timing */}
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="inline-flex shrink-0 items-center rounded-full border border-stone-800 bg-stone-950/60 px-2.5 py-1 text-xs text-zinc-400">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs text-zinc-400">
                   {state.project.voice} · {timingLabel(state.timingSource?.source)}
                 </span>
               </TooltipTrigger>
@@ -199,7 +202,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
 
             {/* duration */}
             {state.project.durationMs != null && (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-stone-800 bg-stone-950/60 px-2.5 py-1 text-xs text-zinc-400 tf-num">
+              <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs text-zinc-400 tf-num">
                 {formatTimeMs(state.project.durationMs)}
               </span>
             )}

@@ -7,6 +7,7 @@
 import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { BarChart3, Clapperboard, FileText, PenTool, PersonStanding, Presentation } from "lucide-react";
+import { IbismuhLogo, IbismuhWordmark } from "@/components/ibismuh/logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectSummary } from "@/lib/ibismuh/api-dto";
@@ -51,29 +52,20 @@ export function NavRail({
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className={`flex h-full min-h-0 flex-col studio-panel ${variant === "sheet" ? "" : "studio-line border-r"}`}>
+      <div className={`flex h-full min-h-0 flex-col studio-panel tf-sidebar-surface ${variant === "sheet" ? "" : "studio-line border-r"}`}>
         {/* logo */}
-        <div className="flex items-center gap-2 border-b border-stone-800 px-3 py-3">
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-500 text-stone-950 font-bold text-sm tf-mono"
-            aria-hidden
-          >
-            ib
-          </span>
+        <div className={`flex items-center gap-2 px-3 pt-3 ${showDetail ? "" : "flex-col px-1 pb-3"}`}>
+          <IbismuhLogo size={32} />
           {showDetail && (
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold tracking-tight text-zinc-100">Ibismuh Studio</span>
-              {/* Workspace adjudication (G2): this surface is the additive
-                  preview — the visible marker keeps it from ever passing as
-                  the canonical studio (whose branding lives at /). */}
-              <span className="block text-xs text-zinc-500 tf-mono">planner-pipeline preview</span>
-            </span>
+            <div className="min-w-0 flex-1 [&_p]:truncate [&_p:first-child]:text-sm">
+              <IbismuhWordmark />
+            </div>
           )}
           {variant === "rail" && (
             <Button
               variant="ghost"
               size="icon"
-              className="ml-auto h-11 w-11 shrink-0 text-zinc-400 hover:text-zinc-200"
+              className={`h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground ${showDetail ? "ml-auto" : ""}`}
               aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
               onClick={onToggleCollapsed}
             >
@@ -82,11 +74,14 @@ export function NavRail({
           )}
         </div>
 
+        {showDetail && <p className="px-3 pb-3 text-xs text-muted-foreground tf-mono">planner-pipeline preview</p>}
+        <div aria-hidden className="tf-hairline-fade mx-3 opacity-70" />
+
         {/* new project */}
         <div className="px-2.5 pt-3">
           {showDetail ? (
             <Button
-              className="h-11 w-full justify-start gap-2 bg-amber-500 text-stone-950 hover:bg-amber-400 font-semibold"
+              className="h-11 w-full justify-start gap-2 bg-brand-gradient text-primary-foreground hover:opacity-90 font-semibold"
               onClick={() => onNewProject(null)}
             >
               <Plus className="h-4 w-4" aria-hidden />
@@ -98,7 +93,7 @@ export function NavRail({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-11 w-11 border-stone-700 bg-amber-500 text-stone-950 hover:bg-amber-400 hover:text-stone-950"
+                  className="h-11 w-11 border-input bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
                   aria-label="New project"
                   onClick={() => onNewProject(null)}
                 >
@@ -125,7 +120,7 @@ export function NavRail({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
-                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-zinc-300 hover:bg-stone-800/80 hover:text-zinc-100 transition-colors ${
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-zinc-300 hover:bg-accent/80 hover:text-zinc-100 transition-colors ${
                           showDetail ? "" : "justify-center"
                         }`}
                         aria-label={`New ${meta.title} project`}
@@ -169,7 +164,7 @@ export function NavRail({
                         <button
                           type="button"
                           className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors ${
-                            active ? "bg-stone-800 ring-1 ring-amber-600/50" : "hover:bg-stone-800/60"
+                            active ? "tf-nav-active ring-1 ring-primary/50" : "hover:bg-accent/60"
                           }`}
                           aria-label={`Open project ${p.title}`}
                           aria-current={active ? "true" : undefined}

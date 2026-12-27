@@ -1,0 +1,91 @@
+{
+  "scope": "native local fixture short; no production capacity or publishable quality claim",
+  "sourceOriginalParentBedSha256": "b7c1770e1a302195b12868e012b6872ecc966146b76ac753f4a531bedf84c234",
+  "originalFixtureConversion": "16-bit PCM WAV conversion to stay under existing 10MB proxy upload ceiling",
+  "browser": "test-only @sparticuz/chromium 158.0.1 (pinned Playwright CDN refused, system wrapper lacked executable)",
+  "files": {
+    "narration-only": {
+      "sha256": "5209ef833d08a135d0750161da801d74819df29fb359881b518a86c0b67ca5cf",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_time": "0.000000",
+            "duration": "16.733333",
+            "nb_frames": "502"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_time": "0.000000",
+            "duration": "16.800000",
+            "nb_frames": "785"
+          }
+        ],
+        "format": {
+          "duration": "16.800000",
+          "size": "832429"
+        }
+      },
+      "encodedVideoSha256": "SHA256=63e39e6869f35c37669d89bd58f31e3c811c82e1f686f1b13ead518d100b6d3a",
+      "srtSha256": "91ef85d0d31c2dc303bc66a96179ef021c6d5c2b5f4658d77c65f25acf59ccf1"
+    },
+    "approved-music": {
+      "sha256": "25f4f05efb140908bd68c8eb2273cd5e80a7555ebcf9e2abd9407502439bdeb6",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_time": "0.000000",
+            "duration": "16.733333",
+            "nb_frames": "502"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_time": "0.000000",
+            "duration": "16.718000",
+            "nb_frames": "785"
+          }
+        ],
+        "format": {
+          "duration": "16.733333",
+          "size": "853263"
+        }
+      },
+      "encodedVideoSha256": "SHA256=63e39e6869f35c37669d89bd58f31e3c811c82e1f686f1b13ead518d100b6d3a",
+      "srtSha256": "91ef85d0d31c2dc303bc66a96179ef021c6d5c2b5f4658d77c65f25acf59ccf1"
+    }
+  },
+  "decodedVideoSha256": "SHA256=9fea29052f16e66b87843544de8849eaa4897fbd6f84f7aa96226347c28837e8",
+  "auditionCorrelation": 0.9999999605595089,
+  "loudness": {
+    "integratedLUFS": -16.81,
+    "truePeakDBTP": -1.82,
+    "lra": 4.6,
+    "threshLUFS": -27.44,
+    "offsetLU": -0.22
+  }
+}

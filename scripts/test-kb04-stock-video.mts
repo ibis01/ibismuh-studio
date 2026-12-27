@@ -67,7 +67,9 @@ try {
 const { BASELINE_SENTINELS, decideBaselinePrefix } = await import("./migrate-stage2.mjs");
 const names = BASELINE_SENTINELS.map((s: { migration: string }) => s.migration);
 assert.deepEqual(names, [...names].sort());
-assert.equal(names.at(-1), "20261227170000_story_caption_mode");
+const captionIndex = names.indexOf("20261227170000_story_caption_mode");
+assert.ok(captionIndex >= 0);
+assert.equal(names[captionIndex + 1], "20261227183000_au01_studio_music");
 const before = (table: string, column: string) => table === "WhiteboardWorkflow" && column === "stateVersion";
 const previous = decideBaselinePrefix(BASELINE_SENTINELS, () => false, before, () => false);
 assert.equal(previous.at(-1), "20261213150000_whiteboard_workflow_stabilization");
@@ -75,7 +77,18 @@ assert.ok(!previous.includes("20261227170000_story_caption_mode"));
 const current = decideBaselinePrefix(BASELINE_SENTINELS, () => false, (table: string, column: string) =>
   (table === "RenderJob" && column === "captionMode") || before(table, column), () => false);
 assert.equal(current.at(-1), "20261227170000_story_caption_mode");
-console.log("✓ Story delivery-mode migration is last in the baseline chain, existing schema does not replay it");
+console.log("✓ Story caption-era baseline prefix is pinned; previous schemas still deploy caption mode");
 
 await assert.rejects(runProcess(process.execPath, ["-e", "process.kill(process.pid, 'SIGTERM')"], { timeoutMs: 10_000 }), /terminated by SIGTERM/);
 console.log("✓ media subprocess terminated by signal is not successful completion");
+
+// AU-01 retains both predecessor snapshots and baselines the new additive
+// DDL only when its own newest column is observed.
+assert.ok(!current.includes("20261227183000_au01_studio_music"));
+const au01 = decideBaselinePrefix(BASELINE_SENTINELS, () => false, (table: string, column: string) =>
+  (table === "MusicTrack" && column === "storageFingerprint") ||
+  (table === "RenderJob" && ["captionMode", "musicMixJson", "musicMixFingerprint"].includes(column)) ||
+  (table === "StudioProject" && column === "musicSelectionJson") || before(table, column), () => false);
+assert.equal(au01.at(-1), "20261227183000_au01_studio_music");
+assert.deepEqual(au01.slice(0,-1),current);
+console.log("✓ AU-01 current schema baselines new additive migration; caption-era schema must deploy it");

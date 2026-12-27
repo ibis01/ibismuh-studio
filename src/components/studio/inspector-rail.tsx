@@ -24,7 +24,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-b border-stone-800/80 px-3.5 py-3 last:border-b-0" aria-label={title}>
+    <section className="border-b border-border/80 px-3.5 py-3 last:border-b-0" aria-label={title}>
       <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
         {icon}
         {title}
@@ -47,18 +47,18 @@ function MonoRow({ label, value, tooltip }: { label: string; value: string; tool
 
 function AssetRow({ asset }: { asset: AssetDTO }) {
   return (
-    <div className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 p-2">
+    <div className="flex items-center gap-2 rounded border border-border/80 bg-background/50 p-2">
       {asset.kind === "image" ? (
         <img
           src={asset.url}
           alt={asset.sceneRef ? `Generated art for scene ${asset.sceneRef}` : "Generated art"}
-          className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover"
+          className="h-10 w-14 shrink-0 rounded border border-border object-cover"
           loading="lazy"
         />
       ) : asset.kind === "video" ? (
-        <video src={asset.url} muted playsInline preload="metadata" aria-label={`Muted clip for scene ${asset.sceneRef ?? "unknown"}`} className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover" />
+        <video src={asset.url} muted playsInline preload="metadata" aria-label={`Muted clip for scene ${asset.sceneRef ?? "unknown"}`} className="h-10 w-14 shrink-0 rounded border border-border object-cover" />
       ) : (
-        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded border border-stone-800 bg-stone-900" aria-hidden>
+        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded border border-border bg-card" aria-hidden>
           <Music className="h-4 w-4 text-teal-400" />
         </span>
       )}
@@ -139,7 +139,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
           <select
             value={op}
             onChange={(e) => setOp(e.target.value)}
-            className="h-8 rounded border border-stone-700 bg-stone-950 px-1.5 text-xs text-zinc-200 tf-mono"
+            className="h-8 rounded border border-input bg-background px-1.5 text-xs text-zinc-200 tf-mono"
             aria-label="Repair operation"
           >
             {lane.repairOperations.map((o) => (
@@ -154,7 +154,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
           <select
             value={sceneRef}
             onChange={(e) => setSceneRef(e.target.value)}
-            className="h-8 rounded border border-stone-700 bg-stone-950 px-1.5 text-xs text-zinc-200 tf-mono"
+            className="h-8 rounded border border-input bg-background px-1.5 text-xs text-zinc-200 tf-mono"
             aria-label="Repair scene scope"
           >
             {scenes.map((s) => (
@@ -175,14 +175,14 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
         onChange={(e) => setInstruction(e.target.value)}
         placeholder={REPAIR_PLACEHOLDERS[op] ?? "The repair instruction…"}
         rows={2}
-        className="min-h-[44px] rounded border border-stone-700 bg-stone-950 px-2 py-1.5 text-[12px] text-zinc-200 placeholder:text-zinc-600"
+        className="min-h-[44px] rounded border border-input bg-background px-2 py-1.5 text-[12px] text-zinc-200 placeholder:text-zinc-600"
         aria-label="Repair instruction"
       />
       <button
         type="button"
         onClick={submit}
         disabled={busy || !instruction.trim() || scenes.length === 0}
-        className="flex h-9 items-center justify-center gap-1.5 rounded border border-amber-700/60 bg-amber-950/40 text-[12px] font-medium text-amber-300 transition-colors hover:bg-amber-900/40 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-9 items-center justify-center gap-1.5 rounded border border-primary/60 bg-primary/10 text-[12px] font-medium text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Wrench className="h-3.5 w-3.5" aria-hidden />
         {busy ? "Applying repair — new revision…" : "Apply repair (new revision)"}
@@ -203,56 +203,17 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
 
   return (
     <div className="studio-scroll h-full overflow-y-auto studio-panel">
-      <div className="flex items-center gap-2 border-b border-stone-800 px-3.5 py-2.5">
-        <Layers className="h-4 w-4 text-amber-400/80" aria-hidden />
+      <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+        <Layers className="h-4 w-4 text-primary/80" aria-hidden />
         <span className="text-[12px] font-semibold text-zinc-200">Inspector</span>
         <span className="ml-auto h-2 w-2 rounded-full" style={{ background: accentHex }} aria-hidden />
       </div>
 
-      {/* plan envelope */}
-      <Section icon={<FileText className="h-3.5 w-3.5" aria-hidden />} title="Plan envelope">
-        {rev && plan ? (
-          <div className="grid gap-1.5">
-            <MonoRow label="revision" value={`rev ${rev.revision}${rev.parentRevision ? ` ← ${rev.parentRevision}` : ""}`} />
-            <MonoRow label="fingerprint" value={plan.fingerprint.slice(0, 16) + "…"} tooltip={plan.fingerprint} />
-            <MonoRow label="briefHash" value={plan.briefHash.slice(0, 12) + "…"} tooltip={plan.briefHash} />
-            <MonoRow label="planner" value={rev.plannerMeta.planner} />
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-500">llm pass</span>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-xs ${
-                  rev.plannerMeta.llmPass === "full"
-                    ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
-                    : rev.plannerMeta.llmPass === "partial"
-                      ? "border-amber-600/60 bg-amber-950/40 text-amber-300"
-                      : "border-zinc-700 bg-zinc-900 text-zinc-400"
-                }`}
-              >
-                {rev.plannerMeta.llmPass}
-              </span>
-            </div>
-            <div className="rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
-              <span className="text-xs uppercase tracking-wide text-zinc-500">fallback decision — declared</span>
-              <p className="mt-0.5 text-xs text-zinc-300 tf-mono">{plan.fallback.mode}</p>
-              <p className="text-xs leading-snug text-zinc-500">{plan.fallback.reason}</p>
-              {plan.fallback.perScene && plan.fallback.perScene.length > 0 && (
-                <ul className="mt-1 grid gap-0.5">
-                  {plan.fallback.perScene.map((ps) => (
-                    <li key={ps.sceneRef} className="text-xs text-zinc-400 tf-mono">
-                      {ps.sceneRef}: {ps.mode}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <MonoRow label="qc profile" value={plan.qcProfile} />
-            <MonoRow label="renderer" value={plan.rendererVersion} />
-            {rev.plannerMeta.note && <p className="text-xs leading-snug text-zinc-500">{rev.plannerMeta.note}</p>}
-          </div>
-        ) : (
-          <p className="text-xs text-zinc-500">No plan compiled yet — write the brief and compile the plan.</p>
-        )}
-      </Section>
+      <section aria-label="Selection summary" className="border-b border-border/80 p-3.5">
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">Selected scene</p>
+        <p className="mt-1 text-sm font-semibold text-zinc-200 tf-mono break-all">{selectedSceneRef ?? "None selected"}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{rev ? "Choose a storyboard scene to edit its source fields or open a scoped repair." : "Compile a plan to inspect scenes and their evidence."}</p>
+      </section>
 
       {/* capability truth */}
       <Section icon={<Layers className="h-3.5 w-3.5" aria-hidden />} title="Capability truth">
@@ -306,7 +267,7 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
                 <span className="text-xs uppercase tracking-wide text-zinc-500">palette</span>
                 <div className="mt-1 flex gap-1">
                   {bible.palette.map((hex, i) => (
-                    <span key={`${hex}-${i}`} className="h-4 w-4 rounded-sm border border-stone-700" style={{ background: hex }} title={hex} aria-label={hex} />
+                    <span key={`${hex}-${i}`} className="h-4 w-4 rounded-sm border border-input" style={{ background: hex }} title={hex} aria-label={hex} />
                   ))}
                 </div>
               </div>
@@ -334,6 +295,51 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
           )}
         </Section>
       )}
+
+      {/* plan envelope */}
+      <Section icon={<FileText className="h-3.5 w-3.5" aria-hidden />} title="Plan envelope">
+        {rev && plan ? (
+          <div className="grid gap-1.5">
+            <MonoRow label="revision" value={`rev ${rev.revision}${rev.parentRevision ? ` ← ${rev.parentRevision}` : ""}`} />
+            <MonoRow label="fingerprint" value={plan.fingerprint.slice(0, 16) + "…"} tooltip={plan.fingerprint} />
+            <MonoRow label="briefHash" value={plan.briefHash.slice(0, 12) + "…"} tooltip={plan.briefHash} />
+            <MonoRow label="planner" value={rev.plannerMeta.planner} />
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-zinc-500">llm pass</span>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-xs ${
+                  rev.plannerMeta.llmPass === "full"
+                    ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+                    : rev.plannerMeta.llmPass === "partial"
+                      ? "border-amber-600/60 bg-amber-950/40 text-amber-300"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                }`}
+              >
+                {rev.plannerMeta.llmPass}
+              </span>
+            </div>
+            <div className="rounded border border-border/80 bg-background/50 px-2 py-1.5">
+              <span className="text-xs uppercase tracking-wide text-zinc-500">fallback decision — declared</span>
+              <p className="mt-0.5 text-xs text-zinc-300 tf-mono">{plan.fallback.mode}</p>
+              <p className="text-xs leading-snug text-zinc-500">{plan.fallback.reason}</p>
+              {plan.fallback.perScene && plan.fallback.perScene.length > 0 && (
+                <ul className="mt-1 grid gap-0.5">
+                  {plan.fallback.perScene.map((ps) => (
+                    <li key={ps.sceneRef} className="text-xs text-zinc-400 tf-mono">
+                      {ps.sceneRef}: {ps.mode}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <MonoRow label="qc profile" value={plan.qcProfile} />
+            <MonoRow label="renderer" value={plan.rendererVersion} />
+            {rev.plannerMeta.note && <p className="text-xs leading-snug text-zinc-500">{rev.plannerMeta.note}</p>}
+          </div>
+        ) : (
+          <p className="text-xs text-zinc-500">No plan compiled yet — write the brief and compile the plan.</p>
+        )}
+      </Section>
 
       {/* narration receipt */}
       <Section icon={<Music className="h-3.5 w-3.5" aria-hidden />} title="Narration receipt">

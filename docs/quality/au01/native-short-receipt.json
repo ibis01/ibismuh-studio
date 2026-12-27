@@ -1,0 +1,407 @@
+{
+  "startedAt": "2026-12-27T18:44:56.490Z",
+  "scope": "isolated original score + repository-owned visual fixtures; native browser Story workflow; not a publish-ready documentary",
+  "providerSpend": 0,
+  "voice": "piper:en_US-joe-medium",
+  "musicSource": {
+    "sourceSha256": "3cb7144d50f8f5bff943b85c6f056b26738c60ec7ce4798becf72095088eebbb",
+    "storedSha256": "e52e61f3e8f1c34ee4b34e2e2f2c1deea790d16451645aacfce040fae12d0f2b",
+    "licenseType": "Original owner-authorized test score",
+    "trackName": "AU01 original warm bed",
+    "bytes": 5917572
+  },
+  "projectId": "cmy677gvx00090kpduu24u72w",
+  "tenantAndPolicyRefusal": true,
+  "narration": {
+    "provider": "piper-local",
+    "model": "Piper/en_US-joe-medium@6992629",
+    "sourceHash": "c81553707c6a0d5fa1d16cee0a80a5f0346048d42653fa7c1250fa474c1cb49d",
+    "durationMs": 16718
+  },
+  "before": {
+    "plan": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+    "assets": [
+      "c81553707c6a0d5fa1d16cee0a80a5f0346048d42653fa7c1250fa474c1cb49d",
+      "0f2555fb66c71dc2bfb18cd75cfb598879c3a82548bd50e73f6554401dba1506",
+      "0f2555fb66c71dc2bfb18cd75cfb598879c3a82548bd50e73f6554401dba1506"
+    ],
+    "audio": "c81553707c6a0d5fa1d16cee0a80a5f0346048d42653fa7c1250fa474c1cb49d"
+  },
+  "cleanJob": {
+    "id": "cmy679rgw000w0kpd291h6s0l",
+    "captionMode": "burned",
+    "musicMixFingerprint": null,
+    "state": "ready",
+    "stage": "qc-report",
+    "progress": 1,
+    "label": "Render ready",
+    "failureClass": null,
+    "failureDetail": null,
+    "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+    "stages": [
+      {
+        "stage": "brief-validate",
+        "status": "done",
+        "fingerprint": "7a0ec0a9ebc2af1a5fdc2e66ddfbba56b13569cdce54dcc3eb2fe7de6f1bfc2c",
+        "inputs": {
+          "briefHash": "fd4947b2bd37f17faedea0a30ceca6b06a0fe37dbe0a37a2a4952a8d3001acd8",
+          "voiceId": "piper:en_US-joe-medium"
+        },
+        "detail": "brief hash verified (fd4947b2bd37)"
+      },
+      {
+        "stage": "content-plan",
+        "status": "done",
+        "fingerprint": "b6c6d4cbbe8fa12a6a3b7a3a0b8b1ac783668ba432c0aea7d6b929f6dc699cc8",
+        "inputs": {
+          "briefHash": "fd4947b2bd37f17faedea0a30ceca6b06a0fe37dbe0a37a2a4952a8d3001acd8",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "plan a70f2e3ed6d2 bound (envelope verified at parse)"
+      },
+      {
+        "stage": "asset-generate",
+        "status": "done",
+        "fingerprint": "a8d87438ac5aba12d9832aa79af17a820e13f71fb18afbacb20652bb0313b89d",
+        "inputs": {
+          "assetHashes": "ce4bc16617378d2a9532709ce7b1557418fec25c6c8b5e9955f99b7d48c893fc",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "2 scene asset(s) verified"
+      },
+      {
+        "stage": "asset-normalize",
+        "status": "done",
+        "fingerprint": "046e5467f4f60c06246935d1bdd25bc0d02fa96c5f3cc49e62992dc8575b0b25",
+        "inputs": {
+          "assetHashes": "ce4bc16617378d2a9532709ce7b1557418fec25c6c8b5e9955f99b7d48c893fc"
+        },
+        "detail": "2 scene media asset(s) hash-verified"
+      },
+      {
+        "stage": "audio-measure",
+        "status": "done",
+        "fingerprint": "d134df78d9222eda8eca32a552a5dc8a895bb1c300406189b2becb6251a201e0",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c"
+        },
+        "detail": "measured receipt 16718ms @ 22050Hz (file probe agrees)"
+      },
+      {
+        "stage": "lane-timeline",
+        "status": "done",
+        "fingerprint": "54a5eef70169bce7029ec0d1dce7b83ea854398ce7e80b38db38e2409f87cc46",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "12 timeline ops over 2 scene(s)"
+      },
+      {
+        "stage": "scene-render",
+        "status": "done",
+        "fingerprint": "73c3baa80198fe163e48eb63682e583fab1a8ae669afc2103f682cc8110e6c48",
+        "inputs": {
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+          "sceneFingerprints": "{\"s1\":\"f252c1b6d0cf5d5ed2ff6bf2f1791ed5f28c9b6a89f55ace0d016407a307f540\",\"s2\":\"abee76764a6544643527d36cf1048caba28dbb79d91d3f16beb0f631f4bd0d8b\"}"
+        },
+        "detail": "2 scene segment(s) encoded (ffmpeg)"
+      },
+      {
+        "stage": "audio-mix",
+        "status": "done",
+        "fingerprint": "db5bdf228d8f2bc40f87744b0296400d6bf6ee7733218ef9bc5a952da0bfe014",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c"
+        },
+        "detail": "Story narration normalized toward −16 LUFS in 48 kHz stereo AAC against the measured receipt"
+      },
+      {
+        "stage": "final-compose",
+        "status": "done",
+        "fingerprint": "e67824eb9ef4dab97dc4e6bc4f01376fb6cf9dbdd470d7587afba91de6657417",
+        "inputs": {
+          "captionMode": "burned",
+          "geometry": "1920x1080@30",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "1920x1080@30 composed — 832429 bytes, validation 7/7 pass · 6 visible caption cues"
+      },
+      {
+        "stage": "qc-report",
+        "status": "done",
+        "fingerprint": "7a621f8b2b6562f35ebe473e075149c157aff89bd09673c2e0da1d672221703c",
+        "inputs": {
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+          "qcProfile": "story-compositor-v1"
+        },
+        "detail": "QC passed"
+      }
+    ],
+    "events": [
+      {
+        "at": 1798397256885,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s1",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798397296421,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s2",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798397387870,
+        "stage": "final-compose",
+        "status": "done",
+        "detail": "artifact stored — 832429 bytes, sha256 5209ef833d08"
+      }
+    ],
+    "cancelRequested": false,
+    "retryCount": 0,
+    "createdAt": "2026-12-27T18:46:59.408Z",
+    "startedAt": "2026-12-27T18:46:59.898Z",
+    "endedAt": "2026-12-27T18:49:47.873Z",
+    "artifact": {
+      "key": "studio/cmy677gvx00090kpduu24u72w/cmy679rgw000w0kpd291h6s0l/final.mp4",
+      "bytes": 832429,
+      "sha256": "5209ef833d08a135d0750161da801d74819df29fb359881b518a86c0b67ca5cf",
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "durationMs": 16800,
+      "validatedAt": "2026-12-27T18:49:47.875Z",
+      "rendererVersion": "ibismuh-studio-renderer-v1"
+    }
+  },
+  "passes": true,
+  "resumedAt": "2026-12-27T18:52:39.954Z",
+  "resumeReason": "same fictional clean job after safe narration storage path repair; verified previous bytes/plan/receipt, fresh authenticated session",
+  "approval": {
+    "mode": "track",
+    "trackId": "cmy677e7u00080kpdw0dx88yv",
+    "volume": 0.35,
+    "fadeInSec": 1.5,
+    "fadeOutSec": 2.5,
+    "duckIntensity": "standard",
+    "fingerprint": "39c8c13a6d6e3fda155409899658b62cb7961848603c021db3accd77b449ac1a"
+  },
+  "mixedJob": {
+    "id": "cmy67jdvn00010kpdoh5ecsek",
+    "captionMode": "burned",
+    "musicMixFingerprint": "39c8c13a6d6e3fda155409899658b62cb7961848603c021db3accd77b449ac1a",
+    "state": "ready",
+    "stage": "qc-report",
+    "progress": 1,
+    "label": "Render ready",
+    "failureClass": null,
+    "failureDetail": null,
+    "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+    "stages": [
+      {
+        "stage": "brief-validate",
+        "status": "cache-hit",
+        "fingerprint": "7a0ec0a9ebc2af1a5fdc2e66ddfbba56b13569cdce54dcc3eb2fe7de6f1bfc2c",
+        "inputs": {
+          "briefHash": "fd4947b2bd37f17faedea0a30ceca6b06a0fe37dbe0a37a2a4952a8d3001acd8",
+          "voiceId": "piper:en_US-joe-medium"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "content-plan",
+        "status": "cache-hit",
+        "fingerprint": "b6c6d4cbbe8fa12a6a3b7a3a0b8b1ac783668ba432c0aea7d6b929f6dc699cc8",
+        "inputs": {
+          "briefHash": "fd4947b2bd37f17faedea0a30ceca6b06a0fe37dbe0a37a2a4952a8d3001acd8",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "asset-generate",
+        "status": "cache-hit",
+        "fingerprint": "a8d87438ac5aba12d9832aa79af17a820e13f71fb18afbacb20652bb0313b89d",
+        "inputs": {
+          "assetHashes": "ce4bc16617378d2a9532709ce7b1557418fec25c6c8b5e9955f99b7d48c893fc",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "asset-normalize",
+        "status": "cache-hit",
+        "fingerprint": "046e5467f4f60c06246935d1bdd25bc0d02fa96c5f3cc49e62992dc8575b0b25",
+        "inputs": {
+          "assetHashes": "ce4bc16617378d2a9532709ce7b1557418fec25c6c8b5e9955f99b7d48c893fc"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "audio-measure",
+        "status": "cache-hit",
+        "fingerprint": "d134df78d9222eda8eca32a552a5dc8a895bb1c300406189b2becb6251a201e0",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "lane-timeline",
+        "status": "cache-hit",
+        "fingerprint": "54a5eef70169bce7029ec0d1dce7b83ea854398ce7e80b38db38e2409f87cc46",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "stage inputs unchanged — resumed from cache"
+      },
+      {
+        "stage": "scene-render",
+        "status": "done",
+        "fingerprint": "73c3baa80198fe163e48eb63682e583fab1a8ae669afc2103f682cc8110e6c48",
+        "inputs": {
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+          "sceneFingerprints": "{\"s1\":\"f252c1b6d0cf5d5ed2ff6bf2f1791ed5f28c9b6a89f55ace0d016407a307f540\",\"s2\":\"abee76764a6544643527d36cf1048caba28dbb79d91d3f16beb0f631f4bd0d8b\"}"
+        },
+        "detail": "2 scene segment(s) encoded (ffmpeg)"
+      },
+      {
+        "stage": "audio-mix",
+        "status": "done",
+        "fingerprint": "3b2ffefc3384c36c34b4530ce519f668ce57325cacb12f3c05cc9a304af13668",
+        "inputs": {
+          "audioReceiptHash": "e6ffcad8e36b05acd03bb63e792ff17ea446ce99c25d26bc6b3adf845ca1820c",
+          "musicMixFingerprint": "39c8c13a6d6e3fda155409899658b62cb7961848603c021db3accd77b449ac1a"
+        },
+        "detail": "Approved background music AU01 original warm bed; mix 39c8c13a6d6e · -16.81 LUFS · -1.82 dBTP"
+      },
+      {
+        "stage": "final-compose",
+        "status": "done",
+        "fingerprint": "2cbd5989f46302581a31420f952a2520590b465ff54bb5ba0025be544190ced2",
+        "inputs": {
+          "captionMode": "burned",
+          "geometry": "1920x1080@30",
+          "musicMixFingerprint": "39c8c13a6d6e3fda155409899658b62cb7961848603c021db3accd77b449ac1a",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951"
+        },
+        "detail": "1920x1080@30 composed — 853263 bytes, validation 8/8 pass · 6 visible caption cues"
+      },
+      {
+        "stage": "qc-report",
+        "status": "done",
+        "fingerprint": "b811a68c8dd112de9470e0734efe649c4ab13ee14e4a2297a3251b415c57f0e2",
+        "inputs": {
+          "musicMixFingerprint": "39c8c13a6d6e3fda155409899658b62cb7961848603c021db3accd77b449ac1a",
+          "planFingerprint": "a70f2e3ed6d285994abeede2a19c8d480793bfd95c02761aab8dbdde8158a951",
+          "qcProfile": "story-compositor-v1"
+        },
+        "detail": "QC passed"
+      }
+    ],
+    "events": [
+      {
+        "at": 1798397670720,
+        "stage": "brief-validate",
+        "status": "cache-hit",
+        "detail": "stage brief-validate cache hit"
+      },
+      {
+        "at": 1798397670802,
+        "stage": "content-plan",
+        "status": "cache-hit",
+        "detail": "stage content-plan cache hit"
+      },
+      {
+        "at": 1798397670883,
+        "stage": "asset-generate",
+        "status": "cache-hit",
+        "detail": "stage asset-generate cache hit"
+      },
+      {
+        "at": 1798397671053,
+        "stage": "asset-normalize",
+        "status": "cache-hit",
+        "detail": "stage asset-normalize cache hit"
+      },
+      {
+        "at": 1798397671109,
+        "stage": "audio-measure",
+        "status": "cache-hit",
+        "detail": "stage audio-measure cache hit"
+      },
+      {
+        "at": 1798397671249,
+        "stage": "lane-timeline",
+        "status": "cache-hit",
+        "detail": "stage lane-timeline cache hit"
+      },
+      {
+        "at": 1798397704641,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s1",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798397735920,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s2",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798397798938,
+        "stage": "final-compose",
+        "status": "done",
+        "detail": "artifact stored — 853263 bytes, sha256 25f4f05efb14"
+      }
+    ],
+    "cancelRequested": false,
+    "retryCount": 0,
+    "createdAt": "2026-12-27T18:54:28.355Z",
+    "startedAt": "2026-12-27T18:54:28.496Z",
+    "endedAt": "2026-12-27T18:56:38.942Z",
+    "artifact": {
+      "key": "studio/cmy677gvx00090kpduu24u72w/cmy67jdvn00010kpdoh5ecsek/final.mp4",
+      "bytes": 853263,
+      "sha256": "25f4f05efb140908bd68c8eb2273cd5e80a7555ebcf9e2abd9407502439bdeb6",
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "durationMs": 16733,
+      "validatedAt": "2026-12-27T18:56:38.942Z",
+      "rendererVersion": "ibismuh-studio-renderer-v1"
+    }
+  },
+  "visualAndCaptionParity": {
+    "decodedVideoSha256": "SHA256=9fea29052f16e66b87843544de8849eaa4897fbd6f84f7aa96226347c28837e8",
+    "srtSha256": "91ef85d0d31c2dc303bc66a96179ef021c6d5c2b5f4658d77c65f25acf59ccf1"
+  },
+  "deliveryLoudness": {
+    "integratedLUFS": -16.81,
+    "truePeakDBTP": -1.82,
+    "lra": 4.6,
+    "threshLUFS": -27.44,
+    "offsetLU": -0.22
+  },
+  "auditionCorrelation": 0.9999999605595089,
+  "failClosed": {
+    "alteredBytes": true,
+    "revokedTrack": true,
+    "offPersisted": true
+  },
+  "providerCredentials": 0,
+  "usage": [],
+  "finishedAt": "2026-12-27T18:58:13.117Z"
+}

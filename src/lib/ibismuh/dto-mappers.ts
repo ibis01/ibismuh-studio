@@ -369,6 +369,7 @@ export function mapJob(row: RenderJob): JobDTO {
   return {
     id: row.id,
     captionMode: row.captionMode === "burned" ? "burned" : "clean",
+    musicMixFingerprint: row.musicMixFingerprint,
     state: isJobState(row.state) ? row.state : "failed",
     stage: row.stage && isStageId(row.stage) ? row.stage : null,
     progress: row.progress,
