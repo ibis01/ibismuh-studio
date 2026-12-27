@@ -73,18 +73,18 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
 
   return (
     <header className="studio-panel studio-line border-b px-3 py-2.5 md:px-4" aria-label="Project header">
-      <div className="flex flex-wrap items-center gap-2.5 md:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <Button
           variant="ghost"
           size="icon"
-          className="h-11 w-11 md:hidden shrink-0 text-zinc-300"
+          className="h-11 w-11 lg:hidden shrink-0 text-zinc-300"
           aria-label="Open navigation"
           onClick={onOpenNav}
         >
           <Menu className="h-5 w-5" aria-hidden />
         </Button>
 
-        <div className="shrink-0 md:hidden"><IbismuhLogo size={28} /></div>
+        <div className="shrink-0 lg:hidden"><IbismuhLogo size={28} /></div>
 
         {editing ? (
           <input
@@ -116,7 +116,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
         )}
 
         <TooltipProvider delayDuration={150}>
-          <div className="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto studio-scroll md:w-auto md:max-w-[65%] md:shrink-0">
+          <div className="flex w-full min-w-0 items-center flex-wrap gap-1.5">
             {/* lane badge */}
             <span
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-input bg-card px-2.5 py-1 text-xs text-zinc-300"
