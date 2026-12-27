@@ -437,40 +437,44 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
 
   const listPath = path.join(scratch, "concat.txt");
   const lines: string[] = [];
+  if (ctx.storyCaptions && !ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
+  let sceneStartMs = 0;
   for (let i = 0; i < ctx.scenes.length; i++) {
-    const seg = path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`);
+    await ctx.checkCancelled();
+    const scene=ctx.scenes[i], sceneEndMs=sceneStartMs+scene.durationMs;
+    let seg = path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`);
     if (!fs.existsSync(seg)) throw new Error(`studio-compose: scene segment ${i} is missing from the attempt scratch — compose aborted`);
+    if (ctx.storyCaptions) {
+      // Keep each filter graph strictly within one decoded scene. A mixed
+      // image/video concat can reinitialize on pixel format/color metadata
+      // changes and silently discard secondary caption frames. Local cue
+      // clocks keep the last frame of every shot and the first of the next.
+      const localCues=ctx.storyCaptions
+        .filter(c=>c.startMs<sceneEndMs && c.endMs>sceneStartMs)
+        .map(c=>({text:c.text,startMs:Math.max(0,c.startMs-sceneStartMs),endMs:Math.min(scene.durationMs,c.endMs-sceneStartMs)}));
+      if (localCues.length) {
+        const subdir=path.join(scratch,`caption-track-${String(i).padStart(4,"0")}`);
+        await fsp.mkdir(subdir,{recursive:true});
+        const overlay=await writeStoryCaptionTrack(subdir,localCues,dims,fps,scene.durationMs);
+        const panel=storyCaptionLayout(dims.width,dims.height);
+        const destination=path.join(scratch,`captioned-seg-${String(i).padStart(4,"0")}.mp4`);
+        const frames=Math.max(1,Math.round(scene.durationMs*fps/1000));
+        await runProcess("ffmpeg",[
+          "-y","-threads","2","-i",seg,"-threads","1","-f","concat","-safe","0","-i",overlay,
+          "-filter_complex_threads","1","-filter_complex",`[0:v]format=yuv420p[base];[1:v]format=rgba[cap];[base][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1[v]`,
+          "-map","[v]","-frames:v",String(frames),...X264_ARGS,"-threads","2","-an","-sn","-dn",destination,
+        ],{timeoutMs: 120_000,label:`studio-compose visible captions scene ${i}`});
+        seg=destination;
+      }
+    }
     lines.push(`file '${seg.replace(/'/g, "'\\''")}'`);
+    sceneStartMs=sceneEndMs;
   }
   await fsp.writeFile(listPath, lines.join("\n") + "\n", "utf8");
-  if (ctx.storyCaptions) {
-    if (!ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
-    const overlay = await writeStoryCaptionTrack(scratch, ctx.storyCaptions, dims, fps, totalMs);
-    const panel = storyCaptionLayout(dims.width, dims.height);
-    await ctx.checkCancelled();
-    // Framesync holds the latest sparse card until its next timestamp. Never
-    // expand it to a dense full-frame alpha stream: the 83s pilot exhausted
-    // memory despite limited decoder/encoder threads. The secondary track
-    // carries measured boundary PTS and transparent cards for gaps.
-    await runProcess("ffmpeg", [
-      "-y", "-threads", "2", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
-      "-threads", "1", "-f", "concat", "-safe", "0", "-i", overlay,
-      "-filter_complex_threads", "1", "-filter_complex", `[2:v]format=rgba[cap];[0:v][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1[v]`,
-      "-map", "[v]", "-map", "1:a:0", ...X264_ARGS, "-threads", "2", "-c:a", "copy", "-movflags", "+faststart", finalPath,
-    ], { timeoutMs: 15 * 60_000, label: "studio-compose final with visible Story captions" });
-  } else {
-    await runProcess(
-      "ffmpeg",
-      [
-        "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "copy", "-c:a", "copy",
-        "-movflags", "+faststart",
-        finalPath,
-      ],
-      { timeoutMs: 120_000, label: "studio-compose final" },
-    );
-  }
+  await runProcess("ffmpeg",[
+    "-y","-f","concat","-safe","0","-i",listPath,"-i",audioPath,
+    "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","copy","-movflags","+faststart",finalPath,
+  ],{timeoutMs:120_000,label:"studio-compose final"});
 
   const validation = await validateComposedArtifact(finalPath, {
     width: dims.width,

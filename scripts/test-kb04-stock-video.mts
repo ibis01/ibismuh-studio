@@ -6,7 +6,7 @@ import { runProcess } from "../src/lib/ibismuh/proc";
 import { directVisualStory } from "../src/lib/ibismuh/visual-director";
 import { matchStoryAsset, verifiedStoryVideo, storyVideoAllowedForPolicy, type StoryAssetRecord } from "../src/lib/ibismuh/story-asset-catalog";
 import { storyVideoResponse } from "../src/lib/ibismuh/story-video-response";
-import { renderStudioScenes, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
+import { renderStudioScenes, mixStudioAudio, finalizeStudioArtifact, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
 
 const library = { kind: "video", sourceKind: "stock", storageKey: "stock/bridge.mp4", contentHash: "a".repeat(64), durationMs: 2500, width: 320, height: 240, bytes: 10000, sourcePageUrl: "https://example.test/source", licenseLabel: "CC0-1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", attributionRequired: false, attributionText: null, rightsStatus: "approved", verificationStatus: "pass", verificationJson: JSON.stringify({ audioStreams: 0 }), requestJson: JSON.stringify({ storyMutedVideo: true, faceStatus: "none" }) };
 assert.equal(verifiedStoryVideo(library), true);
@@ -41,6 +41,22 @@ try {
   const probe = await runProcess("ffprobe", ["-v", "error", "-show_streams", "-of", "json", path.join(scratch, files[0])], { timeoutMs: 60_000 });
   const streams = JSON.parse(probe.stdout).streams;
   assert.equal(streams.length, 1); assert.equal(streams[0].codec_type, "video"); assert.equal(streams[0].width, 1920); assert.equal(streams[0].height, 1080); assert.equal(streams[0].r_frame_rate, "30/1"); assert.equal(Number(streams[0].nb_frames), 36);
+  // The actual mixed clip/still output must retain each cue across a
+  // decoder format reinitialization at the shot boundary (83-second pilot
+  // caught missing captions after the first stock shot).
+  const captions=[{text:"The railway clip moves.",startMs:0,endMs:1200},{text:"This is the still image.",startMs:1200,endMs:2000}];
+  const audio=await mixStudioAudio(ctx,scratch,2000);
+  const final=await finalizeStudioArtifact({...ctx,storyCaptions:captions},scratch,{width:1920,height:1080},30,2000,audio);
+  const {renderStoryCaptionPng}=await import("../src/lib/ibismuh/story-caption-overlay");
+  const sharp=(await import("sharp")).default;
+  for(let i=0;i<2;i++){
+    const raw=(await runProcess("ffmpeg",["-v","error","-ss",i===0?"0.6":"1.6","-i",final.finalPath,"-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","-"],{timeoutMs:30000})).stdoutBuf;
+    const mask=await sharp(await renderStoryCaptionPng(captions[i].text,1920,1080)).ensureAlpha().raw().toBuffer();
+    let glyph=0, found=0;
+    for(let j=0;j<1920*1080;j++){const p=j*4,q=j*3;if(mask[p]>230&&mask[p+1]>230&&mask[p+2]>230&&mask[p+3]>200){glyph++;if(raw[q]>185&&raw[q+1]>185&&raw[q+2]>185)found++;}}
+    assert.ok(glyph>100&&found/glyph>0.9,`scene ${i+1} decoded frame lost caption glyphs: ${found}/${glyph}`);
+  }
+  console.log("✓ both actual clip/still MP4 scenes preserve the intended decoded caption glyph mask");
   await assert.rejects(renderStudioScenes({ ...ctx, scenes: [{ ...scene, durationMs: 3000 }] }, scratch, { width: 1920, height: 1080 }, 30), /does not cover/);
   await assert.rejects(renderStudioScenes({ ...ctx, scenes: [{ ...scene, videoPath: audioClip }] }, scratch, { width: 1920, height: 1080 }, 30), /not a silent/);
   console.log("✓ actual mixed still/stock render: 1080p 30fps, exact 36 silent clip frames, clips too short or with an audio stream refused");
