@@ -7,6 +7,7 @@
 // or downstream tool needs, with provenance intact.
 
 import { NextRequest, NextResponse } from "next/server";
+import { parseApprovedMusic } from "@/lib/ibismuh/studio-music";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { parsePlanEnvelope, type VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
 import { RENDERER_VERSION, type PlannerOutput } from "@/lib/ibismuh/planner-types";
@@ -107,6 +108,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       });
     }
 
+    // Music credits bind to the latest validated artifact, not a newer draft pick.
+    const delivered = lane.type === "story" ? await db.renderJob.findFirst({where:{projectId:id,organizationId:orgId(),state:"ready",outputKey:{not:null}},orderBy:{createdAt:"desc"}}) : null;
+    const approvedMusic = parseApprovedMusic(delivered?.musicMixJson);
+    if(approvedMusic && approvedMusic.fingerprint!==delivered?.musicMixFingerprint) throw new Error("stored artifact music receipt is invalid");
+    const deliveredMusic = delivered ? {jobId:delivered.id,artifactSha256:delivered.outputSha256,planFingerprint:delivered.planFingerprint,mode:approvedMusic?"track":"off",...(approvedMusic?{mixFingerprint:approvedMusic.fingerprint,trackName:approvedMusic.trackName,trackHash:approvedMusic.trackHash,licenseType:approvedMusic.licenseType,licenseUrl:approvedMusic.licenseUrl,attributionText:approvedMusic.attributionText,volume:approvedMusic.volume,fadeInSec:approvedMusic.fadeInSec,fadeOutSec:approvedMusic.fadeOutSec,duckIntensity:approvedMusic.duckIntensity,narrationHash:approvedMusic.narrationHash,durationMs:approvedMusic.durationMs}: {})} : null;
     const manifest = {
       plan,
       laneDoc: {
@@ -116,6 +122,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
       assets: assetRows.map(mapAsset),
       audioReceipt: receipt,
+      ...(lane.type === "story" ? {deliveredMusic} : {}),
       timingSource,
       qc: qcRow ? mapQc(qcRow) : null,
       rendererVersion: RENDERER_VERSION,

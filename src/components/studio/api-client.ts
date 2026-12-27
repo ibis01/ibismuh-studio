@@ -19,6 +19,7 @@ import type {
   UpdateProjectBody,
 } from "@/lib/ibismuh/api-dto";
 import type { AudioReceipt } from "@/lib/ibismuh/audio-receipt";
+import type { StudioMusicControls, StudioMusicState } from "@/lib/ibismuh/studio-music-contract";
 
 export class ApiClientError extends Error {
   status: number;
@@ -172,3 +173,28 @@ export interface StoryAssetCandidateDTO { asset: { id: string; kind?: "image" | 
 export interface StoryAssetReviewDTO { sceneId: string; narration: string; match: { status: "matched" | "no-match"; reason: string; candidates: StoryAssetCandidateDTO[] }; selection: { assetId: string | null; status: string; reason: string } }
 export async function getStoryAssetReviews(id: string): Promise<{ scenes: StoryAssetReviewDTO[]; contentPolicy: string }> { return request(`/api/projects/${id}/story-assets`); }
 export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }
+
+// ---------- explicitly approved Story background audio ----------
+export async function getStudioMusic(id: string, signal?: AbortSignal): Promise<StudioMusicState> {
+  return request(`/api/projects/${encodeURIComponent(id)}/music`, { signal, cache: "no-store" });
+}
+
+export async function approveStudioMusic(id: string, controls: StudioMusicControls): Promise<StudioMusicState> {
+  return request(`/api/projects/${encodeURIComponent(id)}/music`, { method: "PUT", body: JSON.stringify(controls) });
+}
+
+/** Audition only the saved approval. The server renders a bounded window of
+ * the exact final normalized mix and attests the approval fingerprint. */
+export async function auditionStudioMusic(id: string, fingerprint: string, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch(`/api/projects/${encodeURIComponent(id)}/music/preview`, { signal, cache: "no-store", credentials: "same-origin" });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null) as { error?: string; detail?: string } | null;
+    throw new ApiClientError(error?.error ?? `Music audition failed (${response.status})`, response.status, error?.detail);
+  }
+  if (!response.headers.get("Content-Type")?.toLowerCase().startsWith("audio/wav") || response.headers.get("X-Music-Mix-Fingerprint") !== fingerprint) {
+    throw new ApiClientError("Music approval changed while preparing the audition. Reload and try again.", 409);
+  }
+  const bytes = await response.blob();
+  if (!bytes.size || bytes.size > 8 * 1024 * 1024) throw new ApiClientError("Invalid music audition audio", 502);
+  return bytes;
+}

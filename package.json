@@ -159,7 +159,7 @@
     "bench:failure-injection": "node --import tsx scripts/lane-failure-injection.mts",
     "test:failpoints": "node --import tsx scripts/test-failpoints.mts",
     "test:provider-status": "node --import tsx scripts/test-provider-status.mts",
-    "test:studio-artifact": "node --import tsx scripts/test-studio-artifact.mts",
+    "test:studio-artifact": "node --import tsx scripts/test-studio-artifact.mts && node --import tsx scripts/test-au01-audio-mix.mts",
     "test:datasource-contract": "node --import tsx scripts/test-datasource-contract.mts",
     "test:rate-limit-failopen": "node --import tsx scripts/test-rate-limit-failopen.mts",
     "test:playbooks-graphics2d": "node --import tsx scripts/test-playbooks-graphics2d.mts",

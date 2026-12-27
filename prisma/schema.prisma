@@ -913,7 +913,8 @@ model MusicTrack {
   licenseUrl       String? // the canonical license text URL (the badge's href)
   territory        String    @default("*") // "*" worldwide, else a comma list of ISO codes
   licenseExpiry    DateTime? // null = perpetual (the free-license norm)
-  fingerprint      String? // sha256 of the ingested media bytes (provenance + tamper evidence)
+  fingerprint      String? // sha256 of the source media bytes (provenance)
+  storageFingerprint String? // sha256 of normalized stored playback bytes (AU-01 integrity)
   sourceProvider   String? // the acquisition channel: synthesis | upload | commons | openverse | ...
   provenanceJson   String? // the acquisition provenance: source URL, API asset id, retrievedAt, verifier
   rightsVerifiedAt DateTime? // when the evidence record was last verified
@@ -1485,6 +1486,7 @@ model StudioProject {
   voice                 String               @default("tongtong")
   tone                  String               @default("informative")
   currentPlanRevisionId String?
+  musicSelectionJson    String? // AU-01: approved, immutable plan/receipt/rights-bound pick
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   planRevisions         PlanRevision[]
@@ -1571,6 +1573,8 @@ model RenderJob {
   label            String?
   failureClass     String?
   failureDetail    String?
+  musicMixJson     String? // immutable approved selection snapshot per job
+  musicMixFingerprint String? // null for legacy/music-off renders
   captionMode      String        @default("clean") // clean | burned; Story render delivery choice
   planFingerprint  String?
   stagesJson       String        @default("[]") // StageRunDTO[] JSON

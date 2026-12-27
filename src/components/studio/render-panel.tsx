@@ -4,8 +4,8 @@
 // lane-aware gating), the render job state machine, stage list, progress, and
 // the events log. Live updates come from the studio-app query polling.
 
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Check,
@@ -27,7 +27,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState, StageRunStatus } from "@/lib/ibismuh/api-dto";
-import { ApiClientError, generateAssets, generateNarration, renderAction } from "./api-client";
+import { ApiClientError, generateAssets, generateNarration, getStudioMusic, renderAction } from "./api-client";
+import { StudioMusicPanel, studioMusicQueryKey, studioMusicSaveKey } from "./studio-music-panel";
 
 const IMAGE_LANES = new Set(["classic", "story", "character"]);
 const ACTIVE_JOB_STATES = new Set(["queued", "leased", "running", "validating", "retry", "retryable-failure"]);
@@ -62,10 +63,29 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const [captionChoice, setCaptionChoice] = useState<{ projectId: string; mode: "clean" | "burned" } | null>(null);
   const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? "burned";
   const active = job ? ACTIVE_JOB_STATES.has(job.state) : false;
+  const musicQuery = useQuery({
+    queryKey: studioMusicQueryKey(state.project.id),
+    queryFn: ({ signal }) => getStudioMusic(state.project.id, signal),
+    enabled: lane === "story",
+  });
+  const musicSaving = useIsMutating({ mutationKey: studioMusicSaveKey(state.project.id) }) > 0;
+  const musicState = musicQuery.data;
+  const musicBlocked = lane === "story" && (!musicState || musicQuery.isError || musicState.stale || musicSaving);
+  const musicFingerprintChanged = lane === "story" && musicState && !musicQuery.isError && (musicState.stale || (job?.musicMixFingerprint ?? null) !== musicState.selection.fingerprint);
+  // Background approval is bound to the plan, narration and content policy.
+  // Re-check if a normal project refresh observes any of those changing.
+  const identity = `${state.project.id}:${state.planRevision?.id ?? ""}:${state.planRevision?.fingerprint ?? ""}:${state.audioReceipt?.sourceHash ?? ""}:${state.project.contentPolicy ?? ""}`;
+  const lastIdentity = useRef(identity);
+  useEffect(() => {
+    if (lastIdentity.current !== identity && lane === "story") void queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
+    lastIdentity.current = identity;
+  }, [identity, lane, queryClient, state.project.id]);
+
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["project", state.project.id] });
     await queryClient.invalidateQueries({ queryKey: ["projects"] });
+    if (lane === "story") await queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
   };
 
   const assetsMutation = useMutation({
@@ -108,11 +128,11 @@ export function RenderPanel({ state }: RenderPanelProps) {
     },
   });
 
-  const busy = assetsMutation.isPending || narrationMutation.isPending || renderMutation.isPending;
+  const busy = assetsMutation.isPending || narrationMutation.isPending || renderMutation.isPending || musicSaving;
   const lastEvents = state.events.slice(0, 12);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       {/* prep actions */}
       <Card className="studio-panel border-stone-800">
         <CardHeader className="pb-2">
@@ -174,6 +194,10 @@ export function RenderPanel({ state }: RenderPanelProps) {
           )}
         </CardContent>
       </Card>
+
+      {lane === "story" && <StudioMusicPanel key={state.project.id} projectId={state.project.id}
+        state={musicState} loading={musicQuery.isPending} error={musicQuery.isError} disabled={active || busy}
+        reload={() => void musicQuery.refetch()} />}
 
       {/* render controls */}
       <Card className="studio-panel border-stone-800">
@@ -239,11 +263,12 @@ export function RenderPanel({ state }: RenderPanelProps) {
               <span>Burn visible captions into MP4 <span className="block text-xs text-zinc-400">Uncheck for a clean video; SRT remains available either way.</span></span>
             </label>
           )}
+          {musicBlocked && !active && <p className="text-xs text-amber-300">Verify or update the saved music approval before rendering.</p>}
           {/* controls */}
           <div className="flex flex-wrap gap-2">
             <Button
               className="h-11 gap-1.5 bg-amber-500 font-semibold text-stone-950 hover:bg-amber-400"
-              disabled={!state.planRevision || active || busy}
+              disabled={!state.planRevision || active || busy || musicBlocked}
               onClick={() => renderMutation.mutate("start")}
               aria-label="Start render"
             >
@@ -267,7 +292,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-stone-700"
-              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy}
+              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked}
               onClick={() => renderMutation.mutate("resume")}
               aria-label="Resume render from preserved stages"
             >
@@ -277,7 +302,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-stone-700"
-              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy}
+              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked}
               onClick={() => renderMutation.mutate("retry")}
               aria-label="Retry the render job"
             >
@@ -303,6 +328,8 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5">
+            {musicFingerprintChanged && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This is a previous validated export. Its audio approval is not the current project selection; start a new render for the updated soundtrack.</p>}
+            {lane === "story" && (!musicState || musicQuery.isError) && <p className="text-xs text-zinc-400">Current music approval could not be verified against this saved artifact.</p>}
             <div className="flex flex-wrap gap-2">
               <Button asChild className="h-11 gap-1.5 bg-emerald-600 font-semibold text-white hover:bg-emerald-500">
                 <a href={`/api/projects/${state.project.id}/artifact`} target="_blank" rel="noreferrer" aria-label="Play the validated render artifact">
