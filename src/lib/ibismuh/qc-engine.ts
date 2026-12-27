@@ -9,6 +9,7 @@
 // THE LAW: overall = any fail → "fail"; any warn → "warn"; else "pass".
 // Every run persists a QcReportRecord — QC is evidence, not a vibe.
 
+import { studioRenderWrite } from "./studio-render-queue";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify } from "./canonical";
@@ -25,7 +26,6 @@ import {
   parseLaneDoc,
   requireCurrentRevisionRow,
   tryParseAudioReceipt,
-  writeStudioEvent,
 } from "./dto-mappers";
 
 const PATH_ROLES = ["frame", "shape", "arrow", "underline", "glyph", "emphasis", "connector"] as const;
@@ -446,7 +446,8 @@ function laneChecks(ctx: QcContext, checks: QcCheck[]): void {
 }
 
 async function persistQcReport(projectId: string, dto: QcDTO, qcProfile: string): Promise<void> {
-  await db.qcReportRecord.create({
+  await studioRenderWrite(async tx=>{
+  await tx.qcReportRecord.create({
     data: {
       projectId,
       organizationId: orgId(),
@@ -456,6 +457,8 @@ async function persistQcReport(projectId: string, dto: QcDTO, qcProfile: string)
       checksJson: canonicalStringify(dto.checks),
       ranAt: new Date(dto.ranAt),
     },
+  });
+  await tx.studioEvent.create({data:{projectId,organizationId:orgId(),stage:"qc-report",level:"info",message:`QC ${dto.overall}: ${dto.checks.filter(c=>!c.pass).length} issue(s) across ${dto.checks.length} checks`}});
   });
 }
 
@@ -509,6 +512,6 @@ export async function runQcForProject(projectId: string): Promise<QcDTO> {
   };
 
   await persistQcReport(projectId, dto, lane.qcProfile);
-  await writeStudioEvent(projectId, "qc-report", `QC ${dto.overall}: ${checks.filter((c) => !c.pass).length} issue(s) across ${checks.length} checks`);
+
   return dto;
 }

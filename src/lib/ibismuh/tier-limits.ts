@@ -92,6 +92,7 @@ import { PLAN_DEFAULTS, resolveUserTier } from "./billing";
 import { isLimitExemptRole } from "./tenant";
 import { rawDatabase as rawDb } from "./raw-db/billing";
 import { log } from "./log";
+import type { Prisma } from "@prisma/client";
 
 const tierLog = log.child({ mod: "tier-limits" });
 
@@ -252,9 +253,10 @@ export async function bumpTierRenderCounter(
   organizationId: string,
   day: string,
   limit: number,
-  now: number = Date.now()
+  now: number = Date.now(),
+  tx: Pick<Prisma.TransactionClient, "$queryRaw"> = rawDb
 ): Promise<{ admitted: boolean; used: number }> {
-  const rows = await rawDb.$queryRaw<{ count: number }[]>`
+  const rows = await tx.$queryRaw<{ count: number }[]>`
     INSERT INTO "TierRenderCounter" ("organizationId", "day", "count", "updatedAt")
     VALUES (${organizationId}, ${day}, 1, ${new Date(now)})
     ON CONFLICT ("organizationId", "day")
@@ -266,7 +268,7 @@ export async function bumpTierRenderCounter(
   // Refused (over quota) — the attempt was NOT counted. Read the standing
   // count for the refusal payload (an org at its limit reports used = limit,
   // never used = limit + spam).
-  const standing = await rawDb.$queryRaw<{ count: number }[]>`
+  const standing = await tx.$queryRaw<{ count: number }[]>`
     SELECT "count" FROM "TierRenderCounter"
     WHERE "organizationId" = ${organizationId} AND "day" = ${day}
   `;
@@ -308,6 +310,8 @@ export async function gateTierRenderQuota(opts: {
   /** Pre-resolved tier; resolved here when omitted. */
   tier?: string;
   now?: number;
+  /** PERF01 paired admission: rollback quota if RenderJob/Job admission fails. */
+  tx?: Pick<Prisma.TransactionClient, "$queryRaw">;
 }): Promise<TierGate> {
   const now = opts.now ?? Date.now();
   const tier = opts.tier ?? (await resolveUserTier(opts.userId));
@@ -318,7 +322,7 @@ export async function gateTierRenderQuota(opts: {
   const day = utcDayOf(now);
   let bump: { admitted: boolean; used: number };
   try {
-    bump = await bumpTierRenderCounter(opts.organizationId, day, limit, now);
+    bump = await bumpTierRenderCounter(opts.organizationId, day, limit, now, opts.tx);
   } catch (err) {
     // Fail CLOSED, loudly: the quota could not be verified, so the render
     // does not run (billing.ts's reservation posture).

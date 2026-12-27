@@ -43,6 +43,7 @@ export type JobKind =
   | "poses"
   | "storyboard"
   | "render"
+  | "studio-render" // durable Story planner-pipeline render
   | "scene" // single storyboard scene re-roll
   | "slide" // single keynote slide design re-roll (Scene Studio)
   | "verify" // ASR narration check
@@ -117,6 +118,7 @@ const STAGE_LABEL: Record<string, string> = {
   poses: "consistency sheet",
   storyboard: "storyboard",
   render: "video render",
+  "studio-render": "Story render",
   scene: "storyboard scene",
   slide: "slide design",
   verify: "narration check",
@@ -258,20 +260,21 @@ async function runRecovery(): Promise<void> {
           continue;
         }
       }
-      const resumed = await reenqueueIfHandlerKind(row.id, row.kind).catch(() => false);
+      const resumed = await reenqueueIfHandlerKind(row.id, row.kind,row.leaseToken).catch(() => false);
       if (resumed) {
-        jobsLog.warn("recovered stale job — re-enqueued", { kind: row.kind, jobId: row.id, entityId: row.entityId });
+        jobsLog.warn("reconciled stale registered job", { kind: row.kind, jobId: row.id, entityId: row.entityId });
         continue;
       }
 
       const message = `Server restarted while this ${stageLabel(row.kind)} was running — run the stage again.`;
 
       try {
-        await rawDb.job.update({
-          where: { id: row.id },
+        const interrupted=await rawDb.job.updateMany({
+          where: { id: row.id,status:"running",leaseToken:row.leaseToken },
           data: { status: "interrupted", error: message, endedAt: new Date() },
         });
 
+        if(interrupted.count!==1)continue;
         // Surface the interruption where the UI already looks for errors.
         // (director/continuity joined in the S33 drift fix: their outputs are
         // advisory reports, so there is no artifactLanded case — an

@@ -206,7 +206,8 @@ await test("slides declares only 9:16; every other lane declares all three", () 
 suiteStart("heavy job kinds");
 
 await test("the queue cap list covers every engine lane plus the render class", () => {
-  eq(HEAVY_JOB_KINDS, ["render", "short", "convert", "whiteboard", "graphics"]);
+  eq(HEAVY_JOB_KINDS, ["render", "short", "convert", "whiteboard", "graphics", "studio-render"]);
+  ok(HEAVY_JOB_KINDS.includes("studio-render"), "durable native Studio joins the shared per-org cap");
   ok(HEAVY_JOB_KINDS.includes("graphics"), "graphics joins the per-org cap");
 });
 
@@ -217,6 +218,7 @@ await test("heavy kinds stay within the renderer/queue vocabulary", () => {
     "convert",
     "whiteboard",
     "graphics",
+    "studio-render",
   ]);
   for (const kind of HEAVY_JOB_KINDS) {
     ok(known.has(kind), `${kind} is a known render-class kind`);

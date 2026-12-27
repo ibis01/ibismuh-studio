@@ -41,7 +41,7 @@ import { HEAVY_JOB_KINDS } from "./video-lanes";
 import type { Prisma } from "@prisma/client";
 import fs from "node:fs";
 import path from "node:path";
-import { isLocalSqliteUrl } from "./datasource-url.mjs";
+import { isLocalSqliteUrl, resolveDatabaseUrl } from "./datasource-url.mjs";
 import { failpointCheck } from "./failpoints";
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,8 @@ const MAX_ACTIVE_PER_PROCESS = Number(process.env.IBISMUH_STUDIO_MAX_ACTIVE_JOBS
  *  the cap, and a new engine lane edits one table, not a queue literal. */
 const HEAVY_KINDS: readonly JobKind[] = HEAVY_JOB_KINDS as readonly JobKind[];
 /** Per-org concurrent heavy jobs (ffmpeg is CPU/RAM bound). */
-const MAX_HEAVY_PER_ORG = Number(process.env.IBISMUH_STUDIO_MAX_RENDER_CONCURRENCY ?? 2);
+const configuredHeavyCap = Number(process.env.IBISMUH_STUDIO_MAX_RENDER_CONCURRENCY ?? 2);
+const MAX_HEAVY_PER_ORG = Number.isSafeInteger(configuredHeavyCap) && configuredHeavyCap >= 0 ? configuredHeavyCap : 0;
 /** Retry backoff: 30s, 60s, 120s … capped at 10 min, +0–2s jitter. */
 const BACKOFF_BASE_MS = 30_000;
 const BACKOFF_CAP_MS = 10 * 60_000;
@@ -343,17 +344,21 @@ export async function createPendingJob(input: {
     // logical work already happened or is happening; the retry-after-done
     // double-bill path dies here. FAILED/cancelled/interrupted rows are
     // RE-QUEUED: an honest retry of failed work re-runs the same row
-    // (attempts stay counted; maxAttempts still bounds the retries).
+    // (attempts stay counted; maxAttempts still bounds the retries). An
+    // exhausted key is terminal; a deliberate new generation needs a new key.
     const standing = await db.job.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (standing) {
       if (["pending", "running", "done"].includes(standing.status))
         return { jobId: standing.id, duplicate: true };
+      if (standing.attempts >= standing.maxAttempts) return { jobId: standing.id, duplicate: true };
       // Re-queue the terminal row — CONDITIONALLY (the S100 fencing law: no
       // unconditional Job writes in this file). The status guard makes the
       // re-queue race-safe: only a row still in the failed family moves.
-      await db.job.updateMany({
+      const moved = await db.job.updateMany({
         where: {
           id: standing.id,
+          leaseToken: standing.leaseToken,
+          attempts: { lt: standing.maxAttempts },
           status: { in: ["failed", "cancelled", "interrupted"] },
         },
         data: {
@@ -365,7 +370,7 @@ export async function createPendingJob(input: {
           label: null,
         },
       });
-      return { jobId: standing.id, duplicate: false };
+      return { jobId: standing.id, duplicate: moved.count !== 1 };
     }
     try {
       const row = await db.job.create({
@@ -443,36 +448,81 @@ export interface ClaimResult {
  * The atomic claim primitive: flips a pending row to running and stamps a
  * fresh MONOTONIC fencing token + lease deadline. Exported for the lease
  * battery (test-queue phase C) — tickQueue is the only in-app caller.
- * Returns claimed=false when another worker holds the row (live lease).
+ * Returns claimed=false when the row is ineligible, already claimed,
+ * over capacity, or its transaction definitely lost a serialization race.
  */
+const NOT_CLAIMED: ClaimResult = { claimed: false, leaseToken: 0 };
+
+/** A serialization/write conflict yields no executable claim at this caller.
+ * The next tick can observe fresh rows; never retry an ambiguous commit as
+ * a new claim. If its commit was applied but the reply was lost, lease recovery
+ * owns that row, not this invocation. */
+function claimConflict(error: unknown, sqlite: boolean): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { code?: string; message?: string };
+  return e.code === "P2034" || (sqlite && e.code === "P1008") || e.code === "SQLITE_BUSY" || e.code === "SQLITE_BUSY_SNAPSHOT" ||
+    (typeof e.message === "string" && /SQLITE_BUSY(?:_SNAPSHOT)?|database is locked/i.test(e.message));
+}
+
 export async function claimJob(jobId: string, workerId: string): Promise<ClaimResult> {
-  // Phase 8 fault-injection seam: an armed "queue.claim" failpoint fires
-  // BEFORE the atomic claim (error → named throw, hang → blocked window);
-  // unset env = zero cost, zero behavior change.
   failpointCheck("queue.claim");
-  const claimed = await withCtxNull(() =>
-    rawDatabase.job.updateMany({
-      where: { id: jobId, status: "pending" },
-      data: {
-        status: "running",
-        claimedBy: workerId,
-        claimedAt: new Date(),
-        startedAt: new Date(),
-        attempts: { increment: 1 },
-        leaseToken: { increment: 1 },
-        leaseExpiresAt: new Date(Date.now() + LEASE_TTL_MS),
-      },
-    })
-  );
-  if (claimed.count !== 1) return { claimed: false, leaseToken: 0 };
-  // Read back the token THIS claim stamped (updateMany doesn't return the
-  // row). If another claimant snuck in between the two statements — only
-  // possible after our lease was reaped — claimedBy won't be ours.
-  const row = await withCtxNull(() =>
-    rawDatabase.job.findUnique({ where: { id: jobId }, select: { leaseToken: true, claimedBy: true } })
-  );
-  if (!row || row.claimedBy !== workerId) return { claimed: false, leaseToken: 0 };
-  return { claimed: true, leaseToken: row.leaseToken };
+  const sqlite = isLocalSqliteUrl(resolveDatabaseUrl());
+  try {
+    return await withCtxNull(() => rawDatabase.$transaction(async (tx) => {
+      // better-sqlite3 opens a DEFERRED transaction. Reserve its existing
+      // single-writer lock with a zero-row UPDATE before reading a snapshot,
+      // otherwise competing readers can both try to upgrade stale snapshots.
+      // This statement changes no bytes/row fields or updatedAt timestamps.
+      if (sqlite) await tx.$executeRaw`UPDATE "Job" SET "leaseToken" = "leaseToken" WHERE 1 = 0`;
+      const candidate = await tx.job.findUnique({ where: { id: jobId }, select: {
+        organizationId: true, kind: true, status: true, cancelRequested: true,
+        nextRunAt: true, attempts: true, maxAttempts: true, leaseToken: true,
+      } });
+      if (!candidate || candidate.status !== "pending") return NOT_CLAIMED;
+
+      const heavy = (HEAVY_KINDS as readonly string[]).includes(candidate.kind);
+      // Every heavy claimant takes the SAME organization's existing row lock
+      // before count+CAS. PostgreSQL READ COMMITTED gives a fresh snapshot
+      // after a waiting lock returns; other orgs do not share this lock.
+      // SQLite took its write reservation before the reads, serializing
+      // claim transactions without changing any row for the reservation.
+      if (heavy && !sqlite) {
+        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Organization" WHERE "id" = ${candidate.organizationId} FOR UPDATE`;
+        if (locked.length !== 1) return NOT_CLAIMED;
+      }
+      const now = new Date();
+      const row = await tx.job.findUnique({ where: { id: jobId }, select: {
+        organizationId: true, kind: true, status: true, cancelRequested: true,
+        nextRunAt: true, attempts: true, maxAttempts: true, leaseToken: true,
+      } });
+      if (!row || row.status !== "pending" || row.organizationId !== candidate.organizationId ||
+          row.kind !== candidate.kind || row.leaseToken !== candidate.leaseToken) return NOT_CLAIMED;
+      const where = { id: jobId, organizationId: row.organizationId, kind: row.kind,
+        status: "pending", leaseToken: row.leaseToken, attempts: row.attempts, maxAttempts: row.maxAttempts };
+      if (row.cancelRequested || row.attempts >= row.maxAttempts) {
+        await tx.job.updateMany({ where: { ...where, cancelRequested: row.cancelRequested },
+          data: { status: row.cancelRequested ? "cancelled" : "failed", endedAt: now,
+            error: row.cancelRequested ? "Cancelled before starting" : "Maximum queue attempts exhausted",
+            claimedBy: null, claimedAt: null, leaseExpiresAt: null, leaseToken: { increment: 1 } } });
+        return NOT_CLAIMED;
+      }
+      if (row.nextRunAt > now) return NOT_CLAIMED;
+      if (heavy) {
+        const running = await tx.job.count({ where: { organizationId: row.organizationId, status: "running", kind: { in: [...HEAVY_KINDS] } } });
+        if (running >= MAX_HEAVY_PER_ORG) return NOT_CLAIMED;
+      }
+      const claimed = await tx.job.updateMany({ where: { ...where, cancelRequested: false, nextRunAt: { lte: now } },
+        data: { status: "running", claimedBy: workerId, claimedAt: now, startedAt: now,
+          endedAt: null, attempts: { increment: 1 }, leaseToken: { increment: 1 },
+          leaseExpiresAt: new Date(now.getTime()+LEASE_TTL_MS) } });
+      // The token is determined by the guarded prior value; returning it
+      // from this committed transaction avoids a separate read-back race.
+      return claimed.count === 1 ? { claimed: true, leaseToken: row.leaseToken+1 } : NOT_CLAIMED;
+    }, { isolationLevel: (sqlite ? "Serializable" : "ReadCommitted") as Prisma.TransactionIsolationLevel, maxWait: 10_000, timeout: 15_000 }));
+  } catch (error) {
+    if (claimConflict(error, sqlite)) return NOT_CLAIMED;
+    throw error;
+  }
 }
 
 /**
@@ -486,7 +536,7 @@ export async function renewLease(jobId: string, leaseToken: number): Promise<boo
   failpointCheck("queue.lease.renew");
   const renewed = await withCtxNull(() =>
     rawDatabase.job.updateMany({
-      where: { id: jobId, leaseToken, status: "running" },
+      where: { id: jobId, leaseToken, status: "running", leaseExpiresAt: { gt: new Date() } },
       data: { leaseExpiresAt: new Date(Date.now() + LEASE_TTL_MS) },
     })
   );
@@ -497,7 +547,8 @@ export async function renewLease(jobId: string, leaseToken: number): Promise<boo
  * Expired-lease recovery (S100 / P0.2) — the cross-process story the old
  * module header documented as its known limitation: any "running" row whose
  * lease expired AND whose kind this process can re-execute (a registered
- * handler — the durable resume path) is flipped back to pending and its
+ * handler — the durable resume path) is either terminalized if cancelled or
+ * exhausted, or flipped back to pending within the standing attempt budget. Its
  * fencing token BUMPED, which instantly blinds the previous claimant's
  * writes. NULL-lease legacy rows never match (SQL NULL is not lt now) —
  * they keep the boot-recovery contract. Safe to run from every process;
@@ -507,26 +558,20 @@ export async function renewLease(jobId: string, leaseToken: number): Promise<boo
 export async function reapExpiredLeases(): Promise<number> {
   const kinds = handlerKinds();
   if (!kinds.length) return 0;
-  const reaped = await withCtxNull(() =>
-    rawDatabase.job.updateMany({
-      where: {
-        status: "running",
-        leaseExpiresAt: { lt: new Date() },
-        kind: { in: kinds },
-      },
-      data: {
-        status: "pending",
-        claimedBy: null,
-        claimedAt: null,
-        leaseExpiresAt: null,
-        leaseToken: { increment: 1 },
-        nextRunAt: new Date(),
-        error: "Lease expired — reclaimed for another attempt.",
-      },
-    })
-  );
-  if (reaped.count > 0) log.warn("reaped expired job leases", { count: reaped.count });
-  return reaped.count;
+  const now = new Date();
+  const count = await withCtxNull(async () => {
+    const expired = { status: "running", leaseExpiresAt: { lt: now }, kind: { in: kinds } };
+    const fence = { claimedBy: null, claimedAt: null, leaseExpiresAt: null, leaseToken: { increment: 1 } };
+    const cancelled = await rawDatabase.job.updateMany({ where: { ...expired, cancelRequested: true },
+      data: { ...fence, status: "cancelled", endedAt: now, error: "Cancelled while worker lease expired" } });
+    const exhausted = await rawDatabase.job.updateMany({ where: { ...expired, cancelRequested: false, attempts: { gte: rawDatabase.job.fields.maxAttempts } },
+      data: { ...fence, status: "failed", endedAt: now, error: "Worker lease expired — maximum queue attempts exhausted." } });
+    const reaped = await rawDatabase.job.updateMany({ where: { ...expired, cancelRequested: false, attempts: { lt: rawDatabase.job.fields.maxAttempts } },
+      data: { ...fence, status: "pending", endedAt: null, nextRunAt: now, error: "Lease expired — reclaimed for another attempt." } });
+    return cancelled.count + exhausted.count + reaped.count;
+  });
+  if (count > 0) log.warn("reconciled expired job leases", { count });
+  return count;
 }
 
 /**
@@ -541,13 +586,21 @@ export async function writeOutcomeIfLeased(
   data: Prisma.JobUpdateManyMutationInput
 ): Promise<boolean> {
   const written = await withCtxNull(() =>
-    rawDatabase.job.updateMany({ where: { id: jobId, leaseToken }, data })
+    rawDatabase.job.updateMany({ where: { id: jobId, leaseToken, status: "running", leaseExpiresAt: { gt: new Date() } }, data })
   );
   return written.count === 1;
 }
 
 /** S101 — tick counter gating the lazy expired-storage-hold sweep (~1/min). */
 let storageSweepTick = 0;
+let maintenanceTick = 0;
+const maintenanceHandlers = new Set<() => Promise<void>>();
+/** Register a bounded idempotent durable-outcome reconciler. No worker
+ * specific behavior is coupled into this generic queue. */
+export function registerQueueMaintenance(handler: () => Promise<void>): () => void {
+  maintenanceHandlers.add(handler);
+  return () => { maintenanceHandlers.delete(handler); };
+}
 
 /**
  * One claim pass. Claimable set depends on role:
@@ -560,7 +613,12 @@ export async function tickQueue(): Promise<void> {
   try {
     // S100 — expired-lease recovery first: stale running rows return to
     // pending so the claim scan below can hand them to a live process.
-    await reapExpiredLeases().catch(() => {});
+    const reaped = await reapExpiredLeases().catch(() => 0);
+    if (++maintenanceTick % 5 === 1 || reaped > 0) {
+      for (const maintenance of maintenanceHandlers) {
+        await maintenance().catch((err) => log.error("queue maintenance failed", { err }));
+      }
+    }
 
     // S101 — expired storage holds release quota lazily: an indexed scan
     // that is a no-op the overwhelming majority of ticks. One minute per
@@ -614,31 +672,8 @@ export async function tickQueue(): Promise<void> {
       const hasHandler = handlers.has(kind);
       if (!hasClosure && !hasHandler) continue; // another process's closure job
 
-      // Cancelled while queued — never start it. Status-guarded (no lease
-      // exists on a pending row).
-      if (candidate.cancelRequested) {
-        await withCtxNull(() =>
-          rawDatabase.job.updateMany({
-            where: { id: candidate.id, status: "pending" },
-            data: { status: "cancelled", endedAt: new Date(), error: "Cancelled before starting" },
-          })
-        ).catch(() => {});
-        continue;
-      }
-
-      // Per-org heavy cap — count RUNNING heavy rows for this org.
-      if ((HEAVY_KINDS as readonly string[]).includes(kind)) {
-        const running = await withCtxNull(() =>
-          rawDatabase.job.count({
-            where: { organizationId: candidate.organizationId, status: "running", kind: { in: [...HEAVY_KINDS] } },
-          })
-        );
-        if (running >= MAX_HEAVY_PER_ORG) continue; // stays pending — retried next tick
-      }
-
-      // Atomic claim (S100: a lease, not ownership) — the claim primitive
-      // only hits when STILL pending and stamps a fresh monotonic fencing
-      // token + lease deadline.
+      // Eligibility, cancellation, attempt ceiling and heavy capacity are
+      // all authoritative inside claimJob's serialized transaction.
       const claim = await claimJob(candidate.id, state.workerId).catch(() => ({ claimed: false, leaseToken: 0 }));
       if (!claim.claimed) continue;
 
@@ -683,7 +718,7 @@ async function executeClaimed(
     // (S100): only if this run still holds the current lease token.
     const fenced = await withCtxNull(() =>
       rawDatabase.job.updateMany({
-        where: { id: jobId, leaseToken },
+        where: { id: jobId, leaseToken, status: "running", leaseExpiresAt: { gt: new Date() } },
         data: {
           status: "interrupted",
           endedAt: new Date(),
@@ -887,22 +922,29 @@ export function kickQueue(): void {
  * its kind has a handler — the durable resume path. Kinds without handlers
  * keep the interrupted + user-visible-error behavior.
  */
-export async function reenqueueIfHandlerKind(jobId: string, kind: string): Promise<boolean> {
+export async function reenqueueIfHandlerKind(jobId: string, kind: string, expectedLeaseToken?: number): Promise<boolean> {
   if (!handlers.has(kind as JobKind)) return false;
-  const updated = await withCtxNull(() =>
-    rawDatabase.job.updateMany({
-      where: { id: jobId, status: "running" },
-      data: {
-        status: "pending",
-        claimedBy: null,
-        claimedAt: null,
-        leaseExpiresAt: null,
-        leaseToken: { increment: 1 }, // S100 — blind the dead claimant's writes
-        nextRunAt: new Date(),
-      },
-    })
-  ).catch(() => ({ count: 0 }));
-  return updated.count === 1;
+  // A stale boot snapshot is not permission to change a newer live claim.
+  // A registered-kind race is handled here (true), never falls through to
+  // an unconditional generic interruption at the caller.
+  await withCtxNull(async () => {
+    const row = await rawDatabase.job.findUnique({ where: { id: jobId }, select: {
+      kind: true, status: true, leaseToken: true, claimedBy: true, cancelRequested: true,
+      attempts: true, maxAttempts: true, leaseExpiresAt: true,
+    } });
+    if (!row || row.kind !== kind || row.status !== "running" ||
+        (expectedLeaseToken !== undefined && row.leaseToken !== expectedLeaseToken) ||
+        (!claimIsStale(row.claimedBy) && (!row.leaseExpiresAt || row.leaseExpiresAt > new Date()))) return;
+    const terminal = row.cancelRequested ? "cancelled" : row.attempts >= row.maxAttempts ? "failed" : null;
+    const now = new Date();
+    await rawDatabase.job.updateMany({ where: { id: jobId, kind, status: "running",
+      leaseToken: row.leaseToken, claimedBy: row.claimedBy, cancelRequested: row.cancelRequested,
+      attempts: row.attempts, maxAttempts: row.maxAttempts, leaseExpiresAt: row.leaseExpiresAt },
+      data: { status: terminal ?? "pending", claimedBy: null, claimedAt: null,
+        leaseExpiresAt: null, leaseToken: { increment: 1 }, nextRunAt: now, endedAt: terminal ? now : null,
+        error: terminal === "cancelled" ? "Cancelled while worker was unavailable" : terminal === "failed" ? "Maximum queue attempts exhausted" : "Worker interrupted — reclaimed for another attempt." } });
+  });
+  return true;
 }
 
 /** Queue diagnostics for GET /api/status. */
