@@ -47,7 +47,7 @@ export function CapabilityBadges({ capabilities, lane, timingSource }: Capabilit
             {modes.map((mode) => (
               <Tooltip key={mode.id}>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex items-center rounded-full border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs text-zinc-300">
+                  <span className="inline-flex items-center rounded-full border border-input bg-card px-2.5 py-1 text-xs text-zinc-300">
                     {mode.label}
                   </span>
                 </TooltipTrigger>
@@ -151,5 +151,5 @@ export function jobStateTone(state: string): string {
     return "border-amber-600/60 bg-amber-950/40 text-amber-300 animate-pulse";
   }
   if (state === "needs-repair" || state === "quality-failure" || state === "failed") return "border-red-700/60 bg-red-950/40 text-red-300";
-  return "border-stone-700 bg-stone-900 text-zinc-400";
+  return "border-input bg-card text-zinc-400";
 }

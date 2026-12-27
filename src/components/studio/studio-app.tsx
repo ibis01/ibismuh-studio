@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp, Loader2, Save, Sparkles } from "lucide-react";
+import { IbismuhLogo, IbismuhWordmark } from "@/components/ibismuh/logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -88,7 +89,7 @@ function BriefTab({
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-3 pb-6">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm text-zinc-200">
             Brief <span className="ml-1 text-xs font-normal text-zinc-500">· {meta.title} lane ({contract.format} format)</span>
@@ -105,7 +106,7 @@ function BriefTab({
               rows={2}
               value={draft.brief.topic}
               onChange={(e) => setDraft((p) => ({ ...p, brief: { ...p.brief, topic: e.target.value } }))}
-              className="resize-none border-stone-700 bg-stone-950/60"
+              className="resize-none border-input bg-background/60"
               aria-label="Brief topic"
             />
           </div>
@@ -117,7 +118,7 @@ function BriefTab({
               value={draft.brief.script ?? ""}
               placeholder={lane === "classic" ? "Paste your full narration script…" : "Leave empty and the AI planner drafts scenes"}
               onChange={(e) => setDraft((p) => ({ ...p, brief: { ...p.brief, script: e.target.value } }))}
-              className="resize-none border-stone-700 bg-stone-950/60"
+              className="resize-none border-input bg-background/60"
               aria-label="Brief script"
             />
           </div>
@@ -130,7 +131,7 @@ function BriefTab({
                   id="brief-char-name"
                   value={draft.brief.characterName ?? ""}
                   onChange={(e) => setDraft((p) => ({ ...p, brief: { ...p.brief, characterName: e.target.value } }))}
-                  className="h-11 border-stone-700 bg-stone-950/60"
+                  className="h-11 border-input bg-background/60"
                 />
               </div>
               <div className="grid gap-1.5">
@@ -139,7 +140,7 @@ function BriefTab({
                   id="brief-char-desc"
                   value={draft.brief.characterDescription ?? ""}
                   onChange={(e) => setDraft((p) => ({ ...p, brief: { ...p.brief, characterDescription: e.target.value } }))}
-                  className="h-11 border-stone-700 bg-stone-950/60"
+                  className="h-11 border-input bg-background/60"
                 />
               </div>
             </div>
@@ -147,7 +148,7 @@ function BriefTab({
         </CardContent>
       </Card>
 
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm text-zinc-200">Delivery settings</CardTitle>
         </CardHeader>
@@ -158,7 +159,7 @@ function BriefTab({
               value={draft.brief.tone ?? "informative"}
               onValueChange={(v) => setDraft((p) => ({ ...p, brief: { ...p.brief, tone: v } }))}
             >
-              <SelectTrigger id="brief-tone" className="h-11 border-stone-700 bg-stone-950/60" aria-label="Tone">
+              <SelectTrigger id="brief-tone" className="h-11 border-input bg-background/60" aria-label="Tone">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -173,7 +174,7 @@ function BriefTab({
           <div className="grid gap-1.5">
             <Label htmlFor="brief-aspect">Aspect</Label>
             <Select value={draft.aspect} onValueChange={(v) => setDraft((p) => ({ ...p, aspect: v as AspectId }))}>
-              <SelectTrigger id="brief-aspect" className="h-11 border-stone-700 bg-stone-950/60" aria-label="Aspect ratio">
+              <SelectTrigger id="brief-aspect" className="h-11 border-input bg-background/60" aria-label="Aspect ratio">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -190,7 +191,7 @@ function BriefTab({
           <div className="grid gap-1.5">
             <Label htmlFor="brief-voice">Voice</Label>
             <Select value={draft.voice} onValueChange={(v) => setDraft((p) => ({ ...p, voice: v }))}>
-              <SelectTrigger id="brief-voice" className="h-11 border-stone-700 bg-stone-950/60" aria-label="Voice">
+              <SelectTrigger id="brief-voice" className="h-11 border-input bg-background/60" aria-label="Voice">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -208,7 +209,7 @@ function BriefTab({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
-          className="h-11 gap-1.5 border-stone-700"
+          className="h-11 gap-1.5 border-input"
           disabled={!dirty || savePending}
           onClick={onSave}
           aria-label="Save brief"
@@ -217,7 +218,7 @@ function BriefTab({
           {savePending ? "Saving…" : "Save brief"}
         </Button>
         <Button
-          className="h-11 gap-1.5 bg-amber-500 font-semibold text-stone-950 hover:bg-amber-400"
+          className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
           disabled={compilePending || dirty}
           onClick={onCompile}
           aria-label="Compile plan with the AI planner"
@@ -235,7 +236,7 @@ function BriefTab({
       </div>
 
       {state.fallbackPolicy && (
-        <p className="rounded-lg border border-dashed border-stone-700 bg-stone-950/40 px-3 py-2 text-xs leading-snug text-zinc-500">
+        <p className="rounded-lg border border-dashed border-input bg-background/40 px-3 py-2 text-xs leading-snug text-zinc-500">
           <span className="font-medium text-zinc-400">Declared fallback policy ({meta.title}):</span> {state.fallbackPolicy}
         </p>
       )}
@@ -470,7 +471,7 @@ function StudioShell() {
           />
         </aside>
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-stone-800 px-3 py-3 md:hidden">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-3 md:hidden">
             <Button
               variant="ghost"
               size="icon"
@@ -482,7 +483,7 @@ function StudioShell() {
                 ☰
               </span>
             </Button>
-            <span className="text-sm font-semibold text-zinc-200">Ibismuh Studio</span>
+            <IbismuhLogo size={30} /><IbismuhWordmark />
           </div>
           <div className="flex flex-1 items-center justify-center p-6">
             {projectsQuery.isError ? (
@@ -501,7 +502,7 @@ function StudioShell() {
                 <div className="mt-2 flex justify-center">
                   <Button
                     variant="outline"
-                    className="min-h-11 border-stone-700 bg-stone-900 text-zinc-200 hover:bg-stone-800"
+                    className="min-h-11 border-input bg-card text-zinc-200 hover:bg-accent"
                     onClick={() => void projectsQuery.refetch()}
                     disabled={projectsQuery.isFetching}
                     aria-label="Retry loading your projects"
@@ -527,7 +528,7 @@ function StudioShell() {
                 <div className="mt-2 flex justify-center">
                   <Button
                     variant="outline"
-                    className="min-h-11 border-stone-700 bg-stone-900 text-zinc-200 hover:bg-stone-800"
+                    className="min-h-11 border-input bg-card text-zinc-200 hover:bg-accent"
                     onClick={() => void projectQuery.refetch()}
                     disabled={projectQuery.isFetching}
                     aria-label="Retry loading this project"
@@ -554,7 +555,7 @@ function StudioShell() {
                     <button
                       key={lane}
                       type="button"
-                      className="min-h-[64px] rounded-lg border border-stone-800 bg-stone-900/60 p-3 text-left text-[13px] text-zinc-200 hover:border-stone-500 transition-colors"
+                      className="min-h-[64px] rounded-lg border border-border bg-card/60 p-3 text-left text-[13px] text-zinc-200 hover:border-primary transition-colors"
                       onClick={() => onNewProject(lane)}
                     >
                       <span className="flex items-center gap-1.5">
@@ -574,7 +575,7 @@ function StudioShell() {
           </div>
         </main>
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          <SheetContent side="left" className="w-72 border-stone-800 bg-stone-900 p-0">
+          <SheetContent side="left" className="w-72 border-border bg-card p-0">
             <SheetHeader className="sr-only">
               <SheetTitle>Navigation</SheetTitle>
             </SheetHeader>
@@ -620,17 +621,17 @@ function StudioShell() {
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="px-3 pt-2 md:px-4">
-            <TabsList className="h-auto flex-wrap gap-1 bg-stone-900/80 p-1 border border-stone-800" aria-label="Workspace tabs">
-              <TabsTrigger value="brief" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-stone-800 data-[state=active]:text-amber-300">
+            <TabsList className="h-auto flex-wrap gap-1 bg-card/80 p-1 border border-border" aria-label="Workspace tabs">
+              <TabsTrigger value="brief" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Brief
               </TabsTrigger>
-              <TabsTrigger value="editor" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-stone-800 data-[state=active]:text-amber-300">
+              <TabsTrigger value="editor" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Lane editor
               </TabsTrigger>
-              <TabsTrigger value="pipeline" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-stone-800 data-[state=active]:text-amber-300">
+              <TabsTrigger value="pipeline" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Pipeline
               </TabsTrigger>
-              <TabsTrigger value="delivery" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-stone-800 data-[state=active]:text-amber-300">
+              <TabsTrigger value="delivery" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 QC &amp; Delivery
               </TabsTrigger>
             </TabsList>
@@ -670,11 +671,11 @@ function StudioShell() {
         </Tabs>
 
         {/* inspector — collapsible on < lg */}
-        <Collapsible open={inspectorOpen} onOpenChange={setInspectorOpen} className="shrink-0 border-t border-stone-800 lg:hidden">
+        <Collapsible open={inspectorOpen} onOpenChange={setInspectorOpen} className="shrink-0 border-t border-border lg:hidden">
           <CollapsibleTrigger asChild>
             <button
               type="button"
-              className="flex min-h-11 w-full items-center gap-2 bg-stone-900/60 px-3 text-[12px] text-zinc-300"
+              className="flex min-h-11 w-full items-center gap-2 bg-card/60 px-3 text-[12px] text-zinc-300"
               aria-expanded={inspectorOpen}
             >
               Inspector
@@ -687,7 +688,7 @@ function StudioShell() {
         </Collapsible>
 
         {/* timeline strip */}
-        <div className="h-28 shrink-0 border-t border-stone-800 studio-panel md:h-40">
+        <div className="h-28 shrink-0 border-t border-border studio-panel md:h-40">
           <TimelineStrip state={state} accentHex={accentHex} />
         </div>
       </main>
@@ -699,7 +700,7 @@ function StudioShell() {
 
       {/* nav sheet (mobile) */}
       <Sheet open={navOpen} onOpenChange={setNavOpen}>
-        <SheetContent side="left" className="w-72 border-stone-800 bg-stone-900 p-0">
+        <SheetContent side="left" className="w-72 border-border bg-card p-0">
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
           </SheetHeader>

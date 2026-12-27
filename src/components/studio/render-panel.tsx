@@ -134,7 +134,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       {/* prep actions */}
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Prep — provider passes</CardTitle>
         </CardHeader>
@@ -142,7 +142,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           {IMAGE_LANES.has(lane) ? (
             <Button
               variant="outline"
-              className="h-11 gap-1.5 border-stone-700"
+              className="h-11 gap-1.5 border-input"
               disabled={busy}
               onClick={() => assetsMutation.mutate()}
               aria-label="Generate scene art with the image provider"
@@ -158,7 +158,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex h-11 items-center gap-1.5 rounded-md border border-dashed border-stone-700 px-3 text-sm text-zinc-500 cursor-help">
+                  <span className="inline-flex h-11 items-center gap-1.5 rounded-md border border-dashed border-input px-3 text-sm text-zinc-500 cursor-help">
                     <ImageOff aria-hidden className="h-4 w-4" />
                     image-free lane
                   </span>
@@ -172,7 +172,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
 
           <Button
             variant="outline"
-            className="h-11 gap-1.5 border-stone-700"
+            className="h-11 gap-1.5 border-input"
             disabled={busy}
             onClick={() => narrationMutation.mutate()}
             aria-label="Generate narration audio with the voice provider"
@@ -188,7 +188,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           </Button>
 
           {state.narrationAssetId && state.audioReceipt && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-800 bg-stone-950/60 px-2.5 py-1 text-xs text-zinc-400 tf-num">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs text-zinc-400 tf-num">
               measured {state.audioReceipt.durationMs}ms · {state.audioReceipt.sentenceSpans.length} sentences
             </span>
           )}
@@ -200,7 +200,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
         reload={() => void musicQuery.refetch()} />}
 
       {/* render controls */}
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Render job</CardTitle>
         </CardHeader>
@@ -218,10 +218,10 @@ export function RenderPanel({ state }: RenderPanelProps) {
                   <span
                     className={`rounded-full border px-2.5 py-1 text-xs tf-mono ${
                       current
-                        ? "border-amber-500 bg-amber-500/15 text-amber-300"
+                        ? "border-primary bg-primary/15 text-primary"
                         : passed
                           ? "border-emerald-800/60 bg-emerald-950/30 text-emerald-400"
-                          : "border-stone-800 bg-stone-950/60 text-zinc-500"
+                          : "border-border bg-background/60 text-zinc-500"
                     }`}
                   >
                     {step}
@@ -246,7 +246,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
                 <span>{job.label ?? "working…"}</span>
                 <span className="tf-num">{Math.round((job.progress ?? 0) * 100)}%</span>
               </div>
-              <Progress value={(job.progress ?? 0) * 100} className="h-2 bg-stone-800" aria-label="Render progress" />
+              <Progress value={(job.progress ?? 0) * 100} className="h-2 bg-accent" aria-label="Render progress" />
             </div>
           )}
           {job && !active && job.label && <p className="text-xs text-zinc-500">{job.label}</p>}
@@ -257,8 +257,8 @@ export function RenderPanel({ state }: RenderPanelProps) {
           )}
 
           {lane === "story" && (
-            <label className="flex min-h-11 items-center gap-2 rounded border border-stone-700 px-3 py-2 text-sm text-zinc-200">
-              <input type="checkbox" className="h-5 w-5 accent-amber-500" aria-label="Burn visible captions into MP4" checked={captionMode === "burned"} disabled={active || busy}
+            <label className="flex min-h-11 items-center gap-2 rounded border border-input px-3 py-2 text-sm text-zinc-200">
+              <input type="checkbox" className="h-5 w-5 accent-primary" aria-label="Burn visible captions into MP4" checked={captionMode === "burned"} disabled={active || busy}
                 onChange={(e) => setCaptionChoice({ projectId: state.project.id, mode: e.target.checked ? "burned" : "clean" })} />
               <span>Burn visible captions into MP4 <span className="block text-xs text-zinc-400">Uncheck for a clean video; SRT remains available either way.</span></span>
             </label>
@@ -267,7 +267,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           {/* controls */}
           <div className="flex flex-wrap gap-2">
             <Button
-              className="h-11 gap-1.5 bg-amber-500 font-semibold text-stone-950 hover:bg-amber-400"
+              className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
               disabled={!state.planRevision || active || busy || musicBlocked}
               onClick={() => renderMutation.mutate("start")}
               aria-label="Start render"
@@ -281,7 +281,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </Button>
             <Button
               variant="outline"
-              className="h-11 border-stone-700"
+              className="h-11 border-input"
               disabled={!active || busy}
               onClick={() => renderMutation.mutate("cancel")}
               aria-label="Cancel render — completed stages are preserved"
@@ -291,7 +291,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </Button>
             <Button
               variant="outline"
-              className="h-11 border-stone-700"
+              className="h-11 border-input"
               disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked}
               onClick={() => renderMutation.mutate("resume")}
               aria-label="Resume render from preserved stages"
@@ -301,7 +301,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </Button>
             <Button
               variant="outline"
-              className="h-11 border-stone-700"
+              className="h-11 border-input"
               disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked}
               onClick={() => renderMutation.mutate("retry")}
               aria-label="Retry the render job"
@@ -367,7 +367,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
       )}
 
       {/* stage list */}
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Stages</CardTitle>
         </CardHeader>
@@ -380,7 +380,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           ) : (
             <ul className="grid gap-1.5">
               {job.stages.map((stage) => (
-                <li key={stage.stage} className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+                <li key={stage.stage} className="flex items-center gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
                   <StageStatusIcon status={stage.status} />
                   <span className="text-[12px] text-zinc-200 tf-mono">{stage.stage}</span>
                   {stage.status === "cache-hit" && (
@@ -389,7 +389,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
                     </span>
                   )}
                   {stage.status === "skipped" && (
-                    <span className="rounded-full border border-stone-700 bg-stone-900 px-1.5 py-0.5 text-xs uppercase tracking-wide text-zinc-400">
+                    <span className="rounded-full border border-input bg-card px-1.5 py-0.5 text-xs uppercase tracking-wide text-zinc-400">
                       skipped
                     </span>
                   )}
@@ -412,7 +412,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
       </Card>
 
       {/* events log */}
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-1.5 text-sm text-zinc-200">
             <CircleDot className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
@@ -423,7 +423,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           {lastEvents.length === 0 ? (
             <p className="text-xs text-zinc-500">No events yet.</p>
           ) : (
-            <div className="studio-scroll max-h-40 overflow-y-auto rounded border border-stone-800/80 bg-stone-950/70 p-2" role="log" aria-label="Pipeline events">
+            <div className="studio-scroll max-h-40 overflow-y-auto rounded border border-border/80 bg-background/70 p-2" role="log" aria-label="Pipeline events">
               {lastEvents.map((e) => (
                 <p key={e.id} className="text-xs leading-relaxed tf-mono">
                   <span className="text-zinc-600">[{e.stage}]</span>{" "}

@@ -24,7 +24,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-b border-stone-800/80 px-3.5 py-3 last:border-b-0" aria-label={title}>
+    <section className="border-b border-border/80 px-3.5 py-3 last:border-b-0" aria-label={title}>
       <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
         {icon}
         {title}
@@ -47,18 +47,18 @@ function MonoRow({ label, value, tooltip }: { label: string; value: string; tool
 
 function AssetRow({ asset }: { asset: AssetDTO }) {
   return (
-    <div className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 p-2">
+    <div className="flex items-center gap-2 rounded border border-border/80 bg-background/50 p-2">
       {asset.kind === "image" ? (
         <img
           src={asset.url}
           alt={asset.sceneRef ? `Generated art for scene ${asset.sceneRef}` : "Generated art"}
-          className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover"
+          className="h-10 w-14 shrink-0 rounded border border-border object-cover"
           loading="lazy"
         />
       ) : asset.kind === "video" ? (
-        <video src={asset.url} muted playsInline preload="metadata" aria-label={`Muted clip for scene ${asset.sceneRef ?? "unknown"}`} className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover" />
+        <video src={asset.url} muted playsInline preload="metadata" aria-label={`Muted clip for scene ${asset.sceneRef ?? "unknown"}`} className="h-10 w-14 shrink-0 rounded border border-border object-cover" />
       ) : (
-        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded border border-stone-800 bg-stone-900" aria-hidden>
+        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded border border-border bg-card" aria-hidden>
           <Music className="h-4 w-4 text-teal-400" />
         </span>
       )}
@@ -139,7 +139,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
           <select
             value={op}
             onChange={(e) => setOp(e.target.value)}
-            className="h-8 rounded border border-stone-700 bg-stone-950 px-1.5 text-xs text-zinc-200 tf-mono"
+            className="h-8 rounded border border-input bg-background px-1.5 text-xs text-zinc-200 tf-mono"
             aria-label="Repair operation"
           >
             {lane.repairOperations.map((o) => (
@@ -154,7 +154,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
           <select
             value={sceneRef}
             onChange={(e) => setSceneRef(e.target.value)}
-            className="h-8 rounded border border-stone-700 bg-stone-950 px-1.5 text-xs text-zinc-200 tf-mono"
+            className="h-8 rounded border border-input bg-background px-1.5 text-xs text-zinc-200 tf-mono"
             aria-label="Repair scene scope"
           >
             {scenes.map((s) => (
@@ -175,14 +175,14 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
         onChange={(e) => setInstruction(e.target.value)}
         placeholder={REPAIR_PLACEHOLDERS[op] ?? "The repair instruction…"}
         rows={2}
-        className="min-h-[44px] rounded border border-stone-700 bg-stone-950 px-2 py-1.5 text-[12px] text-zinc-200 placeholder:text-zinc-600"
+        className="min-h-[44px] rounded border border-input bg-background px-2 py-1.5 text-[12px] text-zinc-200 placeholder:text-zinc-600"
         aria-label="Repair instruction"
       />
       <button
         type="button"
         onClick={submit}
         disabled={busy || !instruction.trim() || scenes.length === 0}
-        className="flex h-9 items-center justify-center gap-1.5 rounded border border-amber-700/60 bg-amber-950/40 text-[12px] font-medium text-amber-300 transition-colors hover:bg-amber-900/40 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-9 items-center justify-center gap-1.5 rounded border border-primary/60 bg-primary/10 text-[12px] font-medium text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Wrench className="h-3.5 w-3.5" aria-hidden />
         {busy ? "Applying repair — new revision…" : "Apply repair (new revision)"}
@@ -203,8 +203,8 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
 
   return (
     <div className="studio-scroll h-full overflow-y-auto studio-panel">
-      <div className="flex items-center gap-2 border-b border-stone-800 px-3.5 py-2.5">
-        <Layers className="h-4 w-4 text-amber-400/80" aria-hidden />
+      <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+        <Layers className="h-4 w-4 text-primary/80" aria-hidden />
         <span className="text-[12px] font-semibold text-zinc-200">Inspector</span>
         <span className="ml-auto h-2 w-2 rounded-full" style={{ background: accentHex }} aria-hidden />
       </div>
@@ -231,7 +231,7 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
                 {rev.plannerMeta.llmPass}
               </span>
             </div>
-            <div className="rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+            <div className="rounded border border-border/80 bg-background/50 px-2 py-1.5">
               <span className="text-xs uppercase tracking-wide text-zinc-500">fallback decision — declared</span>
               <p className="mt-0.5 text-xs text-zinc-300 tf-mono">{plan.fallback.mode}</p>
               <p className="text-xs leading-snug text-zinc-500">{plan.fallback.reason}</p>
@@ -306,7 +306,7 @@ export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }
                 <span className="text-xs uppercase tracking-wide text-zinc-500">palette</span>
                 <div className="mt-1 flex gap-1">
                   {bible.palette.map((hex, i) => (
-                    <span key={`${hex}-${i}`} className="h-4 w-4 rounded-sm border border-stone-700" style={{ background: hex }} title={hex} aria-label={hex} />
+                    <span key={`${hex}-${i}`} className="h-4 w-4 rounded-sm border border-input" style={{ background: hex }} title={hex} aria-label={hex} />
                   ))}
                 </div>
               </div>

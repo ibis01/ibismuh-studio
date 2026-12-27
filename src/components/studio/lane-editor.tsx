@@ -73,7 +73,7 @@ export function LaneEditor({ state, rc, drafts, accentHex }: LaneEditorProps) {
         }
       />
       {state.planRevision == null ? (
-        <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-stone-800 p-6 text-center">
+        <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
           <p className="max-w-md text-sm text-zinc-500">
             No plan yet — the lane workspaces render the compiled plan. Write the brief and press Compile plan.
           </p>

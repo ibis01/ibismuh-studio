@@ -35,7 +35,7 @@ function CheckRow({ check, onSelectScene }: { check: QcCheck; onSelectScene: (re
       <Info className={`h-4 w-4 shrink-0 ${check.pass ? "text-zinc-500" : "text-teal-400"}`} aria-hidden />
     );
   return (
-    <li className="flex items-start gap-2.5 rounded border border-stone-800/80 bg-stone-950/50 px-2.5 py-2">
+    <li className="flex items-start gap-2.5 rounded border border-border/80 bg-background/50 px-2.5 py-2">
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium text-zinc-200">
@@ -48,7 +48,7 @@ function CheckRow({ check, onSelectScene }: { check: QcCheck; onSelectScene: (re
         <Button
           variant="outline"
           size="sm"
-          className="h-9 shrink-0 border-stone-700 text-xs"
+          className="h-9 shrink-0 border-input text-xs"
           aria-label={`Inspect scene ${check.sceneRef}`}
           onClick={() => onSelectScene(check.sceneRef as string)}
         >
@@ -114,11 +114,11 @@ export function QcPanel({ state }: QcPanelProps) {
 
   return (
     <div className="grid gap-3">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm text-zinc-200">Quality control</CardTitle>
           <Button
-            className="h-11 gap-1.5 bg-amber-500 font-semibold text-stone-950 hover:bg-amber-400"
+            className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
             disabled={qcMutation.isPending || !state.planRevision}
             onClick={() => qcMutation.mutate()}
             aria-label="Run quality control checks"
@@ -166,7 +166,7 @@ export function QcPanel({ state }: QcPanelProps) {
         </CardContent>
       </Card>
 
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Delivery</CardTitle>
         </CardHeader>
@@ -178,7 +178,7 @@ export function QcPanel({ state }: QcPanelProps) {
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
                 ) : (
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                    <span className="h-3 w-3 rounded-full border-2 border-stone-600" aria-hidden />
+                    <span className="h-3 w-3 rounded-full border-2 border-input" aria-hidden />
                   </span>
                 )}
                 <span className={item.ok ? "text-zinc-200" : "text-zinc-500"}>{item.label}</span>
@@ -192,7 +192,7 @@ export function QcPanel({ state }: QcPanelProps) {
                 <TooltipTrigger asChild>
                   <Button
                     variant="outline"
-                    className="h-11 gap-1.5 border-stone-700"
+                    className="h-11 gap-1.5 border-input"
                     disabled={!state.planRevision}
                     onClick={requestCapture}
                     aria-label="Capture preview as WebM"
@@ -209,7 +209,7 @@ export function QcPanel({ state }: QcPanelProps) {
             </TooltipProvider>
             <Button
               variant="outline"
-              className="h-11 gap-1.5 border-stone-700"
+              className="h-11 gap-1.5 border-input"
               disabled={!state.planRevision}
               onClick={() => void download("manifest")}
               aria-label="Download render manifest JSON"
@@ -219,7 +219,7 @@ export function QcPanel({ state }: QcPanelProps) {
             </Button>
             <Button
               variant="outline"
-              className="h-11 gap-1.5 border-stone-700"
+              className="h-11 gap-1.5 border-input"
               disabled={!state.planRevision}
               onClick={() => void download("srt")}
               aria-label="Download captions SRT"

@@ -11,7 +11,7 @@ import { ApiClientError, approveStudioMusic, auditionStudioMusic } from "./api-c
 
 export const studioMusicQueryKey = (projectId: string) => ["studio-music", projectId] as const;
 export const studioMusicSaveKey = (projectId: string) => ["studio-music-save", projectId] as const;
-const inputClass = "min-h-11 w-full rounded border border-stone-700 bg-stone-950 px-2 text-zinc-200";
+const inputClass = "min-h-11 w-full rounded border border-input bg-background px-2 text-zinc-200";
 
 function controlsFrom(state: StudioMusicState): StudioMusicControls {
   const { mode, trackId, volume, fadeInSec, fadeOutSec, duckIntensity } = state.selection;
@@ -57,7 +57,7 @@ function MixAudition({ projectId, fingerprint }: { projectId: string; fingerprin
       }
     }
   }
-  return <div className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-2 rounded border border-stone-800 p-3">
+  return <div className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-2 rounded border border-border p-3">
     <Button variant="outline" className="h-11 w-fit gap-2" disabled={busy} onClick={() => void loadAudition()} aria-label="Audition approved narration and background music">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
       {busy ? "Preparing mix…" : "Audition approved mix"}
@@ -115,36 +115,36 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
   const canTrack = Boolean(state?.policyAllowsMusic && state.narrationReady);
   const update = (patch: Partial<StudioMusicControls>) => setDraft({ ...value, ...patch });
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
-  return <Card className="studio-panel min-w-0 max-w-full border-stone-800">
-    <CardHeader className="pb-2">
-      <CardTitle className="flex items-center gap-2 text-sm text-zinc-200"><Music2 className="h-4 w-4" aria-hidden />Background music — optional</CardTitle>
+  return <Card className="studio-panel min-w-0 max-w-full border-border gap-3 py-4">
+    <CardHeader className="px-4 pb-0 sm:px-5">
+      <CardTitle className="flex items-center gap-2 text-sm text-zinc-200"><Music2 className="h-4 w-4 text-primary" aria-hidden />Background music — optional</CardTitle>
     </CardHeader>
-    <CardContent className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-sm text-zinc-200">
+    <CardContent className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 px-4 text-sm text-zinc-200 sm:px-5">
       {loading && <p role="status" className="text-xs text-zinc-400">Loading saved audio approval…</p>}
       {error && <div className="grid gap-2"><p role="alert" className="text-xs text-amber-300">Could not verify background music settings.</p><Button variant="outline" onClick={reload} className="h-11 w-fit">Reload music settings</Button></div>}
       {state && !error && <>
         <p className="text-xs text-zinc-400">Narration remains the lead. Music is off until you choose a verified library track and explicitly approve it.</p>
-        <p className="rounded border border-stone-800 p-2 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
+        <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
         {state.stale && <p role="alert" className="text-xs text-amber-300">The saved music approval is no longer valid for this plan, narration, policy or track. Review and approve again, or turn it off before rendering.</p>}
-        {!state.policyAllowsMusic && <p role="status" className="rounded border border-stone-700 px-3 py-2 text-xs text-amber-300">Background music is disabled by this project&apos;s content policy. Narration-only remains available.</p>}
+        {!state.policyAllowsMusic && <p role="status" className="rounded border border-input px-3 py-2 text-xs text-amber-300">Background music is disabled by this project&apos;s content policy. Narration-only remains available.</p>}
         {state.policyAllowsMusic && !state.narrationReady && <p role="status" className="text-xs text-zinc-400">Generate measured narration first to approve a music track.</p>}
         <fieldset disabled={locked} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-0 p-0 disabled:opacity-65">
           <legend className="mb-2 text-xs font-medium text-zinc-400">Choose audio mode</legend>
-          <label className="flex min-h-11 items-center gap-2 rounded border border-stone-700 px-3 py-2">
-            <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "off"} onChange={() => setDraft(off)} className="accent-amber-500" />
+          <label className="flex min-h-11 items-center gap-2 rounded border border-input px-3 py-2">
+            <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "off"} onChange={() => setDraft(off)} className="accent-primary" />
             <span>Off — narration only</span>
           </label>
           {canTrack && <>
             <p className="text-xs text-zinc-400">Verified tracks, ranked by suitability for this story.</p>
-            {state.tracks.length === 0 ? <p className="text-xs text-zinc-400">No rights-verified tracks are available. You can continue without music or open the <a href="/#/music" target="_blank" rel="noreferrer" className="text-amber-300 underline underline-offset-2">Music Library</a> in a new tab to manage tracks.</p> : <div className="studio-scroll grid gap-2 overflow-y-auto max-h-80" aria-label="Ranked music tracks">
-              {state.tracks.map((track) => <label key={track.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded border p-3 ${value.mode === "track" && value.trackId === track.id ? "border-amber-500 bg-amber-500/10" : "border-stone-800 bg-stone-950/40"}`}>
-                <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "track" && value.trackId === track.id} onChange={() => update({ mode: "track", trackId: track.id })} className="mt-1 accent-amber-500" aria-label={`Select music track ${track.name}`} />
+            {state.tracks.length === 0 ? <p className="text-xs text-zinc-400">No rights-verified tracks are available. You can continue without music or open the <a href="/#/music" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Music Library</a> in a new tab to manage tracks.</p> : <div className="studio-scroll grid gap-2 overflow-y-auto max-h-80" aria-label="Ranked music tracks">
+              {state.tracks.map((track) => <label key={track.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded border p-3 ${value.mode === "track" && value.trackId === track.id ? "border-primary bg-primary/10" : "border-border bg-background/40"}`}>
+                <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "track" && value.trackId === track.id} onChange={() => update({ mode: "track", trackId: track.id })} className="mt-1 accent-primary" aria-label={`Select music track ${track.name}`} />
                 <TrackDetails track={track} />
               </label>)}
             </div>}
-            {value.mode === "track" && selected && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-stone-800 p-3 sm:grid-cols-2">
+            {value.mode === "track" && selected && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-border p-3 sm:grid-cols-2">
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Music volume · {Math.round(value.volume * 100)}%
-                <input aria-label="Music volume" type="range" min="0.01" max="1" step="0.01" value={value.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="min-h-11 w-full accent-amber-500" />
+                <input aria-label="Music volume" type="range" min="0.01" max="1" step="0.01" value={value.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />
               </label>
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Ducking under narration
                 <select aria-label="Music ducking under narration" value={value.duckIntensity} onChange={(e) => update({ duckIntensity: e.target.value as StudioMusicControls["duckIntensity"] })} className={inputClass}>
@@ -152,16 +152,16 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
                 </select>
               </label>
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Fade in (seconds)
-                <input aria-label="Music fade in seconds" type="range" min="0" max="10" step="0.5" value={value.fadeInSec} onChange={(e) => update({ fadeInSec: Number(e.target.value) })} className="min-h-11 w-full accent-amber-500" />{value.fadeInSec}s
+                <input aria-label="Music fade in seconds" type="range" min="0" max="10" step="0.5" value={value.fadeInSec} onChange={(e) => update({ fadeInSec: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />{value.fadeInSec}s
               </label>
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Fade out (seconds)
-                <input aria-label="Music fade out seconds" type="range" min="0" max="10" step="0.5" value={value.fadeOutSec} onChange={(e) => update({ fadeOutSec: Number(e.target.value) })} className="min-h-11 w-full accent-amber-500" />{value.fadeOutSec}s
+                <input aria-label="Music fade out seconds" type="range" min="0" max="10" step="0.5" value={value.fadeOutSec} onChange={(e) => update({ fadeOutSec: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />{value.fadeOutSec}s
               </label>
             </div>}
           </>}
           {dirty && <p role="status" className="text-xs text-amber-300">Unsaved changes will not affect the render until approved.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button aria-label="Save music approval" className="h-11 bg-amber-500 font-semibold text-stone-950 hover:bg-amber-400" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected))} onClick={() => save.mutate(value)}>
+            <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected))} onClick={() => save.mutate(value)}>
               {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}{value.mode === "off" ? "Save narration only" : "Approve music selection"}
             </Button>
             {dirty && <Button variant="outline" className="h-11" onClick={() => setDraft(null)}>Discard changes</Button>}

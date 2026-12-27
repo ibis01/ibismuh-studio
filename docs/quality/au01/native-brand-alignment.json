@@ -1,0 +1,61 @@
+{
+  "scope": "Native planner-pipeline preview only; canonical root / branding unchanged. Actual Chromium capture, isolated AU01 fiction, no render rerun.",
+  "viewportChecks": [
+    {
+      "width": 1440,
+      "geometry": {
+        "card": {
+          "left": 304,
+          "right": 1072,
+          "width": 768
+        },
+        "main": {
+          "left": 224,
+          "right": 1152,
+          "width": 928
+        },
+        "audio": {
+          "left": 338,
+          "right": 1038,
+          "width": 700
+        },
+        "scrollWidth": 766,
+        "clientWidth": 766,
+        "viewport": 1440,
+        "logoVisible": true,
+        "theme": "dark",
+        "primary": "lab(77.7188% -31.2973 -16.6546)"
+      }
+    },
+    {
+      "width": 390,
+      "geometry": {
+        "card": {
+          "left": 12,
+          "right": 378,
+          "width": 366
+        },
+        "main": {
+          "left": 0,
+          "right": 390,
+          "width": 390
+        },
+        "audio": {
+          "left": 42,
+          "right": 348,
+          "width": 306
+        },
+        "scrollWidth": 364,
+        "clientWidth": 364,
+        "viewport": 390,
+        "logoVisible": true,
+        "theme": "dark",
+        "primary": "lab(77.7188% -31.2973 -16.6546)"
+      }
+    }
+  ],
+  "uiProof": "real approved mix audition loaded and native audio duration 16s",
+  "local": "typecheck and targeted lint passed",
+  "canonicalTheme": "forced dark; original shared logo and wordmark and navy/cyan tokens reused",
+  "priorMedia": "No change to narration or exported media."
+}
