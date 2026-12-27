@@ -15,6 +15,7 @@ import type { TimelineOpInput } from "./timeline-ops";
 import type { AudioReceipt } from "./audio-receipt";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { estimateNarrationMs } from "./planners/index";
+import { storyBoundaryClock, storyFrameMs } from "./story-boundary";
 import { storyCaptionWindows, splitReadableCaptions } from "./kenburns-quality";
 
 export interface AssembleInput {
@@ -87,7 +88,8 @@ export function assembleLane(input: AssembleInput): AssembleResult {
     sceneRef: w.scene.id,
   }));
 
-  const timeline = buildOps(lane.type, windows, totalDurationMs, receipt);
+  const boundary = lane.type === "story" ? storyBoundaryClock(scenes, beats, timingSource === "sentence-timestamps" ? receipt?.durationMs ?? null : null, input.fps) : null;
+  const timeline = buildOps(lane.type, windows, totalDurationMs, receipt, boundary);
 
   return { beats, timeline, totalDurationMs, timingSource };
 }
@@ -217,7 +219,7 @@ function measuredStoryCaptions(window: SceneWindow, receipt: AudioReceipt | null
   return storyCaptionWindows(text, startMs, endMs).map(c => ({ ...c, timingSource: receipt ? "measured-window/proportional-words" : "estimated-window/proportional-words" }));
 }
 
-function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number, receipt: AudioReceipt | null): TimelineOpInput[] {
+function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number, receipt: AudioReceipt | null, boundary: ReturnType<typeof storyBoundaryClock>): TimelineOpInput[] {
   const ops: TimelineOpInput[] = [];
   const counters = new Map<string, number>();
   const pushOp = (op: Omit<TimelineOpInput, "id">, sceneRef: string): void => {
@@ -237,18 +239,20 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
     for (const cue of captions) {
       pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text, ...(lane === "story" && "timingSource" in cue ? { timingSource: cue.timingSource } : {}) } }, s.id);
     }
-    pushOp(
-      {
-        op: "transition",
-        startMs: w.startMs,
-        endMs: w.startMs + 400,
-        beatId: s.id,
-        sceneRef: s.id,
-        role: "transition",
-        params: { style: s.transitionIn ?? "cut", durationMs: 400 },
-      },
-      s.id,
-    );
+    if (boundary && s.storyBoundary) {
+      const frame = boundary.clock.scenes[windows.indexOf(w)];
+      const b = s.storyBoundary;
+      pushOp({ op: "transition", startMs: storyFrameMs(frame.startFrame,boundary.clock.fps),
+        endMs: storyFrameMs(frame.startFrame + frame.fadeFrames,boundary.clock.fps),
+        beatId: s.id, sceneRef: s.id, role: "transition",
+        params: { contract:"story-boundary-v1", style:b.style, requestedMs:b.requestedMs,
+          fromSceneRef:b.fromSceneRef, toSceneRef:b.toSceneRef, effectiveFrames:frame.fadeFrames,
+          startFrame:frame.startFrame, durationMs:storyFrameMs(frame.fadeFrames,boundary.clock.fps) } }, s.id);
+    } else if (!boundary) {
+      // Preserve historical documents. Legacy Story renderer does not execute these advisory transitions.
+      pushOp({ op:"transition", startMs:w.startMs, endMs:w.startMs+400, beatId:s.id, sceneRef:s.id,
+        role:"transition", params:{style:s.transitionIn??"cut", durationMs:400} }, s.id);
+    }
 
     switch (lane) {
       case "classic":

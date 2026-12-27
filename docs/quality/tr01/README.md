@@ -1,0 +1,14 @@
+# TR01 — native Story visual boundaries
+
+Scope starts at merged PERF01 `f8b43bb533f1b2e152b126896373e14a5586f6cb`. Existing legacy transition catalog remains the authority; native Story admits only explicit Hard Cut and Crossfade (200–1500 ms, <=40% of shorter adjacent scene, exact frame index). All other catalog styles and stock-clip crossfades remain unavailable. Historical planner suggestions remain hard cuts in Story; other lanes unchanged.
+
+A transition edit binds current plan revision/fingerprint and adjacent scene IDs; a new versioned plan is persisted atomically with project CAS and active-job guard. The scene/narration/asset bytes are retained. Rights-bound media and music approvals must be refreshed on the new revision; no silent rebind or paid fallback. Explicit Story clock rounds cumulative video frame boundaries; cut and fade share the exact narration duration/sample clock, original caption text/times, and visual frame count. Fade holds the previous uncaptioned final still, blends to the incoming camera frame at the original clock, then applies captions. No audio overlap, crossfade, trim or rewrite is introduced. Existing silent stock clip cut/trim/resize contract remains.
+
+## Reproducible checks
+
+- `npm run test:tr01-story-transitions` (required CI gate) exercises independent fractional-frame clock, strict refusal, decoded still+stock output, caption mask and audio packet invariants, actual SQLite revision/admission/cross-tenant/concurrency and stale approval checks.
+- `npm run test:kb03-caption-integrity`, existing KB04 stock-video and all normal regressions are unchanged.
+- `scripts/tr01-native-proof.mts` is an explicit-local test harness: fictional SQLite tenant, repository-owned synthetic images and silent synthetic motion fixture, local Flite narration, actual authenticated Chromium editor controls, normal durable worker, downloaded cut/fade MP4, visual and audio QC. It requires a fresh local DB, upload root, no provider credentials, `IBISMUH_STUDIO_TTS_PROVIDER=flite`, enqueue-only web process, test Chromium path and explicit output dir. No paid providers. Synthetic visual material demonstrates engineering behavior, not publishable imagery.
+- Optional `scripts/test-tr01-au02-local-reapproval.mts` requires exact previously owner-authorized original warm bed bytes by SHA and local resources. Real AU02 V2 cue approval became stale after a transition revision; stale startRender was refused before any job, and explicit approval bound the new exact revision and unchanged narration hash. Real admission then queued and cancelled without music render; no track bytes are committed.
+
+Do not infer support for all 18 transition styles, animation lanes, multi-track filmmaking, arbitrary stock transitions, or production load capacity from this milestone. Media catalog quality and broader engine integration remain sequential review gates.

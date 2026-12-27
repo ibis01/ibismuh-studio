@@ -31,6 +31,7 @@ import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 import { writeStoryCaptionTrack } from "./story-caption-overlay";
 import { storyCaptionLayout } from "./story-caption-style";
 import type { StoryCaptionCue } from "./story-caption-style";
+import { allocateStoryTransitionFrames, type StoryTransitionSpec, type StoryTransitionClock, type StorySceneFrames } from "./story-transition-clock";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -50,6 +51,8 @@ const BOARD_COLORS = ["1a1a2e", "16213e", "0f3460", "1f2933", "253237", "2b1b2c"
 export interface ComposeSceneInput {
   sceneRef: string;
   durationMs: number;
+  /** Explicit incoming Story transition (omitted for legacy hard cut). */
+  transition?: StoryTransitionSpec;
   /** Resolved local image path (safeAssetPath) or null → declared color board. */
   imagePath: string | null;
   /** Rights-verified silent stock clip, trimmed from its start (never looped). */
@@ -76,6 +79,8 @@ export interface ComposeContext {
   normalizeStoryNarration?: boolean;
   /** Present only for explicitly requested Story visible-caption MP4s. */
   storyCaptions?: StoryCaptionCue[];
+  /** Explicit Story-only cumulative frame/visual fade contract; absent retains legacy lanes. */
+  storyTransitions?: boolean;
   /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
   checkCancelled: () => Promise<void>;
   onSceneDone: (done: number, total: number) => Promise<void>;
@@ -119,6 +124,42 @@ function num(v: number, fallback: number): string {
   return Number.isFinite(v) ? String(v) : String(fallback);
 }
 
+/** Story-only frame allocation is shared by preparation, rendering and
+ * final assembly; no independent per-scene rounding in the selected lane. */
+function storyClock(ctx: ComposeContext, fps: number): StoryTransitionClock | null {
+  if (!ctx.storyTransitions) {
+    if (ctx.scenes.some((scene) => scene.transition !== undefined)) throw new Error("studio-compose: Story transition supplied outside its explicit render contract");
+    return null;
+  }
+  return allocateStoryTransitionFrames(ctx.scenes.map((scene) => scene.durationMs), fps, ctx.scenes.map((scene) => scene.transition));
+}
+
+/** Validate the source-normalized geometry used by the Story preview and
+ * compositor. Camera rectangles must describe the actual output-aspect crop,
+ * not a stretched image or the legacy output-coordinate approximation. */
+function validateStoryVisualInputs(ctx: ComposeContext, clock: StoryTransitionClock, dims: {width:number;height:number}): void {
+  for (let i=0;i<ctx.scenes.length;i++) {
+    const scene=ctx.scenes[i];
+    if (clock.scenes[i].fadeFrames>0 && (!scene.imagePath || scene.videoPath || !ctx.scenes[i-1].imagePath || ctx.scenes[i-1].videoPath)) throw new Error("studio-compose: Story fade requires bound still images in both adjacent scenes; stock clips support hard cuts only");
+    if (scene.videoPath && scene.camera) throw new Error("studio-compose: Story stock clips cannot carry a still camera pose");
+    if (scene.storySourceSize && (!Number.isInteger(scene.storySourceSize.width) || scene.storySourceSize.width<=0 || !Number.isInteger(scene.storySourceSize.height) || scene.storySourceSize.height<=0)) throw new Error("studio-compose: invalid Story source image dimensions");
+    if (!scene.imagePath || !scene.camera) continue;
+    const src=scene.storySourceSize;
+    if (!src) throw new Error("studio-compose: Story camera transition requires actual source image dimensions");
+    if (scene.camera.easing!=="smooth" && scene.camera.easing!=="linear") throw new Error("studio-compose: invalid Story camera easing");
+    for (const rect of [scene.camera.start,scene.camera.end]) {
+      if (![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite) || rect.x<0 || rect.y<0 || rect.w<=0 || rect.h<=0 || rect.x+rect.w>1+1e-8 || rect.y+rect.h>1+1e-8 || Math.abs((rect.w*src.width/(rect.h*src.height))/(dims.width/dims.height)-1)>0.02) throw new Error("studio-compose: Story camera crop is outside source geometry or incompatible with output aspect");
+    }
+  }
+}
+
+async function verifyStoryImageSize(scene: ComposeSceneInput): Promise<void> {
+  if (!scene.imagePath || !scene.storySourceSize) return;
+  const result=await runProcess("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height","-of","json",scene.imagePath],{timeoutMs:20_000,label:"Story source image dimensions"});
+  const video=(JSON.parse(result.stdout) as {streams?: {codec_type?:string;width?:number;height?:number}[]}).streams?.find(s=>s.codec_type==="video");
+  if (video?.width!==scene.storySourceSize.width || video?.height!==scene.storySourceSize.height) throw new Error(`studio-compose: Story source image dimensions mismatch for ${scene.sceneRef}`);
+}
+
 /** Validate the compose inputs and prepare the attempt scratch dir. */
 export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { width: number; height: number }; fps: number; totalMs: number } {
   if (!ctx.scenes.length) throw new Error("studio-compose: the plan declares zero scenes — nothing to compose");
@@ -142,6 +183,8 @@ export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { 
   }
   const dims = clampDims(ctx.width, ctx.height);
   const fps = Math.min(Math.max(1, Math.round(ctx.fps || 30)), 60);
+  const clock=storyClock(ctx, fps); // reject invalid Story transitions before ffmpeg/scratch
+  if (clock) validateStoryVisualInputs(ctx,clock,dims);
   const scratch = composeScratchDir(ctx.jobId);
   fs.mkdirSync(scratch, { recursive: true });
   return { scratch, dims, fps, totalMs };
@@ -154,9 +197,10 @@ async function renderSceneSegment(
   dims: { width: number; height: number },
   fps: number,
   outPath: string,
+  allocatedFrames?: number,
 ): Promise<void> {
-  const durSec = (scene.durationMs / 1000).toFixed(3);
-  const frames = Math.max(1, Math.round((scene.durationMs / 1000) * fps));
+  const frames = allocatedFrames ?? Math.max(1, Math.round((scene.durationMs / 1000) * fps));
+  const durSec = allocatedFrames === undefined ? (scene.durationMs / 1000).toFixed(3) : (frames / fps).toFixed(9);
 
   if (scene.videoPath) {
     // Trim only real decoded footage; shorter clips must be replaced, never
@@ -282,17 +326,44 @@ async function renderSceneSegment(
  * impossible scene (missing image file, out-of-limits duration).
  */
 export async function renderStudioScenes(ctx: ComposeContext, scratch: string, dims: { width: number; height: number }, fps: number): Promise<void> {
+  const clock = storyClock(ctx, fps);
+  if (clock) validateStoryVisualInputs(ctx,clock,dims);
   for (let i = 0; i < ctx.scenes.length; i++) {
     await ctx.checkCancelled();
-    await renderSceneSegment(
-      ctx.scenes[i],
-      i,
-      dims,
-      fps,
-      path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`),
-    );
+    const segment = path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`);
+    const frames = clock?.scenes[i].frameCount;
+    if (clock) await verifyStoryImageSize(ctx.scenes[i]);
+    await renderSceneSegment(ctx.scenes[i], i, dims, fps, segment, frames);
+    if (frames !== undefined) await verifyStoryFrames(segment, dims, fps, frames, false);
     await ctx.onSceneDone(i + 1, ctx.scenes.length);
   }
+}
+
+/** Exact decoded frame counts and geometry are mandatory for the selected
+ * Story clock; a shorter stock/board output may never be quietly stretched. */
+async function verifyStoryFrames(file: string, dims: {width:number;height:number}, fps: number, frames: number, withAudio: boolean): Promise<void> {
+  const result=await runProcess("ffprobe", ["-v","error","-show_entries","stream=codec_type,codec_name,nb_frames,width,height,r_frame_rate","-of","json",file], {timeoutMs:20_000,label:"Story exact frame proof"});
+  const streams=(JSON.parse(result.stdout) as {streams?: {codec_type?:string;codec_name?:string;nb_frames?:string;width?:number;height?:number;r_frame_rate?:string}[]}).streams ?? [];
+  const video=streams.find((stream)=>stream.codec_type==="video");
+  const audio=streams.filter((stream)=>stream.codec_type==="audio");
+  if (streams.length !== (withAudio ? 2 : 1) || audio.length !== (withAudio ? 1 : 0) || !video || video.codec_name!=="h264" || Number(video.nb_frames)!==frames || video.width!==dims.width || video.height!==dims.height || video.r_frame_rate!==`${fps}/1`) {
+    throw new Error(`studio-compose: Story segment must carry exactly ${frames} ${dims.width}x${dims.height}@${fps} video frames and ${withAudio ? "one audio stream" : "no audio"}; got ${video?.nb_frames ?? "?"} ${video?.width ?? "?"}x${video?.height ?? "?"}@${video?.r_frame_rate ?? "?"}, ${streams.length} stream(s)`);
+  }
+}
+
+/** Duration-preserving fade, no xfade overlap/acrossfade. Decode the real
+ * previous FINAL uncaptioned frame into a held source; blend it with the
+ * actual incoming frame at the same local timestamp, never freeze/skip the
+ * incoming clip. The output remains exactly the incoming frame count. */
+async function applyStoryFade(previous: string, incoming: string, destination: string, previousFrames: number, window: StorySceneFrames, dims:{width:number;height:number}, fps:number): Promise<void> {
+  const alpha = `clip((N-1)/${window.fadeFrames-1},0,1)`; // FFmpeg blend N is 1-based
+  const filters = [
+    `[0:v]trim=start_frame=${previousFrames-1}:end_frame=${previousFrames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${window.frameCount-1},setpts=N/(${fps}*TB),format=yuv420p[hold]`,
+    `[1:v]setpts=N/(${fps}*TB),format=yuv420p[incoming]`,
+    `[hold][incoming]blend=all_expr='A*(1-${alpha})+B*${alpha}':shortest=1[v]`,
+  ].join(";");
+  await runProcess("ffmpeg", ["-y","-threads","2","-i",previous,"-threads","2","-i",incoming,"-filter_complex_threads","1","-filter_complex",filters,"-map","[v]","-r",String(fps),"-frames:v",String(window.frameCount),...X264_ARGS,"-threads","2","-an","-sn","-dn",destination],{timeoutMs:120_000,label:"studio-compose Story visual fade"});
+  await verifyStoryFrames(destination,dims,fps,window.frameCount,false);
 }
 
 /**
@@ -437,37 +508,62 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
 
   const listPath = path.join(scratch, "concat.txt");
   const lines: string[] = [];
+  const clock = storyClock(ctx, fps);
+  if (clock) validateStoryVisualInputs(ctx,clock,dims);
   if (ctx.storyCaptions && !ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
   let sceneStartMs = 0;
   for (let i = 0; i < ctx.scenes.length; i++) {
     await ctx.checkCancelled();
     const scene=ctx.scenes[i], sceneEndMs=sceneStartMs+scene.durationMs;
+    const window=clock?.scenes[i];
+    const frameCount=window?.frameCount ?? Math.max(1,Math.round(scene.durationMs*fps/1000));
     let seg = path.join(scratch, `seg-${String(i).padStart(4, "0")}.mp4`);
     if (!fs.existsSync(seg)) throw new Error(`studio-compose: scene segment ${i} is missing from the attempt scratch — compose aborted`);
+    // Recheck retained raw segments here as well: a resumed/cached assembly
+    // must never inherit a pre-TR01 independently rounded frame count.
+    if (window) await verifyStoryFrames(seg,dims,fps,frameCount,false);
+    if (window && window.fadeFrames > 0) {
+      const previous=path.join(scratch,`seg-${String(i-1).padStart(4,"0")}.mp4`);
+      const previousWindow=clock?.scenes[i-1];
+      if (!previousWindow || !fs.existsSync(previous)) throw new Error("studio-compose: Story fade previous scene missing");
+      const destination=path.join(scratch,`faded-seg-${String(i).padStart(4,"0")}.mp4`);
+      await applyStoryFade(previous,seg,destination,previousWindow.frameCount,window,dims,fps);
+      seg=destination;
+      await ctx.checkCancelled();
+    }
     if (ctx.storyCaptions) {
       // Keep each filter graph strictly within one decoded scene. A mixed
       // image/video concat can reinitialize on pixel format/color metadata
       // changes and silently discard secondary caption frames. Local cue
       // clocks keep the last frame of every shot and the first of the next.
-      const localCues=ctx.storyCaptions
+      const localCues=window ? ctx.storyCaptions.flatMap(c=>{
+        // Quantize the GLOBAL cue boundary once, then intersect the scene's
+        // allocated frames. Captions are never included in the previous held
+        // picture or crossfaded. A cue crossing the cut changes only at its
+        // own measured boundary, not at a separately rounded scene clock.
+        const start=Math.max(window.startFrame,Math.round(c.startMs*fps/1000));
+        const end=Math.min(window.startFrame+window.frameCount,Math.round(c.endMs*fps/1000));
+        return end>start ? [{text:c.text,startMs:(start-window.startFrame)*1000/fps,endMs:(end-window.startFrame)*1000/fps}] : [];
+      }) : ctx.storyCaptions
         .filter(c=>c.startMs<sceneEndMs && c.endMs>sceneStartMs)
         .map(c=>({text:c.text,startMs:Math.max(0,c.startMs-sceneStartMs),endMs:Math.min(scene.durationMs,c.endMs-sceneStartMs)}));
       if (localCues.length) {
         const subdir=path.join(scratch,`caption-track-${String(i).padStart(4,"0")}`);
         await fsp.mkdir(subdir,{recursive:true});
-        const overlay=await writeStoryCaptionTrack(subdir,localCues,dims,fps,scene.durationMs);
+        const overlay=await writeStoryCaptionTrack(subdir,localCues,dims,fps,window ? frameCount*1000/fps : scene.durationMs);
         const panel=storyCaptionLayout(dims.width,dims.height);
         const destination=path.join(scratch,`captioned-seg-${String(i).padStart(4,"0")}.mp4`);
-        const frames=Math.max(1,Math.round(scene.durationMs*fps/1000));
         await runProcess("ffmpeg",[
           "-y","-threads","2","-i",seg,"-threads","1","-f","concat","-safe","0","-i",overlay,
           "-filter_complex_threads","1","-filter_complex",`[0:v]format=yuv420p[base];[1:v]format=rgba[cap];[base][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1[v]`,
-          "-map","[v]","-frames:v",String(frames),...X264_ARGS,"-threads","2","-an","-sn","-dn",destination,
+          "-map","[v]","-frames:v",String(frameCount),...X264_ARGS,"-threads","2","-an","-sn","-dn",destination,
         ],{timeoutMs: 120_000,label:`studio-compose visible captions scene ${i}`});
+        if (window) await verifyStoryFrames(destination,dims,fps,frameCount,false);
         seg=destination;
       }
     }
     lines.push(`file '${seg.replace(/'/g, "'\\''")}'`);
+    if (window) lines.push(`duration ${(window.frameCount/fps).toFixed(9)}`);
     sceneStartMs=sceneEndMs;
   }
   await fsp.writeFile(listPath, lines.join("\n") + "\n", "utf8");
@@ -476,6 +572,7 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","copy","-movflags","+faststart",finalPath,
   ],{timeoutMs:120_000,label:"studio-compose final"});
 
+  if (clock) await verifyStoryFrames(finalPath,dims,fps,clock.totalFrames,true);
   const validation = await validateComposedArtifact(finalPath, {
     width: dims.width,
     height: dims.height,

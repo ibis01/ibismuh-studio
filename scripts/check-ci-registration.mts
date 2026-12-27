@@ -97,6 +97,7 @@ const chainSet = new Set(checkChain);
 
 console.log("\n1. the must-run list (unshieldable — every entry must be a ci.yml step)");
 const MUST_RUN = [
+  "test:tr01-story-transitions",
   "test:compiled-stroke-ir",
   "test:stroke-choreography",
   "test:p2b-integration",
@@ -112,7 +113,7 @@ for (const s of MUST_RUN) {
 // --- 2. the local/CI chain law ----------------------------------------------
 
 console.log("\n2. the chain law (the batteries + this script must ride the local check chain too)");
-const CHAIN_REQUIRED = ["test:compiled-stroke-ir", "test:stroke-choreography", "test:p2b-integration", "test:ci-registration"] as const;
+const CHAIN_REQUIRED = ["test:tr01-story-transitions", "test:compiled-stroke-ir", "test:stroke-choreography", "test:p2b-integration", "test:ci-registration"] as const;
 for (const s of CHAIN_REQUIRED) {
   if (chainSet.has(s)) ok(`${s} rides the local npm run check chain`);
   else fail(`${s} left the local check chain — the local/CI split regrowed`);

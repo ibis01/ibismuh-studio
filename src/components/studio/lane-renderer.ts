@@ -12,6 +12,8 @@ import type { PlanBeat, VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
 import type { TimelineOp } from "@/lib/ibismuh/timeline-ops";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
+import { storyFrameAtTime, storySceneProgress, storyTransitionProgress, type StoryTransitionClock } from "@/lib/ibismuh/story-transition-clock";
+import { storyBoundaryClock, assertStoryBoundaryTimeline } from "@/lib/ibismuh/story-boundary";
 import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
 // ---------- render context ----------
@@ -25,6 +27,35 @@ export interface FrameRenderCtx {
   /** Preloaded image cache keyed by asset url. */
   images: Map<string, HTMLImageElement>;
   accentHex: string;
+}
+
+// Versioned transition snapshots use the same cumulative frame clock as the
+// compositor. Historical Story transition suggestions were never rendered;
+// leave them hard cuts. A malformed explicit contract must not preview as a
+// different effect. Share by immutable plan object for the paint loop.
+const storyClockCache = new WeakMap<VideoPlanEnvelope, StoryTransitionClock | null>();
+function explicitStoryClock(rc: FrameRenderCtx): StoryTransitionClock | null {
+  if (rc.lane !== "story") return null;
+  if (storyClockCache.has(rc.plan)) return storyClockCache.get(rc.plan) ?? null;
+  const ops = rc.plan.timeline.ops.filter((op) => op.op === "transition" && op.params?.contract === "story-boundary-v1");
+  const compiled = storyBoundaryClock(rc.scenes, rc.plan.beats, rc.plan.audioReceipt?.durationMs ?? null, rc.plan.fps);
+  if (!compiled) {
+    if (ops.length) throw new Error("Story transition operation is missing its authored boundary");
+    storyClockCache.set(rc.plan, null); return null;
+  }
+  assertStoryBoundaryTimeline(rc.scenes, rc.plan.timeline.ops, compiled);
+  const { clock } = compiled;
+  storyClockCache.set(rc.plan, clock);
+  return clock;
+}
+
+let transitionLayer: HTMLCanvasElement | null = null;
+function drawUnavailableTransition(ctx: CanvasRenderingContext2D, w: number, h: number, detail: string): void {
+  ctx.fillStyle = "#0e0c0a"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = `500 ${Math.round(h * 0.026)}px sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(detail, w / 2, h / 2, w * 0.88);
+  ctx.textAlign = "left";
 }
 
 // ---------- image cache (shared by the preview player + static frames) ----------
@@ -89,12 +120,21 @@ function storyVideoForScene(assets: AssetDTO[], sceneRef: string | undefined): A
   return sceneRef ? assets.find((asset) => asset.kind === "video" && asset.sceneRef === sceneRef) : undefined;
 }
 export function syncStoryVideo(rc: FrameRenderCtx, tMs: number, playing: boolean): void {
-  const beat = rc.lane === "story" ? currentBeat(rc.plan, tMs) : null;
+  let beat = rc.lane === "story" ? currentBeat(rc.plan, tMs) : null;
+  let resolvedLocal: number | null = null;
+  try {
+    const clock = explicitStoryClock(rc);
+    if (clock) {
+      const sample = storyFrameAtTime(clock, tMs);
+      beat = rc.plan.beats[sample.sceneIndex];
+      resolvedLocal = sample.localFrame / clock.fps;
+    }
+  } catch { beat = null; }
   const asset = storyVideoForScene(rc.assets, beat?.sceneRef);
   for (const [url, video] of storyVideoCache) {
     if (!asset || url !== asset.url || !beat) { video.pause(); continue; }
     video.muted = true;
-    const local = Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000);
+    const local = resolvedLocal ?? Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000);
     if (video.readyState < 1 || !Number.isFinite(video.duration)) continue;
     const target = Math.min(local, Math.max(0, video.duration - 0.01));
     if (!video.seeking && Math.abs(video.currentTime - target) > (playing ? 0.12 : 0.02)) {
@@ -412,6 +452,7 @@ function drawKenBurnsScene(
   tMs: number,
   rc: FrameRenderCtx,
   beat: PlanBeat | null,
+  frameProgress?: number,
 ): void {
   const scene = sceneById(rc.scenes, beat?.sceneRef ?? null);
   const ops = rc.plan.timeline.ops;
@@ -442,16 +483,17 @@ function drawKenBurnsScene(
   const asset = imageAssetForScene(rc.assets, beat?.sceneRef ?? null);
   const img = asset ? rc.images.get(asset.url) : undefined;
 
-  if (showOp && img) {
+  if (showOp && img?.complete && img.naturalWidth > 0) {
     // current camera pose: the active cameraMove op for this scene, eased
     const camOps = ops.filter((op) => op.op === "cameraMove" && op.sceneRef === (beat?.sceneRef ?? undefined));
-    const activeCam = opsActiveAt(camOps, tMs)[0] ?? null;
+    const activeCam = frameProgress == null ? opsActiveAt(camOps, tMs)[0] ?? null : camOps[0] ?? null;
     let rect: CameraRect = { x: 0, y: 0, w: 1, h: 1 };
     if (activeCam) {
       const start = safeJson<CameraRect | null>(activeCam.params?.start, null);
       const end = safeJson<CameraRect | null>(activeCam.params?.end, null);
       if (start && end) {
-        const k = kenBurnsProgress(activeCam, tMs, String(activeCam.params?.easing ?? "smooth"));
+        const easing = String(activeCam.params?.easing ?? "smooth");
+        const k = frameProgress == null ? kenBurnsProgress(activeCam, tMs, easing) : easing === "linear" ? frameProgress : easeInOut(frameProgress);
         rect = {
           x: lerp(start.x, end.x, k),
           y: lerp(start.y, end.y, k),
@@ -466,6 +508,47 @@ function drawKenBurnsScene(
   } else {
     // DECLARED fallback: no provider art yet — the gradient board carries the scene.
     drawGradientBoard(ctx, w, h, scene, rc.accentHex);
+  }
+}
+
+/** Render a real visual-only Story transition. The outgoing still is held at
+ * its actual last camera sample; the incoming still advances on its original
+ * clock. Composite opaque layers once to avoid blending the background twice.
+ * Captions are painted by drawFrame *after* this operation. */
+function drawStoryFrame(ctx: CanvasRenderingContext2D, w: number, h: number, tMs: number, rc: FrameRenderCtx, beat: PlanBeat | null): void {
+  try {
+    const clock = explicitStoryClock(rc);
+    if (!clock) { drawKenBurnsScene(ctx, w, h, tMs, rc, beat); return; }
+    const sample = storyFrameAtTime(clock, tMs);
+    const window = clock.scenes[sample.sceneIndex];
+    const incoming = rc.plan.beats[sample.sceneIndex];
+    const localTime = incoming.narrationWindow.startMs + sample.localFrame * 1000 / clock.fps;
+    const incomingProgress = storySceneProgress(sample.localFrame, window.frameCount);
+    const alpha = storyTransitionProgress(sample.localFrame, window.fadeFrames);
+    if (alpha >= 1) { drawKenBurnsScene(ctx, w, h, localTime, rc, incoming, incomingProgress); return; }
+    const outgoing = rc.plan.beats[sample.sceneIndex - 1];
+    const from = imageAssetForScene(rc.assets, outgoing?.sceneRef);
+    const to = imageAssetForScene(rc.assets, incoming.sceneRef);
+    const ready = (asset: AssetDTO | null) => {
+      const img = asset ? rc.images.get(asset.url) : undefined;
+      return Boolean(img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+    };
+    if (!outgoing || !ready(from) || !ready(to) || storyVideoForScene(rc.assets, outgoing.sceneRef) || storyVideoForScene(rc.assets, incoming.sceneRef)) {
+      drawUnavailableTransition(ctx, w, h, "Transition media unavailable — review approved images");
+      return;
+    }
+    drawKenBurnsScene(ctx, w, h, outgoing.narrationWindow.endMs, rc, outgoing, 1);
+    if (alpha <= 0) return;
+    transitionLayer ??= document.createElement("canvas");
+    if (transitionLayer.width !== w) transitionLayer.width = w;
+    if (transitionLayer.height !== h) transitionLayer.height = h;
+    const layer = transitionLayer.getContext("2d");
+    if (!layer) throw new Error("Transition layer unavailable");
+    drawKenBurnsScene(layer, w, h, localTime, rc, incoming, incomingProgress);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.drawImage(transitionLayer, 0, 0); ctx.restore();
+  } catch {
+    drawUnavailableTransition(ctx, w, h, "Transition preview unavailable — reload or review plan");
   }
 }
 
@@ -1185,8 +1268,10 @@ export function drawFrame(
 
   switch (rc.lane) {
     case "classic":
-    case "story":
       drawKenBurnsScene(ctx, w, h, tMs, rc, beat);
+      break;
+    case "story":
+      drawStoryFrame(ctx, w, h, tMs, rc, beat);
       break;
     case "whiteboard":
       drawWhiteboardFrame(ctx, w, h, tMs, rc, beat);
@@ -1203,7 +1288,16 @@ export function drawFrame(
   }
 
   // caption bar (all lanes carry caption ops)
-  const captionOp = sceneOps.find((op) => op.op === "caption");
+  let captionOp = sceneOps.find((op) => op.op === "caption");
+  if (rc.lane === "story") {
+    try {
+      const clock = explicitStoryClock(rc);
+      if (clock) {
+        const frame = storyFrameAtTime(clock, tMs).frame;
+        captionOp = ops.find((op) => op.op === "caption" && Math.round(op.startMs * clock.fps / 1000) <= frame && frame < Math.round(op.endMs * clock.fps / 1000));
+      }
+    } catch { captionOp = undefined; }
+  }
   if (captionOp) {
     if (rc.lane === "story") drawStoryCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
     else drawCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
@@ -1211,7 +1305,7 @@ export function drawFrame(
 
   // transition overlay near scene start
   const transitionOp = sceneOps.find((op) => op.op === "transition");
-  if (transitionOp) {
+  if (transitionOp && rc.lane !== "story") {
     drawTransitionOverlay(ctx, w, h, transitionOp, tMs);
   }
 

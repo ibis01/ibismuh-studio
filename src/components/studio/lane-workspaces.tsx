@@ -16,6 +16,7 @@ import type { AssetDTO, ProjectState } from "@/lib/ibismuh/api-dto";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
 import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
+import { StoryTransitionPanel } from "./story-transition-panel";
 
 // ---------- shared types ----------
 
@@ -34,6 +35,7 @@ export interface WorkspaceProps {
   windows: Record<string, { startMs: number; endMs: number }>;
   accentHex: string;
   drafts: SceneDraftApi;
+  onRepaired?: () => Promise<void>;
 }
 
 // ---------- shared scene rail ----------
@@ -301,16 +303,24 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
 
 // ---------- story ----------
 
-export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: WorkspaceProps) {
+export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepaired }: WorkspaceProps) {
   const scenes = state.planRevision?.laneScenes ?? [];
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
   const bible = state.planRevision?.storyBible ?? null;
   const continuity = state.planRevision?.continuity ?? [];
-  const [reviews, setReviews] = useState<StoryAssetReviewDTO[]>([]);
+  const reviewKey = `${state.project.id}:${state.planRevision?.id ?? "none"}`;
+  const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[] } | null>(null);
+  const reviews = snapshot?.key === reviewKey ? snapshot.scenes : [];
   const [assetError, setAssetError] = useState<string | null>(null);
-  useEffect(() => { let alive = true; getStoryAssetReviews(state.project.id).then((r) => alive && setReviews(r.scenes)).catch((e) => alive && setAssetError(e instanceof Error ? e.message : "asset review unavailable")); return () => { alive = false; }; }, [state.project.id, state.planRevision?.revision]);
+  useEffect(() => {
+    let alive = true;
+    getStoryAssetReviews(state.project.id)
+      .then((r) => { if (alive) setSnapshot({ key: reviewKey, scenes: r.scenes }); })
+      .catch((e) => { if (alive) setAssetError(e instanceof Error ? e.message : "asset review unavailable"); });
+    return () => { alive = false; };
+  }, [state.project.id, reviewKey]);
   const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
-  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setReviews(fresh.scenes); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
+  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setSnapshot({ key: reviewKey, scenes: fresh.scenes }); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">
@@ -333,11 +343,11 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
             onChange={(v) => selectedRef && drafts.set(selectedRef, "visualIntent", v)}
             hint="Saves into the brief — recompile the plan to regenerate art."
           />
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded border border-border bg-background/50 p-2">
-              <span className="text-xs uppercase tracking-wide text-zinc-500">transitionIn</span>
-              <p className="text-[13px] text-zinc-300 tf-mono">{scene?.transitionIn ?? "cut"}</p>
-            </div>
+          <StoryTransitionPanel
+            key={`${state.planRevision?.id ?? "none"}:${selectedRef ?? "none"}`}
+            state={state} selectedRef={selectedRef} reviews={reviews} onRepaired={onRepaired}
+          />
+          <div className="grid gap-2">
             <div className="rounded border border-border bg-background/50 p-2">
               <span className="text-xs uppercase tracking-wide text-zinc-500">window</span>
               <p className="text-[13px] text-zinc-300 tf-num">

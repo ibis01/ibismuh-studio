@@ -108,9 +108,10 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
   const activeScene = scenes.find((s) => s.id === sceneRef) ?? null;
 
   if (!lane) return null;
+  const repairOps = lane.repairOperations.filter(o => state.project.lane !== "story" || o !== "scene-transition");
 
   async function submit() {
-    if (!instruction.trim()) return;
+    if (!instruction.trim() || !repairOps.some(o => o === op)) return;
     setBusy(true);
     try {
       const result = await repairProject(state.project.id, { op, sceneRef, instruction });
@@ -142,7 +143,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
             className="h-8 rounded border border-input bg-background px-1.5 text-xs text-zinc-200 tf-mono"
             aria-label="Repair operation"
           >
-            {lane.repairOperations.map((o) => (
+            {repairOps.map((o) => (
               <option key={o} value={o}>
                 {o}
               </option>
@@ -187,6 +188,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
         <Wrench className="h-3.5 w-3.5" aria-hidden />
         {busy ? "Applying repair — new revision…" : "Apply repair (new revision)"}
       </button>
+      {state.project.lane === "story" && <p className="text-xs leading-snug text-zinc-400">For transitions, use the typed Incoming transition control in the Lane editor.</p>}
       <p className="text-xs leading-snug text-zinc-600">
         A repair creates a new linked revision — the amended plan is recompiled, never silently rewritten; unrelated scenes keep their assets.
       </p>

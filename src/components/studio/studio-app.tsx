@@ -726,7 +726,7 @@ function StudioShell() {
                   </div>
                   <Button type="button" variant="outline" className="min-h-11 text-xs" onClick={() => setActiveTab("pipeline")}>Render workspace</Button>
                 </header>
-                <LaneEditor state={state} rc={rc} drafts={draftsApi} accentHex={accentHex} />
+                <LaneEditor state={state} rc={rc} drafts={draftsApi} accentHex={accentHex} onRepaired={invalidate} />
               </section>
             </div>
           </TabsContent>

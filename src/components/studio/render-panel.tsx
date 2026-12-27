@@ -71,6 +71,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const musicSaving = useIsMutating({ mutationKey: studioMusicSaveKey(state.project.id) }) > 0;
   const musicState = musicQuery.data;
   const musicBlocked = lane === "story" && (!musicState || musicQuery.isError || musicState.stale || musicSaving);
+  const previousStoryExport = lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined) && job?.planFingerprint !== state.planRevision?.fingerprint;
   const musicFingerprintChanged = lane === "story" && musicState && !musicQuery.isError && (musicState.stale || (job?.musicMixFingerprint ?? null) !== musicState.selection.fingerprint);
   // Background approval is bound to the plan, narration and content policy.
   // Re-check if a normal project refresh observes any of those changing.
@@ -324,10 +325,11 @@ export function RenderPanel({ state }: RenderPanelProps) {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-1.5 text-sm text-emerald-300">
               <CircleDot className="h-3.5 w-3.5" aria-hidden />
-              Production artifact — validated &amp; stored
+              {previousStoryExport ? "Previous revision artifact — validated & stored" : "Production artifact — validated & stored"}
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5">
+            {previousStoryExport && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This export belongs to a previous plan. Re-render to deliver the current transition choices.</p>}
             {musicFingerprintChanged && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This is a previous validated export. Its audio approval is not the current project selection; start a new render for the updated soundtrack.</p>}
             {lane === "story" && (!musicState || musicQuery.isError) && <p className="text-xs text-zinc-400">Current music approval could not be verified against this saved artifact.</p>}
             <div className="flex flex-wrap gap-2">
