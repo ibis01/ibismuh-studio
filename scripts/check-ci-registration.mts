@@ -130,6 +130,8 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["bench:stroke-choreography", "bench-harness", "the algorithmic three-arm choreography benchmark (wb-choreography-benchmark.mts) — pen-travel measurement, on demand"],
   ["bench:classic", "bench-harness", "the classic-lane benchmark harness (benchmark-classic.mts) — on-demand measurement"],
   ["bench:story", "bench-harness", "the story-lane benchmark harness (benchmark-story.mts) — on-demand measurement"],
+  ["bench:perf00-story-load", "bench-harness", "isolated 1/5/10/20 VU real Story HTTP benchmark with bounded minute stages; short smoke executes through test:query-benchmark in CI"],
+  ["bench:perf00-queue", "bench-harness", "manual entry point for isolated real generic queue synthetic saturation; same bounded probe executes through test:query-benchmark in CI"],
   ["bench:character", "bench-harness", "the character-lane benchmark harness (benchmark-character.mts) — on-demand measurement"],
   ["bench:failure-injection", "bench-harness", "the lane failure-injection drill (lane-failure-injection.mts) — arms chaos against live lanes, on demand"],
   ["bench:route-lesson", "bench-harness", "the narrated route-lesson benchmark (render-route-lesson.mts) — on-demand cross-engine measurement, not a CI gate"],

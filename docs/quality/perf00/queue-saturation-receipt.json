@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "scope": "Synthetic handlers on real queue; single process; not Story render or distributed proof",
+  "status": "pass",
+  "jobs": 10,
+  "completed": 10,
+  "tenants": 2,
+  "handlerMs": 400,
+  "configuredActiveCap": 4,
+  "configuredTenantCap": 2,
+  "peakConcurrent": 4,
+  "peakPerOrg": [
+    2,
+    2
+  ],
+  "maxPending": 6,
+  "drainMs": 1426,
+  "duplicateRejected": true,
+  "repeatExecutions": 0,
+  "events": [
+    {
+      "entity": "org0-0",
+      "startMs": 57,
+      "endMs": 458
+    },
+    {
+      "entity": "org1-0",
+      "startMs": 59,
+      "endMs": 473
+    },
+    {
+      "entity": "org0-1",
+      "startMs": 61,
+      "endMs": 475
+    },
+    {
+      "entity": "org1-1",
+      "startMs": 77,
+      "endMs": 478
+    },
+    {
+      "entity": "org0-2",
+      "startMs": 549,
+      "endMs": 950
+    },
+    {
+      "entity": "org1-2",
+      "startMs": 553,
+      "endMs": 954
+    },
+    {
+      "entity": "org0-3",
+      "startMs": 555,
+      "endMs": 956
+    },
+    {
+      "entity": "org1-3",
+      "startMs": 560,
+      "endMs": 960
+    },
+    {
+      "entity": "org0-4",
+      "startMs": 1000,
+      "endMs": 1400
+    },
+    {
+      "entity": "org1-4",
+      "startMs": 1007,
+      "endMs": 1408
+    }
+  ],
+  "providerSpend": 0,
+  "environment": {
+    "node": "v24.24.0",
+    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "logicalCpus": 9,
+    "memoryBytes": 10451398656
+  }
+}
