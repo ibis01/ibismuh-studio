@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser, orgId } from "@/lib/ibismuh/tenant";
-import { errorResponse } from "@/lib/ibismuh/dto-mappers";
+import { ACTIVE_JOB_STATES, HttpError, errorResponse } from "@/lib/ibismuh/dto-mappers";
 import { getProjectState } from "@/lib/ibismuh/repo";
 import { directVisualStory } from "@/lib/ibismuh/visual-director";
 import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
@@ -68,7 +68,15 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     if (action === "decline") selection = declineStoryAsset(current, typeof body?.reason === "string" ? body.reason : undefined);
     else { if (!assetId) throw new Error("assetId is required"); if (action === "replace") selection = replaceStoryAsset(current, assetId, typeof body?.reason === "string" ? body.reason : "editor replacement", shot, loaded.assets, opts); else if (action === "approve") selection = approveStoryAsset({ ...current, assetId }, shot, loaded.assets, opts); else selection = selectStoryAsset(current, assetId, shot, loaded.assets, opts); }
     const chosen = loaded.assets.find((asset) => asset.id === selection.assetId);
-    await db.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard", ...(chosen?.kind === "video" ? { approvedContentHash: chosen.checksum, mediaKind: "video" } : {}) }) } });
+    await db.$transaction(async tx=>{
+      // Same project CAS as render admission. A visual choice cannot race
+      // an already-admitted immutable Story render or publication.
+      const guard=await tx.studioProject.updateMany({where:{id,organizationId:orgId(),updatedAt:loaded.project.updatedAt,currentPlanRevisionId:loaded.project.currentPlanRevisionId},data:{updatedAt:new Date()}});
+      if(guard.count!==1)throw new HttpError(409,"project changed during asset review; reload");
+      const active=await tx.renderJob.findFirst({where:{projectId:id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}});
+      if(active)throw new HttpError(409,"cannot change a Story visual approval while rendering");
+      await tx.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard", ...(chosen?.kind === "video" ? { approvedContentHash: chosen.checksum, mediaKind: "video" } : {}) }) } });
+    });
     return NextResponse.json({ sceneId, selection, narration: shot.narration, reused: selection.status === "approved" });
   } catch (e) { return errorResponse(e); }
 }

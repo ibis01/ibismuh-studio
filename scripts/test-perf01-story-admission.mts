@@ -1,0 +1,63 @@
+// PERF01 core admission/lease/snapshot proof. No compositor/provider calls;
+// actual render/worker-crash acceptance is separate perf01-story-worker-proof.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { resolveDatabaseUrl } from "../src/lib/ibismuh/datasource-url.mjs";
+const url=resolveDatabaseUrl();
+if(process.env.NODE_ENV==="production"||(!url.startsWith("file:")&&(!/^postgres(?:ql)?:/.test(url)||!["localhost","127.0.0.1","postgres","db"].includes(new URL(url).hostname))))throw Error("local disposable test database required");
+process.env.DATABASE_URL=url;
+process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
+const {db}=await import("../src/lib/db"),{withCtx}=await import("../src/lib/ibismuh/tenant");
+const {createProject}=await import("../src/lib/ibismuh/repo");
+const {compilePlan,startRender,cancelActiveRender}=await import("../src/lib/ibismuh/pipeline");
+const {claimJob,reapExpiredLeases,runWithJobLease,registerJobHandler}=await import("../src/lib/ibismuh/queue");
+const {storyRenderSnapshot,lockStoryPublicationInputs,withStudioRenderExecution,studioRenderWrite,parseStudioRenderPayload,reconcileStudioRenderQueue}=await import("../src/lib/ibismuh/studio-render-queue");
+const nonce=randomUUID(),org=await db.organization.create({data:{name:"PERF01 admission fixture",slug:"perf01-adm-"+nonce}});
+const user=await db.user.create({data:{email:`perf01-adm-${nonce}@ibismuh.test`,passwordHash:"fixture-no-login",emailVerifiedAt:new Date()}});
+await db.membership.create({data:{organizationId:org.id,userId:user.id,role:"member"}});
+const ctx={organizationId:org.id,userId:user.id,role:"member" as const};
+const scoped=<T>(fn:()=>Promise<T>)=>withCtx(ctx,fn);
+async function prepared(){
+  const scenes=[{narration:"Inspect the bridge deck to examine the supports.",visualIntent:"Inspect bridge deck"},{narration:"Record the findings and compare the inspection notes.",visualIntent:"Record inspection notes"}];
+  const p=await scoped(()=>createProject({lane:"story",topic:"Synthetic bridge inspection",script:scenes.map(s=>s.narration).join("\n"),scenes}));
+  await scoped(()=>compilePlan(p.project.id));return p.project.id;
+}
+try{
+  const bad=await prepared();
+  await db.assetRecord.create({data:{projectId:bad,organizationId:org.id,assetId:"bad",kind:"image",sourceKind:"reused",provider:"fixture",storageKey:"missing.png",contentHash:"a".repeat(64),license:"fixture"}});
+  const rejected=await scoped(()=>startRender(bad)).then(()=>null,e=>e);
+  assert(rejected instanceof Error);assert.match(rejected.message,/catalog evidence/);
+  assert.equal(await db.renderJob.count({where:{projectId:bad}}),0);
+  assert.equal(await db.job.count({where:{organizationId:org.id,kind:"studio-render"}}),0);
+  assert.equal(await db.tierRenderCounter.count({where:{organizationId:org.id}}),0,"failed admission rolled back day quota");
+  assert.notEqual((await db.studioProject.findUniqueOrThrow({where:{id:bad}})).status,"rendering");
+  const id=await prepared(), first=await scoped(()=>startRender(id));assert.equal(first.state,"queued");
+  const generic=await db.job.findFirstOrThrow({where:{organizationId:org.id,entityId:first.id,kind:"studio-render"}});
+  assert.equal(generic.status,"pending");assert.equal(generic.userId,user.id);assert.ok(generic.payload);
+  const payload=await scoped(async()=>parseStudioRenderPayload(JSON.parse(generic.payload??""),first.id));
+  const dup=await scoped(()=>startRender(id)).then(()=>null,e=>e);assert(dup instanceof Error);
+  assert.equal(await db.renderJob.count({where:{projectId:id}}),1);assert.equal(await db.job.count({where:{organizationId:org.id,kind:"studio-render"}}),1);
+  assert.equal((await db.tierRenderCounter.findFirstOrThrow({where:{organizationId:org.id}})).count,1);
+  const project=await db.studioProject.findUniqueOrThrow({where:{id}});
+  assert.equal(await scoped(()=>storyRenderSnapshot(db,project)),payload.snapshot);
+  await scoped(()=>db.$transaction(async tx=>{await lockStoryPublicationInputs(tx,project);assert.equal(await storyRenderSnapshot(tx,project),payload.snapshot);}));
+  assert.notEqual(await scoped(()=>storyRenderSnapshot(db,{...project,briefHash:"mutated"})),payload.snapshot);
+  const claim=await claimJob(generic.id,"fixture-perf01-a");assert.ok(claim.claimed);
+  const fenced=(token:number,label:string)=>scoped(()=>runWithJobLease(generic.id,token,()=>withStudioRenderExecution(payload,()=>studioRenderWrite(tx=>tx.renderJob.update({where:{id:first.id},data:{label}})))));
+  await fenced(claim.leaseToken,"current worker");
+  await db.job.update({where:{id:generic.id},data:{leaseExpiresAt:new Date(Date.now()-1)}});
+  registerJobHandler("studio-render",async()=>{});
+  await reapExpiredLeases();const reclaimed=await claimJob(generic.id,"fixture-perf01-b");assert.ok(reclaimed.claimed);
+  await assert.rejects(()=>fenced(claim.leaseToken,"stale worker"));
+  assert.equal((await db.renderJob.findUniqueOrThrow({where:{id:first.id}})).label,"current worker");
+  await fenced(reclaimed.leaseToken,"second worker");
+  await db.job.update({where:{id:generic.id},data:{leaseExpiresAt:new Date(Date.now()-1)}});
+  await reapExpiredLeases();await reconcileStudioRenderQueue();
+  assert.equal((await db.job.findUniqueOrThrow({where:{id:generic.id}})).status,"failed");
+  assert.equal((await db.renderJob.findUniqueOrThrow({where:{id:first.id}})).state,"failed");
+  const next=await prepared(), queued=await scoped(()=>startRender(next));
+  const cancelled=await scoped(()=>cancelActiveRender(next));assert.equal(cancelled.state,"cancelled");
+  assert.equal((await db.job.findFirstOrThrow({where:{entityId:queued.id,kind:"studio-render"}})).status,"cancelled");
+  assert.equal((await db.studioProject.findUniqueOrThrow({where:{id:next}})).status,"planned");
+  console.log("PERF01 Story admission/rollback/lease/terminal mirror/cancel PASS");
+}finally{await db.organization.delete({where:{id:org.id}});await db.user.delete({where:{id:user.id}});await db.$disconnect();}

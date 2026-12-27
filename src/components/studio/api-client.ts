@@ -20,15 +20,18 @@ import type {
 } from "@/lib/ibismuh/api-dto";
 import type { AudioReceipt } from "@/lib/ibismuh/audio-receipt";
 import type { StudioMusicControls, StudioMusicState } from "@/lib/ibismuh/studio-music-contract";
+import type { StudioRenderStatus } from "@/lib/ibismuh/studio-render-status";
 
 export class ApiClientError extends Error {
   status: number;
   detail?: string;
-  constructor(message: string, status: number, detail?: string) {
+  retryAfterMs?: number;
+  constructor(message: string, status: number, detail?: string, retryAfterMs?: number) {
     super(message);
     this.name = "ApiClientError";
     this.status = status;
     this.detail = detail;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -55,7 +58,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // non-JSON error body — keep the status-line message
     }
-    throw new ApiClientError(message, res.status, detail);
+    const retryAfter = res.headers.get("Retry-After");
+    const delay = retryAfter != null ? (/^\d+(?:\.\d+)?$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now()) : undefined;
+    throw new ApiClientError(message, res.status, detail, delay !== undefined && Number.isFinite(delay) ? Math.max(0, delay) : undefined);
   }
   return (await res.json()) as T;
 }
@@ -75,6 +80,11 @@ export async function listProjects(): Promise<ProjectSummary[]> {
 
 export async function getProject(id: string): Promise<ProjectState> {
   return request<ProjectState>(`/api/projects/${id}`);
+}
+
+/** Dedicated authenticated scalar status poll; never cache media/project plans. */
+export async function getStudioRenderStatus(id: string, signal?: AbortSignal): Promise<StudioRenderStatus> {
+  return request(`/api/projects/${encodeURIComponent(id)}/render-status`, { signal, cache: "no-store", credentials: "same-origin" });
 }
 
 export async function createProject(body: CreateProjectBody): Promise<ProjectState> {

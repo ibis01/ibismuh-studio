@@ -14,10 +14,14 @@
 //   * cancellation preserves completed stages; QC failure is needs-repair,
 //     NEVER a blind retry.
 
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createReadStream } from "node:fs";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { db } from "@/lib/ibismuh/tenant-db";
-import { orgId } from "./tenant";
+import { assertCtx, orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { studioGeometryForLane, isVoiceId } from "./studio-catalogs";
@@ -97,6 +101,13 @@ import { validatedStoryCaptionCues } from "./story-caption-style";
 import { parseApprovedMusic, validatedStudioMusic, type ApprovedMusic } from "./studio-music";
 import { renderStudioMusicMix } from "./studio-audio-mix";
 import { measureLoudness } from "./audiomix";
+import { kickQueue, LeaseLostError } from "./queue";
+import { JobCancelledError } from "./cancel";
+import { PermanentJobError } from "./permanent-failure";
+import { gateTierRequest } from "./tier-limits";
+import { STUDIO_RENDER_KIND, enqueueStudioRenderInTx, lockStudioAdmission, lockStoryPublicationInputs, parseStudioRenderPayload,
+  reconcileStudioRenderForProject, storyRenderSnapshot, studioRenderExecution, studioRenderWrite,
+  validateStudioRenderBinding, verifyStudioLease, withStudioRenderExecution } from "./studio-render-queue";
 import type { AssetDTO, JobDTO, PlanRevisionDTO, StageRunDTO } from "./api-dto";
 import type { AssetRecord, PlanRevision, RenderJob, StudioProject } from "@prisma/client";
 
@@ -138,6 +149,12 @@ async function materializeAssetPath(storageKey: string): Promise<string> {
   const legacy = safeAssetPath(storageKey);
   if (existsSync(legacy)) return legacy;
   return materializeStorage(storageKey);
+}
+
+async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
+  if(project.lane!=="story")return;
+  const active=await db.renderJob.findFirst({where:{projectId:project.id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}});
+  if(active)throw new HttpError(409,"cannot modify Story render inputs while a render is active");
 }
 
 async function listAssets(projectId: string): Promise<AssetDTO[]> {
@@ -295,6 +312,7 @@ export async function compilePlan(
   options?: { reuseLaneDoc?: PlannerOutput },
 ): Promise<PlanRevisionDTO> {
   const project = await loadProjectRow(projectId);
+  await refuseActiveStoryRender(project);
   const lane = resolveLane(project.lane);
   const aspect = asAspect(project.aspect);
   const brief = parseBriefRow(project.briefJson);
@@ -503,6 +521,7 @@ export async function compilePlan(
  */
 export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO[]> {
   const project = await loadProjectRow(projectId);
+  await refuseActiveStoryRender(project);
   const lane = resolveLane(project.lane);
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
@@ -642,6 +661,7 @@ export interface RepairResult {
  */
 export async function repairProject(projectId: string, input: RepairInput): Promise<RepairResult> {
   const project = await loadProjectRow(projectId);
+  await refuseActiveStoryRender(project);
   const lane = resolveLane(project.lane);
   if (!(lane.repairOperations as readonly string[]).includes(input.op)) {
     throw new HttpError(
@@ -822,6 +842,7 @@ export async function generateNarrationReceipt(
   projectId: string,
 ): Promise<{ audioReceipt: AudioReceipt; planRevision: PlanRevisionDTO; narrationAssetId: string }> {
   const project = await loadProjectRow(projectId);
+  await refuseActiveStoryRender(project);
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
   const voiceId = isVoiceId(project.voice) ? project.voice : "tongtong";
@@ -1090,7 +1111,7 @@ function computeSceneDurationsMs(scenes: LaneScene[], receipt: AudioReceipt | nu
 
 async function assertNotCancelled(jobId: string): Promise<void> {
   const fresh = await db.renderJob.findUnique({ where: { id: jobId }, select: { cancelRequested: true } });
-  if (fresh?.cancelRequested) throw new RenderCancelledError("cancel requested");
+  if (fresh?.cancelRequested || await verifyStudioLease()) throw new RenderCancelledError("cancel requested");
 }
 
 async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> {
@@ -1299,7 +1320,12 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
   }
 }
 
-async function cancelJobRow(
+// A durable Story worker may only change rows under its exact generic lease.
+function renderJobUpdate(args:{where:{id:string};data:Record<string,unknown>}):Promise<RenderJob>{
+  if(!studioRenderExecution())return db.renderJob.update(args);
+  return studioRenderWrite(tx=>tx.renderJob.update(args));
+}
+async function cancelLegacyJobRow(
   jobId: string,
   completed: number,
   total: number,
@@ -1330,7 +1356,7 @@ async function cancelJobRow(
   await db.studioProject.update({ where: { id: job.projectId }, data: { status: "planned" } });
 }
 
-async function handleRenderFailure(
+async function handleLegacyRenderFailure(
   jobId: string,
   projectId: string,
   err: unknown,
@@ -1348,7 +1374,7 @@ async function handleRenderFailure(
         activeRun.status = "skipped";
         activeRun.detail = "interrupted by user — completed scenes preserved";
       }
-      await cancelJobRow(jobId, completedStages, STAGE_ORDER.length, events, stageRuns);
+      await cancelLegacyJobRow(jobId, completedStages, STAGE_ORDER.length, events, stageRuns);
       return;
     }
 
@@ -1412,6 +1438,79 @@ async function handleRenderFailure(
   }
 }
 
+async function cancelJobRow(
+  jobId: string,
+  completed: number,
+  total: number,
+  events: RenderEvent[],
+  stageRuns: StageRunDTO[] | null,
+): Promise<void> {
+  if(!studioRenderExecution())return cancelLegacyJobRow(jobId,completed,total,events,stageRuns);
+  const job = await db.renderJob.findUnique({ where: { id: jobId } });
+  if (!job) return;
+  try {
+    assertTransition(asJobState(job.state), "cancelled");
+  } catch {
+    return; // already settled
+  }
+  events.push({ at: Date.now(), stage: "cancel", status: "failed", failureClass: "user-cancelled", detail: "cancelled by user" });
+  await studioRenderWrite(async tx=>{
+  await tx.renderJob.update({
+    where: { id: jobId },
+    data: {
+      state: "cancelled",
+      failureClass: "user-cancelled",
+      failureDetail: `completed stages preserved (${completed}/${total})`,
+      label: "Cancelled",
+      endedAt: new Date(),
+      cancelRequested: true,
+      ...(stageRuns ? { stagesJson: canonicalStringify(stageRuns) } : {}),
+      eventsJson: canonicalStringify(events),
+    },
+  });
+  await tx.studioProject.update({ where: { id: job.projectId }, data: { status: "planned" } });
+  },true);
+}
+
+async function handleRenderFailure(
+  jobId: string,
+  projectId: string,
+  err: unknown,
+  stageRuns: StageRunDTO[],
+  events: RenderEvent[],
+  completedStages: number,
+): Promise<void> {
+  if(!studioRenderExecution())return handleLegacyRenderFailure(jobId,projectId,err,stageRuns,events,completedStages);
+  try {
+    const job=await db.renderJob.findUnique({where:{id:jobId}});
+    if(!job)return;
+    const activeRun=stageRuns.find(r=>r.status==="running");
+    if(err instanceof RenderCancelledError){
+      if(activeRun){activeRun.status="skipped";activeRun.detail="interrupted by user — completed stages recorded";}
+      await cancelJobRow(jobId,completedStages,STAGE_ORDER.length,events,stageRuns);return;
+    }
+    const cls=err instanceof RenderStageError?classifyFailure(err.failureClass):classifyFailure(errorMessage(err));
+    const policy=FAILURE_POLICIES[cls],message=errorMessage(err);
+    if(activeRun)activeRun.status="failed";
+    events.push({at:Date.now(),stage:activeRun?.stage??"render",status:"failed",failureClass:cls,detail:message.slice(0,300)});
+    const retry=job.retryCount+1;
+    const toState:JobState=cls==="qc-failure"?"needs-repair":policy.maxRetries>0&&retry<=policy.maxRetries?"retryable-failure":"failed";
+    if(cls==="qc-failure"){assertTransition(asJobState(job.state),"quality-failure");assertTransition("quality-failure","needs-repair");}
+    else assertTransition(asJobState(job.state),toState);
+    await studioRenderWrite(async tx=>{
+      await tx.renderJob.update({where:{id:jobId},data:{state:toState,failureClass:cls,failureDetail:message.slice(0,300),
+        label:cls==="qc-failure"?"Needs repair":policy.label,retryCount:cls==="qc-failure"?job.retryCount:retry,
+        endedAt:new Date(),stagesJson:canonicalStringify(stageRuns),eventsJson:canonicalStringify(events)}});
+      await tx.studioProject.update({where:{id:projectId},data:{status:cls==="qc-failure"?"needs-repair":"failed"}});
+      await tx.studioEvent.create({data:{organizationId:orgId(),projectId,stage:cls==="qc-failure"?"qc-report":"render",
+        level:cls==="qc-failure"?"warn":"error",message:`render failed (${policy.label}): ${message.slice(0,200)}`}});
+    });
+  }catch(failure){
+    if(studioRenderExecution())throw failure;
+    // Legacy direct failure handling retains the last persisted truth.
+  }
+}
+
 async function runRenderJob(jobId: string): Promise<void> {
   let job = await db.renderJob.findUnique({ where: { id: jobId } });
   if (!job) return;
@@ -1422,9 +1521,11 @@ async function runRenderJob(jobId: string): Promise<void> {
   const events: RenderEvent[] = [];
   let completedStages = 0;
   let compose: ComposeRunState | null = null;
+  let inputScratch: string|null=null;
+  let ownArtifact: string|null=null;
 
   const persist = async (data: Record<string, unknown> = {}): Promise<RenderJob> => {
-    job = await db.renderJob.update({
+    job = await renderJobUpdate({
       where: { id: jobId },
       data: { ...data, stagesJson: canonicalStringify(stageRuns), eventsJson: canonicalStringify(events) },
     });
@@ -1433,16 +1534,23 @@ async function runRenderJob(jobId: string): Promise<void> {
   const pushEvent = (e: Omit<RenderEvent, "at">) => events.push({ ...e, at: Date.now() });
 
   try {
-    if (job.cancelRequested) {
+    const execution=studioRenderExecution();
+    if(project.lane==="story"&&!execution)throw new LeaseLostError("Story render requires durable worker lease");
+    if (job.cancelRequested || await verifyStudioLease()) {
       await cancelJobRow(jobId, 0, STAGE_ORDER.length, events, stageRuns);
       return;
     }
 
+    if(execution&&job.state!=="queued"){
+      if(!["leased","running","validating"].includes(job.state))throw new PermanentJobError("Story render is already settled");
+      job=await renderJobUpdate({where:{id:jobId},data:{state:"queued",stage:null,progress:0,label:"Reclaimed — re-rendering from verified inputs",stagesJson:"[]",eventsJson:"[]"}});
+    }
     assertTransition(asJobState(job.state), "leased");
-    await db.renderJob.update({ where: { id: jobId }, data: { state: "leased", startedAt: new Date(), label: "Leased" } });
+    await renderJobUpdate({ where: { id: jobId }, data: { state: "leased", startedAt: new Date(), label: "Leased" } });
     assertTransition("leased", "running");
-    job = await db.renderJob.update({ where: { id: jobId }, data: { state: "running", label: "Running" } });
+    job = await renderJobUpdate({ where: { id: jobId }, data: { state: "running", label: "Running" } });
 
+    if(execution)await validateStudioRenderBinding(execution.payload);
     // Load the render context.
     const lane = resolveLane(project.lane);
     const imageLane = laneNeedsImages(lane.type);
@@ -1456,10 +1564,11 @@ async function runRenderJob(jobId: string): Promise<void> {
     } catch (err) {
       throw new RenderStageError("plan-fingerprint-mismatch", `stored plan failed verification: ${errorMessage(err)}`);
     }
+    if(execution&&(revRow.id!==execution.payload.revisionId||plan.fingerprint!==job.planFingerprint||plan.fingerprint!==execution.payload.planFingerprint))throw new RenderStageError("plan-fingerprint-mismatch","admitted Story plan changed");
     const laneDoc = parseLaneDoc(revRow.laneDocJson);
     const receiptRow = await db.audioReceiptRecord.findFirst({
       where: { projectId: project.id, organizationId: orgId() },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{createdAt:"desc"},{id:"desc"}],
     });
     const candidateReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
     const receipt = narrationReceiptMatchesVoice(candidateReceipt, project.voice, plan.narration.text) ? candidateReceipt : null;
@@ -1481,7 +1590,17 @@ async function runRenderJob(jobId: string): Promise<void> {
     const narrationRow = receipt && receiptRow?.narrationAssetId
       ? await db.assetRecord.findFirst({ where: { id: receiptRow.narrationAssetId, organizationId: orgId(), kind: "audio" } })
       : null;
-    const narrationPath = narrationRow ? await materializeAssetPath(narrationRow.storageKey) : null;
+    if(execution)inputScratch=await mkdtemp(path.join(tmpdir(),"studio-render-input-"));
+    const copyBound = async (a:AssetRecord):Promise<string>=>{
+      const file=await materializeAssetPath(a.storageKey);
+      if(!inputScratch)return file;
+      const name=path.join(inputScratch,sha256Hex(a.id)+(a.kind==="video"?".mp4":a.kind==="audio"?".wav":path.extname(a.storageKey)||".png"));
+      await copyFile(file,name);
+      const h=createHash("sha256");for await(const chunk of createReadStream(name))h.update(chunk as Buffer);
+      if(h.digest("hex")!==a.contentHash)throw new RenderStageError("provider-stale-asset","Story source bytes differ from admitted hash");
+      return name;
+    };
+    const narrationPath = narrationRow ? await copyBound(narrationRow) : null;
     if (localNarrationIdentity(project.voice) && (!narrationRow || !narrationPath || narrationRow.contentHash !== receipt?.sourceHash)) {
       throw new RenderStageError("provider-auth", "selected local Story voice narration asset is missing or stale; generate narration again");
     }
@@ -1499,13 +1618,13 @@ async function runRenderJob(jobId: string): Promise<void> {
           if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < durationMs || library.durationMs !== asset.durationMs) {
             throw new RenderStageError("provider-stale-asset", `stock video ${asset.assetId} is no longer verified, licensed, policy-safe, plan-bound, or long enough — review this scene`);
           }
-          return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await materializeAssetPath(asset.storageKey), camera: null };
+          return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await copyBound(asset), camera: null };
         }
         const camera = s.camera ?? null;
         return {
           sceneRef: s.id,
           durationMs,
-          imagePath: asset ? await materializeAssetPath(asset.storageKey) : null,
+          imagePath: asset ? await copyBound(asset) : null,
           camera,
           ...(lane.type === "story" && library?.width && library.height ? { storySourceSize: { width: library.width, height: library.height } } : {}),
         };
@@ -1575,7 +1694,7 @@ async function runRenderJob(jobId: string): Promise<void> {
 
       // Cancellation checkpoint before EVERY stage.
       const fresh = await db.renderJob.findUnique({ where: { id: jobId }, select: { cancelRequested: true } });
-      if (fresh?.cancelRequested) {
+      if (fresh?.cancelRequested || await verifyStudioLease()) {
         await cancelJobRow(jobId, completedStages, STAGE_ORDER.length, events, stageRuns);
         return;
       }
@@ -1635,9 +1754,12 @@ async function runRenderJob(jobId: string): Promise<void> {
       throw new RenderStageError("worker-crash", "no composed artifact — the media stages did not produce one");
     }
     assertTransition("running", "validating");
-    await db.renderJob.update({ where: { id: jobId }, data: { state: "validating", label: "Validating" } });
+    await renderJobUpdate({ where: { id: jobId }, data: { state: "validating", label: "Validating" } });
 
-    const artifactKey = `studio/${project.id}/${jobId}/final.mp4`;
+    await assertNotCancelled(jobId);
+    if(execution){await validateStudioRenderBinding(execution.payload);if(approvedMusic)await validatedStudioMusic(project,approvedMusic);}
+    const artifactKey = execution ? `studio/${project.id}/${jobId}/${execution.jobId}-lease-${execution.leaseToken}.mp4` : `studio/${project.id}/${jobId}/final.mp4`;
+    if(execution)ownArtifact=artifactKey;
     try {
       await putFromPath(artifactKey, result.finalPath);
       const stored = await storageStat(artifactKey);
@@ -1656,7 +1778,12 @@ async function runRenderJob(jobId: string): Promise<void> {
 
     assertTransition("validating", "ready");
     pushEvent({ stage: "final-compose", status: "done", detail: `artifact stored — ${result.bytes} bytes, sha256 ${result.sha256.slice(0, 12)}` });
-    await db.$transaction(async (tx) => {
+    await studioRenderWrite(async (tx) => {
+      if(execution){
+        await lockStoryPublicationInputs(tx,project);
+        const fresh=await tx.studioProject.findFirst({where:{id:project.id,organizationId:orgId()}});
+        if(!fresh||await storyRenderSnapshot(tx,fresh)!==execution.payload.snapshot)throw new RenderStageError("invalid-input","Story inputs changed before publication");
+      }
       await tx.renderJob.update({
         where: { id: jobId },
         data: {
@@ -1684,14 +1811,42 @@ async function runRenderJob(jobId: string): Promise<void> {
       await tx.studioProject.update({ where: { id: project.id }, data: { status: "ready" } });
     });
   } catch (err) {
+    if(err instanceof LeaseLostError)throw err;
     await handleRenderFailure(jobId, project.id, err, stageRuns, events, completedStages);
   } finally {
     // ADR 0002 — one owner per attempt: the scratch dir dies with the run
     // (success, failure, and cancel alike). No partial output survives.
+    if(ownArtifact){
+      // If persistence is ambiguous (DB outage) leave orphan for operator cleanup;
+      // never delete a possible authoritative pointer.
+      try{const row=await db.renderJob.findUnique({where:{id:jobId},select:{outputKey:true}});if(row&&row.outputKey!==ownArtifact)await storageRemove(ownArtifact).catch(()=>undefined);}catch{/* uncertain */}
+    }
+    if(inputScratch)await rm(inputScratch,{recursive:true,force:true}).catch(()=>undefined);
     if (compose?.scratch) {
       await rm(compose.scratch, { recursive: true, force: true }).catch(() => undefined);
     }
   }
+}
+
+/** Only the registered queue handler may execute Story renders. */
+export async function runStudioRenderJob(renderId:string,raw:unknown):Promise<void>{
+  const payload=parseStudioRenderPayload(raw,renderId);
+  await withStudioRenderExecution(payload,async()=>{
+    const row=await db.renderJob.findFirst({where:{id:renderId,organizationId:orgId(),projectId:payload.projectId,kind:STUDIO_RENDER_KIND}});
+    if(!row)throw new PermanentJobError("Story render no longer exists");
+    // Crash after the ready transaction: preserve pointer; finish generic Job.
+    if(row.state==="ready")return;
+    if(row.state==="cancelled")throw new JobCancelledError();
+    if(!ACTIVE_JOB_STATES.includes(row.state as never)||row.retryCount!==payload.generation)
+      throw new PermanentJobError("Story render attempt already settled");
+    await runRenderJob(renderId);
+    const outcome=await db.renderJob.findUnique({where:{id:renderId},select:{state:true,failureDetail:true}});
+    if(outcome?.state==="ready")return;
+    if(outcome?.state==="cancelled")throw new JobCancelledError();
+    // Explicit domain retry remains the user's RenderJob action; generic
+    // attempts recover crashes/lease loss, not another expensive domain retry.
+    throw new PermanentJobError(outcome?.failureDetail??"Story render failed");
+  });
 }
 
 // ---------- job actions ----------
@@ -1746,7 +1901,15 @@ async function loadRenderPlan(project: StudioProject): Promise<{ revRow: PlanRev
   return { revRow, plan };
 }
 
+async function storyAdmissionTier():Promise<string>{
+  const c=assertCtx("Story render admission");
+  const gate=await gateTierRequest({organizationId:c.organizationId,userId:c.userId,role:c.role,scope:"render"});
+  if(!gate.ok)throw new HttpError(gate.status,String(gate.body.error),String(gate.body.code));
+  return gate.tier;
+}
+
 export async function startRender(projectId: string, captionMode: "clean" | "burned" = "clean"): Promise<JobDTO> {
+  await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
@@ -1767,12 +1930,19 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     // artifact as though it were the current export.
     const latest = await db.renderJob.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { createdAt:"desc" } });
     if (lane.type !== "story") return mapJob(standing);
-    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint && latest.musicMixFingerprint===(approvedMusic?.fingerprint??null)) return mapJob(latest);
+    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint && latest.musicMixFingerprint===(approvedMusic?.fingerprint??null)){
+      if(latest.kind===STUDIO_RENDER_KIND){
+        const q=await db.job.findFirst({where:{entityId:latest.id,organizationId:orgId(),kind:STUDIO_RENDER_KIND},orderBy:{createdAt:"desc"}});
+        if(q?.payload){const binding=parseStudioRenderPayload(JSON.parse(q.payload),latest.id);if(binding.snapshot===await storyRenderSnapshot(db,project))return mapJob(latest);}
+      }
+    }
   }
 
   // ADR 0002 D4 — the QC gate and the job allocation share ONE transaction,
   // so no render can slip between the gate's reads and its own row creation.
+  const tier=lane.type==="story"?await storyAdmissionTier():null;
   const job = await db.$transaction(async (tx) => {
+    if(tier!==null)await lockStudioAdmission(tx,orgId());
     const last = await tx.renderJob.findFirst({
       where: { projectId, organizationId: orgId() },
       orderBy: { createdAt: "desc" },
@@ -1792,8 +1962,11 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
       const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during render admission; reload and retry");
     }
-    return allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic);
+    const allocated=await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic);
+    if(tier!==null)await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
+    return allocated;
   });
+  if(tier!==null){kickQueue();return mapJob(job);}
   await db.studioProject.update({ where: { id: projectId }, data: { status: "rendering" } });
   await writeStudioEvent(projectId, "render", `render job queued (plan fingerprint ${plan.fingerprint.slice(0, 12)})`);
   void runRenderJob(job.id).catch(() => undefined);
@@ -1804,6 +1977,24 @@ export async function cancelRender(jobId: string): Promise<JobDTO> {
   const job = await db.renderJob.findUnique({ where: { id: jobId } });
   if (!job || job.organizationId !== orgId()) throw new HttpError(404, "render job not found");
   if (isRestState(asJobState(job.state))) throw new HttpError(409, `render job is in rest state "${job.state}" — nothing to cancel`);
+  if(job.kind===STUDIO_RENDER_KIND){
+    const cancelled=await db.$transaction(async tx=>{
+      const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:job.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
+      if(!q)throw new HttpError(409,"durable render execution is missing");
+      // Lock queue row first, same order as worker writes; compare status+lease.
+      const lock=await tx.job.updateMany({where:{id:q.id,organizationId:orgId(),status:q.status,leaseToken:q.leaseToken},data:{cancelRequested:true}});
+      if(lock.count!==1)throw new HttpError(409,"render changed; reload and retry");
+      const now=await tx.renderJob.findUnique({where:{id:job.id}});
+      if(!now||isRestState(asJobState(now.state)))throw new HttpError(409,"render already settled");
+      const immediate=q.status!=="running"||now.state==="retryable-failure";
+      if(q.status==="pending")await tx.job.updateMany({where:{id:q.id,status:"pending",leaseToken:q.leaseToken},data:{status:"cancelled",endedAt:new Date(),error:"Cancelled before starting"}});
+      const updated=await tx.renderJob.update({where:{id:job.id},data:{cancelRequested:true,label:immediate?"Cancelled":"Cancelling",
+        ...(immediate?{state:"cancelled",failureClass:"user-cancelled",failureDetail:"Cancelled by user",endedAt:new Date()}: {})}});
+      if(immediate)await tx.studioProject.update({where:{id:job.projectId},data:{status:"planned"}});
+      return updated;
+    });
+    return mapJob(cancelled);
+  }
 
   if (job.state === "retryable-failure") {
     // No worker is active — cancel directly (retryable-failure -> cancelled is legal).
@@ -1846,6 +2037,7 @@ export async function cancelActiveRender(projectId: string): Promise<JobDTO> {
 }
 
 export async function resumeRender(projectId: string): Promise<JobDTO> {
+  await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { plan } = await loadRenderPlan(project);
@@ -1853,7 +2045,9 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   // ADR 0002 D4 — resume rides the SAME gate as start, in the same
   // transaction as its own allocation. The historical gap (resume accepted a
   // needs-repair project with no fresh-QC requirement) is closed here.
+  const tier=lane.type==="story"?await storyAdmissionTier():null;
   const { job, fromState } = await db.$transaction(async (tx) => {
+    if(tier!==null)await lockStudioAdmission(tx,orgId());
     const last = await tx.renderJob.findFirst({
       where: { projectId, organizationId: orgId() },
       orderBy: { createdAt: "desc" },
@@ -1878,10 +2072,16 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
     if (!decision.eligible) throw new HttpError(412, decision.message);
     const priorMusic=parseApprovedMusic(last.musicMixJson);
     if(lane.type==="story"&&(priorMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of resuming another mix");
-    const allocated = await allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
+    if(tier!==null){
+      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
+      if(lock.count!==1)throw new HttpError(409,"project changed during resume");
+    }
+    const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
+    if(tier!==null)await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
     return { job: allocated, fromState: last.state };
   });
 
+  if(tier!==null){kickQueue();return mapJob(job);}
   // A fresh job with the SAME plan fingerprint — stages whose fingerprints
   // match the prior ready run become cache-hits automatically (media stages
   // never do — ADR 0002).
@@ -1892,6 +2092,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
 }
 
 export async function retryRender(projectId: string): Promise<JobDTO> {
+  await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
   await requireCurrentRevisionRow(project);
   const last = await db.renderJob.findFirst({
@@ -1907,6 +2108,27 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
     throw new HttpError(409, "failure class is permanent — retry budget exhausted");
   }
 
+  if(project.lane==="story"){
+    const tier=await storyAdmissionTier();
+    const job=await db.$transaction(async tx=>{
+      await lockStudioAdmission(tx,orgId());
+      const current=await tx.renderJob.findFirst({where:{projectId,organizationId:orgId()},orderBy:{createdAt:"desc"}});
+      if(!current||current.id!==last.id||current.state!=="retryable-failure"||current.retryCount!==last.retryCount)
+        throw new HttpError(409,"render retry changed; reload");
+      const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:current.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
+      if(q&&["pending","running"].includes(q.status))throw new HttpError(409,"previous attempt still settling; retry shortly");
+      if(q?.payload&&parseStudioRenderPayload(JSON.parse(q.payload),current.id).snapshot!==await storyRenderSnapshot(tx,project))throw new HttpError(409,"story inputs changed; start a new render");
+      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{status:"rendering"}});
+      if(lock.count!==1)throw new HttpError(409,"project changed during retry");
+      const planRow=await tx.planRevision.findFirst({where:{id:project.currentPlanRevisionId??"",organizationId:orgId(),projectId}});
+      if(!planRow||parsePlanEnvelope(planRow.planJson).fingerprint!==current.planFingerprint)throw new HttpError(409,"plan changed; start a new render");
+      const updated=await tx.renderJob.update({where:{id:current.id},data:{kind:STUDIO_RENDER_KIND,state:"queued",cancelRequested:false,endedAt:null,label:"Queued (retry)"}});
+      // Same explicitly bounded logical attempt, new durable retry generation.
+      await enqueueStudioRenderInTx(tx,project,updated,tier,false);
+      return updated;
+    });
+    kickQueue();return mapJob(job);
+  }
   try {
     assertTransition("retryable-failure", "retry");
     await db.renderJob.update({ where: { id: last.id }, data: { state: "retry", label: "Retry queued" } });
