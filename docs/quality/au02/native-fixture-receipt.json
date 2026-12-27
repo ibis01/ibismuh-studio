@@ -1,0 +1,114 @@
+{
+  "scope": "Native isolated Story editor, one previously authorized original bed selected for three separate cue groups; synthetic repository-owned visual fixture, not cinematic or multi-track artistic acceptance",
+  "initialNativeSource": "91fd98dd + pre-lint AU-02 changes; same valid cue mixer and approval path, subsequent strict-gap and missing-binding guards plus V1 fallback",
+  "reapprovalRefusalResponsiveSource": "d5f2e4a1",
+  "providerSpend": 0,
+  "providerUsage": [],
+  "durationMs": 63750,
+  "narrationHash": "d1a37fba9a2914d45ca5e1689cc077bb59d5e7de6c4e08713ca60c2853e50f8f",
+  "nativeDimensions": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 1913
+  },
+  "bracketedBlackIntervals": 0,
+  "blackDetect": "top 75%, pix_th=.08,pic_th=.98,d=.01, all 1913 decoded frames",
+  "mixFingerprint": "4c3cefc9db41b0048873c89d3446f56be010a9850d8007e9ec39c7a1354f9c2f",
+  "cueClock": [
+    {
+      "firstBeatId": "s1",
+      "startSample": 0,
+      "endSample": 878256,
+      "sourceSamples": 902256,
+      "transitionSamples": 24000,
+      "volume": 0.25,
+      "mood": "warm",
+      "energy": "low"
+    },
+    {
+      "firstBeatId": "s2",
+      "startSample": 878256,
+      "endSample": 1823424,
+      "sourceSamples": 969168,
+      "transitionSamples": 24000,
+      "volume": 0.35,
+      "mood": "reflective",
+      "energy": "low"
+    },
+    {
+      "firstBeatId": "s3",
+      "startSample": 1823424,
+      "endSample": 3060000,
+      "sourceSamples": 1236576,
+      "transitionSamples": 0,
+      "volume": 0.45,
+      "mood": "hopeful",
+      "energy": "low"
+    }
+  ],
+  "originalTrackSourceHash": "3cb7144d50f8f5bff943b85c6f056b26738c60ec7ce4798becf72095088eebbb",
+  "storedTrackHash": "e52e61f3e8f1c34ee4b34e2e2f2c1deea790d16451645aacfce040fae12d0f2b",
+  "license": "Original owner-authorized test score",
+  "decodedVideoSha256": "67c26afe3fed2567b399805ea2fddde5217362c7278607d3cc8e36effc53f3b3",
+  "encodedVideoSha256": "c49e460fe47c21a62ecb88544ca17b9678e54d32dd7eae264212fa909464f8bd",
+  "srtSha256": "c79a4baf62dedfa59b57c43dc78cbb24879355aa3ec922cc17d31550f4f851a8",
+  "loudness": {
+    "integratedLUFS": -16.55,
+    "truePeakDBTP": -1.69,
+    "lra": 3.1,
+    "threshLUFS": -27.11,
+    "offsetLU": 0.25
+  },
+  "auditionCorrelation": 0.9999999999905177,
+  "transitionWindowCorrelation": 0.9999973738010131,
+  "preliminaryRefusals": {
+    "alteredBytes": true,
+    "revokedTrack": true,
+    "offPersisted": true
+  },
+  "finalRefusals": {
+    "reapproval": true,
+    "sensitiveCueRefused": true,
+    "missingTrackRefused": true,
+    "invalidMoodRefused": true,
+    "missingBytesRefused": true,
+    "expiredRightsRefused": true,
+    "staleNarrationRefused": true,
+    "nativeCueScreenshot": true,
+    "mobileNoOverflow": true,
+    "explicitOff": true
+  },
+  "duplicateBoundaryRejected": true,
+  "crossTenantRejected": true,
+  "artifacts": {
+    "approved-music.mp4": {
+      "sha256": "b49ea0bbf3460208ccc12449835a7b72450d4700cac50c5c0b237f62cfd0b0b6",
+      "bytes": 2411820
+    },
+    "narration-only.mp4": {
+      "sha256": "1240af5ebe1cdc939d715cd3d06a7d60e9b179474572be3b847d7abfbc804b67",
+      "bytes": 2340824
+    },
+    "approved-music.srt": {
+      "sha256": "c79a4baf62dedfa59b57c43dc78cbb24879355aa3ec922cc17d31550f4f851a8",
+      "bytes": 1609
+    },
+    "audition.wav": {
+      "sha256": "cd9f210a8ff2fc137a2bb4628aff4e92d952995a78ff38bed23ccb381cbc88e5",
+      "bytes": 3840078
+    },
+    "transition.wav": {
+      "sha256": "206d3a37361c427c2c705d84ac7959fda597e3227f45ea5340ad5a6f8fe645fb",
+      "bytes": 576078
+    },
+    "cue-editor-desktop.png": {
+      "sha256": "8372f7e2a5c89958832eabdca735d49e77a562075d015452d0a8bff6e8d555fa",
+      "bytes": 632061
+    },
+    "cue-editor-mobile.png": {
+      "sha256": "5ba1ae19bc3f2c3fadf6d9937362d8e4d05bcb9620f2096e18cddba97864496a",
+      "bytes": 164428
+    }
+  }
+}

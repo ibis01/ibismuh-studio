@@ -6,6 +6,7 @@ import { Loader2, Music2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CUE_MOODS, CUE_ENERGIES } from "@/lib/ibismuh/studio-music-cues";
 import { STUDIO_MUSIC_OFF, type StudioMusicControls, type StudioMusicState, type StudioMusicTrack } from "@/lib/ibismuh/studio-music-contract";
 import { ApiClientError, approveStudioMusic, auditionStudioMusic } from "./api-client";
 
@@ -14,14 +15,15 @@ export const studioMusicSaveKey = (projectId: string) => ["studio-music-save", p
 const inputClass = "min-h-11 w-full rounded border border-input bg-background px-2 text-zinc-200";
 
 function controlsFrom(state: StudioMusicState): StudioMusicControls {
-  const { mode, trackId, volume, fadeInSec, fadeOutSec, duckIntensity } = state.selection;
-  return { mode, trackId, volume, fadeInSec, fadeOutSec, duckIntensity };
+  const { mode, trackId, cues, volume, fadeInSec, fadeOutSec, duckIntensity } = state.selection;
+  return { mode, trackId, ...(mode === "cues" ? { cues } : {}), volume, fadeInSec, fadeOutSec, duckIntensity };
 }
 
 /** Explicit user gesture fetches audio; native controls never auto-play.
  * Parent keys this component by approved fingerprint and unmounts it while
  * approval is stale or an active render is running. */
-function MixAudition({ projectId, fingerprint }: { projectId: string; fingerprint: string }) {
+function MixAudition({ projectId, fingerprint, windows = [] }: { projectId: string; fingerprint: string; windows?: number[] }) {
+  const [startSec,setStartSec] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -43,7 +45,7 @@ function MixAudition({ projectId, fingerprint }: { projectId: string; fingerprin
     controllerRef.current = controller;
     setBusy(true);
     try {
-      const blob = await auditionStudioMusic(projectId, fingerprint, controller.signal);
+      const blob = await auditionStudioMusic(projectId, fingerprint, controller.signal, startSec);
       if (controller.signal.aborted || controllerRef.current !== controller) return;
       const url = URL.createObjectURL(blob);
       urlRef.current = url;
@@ -58,11 +60,12 @@ function MixAudition({ projectId, fingerprint }: { projectId: string; fingerprin
     }
   }
   return <div className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-2 rounded border border-border p-3">
+    {windows.length > 0 && <label className="grid gap-1 text-xs">Audition window<select aria-label="Music audition window" className={inputClass} disabled={busy} value={startSec} onChange={e => { setStartSec(Number(e.target.value)); setAudioUrl(null); if(urlRef.current) URL.revokeObjectURL(urlRef.current); urlRef.current=null; }}><option value={0}>Beginning</option>{windows.map(t=><option key={t} value={t}>Transition at {(t+1).toFixed(1)}s</option>)}</select></label>}
     <Button variant="outline" className="h-11 w-fit gap-2" disabled={busy} onClick={() => void loadAudition()} aria-label="Audition approved narration and background music">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
       {busy ? "Preparing mix…" : "Audition approved mix"}
     </Button>
-    <p className="text-xs text-zinc-400">First 20 seconds of the approved, fully normalized mix. Use Play to listen.</p>
+    <p className="text-xs text-zinc-400">Up to 20 seconds of the approved, fully normalized mix. Use Play to listen.</p>
     {busy && <p role="status" className="text-xs text-zinc-400">Preparing the audio may take a moment.</p>}
     {audioUrl && <audio controls preload="metadata" src={audioUrl} className="w-full min-w-0 max-w-full" aria-label="Approved music and narration audition" />}
     {message && <p role="alert" className="text-xs text-red-300">{message}</p>}
@@ -114,6 +117,22 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
   const locked = disabled || save.isPending;
   const canTrack = Boolean(state?.policyAllowsMusic && state.narrationReady);
   const update = (patch: Partial<StudioMusicControls>) => setDraft({ ...value, ...patch });
+  const regions = state?.regions ?? [];
+  const cueReady = regions.length >= 2 && state?.tracks.length;
+  const setCueCount = (count: number) => {
+    const cues = Array.from({length: count},(_,i)=>({
+      firstBeatId: regions[Math.floor(i*regions.length/count)].beatId,
+      trackId: "", volume: 0.25, mood: "calm", energy: "low" as const,
+    }));
+    setDraft({...value, mode:"cues",trackId:null,cues,volume:1});
+  };
+  const changeCue = (index:number, patch:Partial<NonNullable<StudioMusicControls["cues"]>[number]>) => update({cues:value.cues?.map((c,i)=>i===index?{...c,...patch}:c)});
+  const cueValid = !!value.cues?.every((c,i,all)=> {
+    const regionIndex=regions.findIndex(r=>r.beatId===c.firstBeatId);
+    const nextIndex=i+1<all.length?regions.findIndex(r=>r.beatId===all[i+1].firstBeatId):regions.length;
+    const span=regionIndex>=0&&nextIndex>regionIndex?regions[nextIndex-1].endSample-regions[regionIndex].startSample:0;
+    return span>=96000 && (state?.tracks.find(t=>t.id===c.trackId)?.durationSec ?? 0)*48000 >= span+(i+1<all.length?24000:0);
+  });
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
   return <Card className="studio-panel min-w-0 max-w-full border-border gap-3 py-4">
     <CardHeader className="px-4 pb-0 sm:px-5">
@@ -124,7 +143,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
       {error && <div className="grid gap-2"><p role="alert" className="text-xs text-amber-300">Could not verify background music settings.</p><Button variant="outline" onClick={reload} className="h-11 w-fit">Reload music settings</Button></div>}
       {state && !error && <>
         <p className="text-xs text-zinc-400">Narration remains the lead. Music is off until you choose a verified library track and explicitly approve it.</p>
-        <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
+        <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : state.selection.mode === "cues" ? `Approved — ${state.selection.cues?.length ?? 0} music cues` : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
         {state.stale && <p role="alert" className="text-xs text-amber-300">The saved music approval is no longer valid for this plan, narration, policy or track. Review and approve again, or turn it off before rendering.</p>}
         {!state.policyAllowsMusic && <p role="status" className="rounded border border-input px-3 py-2 text-xs text-amber-300">Background music is disabled by this project&apos;s content policy. Narration-only remains available.</p>}
         {state.policyAllowsMusic && !state.narrationReady && <p role="status" className="text-xs text-zinc-400">Generate measured narration first to approve a music track.</p>}
@@ -138,14 +157,29 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
             <p className="text-xs text-zinc-400">Verified tracks, ranked by suitability for this story.</p>
             {state.tracks.length === 0 ? <p className="text-xs text-zinc-400">No rights-verified tracks are available. You can continue without music or open the <a href="/#/music" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Music Library</a> in a new tab to manage tracks.</p> : <div className="studio-scroll grid gap-2 overflow-y-auto max-h-80" aria-label="Ranked music tracks">
               {state.tracks.map((track) => <label key={track.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded border p-3 ${value.mode === "track" && value.trackId === track.id ? "border-primary bg-primary/10" : "border-border bg-background/40"}`}>
-                <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "track" && value.trackId === track.id} onChange={() => update({ mode: "track", trackId: track.id })} className="mt-1 accent-primary" aria-label={`Select music track ${track.name}`} />
+                <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "track" && value.trackId === track.id} onChange={() => update({ mode: "track", trackId: track.id, cues: undefined, volume: value.mode==="cues"?0.25:value.volume })} className="mt-1 accent-primary" aria-label={`Select music track ${track.name}`} />
                 <TrackDetails track={track} />
               </label>)}
             </div>}
-            {value.mode === "track" && selected && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-border p-3 sm:grid-cols-2">
-              <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Music volume · {Math.round(value.volume * 100)}%
+            {!!cueReady && <label className="flex min-h-11 items-center gap-2 rounded border border-input px-3 py-2"><input type="radio" name={`music-mode-${projectId}`} checked={value.mode==="cues"} onChange={()=>setCueCount(Math.min(2,regions.length))} className="accent-primary" />Scene-group soundtrack (2–3 cues)</label>}
+            {value.mode==="cues" && <div className="grid gap-2 rounded border border-border p-3">
+              <label className="grid gap-1 text-xs">Cue count<select aria-label="Music cue count" className={inputClass} value={value.cues?.length ?? 2} onChange={e=>setCueCount(Number(e.target.value))}><option value={2}>2 cues</option>{regions.length>=3&&<option value={3}>3 cues</option>}</select></label>
+              <p className="text-xs text-zinc-400">Choose measured scene groups and verified sources. Every transition has a 0.5s equal-power crossfade. Sources must cover the whole cue without looping.</p>
+              {value.cues?.map((c,i)=><div key={i} className="grid min-w-0 gap-2 rounded border border-input p-2">
+                <strong className="text-xs">Cue {i+1}</strong>
+                <label className="grid min-w-0 gap-1 text-xs">Starts at scene<select aria-label={`Cue ${i+1} start scene`} className={inputClass} disabled={i===0} value={c.firstBeatId} onChange={e=>changeCue(i,{firstBeatId:e.target.value})}>{regions.map((r,j)=><option key={r.beatId} value={r.beatId}>Scene {j+1} · {(r.startSample/48000).toFixed(1)}s · {r.label}</option>)}</select></label>
+                <label className="grid gap-1 text-xs">Mood<select aria-label={`Cue ${i+1} mood`} className={inputClass} value={c.mood} onChange={e=>changeCue(i,{mood:e.target.value})}>{CUE_MOODS.map(m=><option key={m}>{m}</option>)}</select></label>
+                <label className="grid gap-1 text-xs">Desired energy<select aria-label={`Cue ${i+1} energy`} className={inputClass} value={c.energy} onChange={e=>changeCue(i,{energy:e.target.value as typeof c.energy})}>{CUE_ENERGIES.map(m=><option key={m}>{m}</option>)}</select></label>
+                <label className="grid min-w-0 gap-1 text-xs">Verified music source<select aria-label={`Cue ${i+1} track`} className={inputClass} value={c.trackId} onChange={e=>changeCue(i,{trackId:e.target.value})}><option value="">Select a source</option>{[...state.tracks].sort((a,b)=>Number(b.moods.includes(c.mood))-Number(a.moods.includes(c.mood))).map(t=><option key={t.id} value={t.id}>{t.name} · {Math.round(t.durationSec)}s{t.moods.includes(c.mood)?" · mood match":""}</option>)}</select></label>
+                <p className="text-xs text-zinc-400">Mood tags guide ordering; energy is your intent, not a measured track rating.</p>
+                <label className="grid gap-1 text-xs">Cue volume · {Math.round(c.volume*100)}%<input aria-label={`Cue ${i+1} volume`} type="range" min="0.01" max="1" step="0.01" className="min-h-11 w-full accent-primary" value={c.volume} onChange={e=>changeCue(i,{volume:Number(e.target.value)})}/></label>
+              </div>)}
+              {!cueValid&&<p className="text-xs text-amber-300">Choose distinct ordered scene groups at least 2s long and sources long enough for each group plus its transition.</p>}
+            </div>}
+            {((value.mode === "track" && selected)||value.mode==="cues") && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-border p-3 sm:grid-cols-2">
+              {value.mode==="track"&&<label className="grid min-w-0 gap-1 text-xs text-zinc-300">Music volume · {Math.round(value.volume * 100)}%
                 <input aria-label="Music volume" type="range" min="0.01" max="1" step="0.01" value={value.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />
-              </label>
+              </label>}
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Ducking under narration
                 <select aria-label="Music ducking under narration" value={value.duckIntensity} onChange={(e) => update({ duckIntensity: e.target.value as StudioMusicControls["duckIntensity"] })} className={inputClass}>
                   <option value="off">Off (constant level)</option><option value="subtle">Subtle</option><option value="standard">Standard</option><option value="strong">Strong</option>
@@ -161,13 +195,13 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
           </>}
           {dirty && <p role="status" className="text-xs text-amber-300">Unsaved changes will not affect the render until approved.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected))} onClick={() => save.mutate(value)}>
+            <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected)) || (value.mode==="cues"&&(!canTrack||!cueValid))} onClick={() => save.mutate(value)}>
               {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}{value.mode === "off" ? "Save narration only" : "Approve music selection"}
             </Button>
             {dirty && <Button variant="outline" className="h-11" onClick={() => setDraft(null)}>Discard changes</Button>}
           </div>
         </fieldset>
-        {(state.selection.mode === "track" && state.selection.fingerprint && !state.stale && canTrack && !locked && !dirty) && <MixAudition key={`${projectId}:${state.selection.fingerprint}`} projectId={projectId} fingerprint={state.selection.fingerprint} />}
+        {(state.selection.mode !== "off" && state.selection.fingerprint && !state.stale && canTrack && !locked && !dirty) && <MixAudition key={`${projectId}:${state.selection.fingerprint}`} projectId={projectId} fingerprint={state.selection.fingerprint} windows={state.selection.cues?.slice(1).map(c=>Math.max(0,(regions.find(r=>r.beatId===c.firstBeatId)?.startSample??0)/48000-1)).filter(t=>t>0)} />}
         {locked && <p className="text-xs text-zinc-500">Music settings are locked while the render or preparation action is active.</p>}
       </>}
     </CardContent>

@@ -185,8 +185,8 @@ export async function approveStudioMusic(id: string, controls: StudioMusicContro
 
 /** Audition only the saved approval. The server renders a bounded window of
  * the exact final normalized mix and attests the approval fingerprint. */
-export async function auditionStudioMusic(id: string, fingerprint: string, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(`/api/projects/${encodeURIComponent(id)}/music/preview`, { signal, cache: "no-store", credentials: "same-origin" });
+export async function auditionStudioMusic(id: string, fingerprint: string, signal: AbortSignal, startSec = 0): Promise<Blob> {
+  const response = await fetch(`/api/projects/${encodeURIComponent(id)}/music/preview?startSec=${encodeURIComponent(startSec)}`, { signal, cache: "no-store", credentials: "same-origin" });
   if (!response.ok) {
     const error = await response.json().catch(() => null) as { error?: string; detail?: string } | null;
     throw new ApiClientError(error?.error ?? `Music audition failed (${response.status})`, response.status, error?.detail);

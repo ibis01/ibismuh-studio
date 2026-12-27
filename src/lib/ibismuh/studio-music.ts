@@ -15,10 +15,11 @@ import { HttpError, ACTIVE_JOB_STATES, loadProjectRow, safeAssetPath } from "./d
 import { evidenceComplete, isCommercialEligible } from "./music-rights";
 import { rankCandidates } from "./music-director";
 import { MUSIC_SLIDER_GAIN } from "./music";
+import { CUE_MOODS, CUE_ENERGIES, musicRegions, compileMusicCues, type CompiledMusicCue } from "./studio-music-cues";
 import { STUDIO_MUSIC_OFF, type StudioMusicControls, type StudioMusicSelection, type StudioMusicState } from "./studio-music-contract";
 const HASH = /^[a-f0-9]{64}$/;
 const MAX_BED_BYTES = 100 * 1024 * 1024;
-export type ApprovedMusic = StudioMusicControls & {
+type ApprovedTrack = StudioMusicControls & {
     mode: "track";
     trackId: string;
     fingerprint: string;
@@ -37,6 +38,11 @@ export type ApprovedMusic = StudioMusicControls & {
     attributionText: string | null;
     version: 1;
 };
+type CueTrackReceipt = { trackId: string; trackHash: string; rightsFingerprint: string; trackName: string; licenseType: string; licenseUrl: string | null; attributionText: string | null };
+type ApprovedCue = Omit<ApprovedTrack, "version" | "mode" | "trackId" | "trackHash" | "rightsFingerprint" | "licenseType" | "licenseUrl" | "attributionText"> & {
+    version: 2; mode: "cues"; trackId: null; compiledCues: CompiledMusicCue[]; trackReceipts: CueTrackReceipt[];
+};
+export type ApprovedMusic = ApprovedTrack | ApprovedCue;
 function refuse(message: string, status = 409): never { throw new HttpError(status, message); }
 function eligiblePolicy(project: StudioProject): boolean { try {
     const p = (JSON.parse(project.briefJson) as {
@@ -55,6 +61,18 @@ export function validateMusicControls(raw: unknown): StudioMusicControls {
     const v = raw as Record<string, unknown>;
     if (v.mode === "off")
         return { ...STUDIO_MUSIC_OFF };
+    if (v.mode === "cues") {
+        if (!Array.isArray(v.cues) || v.cues.length < 2 || v.cues.length > 3 || !["off", "subtle", "standard", "strong"].includes(String(v.duckIntensity)))
+            refuse("choose two or three music cues and valid ducking", 400);
+        const cues = v.cues.map((rawCue: unknown) => {
+            if (!rawCue || typeof rawCue !== "object" || Array.isArray(rawCue)) refuse("invalid cue", 400);
+            const c = rawCue as Record<string, unknown>;
+            if (typeof c.firstBeatId !== "string" || !c.firstBeatId || c.firstBeatId.length > 128 || typeof c.trackId !== "string" || !c.trackId || c.trackId.length > 128 ||
+                !CUE_MOODS.some(m => m === c.mood) || !CUE_ENERGIES.some(e => e === c.energy)) refuse("invalid cue identity, mood or energy", 400);
+            return { firstBeatId: c.firstBeatId, trackId: c.trackId, volume: finite(c.volume, 0.01, 1), mood: c.mood as string, energy: c.energy as "low" | "medium" | "high" };
+        });
+        return { mode: "cues", trackId: null, cues, volume: 1, fadeInSec: finite(v.fadeInSec, 0, 10), fadeOutSec: finite(v.fadeOutSec, 0, 10), duckIntensity: v.duckIntensity as StudioMusicControls["duckIntensity"] };
+    }
     if (v.mode !== "track" || typeof v.trackId !== "string" || !v.trackId || v.trackId.length > 128)
         refuse("select a verified music track or turn music off", 400);
     if (!["off", "subtle", "standard", "strong"].includes(String(v.duckIntensity)))
@@ -97,7 +115,7 @@ export function parseApprovedMusic(value: string | null | undefined): ApprovedMu
     return null; try {
     const v = JSON.parse(value) as ApprovedMusic;
     const { fingerprint, ...body } = v;
-    if (v.version !== 1 || validateMusicControls(v).mode !== "track" || !HASH.test(fingerprint) || sha256Hex(canonicalStringify(body)) !== fingerprint)
+    if (!((v.version === 1 && validateMusicControls(v).mode === "track") || (v.version === 2 && validateMusicControls(v).mode === "cues" && Array.isArray(v.compiledCues) && Array.isArray(v.trackReceipts))) || !HASH.test(fingerprint) || sha256Hex(canonicalStringify(body)) !== fingerprint)
         refuse("stored music approval is invalid");
     return v;
 }
@@ -106,7 +124,11 @@ catch (e) {
         throw e;
     return refuse("stored music approval is invalid");
 } }
-function publicSelection(p: ApprovedMusic | null): StudioMusicSelection { return p ? { mode: "track", trackId: p.trackId, volume: p.volume, fadeInSec: p.fadeInSec, fadeOutSec: p.fadeOutSec, duckIntensity: p.duckIntensity, fingerprint: p.fingerprint } : { ...STUDIO_MUSIC_OFF }; }
+function publicSelection(p: ApprovedMusic | null): StudioMusicSelection { return p ? { mode: p.mode, trackId: p.trackId, ...(p.mode === "cues" ? { cues: p.cues } : {}), volume: p.volume, fadeInSec: p.fadeInSec, fadeOutSec: p.fadeOutSec, duckIntensity: p.duckIntensity, fingerprint: p.fingerprint } : { ...STUDIO_MUSIC_OFF }; }
+function compileBoundCues(controls: StudioMusicControls, n: Awaited<ReturnType<typeof currentNarration>>) {
+    try { return compileMusicCues(controls.cues ?? [], musicRegions(n.plan.beats), n.durationMs); }
+    catch (e) { return refuse(e instanceof Error ? e.message : "invalid cue plan", 400); }
+}
 function matchBinding(p: ApprovedMusic, project: StudioProject, n: Awaited<ReturnType<typeof currentNarration>>) { if (!eligiblePolicy(project) || p.organizationId !== orgId() || p.projectId !== project.id || p.planRevisionId !== n.rev.id || p.planFingerprint !== n.plan.fingerprint || p.audioReceiptHash !== audioReceiptHash(n.receipt) || p.narrationHash !== n.receipt.sourceHash || p.durationMs !== n.durationMs)
     refuse("music approval is stale for this plan, narration or policy; approve again"); }
 export async function getStudioMusic(projectId: string): Promise<StudioMusicState> {
@@ -120,19 +142,28 @@ export async function getStudioMusic(projectId: string): Promise<StudioMusicStat
     if (selected && n)
         try {
             matchBinding(selected, project, n);
-            const t = await db.musicTrack.findFirst({ where: { id: selected.trackId, organizationId: orgId() } });
-            if (!t || !trackEligible(t) || rightsFingerprint(t) !== selected.rightsFingerprint)
-                stale = true;
+            const receipts = selected.mode === "cues" ? selected.trackReceipts : [selected];
+            if (selected.mode === "cues" && canonicalStringify(compileBoundCues(selected, n)) !== canonicalStringify(selected.compiledCues)) stale = true;
+            for (const r of receipts) {
+                const t = await db.musicTrack.findFirst({ where: { id: r.trackId, organizationId: orgId() } });
+                if (!t || !trackEligible(t) || rightsFingerprint(t) !== r.rightsFingerprint) stale = true;
+            }
         }
         catch {
             stale = true;
         }
+    // A legacy V1 plan may be valid for a continuous bed but not for scene cues.
+    // Keep Off/V1 available instead of failing the entire music panel.
+    let regions: StudioMusicState["regions"] = [];
+    if (n) {
+        try { regions = musicRegions(n.plan.beats); } catch { /* cue mode unavailable */ }
+    }
     const tracks = policyAllowsMusic ? await db.musicTrack.findMany({ where: { organizationId: orgId(), isActive: true }, orderBy: { id: "asc" }, take: 200 }) : [];
     const verified = tracks.filter(trackEligible);
     const ranked = rankCandidates(verified, { moodId: null, niche: null, audioDurationSec: n ? n.durationMs / 1000 : null, monetized: true, extraMoodTags: [project.tone.toLowerCase()] });
     const byId = new Map(verified.map(t => [t.id, t]));
     return { selection: publicSelection(selected), tracks: ranked.sort((a, b) => b.rankKey - a.rankKey || a.trackId.localeCompare(b.trackId)).map(r => { const t = byId.get(r.trackId); if (!t)
-            refuse("ranked music candidate missing"); return { id: t.id, name: t.name, moods: r.moodTags, genre: t.genre, durationSec: t.durationSec, licenseType: t.licenseType, attributionText: t.attributionText, previewUrl: `/api/music/${t.id}/audio`, reasons: r.reasons }; }), narrationReady: !!n, policyAllowsMusic, stale };
+            refuse("ranked music candidate missing"); return { id: t.id, name: t.name, moods: r.moodTags, genre: t.genre, durationSec: t.durationSec, licenseType: t.licenseType, attributionText: t.attributionText, previewUrl: `/api/music/${t.id}/audio`, reasons: r.reasons }; }), narrationReady: !!n, policyAllowsMusic, stale, regions };
 }
 export async function approveStudioMusic(projectId: string, raw: unknown): Promise<StudioMusicState> {
     const project = await loadProjectRow(projectId);
@@ -153,6 +184,22 @@ export async function approveStudioMusic(projectId: string, raw: unknown): Promi
         const body = { ...controls, mode: "track" as const, trackId: track.id, projectId: project.id, organizationId: orgId(), planRevisionId: n.rev.id, planFingerprint: n.plan.fingerprint, audioReceiptHash: audioReceiptHash(n.receipt), narrationHash: n.receipt.sourceHash, durationMs: n.durationMs, trackHash, rightsFingerprint: rightsFingerprint(track), trackName: track.name, licenseType: track.licenseType, licenseUrl: track.licenseUrl, attributionText: track.attributionText, version: 1 as const };
         picked = { ...body, fingerprint: sha256Hex(canonicalStringify(body)) };
     }
+    if (controls.mode === "cues") {
+        if (!eligiblePolicy(project)) refuse("background music is disabled by this project's content policy", 403);
+        const n = await currentNarration(project, true);
+        const compiledCues = compileBoundCues(controls, n);
+        const trackReceipts: CueTrackReceipt[] = [];
+        for (const id of [...new Set(compiledCues.map(c => c.trackId))]) {
+            const { track } = await verifiedTrack(id);
+            const trackHash = storedFingerprint(track);
+            if (!trackHash) refuse("verified playback checksum missing");
+            if (compiledCues.some(c => c.trackId === id && c.sourceSamples > Math.floor(track.durationSec * 48000)))
+                refuse("cue track is too short; choose a longer verified source", 400);
+            trackReceipts.push({trackId: id, trackHash, rightsFingerprint: rightsFingerprint(track), trackName: track.name, licenseType: track.licenseType, licenseUrl: track.licenseUrl, attributionText: track.attributionText});
+        }
+        const body = { ...controls, mode: "cues" as const, trackId: null, projectId: project.id, organizationId: orgId(), planRevisionId: n.rev.id, planFingerprint: n.plan.fingerprint, audioReceiptHash: audioReceiptHash(n.receipt), narrationHash: n.receipt.sourceHash, durationMs: n.durationMs, compiledCues, trackReceipts, trackName: trackReceipts.map(r => r.trackName).join(" / "), version: 2 as const };
+        picked = { ...body, fingerprint: sha256Hex(canonicalStringify(body)) };
+    }
     await db.$transaction(async (tx) => { const active = await tx.renderJob.findFirst({ where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } } }); if (active)
         refuse("cannot change music while a render is active"); const changed = await tx.studioProject.updateMany({ where: { id: projectId, organizationId: orgId(), updatedAt: project.updatedAt, currentPlanRevisionId: project.currentPlanRevisionId }, data: { musicSelectionJson: picked ? canonicalStringify(picked) : null } }); if (changed.count !== 1)
         refuse("project changed while approving music; reload and try again"); });
@@ -163,6 +210,38 @@ export async function validatedStudioMusic(project: StudioProject, picked: Appro
         return null;
     const n = await currentNarration(project, true);
     matchBinding(picked, project, n);
+    if (picked.mode === "cues") {
+        const compiled = compileBoundCues(picked, n);
+        if (canonicalStringify(compiled) !== canonicalStringify(picked.compiledCues) ||
+            canonicalStringify([...new Set(compiled.map(c => c.trackId))]) !== canonicalStringify(picked.trackReceipts.map(r => r.trackId)))
+            refuse("approved cue clock or track bindings changed");
+        if (!n.narrationPath) refuse("measured narration missing");
+        let narrationPath = n.narrationPath;
+        if (scratch) {
+            narrationPath = path.join(scratch, "approved-cue-narration.wav");
+            await copyFile(n.narrationPath, narrationPath);
+            if (await fileHash(narrationPath, MAX_BED_BYTES) !== picked.narrationHash) refuse("narration bytes changed");
+        }
+        const paths = new Map<string,string>();
+        for (const [i,r] of picked.trackReceipts.entries()) {
+            const { track,file } = await verifiedTrack(r.trackId);
+            if (storedFingerprint(track) !== r.trackHash || rightsFingerprint(track) !== r.rightsFingerprint)
+                refuse("approved cue track rights or bytes changed; approve again");
+            let bedPath = file;
+            if (scratch) {
+                bedPath = path.join(scratch, "approved-cue-" + i + ".audio");
+                await copyFile(file, bedPath);
+                if (await fileHash(bedPath, MAX_BED_BYTES) !== r.trackHash) refuse("cue bytes changed while materializing mix");
+            }
+            paths.set(r.trackId, bedPath);
+        }
+        const cues = compiled.map(c => {
+            const file = paths.get(c.trackId);
+            if (!file) refuse("approved cue source binding missing");
+            return {...c, path: file, gain: c.volume * MUSIC_SLIDER_GAIN };
+        });
+        return { bedPath: cues[0].path, cues, narrationPath, totalMs: n.durationMs, mix: { gain: 1, fadeInSec: picked.fadeInSec, fadeOutSec: picked.fadeOutSec, duckIntensity: picked.duckIntensity } };
+    }
     const { track, file } = await verifiedTrack(picked.trackId);
     if (storedFingerprint(track) !== picked.trackHash || rightsFingerprint(track) !== picked.rightsFingerprint)
         refuse("approved track rights or bytes changed; approve again");
