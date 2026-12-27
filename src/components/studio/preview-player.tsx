@@ -328,7 +328,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
             tabIndex={0}
             onKeyDown={onSpaceKey}
             aria-label="Preview player — press space to play or pause"
-            className="relative outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 rounded-lg overflow-hidden border border-stone-800 bg-[#0e0c0a]"
+            className="relative outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-lg overflow-hidden border border-border bg-background"
             style={{ width: "100%", maxWidth: DISPLAY_MAX_WIDTH[aspect] }}
           >
             <canvas
@@ -355,7 +355,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
               </div>
             )}
             {!rc && (
-              <div className="absolute inset-x-0 bottom-0 border-t border-stone-800 bg-black/70 px-3 py-1.5">
+              <div className="absolute inset-x-0 bottom-0 border-t border-border bg-black/70 px-3 py-1.5">
                 <span className="text-xs text-zinc-400">
                   No plan yet — write a brief and press Compile plan. The preview renders the compiled plan only.
                 </span>
@@ -365,13 +365,13 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
         </div>
 
         {/* transport */}
-        <div className="flex flex-wrap items-center gap-2 studio-panel border border-stone-800 rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 studio-panel border border-border rounded-lg px-3 py-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="outline"
                 size="icon"
-                className="h-11 w-11 border-stone-700"
+                className="h-11 w-11 border-input"
                 aria-label="Back to start"
                 onClick={() => seekTo(0)}
               >
@@ -383,7 +383,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
 
           <Button
             size="default"
-            className="h-11 min-w-[104px] bg-amber-500 text-stone-950 hover:bg-amber-400 font-semibold"
+            className="h-11 min-w-[104px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
             aria-label={playing ? "Pause preview" : "Play preview"}
             disabled={!rc}
             onClick={togglePlay}
@@ -397,7 +397,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
               <Button
                 variant="outline"
                 size="icon"
-                className={`h-11 w-11 border-stone-700 ${loop ? "bg-amber-500/15 text-amber-400 border-amber-600/50" : ""}`}
+                className={`h-11 w-11 border-input ${loop ? "bg-primary/15 text-primary border-primary/50" : ""}`}
                 aria-label={loop ? "Looping enabled" : "Looping disabled"}
                 aria-pressed={loop}
                 onClick={() => {
@@ -418,7 +418,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-11 w-11 border-stone-700"
+                  className="h-11 w-11 border-input"
                   aria-label={muted ? "Unmute narration" : "Mute narration"}
                   aria-pressed={muted}
                   onClick={() => {
@@ -443,7 +443,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
             step={50}
             defaultValue={0}
             aria-label="Seek preview time"
-            className="studio-scroll h-11 flex-1 min-w-[140px] accent-amber-500 cursor-pointer"
+            className="studio-scroll h-11 flex-1 min-w-[140px] accent-primary cursor-pointer"
             onChange={(e) => seekTo(Number(e.target.value))}
           />
 
@@ -459,7 +459,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-11 border-stone-700 gap-1.5"
+                className="h-11 border-input gap-1.5"
                 aria-label="Capture preview as WebM video"
                 disabled={!rc || capturing}
                 onClick={startCapture}

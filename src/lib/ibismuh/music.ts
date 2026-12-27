@@ -671,6 +671,7 @@ async function runSeedPass(
               filePath: made.filePath,
               durationSec: made.durationSec,
               fileSizeBytes: made.bytes, // mapped, never spread raw — `bytes` is not a schema field
+              fingerprint: made.fingerprint, storageFingerprint: made.fingerprint,
               isActive: true,
             },
           });
@@ -686,6 +687,7 @@ async function runSeedPass(
             filePath: made.filePath,
             durationSec: made.durationSec,
             fileSizeBytes: made.bytes, // mapped, never spread raw — `bytes` is not a schema field
+            fingerprint: made.fingerprint, storageFingerprint: made.fingerprint,
             isActive: true,
           },
         });
@@ -728,6 +730,7 @@ async function runSeedPass(
           territory: "*",
           licenseExpiry: null,
           fingerprint: made.fingerprint,
+          storageFingerprint: made.fingerprint,
           sourceProvider: "synthesis",
           provenanceJson: JSON.stringify({ method: "in-app sine synthesis", synthesizedAt: new Date().toISOString() }),
           rightsVerifiedAt: new Date(),
@@ -842,6 +845,7 @@ export async function ingestUploadedTrack(
     // is forced non-commercial. The fingerprint computes FIRST — it is a
     // precondition of the C claim, not a post-hoc decoration.
     const fingerprint = await fingerprintBytes(buffer);
+    const storageFingerprint = await fingerprintBytes(fs.readFileSync(outPath));
     const sourceProvider = channel.sourceProvider ?? "upload";
     const category = classifyRights(
       {
@@ -883,6 +887,7 @@ export async function ingestUploadedTrack(
         territory: (meta.territory || "*").slice(0, 100),
         licenseExpiry: meta.licenseExpiry ?? null,
         fingerprint,
+        storageFingerprint,
         sourceProvider,
         provenanceJson: JSON.stringify({
           method: sourceProvider === "upload" ? "org upload" : sourceProvider,
@@ -1191,6 +1196,7 @@ async function healTrackFile(track: MusicTrack): Promise<MusicTrack | null> {
         filePath: made.filePath,
         durationSec: made.durationSec,
         fileSizeBytes: made.bytes, // the schema field — never spread `bytes` raw
+      fingerprint: made.fingerprint, storageFingerprint: made.fingerprint,
         isActive: true,
       },
     });

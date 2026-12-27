@@ -62,7 +62,7 @@ export function SceneRail({ scenes, assets, windows, selectedRef, onSelect, acce
             role="option"
             aria-selected={selected}
             className={`min-h-[64px] w-44 shrink-0 rounded-lg border p-2.5 text-left transition-colors ${
-              selected ? "border-amber-400 bg-amber-500/10" : "border-stone-800 bg-stone-900/60 hover:border-stone-600"
+              selected ? "border-primary bg-primary/10" : "border-border bg-card/60 hover:border-input"
             }`}
             onClick={() => onSelect(scene.id)}
           >
@@ -86,7 +86,7 @@ export function SceneRail({ scenes, assets, windows, selectedRef, onSelect, acce
         );
       })}
       {scenes.length === 0 && (
-        <div className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed border-stone-800 text-xs text-zinc-500">
+        <div className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed border-border text-xs text-zinc-500">
           No scenes yet — compile the plan first.
         </div>
       )}
@@ -114,7 +114,7 @@ function StaticFrame({ tMs, rc, className }: { tMs: number; rc: FrameRenderCtx |
       width={internal.w}
       height={internal.h}
       aria-label={`Static frame at ${Math.round(tMs)}ms`}
-      className={`block w-full h-auto rounded-md border border-stone-800 bg-[#0e0c0a] ${className ?? ""}`}
+      className={`block w-full h-auto rounded-md border border-border bg-background ${className ?? ""}`}
     />
   );
 }
@@ -146,7 +146,7 @@ function ReadOnlyField({
         readOnly
         value={value}
         aria-label={`${label} (read-only)`}
-        className="min-h-[64px] resize-none border-stone-800 bg-stone-950/70 text-[13px] text-zinc-300 cursor-default"
+        className="min-h-[64px] resize-none border-border bg-background/70 text-[13px] text-zinc-300 cursor-default"
       />
       {hint && <span className="text-xs text-zinc-500">{hint}</span>}
     </div>
@@ -179,7 +179,7 @@ function EditableField({
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
         rows={rows}
-        className="resize-none border-stone-800 bg-stone-950/70 text-[13px] text-zinc-200"
+        className="resize-none border-border bg-background/70 text-[13px] text-zinc-200"
       />
       {hint && <span className="text-xs text-zinc-500">{hint}</span>}
     </div>
@@ -192,7 +192,7 @@ function FocalRects({ scene }: { scene: LaneScene | null }) {
     return <p className="text-xs text-zinc-500">No Smart Motion camera declared for this scene.</p>;
   }
   const box = (rect: { x: number; y: number; w: number; h: number }, label: string, color: string) => (
-    <div className="relative h-20 flex-1 rounded border border-stone-800 bg-stone-950/80 overflow-hidden" aria-label={label}>
+    <div className="relative h-20 flex-1 rounded border border-border bg-background/80 overflow-hidden" aria-label={label}>
       <div
         className="absolute rounded-sm border-2"
         style={{
@@ -245,10 +245,10 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">
-            Beat editor {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}
+            Beat editor {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -263,7 +263,7 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
-        <Card className="studio-panel border-stone-800">
+        <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Camera pose</CardTitle>
           </CardHeader>
@@ -271,13 +271,13 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
             <FocalRects scene={scene} />
           </CardContent>
         </Card>
-        <Card className="studio-panel border-stone-800">
+        <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Captions</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-1.5">
             {scenes.map((s) => (
-              <div key={s.id} className="flex items-start gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+              <div key={s.id} className="flex items-start gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
                 <span className="text-xs tf-mono text-zinc-500 pt-0.5">{s.id}</span>
                 <span className="text-[12px] text-zinc-300">{s.caption ?? "—"}</span>
               </div>
@@ -303,10 +303,10 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
   const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setReviews(fresh.scenes); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">
-            Scene editor {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}
+            Scene editor {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -324,11 +324,11 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
             hint="Saves into the brief — recompile the plan to regenerate art."
           />
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded border border-stone-800 bg-stone-950/50 p-2">
+            <div className="rounded border border-border bg-background/50 p-2">
               <span className="text-xs uppercase tracking-wide text-zinc-500">transitionIn</span>
               <p className="text-[13px] text-zinc-300 tf-mono">{scene?.transitionIn ?? "cut"}</p>
             </div>
-            <div className="rounded border border-stone-800 bg-stone-950/50 p-2">
+            <div className="rounded border border-border bg-background/50 p-2">
               <span className="text-xs uppercase tracking-wide text-zinc-500">window</span>
               <p className="text-[13px] text-zinc-300 tf-num">
                 {scene && windows[scene.id]
@@ -341,15 +341,15 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
-        <Card className="studio-panel border-stone-800">
+        <Card className="studio-panel border-border">
           <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Reusable image &amp; motion library</CardTitle></CardHeader>
           <CardContent className="grid gap-2">
             {assetError ? <p className="text-xs text-red-300">{assetError}</p> : null}
-            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-stone-800 bg-stone-950/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-stone-900">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-stone-700 px-2 py-0.5 text-xs text-zinc-200" onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-200" onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
-            {review && <button className="justify-self-start rounded border border-stone-700 px-2 py-1 text-xs text-zinc-400" onClick={() => decide("decline")}>Decline all</button>}
+            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-border bg-background/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-card">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-input px-2 py-0.5 text-xs text-zinc-200" onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-primary/60 px-2 py-0.5 text-xs text-primary" onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
+            {review && <button className="justify-self-start rounded border border-input px-2 py-1 text-xs text-zinc-400" onClick={() => decide("decline")}>Decline all</button>}
           </CardContent>
         </Card>
-        <Card className="studio-panel border-stone-800">
+        <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Story bible</CardTitle>
           </CardHeader>
@@ -361,7 +361,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
                     <span className="text-xs uppercase tracking-wide text-zinc-500">Characters</span>
                     <ul className="mt-1 space-y-1">
                       {bible.characters.map((c) => (
-                        <li key={c.id} className="rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+                        <li key={c.id} className="rounded border border-border/80 bg-background/50 px-2 py-1.5">
                           <span className="text-[12px] font-medium text-zinc-200">{c.name}</span>
                           <span className="block text-xs text-zinc-500">
                             {c.description} · wardrobe: {c.wardrobe}
@@ -376,7 +376,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
                     <span className="text-xs uppercase tracking-wide text-zinc-500">Locations</span>
                     <ul className="mt-1 space-y-1">
                       {bible.locations.map((l) => (
-                        <li key={l.id} className="rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5 text-[12px] text-zinc-300">
+                        <li key={l.id} className="rounded border border-border/80 bg-background/50 px-2 py-1.5 text-[12px] text-zinc-300">
                           <span className="font-medium text-zinc-200">{l.name}</span> — {l.description}
                         </li>
                       ))}
@@ -389,7 +389,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
                     {bible.palette.map((hex, i) => (
                       <Tooltip key={`${hex}-${i}`}>
                         <TooltipTrigger asChild>
-                          <span className="h-6 w-6 rounded border border-stone-700" style={{ background: hex }} aria-label={hex} />
+                          <span className="h-6 w-6 rounded border border-input" style={{ background: hex }} aria-label={hex} />
                         </TooltipTrigger>
                         <TooltipContent className="tf-mono text-xs">{hex}</TooltipContent>
                       </Tooltip>
@@ -403,7 +403,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
             )}
           </CardContent>
         </Card>
-        <Card className="studio-panel border-stone-800">
+        <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Continuity report</CardTitle>
           </CardHeader>
@@ -412,7 +412,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
               <p className="text-xs text-zinc-500">No continuity issues found between adjacent scenes.</p>
             ) : (
               continuity.map((issue, i) => (
-                <div key={`${issue.sceneRef}-${i}`} className="flex items-start gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+                <div key={`${issue.sceneRef}-${i}`} className="flex items-start gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
                   <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${issue.severity === "warn" ? "bg-amber-400" : "bg-zinc-400"}`} aria-hidden />
                   <span className="min-w-0">
                     <span className="text-[12px] text-zinc-300">{issue.message}</span>
@@ -426,7 +426,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts }: Work
           </CardContent>
         </Card>
         {rc && (
-          <Card className="studio-panel border-stone-800">
+          <Card className="studio-panel border-border">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-zinc-200">Scene still</CardTitle>
             </CardHeader>
@@ -452,10 +452,10 @@ export function WhiteboardWorkspace({ state, rc, selectedRef, windows }: Workspa
   const drawBudget = windowMs * 0.85;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">
-            Board preview {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}
+            Board preview {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2">
@@ -465,10 +465,10 @@ export function WhiteboardWorkspace({ state, rc, selectedRef, windows }: Workspa
             <p className="text-xs text-zinc-500">Compile the plan to render board stills.</p>
           )}
           <div className="flex flex-wrap gap-1.5 text-xs tf-mono text-zinc-400">
-            <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5">strokes: {paths.length}</span>
-            <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5">calibrated: {totalStroke}ms</span>
-            <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5">window: {windowMs}ms</span>
-            <span className="rounded-full border border-stone-700 bg-stone-900 px-2 py-0.5">
+            <span className="rounded-full border border-input bg-card px-2 py-0.5">strokes: {paths.length}</span>
+            <span className="rounded-full border border-input bg-card px-2 py-0.5">calibrated: {totalStroke}ms</span>
+            <span className="rounded-full border border-input bg-card px-2 py-0.5">window: {windowMs}ms</span>
+            <span className="rounded-full border border-input bg-card px-2 py-0.5">
               speed: {windowMs > 0 ? `${Math.round((Math.min(totalStroke, drawBudget) / windowMs) * 100)}% of window` : "—"}
             </span>
           </div>
@@ -478,7 +478,7 @@ export function WhiteboardWorkspace({ state, rc, selectedRef, windows }: Workspa
           </p>
         </CardContent>
       </Card>
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Draw order ({paths.length})</CardTitle>
         </CardHeader>
@@ -491,8 +491,8 @@ export function WhiteboardWorkspace({ state, rc, selectedRef, windows }: Workspa
                 .slice()
                 .sort((a, b) => a.order - b.order)
                 .map((p) => (
-                  <li key={p.id} className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-800 text-xs tf-mono text-zinc-300">
+                  <li key={p.id} className="flex items-center gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs tf-mono text-zinc-300">
                       {p.order}
                     </span>
                     <span className="text-[12px] text-zinc-300">{p.role}</span>
@@ -512,7 +512,7 @@ export function WhiteboardWorkspace({ state, rc, selectedRef, windows }: Workspa
 
 function LayoutMiniViz({ layout }: { layout: { x: number; y: number; w: number; h: number } }) {
   return (
-    <span className="relative inline-block h-8 w-12 shrink-0 rounded border border-stone-800 bg-stone-950/80" aria-label="Layout rect">
+    <span className="relative inline-block h-8 w-12 shrink-0 rounded border border-border bg-background/80" aria-label="Layout rect">
       <span
         className="absolute rounded-[1px] border border-emerald-500/70 bg-emerald-500/15"
         style={{
@@ -533,10 +533,10 @@ export function GraphicsWorkspace({ state, selectedRef }: WorkspaceProps) {
   const comps = scene?.components ?? [];
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">
-            Component tree {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}
+            Component tree {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -545,7 +545,7 @@ export function GraphicsWorkspace({ state, selectedRef }: WorkspaceProps) {
           ) : (
             <ul className="grid gap-1.5">
               {comps.map((c) => (
-                <li key={c.id} className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+                <li key={c.id} className="flex items-center gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
                   <LayoutMiniViz layout={c.layout} />
                   <span className="min-w-0">
                     <span className="block text-[12px] text-zinc-200">
@@ -566,7 +566,7 @@ export function GraphicsWorkspace({ state, selectedRef }: WorkspaceProps) {
           )}
         </CardContent>
       </Card>
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Data inspector</CardTitle>
         </CardHeader>
@@ -575,7 +575,7 @@ export function GraphicsWorkspace({ state, selectedRef }: WorkspaceProps) {
             <p className="text-xs text-zinc-500">No component payloads.</p>
           ) : (
             comps.map((c) => (
-              <div key={c.id} className="rounded border border-stone-800/80 bg-stone-950/60 p-2">
+              <div key={c.id} className="rounded border border-border/80 bg-background/60 p-2">
                 <span className="text-xs uppercase tracking-wide text-zinc-500">
                   {c.kind}
                   {c.citation ? ` — citation: ${c.citation}` : ""}
@@ -616,20 +616,20 @@ export function CharacterWorkspace({ state, selectedRef }: WorkspaceProps) {
           </p>
         </div>
       )}
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Cast</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2">
-          <div className="rounded border border-stone-800/80 bg-stone-950/50 p-2.5">
+          <div className="rounded border border-border/80 bg-background/50 p-2.5">
             <span className="text-xs uppercase tracking-wide text-zinc-500">identity anchor</span>
             <p className="text-[13px] text-zinc-200 tf-mono">{identity}</p>
             <p className="mt-1 text-xs text-zinc-500">{state.brief.characterDescription ?? "No character description in the brief."}</p>
           </div>
-          <div className="overflow-hidden rounded border border-stone-800/80">
+          <div className="overflow-hidden rounded border border-border/80">
             <table className="w-full text-[12px]">
               <thead>
-                <tr className="bg-stone-900/80 text-left text-xs uppercase tracking-wide text-zinc-500">
+                <tr className="bg-card/80 text-left text-xs uppercase tracking-wide text-zinc-500">
                   <th className="px-2 py-1.5 font-medium">scene</th>
                   <th className="px-2 py-1.5 font-medium">rig mode</th>
                   <th className="px-2 py-1.5 font-medium">lip sync</th>
@@ -638,7 +638,7 @@ export function CharacterWorkspace({ state, selectedRef }: WorkspaceProps) {
               </thead>
               <tbody>
                 {scenes.map((s) => (
-                  <tr key={s.id} className={`border-t border-stone-800/70 ${s.id === selectedRef ? "bg-amber-500/5" : ""}`}>
+                  <tr key={s.id} className={`border-t border-border/70 ${s.id === selectedRef ? "bg-primary/5" : ""}`}>
                     <td className="px-2 py-1.5 tf-mono text-zinc-300">{s.id}</td>
                     <td className="px-2 py-1.5">
                       <span className={((s.pose?.rigMode ?? s.mode) === "native-rig" ? "text-emerald-300" : "text-amber-300")}>
@@ -654,9 +654,9 @@ export function CharacterWorkspace({ state, selectedRef }: WorkspaceProps) {
           </div>
         </CardContent>
       </Card>
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm text-zinc-200">Pose timeline {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}</CardTitle>
+          <CardTitle className="text-sm text-zinc-200">Pose timeline {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}</CardTitle>
         </CardHeader>
         <CardContent>
           {!scene?.pose || scene.pose.poses.length === 0 ? (
@@ -698,11 +698,11 @@ export function SlidesWorkspace({ state, rc, selectedRef, windows }: WorkspacePr
   );
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">
-            Slide {scene ? <span className="tf-mono text-amber-300">· {scene.id}</span> : null}
-            {slide && <Badge className="ml-2 border-stone-700 bg-stone-900 text-zinc-300 font-normal">{slide.template}</Badge>}
+            Slide {scene ? <span className="tf-mono text-primary">· {scene.id}</span> : null}
+            {slide && <Badge className="ml-2 border-input bg-card text-zinc-300 font-normal">{slide.template}</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2">
@@ -711,20 +711,20 @@ export function SlidesWorkspace({ state, rc, selectedRef, windows }: WorkspacePr
           ) : (
             <p className="text-xs text-zinc-500">Compile the plan to render slide stills.</p>
           )}
-          <div className="rounded border border-stone-800/80 bg-stone-950/50 p-2.5">
+          <div className="rounded border border-border/80 bg-background/50 p-2.5">
             <span className="text-xs uppercase tracking-wide text-zinc-500">template — read-only display</span>
             <p className="text-[13px] text-zinc-300 tf-mono">{slide?.template ?? "—"}</p>
             <p className="mt-1 text-xs text-zinc-500">
               Template changes ride the slide-template repair operation; content changes ride slide-content.
             </p>
           </div>
-          <div className="rounded border border-stone-800/80 bg-stone-950/50 p-2.5">
+          <div className="rounded border border-border/80 bg-background/50 p-2.5">
             <span className="text-xs uppercase tracking-wide text-zinc-500">speaker notes (narration)</span>
             <p className="mt-1 text-[12px] leading-snug text-zinc-300">{scene?.narration ?? "—"}</p>
           </div>
         </CardContent>
       </Card>
-      <Card className="studio-panel border-stone-800">
+      <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-zinc-200">Reveal timing</CardTitle>
         </CardHeader>
@@ -733,7 +733,7 @@ export function SlidesWorkspace({ state, rc, selectedRef, windows }: WorkspacePr
             <p className="text-xs text-zinc-500">No staggered reveals — this slide presents as one unit.</p>
           ) : (
             revealOps.map((op) => (
-              <div key={op.id} className="flex items-center gap-2 rounded border border-stone-800/80 bg-stone-950/50 px-2 py-1.5">
+              <div key={op.id} className="flex items-center gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
                 {op.startMs > (windows[selectedRef ?? ""]?.startMs ?? 0) ? <ArrowUp className="h-3.5 w-3.5 text-zinc-500" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5 text-zinc-500" aria-hidden />}
                 <span className="min-w-0 flex-1 truncate text-[12px] text-zinc-300">{String(op.params?.text ?? "")}</span>
                 <span className="shrink-0 text-xs tf-num text-zinc-500">

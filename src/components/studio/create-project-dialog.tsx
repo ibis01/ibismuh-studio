@@ -145,7 +145,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="studio-panel border-stone-800 max-w-2xl max-h-[90vh] overflow-y-auto studio-scroll">
+      <DialogContent className="studio-panel border-border max-w-2xl max-h-[90vh] overflow-y-auto studio-scroll">
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>
           <DialogDescription>
@@ -166,7 +166,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                 role="radio"
                 aria-checked={selected}
                 className={`flex min-h-[72px] flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors ${
-                  selected ? "border-amber-500/80 bg-amber-500/10" : "border-stone-700 bg-stone-900/60 hover:border-stone-500"
+                  selected ? "border-primary/80 bg-primary/10" : "border-input bg-card/60 hover:border-primary"
                 }`}
                 onClick={() => {
                   setLane(l);
@@ -195,7 +195,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                 setTitleTouched(true);
               }}
               placeholder={defaultTitle || "Project title"}
-              className="h-11 border-stone-700 bg-stone-950/60"
+              className="h-11 border-input bg-background/60"
             />
           </div>
 
@@ -207,7 +207,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
               onChange={(e) => setTopic(e.target.value)}
               placeholder="What should this video say? One or two sentences."
               rows={2}
-              className="border-stone-700 bg-stone-950/60 resize-none"
+              className="border-input bg-background/60 resize-none"
             />
           </div>
 
@@ -219,7 +219,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
               onChange={(e) => setScript(e.target.value)}
               placeholder={SCRIPT_PLACEHOLDER[lane]}
               rows={4}
-              className="border-stone-700 bg-stone-950/60 resize-none"
+              className="border-input bg-background/60 resize-none"
             />
           </div>
 
@@ -227,7 +227,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
             <div className="grid gap-1.5">
               <Label htmlFor="cp-tone">Tone</Label>
               <Select value={tone} onValueChange={setTone}>
-                <SelectTrigger id="cp-tone" className="h-11 border-stone-700 bg-stone-950/60" aria-label="Tone">
+                <SelectTrigger id="cp-tone" className="h-11 border-input bg-background/60" aria-label="Tone">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -243,7 +243,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
             <div className="grid gap-1.5">
               <Label htmlFor="cp-voice">Voice</Label>
               <Select value={voice} onValueChange={setVoice}>
-                <SelectTrigger id="cp-voice" className="h-11 border-stone-700 bg-stone-950/60" aria-label="Voice">
+                <SelectTrigger id="cp-voice" className="h-11 border-input bg-background/60" aria-label="Voice">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -263,7 +263,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                   <label
                     key={a}
                     className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs ${
-                      aspect === a ? "border-amber-500/80 bg-amber-500/10 text-amber-200" : "border-stone-700 text-zinc-400"
+                      aspect === a ? "border-primary/80 bg-primary/10 text-primary" : "border-input text-zinc-400"
                     }`}
                   >
                     <RadioGroupItem value={a} className="sr-only" />
@@ -287,7 +287,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                   value={characterName}
                   onChange={(e) => setCharacterName(e.target.value)}
                   placeholder="e.g. Nova the guide"
-                  className="h-11 border-stone-700 bg-stone-950/60"
+                  className="h-11 border-input bg-background/60"
                 />
               </div>
               <div className="grid gap-1.5">
@@ -297,7 +297,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                   value={characterDescription}
                   onChange={(e) => setCharacterDescription(e.target.value)}
                   placeholder="Include 'rigged' to attach the native rig channel"
-                  className="h-11 border-stone-700 bg-stone-950/60"
+                  className="h-11 border-input bg-background/60"
                 />
               </div>
               <p className="text-xs text-zinc-500 sm:col-span-2">
@@ -309,11 +309,11 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" className="h-11 border-stone-700" onClick={() => onOpenChange(false)} disabled={submitting}>
+          <Button variant="outline" className="h-11 border-input" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancel
           </Button>
           <Button
-            className="h-11 bg-amber-500 text-stone-950 hover:bg-amber-400 font-semibold"
+            className="h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
             onClick={() => void submit()}
             disabled={submitting}
           >
