@@ -138,24 +138,34 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     const storyAssets = await page.evaluate(async (id) => {
       const response = await fetch(`/api/projects/${id}/story-assets`);
       return { status: response.status, body: await response.json() };
-    }, projectA) as { status: number; body: { assets?: unknown[]; scenes?: Array<{ match?: { status?: string; candidates?: unknown[] } }> } };
+    }, projectA) as { status: number; body: { scenes?: Array<{ match?: { status?: string; candidates?: Array<{ asset: { id: string }; previewUrl?: string }> } }> } };
     expect(storyAssets.status).toBe(200);
     expect(storyAssets.body.scenes?.[0]?.match?.status, `first scene must have a deterministic match: ${JSON.stringify(storyAssets.body)}`).toBe("matched");
+    const previewUrl = storyAssets.body.scenes?.[0]?.match?.candidates?.[0]?.previewUrl;
+    expect(previewUrl).toMatch(/^\/api\/media-assets\//);
+    expect(await page.evaluate(async (url) => (await fetch(url)).status, previewUrl as string)).toBe(200);
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
     await expect(page.getByText("Reusable image library", { exact: true })).toBeVisible();
-    await expect(page.locator('img[alt="candidate"]').first()).toBeVisible({ timeout: 30_000 });
-
-    const options = page.getByRole("button", { name: "Select" });
-    await expect(options).toHaveCount(3);
-    await options.nth(0).click();
-    await expect(page.getByText("Approve", { exact: true }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Select" }).nth(1).click();
-    await page.getByRole("button", { name: "Approve" }).nth(1).click();
+    const image0 = page.locator(`img[alt="candidate ${assetIds[0]}"]`);
+    const image1 = page.locator(`img[alt="candidate ${assetIds[1]}"]`);
+    await expect(image0).toBeVisible({ timeout: 30_000 });
+    await expect(image0).toHaveJSProperty("naturalWidth", 1920);
+    await expect(image1).toHaveJSProperty("naturalWidth", 1920);
+    await image0.locator("xpath=../..").getByRole("button", { name: "Select" }).click();
+    await image1.locator("xpath=../..").getByRole("button", { name: "Replace" }).click();
+    await image1.locator("xpath=../..").getByRole("button", { name: "Approve" }).click();
     await page.reload();
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
     await expect(page.getByText(assetIds[1], { exact: false })).toBeVisible();
+    const restored = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[0].selection, projectA) as { assetId: string; status: string };
+    expect(restored).toEqual({ assetId: assetIds[1], status: "approved", reason: expect.any(String) });
+
+    await page.getByRole("option").nth(1).click();
+    await page.getByRole("button", { name: "Decline all" }).click();
+    const declined = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[1].selection, projectA) as { assetId: string | null; status: string };
+    expect(declined.status).toBe("declined");
 
     // The approved library image is reusable in another authorized project.
     await page.getByLabel(`Open project KB02 tea reuse ${RUN}`).click();
@@ -164,7 +174,7 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await expect(page.locator('[data-sonner-toast]').getByText("Plan compiled", { exact: true })).toBeVisible({ timeout: 60_000 });
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
-    await expect(page.locator('img[alt="candidate"]').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('img[alt^="candidate "]').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(assetIds[1], { exact: false })).toBeVisible();
 
     // Export is initiated by the actual delivery UI, not by an API-only call.

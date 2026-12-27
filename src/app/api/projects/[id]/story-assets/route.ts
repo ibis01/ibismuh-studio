@@ -42,7 +42,7 @@ async function load(id: string) {
   for (const review of reviews) {
     const saved = latest.get(review.sceneId);
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
-    (review as typeof review & { candidates?: unknown }).candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}` }));
+    review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}` }));
   }
   return { state, project, projectPolicy, briefs, assets, reviews, decisions: [...latest.values()] };
 }

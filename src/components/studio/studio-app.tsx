@@ -367,12 +367,12 @@ function StudioShell() {
 
   const compileMutation = useMutation({
     mutationFn: () => compilePlan(effectiveSelectedId as string),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       toast.success("Plan compiled", {
         description: `Revision ${data.planRevision.revision} — ${data.planRevision.laneScenes.length} scene(s), planner ${data.planRevision.plannerMeta.planner} (llm ${data.planRevision.plannerMeta.llmPass}).`,
       });
       setDraftFor(null);
-      void invalidate();
+      await invalidate();
     },
     onError: (err) => {
       if (err instanceof ApiClientError) toast.error(err.message, { description: err.detail });
