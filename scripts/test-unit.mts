@@ -2653,7 +2653,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
   // in review); every one must be resumable after a crash. Since the S33
   // contract fix, resumableKinds() is DERIVED from the handler registry, so
   // this test can no longer pass with a stale list — the literal below pins
-  // exhaustiveness: all 27 JobKind values are route-started AND
+  // exhaustiveness: all 28 JobKind values are route-started AND
   // handler-registered (director + continuity joined in Stage 5, upload in
   // Stage 6, whiteboard in S67, consistency in S77, reference in S88,
   // scene3d in S94, scene-recheck in S116, graphics in S123,
@@ -2666,7 +2666,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
     "render", "short", "convert", "verify", "comments", "thumbnail",
     "variants", "slide", "portrait", "poses", "qc", "upload",
     "director", "continuity", "whiteboard", "consistency", "reference",
-    "scene3d", "scene-recheck", "graphics", "reconstruction",
+    "scene3d", "scene-recheck", "graphics", "reconstruction", "studio-render",
   ];
   for (const k of expected) {
     ok(kinds.includes(k), `"${k}" is resumable`);
@@ -13560,7 +13560,7 @@ await test("S100 THE FENCING LAW: every Job write in queue.ts is conditional —
     `the fencing token threads through claim/renew/reap/fence/recovery (${tokenRefs} occurrences)`,
   );
   ok(
-    src.includes("leaseExpiresAt: { lt: new Date() }"),
+    src.includes("const now = new Date();") && src.includes('const expired = { status: "running", leaseExpiresAt: { lt: now }, kind: { in: kinds } };'),
     "the reap scan matches EXPIRED leases only (lt: now) — a live lease is never stolen",
   );
   ok(

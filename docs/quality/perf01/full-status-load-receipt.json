@@ -1,0 +1,487 @@
+{
+  "schema": 1,
+  "run": "my6epxhz-dc9a5040",
+  "mode": "baseline",
+  "pollMode": "full-project-state",
+  "secondsPerLevel": 15,
+  "concurrency": [
+    1,
+    5,
+    10,
+    20
+  ],
+  "database": "fresh temporary SQLite, not shared production PostgreSQL",
+  "fixtures": {
+    "users": 20,
+    "organizations": 20,
+    "projectsPerOrg": 50,
+    "mediaRowsPerOrg": 100,
+    "actualCompiledProjectsPerOrg": 1,
+    "otherProjects": "draft-only synthetic list cardinality",
+    "media": "locally generated PNG and silent test-pattern MP4, no external retrieval"
+  },
+  "providerCalls": 0,
+  "paidProviderCalls": 0,
+  "heavyRenderAdmission": "only 409 missing-plan refusals in actual Story endpoint; no accepted render launched",
+  "hardware": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "logicalCpuCount": 9,
+    "cpuModel": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "totalMemoryBytes": 10451398656,
+    "freeMemoryAtStartBytes": 9097342976
+  },
+  "methodology": "dev server and real HTTP; first supporting-route sample may include cold compilation; subsequent levels warm. Per-IP limiter retained.",
+  "thresholds": {
+    "unexpectedErrors": 0,
+    "tenantLeaks": 0,
+    "paidCalls": 0,
+    "heavyJobs": 0,
+    "existingReference": "p95 <500ms and <2% unexpected failures; reference not a production capacity guarantee"
+  },
+  "mediaFixture": {
+    "videoBytes": 1298338,
+    "videoHash": "138e722f282f37e6f540a8fe846955b53c9d6369d9498b1cd8a44a931186b4dc",
+    "videoMs": 24000,
+    "width": 320,
+    "height": 180,
+    "audioStreams": 0,
+    "source": "generated test pattern; synthetic metadata only, not rights clearance for real external stock"
+  },
+  "setupMs": 9026,
+  "stages": [
+    {
+      "users": 1,
+      "configuredReadStageSeconds": 15,
+      "actualMs": 15447,
+      "queriesApproximateServerWide": 185,
+      "queryCounterScope": "Prisma query log count, includes periodic background queue queries; not per-route attribution",
+      "peakWorkerTreeRssBytes": 964239360,
+      "peakSampledProcessTreeCpuPct": 261.5,
+      "cpuMetricScope": "sum of sampled ps process lifetime CPU %, approximate, not utilization sampling",
+      "unexpectedErrors": 0,
+      "expected429": 0,
+      "routes": {
+        "auth-status": {
+          "requests": 1,
+          "successfulOrExpectedRefusals": 1,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 1
+          },
+          "p50Ms": 30.11,
+          "p95Ms": 30.11,
+          "p99Ms": 30.11,
+          "p95SampleCount": 1,
+          "meanBytes": 310,
+          "totalBytes": 310
+        },
+        "catalog": {
+          "requests": 1,
+          "successfulOrExpectedRefusals": 1,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 1
+          },
+          "p50Ms": 2144.04,
+          "p95Ms": 2144.04,
+          "p99Ms": 2144.04,
+          "p95SampleCount": 1,
+          "meanBytes": 22183,
+          "totalBytes": 22183
+        },
+        "native-video-range": {
+          "requests": 1,
+          "successfulOrExpectedRefusals": 1,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "206": 1
+          },
+          "p50Ms": 66.86,
+          "p95Ms": 66.86,
+          "p99Ms": 66.86,
+          "p95SampleCount": 1,
+          "meanBytes": 4096,
+          "totalBytes": 4096
+        },
+        "project-full-state/poll": {
+          "requests": 12,
+          "successfulOrExpectedRefusals": 12,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 12
+          },
+          "p50Ms": 71.92,
+          "p95Ms": 187.57,
+          "p99Ms": 187.57,
+          "p95SampleCount": 12,
+          "meanBytes": 27479,
+          "totalBytes": 329748
+        },
+        "project-list": {
+          "requests": 1,
+          "successfulOrExpectedRefusals": 1,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 1
+          },
+          "p50Ms": 56.07,
+          "p95Ms": 56.07,
+          "p99Ms": 56.07,
+          "p95SampleCount": 1,
+          "meanBytes": 17653,
+          "totalBytes": 17653
+        },
+        "render-admission-refusal": {
+          "requests": 1,
+          "successfulOrExpectedRefusals": 1,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "409": 1
+          },
+          "p50Ms": 168.09,
+          "p95Ms": 168.09,
+          "p99Ms": 168.09,
+          "p95SampleCount": 1,
+          "meanBytes": 61,
+          "totalBytes": 61
+        }
+      }
+    },
+    {
+      "users": 5,
+      "configuredReadStageSeconds": 15,
+      "actualMs": 15962,
+      "queriesApproximateServerWide": 828,
+      "queryCounterScope": "Prisma query log count, includes periodic background queue queries; not per-route attribution",
+      "peakWorkerTreeRssBytes": 1057804288,
+      "peakSampledProcessTreeCpuPct": 342.5,
+      "cpuMetricScope": "sum of sampled ps process lifetime CPU %, approximate, not utilization sampling",
+      "unexpectedErrors": 0,
+      "expected429": 0,
+      "routes": {
+        "auth-status": {
+          "requests": 6,
+          "successfulOrExpectedRefusals": 6,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 6
+          },
+          "p50Ms": 120.37,
+          "p95Ms": 405.33,
+          "p99Ms": 405.33,
+          "p95SampleCount": 6,
+          "meanBytes": 310,
+          "totalBytes": 1860
+        },
+        "catalog": {
+          "requests": 7,
+          "successfulOrExpectedRefusals": 7,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 7
+          },
+          "p50Ms": 241.92,
+          "p95Ms": 419.56,
+          "p99Ms": 419.56,
+          "p95SampleCount": 7,
+          "meanBytes": 22183,
+          "totalBytes": 155281
+        },
+        "native-video-range": {
+          "requests": 6,
+          "successfulOrExpectedRefusals": 6,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "206": 6
+          },
+          "p50Ms": 258.26,
+          "p95Ms": 447.74,
+          "p99Ms": 447.74,
+          "p95SampleCount": 6,
+          "meanBytes": 4096,
+          "totalBytes": 24576
+        },
+        "project-full-state/poll": {
+          "requests": 65,
+          "successfulOrExpectedRefusals": 65,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 65
+          },
+          "p50Ms": 227.75,
+          "p95Ms": 614.76,
+          "p99Ms": 723.81,
+          "p95SampleCount": 65,
+          "meanBytes": 27479,
+          "totalBytes": 1786135
+        },
+        "project-list": {
+          "requests": 6,
+          "successfulOrExpectedRefusals": 6,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 6
+          },
+          "p50Ms": 206.98,
+          "p95Ms": 423.53,
+          "p99Ms": 423.53,
+          "p95SampleCount": 6,
+          "meanBytes": 17653,
+          "totalBytes": 105918
+        },
+        "render-admission-refusal": {
+          "requests": 5,
+          "successfulOrExpectedRefusals": 5,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "409": 5
+          },
+          "p50Ms": 107.17,
+          "p95Ms": 113.27,
+          "p99Ms": 113.27,
+          "p95SampleCount": 5,
+          "meanBytes": 61,
+          "totalBytes": 305
+        }
+      }
+    },
+    {
+      "users": 10,
+      "configuredReadStageSeconds": 15,
+      "actualMs": 15537,
+      "queriesApproximateServerWide": 1532,
+      "queryCounterScope": "Prisma query log count, includes periodic background queue queries; not per-route attribution",
+      "peakWorkerTreeRssBytes": 1089896448,
+      "peakSampledProcessTreeCpuPct": 295.29999999999995,
+      "cpuMetricScope": "sum of sampled ps process lifetime CPU %, approximate, not utilization sampling",
+      "unexpectedErrors": 0,
+      "expected429": 0,
+      "routes": {
+        "auth-status": {
+          "requests": 12,
+          "successfulOrExpectedRefusals": 12,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 12
+          },
+          "p50Ms": 61.6,
+          "p95Ms": 807.11,
+          "p99Ms": 807.11,
+          "p95SampleCount": 12,
+          "meanBytes": 310,
+          "totalBytes": 3720
+        },
+        "catalog": {
+          "requests": 12,
+          "successfulOrExpectedRefusals": 12,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 12
+          },
+          "p50Ms": 94.82,
+          "p95Ms": 1011.72,
+          "p99Ms": 1011.72,
+          "p95SampleCount": 12,
+          "meanBytes": 22183,
+          "totalBytes": 266196
+        },
+        "native-video-range": {
+          "requests": 10,
+          "successfulOrExpectedRefusals": 10,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "206": 10
+          },
+          "p50Ms": 107.65,
+          "p95Ms": 1355.65,
+          "p99Ms": 1355.65,
+          "p95SampleCount": 10,
+          "meanBytes": 4096,
+          "totalBytes": 40960
+        },
+        "project-full-state/poll": {
+          "requests": 126,
+          "successfulOrExpectedRefusals": 126,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 126
+          },
+          "p50Ms": 103.42,
+          "p95Ms": 800.93,
+          "p99Ms": 970.47,
+          "p95SampleCount": 126,
+          "meanBytes": 27479,
+          "totalBytes": 3462354
+        },
+        "project-list": {
+          "requests": 12,
+          "successfulOrExpectedRefusals": 12,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 12
+          },
+          "p50Ms": 78.68,
+          "p95Ms": 910.84,
+          "p99Ms": 910.84,
+          "p95SampleCount": 12,
+          "meanBytes": 17653,
+          "totalBytes": 211836
+        },
+        "render-admission-refusal": {
+          "requests": 10,
+          "successfulOrExpectedRefusals": 10,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "409": 10
+          },
+          "p50Ms": 114.06,
+          "p95Ms": 133.99,
+          "p99Ms": 133.99,
+          "p95SampleCount": 10,
+          "meanBytes": 61,
+          "totalBytes": 610
+        }
+      }
+    },
+    {
+      "users": 20,
+      "configuredReadStageSeconds": 15,
+      "actualMs": 15880,
+      "queriesApproximateServerWide": 3137,
+      "queryCounterScope": "Prisma query log count, includes periodic background queue queries; not per-route attribution",
+      "peakWorkerTreeRssBytes": 1030430720,
+      "peakSampledProcessTreeCpuPct": 347,
+      "cpuMetricScope": "sum of sampled ps process lifetime CPU %, approximate, not utilization sampling",
+      "unexpectedErrors": 0,
+      "expected429": 0,
+      "routes": {
+        "auth-status": {
+          "requests": 25,
+          "successfulOrExpectedRefusals": 25,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 25
+          },
+          "p50Ms": 147.45,
+          "p95Ms": 931.31,
+          "p99Ms": 965.17,
+          "p95SampleCount": 25,
+          "meanBytes": 310.5,
+          "totalBytes": 7763
+        },
+        "catalog": {
+          "requests": 25,
+          "successfulOrExpectedRefusals": 25,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 25
+          },
+          "p50Ms": 239.4,
+          "p95Ms": 1062.24,
+          "p99Ms": 1091.01,
+          "p95SampleCount": 25,
+          "meanBytes": 22206.5,
+          "totalBytes": 555163
+        },
+        "native-video-range": {
+          "requests": 25,
+          "successfulOrExpectedRefusals": 25,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "206": 25
+          },
+          "p50Ms": 259.34,
+          "p95Ms": 1228.5,
+          "p99Ms": 1245.07,
+          "p95SampleCount": 25,
+          "meanBytes": 4096,
+          "totalBytes": 102400
+        },
+        "project-full-state/poll": {
+          "requests": 263,
+          "successfulOrExpectedRefusals": 263,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 263
+          },
+          "p50Ms": 93.73,
+          "p95Ms": 592.2,
+          "p99Ms": 695.97,
+          "p95SampleCount": 263,
+          "meanBytes": 27479,
+          "totalBytes": 7226977
+        },
+        "project-list": {
+          "requests": 25,
+          "successfulOrExpectedRefusals": 25,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "200": 25
+          },
+          "p50Ms": 158.95,
+          "p95Ms": 916.41,
+          "p99Ms": 953.2,
+          "p95SampleCount": 25,
+          "meanBytes": 17653,
+          "totalBytes": 441325
+        },
+        "render-admission-refusal": {
+          "requests": 20,
+          "successfulOrExpectedRefusals": 20,
+          "expected429": 0,
+          "unexpected": 0,
+          "status": {
+            "409": 20
+          },
+          "p50Ms": 168.62,
+          "p95Ms": 231.17,
+          "p99Ms": 231.27,
+          "p95SampleCount": 20,
+          "meanBytes": 61,
+          "totalBytes": 1220
+        }
+      }
+    }
+  ],
+  "integrity": {
+    "isolatedFixtureDb": true,
+    "tenantLeakProbesPassed": true,
+    "leanStatusTenantProbePassed": false,
+    "stockRangeExact": true,
+    "syntheticRenderStatusRows": 20,
+    "actualDurableJobRows": 0,
+    "usageRecords": 0,
+    "providerCredentials": 0,
+    "actualRenderAttemptsExpected": 0,
+    "stageObservations": 677,
+    "outboundRefusals": 0,
+    "blockedFrameworkMetadata": 1
+  },
+  "passes": true,
+  "completedAt": "2026-12-27T22:20:16.898Z"
+}

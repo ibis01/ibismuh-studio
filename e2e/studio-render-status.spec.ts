@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 // state only. No render/worker/provider dispatch. The account is deleted at
 // the end and the fixture refuses a deployed/non-SQLite data source.
 const run = randomUUID().slice(0, 8);
-const password = "perf01b-fixture-123";
+const password = randomUUID() + "Aa1!";
 const title = `PERF01B status probe ${run}`;
 const cookies: string[] = [];
 

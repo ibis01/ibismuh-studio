@@ -1594,9 +1594,10 @@ async function runRenderJob(jobId: string): Promise<void> {
     const copyBound = async (a:AssetRecord):Promise<string>=>{
       const file=await materializeAssetPath(a.storageKey);
       if(!inputScratch)return file;
-      const name=path.join(inputScratch,sha256Hex(a.id)+(a.kind==="video"?".mp4":a.kind==="audio"?".wav":path.extname(a.storageKey)||".png"));
-      await copyFile(file,name);
-      const h=createHash("sha256");for await(const chunk of createReadStream(name))h.update(chunk as Buffer);
+      const name=path.join(/*turbopackIgnore: true*/ inputScratch,sha256Hex(a.id)+(a.kind==="video"?".mp4":a.kind==="audio"?".wav":path.extname(a.storageKey)||".png"));
+      // Runtime-only materialized bytes are created after admission; never trace them into a build.
+      await copyFile(/*turbopackIgnore: true*/ file,/*turbopackIgnore: true*/ name);
+      const h=createHash("sha256");for await(const chunk of createReadStream(/*turbopackIgnore: true*/ name))h.update(chunk as Buffer);
       if(h.digest("hex")!==a.contentHash)throw new RenderStageError("provider-stale-asset","Story source bytes differ from admitted hash");
       return name;
     };
