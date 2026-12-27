@@ -97,7 +97,7 @@ async function phaseA(): Promise<void> {
 
   // Registry completeness — every kind the routes start must be resumable.
   // resumableKinds() is registry-derived (S33 contract fix), so the loop is
-  // a tautology by construction; the real pin is exhaustiveness — all 27
+  // a tautology by construction; the real pin is exhaustiveness — all 28
   // JobKind values registered, no strays (whiteboard joined in S67,
   // consistency in S77, reference in S88, scene3d in S94, scene-recheck in
   // S116, graphics in S123, reconstruction in the Unlimited-SVG phase-7
@@ -111,11 +111,11 @@ async function phaseA(): Promise<void> {
     "render", "short", "convert", "verify", "comments", "director",
     "continuity", "thumbnail", "variants", "slide", "qc", "upload",
     "portrait", "poses", "whiteboard", "consistency", "reference", "scene3d",
-    "scene-recheck", "graphics", "reconstruction",
+    "scene-recheck", "graphics", "reconstruction", "studio-render",
   ];
   ok(
     allKinds.every((k) => kinds.includes(k)),
-    "all 27 JobKind values are handler-registered (upload since Stage 6, whiteboard since S67, consistency since S77, reference since S88, scene3d since S94, scene-recheck since S116, graphics since S123, reconstruction since the Unlimited-SVG phase-7 seam)"
+    "all 28 JobKind values are handler-registered (upload since Stage 6, whiteboard since S67, consistency since S77, reference since S88, scene3d since S94, scene-recheck since S116, graphics since S123, reconstruction since the Unlimited-SVG phase-7 seam, durable Story since PERF-01)"
   );
   ok(kinds.length === allKinds.length, `no stray handler kinds (got ${kinds.length})`);
 

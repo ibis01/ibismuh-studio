@@ -51,6 +51,10 @@ const SUITES = [
   { name: "unit", script: "scripts/test-unit.mts" },
   { name: "billing", script: "scripts/test-billing.mts" },
   { name: "queue", script: "scripts/test-queue.mts" },
+  // Real independent multiprocess claims and atomic Story admission exercise
+  // the new durable billing/render path on the existing CI test database.
+  { name: "perf01-claims", script: "scripts/test-perf01-queue-claims.mts" },
+  { name: "perf01-admission", script: "scripts/test-perf01-story-admission.mts" },
 ];
 
 fs.rmSync(COV_DIR, { recursive: true, force: true });
