@@ -15,7 +15,7 @@ assert.equal(storyVideoAllowedForPolicy(library, true), true);
 assert.equal(storyVideoAllowedForPolicy({ requestJson: '{"faceStatus":"prominent"}' }, true), false);
 assert.equal(storyVideoAllowedForPolicy({ requestJson: '{"safetyFlags":["unsafe"]}' }, false), false);
 const shot = directVisualStory([{ id: "s1", index: 0, narration: "A train crosses the bridge.", visualIntent: "Train crossing a bridge" }], { topic: "Bridge" }).shots[0];
-const record: StoryAssetRecord = { id: "video", kind: "video", durationMs: 2500, mutedVideoVerified: true, checksum: library.contentHash!, sourceUrl: library.sourcePageUrl!, license: { spdx: "CC0-1.0", sourceUrl: library.licenseUrl!, approved: true }, width: 320, height: 240, aspectRatio: 4 / 3, subject: ["bridge", "train"], action: ["crossing"], palette: [], safetyFlags: [], previewKey: library.storageKey!, storageKey: library.storageKey!, provenance: "stock", rightsStatus: "approved", faceStatus: "none" };
+const record: StoryAssetRecord = { id: "video", kind: "video", durationMs: 2500, mutedVideoVerified: true, checksum: library.contentHash, sourceUrl: library.sourcePageUrl, license: { spdx: "CC0-1.0", sourceUrl: library.licenseUrl, approved: true }, width: 320, height: 240, aspectRatio: 4 / 3, subject: ["bridge", "train"], action: ["crossing"], palette: [], safetyFlags: [], previewKey: library.storageKey, storageKey: library.storageKey, provenance: "stock", rightsStatus: "approved", faceStatus: "none" };
 assert.equal(matchStoryAsset(shot, [record], { minimumDurationMs: 2000 }).status, "matched");
 assert.equal(matchStoryAsset(shot, [record], { minimumDurationMs: 3000 }).status, "no-match");
 assert.equal(matchStoryAsset(shot, [{ ...record, action: ["sleeping"] }]).status, "no-match", "stock motion must match action, not just generic subject");
@@ -45,3 +45,18 @@ try {
   await assert.rejects(renderStudioScenes({ ...ctx, scenes: [{ ...scene, videoPath: audioClip }] }, scratch, { width: 1920, height: 1080 }, 30), /not a silent/);
   console.log("✓ actual mixed still/stock render: 1080p 30fps, exact 36 silent clip frames, clips too short or with an audio stream refused");
 } finally { await fs.rm(scratch, { recursive: true, force: true }); }
+
+// Migration-era guard: an unmanaged DB already shaped by db-push must not
+// replay the delivery-mode ALTER, while the pre-column era must execute it.
+const { BASELINE_SENTINELS, decideBaselinePrefix } = await import("./migrate-stage2.mjs");
+const names = BASELINE_SENTINELS.map((s: { migration: string }) => s.migration);
+assert.deepEqual(names, [...names].sort());
+assert.equal(names.at(-1), "20261227170000_story_caption_mode");
+const before = (table: string, column: string) => table === "WhiteboardWorkflow" && column === "stateVersion";
+const previous = decideBaselinePrefix(BASELINE_SENTINELS, () => false, before, () => false);
+assert.equal(previous.at(-1), "20261213150000_whiteboard_workflow_stabilization");
+assert.ok(!previous.includes("20261227170000_story_caption_mode"));
+const current = decideBaselinePrefix(BASELINE_SENTINELS, () => false, (table: string, column: string) =>
+  (table === "RenderJob" && column === "captionMode") || before(table, column), () => false);
+assert.equal(current.at(-1), "20261227170000_story_caption_mode");
+console.log("✓ Story delivery-mode migration is last in the baseline chain, existing schema does not replay it");

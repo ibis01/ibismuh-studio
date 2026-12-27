@@ -252,6 +252,8 @@ export const BASELINE_SENTINELS = [
   // it, while an older database falls through to the M1 sentinel and deploys
   // normally.
   { migration: "20261213150000_whiteboard_workflow_stabilization", column: ["WhiteboardWorkflow", "stateVersion"] },
+  // A db-push schema already carrying the delivery mode must not replay ADD COLUMN.
+  { migration: "20261227170000_story_caption_mode", column: ["RenderJob", "captionMode"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
