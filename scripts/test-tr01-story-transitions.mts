@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { allocateStoryTransitionFrames, storyFrameAtTime, storySceneProgress, storyTransitionProgress, STORY_CUT, type StoryTransitionSpec } from "../src/lib/ibismuh/story-transition-clock";
-import { finalizeStudioArtifact, renderStudioScenes, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
+import { buildStoryFadeFilterGraph, finalizeStudioArtifact, renderStudioScenes, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
 import { renderStoryCaptionPng } from "../src/lib/ibismuh/story-caption-overlay";
 import { storyCaptionLayout } from "../src/lib/ibismuh/story-caption-style";
 import { runProcess } from "../src/lib/ibismuh/proc";
@@ -27,6 +27,16 @@ assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"dissolve",durationMs:300} as StoryTransitionSpec,STORY_CUT]),/Unsupported/);
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT]),/align/);
 console.log("✓ cumulative Story transition frame clock, first/last samples and fail-closed duration/style/boundaries");
+// Structural perf regression: a realistic long scene must not feed 660
+// frames through blend just because the incoming opacity eventually reaches 1.
+const longGraph=buildStoryFadeFilterGraph(60,{startFrame:60,frameCount:660,fadeFrames:15},30);
+assert.match(longGraph,/tpad=stop_mode=clone:stop=14,/);
+assert.match(longGraph,/\[headInput\]trim=end_frame=15,/);
+assert.match(longGraph,/\[tailInput\]trim=start_frame=15,/);
+assert.match(longGraph,/\[hold\]\[head\]blend=/);
+assert.match(longGraph,/\[fade\]\[tail\]concat=n=2:v=1:a=0/);
+assert(!longGraph.includes("stop=659"));
+console.log("✓ 22-second Story scene structurally blends only its 15-frame head, tail bypasses expression");
 
 const scratch=await fs.mkdtemp(path.join(os.tmpdir(),"tr01-story-test-"));
 const image=path.join(scratch,"outgoing.png"),incomingImage=path.join(scratch,"incoming.png"),clip=path.join(scratch,"incoming.mp4"),audioPath=path.join(scratch,"audio.m4a");

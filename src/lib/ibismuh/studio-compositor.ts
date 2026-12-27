@@ -355,13 +355,26 @@ async function verifyStoryFrames(file: string, dims: {width:number;height:number
  * previous FINAL uncaptioned frame into a held source; blend it with the
  * actual incoming frame at the same local timestamp, never freeze/skip the
  * incoming clip. The output remains exactly the incoming frame count. */
-async function applyStoryFade(previous: string, incoming: string, destination: string, previousFrames: number, window: StorySceneFrames, dims:{width:number;height:number}, fps:number): Promise<void> {
+export function buildStoryFadeFilterGraph(previousFrames: number, window: StorySceneFrames, fps: number): string {
+  // Blend ONLY the bounded fade head. Evaluating the per-pixel expression
+  // over the whole incoming scene (even with alpha=1) makes a 22-second
+  // 1080p still needlessly expensive. The untouched visual tail bypasses
+  // blend, then concatenation restores the exact local CFR frame clock.
+  if (window.fadeFrames < 2 || window.fadeFrames >= window.frameCount) throw new Error("studio-compose: Story fade head must leave an unchanged scene tail");
   const alpha = `clip((N-1)/${window.fadeFrames-1},0,1)`; // FFmpeg blend N is 1-based
   const filters = [
-    `[0:v]trim=start_frame=${previousFrames-1}:end_frame=${previousFrames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${window.frameCount-1},setpts=N/(${fps}*TB),format=yuv420p[hold]`,
-    `[1:v]setpts=N/(${fps}*TB),format=yuv420p[incoming]`,
-    `[hold][incoming]blend=all_expr='A*(1-${alpha})+B*${alpha}':shortest=1[v]`,
+    `[0:v]trim=start_frame=${previousFrames-1}:end_frame=${previousFrames},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${window.fadeFrames-1},setpts=N/(${fps}*TB),format=yuv420p[hold]`,
+    "[1:v]split=2[headInput][tailInput]",
+    `[headInput]trim=end_frame=${window.fadeFrames},setpts=N/(${fps}*TB),format=yuv420p[head]`,
+    `[tailInput]trim=start_frame=${window.fadeFrames},setpts=N/(${fps}*TB),format=yuv420p[tail]`,
+    `[hold][head]blend=all_expr='A*(1-${alpha})+B*${alpha}':shortest=1[fade]`,
+    `[fade][tail]concat=n=2:v=1:a=0,setpts=N/(${fps}*TB)[v]`,
   ].join(";");
+  return filters;
+}
+
+async function applyStoryFade(previous: string, incoming: string, destination: string, previousFrames: number, window: StorySceneFrames, dims:{width:number;height:number}, fps:number): Promise<void> {
+  const filters=buildStoryFadeFilterGraph(previousFrames,window,fps);
   await runProcess("ffmpeg", ["-y","-threads","2","-i",previous,"-threads","2","-i",incoming,"-filter_complex_threads","1","-filter_complex",filters,"-map","[v]","-r",String(fps),"-frames:v",String(window.frameCount),...X264_ARGS,"-threads","2","-an","-sn","-dn",destination],{timeoutMs:120_000,label:"studio-compose Story visual fade"});
   await verifyStoryFrames(destination,dims,fps,window.frameCount,false);
 }
