@@ -21,6 +21,7 @@ export interface StudioMusicMix {
 export interface StudioMusicMixInput {
   narrationPath: string;
   bedPath: string;
+  cues?: { path: string; gain: number; startSample: number; endSample: number; sourceSamples: number; transitionSamples: number }[];
   mix: StudioMusicMix;
   /** Measured Story timeline length, rounded to integral milliseconds. */
   totalMs: number;
@@ -88,7 +89,20 @@ export async function renderStudioMusicMix(input: StudioMusicMixInput): Promise<
   const checkCancelled = input.checkCancelled ?? (async () => {});
   await checkCancelled();
   const voice = await audioProbe(input.narrationPath);
-  await audioProbe(input.bedPath);
+  if (!input.cues) await audioProbe(input.bedPath);
+  else {
+    const cues = input.cues;
+    if (cues.length < 2 || cues.length > 3 || cues[0].startSample !== 0 || cues.at(-1)?.endSample !== input.totalMs*48 ||
+        cues.some((c,i) => ![c.startSample,c.endSample,c.sourceSamples,c.transitionSamples].every(Number.isSafeInteger) ||
+          c.endSample-c.startSample < 96000 || (i > 0 && c.startSample !== cues[i-1].endSample) ||
+          c.transitionSamples !== (i===cues.length-1 ? 0 : 24000) || c.sourceSamples !== c.endSample-c.startSample+c.transitionSamples ||
+          !Number.isFinite(c.gain) || c.gain < 0 || c.gain > 1))
+      throw new Error("Invalid measured Story cue clock");
+    for (const c of cues) {
+      const probe = await audioProbe(c.path);
+      if (Math.floor(probe.durationMs*48 + 0.00001) < c.sourceSamples) throw new Error("Story cue source is too short; no implicit loop");
+    }
+  }
   // The measured Story clock may be rounded to a video frame boundary. A
   // sub-frame trim is allowed, never truncating a materially longer voice.
   if (voice.durationMs > input.totalMs + 50) throw new Error("Story music mix would truncate narration");
@@ -108,7 +122,7 @@ export async function renderStudioMusicMix(input: StudioMusicMixInput): Promise<
   const bedFilter = bed
     .replace(input.mix.fadeInSec === 0 ? /,afade=t=in:d=[\d.]+/ : /$^/, "")
     .replace(input.mix.fadeOutSec === 0 ? /,afade=t=out:st=[\d.]+:d=[\d.]+/ : /$^/, "");
-  const graph = [
+  let graph = [
     `[0:a]aresample=${sampleRate},${exactLength}[narration]`,
     voiceSplitChain().replace("[0:a]", "[narration]"),
     bedFilter,
@@ -118,8 +132,27 @@ export async function renderStudioMusicMix(input: StudioMusicMixInput): Promise<
   let succeeded = false;
   try {
     await checkCancelled();
+    let bedArgs = ["-stream_loop", "-1", "-t", duration, ...localInput, "-i", input.bedPath];
+    if (input.cues) {
+      // Materialize a bounded, sample-exact bed from verified local sources.
+      // PCM duration is independently checked before voice mixing: a short
+      // source must never be hidden by narration padding or AAC priming.
+      const cueBed = path.join(work,"cue-bed.wav");
+      const cueGraph: string[] = input.cues.map((c,i) =>
+        `[${i}:a]aresample=${sampleRate},aformat=channel_layouts=stereo,atrim=end_sample=${c.sourceSamples},asetpts=N/SR/TB,volume=${c.gain.toFixed(6)}[cue${i}]`);
+      for (let i=1;i<input.cues.length;i++) {
+        cueGraph.push(`[${i===1?"cue0":"joined"+(i-1)}][cue${i}]acrossfade=ns=${input.cues[i-1].transitionSamples}:c1=qsin:c2=qsin[joined${i}]`);
+      }
+      await runProcess("ffmpeg", ["-nostdin","-y","-v","error","-xerror",...input.cues.flatMap(c=>[...localInput,"-i",c.path]),
+        "-filter_complex_threads","1","-filter_complex",cueGraph.join(";"),"-map",`[joined${input.cues.length-1}]`,"-ar","48000","-ac","2","-c:a","pcm_f32le",cueBed], {timeoutMs,label:"Story cue crossfades"});
+      const bed = await audioProbe(cueBed);
+      if (Math.abs(bed.durationMs*48-samples)>0.05) throw new Error("Story cue bed does not cover exact sample clock");
+      await checkCancelled();
+      bedArgs = [...localInput,"-i",cueBed];
+      graph = graph.replace(bedFilter, bedFilter.replace(/volume=[\d.]+/, "volume=1"));
+    }
     await runProcess("ffmpeg", ["-nostdin", "-y", "-v", "error", "-xerror", ...localInput, "-i", input.narrationPath,
-      "-stream_loop", "-1", "-t", duration, ...localInput, "-i", input.bedPath,
+      ...bedArgs,
       "-filter_threads", "1", "-filter_complex_threads", "1", "-filter_complex", graph, "-map", "[output]", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-ar", String(sampleRate), "-ac", "2", "-threads", "1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "pcm_f32le", rawPath,
     ], { timeoutMs, label: "Story bed mix" });
     await checkCancelled();
@@ -145,7 +178,7 @@ export async function renderStudioMusicMix(input: StudioMusicMixInput): Promise<
     return { audioPath, measurement, sourceMeasurement };
   } finally {
     // A failed/cancelled mix cannot leave publishable-looking partial bytes.
-    if (succeeded) await fs.rm(rawPath, { force: true });
+    if (succeeded) { await fs.rm(rawPath, { force: true }); await fs.rm(path.join(work,"cue-bed.wav"), { force: true }); }
     else await fs.rm(work, { recursive: true, force: true });
   }
 }

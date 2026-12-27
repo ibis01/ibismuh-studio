@@ -1270,7 +1270,8 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       if(ctx.approvedMusic){
         const m=await measureLoudness(state.result.finalPath);
         if(!m||!Number.isFinite(m.integratedLUFS)||!Number.isFinite(m.truePeakDBTP)||Math.abs(m.integratedLUFS+16)>2||m.truePeakDBTP>-1)throw new RenderStageError("qc-failure","final delivered music mix failed decoded loudness/true peak validation");
-        state.result.validation.checks.push({id:"approved-music-mix",pass:true,detail:`${ctx.approvedMusic.fingerprint} · ${m.integratedLUFS} LUFS · ${m.truePeakDBTP} dBTP · ${ctx.approvedMusic.licenseType} · ${ctx.approvedMusic.attributionText??"no attribution required"}`});
+        const credits=ctx.approvedMusic.mode==="cues"?ctx.approvedMusic.trackReceipts.map(t=>`${t.trackName}: ${t.licenseType} · ${t.attributionText??"no attribution required"}`).join("; "):`${ctx.approvedMusic.licenseType} · ${ctx.approvedMusic.attributionText??"no attribution required"}`;
+        state.result.validation.checks.push({id:"approved-music-mix",pass:true,detail:`${ctx.approvedMusic.fingerprint} · ${m.integratedLUFS} LUFS · ${m.truePeakDBTP} dBTP · ${credits}`});
       }
       run.status = "done";
       const passed = state.result.validation.checks.filter((c) => c.pass).length;
