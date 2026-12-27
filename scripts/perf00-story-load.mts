@@ -13,12 +13,14 @@ import { performance } from "node:perf_hooks";
 
 const root=process.cwd();
 const args=process.argv.slice(2);
-if(args.some(v=>!["--smoke","--baseline","--large","--short"].includes(v))||args.includes("--smoke")&&args.includes("--baseline")||args.includes("--large")&&args.includes("--smoke"))throw Error("Accepted flags only: --smoke or --baseline, optionally --large or --short; no external URL");
+if(args.some(v=>!["--smoke","--baseline","--large","--short","--lean-status"].includes(v))||args.includes("--smoke")&&args.includes("--baseline")||args.includes("--large")&&args.includes("--smoke"))throw Error("Accepted flags only: --smoke or --baseline, optionally --large, --short or --lean-status; no external URL");
 for(const key of ["BASE_URL","K6_BASE_URL","PERF_BASE_URL","PERF00_BASE_URL"])if(process.env[key])throw Error("External/override target refused; harness starts its own literal-loopback server");
 if(process.env.NODE_ENV==="production"||["VERCEL","VERCEL_ENV","FLY_MACHINE_ID","FLY_ALLOC_ID","FLY_APP_NAME"].some(k=>Boolean(process.env[k])))throw Error("PERF00 refuses deployment environment");
 if(process.env.DATABASE_URL&&!process.env.DATABASE_URL.startsWith("file:"))throw Error("Refusing nonlocal ambient database configuration");
 if(process.env.IBISMUH_STUDIO_STORAGE_DRIVER&&process.env.IBISMUH_STUDIO_STORAGE_DRIVER!=="local")throw Error("Refusing nonlocal ambient storage configuration");
 const mode=args.includes("--baseline")?"baseline":"smoke";
+const pollMode=args.includes("--lean-status")?"lean-render-status":"full-project-state";
+const leanStatus=pollMode==="lean-render-status";
 const levels=mode==="baseline"?[1,5,10,20]:[1,2];
 const seconds=mode==="smoke"?6:args.includes("--short")?15:60;
 const maxUsers=Math.max(...levels);
@@ -31,7 +33,7 @@ const output=path.join(root,"validation","perf00",run);
 await mkdir(uploadRoot,{recursive:true});await mkdir(output,{recursive:true});
 const receiptPath=path.join(output,"receipt.json");
 const localEnvKeys=new Set(["DATABASE_URL","IBISMUH_STUDIO_AUTH_SECRET","IBISMUH_STUDIO_ENCRYPTION_KEY","IBISMUH_STUDIO_EMAIL_MODE","IBISMUH_STUDIO_STORAGE_DRIVER","IBISMUH_STUDIO_TTS_PROVIDER","IBISMUH_STUDIO_LOG_QUERIES","IBISMUH_STUDIO_UPLOAD_ROOT"]);
-const receipt:Record<string,unknown>={schema:1,run,mode,secondsPerLevel:seconds,concurrency:levels,database:"fresh temporary SQLite, not shared production PostgreSQL",fixtures:{users:maxUsers,organizations:maxUsers,projectsPerOrg,mediaRowsPerOrg:assetsPerOrg,actualCompiledProjectsPerOrg:1,otherProjects:"draft-only synthetic list cardinality",media:"locally generated PNG and silent test-pattern MP4, no external retrieval"},providerCalls:0,paidProviderCalls:0,heavyRenderAdmission:"only 409 missing-plan refusals in actual Story endpoint; no accepted render launched",hardware:{platform:os.platform(),arch:os.arch(),node:process.version,logicalCpuCount:os.cpus().length,cpuModel:os.cpus()[0]?.model,totalMemoryBytes:os.totalmem(),freeMemoryAtStartBytes:os.freemem()},methodology:"dev server and real HTTP; first supporting-route sample may include cold compilation; subsequent levels warm. Per-IP limiter retained.",thresholds:{unexpectedErrors:0,tenantLeaks:0,paidCalls:0,heavyJobs:0,existingReference:"p95 <500ms and <2% unexpected failures; reference not a production capacity guarantee"}};
+const receipt:Record<string,unknown>={schema:1,run,mode,pollMode,secondsPerLevel:seconds,concurrency:levels,database:"fresh temporary SQLite, not shared production PostgreSQL",fixtures:{users:maxUsers,organizations:maxUsers,projectsPerOrg,mediaRowsPerOrg:assetsPerOrg,actualCompiledProjectsPerOrg:1,otherProjects:"draft-only synthetic list cardinality",media:"locally generated PNG and silent test-pattern MP4, no external retrieval"},providerCalls:0,paidProviderCalls:0,heavyRenderAdmission:"only 409 missing-plan refusals in actual Story endpoint; no accepted render launched",hardware:{platform:os.platform(),arch:os.arch(),node:process.version,logicalCpuCount:os.cpus().length,cpuModel:os.cpus()[0]?.model,totalMemoryBytes:os.totalmem(),freeMemoryAtStartBytes:os.freemem()},methodology:"dev server and real HTTP; first supporting-route sample may include cold compilation; subsequent levels warm. Per-IP limiter retained.",thresholds:{unexpectedErrors:0,tenantLeaks:0,paidCalls:0,heavyJobs:0,existingReference:"p95 <500ms and <2% unexpected failures; reference not a production capacity guarantee"}};
 let server:ReturnType<typeof spawn>|null=null;
 let db:typeof import("../src/lib/db").db|null=null;
 let queryCount=0,outboundRefusals=0,blockedFrameworkMetadata=0,logCarry="",serverExited=false;
@@ -71,6 +73,18 @@ function sampleResources(){
 type Actor={org:string;cookie:string;project:string;draft:string;media:string;image:string;allowedAssets:Set<string>};
 type Observation={route:string;status:number;ms:number;bytes:number;expected:boolean;error?:string};
 const outcomes:Observation[]=[];
+// The only workload difference in --lean-status mode is primary polling.
+// Exact wire shape and own project/state are validated on every read.
+function validateLeanStatus(raw:Buffer,headers:Headers,actor:Actor){
+ assert.ok(raw.length<2048,"lean status payload must remain bounded");
+ assert.match(headers.get("cache-control")??"",/private/);assert.match(headers.get("cache-control")??"",/no-store/);
+ const j=JSON.parse(raw.toString());
+ assert.deepEqual(Object.keys(j).sort(),["job","projectId","projectUpdatedAt","revisionId"]);
+ assert.equal(j.projectId,actor.project);assert.ok(typeof j.revisionId==="string"&&typeof j.projectUpdatedAt==="string");
+ assert.deepEqual(Object.keys(j.job).sort(),["cancelRequested","createdAt","endedAt","failureClass","failureDetail","id","label","progress","retryCount","stage","startedAt","state","updatedAt"].sort());
+ assert.equal(j.job.id.length>0,true);assert.equal(j.job.state,"running");assert.equal(j.job.stage,"scene-render");assert.equal(j.job.progress,0.4);assert.equal(j.job.label,"PERF00 synthetic status only");
+}
+
 function percentile(xs:number[],p:number){if(!xs.length)return null;const ordered=[...xs].sort((a,b)=>a-b);return Number(ordered[Math.min(ordered.length-1,Math.max(0,Math.ceil(p*ordered.length)-1))].toFixed(2))}
 function summarize(rows:Observation[]){return Object.fromEntries([...new Set(rows.map(r=>r.route))].sort().map(route=>{const all=rows.filter(r=>r.route===route);const usable=all.filter(r=>r.expected&&r.status!==429);const status:Record<string,number>={};for(const r of all)status[r.status]=(status[r.status]??0)+1;return [route,{requests:all.length,successfulOrExpectedRefusals:usable.length,expected429:all.filter(r=>r.status===429&&r.expected).length,unexpected:all.filter(r=>!r.expected).length,status,p50Ms:percentile(usable.map(r=>r.ms),.5),p95Ms:percentile(usable.map(r=>r.ms),.95),p99Ms:percentile(usable.map(r=>r.ms),.99),p95SampleCount:usable.length,meanBytes:Number((all.reduce((n,r)=>n+r.bytes,0)/Math.max(1,all.length)).toFixed(1)),totalBytes:all.reduce((n,r)=>n+r.bytes,0)}]}))}
 function pause(ms:number){return new Promise<void>(r=>setTimeout(r,Math.max(0,ms)))}
@@ -213,6 +227,12 @@ if(typeof globalThis.fetch==="function"){
  const a=actors[0],b=actors[1];assert.ok(a&&b);
  await call("preflight-auth-test","/api/projects/"+a.project,{cookie:a.cookie,expect:[200],validate(raw){const j=JSON.parse(raw.toString());assert.equal(j.project.id,a.project);assert.equal(j.planRevision.laneScenes.length,7)}});
  await call("preflight-cross-project","/api/projects/"+a.project,{cookie:b.cookie,expect:[404]});
+ if(leanStatus){
+   await call("preflight-lean-status","/api/projects/"+a.project+"/render-status",{cookie:a.cookie,expect:[200],validate(raw,headers){validateLeanStatus(raw,headers,a)}});
+   await call("preflight-cross-lean-status","/api/projects/"+a.project+"/render-status",{cookie:b.cookie,expect:[404]});
+   await call("preflight-anonymous-lean-status","/api/projects/"+a.project+"/render-status",{expect:[401]});
+ }
+
  await call("preflight-cross-asset","/api/media-assets/"+a.media,{cookie:b.cookie,expect:[404]});
  await call("preflight-range","/api/media-assets/"+a.media,{cookie:a.cookie,range:"bytes=4096-8191",expect:[206],validate(raw,headers){assert.equal(headers.get("content-range"),`bytes 4096-8191/${video.length}`);assert.deepEqual(raw,video.subarray(4096,8192))}});
  await call("preflight-admission","/api/projects/"+a.draft+"/render",{method:"POST",cookie:a.cookie,body:{action:"start",captionMode:"burned"},expect:[409],validate(raw){assert.match(JSON.parse(raw.toString()).error,/compile a plan first/)}});
@@ -226,7 +246,9 @@ if(typeof globalThis.fetch==="function"){
      let tick=0;
      while(performance.now()<until){
        const turn=performance.now();
-       const primary=await call("project-full-state/poll","/api/projects/"+actor.project,{cookie:actor.cookie,expect:[200],allow429:true,measure:true,validate(raw){const j=JSON.parse(raw.toString());assert.equal(j.project.id,actor.project);assert.equal(j.job.label,"PERF00 synthetic status only")}});
+       const primary=leanStatus
+         ? await call("project-render-status/poll","/api/projects/"+actor.project+"/render-status",{cookie:actor.cookie,expect:[200],allow429:true,measure:true,validate(raw,headers){validateLeanStatus(raw,headers,actor)}})
+         : await call("project-full-state/poll","/api/projects/"+actor.project,{cookie:actor.cookie,expect:[200],allow429:true,measure:true,validate(raw){const j=JSON.parse(raw.toString());assert.equal(j.project.id,actor.project);assert.equal(j.job.label,"PERF00 synthetic status only")}});
        if(primary.retryMs){await pause(Math.min(primary.retryMs,until-performance.now()));continue}
        // Every third poll launches one of the editor's supporting reads.
        if(tick++%3===0){
@@ -247,19 +269,19 @@ if(typeof globalThis.fetch==="function"){
    const rows=outcomes.slice(before);
    stageReceipts.push({users,configuredReadStageSeconds:seconds,actualMs:Math.round(performance.now()-started),queriesApproximateServerWide:queryCount-queriesBefore,queryCounterScope:"Prisma query log count, includes periodic background queue queries; not per-route attribution",peakWorkerTreeRssBytes:rssPeak,peakSampledProcessTreeCpuPct:cpuPeak,cpuMetricScope:"sum of sampled ps process lifetime CPU %, approximate, not utilization sampling",unexpectedErrors:rows.filter(r=>!r.expected).length,expected429:rows.filter(r=>r.status===429&&r.expected).length,routes:summarize(rows)});
    receipt.stages=stageReceipts;await writeReceipt();
-   console.log("PERF00 stage",users,"VU",rows.length,"requests;",rows.filter(r=>r.status===429).length,"429;",rows.filter(r=>!r.expected).length,"unexpected");
+   console.log("PERF00 stage",pollMode,users,"VU",rows.length,"requests;",rows.filter(r=>r.status===429).length,"429;",rows.filter(r=>!r.expected).length,"unexpected");
  }
  const syntheticCount=await db.renderJob.count();
  const actualJobCount=await db.job.count();
  const usageRecords=await db.usageRecord.count();
  // Metadata-only stubs have no output artifact and may not be mistaken for a
  // positive execution proof. A real render would allocate an additional row.
- receipt.integrity={isolatedFixtureDb:true,tenantLeakProbesPassed:true,stockRangeExact:true,syntheticRenderStatusRows:syntheticCount,actualDurableJobRows:actualJobCount,usageRecords,providerCredentials:await db.providerCredential.count(),actualRenderAttemptsExpected:0,stageObservations:outcomes.length,outboundRefusals,blockedFrameworkMetadata};
+ receipt.integrity={isolatedFixtureDb:true,tenantLeakProbesPassed:true,leanStatusTenantProbePassed:leanStatus,stockRangeExact:true,syntheticRenderStatusRows:syntheticCount,actualDurableJobRows:actualJobCount,usageRecords,providerCredentials:await db.providerCredential.count(),actualRenderAttemptsExpected:0,stageObservations:outcomes.length,outboundRefusals,blockedFrameworkMetadata};
  assert.equal(outboundRefusals,0,"no attempted outbound provider calls");assert.equal(syntheticCount,actors.length);assert.equal(actualJobCount,0);assert.equal(usageRecords,0);assert.equal(await db.providerCredential.count(),0);
  receipt.passes=outcomes.every(o=>o.expected);
  receipt.completedAt=new Date().toISOString();await writeReceipt();
  console.log("PERF00 receipt",path.relative(root,receiptPath));
- console.log("PERF00 machine-readable summary",JSON.stringify({stages:receipt.stages,integrity:receipt.integrity,passes:receipt.passes}));
+ console.log("PERF00 machine-readable summary",JSON.stringify({pollMode,stages:receipt.stages,integrity:receipt.integrity,passes:receipt.passes}));
  if(!receipt.passes)process.exitCode=1;
 }catch(error){receipt.error=error instanceof Error?error.message:"fixture failed";receipt.passes=false;await writeReceipt();console.error("PERF00 blocked/fail:",receipt.error);process.exitCode=1}
 finally{

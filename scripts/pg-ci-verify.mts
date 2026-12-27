@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createPrisma } from "../src/lib/ibismuh/prisma-factory.mjs";
 
 // PostgreSQL CI verification battery (S61) — the lane the S60 incident
@@ -179,6 +180,8 @@ try {
     console.error(`\npg-ci-verify: ${failures} assertion(s) FAILED`);
     process.exit(1);
   }
+  execFileSync(process.execPath,["--import","tsx","scripts/test-perf01-queue-claims.mts"],{stdio:"inherit",timeout:120000,env:process.env});
+  execFileSync(process.execPath,["--import","tsx","scripts/test-perf01-story-admission.mts"],{stdio:"inherit",timeout:180000,env:process.env});
   console.log("\npg-ci-verify: all assertions held — the Postgres lane is healthy");
 } catch (err) {
   console.error(

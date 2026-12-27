@@ -4,7 +4,7 @@
 // layout orchestration for the whole six-lane studio. The user only ever
 // sees this route — everything is composed here.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp, Clapperboard, Film, Loader2, Save, Sparkles } from "lucide-react";
@@ -32,6 +32,7 @@ import {
   ApiClientError,
   compilePlan,
   getProject,
+  getStudioRenderStatus,
   listProjects,
   updateProject,
 } from "./api-client";
@@ -47,6 +48,7 @@ import { QcPanel } from "./qc-panel";
 import { RenderPanel } from "./render-panel";
 import { TimelineStrip } from "./timeline-strip";
 import { useStudioTransport } from "./studio-store";
+import { isStoryRenderPollingActive, isPermanentStudioPollFailure, mergeStudioRenderStatus, needsStudioFullRefresh, studioPollInterval } from "@/lib/ibismuh/studio-render-status";
 
 const ACTIVE_JOB_STATES = new Set(["queued", "leased", "running", "validating", "retry", "retryable-failure"]);
 const STORAGE_KEY = "ibismuh.selectedProject";
@@ -284,12 +286,63 @@ function StudioShell() {
     queryFn: () => getProject(effectiveSelectedId as string),
     enabled: Boolean(effectiveSelectedId),
     refetchInterval: (query) => {
+      // Preserve all other lanes. Story's large, canonical payload is loaded
+      // initially and refreshed on mutations/meaningful transitions only.
       const data = query.state.data as ProjectState | undefined;
-      return data?.job && ACTIVE_JOB_STATES.has(data.job.state) ? 1200 : false;
+      return data?.project.lane !== "story" && data?.job && ACTIVE_JOB_STATES.has(data.job.state) ? 1200 : false;
     },
   });
 
-  const state: ProjectState | undefined = projectQuery.data;
+  const canonicalState = projectQuery.data;
+  const pollStory = isStoryRenderPollingActive(canonicalState) && !isPermanentStudioPollFailure(projectQuery.error instanceof ApiClientError ? projectQuery.error : null);
+  const pollIdentity = `${effectiveSelectedId ?? ""}:${canonicalState?.job?.id ?? ""}`;
+  const pollErrors = useRef({ identity: "", count: 0 });
+  const statusQuery = useQuery({
+    queryKey: ["studio-render-status", effectiveSelectedId, canonicalState?.job?.id],
+    queryFn: async ({ signal }) => {
+      if (!effectiveSelectedId) throw new Error("No selected Story project");
+      if (pollErrors.current.identity !== pollIdentity) pollErrors.current = { identity: pollIdentity, count: 0 };
+      try {
+        const result = await getStudioRenderStatus(effectiveSelectedId, signal);
+        if (result.projectId !== effectiveSelectedId) throw new Error("Render status project mismatch");
+        if (!signal.aborted && pollErrors.current.identity === pollIdentity) pollErrors.current.count = 0;
+        return result;
+      } catch (err) {
+        if (!signal.aborted && pollErrors.current.identity === pollIdentity) pollErrors.current.count++;
+        throw err;
+      }
+    },
+    enabled: pollStory,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) => studioPollInterval(query.state.error instanceof ApiClientError ? query.state.error : query.state.error ? {} : null, pollErrors.current.identity === pollIdentity ? pollErrors.current.count : 0, Math.random()),
+  });
+
+  // Keep polling until canonical state confirms a terminal transition. A
+  // temporary full-refresh failure is retried by the next lean poll; only
+  // the full canonical response can expose ready/QC/artifact metadata.
+  useEffect(() => {
+    if (!pollStory || !canonicalState || !effectiveSelectedId || !statusQuery.data || statusQuery.isError || statusQuery.dataUpdatedAt < projectQuery.dataUpdatedAt) return;
+    if (needsStudioFullRefresh(canonicalState, statusQuery.data)) {
+      void queryClient.invalidateQueries({ queryKey: ["project", effectiveSelectedId] }, { cancelRefetch: false });
+      void queryClient.invalidateQueries({ queryKey: ["projects"] }, { cancelRefetch: false });
+    }
+  }, [pollStory, canonicalState, effectiveSelectedId, statusQuery.data, statusQuery.dataUpdatedAt, statusQuery.isError, projectQuery.dataUpdatedAt, queryClient]);
+
+  // A revoked session/nonexistent or foreign project must not retain a
+  // visible cached status. Let the canonical request display auth/404.
+  useEffect(() => {
+    if (pollStory && effectiveSelectedId && isPermanentStudioPollFailure(statusQuery.error instanceof ApiClientError ? statusQuery.error : null)) {
+      void queryClient.invalidateQueries({ queryKey: ["project", effectiveSelectedId] }, { cancelRefetch: false });
+    }
+  }, [pollStory, effectiveSelectedId, statusQuery.error, queryClient]);
+
+  const state: ProjectState | undefined = useMemo(() => mergeStudioRenderStatus(canonicalState,
+    pollStory && !statusQuery.isError && statusQuery.dataUpdatedAt >= projectQuery.dataUpdatedAt ? statusQuery.data : undefined),
+  [canonicalState, pollStory, statusQuery.data, statusQuery.dataUpdatedAt, statusQuery.isError, projectQuery.dataUpdatedAt]);
 
   useEffect(() => {
     if (effectiveSelectedId) window.localStorage.setItem(STORAGE_KEY, effectiveSelectedId);
