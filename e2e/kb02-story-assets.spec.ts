@@ -146,7 +146,7 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     expect(await page.evaluate(async (url) => (await fetch(url)).status, previewUrl as string)).toBe(200);
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
-    await expect(page.getByText("Reusable image library", { exact: true })).toBeVisible();
+    await expect(page.getByText("Reusable image & motion library", { exact: true })).toBeVisible();
     const image0 = page.locator(`img[alt="candidate ${assetIds[0]}"]`);
     const image1 = page.locator(`img[alt="candidate ${assetIds[1]}"]`);
     await expect(image0).toBeVisible({ timeout: 30_000 });

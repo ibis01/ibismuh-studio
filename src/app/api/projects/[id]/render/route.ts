@@ -32,9 +32,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (typeof action !== "string" || !(ACTIONS as readonly string[]).includes(action)) {
       return NextResponse.json({ error: `action must be one of: ${ACTIONS.join(", ")}` }, { status: 400 });
     }
+    const captionMode = body.captionMode;
+    if (captionMode !== undefined && (action !== "start" || (captionMode !== "clean" && captionMode !== "burned"))) {
+      return NextResponse.json({ error: "captionMode must be clean or burned and is accepted only on start" }, { status: 400 });
+    }
     const job =
       action === "start"
-        ? await startRender(id)
+        ? await startRender(id, captionMode === "burned" ? "burned" : "clean")
         : action === "cancel"
           ? await cancelActiveRender(id)
           : action === "resume"

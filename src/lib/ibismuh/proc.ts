@@ -164,7 +164,17 @@ export function runProcess(
       cleanup();
       reject(err);
     });
-    child.on("exit", (code) => finish(code, "exit"));
+    child.on("exit", (code, signal) => {
+      if (signal && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        const { stderr } = readBack();
+        cleanup();
+        reject(new Error(`${bin} terminated by ${signal}: ${stderr.slice(-300)}`));
+        return;
+      }
+      finish(code, "exit");
+    });
 
     // Zombie watchdog — the bun-unreaped-children workaround (D-10: also
     // covers non-Linux platforms where /proc does not exist).

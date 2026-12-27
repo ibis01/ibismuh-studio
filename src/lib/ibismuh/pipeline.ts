@@ -57,9 +57,11 @@ import { planLane } from "./planners";
 import { LanePayloadRefusal, validateLaneScenes } from "./lane-payload";
 import { currentLaneContractStamp } from "./lane-contracts";
 import { cameraForResolvedStoryAsset } from "./kenburns-quality";
+import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { assembleLane } from "./assemble";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
+import { LocalNarrationError, localNarrationIdentity, localNarrationTextHash, narrationReceiptMatchesVoice, synthesizeLocalNarrationParts } from "./providers/story-local-tts";
 import {
   ACTIVE_JOB_STATES,
   HttpError,
@@ -91,6 +93,7 @@ import {
   type ComposeSceneInput,
 } from "./studio-compositor";
 import { evaluateQcGate } from "./render-eligibility";
+import { validatedStoryCaptionCues } from "./story-caption-style";
 import type { AssetDTO, JobDTO, PlanRevisionDTO, StageRunDTO } from "./api-dto";
 import type { AssetRecord, PlanRevision, RenderJob, StudioProject } from "@prisma/client";
 
@@ -156,6 +159,7 @@ function toManifestEntry(row: AssetRecord, tenantId: string): AssetManifestEntry
     ...(row.width ? { width: row.width } : {}),
     ...(row.height ? { height: row.height } : {}),
     ...(row.durationMs ? { durationMs: row.durationMs } : {}),
+    ...(row.kind === "video" ? { mediaKind: "video" as const } : {}),
     storageKey: row.storageKey,
     tenantId,
   };
@@ -370,14 +374,15 @@ export async function compilePlan(
     where: { projectId, organizationId: orgId() },
     orderBy: { createdAt: "desc" },
   });
-  const audioReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+  const candidateReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+  const audioReceipt = narrationReceiptMatchesVoice(candidateReceipt, project.voice, plannerOutput.scenes.map(s => s.narration).join("\n\n")) ? candidateReceipt : null;
 
   // Story is the first full-HD production lane. Other lanes keep their existing dimensions.
   const geometry = studioGeometryForLane(lane.type, aspect);
   // Resolve approved image cameras BEFORE compiling timeline ops. The committed
   // camera is now shared by preview and render rather than re-planned on export.
   const assetRows = await db.assetRecord.findMany({
-    where: { projectId, organizationId: orgId(), kind: "image" },
+    where: { projectId, organizationId: orgId(), kind: lane.type === "story" ? { in: ["image", "video"] } : "image" },
     orderBy: { createdAt: "asc" },
   });
   if (lane.type === "story") {
@@ -385,6 +390,7 @@ export async function compilePlan(
     const library = keys.length ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: keys } } }) : [];
     for (const scene of plannerOutput.scenes) {
       const bound = assetRows.find((a) => a.assetId === `img-${scene.id}`);
+      if (bound?.kind === "video") { delete scene.camera; continue; }
       const source = library.find((row) => row.storageKey === bound?.storageKey);
       if (!source?.width || !source.height) continue;
       let meta: Record<string, unknown> = {};
@@ -516,11 +522,11 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     // creator-approved scene.
     const decisionEvents = await db.studioEvent.findMany({ where: { projectId, organizationId: orgId(), stage: "story-asset-decision", sceneRef: scene.id }, orderBy: { createdAt: "desc" }, take: 1 });
     let approvedAssetId: string | null = null;
-    type ApprovedDecision = { status?: string; assetId?: string | null; planRevisionId?: string; planFingerprint?: string; contentPolicy?: string };
+    type ApprovedDecision = { status?: string; assetId?: string | null; mediaKind?: string; approvedContentHash?: string; planRevisionId?: string; planFingerprint?: string; contentPolicy?: string };
     let approvedDecision: ApprovedDecision | null = null;
     try { approvedDecision = decisionEvents[0]?.message ? JSON.parse(decisionEvents[0].message) as ApprovedDecision : null; } catch { approvedDecision = null; }
     const briefPolicy = (() => { try { const value = (JSON.parse(project.briefJson) as { contentPolicy?: unknown }).contentPolicy; return value === "islamic-history" ? "islamic-history" : "standard"; } catch { return "standard"; } })();
-    if (approvedDecision?.status === "approved") {
+    if (lane.type === "story" && approvedDecision?.status === "approved") {
       if (!approvedDecision.assetId) throw new Error(`approved story asset for ${scene.id} has no asset ID; refusing generation`);
       if (approvedDecision.planRevisionId !== revRow.id || approvedDecision.planFingerprint !== revRow.fingerprint || approvedDecision.contentPolicy !== briefPolicy) {
         throw new Error(`approved story asset for ${scene.id} is stale for the current plan revision or content policy; review it again`);
@@ -529,16 +535,24 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     }
     if (approvedAssetId) {
       const library = await db.mediaAsset.findFirst({
-        where: { id: approvedAssetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
+        where: { id: approvedAssetId, organizationId: orgId(), kind: { in: ["image", "video"] }, OR: [{ videoId: null }, { videoId: projectId }], rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
       });
       if (!library?.storageKey || !library.contentHash || !library.width || !library.height) throw new Error(`approved story asset ${approvedAssetId} for ${scene.id} is unavailable or has invalid rights/storage; refusing paid fallback`);
-      if (existing?.storageKey === library.storageKey && existing.contentHash === library.contentHash) continue;
+      const isVideo = library.kind === "video";
+      if (isVideo) {
+        const beat = parsePlanEnvelope(revRow.planJson).beats.find((value) => value.sceneRef === scene.id);
+        const neededMs = beat ? beat.narrationWindow.endMs - beat.narrationWindow.startMs : scene.estimatedDurationMs;
+        if (!verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, briefPolicy === "islamic-history") || approvedDecision?.mediaKind !== "video" || approvedDecision.approvedContentHash !== library.contentHash || !library.durationMs || library.durationMs < neededMs) {
+          throw new Error(`approved stock video ${approvedAssetId} cannot cover ${scene.id} with verified silent rights-cleared bytes; review it again`);
+        }
+      }
+      if (existing?.kind === library.kind && existing.storageKey === library.storageKey && existing.contentHash === library.contentHash) continue;
       await db.assetRecord.upsert({
         where: { projectId_assetId: { projectId, assetId } },
-        create: { projectId, organizationId: orgId(), assetId, kind: "image", sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
-        update: { sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
+        create: { projectId, organizationId: orgId(), assetId, kind: library.kind, sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, durationMs: isVideo ? library.durationMs : null, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
+        update: { kind: library.kind, sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, durationMs: isVideo ? library.durationMs : null, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
       });
-      await writeStudioEvent(projectId, "asset-generate", `scene ${scene.id} reused approved library image ${library.id}`, "info", scene.id);
+      await writeStudioEvent(projectId, "asset-generate", `scene ${scene.id} reused approved library ${library.kind} ${library.id}`, "info", scene.id);
       continue;
     }
 
@@ -817,7 +831,29 @@ export async function generateNarrationReceipt(
 
   let result: TtsResult;
   let storySceneParts: TtsResult[] | null = null;
-  if (fullNarration.length <= 950 && laneDoc.lane !== "story") {
+  let measuredSentenceSpans: SentenceSpan[] | null = null;
+  const localIdentity = localNarrationIdentity(voiceId);
+  if (localIdentity) {
+    if (laneDoc.lane !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
+    // One local model load for the complete narration, one WAV per sentence.
+    // Derive sentence windows from cumulative exact PCM sample counts (avoid rounding drift).
+    const sentences = laneDoc.scenes.flatMap(scene => splitSentences(scene.narration));
+    try {
+      const batch = await synthesizeLocalNarrationParts(sentences, voiceId);
+      result = mergeWavs(batch.parts);
+      let cumulativeSamples = 0;
+      measuredSentenceSpans = batch.parts.map((part, i) => {
+        const startMs = Math.round(cumulativeSamples * 1000 / result.sampleRate);
+        cumulativeSamples += (part.wav.length - 44) / 2;
+        const endMs = Math.round(cumulativeSamples * 1000 / result.sampleRate);
+        return { id: `sent-${i + 1}`, startMs, endMs };
+      });
+      await writeStudioEvent(projectId, "audio-measure", `local ${localIdentity.model}: ${batch.parts.length} measured sentences, model load ${batch.modelLoadMs}ms, max RSS ${batch.maxRssKiB}KiB`);
+    } catch (err) {
+      if (err instanceof LocalNarrationError) throw new HttpError(err.status, err.message);
+      throw err;
+    }
+  } else if (fullNarration.length <= 950 && laneDoc.lane !== "story") {
     const single = await synthesizeWav(fullNarration, voiceId);
     if (!single) throw ttsUnavailable();
     result = single;
@@ -842,8 +878,8 @@ export async function generateNarrationReceipt(
   const storageKey = `${projectId}/narration.wav`;
   await writeAssetFile(storageKey, result.wav);
   const contentHash = sha256HexBytes(result.wav);
-  const narrationProvider = process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "flite" : "zai-tts";
-  const narrationModel = process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "ffmpeg-flite" : "cogtts";
+  const narrationProvider = localIdentity?.provider ?? (process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "flite" : "zai-tts");
+  const narrationModel = localIdentity?.model ?? (process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "ffmpeg-flite" : "cogtts");
   const asset = await db.assetRecord.upsert({
     where: { projectId_assetId: { projectId, assetId: "narration-audio" } },
     create: {
@@ -869,7 +905,7 @@ export async function generateNarrationReceipt(
   });
 
   const sentences = splitSentences(fullNarration);
-  const sentenceSpans = storySceneParts ? (() => {
+  const sentenceSpans = measuredSentenceSpans ?? (storySceneParts ? (() => {
     let offset = 0;
     const spans: SentenceSpan[] = [];
     for (let i = 0; i < storySceneParts.length; i++) {
@@ -880,9 +916,10 @@ export async function generateNarrationReceipt(
       offset = end;
     }
     return spans;
-  })() : proportionalSentenceSpans(sentences, result.durationMs);
+  })() : proportionalSentenceSpans(sentences, result.durationMs));
   const receipt = buildAudioReceipt({
     sourceHash: contentHash,
+    ...(localIdentity ? { narrationTextHash: localNarrationTextHash(fullNarration) } : {}),
     durationMs: result.durationMs,
     sampleRate: result.sampleRate,
     channels: result.channels,
@@ -937,6 +974,7 @@ class RenderCancelledError extends Error {
 /** Compute all ten declared stage fingerprints from the render's inputs. */
 function computeRenderStageFingerprints(args: {
   lane: VideoType;
+  captionMode: "clean" | "burned";
   voice: string;
   briefHash: string;
   plan: VideoPlanEnvelope;
@@ -980,7 +1018,7 @@ function computeRenderStageFingerprints(args: {
       sceneFingerprints: canonicalStringify(sceneFingerprints),
     }),
     "audio-mix": computeStageFingerprint("audio-mix", lane, { audioReceiptHash: receiptHash }),
-    "final-compose": computeStageFingerprint("final-compose", lane, { planFingerprint, geometry }),
+    "final-compose": computeStageFingerprint("final-compose", lane, { planFingerprint, geometry, ...(args.captionMode === "burned" ? { captionMode: "burned" } : {}) }),
     "qc-report": computeStageFingerprint("qc-report", lane, { planFingerprint, qcProfile: plan.qcProfile }),
   };
 }
@@ -996,6 +1034,7 @@ interface StageContext {
   assetRows: AssetRecord[];
   imageLane: boolean;
   lane: VideoType;
+  captionMode: "clean" | "burned";
   /** ADR 0002 — the attempt-local compose state (real media stages). */
   compose: ComposeRunState | null;
   pushEvent: (e: Omit<RenderEvent, "at">) => void;
@@ -1112,7 +1151,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         }
       }
       run.status = "done";
-      run.detail = `${ctx.assetRows.length} raster asset(s) hash-verified`;
+      run.detail = `${ctx.assetRows.length} scene media asset(s) hash-verified`;
       return;
     }
     case "audio-measure": {
@@ -1169,6 +1208,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         scenes: state.scenes,
         narrationPath: state.narrationPath,
         normalizeStoryNarration: ctx.lane === "story",
+        ...(ctx.captionMode === "burned" ? { storyCaptions: validatedStoryCaptionCues(ctx.plan.timeline.ops, ctx.laneDoc.scenes.map(s => s.narration).join(" "), ctx.receipt?.durationMs ?? 0) } : {}),
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
         },
@@ -1214,7 +1254,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       state.result = await finalizeStudioArtifact(state.ctx, state.scratch, state.dims, state.fps, state.totalMs, state.audioPath);
       run.status = "done";
       const passed = state.result.validation.checks.filter((c) => c.pass).length;
-      run.detail = `${state.result.width}x${state.result.height}@${state.result.fps} composed — ${state.result.bytes} bytes, validation ${passed}/${state.result.validation.checks.length} pass`;
+      run.detail = `${state.result.width}x${state.result.height}@${state.result.fps} composed — ${state.result.bytes} bytes, validation ${passed}/${state.result.validation.checks.length} pass${ctx.captionMode === "burned" ? ` · ${state.ctx.storyCaptions?.length ?? 0} visible caption cues` : ""}`;
       return;
     }
     case "qc-report": {
@@ -1400,23 +1440,30 @@ async function runRenderJob(jobId: string): Promise<void> {
       where: { projectId: project.id, organizationId: orgId() },
       orderBy: { createdAt: "desc" },
     });
-    const receipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+    const candidateReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+    const receipt = narrationReceiptMatchesVoice(candidateReceipt, project.voice, plan.narration.text) ? candidateReceipt : null;
+    if (localNarrationIdentity(project.voice) && !receipt) {
+      throw new RenderStageError("provider-auth", "selected local Story voice has no matching measured narration; generate narration before rendering");
+    }
     const assetRows = await db.assetRecord.findMany({
-      where: { projectId: project.id, organizationId: orgId(), kind: "image" },
+      where: { projectId: project.id, organizationId: orgId(), kind: lane.type === "story" ? { in: ["image", "video"] } : "image" },
       orderBy: { createdAt: "asc" },
     });
     const libraryStorageKeys = assetRows.map((row) => row.storageKey).filter((key): key is string => Boolean(key));
     const libraryRows = libraryStorageKeys.length > 0
-      ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: libraryStorageKeys } } })
+      ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: { in: ["image", "video"] }, storageKey: { in: libraryStorageKeys }, OR: [{ videoId: null }, { videoId: project.id }] } })
       : [];
     const libraryByStorage = new Map(libraryRows.map((row) => [row.storageKey, row]));
 
     // ADR 0002 — resolve the measured narration file (if a receipt attached
     // one) and build the attempt's compose inputs.
-    const narrationRow = receiptRow?.narrationAssetId
+    const narrationRow = receipt && receiptRow?.narrationAssetId
       ? await db.assetRecord.findFirst({ where: { id: receiptRow.narrationAssetId, organizationId: orgId(), kind: "audio" } })
       : null;
     const narrationPath = narrationRow ? await materializeAssetPath(narrationRow.storageKey) : null;
+    if (localNarrationIdentity(project.voice) && (!narrationRow || !narrationPath || narrationRow.contentHash !== receipt?.sourceHash)) {
+      throw new RenderStageError("provider-auth", "selected local Story voice narration asset is missing or stale; generate narration again");
+    }
     const durations = lane.type === "story" && receipt
       ? new Map(plan.beats.map((beat) => [beat.sceneRef ?? beat.id, beat.narrationWindow.endMs - beat.narrationWindow.startMs]))
       : computeSceneDurationsMs(laneDoc.scenes, receipt);
@@ -1424,10 +1471,19 @@ async function runRenderJob(jobId: string): Promise<void> {
       scenes: await Promise.all(laneDoc.scenes.map(async (s) => {
         const asset = assetRows.find((a) => a.assetId === `img-${s.id}`);
         const library = asset?.storageKey ? libraryByStorage.get(asset.storageKey) : undefined;
+        const durationMs = durations.get(s.id) ?? 2000;
+        if (asset?.kind === "video") {
+          const manifest = plan.assets.find((entry) => entry.assetId === asset.assetId);
+          const islamicHistory = (() => { try { return JSON.parse(project.briefJson).contentPolicy === "islamic-history"; } catch { return true; } })();
+          if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < durationMs || library.durationMs !== asset.durationMs) {
+            throw new RenderStageError("provider-stale-asset", `stock video ${asset.assetId} is no longer verified, licensed, policy-safe, plan-bound, or long enough — review this scene`);
+          }
+          return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await materializeAssetPath(asset.storageKey), camera: null };
+        }
         const camera = s.camera ?? null;
         return {
           sceneRef: s.id,
-          durationMs: durations.get(s.id) ?? 2000,
+          durationMs,
           imagePath: asset ? await materializeAssetPath(asset.storageKey) : null,
           camera,
           ...(lane.type === "story" && library?.width && library.height ? { storySourceSize: { width: library.width, height: library.height } } : {}),
@@ -1443,8 +1499,11 @@ async function runRenderJob(jobId: string): Promise<void> {
       result: null,
     };
 
+    const captionMode = job.captionMode === "burned" ? "burned" : "clean";
+    if (captionMode === "burned" && (lane.type !== "story" || !receipt)) throw new RenderStageError("invalid-input", "visible Story captions require a measured narration receipt");
     const fingerprints = computeRenderStageFingerprints({
       lane: lane.type,
+      captionMode,
       voice: project.voice,
       briefHash: project.briefHash,
       plan,
@@ -1483,6 +1542,8 @@ async function runRenderJob(jobId: string): Promise<void> {
     for (const mediaStage of ["scene-render", "audio-mix", "final-compose"] as const) {
       priorMap.delete(mediaStage);
     }
+    // A new Story delivery mode changes actual pixels. Never reuse QC from a prior export.
+    if (lane.type === "story") priorMap.delete("qc-report");
 
     for (let i = 0; i < STAGE_ORDER.length; i++) {
       const stageId = STAGE_ORDER[i];
@@ -1523,6 +1584,7 @@ async function runRenderJob(jobId: string): Promise<void> {
         assetRows,
         imageLane,
         lane: lane.type,
+        captionMode,
         compose,
         pushEvent,
         onSceneProgress: async (done, total, sceneRef) => {
@@ -1618,12 +1680,13 @@ async function allocateJobInTx(
   kind: string,
   planFingerprint: string,
   action: "render" | "resume",
+  captionMode: "clean" | "burned" = "clean",
 ): Promise<RenderJob> {
   const priorCount = await tx.renderJob.count({
-    where: { projectId: project.id, organizationId: orgId(), planFingerprint },
+    where: { projectId: project.id, organizationId: orgId(), planFingerprint, captionMode },
   });
   for (let attempt = priorCount; attempt < priorCount + 8; attempt++) {
-    const key = idempotencyKey({ projectId: project.id, action, planFingerprint, attempt });
+    const key = idempotencyKey({ projectId: project.id, action, planFingerprint, attempt, ...(captionMode === "burned" ? { captionMode } : {}) });
     const existing = await tx.renderJob.findUnique({ where: { idempotencyKey: key } });
     if (existing) continue; // key burned by an earlier attempt — allocate the next one
     try {
@@ -1633,6 +1696,7 @@ async function allocateJobInTx(
           organizationId: orgId(),
           kind,
           state: "queued",
+          captionMode,
           planFingerprint,
           idempotencyKey: key,
           label: "Queued",
@@ -1653,10 +1717,11 @@ async function loadRenderPlan(project: StudioProject): Promise<{ revRow: PlanRev
   return { revRow, plan };
 }
 
-export async function startRender(projectId: string): Promise<JobDTO> {
+export async function startRender(projectId: string, captionMode: "clean" | "burned" = "clean"): Promise<JobDTO> {
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
+  if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
 
   const active = await db.renderJob.findFirst({
     where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } },
@@ -1664,9 +1729,15 @@ export async function startRender(projectId: string): Promise<JobDTO> {
   if (active) throw new HttpError(409, `a render job is already ${active.state} for this project`);
 
   // Idempotency: a retry of the SAME request resolves to the standing ready row.
-  const key0 = idempotencyKey({ projectId, action: "render", planFingerprint: plan.fingerprint, attempt: 0 });
+  const key0 = idempotencyKey({ projectId, action: "render", planFingerprint: plan.fingerprint, attempt: 0, ...(captionMode === "burned" ? { captionMode } : {}) });
   const standing = await db.renderJob.findUnique({ where: { idempotencyKey: key0 } });
-  if (standing && standing.state === "ready") return mapJob(standing);
+  if (standing && standing.state === "ready") {
+    // A Story delivery mode toggle must never return the old alternate-mode
+    // artifact as though it were the current export.
+    const latest = await db.renderJob.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { createdAt:"desc" } });
+    if (lane.type !== "story") return mapJob(standing);
+    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint) return mapJob(latest);
+  }
 
   // ADR 0002 D4 — the QC gate and the job allocation share ONE transaction,
   // so no render can slip between the gate's reads and its own row creation.
@@ -1684,7 +1755,7 @@ export async function startRender(projectId: string): Promise<JobDTO> {
       planFingerprint: plan.fingerprint,
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
-    return allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "render");
+    return allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "render", captionMode);
   });
   await db.studioProject.update({ where: { id: projectId }, data: { status: "rendering" } });
   await writeStudioEvent(projectId, "render", `render job queued (plan fingerprint ${plan.fingerprint.slice(0, 12)})`);
@@ -1768,7 +1839,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
       planFingerprint: plan.fingerprint,
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
-    const allocated = await allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "resume");
+    const allocated = await allocateJobInTx(tx, project, lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean");
     return { job: allocated, fromState: last.state };
   });
 

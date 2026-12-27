@@ -60,6 +60,8 @@ export interface AudioReceipt {
   version: number;
   /** sha256 of the measured audio source bytes. */
   sourceHash: string;
+  /** Optional canonical narration text hash, required for newly measured local Story voices. */
+  narrationTextHash?: string;
   durationMs: number;
   sampleRate: number;
   channels: number;
@@ -82,6 +84,8 @@ export interface AudioReceipt {
 
 export interface AudioReceiptInput {
   sourceHash: string;
+  /** Optional canonical narration text hash, required for newly measured local Story voices. */
+  narrationTextHash?: string;
   durationMs: number;
   sampleRate: number;
   channels: number;
@@ -147,9 +151,11 @@ export function buildAudioReceipt(input: AudioReceiptInput): AudioReceipt {
       }
     }
   }
+  if (input.narrationTextHash !== undefined && !/^[0-9a-f]{64}$/.test(input.narrationTextHash)) throw new Error("audio-receipt: invalid narrationTextHash");
   const receipt: AudioReceipt = {
     version: AUDIO_RECEIPT_VERSION,
     sourceHash: input.sourceHash,
+    ...(input.narrationTextHash !== undefined ? { narrationTextHash: input.narrationTextHash } : {}),
     durationMs: input.durationMs,
     sampleRate: input.sampleRate,
     channels: input.channels,
@@ -199,6 +205,7 @@ export function validateAudioReceiptShape(parsed: unknown): AudioReceipt {
   if (typeof d.sourceHash !== "string" || !/^[0-9a-f]{64}$/.test(d.sourceHash)) {
     fail("sourceHash must be a 64-char sha256 hex string");
   }
+  if (d.narrationTextHash !== undefined && (typeof d.narrationTextHash !== "string" || !/^[0-9a-f]{64}$/.test(d.narrationTextHash))) fail("invalid narrationTextHash");
   for (const field of ["durationMs", "sampleRate", "channels"] as const) {
     if (!isFiniteNumber(d[field]) || (d[field] as number) <= 0) fail(`${field} must be a finite positive number`);
   }

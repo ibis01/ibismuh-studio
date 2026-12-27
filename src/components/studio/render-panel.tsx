@@ -4,6 +4,7 @@
 // lane-aware gating), the render job state machine, stage list, progress, and
 // the events log. Live updates come from the studio-app query polling.
 
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -58,6 +59,8 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const queryClient = useQueryClient();
   const lane = state.project.lane;
   const job = state.job;
+  const [captionChoice, setCaptionChoice] = useState<{ projectId: string; mode: "clean" | "burned" } | null>(null);
+  const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? "burned";
   const active = job ? ACTIVE_JOB_STATES.has(job.state) : false;
 
   const invalidate = async () => {
@@ -94,7 +97,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   });
 
   const renderMutation = useMutation({
-    mutationFn: (action: "start" | "cancel" | "resume" | "retry") => renderAction(state.project.id, { action }),
+    mutationFn: (action: "start" | "cancel" | "resume" | "retry") => renderAction(state.project.id, { action, ...(lane === "story" && action === "start" ? { captionMode } : {}) }),
     onSuccess: (data, action) => {
       toast.success(`Render ${action === "start" ? "started" : action}`, { description: `Job ${data.job.id} — state ${data.job.state}.` });
       void invalidate();
@@ -229,6 +232,13 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </p>
           )}
 
+          {lane === "story" && (
+            <label className="flex min-h-11 items-center gap-2 rounded border border-stone-700 px-3 py-2 text-sm text-zinc-200">
+              <input type="checkbox" className="h-5 w-5 accent-amber-500" aria-label="Burn visible captions into MP4" checked={captionMode === "burned"} disabled={active || busy}
+                onChange={(e) => setCaptionChoice({ projectId: state.project.id, mode: e.target.checked ? "burned" : "clean" })} />
+              <span>Burn visible captions into MP4 <span className="block text-xs text-zinc-400">Uncheck for a clean video; SRT remains available either way.</span></span>
+            </label>
+          )}
           {/* controls */}
           <div className="flex flex-wrap gap-2">
             <Button

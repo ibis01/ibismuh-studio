@@ -14,6 +14,7 @@ import { orgId } from "./tenant";
 import { canonicalStringify } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { studioGeometryForLane, studioGeometrySupported } from "./studio-catalogs";
+import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import type { VideoPlanEnvelope } from "./plan-envelope";
 import { parsePlanEnvelope } from "./plan-envelope";
 import type { AudioReceipt } from "./audio-receipt";
@@ -489,7 +490,8 @@ export async function runQcForProject(projectId: string): Promise<QcDTO> {
     where: { projectId, organizationId: orgId() },
     orderBy: { createdAt: "desc" },
   });
-  const receipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+  const candidateReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+  const receipt = narrationReceiptMatchesVoice(candidateReceipt, project.voice, plan.narration.text) ? candidateReceipt : null;
 
   const ctx: QcContext = { plan, laneDoc, receipt };
   const checks: QcCheck[] = [];

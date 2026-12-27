@@ -14,7 +14,8 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex } from "./canonical";
 import { LANE_ORDER, isVideoType, resolveLane, resolveRenderAspect } from "./studio-lanes";
-import { VOICES, isVoiceId } from "./studio-catalogs";
+import { VOICES, isVoiceId, isLocalNarrationVoiceId } from "./studio-catalogs";
+import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import type { BriefSceneInput, StudioBrief } from "./planner-types";
 import {
   ACTIVE_JOB_STATES,
@@ -113,6 +114,7 @@ export async function createProject(body: unknown): Promise<ProjectState> {
   if (!isVoiceId(voice)) {
     throw new HttpError(400, `unknown voice "${voice}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
   }
+  if (isLocalNarrationVoiceId(voice) && lane.type !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
   const aspect = resolveRenderAspect(lane.renderMode, typeof b.aspect === "string" ? b.aspect : null);
   const tone = optionalTrimmed(b.tone, "tone") ?? "informative";
   const title = optionalTrimmed(b.title, "title") ?? topic.slice(0, 80);
@@ -192,7 +194,8 @@ export async function getProjectState(id: string): Promise<ProjectState> {
   let audioReceipt: AudioReceipt | null = null;
   if (receiptRow) {
     try {
-      audioReceipt = parseAudioReceipt(receiptRow.receiptJson);
+      const candidate = parseAudioReceipt(receiptRow.receiptJson);
+      audioReceipt = narrationReceiptMatchesVoice(candidate, row.voice, planRevision?.plan.narration.text) ? candidate : null;
     } catch {
       audioReceipt = null;
     }
@@ -214,7 +217,7 @@ export async function getProjectState(id: string): Promise<ProjectState> {
     planRevision,
     assets: assetRows.map(mapAsset),
     audioReceipt,
-    narrationAssetId: receiptRow?.narrationAssetId ?? null,
+    narrationAssetId: audioReceipt ? receiptRow?.narrationAssetId ?? null : null,
     timingSource: planRevision ? mapTimingSource(planRevision.plan, audioReceipt) : null,
     job: jobRow ? mapJob(jobRow) : null,
     qc: qcRow ? mapQc(qcRow) : null,
@@ -255,6 +258,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     if (typeof p.voice !== "string" || !isVoiceId(p.voice)) {
       throw new HttpError(400, `unknown voice "${String(p.voice)}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
     }
+    if (isLocalNarrationVoiceId(p.voice) && lane.type !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
     voice = p.voice;
   }
   let contentPolicy: "standard" | "islamic-history" | null = null;

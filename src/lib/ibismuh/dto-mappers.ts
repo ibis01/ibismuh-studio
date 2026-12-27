@@ -291,7 +291,7 @@ export function mapAsset(row: AssetRecord): AssetDTO {
   return {
     id: row.id,
     assetId: row.assetId,
-    kind: row.kind === "audio" ? "audio" : "image",
+    kind: row.kind === "audio" ? "audio" : row.kind === "video" ? "video" : "image",
     sourceKind: asSourceKind(row.sourceKind),
     provider: row.provider ?? null,
     // The API path that serves the bytes — never a raw storage key.
@@ -368,6 +368,7 @@ function parseEvents(text: string): RenderEvent[] {
 export function mapJob(row: RenderJob): JobDTO {
   return {
     id: row.id,
+    captionMode: row.captionMode === "burned" ? "burned" : "clean",
     state: isJobState(row.state) ? row.state : "failed",
     stage: row.stage && isStageId(row.stage) ? row.stage : null,
     progress: row.progress,

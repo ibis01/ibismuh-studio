@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "scope": "Rights-cleared stock video excerpts for KB04, all local excerpts video-only and inspected source frames. No paid API.",
+  "items": [
+    {
+      "sceneIndex": 7,
+      "sourceTitle": "J\u00e4nese bridges, old and new (Tartumaa, August 2021)",
+      "creator": "Sillerkiil",
+      "source": "Own work; Wikimedia Commons",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:J%C3%A4nese_bridges,_old_and_new_(Tartumaa,_August_2021).webm",
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/11/J%C3%A4nese_bridges%2C_old_and_new_%28Tartumaa%2C_August_2021%29.webm",
+      "original": {
+        "path": "janese-train-original.webm",
+        "sha256": "4b565687af425ea58aa8d0c983743b1ba940091fbcb2f6b5e257c8a5e1e36eba",
+        "bytes": 120773661,
+        "durationSeconds": 40.273,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30000/1001",
+        "codec": "vp9",
+        "audioPresent": false
+      },
+      "local": {
+        "path": "janese-train-scene7-compact.mp4",
+        "sha256": "b2f59f88db68bb2e3cb76fbc1e617ee0effce7402a37a064374b4c033b37bd91",
+        "bytes": 16231559,
+        "durationSeconds": 21.0,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "codec": "h264",
+        "audioPresent": false
+      },
+      "sourceStartSeconds": 7,
+      "sourceEndSeconds": 28,
+      "localStartSeconds": 0,
+      "description": "Actual train crosses red steel arch railway bridge over Emaj\u00f5gi, Tartumaa, Estonia. The train moves into and across frame and then recedes.",
+      "recommendedBrief": "J\u00e4nese railway bridge over Emaj\u00f5gi, train crossing steel arch",
+      "reason": "The moving train illustrates repeated axle loads in the narration. Replace the original still-specific Makatote name in the visual brief, not the narration."
+    },
+    {
+      "sceneIndex": 18,
+      "sourceTitle": "Chesapeake City Bridge B-roll",
+      "creator": "Patrick Bloodgood, U.S. Army Corps of Engineers Headquarters",
+      "source": "DVIDS, 2023-09-01; marked PUBLIC DOMAIN",
+      "license": "US government public domain",
+      "licenseUrl": "https://www.dvidshub.net/about/copyright",
+      "sourcePage": "https://www.dvidshub.net/video/895740/chesapeake-city-bridge-b-roll",
+      "originalUrl": "https://d34w7g4gy10iej.cloudfront.net/video/2309/DOD_109861436/DOD_109861436.mp4",
+      "sourceMetadata": {
+        "durationSeconds": 438.1377,
+        "width": 3820,
+        "height": 2160,
+        "fps": "30000/1001",
+        "note": "Original source stream inspected remotely; full original bytes not retained/downloaded."
+      },
+      "local": {
+        "path": "chesapeake-inspection-scene18.mp4",
+        "sha256": "e6673c5ed6308d6f5b0e132b51366cee8dfbf316d431d66f2926b30d6365d8f4",
+        "bytes": 3198734,
+        "durationSeconds": 20.0,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "codec": "h264",
+        "audioPresent": false
+      },
+      "sourceStartSeconds": 36,
+      "sourceEndSeconds": 56,
+      "localStartSeconds": 0,
+      "description": "Engineer in orange elevated boom basket working directly beneath steel bridge beams.",
+      "recommendedBrief": "Chesapeake City Bridge inspection engineer in a powered access platform beneath bridge deck",
+      "reason": "Shows actual inspection access equipment and location rather than a generic photograph. Public domain government work; no promotional endorsement implied."
+    }
+  ]
+}

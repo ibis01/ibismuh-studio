@@ -1576,6 +1576,7 @@ model RenderJob {
   label            String?
   failureClass     String?
   failureDetail    String?
+  captionMode      String        @default("clean") // clean | burned; Story render delivery choice
   planFingerprint  String?
   stagesJson       String        @default("[]") // StageRunDTO[] JSON
   eventsJson       String        @default("[]") // RenderEvent[] JSON

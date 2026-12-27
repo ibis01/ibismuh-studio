@@ -31,6 +31,8 @@ import {
   serializePlanEnvelope,
   type VideoPlanEnvelope,
 } from "../src/lib/ibismuh/plan-envelope";
+import { localNarrationIdentity, localNarrationTextHash, narrationReceiptMatchesVoice, parseLocalNarrationWav, synthesizeLocalNarrationParts } from "../src/lib/ibismuh/providers/story-local-tts";
+import { voicesForLane, isVoiceId } from "../src/lib/ibismuh/studio-catalogs";
 import { currentLaneContractStamp } from "../src/lib/ibismuh/lane-contracts";
 
 let passed = 0;
@@ -420,6 +422,57 @@ await test("parsing is version-first, lane-truthful, and tamper-evident", () => 
 await test("serializePlanEnvelope embeds the fingerprint so the stored document self-verifies", () => {
   const plan = compilePlanEnvelope(envelopeInput());
   ok(serializePlanEnvelope(plan).includes(plan.fingerprint));
+});
+
+// Local Story narrator: paid providers and other lanes stay unchanged.
+suiteStart("local Story narrator contract");
+await test("only Story offers the explicit local voices", () => {
+  ok(isVoiceId("kokoro:am_michael") && isVoiceId("piper:en_US-joe-medium"));
+  ok(voicesForLane("story").some(v => v.id === "kokoro:am_michael"));
+  ok(!voicesForLane("classic").some(v => String(v.id).includes(":")));
+  eq(voicesForLane("story")[0].id, "tongtong", "unchanged provider default");
+  eq(localNarrationIdentity("tongtong"), null);
+});
+await test("local measured receipt binds chosen voice and canonical narration text", () => {
+  const text = "A bridge connects banks.";
+  const a = buildAudioReceipt({ sourceHash: HASH, durationMs: 1000, sampleRate: 24000, channels: 1, provider: "kokoro-local", model: "Kokoro-82M-v1.0/am_michael", narrationTextHash: localNarrationTextHash(text) });
+  const parsed = parseAudioReceipt(serializeAudioReceipt(a));
+  ok(narrationReceiptMatchesVoice(parsed, "kokoro:am_michael", " A bridge  connects banks. "));
+  ok(!narrationReceiptMatchesVoice(parsed, "kokoro:am_michael", "A different narration."));
+  ok(!narrationReceiptMatchesVoice(parsed, "piper:en_US-joe-medium", text));
+  ok(!narrationReceiptMatchesVoice(parsed, "tongtong", text));
+  ok(!narrationReceiptMatchesVoice(receipt(), "kokoro:am_michael", text));
+  ok(narrationReceiptMatchesVoice(receipt(), "tongtong", text), "legacy cloud receipts remain valid");
+  throwsWith(() => parseAudioReceipt(JSON.stringify({ ...a, narrationTextHash: "bad" })), /invalid narrationTextHash/, "invalid local text hash");
+});
+await test("bounded local PCM validation rejects malformed, silent and wrong-rate outputs", () => {
+  const rate = 24000;
+  const bytes = Buffer.alloc(44 + rate * 2);
+  bytes.write("RIFF", 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write("WAVEfmt ", 8);
+  bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt32LE(rate, 24); bytes.writeUInt32LE(rate * 2, 28); bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34); bytes.write("data", 36); bytes.writeUInt32LE(rate * 2, 40);
+  throwsWith(() => parseLocalNarrationWav(bytes, rate), /silent/, "silent WAV");
+  bytes.writeInt16LE(2048, 44);
+  eq(parseLocalNarrationWav(bytes, rate).durationMs, 1000);
+  throwsWith(() => parseLocalNarrationWav(bytes, 22050), /invalid PCM metadata/, "foreign rate");
+  throwsWith(() => parseLocalNarrationWav(bytes.subarray(0, 45), rate), /invalid PCM/, "truncated WAV");
+});
+await test("unconfigured or unsafe requests explicitly fail without cloud fallback", async () => {
+  const savedPython = process.env.IBISMUH_LOCAL_TTS_PYTHON;
+  const savedDir = process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+  try {
+    delete process.env.IBISMUH_LOCAL_TTS_PYTHON;
+    delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+    for (const [texts, voice, expected] of [[ ["Hello"], "kokoro:am_michael", 503 ], [ ["Hello"], "unrecognized", 400 ], [ ["x".repeat(1001)], "piper:en_US-joe-medium", 400 ]] as const) {
+      let status = 0;
+      try { await synthesizeLocalNarrationParts([...texts], voice); } catch (err) { status = (err as {status?: number}).status ?? 0; }
+      eq(status, expected);
+    }
+  } finally {
+    if (savedPython !== undefined) process.env.IBISMUH_LOCAL_TTS_PYTHON = savedPython;
+    if (savedDir !== undefined) process.env.IBISMUH_LOCAL_TTS_MODEL_DIR = savedDir;
+  }
 });
 
 // --- teardown -------------------------------------------------------------------

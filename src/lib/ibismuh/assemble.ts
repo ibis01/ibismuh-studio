@@ -15,7 +15,7 @@ import type { TimelineOpInput } from "./timeline-ops";
 import type { AudioReceipt } from "./audio-receipt";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { estimateNarrationMs } from "./planners/index";
-import { storyCaptionWindows } from "./kenburns-quality";
+import { storyCaptionWindows, splitReadableCaptions } from "./kenburns-quality";
 
 export interface AssembleInput {
   lane: VideoType;
@@ -87,7 +87,7 @@ export function assembleLane(input: AssembleInput): AssembleResult {
     sceneRef: w.scene.id,
   }));
 
-  const timeline = buildOps(lane.type, windows, totalDurationMs);
+  const timeline = buildOps(lane.type, windows, totalDurationMs, receipt);
 
   return { beats, timeline, totalDurationMs, timingSource };
 }
@@ -187,7 +187,37 @@ function truncateLocal(text: string, max: number): string {
   return `${t.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 }
 
-function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number): TimelineOpInput[] {
+/** Story cues prefer complete matching measured words; otherwise preserve exact
+ * measured sentence windows and explicitly declare proportional within-sentence
+ * timing. Do not claim word timestamps for unmatched or partial ASR. */
+function measuredStoryCaptions(window: SceneWindow, receipt: AudioReceipt | null): Array<{ text: string; startMs: number; endMs: number; timingSource: string }> {
+  const { scene, startMs, endMs } = window;
+  const text = scene.narration.replace(/\s+/g, " ").trim();
+  const norm = (word: string) => word.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+  const words = text.split(/\s+/).filter(Boolean).map(norm);
+  const measured = (receipt?.wordSpans ?? []).filter(w => w.startMs >= startMs && w.endMs <= endMs);
+  // Equal canonical token count and text are required before adopting the clock.
+  if (words.length > 0 && measured.length === words.length && measured.every((w, i) => norm(w.word) === words[i])) {
+    const chunks = splitReadableCaptions(text).filter(c => c.text);
+    let cursor = 0;
+    const result = chunks.map((chunk, i) => {
+      const start = i === 0 ? startMs : Math.round((measured[cursor - 1].endMs + measured[cursor].startMs) / 2);
+      cursor += chunk.text.split(/\s+/).length;
+      const end = cursor === measured.length ? endMs : Math.round((measured[cursor - 1].endMs + measured[cursor].startMs) / 2);
+      return { text: chunk.text, startMs: start, endMs: end, timingSource: "word-timestamps" };
+    });
+    if (cursor === words.length && result.every(c => c.endMs > c.startMs)) return result;
+  }
+  const sentences = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
+  const spans = (receipt?.sentenceSpans ?? []).filter(s => s.startMs >= startMs && s.endMs <= endMs);
+  if (sentences.length > 0 && spans.length === sentences.length && spans[0].startMs === startMs && spans.at(-1)?.endMs === endMs) {
+    return sentences.flatMap((sentence, i) => storyCaptionWindows(sentence, spans[i].startMs, spans[i].endMs)
+      .map(c => ({ ...c, timingSource: "sentence-timestamps/proportional-words" })));
+  }
+  return storyCaptionWindows(text, startMs, endMs).map(c => ({ ...c, timingSource: receipt ? "measured-window/proportional-words" : "estimated-window/proportional-words" }));
+}
+
+function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number, receipt: AudioReceipt | null): TimelineOpInput[] {
   const ops: TimelineOpInput[] = [];
   const counters = new Map<string, number>();
   const pushOp = (op: Omit<TimelineOpInput, "id">, sceneRef: string): void => {
@@ -203,9 +233,9 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
 
     // ALL lanes: caption + transition.
     const captionText = s.caption && s.caption.length > 0 ? s.caption : truncateLocal(s.narration, 60);
-    const captions = lane === "story" ? storyCaptionWindows(s.narration, w.startMs, w.endMs) : [{ text: captionText, startMs: w.startMs, endMs: w.endMs }];
+    const captions = lane === "story" ? measuredStoryCaptions(w, receipt) : [{ text: captionText, startMs: w.startMs, endMs: w.endMs }];
     for (const cue of captions) {
-      pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text } }, s.id);
+      pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text, ...(lane === "story" && "timingSource" in cue ? { timingSource: cue.timingSource } : {}) } }, s.id);
     }
     pushOp(
       {

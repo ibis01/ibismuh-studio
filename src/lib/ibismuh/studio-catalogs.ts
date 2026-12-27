@@ -83,7 +83,7 @@ export function studioGeometrySupported(lane: string, aspect: AspectId, width: n
   return (width === current.width && height === current.height) || (lane === "story" && width === legacy.width && height === legacy.height);
 }
 
-export const VOICES = [
+const CLOUD_VOICES = [
   { id: "tongtong", label: "Tongtong", desc: "Warm, friendly narrator" },
   { id: "xiaochen", label: "Xiaochen", desc: "Steady, professional narrator" },
   { id: "jam", label: "Jam", desc: "British storyteller" },
@@ -91,7 +91,18 @@ export const VOICES = [
   { id: "chuichui", label: "Chuichui", desc: "Lively, upbeat tone" },
 ] as const;
 
+export const LOCAL_NARRATION_VOICES = [
+  { id: "kokoro:am_michael", label: "Kokoro Michael", desc: "Local CPU · expressive English · operator setup required" },
+  { id: "piper:en_US-joe-medium", label: "Piper Joe", desc: "Local CPU · lighter English · operator setup required" },
+] as const;
+export const VOICES = [...CLOUD_VOICES, ...LOCAL_NARRATION_VOICES] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
+export function isLocalNarrationVoiceId(v: string): v is (typeof LOCAL_NARRATION_VOICES)[number]["id"] {
+  return LOCAL_NARRATION_VOICES.some(voice => voice.id === v);
+}
+export function voicesForLane(lane: string) {
+  return lane === "story" ? VOICES : CLOUD_VOICES;
+}
 
 export function isVoiceId(v: string): v is VoiceId {
   return VOICES.some((voice) => voice.id === v);
