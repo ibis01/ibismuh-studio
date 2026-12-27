@@ -1,0 +1,175 @@
+{
+  "workflow": "Studio Story compositor (offline/local proof)",
+  "providerCalls": 0,
+  "narration": "local libflite",
+  "sourceLicense": "repository-owned golden Story fixtures",
+  "durationMs": 64000,
+  "scenes": [
+    {
+      "sceneId": "s1",
+      "image": "story-01.png",
+      "narration": "A visual story begins with a clear subject and a reason to look.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s2",
+      "image": "story-02.png",
+      "narration": "The first frame establishes the setting before the detail arrives.",
+      "camera": {
+        "start": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s3",
+      "image": "story-03.png",
+      "narration": "A deliberate push brings the viewer closer to the evidence.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s4",
+      "image": "story-04.png",
+      "narration": "A measured pan follows the action instead of circling the same object.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.04761904761904767,
+          "y": 0.023809523809523836,
+          "w": 0.9523809523809523,
+          "h": 0.9523809523809523
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s5",
+      "image": "story-05.png",
+      "narration": "The focal subject stays inside the safe crop, even at the edge of the frame.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s6",
+      "image": "story-06.png",
+      "narration": "A quieter hold gives the narration room to land.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s7",
+      "image": "story-03.png",
+      "narration": "The next composition changes angle while preserving continuity and palette.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s8",
+      "image": "story-06.png",
+      "narration": "The final image resolves the idea and leaves the viewer with a clean close.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.0535714285714286,
+          "w": 0.8928571428571428,
+          "h": 0.8928571428571428
+        },
+        "easing": "smooth"
+      }
+    }
+  ],
+  "outputs": {
+    "mp4": "kb03-documentary-production.mp4",
+    "burnedCaptions": "kb03-documentary-production-burned.mp4",
+    "srt": "kb03-documentary-production.srt",
+    "contactSheet": "kb03-documentary-contact-sheet.jpg"
+  }
+}

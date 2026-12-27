@@ -25,6 +25,7 @@ import { promisify } from "util";
 import type { Scene } from "./types";
 import { sceneWavFile } from "./story";
 import { transcribe, transcribeWords } from "./verify";
+import { captionCueWindow, readableCaption } from "./kenburns-quality";
 
 const execFileAsync = promisify(execFile);
 
@@ -503,11 +504,8 @@ export function formatSrtCues(input: SrtCue[]): string {
   return cues
     .map((cue, i) => {
       const nextStart = i + 1 < cues.length ? cues[i + 1].start : null;
-      let end = cue.end;
-      if (nextStart !== null && end > nextStart - 0.05) {
-        end = Math.max(nextStart - 0.05, cue.start + 0.15);
-      }
-      return `${i + 1}\n${srtTime(cue.start)} --> ${srtTime(Math.max(end, cue.start + 0.15))}\n${cue.text}\n`;
+      const window = captionCueWindow(cue.start, cue.end, nextStart ?? undefined);
+      return `${i + 1}\n${srtTime(window.startSec)} --> ${srtTime(window.endSec)}\n${readableCaption(cue.text).text}\n`;
     })
     .join("\n");
 }
