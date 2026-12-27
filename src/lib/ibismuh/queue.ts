@@ -464,61 +464,75 @@ function claimConflict(error: unknown, sqlite: boolean): boolean {
     (typeof e.message === "string" && /SQLITE_BUSY(?:_SNAPSHOT)?|database is locked/i.test(e.message));
 }
 
+const claimSelect = {
+  organizationId: true, kind: true, status: true, cancelRequested: true,
+  nextRunAt: true, attempts: true, maxAttempts: true, leaseToken: true,
+} as const;
+type ClaimCandidate = Prisma.JobGetPayload<{ select: typeof claimSelect }>;
+
+/** Atomic state transition using a precise snapshot guard. Heavy callers
+ * also hold the org/write reservation while checking capacity; light jobs
+ * have no count predicate, so a single independent CAS is sufficient. */
+async function claimPendingSnapshot(
+  client: Pick<Prisma.TransactionClient, "job">, jobId: string, workerId: string,
+  row: ClaimCandidate, heavy: boolean,
+): Promise<ClaimResult> {
+  if (row.status !== "pending") return NOT_CLAIMED;
+  const now = new Date();
+  const where = { id: jobId, organizationId: row.organizationId, kind: row.kind,
+    status: "pending", leaseToken: row.leaseToken, attempts: row.attempts, maxAttempts: row.maxAttempts };
+  if (row.cancelRequested || row.attempts >= row.maxAttempts) {
+    await client.job.updateMany({ where: { ...where, cancelRequested: row.cancelRequested },
+      data: { status: row.cancelRequested ? "cancelled" : "failed", endedAt: now,
+        error: row.cancelRequested ? "Cancelled before starting" : "Maximum queue attempts exhausted",
+        claimedBy: null, claimedAt: null, leaseExpiresAt: null, leaseToken: { increment: 1 } } });
+    return NOT_CLAIMED;
+  }
+  if (row.nextRunAt > now) return NOT_CLAIMED;
+  if (heavy) {
+    const running = await client.job.count({ where: { organizationId: row.organizationId, status: "running", kind: { in: [...HEAVY_KINDS] } } });
+    if (running >= MAX_HEAVY_PER_ORG) return NOT_CLAIMED;
+  }
+  const claimed = await client.job.updateMany({ where: { ...where, cancelRequested: false, nextRunAt: { lte: now } },
+    data: { status: "running", claimedBy: workerId, claimedAt: now, startedAt: now,
+      endedAt: null, attempts: { increment: 1 }, leaseToken: { increment: 1 },
+      leaseExpiresAt: new Date(now.getTime()+LEASE_TTL_MS) } });
+  // The token is determined by the guarded prior value, avoiding a
+  // separate read-back race even in the non-transactional light path.
+  return claimed.count === 1 ? { claimed: true, leaseToken: row.leaseToken+1 } : NOT_CLAIMED;
+}
+
 export async function claimJob(jobId: string, workerId: string): Promise<ClaimResult> {
   failpointCheck("queue.claim");
   const sqlite = isLocalSqliteUrl(resolveDatabaseUrl());
   try {
-    return await withCtxNull(() => rawDatabase.$transaction(async (tx) => {
-      // better-sqlite3 opens a DEFERRED transaction. Reserve its existing
-      // single-writer lock with a zero-row UPDATE before reading a snapshot,
-      // otherwise competing readers can both try to upgrade stale snapshots.
-      // This statement changes no bytes/row fields or updatedAt timestamps.
-      if (sqlite) await tx.$executeRaw`UPDATE "Job" SET "leaseToken" = "leaseToken" WHERE 1 = 0`;
-      const candidate = await tx.job.findUnique({ where: { id: jobId }, select: {
-        organizationId: true, kind: true, status: true, cancelRequested: true,
-        nextRunAt: true, attempts: true, maxAttempts: true, leaseToken: true,
-      } });
+    return await withCtxNull(async () => {
+      const candidate = await rawDatabase.job.findUnique({ where: { id: jobId }, select: claimSelect });
       if (!candidate || candidate.status !== "pending") return NOT_CLAIMED;
-
       const heavy = (HEAVY_KINDS as readonly string[]).includes(candidate.kind);
-      // Every heavy claimant takes the SAME organization's existing row lock
-      // before count+CAS. PostgreSQL READ COMMITTED gives a fresh snapshot
-      // after a waiting lock returns; other orgs do not share this lock.
-      // SQLite took its write reservation before the reads, serializing
-      // claim transactions without changing any row for the reservation.
-      if (heavy && !sqlite) {
-        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Organization" WHERE "id" = ${candidate.organizationId} FOR UPDATE`;
-        if (locked.length !== 1) return NOT_CLAIMED;
-      }
-      const now = new Date();
-      const row = await tx.job.findUnique({ where: { id: jobId }, select: {
-        organizationId: true, kind: true, status: true, cancelRequested: true,
-        nextRunAt: true, attempts: true, maxAttempts: true, leaseToken: true,
-      } });
-      if (!row || row.status !== "pending" || row.organizationId !== candidate.organizationId ||
-          row.kind !== candidate.kind || row.leaseToken !== candidate.leaseToken) return NOT_CLAIMED;
-      const where = { id: jobId, organizationId: row.organizationId, kind: row.kind,
-        status: "pending", leaseToken: row.leaseToken, attempts: row.attempts, maxAttempts: row.maxAttempts };
-      if (row.cancelRequested || row.attempts >= row.maxAttempts) {
-        await tx.job.updateMany({ where: { ...where, cancelRequested: row.cancelRequested },
-          data: { status: row.cancelRequested ? "cancelled" : "failed", endedAt: now,
-            error: row.cancelRequested ? "Cancelled before starting" : "Maximum queue attempts exhausted",
-            claimedBy: null, claimedAt: null, leaseExpiresAt: null, leaseToken: { increment: 1 } } });
-        return NOT_CLAIMED;
-      }
-      if (row.nextRunAt > now) return NOT_CLAIMED;
-      if (heavy) {
-        const running = await tx.job.count({ where: { organizationId: row.organizationId, status: "running", kind: { in: [...HEAVY_KINDS] } } });
-        if (running >= MAX_HEAVY_PER_ORG) return NOT_CLAIMED;
-      }
-      const claimed = await tx.job.updateMany({ where: { ...where, cancelRequested: false, nextRunAt: { lte: now } },
-        data: { status: "running", claimedBy: workerId, claimedAt: now, startedAt: now,
-          endedAt: null, attempts: { increment: 1 }, leaseToken: { increment: 1 },
-          leaseExpiresAt: new Date(now.getTime()+LEASE_TTL_MS) } });
-      // The token is determined by the guarded prior value; returning it
-      // from this committed transaction avoids a separate read-back race.
-      return claimed.count === 1 ? { claimed: true, leaseToken: row.leaseToken+1 } : NOT_CLAIMED;
-    }, { isolationLevel: (sqlite ? "Serializable" : "ReadCommitted") as Prisma.TransactionIsolationLevel, maxWait: 10_000, timeout: 15_000 }));
+      // Light claims never need a multi-statement transaction. Preserve
+      // independent atomic-CAS semantics for request-scoped legacy writes
+      // sharing a SQLite adapter while the queue tick is running.
+      if (!heavy) return claimPendingSnapshot(rawDatabase, jobId, workerId, candidate, false);
+
+      return rawDatabase.$transaction(async (tx) => {
+        // better-sqlite3 opens a DEFERRED transaction. Reserve its existing
+        // single-writer lock with a zero-row UPDATE before reading a
+        // snapshot; this changes no rows or updatedAt timestamps.
+        if (sqlite) await tx.$executeRaw`UPDATE "Job" SET "leaseToken" = "leaseToken" WHERE 1 = 0`;
+        else {
+          // Every heavy claimant takes the SAME organization's existing row
+          // lock before count+CAS. PostgreSQL READ COMMITTED gives a fresh
+          // snapshot after a waiting lock returns; other orgs do not share it.
+          const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Organization" WHERE "id" = ${candidate.organizationId} FOR UPDATE`;
+          if (locked.length !== 1) return NOT_CLAIMED;
+        }
+        const row = await tx.job.findUnique({ where: { id: jobId }, select: claimSelect });
+        if (!row || row.status !== "pending" || row.organizationId !== candidate.organizationId ||
+            row.kind !== candidate.kind || row.leaseToken !== candidate.leaseToken) return NOT_CLAIMED;
+        return claimPendingSnapshot(tx, jobId, workerId, row, true);
+      }, { isolationLevel: (sqlite ? "Serializable" : "ReadCommitted") as Prisma.TransactionIsolationLevel, maxWait: 10_000, timeout: 15_000 });
+    });
   } catch (error) {
     if (claimConflict(error, sqlite)) return NOT_CLAIMED;
     throw error;
