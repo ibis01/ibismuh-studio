@@ -135,6 +135,13 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await page.getByRole("tab", { name: "Brief" }).click();
     await page.getByLabel("Compile plan with the AI planner").click();
     await expect(page.locator('[data-sonner-toast]').getByText("Plan compiled", { exact: true })).toBeVisible({ timeout: 60_000 });
+    const storyAssets = await page.evaluate(async (id) => {
+      const response = await fetch(`/api/projects/${id}/story-assets`);
+      return { status: response.status, body: await response.json() };
+    }, projectA) as { status: number; body: { assets?: unknown[]; scenes?: Array<{ match?: { status?: string; candidates?: unknown[] } }> } };
+    expect(storyAssets.status).toBe(200);
+    expect(storyAssets.body.assets?.length, "browser Story-assets route must see seeded catalog").toBe(3);
+    expect(storyAssets.body.scenes?.[0]?.match?.status, "first scene must have a deterministic match").toBe("matched");
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
     await expect(page.getByText("Reusable image library", { exact: true })).toBeVisible();
