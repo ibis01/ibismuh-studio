@@ -254,6 +254,10 @@ export const BASELINE_SENTINELS = [
   { migration: "20261213150000_whiteboard_workflow_stabilization", column: ["WhiteboardWorkflow", "stateVersion"] },
   // A db-push schema already carrying the delivery mode must not replay ADD COLUMN.
   { migration: "20261227170000_story_caption_mode", column: ["RenderJob", "captionMode"] },
+  // AU-01: last additive column in this migration. A current db-push schema
+  // must baseline the approval/job snapshot and stored playback checksum;
+  // the prior caption-mode schema must still deploy these ADD COLUMNs.
+  { migration: "20261227183000_au01_studio_music", column: ["MusicTrack", "storageFingerprint"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

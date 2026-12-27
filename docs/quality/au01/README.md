@@ -23,7 +23,12 @@ Passed in a fictional local SQLite tenant with actual approved Piper Joe voice a
 - Stored MP4 SHA clean `5209ef833d08a135d0750161da801d74819df29fb359881b518a86c0b67ca5cf`, music `25f4f05efb140908bd68c8eb2273cd5e80a7555ebcf9e2abd9407502439bdeb6`; identical encoded video stream and decoded video hash, identical SRT, same plan revision/assets/receipt.
 - Actual approved mix audition → delivered decoded audio correlation **0.9999999606**; decoded final **−16.81 LUFS / −1.82 dBTP**. These are measured results, not an assertion of file-level AAC bit identity.
 - Actual browser track selection+approval, reload, audition+fingerprint, correct output job, altered stored bytes refusal (preview/render 409), revoked track render 404, cross-tenant project 404, Islamic-history approval 403, off persisted. No confirmed longer native score proof or distributed preview capacity.
+- Actual native panel checked at desktop 1440 and mobile 390: card and audio controls remain inside main viewport; card scrollWidth equals clientWidth at both. `native-music-layout-verification.json` records geometry; no new film render.
 - `native-short-receipt.json` and `native-short-media-verification.json` carry the actual receipts. `AU01_RESUME=1` is a fixture-only recovery mode guarded by prior clean artifact hash, fictional account/title, exact plan/receipt and prior ready job (not a production recovery tool).
+
+## Migration-era protection
+
+The AU-01 additive schema is non-replayable; `migrate-stage2` has a newest `MusicTrack.storageFingerprint` baseline sentinel. Existing caption-mode era still baselines only through its historical migration and must deploy AU-01. The earlier pre-caption schema still deploys both. No changed thresholds or retired guard assertions.
 
 ## Later lane adapters
 
