@@ -622,16 +622,16 @@ function StudioShell() {
         >
           <div className="shrink-0 border-b border-border/80 px-2.5 py-1.5 sm:px-4">
             <TabsList className="grid h-auto w-full grid-cols-4 gap-1 bg-card/80 p-1 border border-border" aria-label="Workspace tabs">
-              <TabsTrigger value="brief" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-[11px] sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="brief" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Brief
               </TabsTrigger>
-              <TabsTrigger value="editor" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-[11px] sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="editor" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Lane editor
               </TabsTrigger>
-              <TabsTrigger value="pipeline" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-[11px] sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="pipeline" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Pipeline
               </TabsTrigger>
-              <TabsTrigger value="delivery" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-[11px] sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="delivery" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 QC &amp; Delivery
               </TabsTrigger>
             </TabsList>
