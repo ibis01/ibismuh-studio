@@ -39,7 +39,9 @@ export async function writeStoryCaptionTrack(scratch: string, cues: StoryCaption
   const totalFrames = Math.ceil(totalMs*fps/1000);
   const list: string[] = ["ffconcat version 1.0"];
   const transparent = "story-caption-clear.png";
-  await sharp({create:{width:dims.width,height:dims.height,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toFile(path.join(scratch,transparent));
+  const layout=storyCaptionLayout(dims.width,dims.height);
+  // Store only the caption card, not a 1920×1080 transparent frame.
+  await sharp({create:{width:layout.boxW,height:layout.boxH,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toFile(path.join(scratch,transparent));
   let frame=0, lastFile=transparent;
   const add=(file:string,frames:number)=>{if(frames<=0)return;list.push(`file '${file}'`, `option framerate ${fps}`, `duration ${(frames/fps).toFixed(9)}`);lastFile=file;frame+=frames;};
   for (let i=0;i<cues.length;i++) {
@@ -47,7 +49,8 @@ export async function writeStoryCaptionTrack(scratch: string, cues: StoryCaption
     if (start>frame) add(transparent,start-frame);
     if (end<=frame) throw new Error("Story caption shorter than one rendered frame");
     const file=`story-caption-${String(i).padStart(4,"0")}.png`;
-    await writeFile(path.join(scratch,file),await renderStoryCaptionPng(cue.text,dims.width,dims.height));
+    const panel=await sharp(await renderStoryCaptionPng(cue.text,dims.width,dims.height)).extract({left:layout.boxX,top:layout.boxY,width:layout.boxW,height:layout.boxH}).png().toBuffer();
+    await writeFile(path.join(scratch,file),panel);
     add(file,end-frame);
   }
   if (totalFrames>frame) add(transparent,totalFrames-frame);

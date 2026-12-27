@@ -29,6 +29,7 @@ import { scratchDir } from "./storage";
 import { RENDERER_VERSION } from "./planner-types";
 import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 import { writeStoryCaptionTrack } from "./story-caption-overlay";
+import { storyCaptionLayout } from "./story-caption-style";
 import type { StoryCaptionCue } from "./story-caption-style";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
@@ -445,13 +446,16 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
   if (ctx.storyCaptions) {
     if (!ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
     const overlay = await writeStoryCaptionTrack(scratch, ctx.storyCaptions, dims, fps, totalMs);
+    const panel = storyCaptionLayout(dims.width, dims.height);
     await ctx.checkCancelled();
-    // Overlay at the exact render frame rate, retaining the clean export's
-    // audio stream and its whole narration clock. The overlay is image-only.
+    // Framesync holds the latest sparse card until its next timestamp. Never
+    // expand it to a dense full-frame alpha stream: the 83s pilot exhausted
+    // memory despite limited decoder/encoder threads. The secondary track
+    // carries measured boundary PTS and transparent cards for gaps.
     await runProcess("ffmpeg", [
       "-y", "-threads", "2", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
       "-threads", "1", "-f", "concat", "-safe", "0", "-i", overlay,
-      "-filter_complex_threads", "1", "-filter_complex", `[2:v]fps=${fps},format=rgba[cap];[0:v][cap]overlay=eof_action=pass:repeatlast=0[v]`,
+      "-filter_complex_threads", "1", "-filter_complex", `[2:v]format=rgba[cap];[0:v][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1[v]`,
       "-map", "[v]", "-map", "1:a:0", ...X264_ARGS, "-threads", "2", "-c:a", "copy", "-movflags", "+faststart", finalPath,
     ], { timeoutMs: 15 * 60_000, label: "studio-compose final with visible Story captions" });
   } else {

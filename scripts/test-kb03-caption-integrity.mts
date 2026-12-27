@@ -92,3 +92,18 @@ try {
  assert.equal(brightness(first,0,0,320,100),0,"caption card stays in the bottom safe area");
  console.log("KB-04 visible Story captions: clean export unchanged; decoded burned-in cue frames and safe-area validation passed");
 } finally { await fs.rm(prep.scratch,{recursive:true,force:true});await fs.rm(tmp,{recursive:true,force:true}); }
+
+// The long pilot exposed the memory cost of densifying a full-frame alpha
+// stream. Secondary captions must remain small, sparse timestamped cards.
+const sparseDir=await fs.mkdtemp(path.join(os.tmpdir(),"story-sparse-captions-"));
+try {
+ const {writeStoryCaptionTrack}=await import("../src/lib/ibismuh/story-caption-overlay");
+ const longCues=Array.from({length:19},(_,i)=>({text:"Readable caption "+String(i+1),startMs:i*4400,endMs:(i+1)*4400}));
+ const track=await writeStoryCaptionTrack(sparseDir,longCues,{width:1920,height:1080},30,83600);
+ const meta=await sharp(path.join(sparseDir,"story-caption-0000.png")).metadata();
+ assert.equal(meta.width,1460);assert.equal(meta.height,196);assert.equal(meta.hasAlpha,true);
+ const packets=JSON.parse((await runProcess("ffprobe",["-v","error","-f","concat","-safe","0","-show_entries","packet=pts_time","-of","json",track],{timeoutMs:30000})).stdout).packets;
+ assert.equal(packets.length,20,"19 sparse cue cards + final marker, not 2,508 dense frames");
+ assert.equal(Number(packets[1].pts_time),4.4);assert.equal(Number(packets.at(-1).pts_time),83.6);
+ console.log("KB-04 long caption track retains sparse small cards and the exact 83.6s clock");
+} finally {await fs.rm(sparseDir,{recursive:true,force:true});}
