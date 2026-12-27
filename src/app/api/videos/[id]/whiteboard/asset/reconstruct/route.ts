@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
-import { StorageQuotaError, put } from "@/lib/ibismuh/storage";
+import { StorageQuotaError, put, remove } from "@/lib/ibismuh/storage";
 import { startJob } from "@/lib/ibismuh/jobs";
 import { parseScenes, readSceneImage } from "@/lib/ibismuh/story";
 import { sniffRasterImage, WB_RASTER_MAX_BYTES, WB_RASTER_DIMENSION_MAX } from "@/lib/ibismuh/whiteboard/upload";
 import { reconstructionPaths } from "@/lib/ibismuh/whiteboard/reconstruction/contract";
-import { upsertCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstruction/index";
+import { upsertCandidateIndexEntry, removeCandidateIndexEntry } from "@/lib/ibismuh/whiteboard/reconstruction/index";
 import { runReconstructionJob, type ReconstructionJobPayload } from "@/lib/ibismuh/whiteboard/reconstruction/job";
 import { resolveReconstructionProvider } from "@/lib/ibismuh/whiteboard/reconstruction/unlimited-svg-provider";
 
@@ -188,22 +188,36 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     options: { temperature, maxTokens, modelRevision },
     requestedBy: auth.ctx.userId,
   };
+  // Publish discovery before making the job claimable. A fast worker used
+  // to patch an absent index, or its write raced the route's queued entry.
+  try {
+    await upsertCandidateIndexEntry(id, {
+      candidateId,
+      status: "queued",
+      createdAt: new Date().toISOString(),
+      requestedBy: auth.ctx.userId,
+      sourceMime: mime,
+    });
+  } catch (err) {
+    await remove(paths.source).catch(() => undefined);
+    if (err instanceof StorageQuotaError)
+      return NextResponse.json({ error: err.message }, { status: 413 });
+    throw err;
+  }
+
   const accepted = await startJob(id, "reconstruction", () => runReconstructionJob(id, payload), {
     payload,
     idempotencyKey: `recon:${id}:${candidateId}`,
   });
-  // The index entry lands BEFORE the response — a 202 always names a
-  // candidate the list route can already see (queued → running → completed
-  // / failed; the receipt remains the candidate-lifecycle authority).
-  await upsertCandidateIndexEntry(id, {
-    candidateId,
-    status: "queued",
-    createdAt: new Date().toISOString(),
-    requestedBy: auth.ctx.userId,
-    sourceMime: mime,
-  });
+  if (!accepted) {
+    // A same-video job already owns the lane. Do not leave a fake queued
+    // candidate or charge storage for a request that never ran.
+    await removeCandidateIndexEntry(id, candidateId);
+    await remove(paths.source);
+    return NextResponse.json({ accepted: false, error: "A reconstruction job is already queued or running for this video" }, { status: 409 });
+  }
   return NextResponse.json(
-    { accepted, candidateId, status: "queued" },
-    { status: accepted ? 202 : 200 }
+    { accepted: true, candidateId, status: "queued" },
+    { status: 202 }
   );
 }

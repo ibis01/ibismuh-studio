@@ -58,7 +58,7 @@ import { POST as sbUploadPOST } from "../src/app/api/videos/[id]/storyboard/uplo
 import { GET as listGET } from "../src/app/api/videos/[id]/whiteboard/reconstruction/route";
 import { GET as candGET, POST as candPOST, PATCH as candPATCH } from "../src/app/api/videos/[id]/whiteboard/reconstruction/[candidateId]/route";
 import { PUT as wbPUT } from "../src/app/api/videos/[id]/whiteboard/route";
-import { readCandidateIndex } from "../src/lib/ibismuh/whiteboard/reconstruction/index";
+import { readCandidateIndex, upsertCandidateIndexEntry, patchCandidateIndexEntry, removeCandidateIndexEntry } from "../src/lib/ibismuh/whiteboard/reconstruction/index";
 
 let passed = 0;
 let failed = 0;
@@ -146,11 +146,14 @@ async function main(): Promise<void> {
   // The LOCAL WORKER FIXTURE — the Phase-7 HTTP contract, served in-process.
   // This is the ONLY stand-in: everything on OUR side of the boundary is the
   // production code path.
+  let releaseFixture: () => void = () => undefined;
+  let fixtureGate: Promise<void> = Promise.resolve();
   const worker = http.createServer((req, res) => {
     let _payload = ""; // the body is consumed (flow control) but unused — the fixture answers from its own model output
     req.on("data", (c: Buffer) => { _payload += c.toString("utf8"); });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (req.url?.startsWith("/v1/reconstruct") && req.method === "POST") {
+        await fixtureGate;
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ svgText: MODEL_SVG, modelRevision: "battery-rev-1", tokenCount: 128, latencyMs: 5, peakVramMb: 5120 }));
         return;
@@ -233,6 +236,23 @@ async function main(): Promise<void> {
   };
 
   try {
+    // Concurrent directory writers must not lose a sibling or regress a
+    // status. This uses scratch storage on the no-art video, not a fake index.
+    await withCtx({ userId: user.id, organizationId: org.id, role: "owner" }, async () => {
+      const a = { candidateId: "rc-index-race-a", status: "queued" as const, createdAt: new Date().toISOString(), sourceMime: "image/png" };
+      const b = { ...a, candidateId: "rc-index-race-b" };
+      await Promise.all([
+        upsertCandidateIndexEntry(videoNoArt.id, a),
+        upsertCandidateIndexEntry(videoNoArt.id, b),
+        patchCandidateIndexEntry(videoNoArt.id, a.candidateId, { status: "completed" }),
+      ]);
+      const index = await readCandidateIndex(videoNoArt.id);
+      ok(index.entries.length === 2 && index.entries.some((e) => e.candidateId === a.candidateId && e.status === "completed") &&
+        index.entries.some((e) => e.candidateId === b.candidateId && e.status === "queued"), "concurrent index writers preserve both candidates and the terminal update");
+      await removeCandidateIndexEntry(videoNoArt.id, a.candidateId);
+      await removeCandidateIndexEntry(videoNoArt.id, b.candidateId);
+    });
+
     // ---- 1. provider-absent is readable ------------------------------------
     delete process.env.IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT;
     const unconfigured = await reconPOST(
@@ -263,11 +283,26 @@ async function main(): Promise<void> {
     ok(slides.status === 400, "a non-story video refuses 400");
 
     // ---- 3. the happy path is REAL (PNG → 202 → queue → worker → candidate)
+    fixtureGate = new Promise<void>((resolve) => { releaseFixture = resolve; });
     const accepted = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "ref.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
     const acceptedBody = (await accepted.json()) as { accepted?: boolean; candidateId?: string; status?: string };
     ok(accepted.status === 202, "POST with a PNG reference accepts 202");
     ok(acceptedBody.accepted === true && typeof acceptedBody.candidateId === "string" && acceptedBody.candidateId.startsWith("rc-"), "the response names the candidate id");
     const candidateId = acceptedBody.candidateId as string;
+    ok((await readCandidateIndex(video.id)).entries.some((entry) => entry.candidateId === candidateId),
+      "202 returns only after its discoverable index entry is persisted");
+    try {
+      const duplicate = await reconPOST(multipartReq(`/api/videos/${video.id}/whiteboard/asset/reconstruct`, makeRefForm(png, "duplicate.png", "image/png"), cookie), { params: Promise.resolve({ id: video.id }) });
+      const duplicateBody = (await duplicate.json()) as { accepted?: boolean; candidateId?: string };
+      ok(duplicate.status === 409 && duplicateBody.accepted === false && !duplicateBody.candidateId,
+        "a second enqueue while the fixture is held refuses without fake candidate");
+      const index = await readCandidateIndex(video.id);
+      ok(index.entries.length === 1 && index.entries[0].candidateId === candidateId,
+        "rejected enqueue leaves exactly the real candidate in the index");
+    } finally {
+      releaseFixture();
+    }
+
 
     const receiptBuf = await waitFor(
       () => get(reconstructionPaths(video.id, candidateId).receipt).catch(() => null),
@@ -641,6 +676,7 @@ async function main(): Promise<void> {
     const approvedDetailBody = (await approvedDetail.json()) as { approvedAssetId?: string | null };
     ok(approvedDetailBody.approvedAssetId === approveBody.assetId, "the detail GET names the approved ASSET id (server truth — the panel never re-derives it)");
   } finally {
+    releaseFixture();
     worker.close();
     if (realEndpoint === undefined) delete process.env.IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT;
     else process.env.IBISMUH_STUDIO_RECONSTRUCTION_ENDPOINT = realEndpoint;

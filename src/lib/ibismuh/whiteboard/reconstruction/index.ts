@@ -11,10 +11,10 @@
 //     standing (normalized/approved/rejected + every pipeline fact). A
 //     stale index degrades to "unreadable entry" — nothing renders from
 //     the index alone.
-//   • Writes are read-modify-whole-write with last-write-wins semantics
-//     (documented; acceptable because a video's reconstruction jobs are
-//     serialized on the per-video queue lane and approval decisions are
-//     single-shot — the receipts carry the audit anyway).
+//   • Writes serialize per video within a process. The request records the
+//     queued entry BEFORE publishing a job to the queue, so the worker
+//     cannot race its own enqueue's initial write. This is not a
+//     distributed lock; separate writers still rely on the queue lane.
 //   • The document is deterministic JSON (stable key order) and every
 //     parse is fail-soft: a corrupt index reads as EMPTY, never crashes a
 //     route (metadata is never load-bearing — the asset-store's own law).
@@ -44,36 +44,69 @@ export function emptyCandidateIndex(): ReconstructionCandidateIndex {
   return { schema: "wb-reconstruction-index-1", entries: [] };
 }
 
-/** Read the index fail-soft: absent or corrupt ⇒ empty (never a crash). */
-export async function readCandidateIndex(videoId: string): Promise<ReconstructionCandidateIndex> {
+/** Only a genuinely missing object may initialize a new index. A failed
+ * read or invalid document must never become an empty overwrite. */
+async function readIndexForMutation(videoId: string): Promise<ReconstructionCandidateIndex> {
+  let buf: Buffer;
   try {
-    const buf = await get(reconstructionIndexPath(videoId));
-    const parsed = JSON.parse(buf.toString("utf8")) as ReconstructionCandidateIndex;
-    if (parsed?.schema !== "wb-reconstruction-index-1" || !Array.isArray(parsed.entries)) {
+    buf = await get(reconstructionIndexPath(videoId));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT" ||
+        (error instanceof Error && error.message === `storage: missing object "${reconstructionIndexPath(videoId)}"`)) {
       return emptyCandidateIndex();
     }
-    // Tolerant entry filter: malformed entries drop (never break the list).
-    const entries = parsed.entries.filter(
+    throw error;
+  }
+  const parsed = JSON.parse(buf.toString("utf8")) as ReconstructionCandidateIndex;
+  if (parsed?.schema !== "wb-reconstruction-index-1" || !Array.isArray(parsed.entries)) {
+    throw new Error("invalid reconstruction candidate index");
+  }
+  return {
+    schema: "wb-reconstruction-index-1",
+    entries: parsed.entries.filter(
       (e) => e && typeof e.candidateId === "string" && typeof e.status === "string"
-    );
-    return { schema: "wb-reconstruction-index-1", entries };
+    ),
+  };
+}
+
+/** Read-only list route remains fail-soft; mutation is intentionally strict. */
+export async function readCandidateIndex(videoId: string): Promise<ReconstructionCandidateIndex> {
+  try {
+    return await readIndexForMutation(videoId);
   } catch {
     return emptyCandidateIndex();
   }
 }
 
-/** Read-modify-whole-write. `mutate` receives the freshly-read entries and
- *  returns the next entries (pure); the serialized form is deterministic
- *  (fixed key order by construction). */
+const mutations = new Map<string, Promise<void>>();
+
+/** Serialize the entire read-modify-write; a failed writer cannot poison
+ * the next one. No lock is retained once the last waiter finishes. */
 export async function mutateCandidateIndex(
   videoId: string,
   mutate: (entries: ReconstructionCandidateIndexEntry[]) => ReconstructionCandidateIndexEntry[]
 ): Promise<ReconstructionCandidateIndex> {
-  const current = await readCandidateIndex(videoId);
-  const entries = mutate([...current.entries]);
-  const next: ReconstructionCandidateIndex = { schema: "wb-reconstruction-index-1", entries };
-  await put(reconstructionIndexPath(videoId), Buffer.from(JSON.stringify(next, null, 2), "utf8"));
-  return next;
+  const previous = mutations.get(videoId) ?? Promise.resolve();
+  const pending = previous.then(async () => {
+    const current = await readIndexForMutation(videoId);
+    const next: ReconstructionCandidateIndex = {
+      schema: "wb-reconstruction-index-1",
+      entries: mutate([...current.entries]),
+    };
+    await put(reconstructionIndexPath(videoId), Buffer.from(JSON.stringify(next, null, 2), "utf8"));
+    return next;
+  });
+  const settled = pending.then(() => undefined, () => undefined);
+  mutations.set(videoId, settled);
+  try {
+    return await pending;
+  } finally {
+    if (mutations.get(videoId) === settled) mutations.delete(videoId);
+  }
+}
+
+export async function removeCandidateIndexEntry(videoId: string, candidateId: string): Promise<void> {
+  await mutateCandidateIndex(videoId, (entries) => entries.filter((e) => e.candidateId !== candidateId));
 }
 
 /** Append (or refresh by candidateId) one entry — newest LAST (the list
