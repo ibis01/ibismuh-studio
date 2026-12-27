@@ -4,6 +4,20 @@ Generated on 2026-12-27 from main merge `38222dc980c4aee514eeddef11b31542003130d
 
 ## Delivered artifacts
 
+### Factual catalog documentary
+
+- MP4: `kb03-factual-tea-documentary.mp4`
+  - SHA-256: `9c0cdbab165bf89dcac280af9fe62a4f6e11669d83c0c6dbf8152041e6adc217`
+  - 1920×1080, 24 fps, 64.000 seconds
+- Burned-caption MP4: `kb03-factual-tea-documentary-burned.mp4`
+  - SHA-256: `a688e99fffd07129225bf5f8657639542551189dd6bf115eb3d34b37c81237db`
+- SRT: `kb03-factual-tea-documentary.srt`
+- Contact sheet: `kb03-factual-tea-contact-sheet.jpg`
+- Source/creator/license/checksum manifest: `kb03-factual-tea-manifest.json`
+- QC receipt: `kb03-factual-tea-receipt.json`
+
+This second render uses eight distinct current Wikimedia Commons entries already present in the KB-02 tea catalog. Metadata, creator, license, dimensions and downloaded bytes were revalidated before rendering. It is not the golden fixture montage.
+
 - Clean MP4: `kb03-documentary-production.mp4`
   - SHA-256: `0557e49abb727b91b37c915b40be922471acb12613abc439e37fefe2a73ad386`
   - 1920×1080, 24 fps, 64.000 seconds
@@ -35,6 +49,6 @@ The render uses the Studio compositor and local `flite` narration with zero prov
 
 ## Evidence boundary
 
-This is an offline/local compositor proof using the repository-owned Story golden fixtures, not a claim that the external 22-image catalog has been expanded or that a human has accepted the visual storytelling. The manifest records the exact files used and zero paid calls. The owner should review the MP4 and contact sheet before merge; no merge or KB-04 work is authorized by this branch.
+The earlier fixture proof remains for regression comparison only. The factual tea documentary is the production evidence for this iteration: it uses current, rights-cleared catalog sources and distinct images, rendered with the Studio compositor and local `flite` narration. It is still not a claim of human visual acceptance. The owner should review the factual MP4 and contact sheet before merge; no merge or KB-04 work is authorized by this branch.
 
 Tea baseline checksum: `a1d2290d8f305a9b0f6ef094c453e6ded9287e37ba54a7a0604a747aeaa5055e`.

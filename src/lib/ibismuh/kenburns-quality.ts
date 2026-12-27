@@ -70,7 +70,54 @@ export function purposefulCameraPose(input: { shotBrief: string; focalRegion?: F
   return { move: "push-in", start: base, end: tight, easing: "smooth" };
 }
 
+/** Resolve the camera after a Story asset is approved. Non-default camera
+ * values are treated as authored overrides and are returned unchanged. */
+export function cameraForResolvedStoryAsset(input: {
+  existingCamera?: { start: CameraRect; end: CameraRect; easing: "smooth" | "linear" } | null;
+  sceneIndex: number;
+  shotBrief: string;
+  focalRegion?: FocalRegion | string | null;
+  sourceWidth: number;
+  sourceHeight: number;
+  outputAspect: number;
+}): { start: CameraRect; end: CameraRect; easing: "smooth" } | { start: CameraRect; end: CameraRect; easing: "linear" } | null {
+  const defaultStart = input.sceneIndex % 2 === 0 ? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } : { x: 0, y: 0, w: 1, h: 1 };
+  const current = input.existingCamera ?? null;
+  const isPlannerDefault = !current || (current.start.x === defaultStart.x && current.start.y === defaultStart.y && current.start.w === defaultStart.w && current.start.h === defaultStart.h);
+  if (!isPlannerDefault || !input.focalRegion) return current;
+  const pose = purposefulCameraPose({ shotBrief: input.shotBrief, focalRegion: input.focalRegion, sourceWidth: input.sourceWidth, sourceHeight: input.sourceHeight, outputAspect: input.outputAspect, index: input.sceneIndex });
+  return { start: pose.start, end: pose.end, easing: pose.easing };
+}
+
 export interface ReadableCaption { text: string; lines: [string] | [string, string]; }
+
+/** Split a caption without dropping or rewriting any token. Each returned
+ * cue has at most two display lines; an unusually long single word is kept
+ * intact rather than truncated. */
+export function splitReadableCaptions(text: string, maxCharsPerLine = 42): ReadableCaption[] {
+  const words = String(text ?? "").trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+  if (words.length === 0) return [{ text: "", lines: [""] }];
+  const chunks: ReadableCaption[] = [];
+  let lines: string[] = [];
+  let current = "";
+  const flushLine = () => { if (current) { lines.push(current); current = ""; } };
+  const flushChunk = () => {
+    flushLine();
+    if (lines.length) chunks.push({ text: lines.join("\n"), lines: lines.length === 1 ? [lines[0]] : [lines[0], lines[1]] });
+    lines = [];
+  };
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length <= maxCharsPerLine || !current) current = next;
+    else {
+      flushLine();
+      if (lines.length === 2) flushChunk();
+      current = word;
+    }
+  }
+  flushChunk();
+  return chunks;
+}
 
 export function captionCueWindow(startSec: number, endSec: number, nextStartSec?: number): { startSec: number; endSec: number } {
   const start = Math.max(0, Number.isFinite(startSec) ? startSec : 0);
@@ -81,19 +128,7 @@ export function captionCueWindow(startSec: number, endSec: number, nextStartSec?
 
 /** Break a cue at word boundaries, never producing more than two lines. */
 export function readableCaption(text: string, maxCharsPerLine = 42): ReadableCaption {
-  const words = String(text ?? "").trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
-  if (words.length === 0) return { text: "", lines: [""] };
-  const lines: string[] = [];
-  let current = "";
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length <= maxCharsPerLine || !current) current = next;
-    else { lines.push(current); current = word; }
-  }
-  if (current) lines.push(current);
-  if (lines.length <= 2) return { text: lines.join("\\N"), lines: lines as [string] | [string, string] };
-  const second = lines.slice(1).join(" ").slice(0, maxCharsPerLine).trimEnd();
-  return { text: `${lines[0]}\\N${second}`, lines: [lines[0], second] };
+  return splitReadableCaptions(text, maxCharsPerLine)[0];
 }
 
 export const AUDIO_TARGETS = { integratedLUFS: -16, truePeakDBTP: -1 } as const;

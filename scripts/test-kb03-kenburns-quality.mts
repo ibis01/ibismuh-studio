@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { captionCueWindow, focalPoint, purposefulCameraPose, readableCaption, safeCropBounds } from "../src/lib/ibismuh/kenburns-quality";
+import { cameraForResolvedStoryAsset, captionCueWindow, focalPoint, purposefulCameraPose, readableCaption, safeCropBounds } from "../src/lib/ibismuh/kenburns-quality";
 
 const pass = (name: string, fn: () => void) => { fn(); console.log(`✓ ${name}`); };
 
@@ -30,6 +30,19 @@ pass("quiet closing shot can hold without a jump", () => {
   assert.deepEqual(pose.start, pose.end);
 });
 
+pass("resolved portrait asset uses focal-safe motion in the Story camera path", () => {
+  const camera = cameraForResolvedStoryAsset({ existingCamera: { start: { x: 0, y: 0, w: 1, h: 1 }, end: { x: 0, y: 0, w: 1, h: 1 }, easing: "smooth" }, sceneIndex: 1, shotBrief: "a bridge tower rises above the river", focalRegion: "upper-right", sourceWidth: 900, sourceHeight: 1600, outputAspect: 16 / 9 });
+  assert.ok(camera);
+  assert.ok(camera.start.x >= 0 && camera.start.x + camera.start.w <= 1);
+  assert.ok(camera.end.x >= 0 && camera.end.x + camera.end.w <= 1);
+  assert.ok(camera.start.y >= 0 && camera.start.y + camera.start.h <= 1);
+});
+
+pass("non-default authored camera override remains untouched after asset resolution", () => {
+  const authored = { start: { x: 0.22, y: 0.08, w: 0.55, h: 0.7 }, end: { x: 0.12, y: 0.1, w: 0.5, h: 0.64 }, easing: "linear" as const };
+  assert.deepEqual(cameraForResolvedStoryAsset({ existingCamera: authored, sceneIndex: 0, shotBrief: "pan across a bridge", focalRegion: "left", sourceWidth: 1600, sourceHeight: 900, outputAspect: 16 / 9 }), authored);
+});
+
 pass("caption layout never exceeds two readable lines", () => {
   const caption = readableCaption("Fresh water meets dry leaves as the kettle begins to pour the first fragrant stream.");
   assert.ok(caption.lines.length <= 2);
@@ -44,4 +57,4 @@ pass("caption timings remain ordered and non-overlapping", () => {
 });
 
 assert.deepEqual(focalPoint("right"), { x: 0.72, y: 0.5 });
-console.log("KB-03 Ken Burns quality: 6 passed, 0 failed");
+console.log("KB-03 Ken Burns quality: 8 passed, 0 failed");

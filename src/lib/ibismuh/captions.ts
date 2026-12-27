@@ -25,7 +25,7 @@ import { promisify } from "util";
 import type { Scene } from "./types";
 import { sceneWavFile } from "./story";
 import { transcribe, transcribeWords } from "./verify";
-import { captionCueWindow, readableCaption } from "./kenburns-quality";
+import { captionCueWindow, splitReadableCaptions } from "./kenburns-quality";
 
 const execFileAsync = promisify(execFile);
 
@@ -491,6 +491,30 @@ export interface SrtCue {
   start: number;
   end: number;
   text: string;
+  /** Optional measured word windows from ASR. When absent, proportional
+   * timing is used and the caller's result method remains explicit. */
+  wordTimings?: { word: string; start: number; end: number }[];
+}
+
+function splitTimedCue(cue: SrtCue): SrtCue[] {
+  const normalized = cue.text.trim().replace(/\s+/g, " ");
+  const words = normalized ? normalized.split(" ") : [];
+  const chunks = splitReadableCaptions(normalized);
+  if (chunks.length <= 1) return [{ ...cue, text: chunks[0]?.text ?? "" }];
+  const counts = chunks.map((chunk) => chunk.text.split("\n").join(" ").split(" ").filter(Boolean).length);
+  const totalDuration = Math.max(0.15, cue.end - cue.start);
+  const measured = cue.wordTimings && cue.wordTimings.length >= words.length ? cue.wordTimings : null;
+  const out: SrtCue[] = [];
+  let offset = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const count = counts[i];
+    const start = measured?.[offset]?.start ?? cue.start + totalDuration * (offset / Math.max(1, words.length));
+    const endIndex = Math.min(words.length - 1, offset + count - 1);
+    const end = measured?.[endIndex]?.end ?? cue.start + totalDuration * ((offset + count) / Math.max(1, words.length));
+    out.push({ ...cue, start, end, text: chunks[i].text });
+    offset += count;
+  }
+  return out;
 }
 
 /** Render cues as an SRT with a HARD non-overlap pass (Battle Yamuk shipped
@@ -500,12 +524,12 @@ export interface SrtCue {
  *  first so blended-timeline shifts (which pull later scenes' starts earlier)
  *  can't disorder the stream. Pure — unit-pinned. */
 export function formatSrtCues(input: SrtCue[]): string {
-  const cues = [...input].sort((a, b) => a.start - b.start);
+  const cues = [...input].sort((a, b) => a.start - b.start).flatMap(splitTimedCue);
   return cues
     .map((cue, i) => {
       const nextStart = i + 1 < cues.length ? cues[i + 1].start : null;
       const window = captionCueWindow(cue.start, cue.end, nextStart ?? undefined);
-      return `${i + 1}\n${srtTime(window.startSec)} --> ${srtTime(window.endSec)}\n${readableCaption(cue.text).text}\n`;
+      return `${i + 1}\n${srtTime(window.startSec)} --> ${srtTime(window.endSec)}\n${cue.text}\n`;
     })
     .join("\n");
 }

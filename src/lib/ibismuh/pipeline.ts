@@ -56,6 +56,7 @@ import { planLane } from "./planners";
 // Slice B — the lane payload admission law (the gate above).
 import { LanePayloadRefusal, validateLaneScenes } from "./lane-payload";
 import { currentLaneContractStamp } from "./lane-contracts";
+import { cameraForResolvedStoryAsset } from "./kenburns-quality";
 import { assembleLane } from "./assemble";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
@@ -1371,6 +1372,11 @@ async function runRenderJob(jobId: string): Promise<void> {
       where: { projectId: project.id, organizationId: orgId(), kind: "image" },
       orderBy: { createdAt: "asc" },
     });
+    const libraryStorageKeys = assetRows.map((row) => row.storageKey).filter((key): key is string => Boolean(key));
+    const libraryRows = libraryStorageKeys.length > 0
+      ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: libraryStorageKeys } } })
+      : [];
+    const libraryByStorage = new Map(libraryRows.map((row) => [row.storageKey, row]));
 
     // ADR 0002 — resolve the measured narration file (if a receipt attached
     // one) and build the attempt's compose inputs.
@@ -1382,11 +1388,26 @@ async function runRenderJob(jobId: string): Promise<void> {
     compose = {
       scenes: await Promise.all(laneDoc.scenes.map(async (s) => {
         const asset = assetRows.find((a) => a.assetId === `img-${s.id}`);
+        let camera = s.camera ?? null;
+        // KB-03: an approved reusable Story image carries the authoritative
+        // dimensions and focal region. Re-plan only the planner's default
+        // camera; a non-default/user-authored pose remains senior.
+        if (lane.type === "story" && asset?.storageKey) {
+          const library = libraryByStorage.get(asset.storageKey);
+          let meta: Record<string, unknown> = {};
+          try { meta = library?.requestJson ? JSON.parse(library.requestJson) as Record<string, unknown> : {}; } catch { meta = {}; }
+          const focal = typeof meta.focalRegion === "string" ? meta.focalRegion : undefined;
+          const width = library?.width ?? asset.width;
+          const height = library?.height ?? asset.height;
+          if (focal && width && height) {
+            camera = cameraForResolvedStoryAsset({ existingCamera: camera, sceneIndex: s.index, shotBrief: `${s.visualIntent} ${s.narration}`, focalRegion: focal, sourceWidth: width, sourceHeight: height, outputAspect: plan.width / plan.height });
+          }
+        }
         return {
           sceneRef: s.id,
           durationMs: durations.get(s.id) ?? 2000,
           imagePath: asset ? await materializeAssetPath(asset.storageKey) : null,
-          camera: s.camera ?? null,
+          camera,
         };
       })),
       narrationPath,
