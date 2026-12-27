@@ -5,13 +5,14 @@ import { createHash } from "node:crypto";
 // Playwright runs in a separate Node process from Next. Load the same local
 // bootstrap values before importing Prisma/storage so both processes address
 // the identical SQLite file and upload root.
-const localEnv = await readFile(".env", "utf8").catch(() => "");
-for (const line of localEnv.split(/\r?\n/)) {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-  if (match && !process.env[match[1]]) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
+async function runtime() {
+  const localEnv = await readFile(".env", "utf8").catch(() => "");
+  for (const line of localEnv.split(/\r?\n/)) {
+    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (match && !process.env[match[1]]) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
+  }
+  return { db: await import("../src/lib/db"), storage: await import("../src/lib/ibismuh/storage") };
 }
-const { db } = await import("../src/lib/db");
-const storage = await import("../src/lib/ibismuh/storage");
 
 // KB-02 closure: this is deliberately a browser-page proof, not an
 // APIRequestContext-only report. The API is used only to establish the local
@@ -56,6 +57,8 @@ async function createProject(request: APIRequestContext, session: string, title:
 }
 
 async function seedCatalog(email: string): Promise<string[]> {
+  const { db: dbModule, storage } = await runtime();
+  const db = dbModule.db;
   const user = await db.user.findUnique({ where: { email }, include: { memberships: true } });
   const organizationId = user?.memberships[0]?.organizationId;
   expect(organizationId, "fixture account has an organization").toBeTruthy();
