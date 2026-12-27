@@ -25,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { BriefSceneInput, StudioBrief } from "@/lib/ibismuh/planner-types";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
-import { VOICES, type AspectId } from "@/lib/ibismuh/studio-catalogs";
+import { VOICES, voicesForLane, type AspectId } from "@/lib/ibismuh/studio-catalogs";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META, type VideoType } from "@/lib/ibismuh/studio-lanes";
 import {
   ApiClientError,
@@ -194,7 +194,7 @@ function BriefTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {VOICES.map((v) => (
+                {voicesForLane(lane).map((v) => (
                   <SelectItem key={v.id} value={v.id}>
                     {v.label} — {v.desc}
                   </SelectItem>

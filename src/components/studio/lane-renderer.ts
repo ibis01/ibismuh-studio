@@ -12,6 +12,7 @@ import type { PlanBeat, VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
 import type { TimelineOp } from "@/lib/ibismuh/timeline-ops";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
+import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
 // ---------- render context ----------
 
@@ -48,6 +49,60 @@ export function preloadImages(urls: string[], onSettled: () => void): number {
     imageCache.set(url, img);
   }
   return started;
+}
+
+/** Video elements never join the preview audio mixer. The muted derivatives
+ * are played only while their scene is active, and their media clock follows
+ * the exact scene-local time used by the export's trim-from-zero rule. */
+export const storyVideoCache = new Map<string, HTMLVideoElement>();
+export function preloadStoryVideos(urls: string[], onSettled: () => void): () => void {
+  const listeners: HTMLVideoElement[] = [];
+  for (const url of urls) {
+    let video = storyVideoCache.get(url);
+    if (!video) {
+      video = document.createElement("video");
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      storyVideoCache.set(url, video);
+      video.src = url;
+    }
+    video.addEventListener("loadeddata", onSettled);
+    video.addEventListener("seeked", onSettled);
+    video.addEventListener("error", onSettled);
+    listeners.push(video);
+  }
+  return () => {
+    for (const video of listeners) {
+      video.removeEventListener("loadeddata", onSettled);
+      video.removeEventListener("seeked", onSettled);
+      video.removeEventListener("error", onSettled);
+      video.pause();
+    }
+  };
+}
+export function pauseStoryVideos(): void {
+  for (const video of storyVideoCache.values()) video.pause();
+}
+function storyVideoForScene(assets: AssetDTO[], sceneRef: string | undefined): AssetDTO | undefined {
+  return sceneRef ? assets.find((asset) => asset.kind === "video" && asset.sceneRef === sceneRef) : undefined;
+}
+export function syncStoryVideo(rc: FrameRenderCtx, tMs: number, playing: boolean): void {
+  const beat = rc.lane === "story" ? currentBeat(rc.plan, tMs) : null;
+  const asset = storyVideoForScene(rc.assets, beat?.sceneRef);
+  for (const [url, video] of storyVideoCache) {
+    if (!asset || url !== asset.url || !beat) { video.pause(); continue; }
+    video.muted = true;
+    const local = Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000);
+    if (video.readyState < 1 || !Number.isFinite(video.duration)) continue;
+    const target = Math.min(local, Math.max(0, video.duration - 0.01));
+    if (!video.seeking && Math.abs(video.currentTime - target) > (playing ? 0.12 : 0.02)) {
+      try { video.currentTime = target; } catch { /* loading indicator while unavailable */ }
+    }
+    if (playing && local < video.duration) { if (video.paused) void video.play().catch(() => undefined); }
+    else video.pause();
+  }
 }
 
 // ---------- small math helpers ----------
@@ -250,6 +305,25 @@ function drawGradientBoard(
   ctx.fillText("gradient board — declared fallback (no provider art)", 16, h - 16);
 }
 
+/** Story-only approved caption geometry: consume the plan's exact two lines, never rewrap or truncate. */
+function drawStoryCaptionBar(ctx: CanvasRenderingContext2D, w: number, h: number, text: string): void {
+  if (!text.trim()) return;
+  const lines = text.split("\n"), layout = storyCaptionLayout(w, h);
+  if (lines.length > 2) return; // invalid plans refuse in final rendering
+  ctx.save();
+  pathRoundRect(ctx, layout.boxX, layout.boxY, layout.boxW, layout.boxH, layout.radius);
+  ctx.fillStyle = STORY_CAPTION_STYLE.card; ctx.fill();
+  ctx.fillStyle = STORY_CAPTION_STYLE.text; ctx.textAlign = "center";ctx.textBaseline = "middle";
+  for (let i=0; i<lines.length; i++) {
+    let size = layout.fontPx;
+    ctx.font = `700 ${size}px 'Studio Caption', 'Liberation Sans', Arial, sans-serif`;
+    const length = ctx.measureText(lines[i]).width;
+    if (length > layout.boxW*0.94) { size = Math.max(8,Math.floor(size*layout.boxW*0.94/length));ctx.font = `700 ${size}px 'Studio Caption', 'Liberation Sans', Arial, sans-serif`; }
+    ctx.fillText(lines[i], w/2, layout.boxY+layout.boxH/2+(i-(lines.length-1)/2)*layout.lineHeight,layout.boxW*0.94);
+  }
+  ctx.restore();
+}
+
 function drawCaptionBar(ctx: CanvasRenderingContext2D, w: number, h: number, text: string): void {
   if (!text) return;
   const fontSize = Math.max(20, Math.round(h * 0.042));
@@ -345,6 +419,26 @@ function drawKenBurnsScene(
     (op) => op.op === "showAsset" && op.sceneRef === (beat?.sceneRef ?? undefined),
   );
   const showOp = showOps[showOps.length - 1] ?? null;
+  const clip = rc.lane === "story" ? storyVideoForScene(rc.assets, beat?.sceneRef) : undefined;
+  if (showOp && clip && beat) {
+    const video = storyVideoCache.get(clip.url);
+    const local = Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000);
+    ctx.fillStyle = "#0e0c0a";
+    ctx.fillRect(0, 0, w, h);
+    if (video && !video.error && video.readyState >= 2 && !video.seeking && video.videoWidth > 0 && video.videoHeight > 0 && local <= video.duration + 0.05 && Math.abs(video.currentTime - Math.min(local, video.duration)) < 0.25) {
+      const scale = Math.max(w / video.videoWidth, h / video.videoHeight);
+      const sw = w / scale, sh = h / scale;
+      ctx.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2, sw, sh, 0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#e4e4e7";
+      ctx.font = `500 ${Math.round(h * 0.035)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(video?.error || (video && Number.isFinite(video.duration) && local > video.duration + 0.05) ? "Stock clip unavailable — review this scene" : "Loading verified stock clip…", w / 2, h / 2);
+      ctx.textAlign = "left";
+    }
+    return;
+  }
   const asset = imageAssetForScene(rc.assets, beat?.sceneRef ?? null);
   const img = asset ? rc.images.get(asset.url) : undefined;
 
@@ -1111,7 +1205,8 @@ export function drawFrame(
   // caption bar (all lanes carry caption ops)
   const captionOp = sceneOps.find((op) => op.op === "caption");
   if (captionOp) {
-    drawCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
+    if (rc.lane === "story") drawStoryCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
+    else drawCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
   }
 
   // transition overlay near scene start

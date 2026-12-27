@@ -42,6 +42,7 @@ export const STAGE_INPUT_KEYS = [
   "sceneRefs",
   "sceneFingerprints",
   "geometry",
+  "captionMode",
   "voiceId",
   "qcProfile",
   "rendererVersion",

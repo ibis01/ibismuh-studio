@@ -50,6 +50,8 @@ export interface AssetManifestEntry {
   width?: number;
   height?: number;
   durationMs?: number;
+  /** Only video needs a new discriminator; older image manifests remain byte-stable. */
+  mediaKind?: "video";
   storageKey: string;
   /** Tenant/org ownership — cross-tenant references fail before rendering. */
   tenantId: string;
@@ -212,6 +214,7 @@ export function compilePlanEnvelope(input: PlanEnvelopeCompileInput): VideoPlanE
     if (!/^[0-9a-f]{64}$/.test(asset.contentHash)) {
       throw new Error(`plan-envelope: asset "${asset.assetId}" contentHash must be a 64-char sha256 hex string`);
     }
+    if (asset.mediaKind !== undefined && (asset.mediaKind !== "video" || asset.sourceKind !== "reused" || !(typeof asset.durationMs === "number" && asset.durationMs > 0))) throw new Error(`plan-envelope: asset "${asset.assetId}" has invalid stock-video binding`);
     const kinds = ["generated", "uploaded", "stock", "builtin", "reused"];
     if (!kinds.includes(asset.sourceKind)) {
       throw new Error(`plan-envelope: asset "${asset.assetId}" sourceKind "${String(asset.sourceKind)}" is not declared`);
@@ -341,6 +344,7 @@ export function validatePlanEnvelopeShape(parsed: unknown): VideoPlanEnvelope {
       }
     }
     if (!isHex64(a.contentHash)) fail(`asset "${String(a.assetId)}" contentHash must be sha256 hex`);
+    if (a.mediaKind !== undefined && (a.mediaKind !== "video" || a.sourceKind !== "reused" || !isFiniteNumber(a.durationMs) || a.durationMs <= 0)) fail(`asset "${String(a.assetId)}" has invalid stock-video binding`);
     const kinds = ["generated", "uploaded", "stock", "builtin", "reused"];
     if (!kinds.includes(String(a.sourceKind))) fail(`asset "${String(a.assetId)}" sourceKind is not declared`);
   }

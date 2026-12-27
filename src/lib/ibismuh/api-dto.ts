@@ -66,7 +66,7 @@ export interface PlanRevisionDTO {
 export interface AssetDTO {
   id: string;
   assetId: string;
-  kind: "image" | "audio";
+  kind: "image" | "audio" | "video";
   sourceKind: "generated" | "uploaded" | "stock" | "builtin" | "reused";
   provider: string | null;
   /** The API path that serves the bytes (never a raw storage key to the browser). */
@@ -116,6 +116,8 @@ export interface ArtifactDTO {
 
 export interface JobDTO {
   id: string;
+  /** Persisted Story MP4 caption delivery option (old jobs are clean). */
+  captionMode?: "clean" | "burned";
   state: JobState;
   stage: StageId | null;
   progress: number;
@@ -215,6 +217,7 @@ export interface UpdateProjectBody {
 
 export interface RenderActionBody {
   action: "start" | "cancel" | "resume" | "retry";
+  captionMode?: "clean" | "burned";
 }
 
 export interface RepairBody {

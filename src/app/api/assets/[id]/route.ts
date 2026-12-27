@@ -10,6 +10,8 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { errorResponse, safeAssetPath } from "@/lib/ibismuh/dto-mappers";
 import { orgId } from "@/lib/ibismuh/tenant";
 import { requireUser } from "@/lib/ibismuh/tenant";
+import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "@/lib/ibismuh/story-asset-catalog";
+import { storyVideoResponse } from "@/lib/ibismuh/story-video-response";
 
 export const dynamic = "force-dynamic";
 
@@ -27,23 +29,33 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const row = await db.assetRecord.findFirst({ where: { id, organizationId: orgId() } });
     if (!row) return NextResponse.json({ error: "asset not found" }, { status: 404 });
 
-    const reused = row.sourceKind === "reused" && row.kind === "image";
+    const reused = row.sourceKind === "reused" && (row.kind === "image" || row.kind === "video");
+    if (row.kind === "video" && !reused) return NextResponse.json({ error: "unsupported video asset binding" }, { status: 404 });
     let bytes: Buffer;
     try {
       if (reused) {
         // The Story binding stores the reusable library key, not a copied
         // legacy file. Require the same tenant, rights and pinned content hash
         // before serving the exact bytes the renderer reads.
-        const library = await db.mediaAsset.findFirst({ where: { organizationId: orgId(), kind: "image", storageKey: row.storageKey, contentHash: row.contentHash, rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, verificationStatus: "pass" } });
-        if (!library) return NextResponse.json({ error: "reused image is no longer available or approved" }, { status: 404 });
+        const library = await db.mediaAsset.findFirst({ where: { organizationId: orgId(), kind: row.kind, storageKey: row.storageKey, OR: [{ videoId: null }, { videoId: row.projectId }], contentHash: row.contentHash, rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, verificationStatus: "pass" } });
+        if (!library || (row.kind === "video" && (!verifiedStoryVideo(library) || library.durationMs !== row.durationMs))) return NextResponse.json({ error: "reused media is no longer available or approved" }, { status: 404 });
+        if (row.kind === "video") {
+          const project = await db.studioProject.findFirst({ where: { id: row.projectId, organizationId: orgId() }, select: { lane: true, briefJson: true } });
+          let islamicHistory = true;
+          try { islamicHistory = JSON.parse(project?.briefJson ?? "{}").contentPolicy === "islamic-history"; } catch { /* fail closed */ }
+          if (!project || project.lane !== "story" || !storyVideoAllowedForPolicy(library, islamicHistory)) return NextResponse.json({ error: "stock video is no longer eligible for the scene policy" }, { status: 404 });
+        }
         bytes = await getStorage(row.storageKey);
-        if (createHash("sha256").update(bytes).digest("hex") !== row.contentHash) return NextResponse.json({ error: "reused image content changed; review again" }, { status: 409 });
+        if (createHash("sha256").update(bytes).digest("hex") !== row.contentHash) return NextResponse.json({ error: "reused media content changed; review again" }, { status: 409 });
+        if (row.kind === "video" && bytes.length !== library.bytes) return NextResponse.json({ error: "reused video size changed; review again" }, { status: 409 });
       } else {
         bytes = await readFile(safeAssetPath(row.storageKey));
       }
     } catch {
       return NextResponse.json({ error: "asset bytes are unavailable" }, { status: 404 });
     }
+
+    if (row.kind === "video") return storyVideoResponse(bytes, req.headers.get("range"));
 
     // Content-Type: audio is WAV; images follow the REAL stored extension
     // (the provider emits PNG or JPEG per call — the extension is truth).

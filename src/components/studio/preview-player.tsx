@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
 import { ASPECT_GEOMETRY, type AspectId } from "@/lib/ibismuh/studio-catalogs";
-import { drawFrame, imageCache, preloadImages, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
+import { drawFrame, imageCache, preloadImages, preloadStoryVideos, syncStoryVideo, pauseStoryVideos, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
 import { useStudioTransport } from "./studio-store";
 
 /** mm:ss.d — tabular monospace clock format. */
@@ -100,6 +100,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     if (rc) {
+      syncStoryVideo(rc, timeRef.current, playingRef.current);
       drawFrame(ctx, canvas.width, canvas.height, timeRef.current, rc);
     } else {
       ctx.fillStyle = "#0e0c0a";
@@ -136,6 +137,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
       setImageSettled((v) => v + 1);
       draw();
     });
+    return preloadStoryVideos(state.assets.filter((a) => a.kind === "video").map((a) => a.url), draw);
   }, [state.assets, draw]);
 
   const seekTo = useCallback(
@@ -228,6 +230,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
       playingRef.current = false;
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       audio?.pause();
+      pauseStoryVideos();
     };
   }, [playing, draw, plan, state.narrationAssetId]);
 

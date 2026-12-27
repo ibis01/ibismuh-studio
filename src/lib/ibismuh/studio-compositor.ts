@@ -28,6 +28,8 @@ import { runProcess } from "./proc";
 import { scratchDir } from "./storage";
 import { RENDERER_VERSION } from "./planner-types";
 import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
+import { writeStoryCaptionTrack } from "./story-caption-overlay";
+import type { StoryCaptionCue } from "./story-caption-style";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -49,6 +51,8 @@ export interface ComposeSceneInput {
   durationMs: number;
   /** Resolved local image path (safeAssetPath) or null → declared color board. */
   imagePath: string | null;
+  /** Rights-verified silent stock clip, trimmed from its start (never looped). */
+  videoPath?: string;
   /** Bound Story-library image dimensions. Camera rectangles are normalized source coordinates. */
   storySourceSize?: { width: number; height: number };
   /** Declared Ken-Burns rect pair (normalized 0..1) or null → still frame. */
@@ -69,6 +73,8 @@ export interface ComposeContext {
   narrationPath: string | null;
   /** Story delivery loudness contract; other lanes preserve their existing mix. */
   normalizeStoryNarration?: boolean;
+  /** Present only for explicitly requested Story visible-caption MP4s. */
+  storyCaptions?: StoryCaptionCue[];
   /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
   checkCancelled: () => Promise<void>;
   onSceneDone: (done: number, total: number) => Promise<void>;
@@ -126,6 +132,9 @@ export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { 
     if (!(s.durationMs >= 200) || s.durationMs > COMPOSE_LIMITS.maxSceneMs) {
       throw new Error(`studio-compose: scene ${s.sceneRef} duration ${s.durationMs}ms is outside [200, ${COMPOSE_LIMITS.maxSceneMs}]`);
     }
+    if (s.videoPath && (s.imagePath || !fs.existsSync(s.videoPath))) {
+      throw new Error(`studio-compose: scene ${s.sceneRef} stock video is missing or ambiguously bound`);
+    }
     if (s.imagePath && !fs.existsSync(s.imagePath)) {
       throw new Error(`studio-compose: scene ${s.sceneRef} image file is missing on disk — regenerate the asset`);
     }
@@ -147,6 +156,29 @@ async function renderSceneSegment(
 ): Promise<void> {
   const durSec = (scene.durationMs / 1000).toFixed(3);
   const frames = Math.max(1, Math.round((scene.durationMs / 1000) * fps));
+
+  if (scene.videoPath) {
+    // Trim only real decoded footage; shorter clips must be replaced, never
+    // stretched, looped or filled with a still/board. Strip all non-video
+    // streams as a second defense even though reusable derivatives are silent.
+    const input = await runProcess("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", scene.videoPath], { timeoutMs: 20_000, label: `studio-compose stock probe ${sceneIndex}` });
+    const info = JSON.parse(input.stdout) as { streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number; duration?: string }[]; format?: { duration?: string; format_name?: string } };
+    const streams = info.streams ?? [];
+    const video = streams.find((stream) => stream.codec_type === "video");
+    const seconds = Number(video?.duration ?? info.format?.duration);
+    if (!video || video.codec_name !== "h264" || !info.format?.format_name?.includes("mp4") || streams.length !== 1 || streams.some((stream) => stream.codec_type !== "video") || !video.width || !video.height || video.width > 3840 || video.height > 3840 || !Number.isFinite(seconds) || seconds + 0.001 < frames / fps) {
+      throw new Error(`studio-compose: stock video for ${scene.sceneRef} is not a silent H.264 MP4 or does not cover ${frames / fps}s`);
+    }
+    const vf = `scale=${dims.width}:${dims.height}:force_original_aspect_ratio=increase,crop=${dims.width}:${dims.height},setsar=1,fps=${fps},format=yuv420p`;
+    await runProcess("ffmpeg", ["-y", "-i", scene.videoPath, "-map", "0:v:0", "-vf", vf, "-r", String(fps), "-frames:v", String(frames), ...X264_ARGS, "-an", "-sn", "-dn", outPath], { timeoutMs: 120_000, label: `studio-compose stock scene ${sceneIndex}` });
+    const output = await runProcess("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,nb_frames,width,height,r_frame_rate", "-of", "json", outPath], { timeoutMs: 20_000, label: `studio-compose stock output proof ${sceneIndex}` });
+    const verified = (JSON.parse(output.stdout) as { streams?: { codec_type?: string; nb_frames?: string; width?: number; height?: number; r_frame_rate?: string }[] }).streams ?? [];
+    const rendered = verified[0];
+    if (verified.length !== 1 || rendered?.codec_type !== "video" || Number(rendered.nb_frames) !== frames || rendered.width !== dims.width || rendered.height !== dims.height || rendered.r_frame_rate !== `${fps}/1`) {
+      throw new Error(`studio-compose: stock video scene ${scene.sceneRef} did not produce exactly ${frames} silent ${dims.width}x${dims.height}@${fps} frames`);
+    }
+    return;
+  }
 
   if (scene.imagePath && fs.existsSync(scene.imagePath)) {
     // Ken Burns via zoompan: the declared rect pair is lerped across the
@@ -410,17 +442,31 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     lines.push(`file '${seg.replace(/'/g, "'\\''")}'`);
   }
   await fsp.writeFile(listPath, lines.join("\n") + "\n", "utf8");
-  await runProcess(
-    "ffmpeg",
-    [
+  if (ctx.storyCaptions) {
+    if (!ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
+    const overlay = await writeStoryCaptionTrack(scratch, ctx.storyCaptions, dims, fps, totalMs);
+    await ctx.checkCancelled();
+    // Overlay at the exact render frame rate, retaining the clean export's
+    // audio stream and its whole narration clock. The overlay is image-only.
+    await runProcess("ffmpeg", [
       "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
-      "-map", "0:v:0", "-map", "1:a:0",
-      "-c:v", "copy", "-c:a", "copy",
-      "-movflags", "+faststart",
-      finalPath,
-    ],
-    { timeoutMs: 120_000, label: "studio-compose final" },
-  );
+      "-f", "concat", "-safe", "0", "-i", overlay,
+      "-filter_complex_threads", "2", "-filter_complex", `[2:v]fps=${fps},format=rgba[cap];[0:v][cap]overlay=eof_action=pass:repeatlast=0[v]`,
+      "-map", "[v]", "-map", "1:a:0", ...X264_ARGS, "-c:a", "copy", "-movflags", "+faststart", finalPath,
+    ], { timeoutMs: 15 * 60_000, label: "studio-compose final with visible Story captions" });
+  } else {
+    await runProcess(
+      "ffmpeg",
+      [
+        "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "copy", "-c:a", "copy",
+        "-movflags", "+faststart",
+        finalPath,
+      ],
+      { timeoutMs: 120_000, label: "studio-compose final" },
+    );
+  }
 
   const validation = await validateComposedArtifact(finalPath, {
     width: dims.width,

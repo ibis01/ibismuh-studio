@@ -4,19 +4,20 @@ import { requireUser, orgId } from "@/lib/ibismuh/tenant";
 import { errorResponse } from "@/lib/ibismuh/dto-mappers";
 import { getProjectState } from "@/lib/ibismuh/repo";
 import { directVisualStory } from "@/lib/ibismuh/visual-director";
-import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord } from "@/lib/ibismuh/story-asset-catalog";
+import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 const RIGHTS = new Set(["approved", "provider-licensed", "attribution-required"]);
 const policy = (value: string | null | undefined): boolean => value === "islamic-history";
 
-function asAsset(row: { id: string; contentHash: string | null; sourcePageUrl: string | null; licenseLabel: string; licenseUrl: string | null; rightsStatus: string; sourceKind: string; storageKey: string | null; width: number | null; height: number | null; requestJson: string | null }): StoryAssetRecord | null {
+function asAsset(row: Parameters<typeof verifiedStoryVideo>[0] & { id: string; contentHash: string | null; sourcePageUrl: string | null; licenseLabel: string; licenseUrl: string | null; rightsStatus: string; sourceKind: string; storageKey: string | null; width: number | null; height: number | null; requestJson: string | null }): StoryAssetRecord | null {
   if (!row.storageKey || !row.width || !row.height || !row.contentHash || !RIGHTS.has(row.rightsStatus)) return null;
+  if (row.kind !== "image" && !verifiedStoryVideo(row)) return null;
   let meta: Record<string, unknown> = {};
   try { meta = row.requestJson ? JSON.parse(row.requestJson) as Record<string, unknown> : {}; } catch { return null; }
   const list = (key: string): string[] => Array.isArray(meta[key]) ? meta[key].filter((v): v is string => typeof v === "string") : [];
-  return { id: row.id, checksum: row.contentHash, sourceUrl: row.sourcePageUrl ?? "", license: { spdx: row.licenseLabel, sourceUrl: row.licenseUrl ?? row.sourcePageUrl ?? undefined, approved: true }, width: row.width, height: row.height, aspectRatio: Number((row.width / row.height).toFixed(6)), subject: list("subject"), action: list("action"), location: typeof meta.location === "string" ? meta.location : undefined, era: typeof meta.era === "string" ? meta.era : undefined, style: typeof meta.style === "string" ? meta.style : undefined, palette: list("palette"), focalRegion: typeof meta.focalRegion === "string" ? meta.focalRegion as StoryAssetRecord["focalRegion"] : undefined, safetyFlags: list("safetyFlags"), previewKey: typeof meta.thumbnailKey === "string" ? meta.thumbnailKey : row.storageKey, storageKey: row.storageKey, provenance: row.sourceKind === "stock" ? "stock" : row.sourceKind === "uploaded" ? "upload" : "generated", rightsStatus: row.rightsStatus as StoryAssetRecord["rightsStatus"], faceStatus: meta.faceStatus === "none" || meta.faceStatus === "non-prominent" || meta.faceStatus === "prominent" ? meta.faceStatus : "unknown" };
+  return { id: row.id, ...(row.kind === "video" ? { kind: "video" as const, durationMs: row.durationMs ?? undefined, mutedVideoVerified: true } : { kind: "image" as const }), checksum: row.contentHash, sourceUrl: row.sourcePageUrl ?? "", license: { spdx: row.licenseLabel, sourceUrl: row.licenseUrl ?? row.sourcePageUrl ?? undefined, approved: true }, width: row.width, height: row.height, aspectRatio: Number((row.width / row.height).toFixed(6)), subject: list("subject"), action: list("action"), location: typeof meta.location === "string" ? meta.location : undefined, era: typeof meta.era === "string" ? meta.era : undefined, style: typeof meta.style === "string" ? meta.style : undefined, palette: list("palette"), focalRegion: typeof meta.focalRegion === "string" ? meta.focalRegion as StoryAssetRecord["focalRegion"] : undefined, safetyFlags: list("safetyFlags"), previewKey: typeof meta.thumbnailKey === "string" ? meta.thumbnailKey : row.storageKey, storageKey: row.storageKey, provenance: row.sourceKind === "stock" ? "stock" : row.sourceKind === "uploaded" ? "upload" : "generated", rightsStatus: row.rightsStatus as StoryAssetRecord["rightsStatus"], faceStatus: meta.faceStatus === "none" || meta.faceStatus === "non-prominent" || meta.faceStatus === "prominent" ? meta.faceStatus : "unknown" };
 }
 
 async function load(id: string) {
@@ -24,7 +25,7 @@ async function load(id: string) {
   if (state.project.lane !== "story") throw new Error("story asset review is only available for Ken Burns Scene Story projects");
   const project = await db.studioProject.findFirst({ where: { id, organizationId: orgId() } });
   if (!project) throw new Error("project not found");
-  const rows = await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", OR: [{ videoId: null }, { videoId: id }] }, orderBy: { createdAt: "asc" } });
+  const rows = await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: { in: ["image", "video"] }, OR: [{ videoId: null }, { videoId: id }] }, orderBy: { createdAt: "asc" } });
   const assets = rows.map(asAsset).filter((v): v is StoryAssetRecord => Boolean(v));
   const projectPolicy = (JSON.parse(project.briefJson) as { contentPolicy?: string }).contentPolicy;
   const briefs = directVisualStory((state.planRevision?.laneScenes ?? []).map((s, index) => ({ id: s.id, index, narration: s.narration, visualIntent: s.visualIntent ?? "" })), { topic: state.brief.topic, tone: state.brief.tone });
@@ -38,13 +39,17 @@ async function load(id: string) {
     (!d.contentPolicy || d.contentPolicy === (projectPolicy ?? "standard"));
   const latest = new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
   const prior = [...latest.values()].filter((d) => d.status !== "declined" && d.assetId).map((d) => d.assetId as string);
-  const reviews = buildSceneStoryAssetReview(briefs.shots, assets, { priorAssetIds: prior, islamicHistory: policy(projectPolicy) });
+  const minimumDurationMs = (sceneId: string) => {
+    const window = state.planRevision?.plan.beats.find((beat) => beat.sceneRef === sceneId)?.narrationWindow;
+    return window ? window.endMs - window.startMs : 0;
+  };
+  const reviews = briefs.shots.flatMap((shot) => buildSceneStoryAssetReview([shot], assets, { priorAssetIds: prior, islamicHistory: policy(projectPolicy), minimumDurationMs: minimumDurationMs(shot.sceneId) }));
   for (const review of reviews) {
     const saved = latest.get(review.sceneId);
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
     review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}` }));
   }
-  return { state, project, projectPolicy, briefs, assets, reviews, decisions: [...latest.values()] };
+  return { state, project, projectPolicy, briefs, assets, reviews, minimumDurationMs, decisions: [...latest.values()] };
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {
@@ -59,10 +64,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const loaded = await load(id); const sceneId = typeof body?.sceneId === "string" ? body.sceneId : ""; const action = body?.action === "replace" || body?.action === "approve" || body?.action === "decline" ? body.action : "select";
     const shot = loaded.briefs.shots.find((s) => s.sceneId === sceneId); if (!shot) return NextResponse.json({ error: "unknown sceneId" }, { status: 404 });
     const current = loaded.reviews.find((r) => r.sceneId === sceneId)?.selection ?? { sceneId, narration: shot.narration, assetId: null, status: "candidate", reason: "" };
-    const assetId = typeof body?.assetId === "string" ? body.assetId : null; const opts = { islamicHistory: policy(loaded.projectPolicy) }; let selection: AssetSelection;
+    const assetId = typeof body?.assetId === "string" ? body.assetId : null; const opts = { islamicHistory: policy(loaded.projectPolicy), minimumDurationMs: loaded.minimumDurationMs(sceneId) }; let selection: AssetSelection;
     if (action === "decline") selection = declineStoryAsset(current, typeof body?.reason === "string" ? body.reason : undefined);
     else { if (!assetId) throw new Error("assetId is required"); if (action === "replace") selection = replaceStoryAsset(current, assetId, typeof body?.reason === "string" ? body.reason : "editor replacement", shot, loaded.assets, opts); else if (action === "approve") selection = approveStoryAsset({ ...current, assetId }, shot, loaded.assets, opts); else selection = selectStoryAsset(current, assetId, shot, loaded.assets, opts); }
-    await db.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard" }) } });
+    const chosen = loaded.assets.find((asset) => asset.id === selection.assetId);
+    await db.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard", ...(chosen?.kind === "video" ? { approvedContentHash: chosen.checksum, mediaKind: "video" } : {}) }) } });
     return NextResponse.json({ sceneId, selection, narration: shot.narration, reused: selection.status === "approved" });
   } catch (e) { return errorResponse(e); }
 }

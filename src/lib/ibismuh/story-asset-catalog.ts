@@ -7,6 +7,9 @@ import type { VisualShotBrief } from "./visual-director";
 
 export interface StoryAssetInput {
   bytes: Uint8Array;
+  kind?: "image" | "video";
+  durationMs?: number;
+  mutedVideoVerified?: boolean;
   sourceUrl: string;
   license: CatalogLicense;
   width: number;
@@ -29,6 +32,10 @@ export interface StoryAssetInput {
 
 export interface StoryAssetRecord {
   id: string;
+  /** Omitted by older still-image fixtures. */
+  kind?: "image" | "video";
+  durationMs?: number;
+  mutedVideoVerified?: boolean;
   checksum: string;
   sourceUrl: string;
   license: CatalogLicense;
@@ -71,6 +78,50 @@ function rightsAreAdmissible(row: Pick<StoryAssetInput, "license" | "rightsStatu
   return licenseIsAdmissible(row.license) && ["approved", "provider-licensed", "attribution-required"].includes(row.rightsStatus) && Boolean(row.provenance);
 }
 
+/** A bounded stock clip is always a verified, silent MP4 derivative. Metadata
+ * is advisory for candidate retrieval; the compositor separately probes the
+ * actual bytes and the render gate verifies their SHA-256. */
+export const STORY_VIDEO_MAX_BYTES = 64 * 1024 * 1024;
+export const STORY_VIDEO_MAX_DURATION_MS = 120_000;
+export function validStoryVideoDuration(ms: number | null | undefined): ms is number {
+  return typeof ms === "number" && Number.isInteger(ms) && ms >= 1000 && ms <= STORY_VIDEO_MAX_DURATION_MS;
+}
+export function verifiedStoryVideo(row: {
+  kind: string; sourceKind: string; storageKey: string | null; contentHash: string | null;
+  durationMs: number | null; width: number | null; height: number | null; bytes: number;
+  sourcePageUrl: string | null; licenseLabel: string; licenseUrl: string | null;
+  attributionRequired: boolean; attributionText: string | null;
+  rightsStatus: string; verificationStatus: string | null; verificationJson: string | null;
+  requestJson: string | null;
+}): boolean {
+  if (row.kind !== "video" || row.sourceKind !== "stock" || row.verificationStatus !== "pass" ||
+      !["approved", "provider-licensed", "attribution-required"].includes(row.rightsStatus) || !row.storageKey ||
+      !/\.mp4$/i.test(row.storageKey) || !row.contentHash || !/^[a-f0-9]{64}$/.test(row.contentHash) ||
+      !row.width || !row.height || row.width < 1 || row.height < 1 || row.width > 3840 || row.height > 3840 ||
+      !validStoryVideoDuration(row.durationMs) || row.bytes <= 0 || row.bytes > STORY_VIDEO_MAX_BYTES || !row.sourcePageUrl ||
+      !row.licenseLabel.trim() || !row.licenseUrl || ((row.attributionRequired || row.rightsStatus === "attribution-required") && !row.attributionText?.trim())) return false;
+  try {
+    const source = new URL(row.sourcePageUrl);
+    const license = new URL(row.licenseUrl);
+    const request = JSON.parse(row.requestJson ?? "{}");
+    const verification = JSON.parse(row.verificationJson ?? "{}");
+    return source.protocol === "https:" && license.protocol === "https:" && request.storyMutedVideo === true && verification.audioStreams === 0;
+  } catch { return false; }
+}
+
+export function storyVideoAllowedForPolicy(row: { requestJson: string | null }, islamicHistory: boolean): boolean {
+  try {
+    const meta = JSON.parse(row.requestJson ?? "{}");
+    const strings = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    const tags = strings(meta.safetyFlags).flatMap(norm);
+    if (tags.some((tag) => ["restricted", "nsfw", "unsafe"].includes(tag))) return false;
+    if (!islamicHistory) return true;
+    if (meta.faceStatus !== "none" && meta.faceStatus !== "non-prominent") return false;
+    const all = [...strings(meta.subject), ...strings(meta.safetyFlags)].flatMap(norm);
+    return !(all.includes("figure") && (all.includes("religious") || all.includes("prominent")));
+  } catch { return false; }
+}
+
 /** Idempotent, fail-closed ingestion. A repeated checksum never creates a row. */
 export function ingestStoryAssets(inputs: readonly StoryAssetInput[], existing: readonly StoryAssetRecord[] = [], options: { resolveStorageKey?: (key: string) => boolean; resolvePreviewKey?: (key: string) => boolean } = {}): IngestionResult {
   const byChecksum = new Map(existing.map((row) => [row.checksum, row]));
@@ -86,6 +137,10 @@ export function ingestStoryAssets(inputs: readonly StoryAssetInput[], existing: 
       rejected.push({ sourceUrl: input.sourceUrl, reason: "invalid dimensions or unresolved storage/preview key" });
       continue;
     }
+    if (input.kind === "video" && (!input.mutedVideoVerified || !validStoryVideoDuration(input.durationMs) || input.provenance !== "stock")) {
+      rejected.push({ sourceUrl: input.sourceUrl, reason: "stock video requires verified silent bytes and usable clip duration" });
+      continue;
+    }
     const checksum = checksumOf(input.bytes);
     if (byChecksum.has(checksum)) {
       duplicates += 1;
@@ -94,6 +149,7 @@ export function ingestStoryAssets(inputs: readonly StoryAssetInput[], existing: 
     const row: StoryAssetRecord = {
       id: `story-${checksum.slice(0, 16)}`,
       checksum,
+      ...(input.kind === "video" ? { kind: "video" as const, durationMs: input.durationMs, mutedVideoVerified: true } : {}),
       sourceUrl: input.sourceUrl,
       license: { ...input.license },
       width: input.width,
@@ -168,28 +224,29 @@ function scoreAsset(shot: VisualShotBrief, asset: StoryAssetRecord, prior: reado
 }
 
 /** Deterministic retrieval with mandatory rights/policy filters and an honest no-match. */
-export function matchStoryAsset(shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { priorAssetIds?: readonly string[]; islamicHistory?: boolean } = {}): StoryAssetMatch {
+export function matchStoryAsset(shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { priorAssetIds?: readonly string[]; islamicHistory?: boolean; minimumDurationMs?: number } = {}): StoryAssetMatch {
   const prior = assets.filter((asset) => options.priorAssetIds?.includes(asset.id));
-  const eligible = assets.filter((asset) => policyEligible(asset, options.islamicHistory === true));
-  const ranked = eligible.map((asset) => scoreAsset(shot, asset, prior)).filter((hit) => hit.score > 0).sort((a, b) => b.score - a.score || a.asset.id.localeCompare(b.asset.id));
+  const eligible = assets.filter((asset) => policyEligible(asset, options.islamicHistory === true) && (asset.kind !== "video" || (asset.mutedVideoVerified === true && asset.provenance === "stock" && validStoryVideoDuration(asset.durationMs) && asset.durationMs >= (options.minimumDurationMs ?? 0))));
+  // Motion is an option only when the source action itself matches the shot.
+  const ranked = eligible.map((asset) => scoreAsset(shot, asset, prior)).filter((hit) => hit.score > 0 && (hit.asset.kind !== "video" || hit.reasons.some((reason) => reason.includes("action term match")))).sort((a, b) => b.score - a.score || a.asset.id.localeCompare(b.asset.id));
   if (ranked.length === 0) return { status: "no-match", sceneId: shot.sceneId, narration: shot.narration, candidates: [], reason: "no licensed, policy-safe asset matches the subject/action query" };
   return { status: "matched", sceneId: shot.sceneId, narration: shot.narration, candidates: ranked.slice(0, 3), reason: "ranked subject/action first, then context and continuity" };
 }
 
 export interface AssetSelection { sceneId: string; narration?: string; assetId: string | null; status: "candidate" | "selected" | "approved" | "declined" | "no-match"; reason: string; }
 export interface SceneStoryAssetReview { sceneId: string; narration: string; match: StoryAssetMatch; selection: AssetSelection; }
-function eligibleForScene(assetId: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean } = {}): StoryAssetRecord {
+function eligibleForScene(assetId: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean; minimumDurationMs?: number } = {}): StoryAssetRecord {
   const asset = assets.find((row) => row.id === assetId);
   if (!asset || !policyEligible(asset, options.islamicHistory === true)) throw new Error("asset is missing, unlicensed, restricted, or policy-ineligible");
   const match = matchStoryAsset(shot, [asset], options);
   if (match.status !== "matched") throw new Error("asset is not eligible for this scene");
   return asset;
 }
-export function selectStoryAsset(selection: AssetSelection, assetId: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean } = {}): AssetSelection { eligibleForScene(assetId, shot, assets, options); return { ...selection, assetId, status: "selected", reason: "user selected licensed candidate" }; }
-export function replaceStoryAsset(selection: AssetSelection, assetId: string, reason: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean } = {}): AssetSelection { eligibleForScene(assetId, shot, assets, options); return { ...selection, assetId, status: "selected", reason: `user replacement: ${reason}` }; }
-export function approveStoryAsset(selection: AssetSelection, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean } = {}): AssetSelection { if (!selection.assetId) throw new Error("cannot approve a null asset"); eligibleForScene(selection.assetId, shot, assets, options); return { ...selection, status: "approved", reason: "user approved licensed asset for this scene" }; }
+export function selectStoryAsset(selection: AssetSelection, assetId: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean; minimumDurationMs?: number } = {}): AssetSelection { eligibleForScene(assetId, shot, assets, options); return { ...selection, assetId, status: "selected", reason: "user selected licensed candidate" }; }
+export function replaceStoryAsset(selection: AssetSelection, assetId: string, reason: string, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean; minimumDurationMs?: number } = {}): AssetSelection { eligibleForScene(assetId, shot, assets, options); return { ...selection, assetId, status: "selected", reason: `user replacement: ${reason}` }; }
+export function approveStoryAsset(selection: AssetSelection, shot: VisualShotBrief, assets: readonly StoryAssetRecord[], options: { islamicHistory?: boolean; minimumDurationMs?: number } = {}): AssetSelection { if (!selection.assetId) throw new Error("cannot approve a null asset"); eligibleForScene(selection.assetId, shot, assets, options); return { ...selection, status: "approved", reason: "user approved licensed asset for this scene" }; }
 export function declineStoryAsset(selection: AssetSelection, reason = "user declined all candidates"): AssetSelection { return { ...selection, assetId: null, status: "declined", reason }; }
-export function buildSceneStoryAssetReview(scenes: readonly VisualShotBrief[], assets: readonly StoryAssetRecord[], options: { priorAssetIds?: readonly string[]; islamicHistory?: boolean } = {}): SceneStoryAssetReview[] {
+export function buildSceneStoryAssetReview(scenes: readonly VisualShotBrief[], assets: readonly StoryAssetRecord[], options: { priorAssetIds?: readonly string[]; islamicHistory?: boolean; minimumDurationMs?: number } = {}): SceneStoryAssetReview[] {
   return scenes.map((shot) => { const match = matchStoryAsset(shot, assets, options); return { sceneId: shot.sceneId, narration: shot.narration, match, selection: { sceneId: shot.sceneId, narration: shot.narration, assetId: match.candidates[0]?.asset.id ?? null, status: match.status === "matched" ? "candidate" : "no-match", reason: match.reason } }; });
 }
 export function previewReference(asset: StoryAssetRecord, resolve: (key: string) => string | null): string {

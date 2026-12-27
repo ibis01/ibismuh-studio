@@ -55,6 +55,8 @@ function AssetRow({ asset }: { asset: AssetDTO }) {
           className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover"
           loading="lazy"
         />
+      ) : asset.kind === "video" ? (
+        <video src={asset.url} muted playsInline preload="metadata" aria-label={`Muted clip for scene ${asset.sceneRef ?? "unknown"}`} className="h-10 w-14 shrink-0 rounded border border-stone-800 object-cover" />
       ) : (
         <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded border border-stone-800 bg-stone-900" aria-hidden>
           <Music className="h-4 w-4 text-teal-400" />
@@ -195,7 +197,7 @@ function RepairBench({ state, onRepaired, selectedSceneRef }: { state: ProjectSt
 export function InspectorRail({ state, accentHex, onRepaired, selectedSceneRef }: InspectorRailProps) {
   const plan = state.planRevision?.plan ?? null;
   const rev = state.planRevision;
-  const imageAssets = useMemo(() => state.assets.filter((a) => a.kind === "image"), [state.assets]);
+  const imageAssets = useMemo(() => state.assets.filter((a) => a.kind === "image" || a.kind === "video"), [state.assets]);
   const audioAssets = useMemo(() => state.assets.filter((a) => a.kind === "audio"), [state.assets]);
   const bible = rev?.storyBible ?? null;
 

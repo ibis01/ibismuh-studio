@@ -178,7 +178,7 @@
     "test:story-duration": "node --import tsx scripts/test-story-duration-planner.mts",
     "test:kb02-visual-director": "node --import tsx scripts/test-kb02-visual-director.mts",
     "test:kb02-asset-library": "node --import tsx scripts/test-kb02-asset-library.mts",
-    "test:kb03-kenburns-quality": "node --import tsx scripts/test-kb03-kenburns-quality.mts",
+    "test:kb03-kenburns-quality": "node --import tsx scripts/test-kb03-kenburns-quality.mts && node --import tsx scripts/test-kb04-stock-video.mts",
     "test:kb03-caption-integrity": "node --import tsx scripts/test-kb03-caption-integrity.mts",
     "kb03:render-factual-tea": "node --import tsx scripts/kb03-render-wikimedia-documentary.mts",
     "kb03:render-documentary": "node --import tsx scripts/kb03-render-documentary.mts",
