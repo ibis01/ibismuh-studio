@@ -48,6 +48,8 @@ export interface ComposeSceneInput {
   durationMs: number;
   /** Resolved local image path (safeAssetPath) or null → declared color board. */
   imagePath: string | null;
+  /** Bound Story-library image dimensions. Camera rectangles are normalized source coordinates. */
+  storySourceSize?: { width: number; height: number };
   /** Declared Ken-Burns rect pair (normalized 0..1) or null → still frame. */
   camera: {
     start: { x: number; y: number; w: number; h: number };
@@ -155,6 +157,28 @@ async function renderSceneSegment(
     const bigH = dims.height * S;
     const cam = scene.camera;
     let vf: string;
+    if (cam && scene.storySourceSize && cam.start.w > 0 && cam.end.w > 0) {
+      // Fit the un-distorted source onto a frame of the OUTPUT aspect, then
+      // translate source-normalized camera rectangles into that padded frame.
+      // The crop stays wholly inside the source; no pad pixels enter the shot.
+      // Interpolate crop width (not inverse-width) and honor the same easing as canvas.
+      const sw = scene.storySourceSize.width;
+      const sh = scene.storySourceSize.height;
+      const scale = Math.min(bigW / sw, bigH / sh);
+      const fitW = Math.max(2, Math.round(sw * scale / 2) * 2);
+      const fitH = Math.max(2, Math.round(sh * scale / 2) * 2);
+      const dx = Math.floor((bigW - fitW) / 2);
+      const dy = Math.floor((bigH - fitH) / 2);
+      const p0 = `on/${Math.max(1, frames - 1)}`;
+      const p = cam.easing === "linear" ? p0 : `if(lt(${p0},0.5),2*pow(${p0},2),1-pow(-2*${p0}+2,2)/2)`;
+      const interp = (a: number, b: number) => `${a}+(${b}-${a})*${p}`;
+      const x = `(${interp(cam.start.x, cam.end.x)})*${fitW}+${dx}`;
+      const y = `(${interp(cam.start.y, cam.end.y)})*${fitH}+${dy}`;
+      const z = `${bigW}/((${interp(cam.start.w, cam.end.w)})*${fitW})`;
+      vf = `scale=${fitW}:${fitH},pad=${bigW}:${bigH}:${dx}:${dy},zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${dims.width}x${dims.height}:fps=${fps},format=yuv420p`;
+      await runProcess("ffmpeg", ["-y", "-i", scene.imagePath, "-vf", vf, "-r", String(fps), "-frames:v", String(frames), ...X264_ARGS, "-an", outPath], { timeoutMs: 120_000, label: `studio-compose story ${sceneIndex}` });
+      return;
+    }
     if (cam && Number.isFinite(cam.start.w) && cam.start.w > 0 && cam.end.w > 0) {
       const d = frames;
       const p = `on/${Math.max(1, d - 1)}`;

@@ -41,6 +41,11 @@ function srtTimestamp(ms: number): string {
 
 /** Sequential caption windows from the plan beats + lane-doc captions. */
 function buildSrt(plan: VideoPlanEnvelope, laneDoc: PlannerOutput): string {
+  if (laneDoc.lane === "story") {
+    // Use the exact caption windows the preview itself reads from the plan.
+    const cues = plan.timeline.ops.filter((op) => op.op === "caption").sort((a, b) => a.startMs - b.startMs);
+    return cues.map((cue, i) => `${i + 1}\n${srtTimestamp(cue.startMs)} --> ${srtTimestamp(cue.endMs)}\n${String(cue.params?.text ?? "")}`).join("\n\n") + "\n";
+  }
   const sceneById = new Map(laneDoc.scenes.map((s) => [s.id, s]));
   const blocks: string[] = [];
   let index = 0;

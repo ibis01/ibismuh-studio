@@ -69,6 +69,20 @@ export const ASPECT_GEOMETRY: Record<AspectId, AspectGeometry> = {
   "1:1": { width: 1080, height: 1080 },
 };
 
+/** Full-HD Story output is opt-in at the lane contract, not a global
+ * geometry change for slides, classic, character or Whiteboard. */
+export function studioGeometryForLane(lane: string, aspect: AspectId): AspectGeometry {
+  return lane === "story" && aspect === "16:9" ? { width: 1920, height: 1080 } : ASPECT_GEOMETRY[aspect];
+}
+
+/** Keep already persisted 720p Story envelopes valid, while refusing arbitrary
+ * geometries. Newly compiled Story plans always use the canonical full HD. */
+export function studioGeometrySupported(lane: string, aspect: AspectId, width: number, height: number): boolean {
+  const current = studioGeometryForLane(lane, aspect);
+  const legacy = ASPECT_GEOMETRY[aspect];
+  return (width === current.width && height === current.height) || (lane === "story" && width === legacy.width && height === legacy.height);
+}
+
 export const VOICES = [
   { id: "tongtong", label: "Tongtong", desc: "Warm, friendly narrator" },
   { id: "xiaochen", label: "Xiaochen", desc: "Steady, professional narrator" },

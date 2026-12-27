@@ -162,6 +162,28 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     const restored = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[0].selection, projectA) as { assetId: string; status: string };
     expect(restored).toEqual(expect.objectContaining({ assetId: assetIds[1], status: "approved", reason: expect.any(String) }));
 
+    // KB-04 regression: the post-approval bound AssetRecord points at the
+    // same library storage key that render uses, not db/assets. Seed that
+    // binding (without invoking unrelated unapproved image generation) and
+    // exercise the browser's actual preview endpoint, including revocation.
+    const { db: boundDbModule } = await runtime();
+    const library = await boundDbModule.db.mediaAsset.findUniqueOrThrow({ where: { id: assetIds[1] } });
+    if (!library.storageKey || !library.contentHash) throw new Error("fixture image is missing storage/provenance");
+    const bound = await boundDbModule.db.assetRecord.create({ data: {
+      projectId: projectA, organizationId: library.organizationId, assetId: "img-s1", kind: "image", sourceKind: "reused", provider: library.provider,
+      storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, bytes: library.bytes, sceneRef: "s1", license: library.licenseLabel ?? "CC0-1.0",
+    } });
+    const boundUrl = `/api/assets/${bound.id}`;
+    const loaded = await page.evaluate(async (url) => {
+      const res = await fetch(url); const data = await res.arrayBuffer();
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data))).map((v) => v.toString(16).padStart(2,"0")).join("");
+      return { status: res.status, digest };
+    }, boundUrl);
+    expect(loaded).toEqual({ status: 200, digest: library.contentHash });
+    await boundDbModule.db.mediaAsset.update({ where: { id: library.id }, data: { rightsStatus: "restricted" } });
+    try { expect(await page.evaluate(async (url) => (await fetch(url)).status, boundUrl)).toBe(404); }
+    finally { await boundDbModule.db.mediaAsset.update({ where: { id: library.id }, data: { rightsStatus: "approved" } }); }
+
     await page.getByRole("option").nth(1).click();
     await page.getByRole("button", { name: "Decline all" }).click();
     const declined = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[1].selection, projectA) as { assetId: string | null; status: string };
@@ -192,5 +214,6 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
       return response.status;
     }, projectA);
     expect([403, 404]).toContain(crossTenant);
+    expect(await page.evaluate(async (url) => (await fetch(url)).status, boundUrl)).toBe(404);
   });
 });
