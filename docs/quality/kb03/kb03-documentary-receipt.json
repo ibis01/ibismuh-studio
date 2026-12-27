@@ -1,0 +1,57 @@
+{
+  "finalPath": "/workspace/scratch/ec2b2d738dc9/kb03-production-polish/uploads/studio-compose-kb03-1798356737144/final.mp4",
+  "bytes": 2197243,
+  "sha256": "0557e49abb727b91b37c915b40be922471acb12613abc439e37fefe2a73ad386",
+  "durationMs": 64000,
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "videoCodec": "h264",
+  "audioCodec": "aac",
+  "container": "mp4",
+  "validation": {
+    "passed": true,
+    "checks": [
+      {
+        "id": "size",
+        "pass": true,
+        "detail": "2197243 bytes"
+      },
+      {
+        "id": "probe",
+        "pass": true,
+        "detail": "ffprobe answered"
+      },
+      {
+        "id": "container",
+        "pass": true,
+        "detail": "format_name=mov,mp4,m4a,3gp,3g2,mj2"
+      },
+      {
+        "id": "video-stream",
+        "pass": true,
+        "detail": "codec=h264"
+      },
+      {
+        "id": "dimensions",
+        "pass": true,
+        "detail": "probe=1920x1080 expect=1920x1080"
+      },
+      {
+        "id": "audio-stream",
+        "pass": true,
+        "detail": "codec=aac"
+      },
+      {
+        "id": "duration",
+        "pass": true,
+        "detail": "probe=64000ms expect=64000ms tolerance=3200ms"
+      }
+    ]
+  },
+  "rendererVersion": "ibismuh-studio-renderer-v1",
+  "output": "/workspace/scratch/ec2b2d738dc9/kb03-production-polish/docs/quality/kb03/kb03-documentary-production.mp4",
+  "burnedOutput": "/workspace/scratch/ec2b2d738dc9/kb03-production-polish/docs/quality/kb03/kb03-documentary-production-burned.mp4",
+  "generatedAt": "2026-12-27T07:33:01.633Z",
+  "baseline": "docs/quality/kb02/tea-story-production.mp4"
+}

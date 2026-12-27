@@ -209,7 +209,10 @@ export async function planStory(input: PlannerInput): Promise<PlannerOutput> {
 
   const scenes: LaneScene[] = drafts.map((d, i) => ({
     ...sceneShell(i, d.narration, d.visualIntent || `editorial illustration: ${firstWords(d.narration, 12)}`),
-    camera: kenburnsPose(i),
+    // Preserve the deterministic planner's established camera contract. The
+    // shot-aware plan is used when a Visual Director pass supplied concrete
+    // briefs; creator-authored and offline fallback scenes remain unchanged.
+    camera: llmPass === "full" ? kenburnsPose(i, `${d.visualIntent} ${d.narration}`, input.aspect) : kenburnsPose(i),
   }));
 
   return {

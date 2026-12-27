@@ -1,0 +1,264 @@
+{
+  "workflow": "existing KB-02 catalog entries → Studio compositor",
+  "providerCalls": 0,
+  "source": "Wikimedia Commons current metadata and verified bytes",
+  "durationMs": 64000,
+  "assets": [
+    {
+      "file": "Tea01.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea01.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/2/28/Tea01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+      "width": 1920,
+      "height": 3410,
+      "focalRegion": "center"
+    },
+    {
+      "file": "Tea pot in northern Nigeria.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_pot_in_northern_Nigeria.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Apdoull\" title=\"User:Apdoull\">Apdoull</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Tea_pot_in_northern_Nigeria.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+      "width": 1080,
+      "height": 1154,
+      "focalRegion": "center"
+    },
+    {
+      "file": "Tea juice.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_juice.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Salma_kyari\" title=\"User:Salma kyari\">Salma kyari</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/9/99/Tea_juice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+      "width": 1920,
+      "height": 2560,
+      "focalRegion": "right"
+    },
+    {
+      "file": "Tea made in cold water and hot water.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Tea_made_in_cold_water_and_hot_water.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Mvolz\" title=\"User:Mvolz\">Mvolz</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/1/14/Tea_made_in_cold_water_and_hot_water.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+      "width": 1920,
+      "height": 1280,
+      "focalRegion": "center"
+    },
+    {
+      "file": "Turkish tea -WA0001.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Turkish_tea_-WA0001.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Lemon_tart\" title=\"User:Lemon tart\">Lemon tart</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Turkish_tea_-WA0001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+      "width": 774,
+      "height": 1032,
+      "focalRegion": "center"
+    },
+    {
+      "file": "Herbal tea for relaxation.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Herbal_tea_for_relaxation.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:EDWIN010 (page does not exist)\">EDWIN010</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Herbal_tea_for_relaxation.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+      "width": 1920,
+      "height": 2880,
+      "focalRegion": "center"
+    },
+    {
+      "file": "Herbal Tea 01.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Herbal_Tea_01.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:PagesAndPathsPH (page does not exist)\">PagesAndPathsPH</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Herbal_Tea_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+      "width": 1920,
+      "height": 1920,
+      "focalRegion": "right"
+    },
+    {
+      "file": "A cup of warm tea.jpg",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:A_cup_of_warm_tea.jpg",
+      "creator": "<a href=\"//commons.wikimedia.org/wiki/User:Fitrah_9131\" title=\"User:Fitrah 9131\">Fitrah 9131</a>",
+      "license": "cc0",
+      "currentSource": "https://upload.wikimedia.org/wikipedia/commons/2/28/A_cup_of_warm_tea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "checksum": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+      "width": 1920,
+      "height": 2560,
+      "focalRegion": "center"
+    }
+  ],
+  "scenes": [
+    {
+      "sceneId": "s1",
+      "asset": "Tea01.jpg",
+      "narration": "Tea begins with leaves chosen for aroma, color, and the character they will bring to the cup.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s2",
+      "asset": "Tea pot in northern Nigeria.jpg",
+      "narration": "A pot holds the first stage of the process: hot water draws flavor from the leaves and carries it forward.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0.23678509532062392,
+          "w": 1,
+          "h": 0.5264298093587522
+        },
+        "end": {
+          "x": 0.04761904761904767,
+          "y": 0.24931913840059422,
+          "w": 0.9523809523809523,
+          "h": 0.5013617231988116
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s3",
+      "asset": "Tea juice.jpg",
+      "narration": "As the liquid pours, color becomes visible evidence that the infusion is changing.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s4",
+      "asset": "Tea made in cold water and hot water.jpg",
+      "narration": "Temperature matters: hot water extracts the drink faster, while cooler water changes the pace of brewing.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0.078125,
+          "w": 1,
+          "h": 0.84375
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.1233258928571429,
+          "w": 0.8928571428571428,
+          "h": 0.7533482142857142
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s5",
+      "asset": "Turkish tea -WA0001.jpg",
+      "narration": "The finished tea is served in a glass, where clarity, warmth, and proportion become part of the experience.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s6",
+      "asset": "Herbal tea for relaxation.jpg",
+      "narration": "Herbal infusions add another tradition, using leaves and flowers for a slower, quieter ritual.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0.3125,
+          "w": 1,
+          "h": 0.375
+        },
+        "end": {
+          "x": 0.0535714285714286,
+          "y": 0.3325892857142857,
+          "w": 0.8928571428571428,
+          "h": 0.33482142857142855
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s7",
+      "asset": "Herbal Tea 01.jpg",
+      "narration": "The same basic method remains: water, plant material, time, and attention produce a drink with a distinct identity.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "end": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        "easing": "smooth"
+      }
+    },
+    {
+      "sceneId": "s8",
+      "asset": "A cup of warm tea.jpg",
+      "narration": "In the end, tea is more than a recipe: it is a small act of preparation, welcome, and sharing.",
+      "camera": {
+        "start": {
+          "x": 0,
+          "y": 0.2890625,
+          "w": 1,
+          "h": 0.421875
+        },
+        "end": {
+          "x": 0,
+          "y": 0.2890625,
+          "w": 1,
+          "h": 0.421875
+        },
+        "easing": "smooth"
+      }
+    }
+  ],
+  "outputs": {
+    "mp4": "kb03-factual-tea-documentary.mp4",
+    "burnedCaptions": "kb03-factual-tea-documentary-burned.mp4",
+    "srt": "kb03-factual-tea-documentary.srt",
+    "contactSheet": "kb03-factual-tea-contact-sheet.jpg"
+  }
+}

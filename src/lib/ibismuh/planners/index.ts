@@ -23,6 +23,7 @@ import { planPodcast } from "../podcast/planner";
 // pass the lane payload admission law, or the planner refuses outright.
 import { LanePayloadRefusal, validateLaneScenes } from "../lane-payload";
 import { currentLaneContractStamp } from "../lane-contracts";
+import { purposefulCameraPose } from "../kenburns-quality";
 
 // ---------- re-exports (every lane planner is public through the barrel) ----------
 
@@ -246,7 +247,11 @@ export function sceneShell(index: number, narration: string, visualIntent: strin
 }
 
 /** Ken Burns poses alternate zoom-in / zoom-out with smooth easing. */
-export function kenburnsPose(index: number): CameraPose {
+export function kenburnsPose(index: number, shotBrief?: string, aspect: "16:9" | "9:16" | "1:1" = "16:9"): CameraPose {
+  if (shotBrief?.trim()) {
+    const pose = purposefulCameraPose({ shotBrief, index, outputAspect: aspect === "9:16" ? 9 / 16 : aspect === "1:1" ? 1 : 16 / 9 });
+    return { start: pose.start, end: pose.end, easing: pose.easing };
+  }
   const zoomIn = index % 2 === 0;
   return {
     start: zoomIn ? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } : { x: 0, y: 0, w: 1, h: 1 },

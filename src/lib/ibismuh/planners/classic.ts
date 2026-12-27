@@ -72,7 +72,7 @@ export async function planClassic(input: PlannerInput): Promise<PlannerOutput> {
     return {
       ...shell,
       caption: b.caption.length > 0 ? b.caption : shell.caption,
-      camera: kenburnsPose(i),
+      camera: kenburnsPose(i, `${b.visualIntent} ${b.narration}`, input.aspect),
     };
   });
 

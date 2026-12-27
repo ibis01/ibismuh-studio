@@ -85,7 +85,7 @@ export async function planCharacter(input: PlannerInput): Promise<PlannerOutput>
     return {
       ...shell,
       // Ken Burns carries fallback scenes; native-rig scenes need no board.
-      camera: rigMode === "storyboard-fallback" ? kenburnsPose(i) : undefined,
+      camera: rigMode === "storyboard-fallback" ? kenburnsPose(i, `${d.visualIntent} ${d.narration}`, input.aspect) : undefined,
       pose: buildPosePlan(`s${i + 1}`, rigMode, identity, shell.estimatedDurationMs, d.narration.length > 0),
       mode: rigMode,
     };
