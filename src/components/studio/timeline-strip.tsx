@@ -114,7 +114,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
   const seekFromPointer = useCallback(
     (clientX: number, target: HTMLElement) => {
       const rect = target.getBoundingClientRect();
-      const ms = Math.min(Math.max(0, clientX - rect.left), total) / scale;
+      const ms = Math.min(total, Math.max(0, (clientX - rect.left) / scale));
       requestSeek(ms * 1);
     },
     [requestSeek, scale, total],
@@ -173,7 +173,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
         ) : (
           <div className="flex h-full flex-col gap-px py-1">
             {/* row 1 — audio */}
-            <div className="relative h-8 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Narration audio row">
+            <div className="relative h-7 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Narration audio row">
               {audioBars.map((bar, i) => (
                 <div
                   key={`ab-${i}`}
@@ -198,7 +198,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
                 </div>
               )}
               <span className="absolute right-2 top-0.5 text-xs tf-mono text-zinc-500 uppercase tracking-wide pointer-events-none">
-                audio
+                {state.audioReceipt ? "narration" : "estimated"}
               </span>
             </div>
 
@@ -240,7 +240,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
             </div>
 
             {/* row 3 — ops */}
-            <div className="relative h-6 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Operations row">
+            <div className="relative h-5 shrink-0 rounded bg-card/80 overflow-hidden" aria-label="Operations row">
               {ops.map((op) => {
                 const color = OP_FAMILY_COLORS[op.op] ?? "#8d8983";
                 return (

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, Loader2, Save, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Clapperboard, Film, Loader2, Save, Sparkles } from "lucide-react";
 import { IbismuhLogo, IbismuhWordmark } from "@/components/ibismuh/logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -460,8 +460,8 @@ function StudioShell() {
 
   if (!state) {
     return (
-      <div className="studio-shell flex h-screen overflow-hidden">
-        <aside className="hidden w-56 shrink-0 md:block studio-line border-r">
+      <div className="studio-shell flex h-dvh overflow-hidden">
+        <aside className="hidden w-56 shrink-0 lg:block studio-line border-r">
           <NavRail
             projects={projects}
             projectsUnavailable={projectsQuery.isError}
@@ -471,7 +471,7 @@ function StudioShell() {
           />
         </aside>
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-3 md:hidden">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-3 lg:hidden">
             <Button
               variant="ghost"
               size="icon"
@@ -595,10 +595,10 @@ function StudioShell() {
   }
 
   return (
-    <div className="studio-shell flex h-screen overflow-hidden">
+    <div className="studio-shell flex h-dvh overflow-hidden">
       {/* nav rail (desktop) */}
       <aside
-        className={`hidden shrink-0 transition-all duration-200 md:block studio-line border-r ${navCollapsed ? "w-14" : "w-56"}`}
+        className={`hidden shrink-0 transition-all duration-200 lg:block studio-line border-r ${navCollapsed ? "w-14" : "w-56"}`}
       >
         <NavRail
           projects={projects}
@@ -620,18 +620,18 @@ function StudioShell() {
           onValueChange={(v) => setActiveTab(v as TabId)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="px-3 pt-2 md:px-4">
-            <TabsList className="h-auto flex-wrap gap-1 bg-card/80 p-1 border border-border" aria-label="Workspace tabs">
-              <TabsTrigger value="brief" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+          <div className="shrink-0 border-b border-border/80 px-2.5 py-1.5 sm:px-4">
+            <TabsList className="grid h-auto w-full grid-cols-4 gap-1 bg-card/80 p-1 border border-border" aria-label="Workspace tabs">
+              <TabsTrigger value="brief" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Brief
               </TabsTrigger>
-              <TabsTrigger value="editor" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="editor" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Lane editor
               </TabsTrigger>
-              <TabsTrigger value="pipeline" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="pipeline" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 Pipeline
               </TabsTrigger>
-              <TabsTrigger value="delivery" className="min-h-11 px-3 text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
+              <TabsTrigger value="delivery" className="min-h-11 min-w-0 whitespace-normal leading-tight px-1 text-xs sm:px-3 sm:text-[13px] data-[state=active]:bg-accent data-[state=active]:text-primary">
                 QC &amp; Delivery
               </TabsTrigger>
             </TabsList>
@@ -651,9 +651,30 @@ function StudioShell() {
           </TabsContent>
 
           <TabsContent value="editor" forceMount className="studio-scroll mt-0 min-h-0 flex-1 overflow-y-auto px-3 py-3 data-[state=inactive]:hidden md:px-4">
-            <div className="grid gap-4 pb-6">
-              <PreviewPlayer state={state} accentHex={accentHex} />
-              <LaneEditor state={state} rc={rc} drafts={draftsApi} accentHex={accentHex} />
+            <div className="mx-auto grid w-full min-w-0 max-w-[1280px] gap-4 pb-6">
+              <section aria-label="Program monitor" className="min-w-0 overflow-hidden rounded-xl border border-border studio-panel">
+                <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/80 px-3 py-2.5 sm:px-4">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    <h2 className="text-sm font-semibold text-zinc-100">Program monitor</h2>
+                  </div>
+                  <span className="text-xs text-muted-foreground tf-mono">{state.project.aspect} · {state.project.fps}fps · plan preview</span>
+                </header>
+                <div className="min-w-0 p-2 sm:p-3">
+                  <PreviewPlayer state={state} accentHex={accentHex} />
+                </div>
+              </section>
+              <section aria-label="Storyboard and scene controls" className="min-w-0 space-y-3">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Clapperboard className="h-4 w-4 text-primary" aria-hidden />
+                    <h2 className="text-sm font-semibold text-zinc-100">Storyboard</h2>
+                    <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground tf-num">{state.planRevision?.laneScenes.length ?? 0} scenes</span>
+                  </div>
+                  <Button type="button" variant="outline" className="min-h-11 text-xs" onClick={() => setActiveTab("pipeline")}>Render workspace</Button>
+                </header>
+                <LaneEditor state={state} rc={rc} drafts={draftsApi} accentHex={accentHex} />
+              </section>
             </div>
           </TabsContent>
 
@@ -671,7 +692,7 @@ function StudioShell() {
         </Tabs>
 
         {/* inspector — collapsible on < lg */}
-        <Collapsible open={inspectorOpen} onOpenChange={setInspectorOpen} className="shrink-0 border-t border-border lg:hidden">
+        <Collapsible open={inspectorOpen} onOpenChange={setInspectorOpen} className="shrink-0 border-t border-border xl:hidden">
           <CollapsibleTrigger asChild>
             <button
               type="button"
@@ -682,19 +703,23 @@ function StudioShell() {
               {inspectorOpen ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
             </button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="studio-scroll max-h-72 overflow-y-auto">
+          <CollapsibleContent className="studio-scroll max-h-[35dvh] overflow-y-auto">
             <InspectorRail state={state} accentHex={accentHex} onRepaired={invalidate} selectedSceneRef={selectedScene} />
           </CollapsibleContent>
         </Collapsible>
 
         {/* timeline strip */}
-        <div className="h-28 shrink-0 border-t border-border studio-panel md:h-40">
-          <TimelineStrip state={state} accentHex={accentHex} />
-        </div>
+        <section aria-label="Production timeline" className="flex h-[152px] shrink-0 flex-col border-t border-border studio-panel sm:h-[168px]">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/80 px-3 py-1.5">
+            <h2 className="text-xs font-semibold text-zinc-200">Timeline</h2>
+            <span className="truncate text-xs text-muted-foreground">{state.audioReceipt ? "Measured narration" : state.planRevision ? "Estimated timing" : "Awaiting plan"} · {state.planRevision?.laneScenes.length ?? 0} scenes</span>
+          </div>
+          <div className="min-h-0 flex-1"><TimelineStrip state={state} accentHex={accentHex} /></div>
+        </section>
       </main>
 
       {/* inspector rail (desktop) */}
-      <aside className="hidden w-72 shrink-0 lg:block studio-line border-l">
+      <aside className="hidden w-72 shrink-0 xl:block studio-line border-l">
         <InspectorRail state={state} accentHex={accentHex} onRepaired={invalidate} selectedSceneRef={selectedScene} />
       </aside>
 

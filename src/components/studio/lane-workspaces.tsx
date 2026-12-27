@@ -54,18 +54,28 @@ export function SceneRail({ scenes, assets, windows, selectedRef, onSelect, acce
     <div className="studio-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="listbox" aria-label="Scenes">
       {scenes.map((scene) => {
         const win = windows[scene.id];
-        const hasArt = assets.some((a) => (a.kind === "image" || a.kind === "video") && a.sceneRef === scene.id);
+        const art = assets.find((a) => (a.kind === "image" || a.kind === "video") && a.sceneRef === scene.id);
+        const hasArt = Boolean(art);
         const selected = scene.id === selectedRef;
         return (
           <button
             key={scene.id}
             role="option"
             aria-selected={selected}
-            className={`min-h-[64px] w-44 shrink-0 rounded-lg border p-2.5 text-left transition-colors ${
+            className={`min-h-[64px] w-36 sm:w-40 shrink-0 overflow-hidden rounded-lg border p-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
               selected ? "border-primary bg-primary/10" : "border-border bg-card/60 hover:border-input"
             }`}
             onClick={() => onSelect(scene.id)}
           >
+            {!imageFree && (
+              <span className="mb-1.5 flex h-14 w-full items-center justify-center overflow-hidden rounded border border-border bg-background/80" aria-hidden>
+                {art?.kind === "image" ? (
+                  <img src={art.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-xs text-muted-foreground">{art?.kind === "video" ? "Motion clip" : "No scene art"}</span>
+                )}
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: accentHex }} aria-hidden />
               <span className="text-xs font-medium text-zinc-200 tf-mono">{scene.id}</span>
