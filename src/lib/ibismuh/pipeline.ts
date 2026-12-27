@@ -20,7 +20,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
-import { ASPECT_GEOMETRY, isVoiceId } from "./studio-catalogs";
+import { studioGeometryForLane, isVoiceId } from "./studio-catalogs";
 import {
   STAGE_ORDER,
   computeStageFingerprint,
@@ -372,8 +372,29 @@ export async function compilePlan(
   });
   const audioReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
 
+  // Story is the first full-HD production lane. Other lanes keep their existing dimensions.
+  const geometry = studioGeometryForLane(lane.type, aspect);
+  // Resolve approved image cameras BEFORE compiling timeline ops. The committed
+  // camera is now shared by preview and render rather than re-planned on export.
+  const assetRows = await db.assetRecord.findMany({
+    where: { projectId, organizationId: orgId(), kind: "image" },
+    orderBy: { createdAt: "asc" },
+  });
+  if (lane.type === "story") {
+    const keys = assetRows.map((a) => a.storageKey).filter((key): key is string => Boolean(key));
+    const library = keys.length ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: keys } } }) : [];
+    for (const scene of plannerOutput.scenes) {
+      const bound = assetRows.find((a) => a.assetId === `img-${scene.id}`);
+      const source = library.find((row) => row.storageKey === bound?.storageKey);
+      if (!source?.width || !source.height) continue;
+      let meta: Record<string, unknown> = {};
+      try { meta = source.requestJson ? JSON.parse(source.requestJson) as Record<string, unknown> : {}; } catch { /* absent focal metadata */ }
+      if (typeof meta.focalRegion !== "string") continue;
+      const camera = cameraForResolvedStoryAsset({ existingCamera: scene.camera, sceneIndex: scene.index, shotBrief: `${scene.visualIntent} ${scene.narration}`, focalRegion: meta.focalRegion, sourceWidth: source.width, sourceHeight: source.height, outputAspect: geometry.width / geometry.height });
+      if (camera) scene.camera = camera;
+    }
+  }
   // lane-timeline
-  const geometry = ASPECT_GEOMETRY[aspect];
   const assembled = await assembleLane({
     lane: lane.type,
     plannerOutput,
@@ -391,10 +412,6 @@ export async function compilePlan(
   if (source === "estimate") narration.estimatedDurationMs = assembled.totalDurationMs;
 
   // Asset manifest — honest: empty at plan time is legal (recompile after assets land).
-  const assetRows = await db.assetRecord.findMany({
-    where: { projectId, organizationId: orgId(), kind: "image" },
-    orderBy: { createdAt: "asc" },
-  });
   const assets: AssetManifestEntry[] = assetRows.map((a) => toManifestEntry(a, project.organizationId));
 
   const fallback: FallbackDecision = {
@@ -799,7 +816,8 @@ export async function generateNarrationReceipt(
   if (!fullNarration) throw new HttpError(400, "the lane document carries no narration to measure");
 
   let result: TtsResult;
-  if (fullNarration.length <= 950) {
+  let storySceneParts: TtsResult[] | null = null;
+  if (fullNarration.length <= 950 && laneDoc.lane !== "story") {
     const single = await synthesizeWav(fullNarration, voiceId);
     if (!single) throw ttsUnavailable();
     result = single;
@@ -815,6 +833,7 @@ export async function generateNarrationReceipt(
     }
     if (parts.length === 0) throw ttsUnavailable();
     result = mergeWavs(parts);
+    if (laneDoc.lane === "story" && parts.length === laneDoc.scenes.length) storySceneParts = parts;
   }
   if (result.durationMs <= 0 || result.sampleRate <= 0 || result.channels <= 0) {
     throw new HttpError(502, "voice provider returned invalid audio metadata", ttsUnavailable().detail);
@@ -850,7 +869,18 @@ export async function generateNarrationReceipt(
   });
 
   const sentences = splitSentences(fullNarration);
-  const sentenceSpans = proportionalSentenceSpans(sentences, result.durationMs);
+  const sentenceSpans = storySceneParts ? (() => {
+    let offset = 0;
+    const spans: SentenceSpan[] = [];
+    for (let i = 0; i < storySceneParts.length; i++) {
+      const end = i === storySceneParts.length - 1 ? result.durationMs : Math.min(result.durationMs, offset + storySceneParts[i].durationMs);
+      for (const span of proportionalSentenceSpans(splitSentences(laneDoc.scenes[i].narration), end - offset)) {
+        spans.push({ id: `sent-${spans.length + 1}`, startMs: offset + span.startMs, endMs: offset + span.endMs });
+      }
+      offset = end;
+    }
+    return spans;
+  })() : proportionalSentenceSpans(sentences, result.durationMs);
   const receipt = buildAudioReceipt({
     sourceHash: contentHash,
     durationMs: result.durationMs,
@@ -1138,6 +1168,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         fps: ctx.plan.fps,
         scenes: state.scenes,
         narrationPath: state.narrationPath,
+        normalizeStoryNarration: ctx.lane === "story",
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
         },
@@ -1167,7 +1198,9 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       state.audioPath = await mixStudioAudio(state.ctx, state.scratch, state.totalMs);
       run.status = "done";
       run.detail = ctx.receipt
-        ? "narration mixed to 48 kHz stereo AAC against the measured receipt"
+        ? ctx.lane === "story"
+          ? "Story narration normalized toward −16 LUFS in 48 kHz stereo AAC against the measured receipt"
+          : "narration mixed to 48 kHz stereo AAC against the measured receipt"
         : "silent mix declared (no measured narration)";
       return;
     }
@@ -1384,30 +1417,20 @@ async function runRenderJob(jobId: string): Promise<void> {
       ? await db.assetRecord.findFirst({ where: { id: receiptRow.narrationAssetId, organizationId: orgId(), kind: "audio" } })
       : null;
     const narrationPath = narrationRow ? await materializeAssetPath(narrationRow.storageKey) : null;
-    const durations = computeSceneDurationsMs(laneDoc.scenes, receipt);
+    const durations = lane.type === "story" && receipt
+      ? new Map(plan.beats.map((beat) => [beat.sceneRef ?? beat.id, beat.narrationWindow.endMs - beat.narrationWindow.startMs]))
+      : computeSceneDurationsMs(laneDoc.scenes, receipt);
     compose = {
       scenes: await Promise.all(laneDoc.scenes.map(async (s) => {
         const asset = assetRows.find((a) => a.assetId === `img-${s.id}`);
-        let camera = s.camera ?? null;
-        // KB-03: an approved reusable Story image carries the authoritative
-        // dimensions and focal region. Re-plan only the planner's default
-        // camera; a non-default/user-authored pose remains senior.
-        if (lane.type === "story" && asset?.storageKey) {
-          const library = libraryByStorage.get(asset.storageKey);
-          let meta: Record<string, unknown> = {};
-          try { meta = library?.requestJson ? JSON.parse(library.requestJson) as Record<string, unknown> : {}; } catch { meta = {}; }
-          const focal = typeof meta.focalRegion === "string" ? meta.focalRegion : undefined;
-          const width = library?.width ?? asset.width;
-          const height = library?.height ?? asset.height;
-          if (focal && width && height) {
-            camera = cameraForResolvedStoryAsset({ existingCamera: camera, sceneIndex: s.index, shotBrief: `${s.visualIntent} ${s.narration}`, focalRegion: focal, sourceWidth: width, sourceHeight: height, outputAspect: plan.width / plan.height });
-          }
-        }
+        const library = asset?.storageKey ? libraryByStorage.get(asset.storageKey) : undefined;
+        const camera = s.camera ?? null;
         return {
           sceneRef: s.id,
           durationMs: durations.get(s.id) ?? 2000,
           imagePath: asset ? await materializeAssetPath(asset.storageKey) : null,
           camera,
+          ...(lane.type === "story" && library?.width && library.height ? { storySourceSize: { width: library.width, height: library.height } } : {}),
         };
       })),
       narrationPath,

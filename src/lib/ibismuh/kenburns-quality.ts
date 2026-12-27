@@ -132,3 +132,18 @@ export function readableCaption(text: string, maxCharsPerLine = 42): ReadableCap
 }
 
 export const AUDIO_TARGETS = { integratedLUFS: -16, truePeakDBTP: -1 } as const;
+
+/** Caption chunks partition the measured scene window exactly. Within-window
+ * timing is proportional to words, never claimed as word-level ASR. */
+export function storyCaptionWindows(text: string, startMs: number, endMs: number): Array<{ text: string; startMs: number; endMs: number }> {
+  const chunks = splitReadableCaptions(text).filter((chunk) => chunk.text);
+  const weights = chunks.map((chunk) => chunk.text.split(/\s+/).length);
+  const total = weights.reduce((sum, count) => sum + count, 0);
+  let cursor = 0;
+  return chunks.map((chunk, i) => {
+    const start = startMs + Math.round((endMs - startMs) * cursor / total);
+    cursor += weights[i];
+    const end = i === chunks.length - 1 ? endMs : startMs + Math.round((endMs - startMs) * cursor / total);
+    return { text: chunk.text, startMs: start, endMs: end };
+  });
+}

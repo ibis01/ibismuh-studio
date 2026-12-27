@@ -15,6 +15,7 @@ import type { TimelineOpInput } from "./timeline-ops";
 import type { AudioReceipt } from "./audio-receipt";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { estimateNarrationMs } from "./planners/index";
+import { storyCaptionWindows } from "./kenburns-quality";
 
 export interface AssembleInput {
   lane: VideoType;
@@ -61,7 +62,7 @@ export function assembleLane(input: AssembleInput): AssembleResult {
   let timingSource: AssembleResult["timingSource"];
 
   if (useSpans && receipt) {
-    windows = allocateFromSpans(scenes, receipt);
+    windows = allocateFromSpans(scenes, receipt, input.lane === "story");
     const lastEnd = windows.length > 0 ? windows[windows.length - 1].endMs : 0;
     totalDurationMs = Math.max(receipt.durationMs, lastEnd);
     timingSource = "sentence-timestamps";
@@ -97,14 +98,27 @@ function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-function allocateFromSpans(scenes: LaneScene[], receipt: AudioReceipt): SceneWindow[] {
+function allocateFromSpans(scenes: LaneScene[], receipt: AudioReceipt, exactStoryRanges: boolean): SceneWindow[] {
   const spans = receipt.sentenceSpans;
   const durationMs = receipt.durationMs;
   const weights = scenes.map((s) => Math.max(1, wordCount(s.narration)));
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   const windows: SceneWindow[] = [];
 
-  if (spans.length === scenes.length) {
+  // Story synthesis measures each scene separately. Its sentence spans
+  // preserve that scene's boundary, even when one scene has two sentences.
+  // Recover the exact ordered sentence ranges instead of redistributing
+  // spans according to word counts (which shifts images and captions).
+  const countsByScene = scenes.map((scene) => scene.narration.replace(/\s+/g, " ").trim().split(/(?<=[.!?…])\s+/).filter(Boolean).length);
+  if (exactStoryRanges && countsByScene.every((n) => n > 0) && countsByScene.reduce((sum, n) => sum + n, 0) === spans.length) {
+    let cursor = 0;
+    scenes.forEach((scene, i) => {
+      const first = spans[cursor];
+      cursor += countsByScene[i];
+      const last = spans[cursor - 1];
+      windows.push({ scene, startMs: first.startMs, endMs: last.endMs });
+    });
+  } else if (spans.length === scenes.length) {
     // 1:1 — scene i takes span i verbatim.
     scenes.forEach((scene, i) => {
       windows.push({ scene, startMs: spans[i].startMs, endMs: spans[i].endMs });
@@ -189,18 +203,10 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
 
     // ALL lanes: caption + transition.
     const captionText = s.caption && s.caption.length > 0 ? s.caption : truncateLocal(s.narration, 60);
-    pushOp(
-      {
-        op: "caption",
-        startMs: w.startMs,
-        endMs: w.endMs,
-        beatId: s.id,
-        sceneRef: s.id,
-        role: "caption",
-        params: { text: captionText },
-      },
-      s.id,
-    );
+    const captions = lane === "story" ? storyCaptionWindows(s.narration, w.startMs, w.endMs) : [{ text: captionText, startMs: w.startMs, endMs: w.endMs }];
+    for (const cue of captions) {
+      pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text } }, s.id);
+    }
     pushOp(
       {
         op: "transition",

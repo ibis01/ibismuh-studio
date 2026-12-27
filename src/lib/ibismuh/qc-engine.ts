@@ -13,7 +13,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
-import { ASPECT_GEOMETRY } from "./studio-catalogs";
+import { studioGeometryForLane, studioGeometrySupported } from "./studio-catalogs";
 import type { VideoPlanEnvelope } from "./plan-envelope";
 import { parsePlanEnvelope } from "./plan-envelope";
 import type { AudioReceipt } from "./audio-receipt";
@@ -204,8 +204,8 @@ function commonChecks(ctx: QcContext, checks: QcCheck[]): void {
     }
   }
 
-  const geo = ASPECT_GEOMETRY[plan.aspect];
-  const aspectOk = lane.supportedAspects.includes(plan.aspect) && plan.width === geo.width && plan.height === geo.height;
+  const geo = studioGeometryForLane(lane.type, plan.aspect);
+  const aspectOk = lane.supportedAspects.includes(plan.aspect) && studioGeometrySupported(lane.type, plan.aspect, plan.width, plan.height);
   checks.push(
     mkCheck(
       "aspect-support",

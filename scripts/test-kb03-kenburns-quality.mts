@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { runProcess } from "../src/lib/ibismuh/proc";
+import { measureLoudness } from "../src/lib/ibismuh/audiomix";
+import { mixStudioAudio, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
 import { cameraForResolvedStoryAsset, captionCueWindow, focalPoint, purposefulCameraPose, readableCaption, safeCropBounds } from "../src/lib/ibismuh/kenburns-quality";
 
 const pass = (name: string, fn: () => void) => { fn(); console.log(`✓ ${name}`); };
@@ -57,4 +63,25 @@ pass("caption timings remain ordered and non-overlapping", () => {
 });
 
 assert.deepEqual(focalPoint("right"), { x: 0.72, y: 0.5 });
-console.log("KB-03 Ken Burns quality: 8 passed, 0 failed");
+// The production Story compositor formerly encoded quiet narration without
+// normalization. Exercise its actual audio stage, not an external post-process.
+const audioScratch = await fs.mkdtemp(path.join(os.tmpdir(), "kb04-story-voice-"));
+try {
+  const raw = path.join(audioScratch, "quiet-mono.wav");
+  await runProcess("ffmpeg", ["-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=4", "-af", "volume=0.05", "-ac", "1", "-c:a", "pcm_s16le", raw], { timeoutMs: 60_000 });
+  const base: ComposeContext = { jobId: "kb04-audio-regression", width: 1920, height: 1080, fps: 30, scenes: [], narrationPath: raw, checkCancelled: async () => {}, onSceneDone: async () => {} };
+  const classic = await mixStudioAudio(base, audioScratch, 4000);
+  const before = await measureLoudness(classic);
+  assert.ok(before && before.integratedLUFS < -22, "the unchanged non-Story path retains the quiet input");
+  const normalized = await mixStudioAudio({ ...base, normalizeStoryNarration: true }, audioScratch, 4000);
+  const after = await measureLoudness(normalized);
+  assert.ok(after && Math.abs(after.integratedLUFS - (-16)) <= 1, `Story AAC loudness ${after?.integratedLUFS}`);
+  assert.ok(after.truePeakDBTP <= -1, `Story AAC true peak ${after.truePeakDBTP}`);
+  const probe = await runProcess("ffprobe", ["-v", "error", "-show_entries", "stream=channels,sample_rate,duration", "-of", "json", normalized], { timeoutMs: 60_000 });
+  const stream = JSON.parse(probe.stdout).streams[0];
+  assert.equal(stream.channels, 2);
+  assert.equal(stream.sample_rate, "48000");
+  assert.ok(Math.abs(Number(stream.duration) - 4) <= 0.05, "normalization retains narration clock");
+  console.log(`✓ production Story audio ${before.integratedLUFS} → ${after.integratedLUFS} LUFS; ${after.truePeakDBTP} dBTP`);
+} finally { await fs.rm(audioScratch, { recursive: true, force: true }); }
+console.log("KB-03/04 Ken Burns quality: 9 passed, 0 failed");

@@ -27,6 +27,7 @@ import path from "path";
 import { runProcess } from "./proc";
 import { scratchDir } from "./storage";
 import { RENDERER_VERSION } from "./planner-types";
+import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -48,6 +49,8 @@ export interface ComposeSceneInput {
   durationMs: number;
   /** Resolved local image path (safeAssetPath) or null → declared color board. */
   imagePath: string | null;
+  /** Bound Story-library image dimensions. Camera rectangles are normalized source coordinates. */
+  storySourceSize?: { width: number; height: number };
   /** Declared Ken-Burns rect pair (normalized 0..1) or null → still frame. */
   camera: {
     start: { x: number; y: number; w: number; h: number };
@@ -64,6 +67,8 @@ export interface ComposeContext {
   scenes: ComposeSceneInput[];
   /** Measured narration WAV path (safeAssetPath) or null → silent mix. */
   narrationPath: string | null;
+  /** Story delivery loudness contract; other lanes preserve their existing mix. */
+  normalizeStoryNarration?: boolean;
   /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
   checkCancelled: () => Promise<void>;
   onSceneDone: (done: number, total: number) => Promise<void>;
@@ -155,6 +160,28 @@ async function renderSceneSegment(
     const bigH = dims.height * S;
     const cam = scene.camera;
     let vf: string;
+    if (cam && scene.storySourceSize && cam.start.w > 0 && cam.end.w > 0) {
+      // Fit the un-distorted source onto a frame of the OUTPUT aspect, then
+      // translate source-normalized camera rectangles into that padded frame.
+      // The crop stays wholly inside the source; no pad pixels enter the shot.
+      // Interpolate crop width (not inverse-width) and honor the same easing as canvas.
+      const sw = scene.storySourceSize.width;
+      const sh = scene.storySourceSize.height;
+      const scale = Math.min(bigW / sw, bigH / sh);
+      const fitW = Math.max(2, Math.round(sw * scale / 2) * 2);
+      const fitH = Math.max(2, Math.round(sh * scale / 2) * 2);
+      const dx = Math.floor((bigW - fitW) / 2);
+      const dy = Math.floor((bigH - fitH) / 2);
+      const p0 = `on/${Math.max(1, frames - 1)}`;
+      const p = cam.easing === "linear" ? p0 : `if(lt(${p0},0.5),2*pow(${p0},2),1-pow(-2*${p0}+2,2)/2)`;
+      const interp = (a: number, b: number) => `${a}+(${b}-${a})*${p}`;
+      const x = `(${interp(cam.start.x, cam.end.x)})*${fitW}+${dx}`;
+      const y = `(${interp(cam.start.y, cam.end.y)})*${fitH}+${dy}`;
+      const z = `${bigW}/((${interp(cam.start.w, cam.end.w)})*${fitW})`;
+      vf = `scale=${fitW}:${fitH},pad=${bigW}:${bigH}:${dx}:${dy},zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${dims.width}x${dims.height}:fps=${fps},format=yuv420p`;
+      await runProcess("ffmpeg", ["-y", "-i", scene.imagePath, "-vf", vf, "-r", String(fps), "-frames:v", String(frames), ...X264_ARGS, "-an", outPath], { timeoutMs: 120_000, label: `studio-compose story ${sceneIndex}` });
+      return;
+    }
     if (cam && Number.isFinite(cam.start.w) && cam.start.w > 0 && cam.end.w > 0) {
       const d = frames;
       const p = `on/${Math.max(1, d - 1)}`;
@@ -244,6 +271,29 @@ export async function mixStudioAudio(ctx: ComposeContext, scratch: string, total
   const audioPath = path.join(scratch, "audio.m4a");
   const durSec = (totalMs / 1000).toFixed(3);
   if (ctx.narrationPath && fs.existsSync(ctx.narrationPath)) {
+    if (ctx.normalizeStoryNarration) {
+      // Measure the SAME stereo signal sent to the delivery encoder. Measuring
+      // a mono TTS file and then duplicating its channels would bias the result.
+      const stereoPath = path.join(scratch, "story-narration-stereo.wav");
+      await runProcess(
+        "ffmpeg",
+        ["-y", "-i", ctx.narrationPath, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", stereoPath],
+        { timeoutMs: 120_000, label: "studio-compose stereo narration" },
+      );
+      await ctx.checkCancelled();
+      const measured = await measureLoudness(stereoPath);
+      await ctx.checkCancelled();
+      // Reserve additional lossy-encode true-peak headroom. Reuse the shared
+      // house two-pass loudnorm and limiter rather than inventing a gain law.
+      const targets = { ...MIX_TARGETS, truePeakDBTP: -2 };
+      await runProcess(
+        "ffmpeg",
+        ["-y", "-i", stereoPath, "-af", normalizationFilter(measured, targets), "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],
+        { timeoutMs: 120_000, label: "studio-compose normalized Story narration" },
+      );
+      fs.rmSync(stereoPath, { force: true });
+      return audioPath;
+    }
     await runProcess(
       "ffmpeg",
       ["-y", "-i", ctx.narrationPath, "-af", "aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "160k", audioPath],

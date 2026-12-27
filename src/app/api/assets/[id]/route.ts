@@ -4,6 +4,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { get as getStorage } from "@/lib/ibismuh/storage";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { errorResponse, safeAssetPath } from "@/lib/ibismuh/dto-mappers";
 import { orgId } from "@/lib/ibismuh/tenant";
@@ -25,12 +27,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const row = await db.assetRecord.findFirst({ where: { id, organizationId: orgId() } });
     if (!row) return NextResponse.json({ error: "asset not found" }, { status: 404 });
 
-    const filePath = safeAssetPath(row.storageKey);
+    const reused = row.sourceKind === "reused" && row.kind === "image";
     let bytes: Buffer;
     try {
-      bytes = await readFile(filePath);
+      if (reused) {
+        // The Story binding stores the reusable library key, not a copied
+        // legacy file. Require the same tenant, rights and pinned content hash
+        // before serving the exact bytes the renderer reads.
+        const library = await db.mediaAsset.findFirst({ where: { organizationId: orgId(), kind: "image", storageKey: row.storageKey, contentHash: row.contentHash, rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, verificationStatus: "pass" } });
+        if (!library) return NextResponse.json({ error: "reused image is no longer available or approved" }, { status: 404 });
+        bytes = await getStorage(row.storageKey);
+        if (createHash("sha256").update(bytes).digest("hex") !== row.contentHash) return NextResponse.json({ error: "reused image content changed; review again" }, { status: 409 });
+      } else {
+        bytes = await readFile(safeAssetPath(row.storageKey));
+      }
     } catch {
-      return NextResponse.json({ error: "asset bytes are missing on disk" }, { status: 404 });
+      return NextResponse.json({ error: "asset bytes are unavailable" }, { status: 404 });
     }
 
     // Content-Type: audio is WAV; images follow the REAL stored extension
@@ -38,15 +50,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const isAudio = row.kind === "audio";
     const mime = isAudio
       ? "audio/wav"
-      : row.storageKey.endsWith(".jpg")
+      : /\.jpe?g$/i.test(row.storageKey)
         ? "image/jpeg"
-        : "image/png";
+        : /\.webp$/i.test(row.storageKey) ? "image/webp" : "image/png";
 
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": mime,
         "Content-Length": String(bytes.length),
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": reused ? "private, no-store" : "public, max-age=31536000, immutable",
       },
     });
   } catch (err) {
