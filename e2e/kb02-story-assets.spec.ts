@@ -140,7 +140,7 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
       return { status: response.status, body: await response.json() };
     }, projectA) as { status: number; body: { assets?: unknown[]; scenes?: Array<{ match?: { status?: string; candidates?: unknown[] } }> } };
     expect(storyAssets.status).toBe(200);
-    expect(storyAssets.body.assets?.length, "browser Story-assets route must see seeded catalog").toBe(3);
+    expect(storyAssets.body.assets?.length, `browser Story-assets route must see seeded catalog: ${JSON.stringify(storyAssets.body)}`).toBe(3);
     expect(storyAssets.body.scenes?.[0]?.match?.status, "first scene must have a deterministic match").toBe("matched");
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
