@@ -177,6 +177,7 @@
     "test:planner-refusal": "node --import tsx scripts/test-planner-refusal.mts",
     "test:story-duration": "node --import tsx scripts/test-story-duration-planner.mts",
     "test:kb02-visual-director": "node --import tsx scripts/test-kb02-visual-director.mts",
+    "test:kb02-asset-library": "node --import tsx scripts/test-kb02-asset-library.mts",
     "test:lane-column-precedence": "node --import tsx scripts/test-lane-column-precedence.mts",
     "test:whiteboard-runtime-p0": "node --import tsx scripts/wb-runtime-p0.mts",
     "test:evidence-framework": "node --import tsx scripts/test-evidence-framework.mts",

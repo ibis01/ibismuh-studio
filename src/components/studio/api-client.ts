@@ -167,3 +167,8 @@ export function exportSrt(id: string): Promise<void> {
 export function assetUrl(assetId: string): string {
   return `/api/assets/${assetId}`;
 }
+
+export interface StoryAssetCandidateDTO { asset: { id: string }; score: number; reasons: string[]; previewUrl?: string }
+export interface StoryAssetReviewDTO { sceneId: string; narration: string; match: { status: "matched" | "no-match"; reason: string; candidates: StoryAssetCandidateDTO[] }; selection: { assetId: string | null; status: string; reason: string } }
+export async function getStoryAssetReviews(id: string): Promise<{ scenes: StoryAssetReviewDTO[]; contentPolicy: string }> { return request(`/api/projects/${id}/story-assets`); }
+export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }

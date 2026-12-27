@@ -15,6 +15,7 @@
 //     NEVER a blind retry.
 
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
@@ -77,7 +78,7 @@ import {
 } from "./dto-mappers";
 import { runQcForProject } from "./qc-engine";
 import { ffprobeJson } from "./qc";
-import { putFromPath, remove as storageRemove, stat as storageStat } from "./storage";
+import { materialize as materializeStorage, putFromPath, remove as storageRemove, stat as storageStat } from "./storage";
 import {
   COMPOSE_LIMITS,
   finalizeStudioArtifact,
@@ -121,6 +122,15 @@ async function writeAssetFile(storageKey: string, bytes: Uint8Array): Promise<vo
   const filePath = safeAssetPath(storageKey);
   await mkdir(filePath.substring(0, filePath.lastIndexOf("/")), { recursive: true });
   await writeFile(filePath, bytes);
+}
+
+/** Reused library bytes live in the configured storage adapter; generated
+ * legacy scene bytes remain under db/assets. Resolve either without changing
+ * the renderer contract. */
+async function materializeAssetPath(storageKey: string): Promise<string> {
+  const legacy = safeAssetPath(storageKey);
+  if (existsSync(legacy)) return legacy;
+  return materializeStorage(storageKey);
 }
 
 async function listAssets(projectId: string): Promise<AssetDTO[]> {
@@ -170,12 +180,16 @@ function readWavHeader(bytes: Uint8Array): { sampleRate: number; channels: numbe
   return { sampleRate, channels, bitsPerSample };
 }
 
-function wavDataSize(bytes: Uint8Array): number {
-  if (bytes.length < 44) return 0;
+function wavDataPayload(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 44) return new Uint8Array();
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const declared = dv.getUint32(40, true);
-  const available = bytes.length - 44;
-  return declared > 0 && declared <= available ? declared : available;
+  for (let offset = 12; offset + 8 <= bytes.length; ) {
+    const id = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+    const size = dv.getUint32(offset + 4, true);
+    if (id === "data") return bytes.subarray(offset + 8, Math.min(bytes.length, offset + 8 + size));
+    offset += 8 + size + (size % 2);
+  }
+  return bytes.subarray(44);
 }
 
 function buildWavHeader(dataLen: number, sampleRate: number, channels: number, bits: number): Uint8Array {
@@ -208,9 +222,9 @@ function mergeWavs(parts: TtsResult[]): TtsResult {
   const payloads: Uint8Array[] = [];
   let total = 0;
   for (const p of parts) {
-    const size = wavDataSize(p.wav);
-    payloads.push(p.wav.subarray(p.wav.length - size));
-    total += size;
+    const payload = wavDataPayload(p.wav);
+    payloads.push(payload);
+    total += payload.length;
   }
   const merged = new Uint8Array(44 + total);
   merged.set(buildWavHeader(total, meta.sampleRate, meta.channels, meta.bitsPerSample), 0);
@@ -478,6 +492,38 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
     const existing = await db.assetRecord.findUnique({
       where: { projectId_assetId: { projectId, assetId } },
     });
+
+    // KB-02: an approved reusable-library image is a hard cache hit. Reuse
+    // the exact storage key and provenance; never call a provider again for a
+    // creator-approved scene.
+    const decisionEvents = await db.studioEvent.findMany({ where: { projectId, organizationId: orgId(), stage: "story-asset-decision", sceneRef: scene.id }, orderBy: { createdAt: "desc" }, take: 1 });
+    let approvedAssetId: string | null = null;
+    type ApprovedDecision = { status?: string; assetId?: string | null; planRevisionId?: string; planFingerprint?: string; contentPolicy?: string };
+    let approvedDecision: ApprovedDecision | null = null;
+    try { approvedDecision = decisionEvents[0]?.message ? JSON.parse(decisionEvents[0].message) as ApprovedDecision : null; } catch { approvedDecision = null; }
+    const briefPolicy = (() => { try { const value = (JSON.parse(project.briefJson) as { contentPolicy?: unknown }).contentPolicy; return value === "islamic-history" ? "islamic-history" : "standard"; } catch { return "standard"; } })();
+    if (approvedDecision?.status === "approved") {
+      if (!approvedDecision.assetId) throw new Error(`approved story asset for ${scene.id} has no asset ID; refusing generation`);
+      if (approvedDecision.planRevisionId !== revRow.id || approvedDecision.planFingerprint !== revRow.fingerprint || approvedDecision.contentPolicy !== briefPolicy) {
+        throw new Error(`approved story asset for ${scene.id} is stale for the current plan revision or content policy; review it again`);
+      }
+      approvedAssetId = approvedDecision.assetId;
+    }
+    if (approvedAssetId) {
+      const library = await db.mediaAsset.findFirst({
+        where: { id: approvedAssetId, organizationId: orgId(), kind: "image", rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
+      });
+      if (!library?.storageKey || !library.contentHash || !library.width || !library.height) throw new Error(`approved story asset ${approvedAssetId} for ${scene.id} is unavailable or has invalid rights/storage; refusing paid fallback`);
+      if (existing?.storageKey === library.storageKey && existing.contentHash === library.contentHash) continue;
+      await db.assetRecord.upsert({
+        where: { projectId_assetId: { projectId, assetId } },
+        create: { projectId, organizationId: orgId(), assetId, kind: "image", sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
+        update: { sourceKind: "reused", provider: library.provider, storageKey: library.storageKey, contentHash: library.contentHash, width: library.width, height: library.height, license: library.licenseLabel, sceneRef: scene.id, bytes: library.bytes },
+      });
+      await writeStudioEvent(projectId, "asset-generate", `scene ${scene.id} reused approved library image ${library.id}`, "info", scene.id);
+      continue;
+    }
+
     if (existing) continue;
 
     const prompt = `${scene.visualIntent}, ${project.tone} tone, editorial style, high quality, detailed`;
@@ -776,6 +822,8 @@ export async function generateNarrationReceipt(
   const storageKey = `${projectId}/narration.wav`;
   await writeAssetFile(storageKey, result.wav);
   const contentHash = sha256HexBytes(result.wav);
+  const narrationProvider = process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "flite" : "zai-tts";
+  const narrationModel = process.env.IBISMUH_STUDIO_TTS_PROVIDER === "flite" ? "ffmpeg-flite" : "cogtts";
   const asset = await db.assetRecord.upsert({
     where: { projectId_assetId: { projectId, assetId: "narration-audio" } },
     create: {
@@ -784,7 +832,7 @@ export async function generateNarrationReceipt(
       assetId: "narration-audio",
       kind: "audio",
       sourceKind: "generated",
-      provider: "zai-tts",
+      provider: narrationProvider,
       storageKey,
       contentHash,
       durationMs: result.durationMs,
@@ -795,7 +843,7 @@ export async function generateNarrationReceipt(
       storageKey,
       contentHash,
       durationMs: result.durationMs,
-      provider: "zai-tts",
+      provider: narrationProvider,
       bytes: result.wav.length,
     },
   });
@@ -810,8 +858,8 @@ export async function generateNarrationReceipt(
     silenceSpans: [],
     sentenceSpans,
     normalization: { applied: false },
-    provider: "zai-tts",
-    model: "cogtts",
+    provider: narrationProvider,
+    model: narrationModel,
   });
 
   await db.audioReceiptRecord.create({
@@ -1021,7 +1069,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       for (const a of ctx.assetRows) {
         let actual: string | null = null;
         try {
-          actual = sha256HexBytes(await readFile(safeAssetPath(a.storageKey)));
+          actual = sha256HexBytes(await readFile(await materializeAssetPath(a.storageKey)));
         } catch {
           actual = null;
         }
@@ -1329,18 +1377,18 @@ async function runRenderJob(jobId: string): Promise<void> {
     const narrationRow = receiptRow?.narrationAssetId
       ? await db.assetRecord.findFirst({ where: { id: receiptRow.narrationAssetId, organizationId: orgId(), kind: "audio" } })
       : null;
-    const narrationPath = narrationRow ? safeAssetPath(narrationRow.storageKey) : null;
+    const narrationPath = narrationRow ? await materializeAssetPath(narrationRow.storageKey) : null;
     const durations = computeSceneDurationsMs(laneDoc.scenes, receipt);
     compose = {
-      scenes: laneDoc.scenes.map((s) => {
+      scenes: await Promise.all(laneDoc.scenes.map(async (s) => {
         const asset = assetRows.find((a) => a.assetId === `img-${s.id}`);
         return {
           sceneRef: s.id,
           durationMs: durations.get(s.id) ?? 2000,
-          imagePath: asset ? safeAssetPath(asset.storageKey) : null,
+          imagePath: asset ? await materializeAssetPath(asset.storageKey) : null,
           camera: s.camera ?? null,
         };
-      }),
+      })),
       narrationPath,
       ctx: null,
       scratch: null,

@@ -1,0 +1,970 @@
+{
+  "manifest": {
+    "plan": {
+      "aspect": "16:9",
+      "assets": [
+        {
+          "assetId": "img-s1",
+          "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+          "height": 3410,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-moroccan.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s2",
+          "contentHash": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+          "height": 1154,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-northern-nigeria.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1080
+        },
+        {
+          "assetId": "img-s3",
+          "contentHash": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+          "height": 2560,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-juice.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s4",
+          "contentHash": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+          "height": 1280,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-cold-hot.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s5",
+          "contentHash": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+          "height": 1032,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-turkish.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 774
+        },
+        {
+          "assetId": "img-s6",
+          "contentHash": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+          "height": 2880,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-herbal-relaxation.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s7",
+          "contentHash": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+          "height": 1920,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-herbal-glass.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        },
+        {
+          "assetId": "img-s8",
+          "contentHash": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+          "height": 2560,
+          "license": "CC0-1.0",
+          "sourceKind": "reused",
+          "sourceRef": "wikimedia",
+          "storageKey": "story-library/kb02/tea-warm-cup.jpg",
+          "tenantId": "cmy4byv7o000002pl5ppucjsn",
+          "width": 1920
+        }
+      ],
+      "audioReceipt": {
+        "channels": 1,
+        "durationMs": 62955,
+        "model": "ffmpeg-flite",
+        "normalization": {
+          "applied": false
+        },
+        "provider": "flite",
+        "sampleRate": 22050,
+        "sentenceSpans": [
+          {
+            "endMs": 8180,
+            "id": "sent-1",
+            "startMs": 0
+          },
+          {
+            "endMs": 15649,
+            "id": "sent-2",
+            "startMs": 8180
+          },
+          {
+            "endMs": 23474,
+            "id": "sent-3",
+            "startMs": 15649
+          },
+          {
+            "endMs": 30232,
+            "id": "sent-4",
+            "startMs": 23474
+          },
+          {
+            "endMs": 38057,
+            "id": "sent-5",
+            "startMs": 30232
+          },
+          {
+            "endMs": 44459,
+            "id": "sent-6",
+            "startMs": 38057
+          },
+          {
+            "endMs": 50861,
+            "id": "sent-7",
+            "startMs": 44459
+          },
+          {
+            "endMs": 56908,
+            "id": "sent-8",
+            "startMs": 50861
+          },
+          {
+            "endMs": 62955,
+            "id": "sent-9",
+            "startMs": 56908
+          }
+        ],
+        "silenceSpans": [],
+        "sourceHash": "5207d52a601c8412811ef9b8698e86c720f6945520eb248f7cd42bd66b027db8",
+        "version": 1
+      },
+      "beats": [
+        {
+          "id": "s1",
+          "narrationWindow": {
+            "endMs": 8180,
+            "startMs": 0
+          },
+          "sceneRef": "s1",
+          "visualIntent": "editorial illustration: Making tea begins with fresh water, a quiet kitchen, and the simple"
+        },
+        {
+          "id": "s2",
+          "narrationWindow": {
+            "endMs": 15649,
+            "startMs": 8180
+          },
+          "sceneRef": "s2",
+          "visualIntent": "editorial illustration: The kettle gathers heat as water moves toward a gentle boil, turning"
+        },
+        {
+          "id": "s3",
+          "narrationWindow": {
+            "endMs": 23474,
+            "startMs": 15649
+          },
+          "sceneRef": "s3",
+          "visualIntent": "editorial illustration: Tea leaves wait beside the cup, dry and folded, carrying the color"
+        },
+        {
+          "id": "s4",
+          "narrationWindow": {
+            "endMs": 30232,
+            "startMs": 23474
+          },
+          "sceneRef": "s4",
+          "visualIntent": "editorial illustration: When the water meets the leaves, they open slowly; brewing is a"
+        },
+        {
+          "id": "s5",
+          "narrationWindow": {
+            "endMs": 38057,
+            "startMs": 30232
+          },
+          "sceneRef": "s5",
+          "visualIntent": "editorial illustration: A short pause lets the steam settle while the cup takes on"
+        },
+        {
+          "id": "s6",
+          "narrationWindow": {
+            "endMs": 44459,
+            "startMs": 38057
+          },
+          "sceneRef": "s6",
+          "visualIntent": "editorial illustration: The finished tea is poured carefully, revealing its brightness and inviting a"
+        },
+        {
+          "id": "s7",
+          "narrationWindow": {
+            "endMs": 50861,
+            "startMs": 44459
+          },
+          "sceneRef": "s7",
+          "visualIntent": "editorial illustration: At the table, the drink is shared, and a simple preparation becomes"
+        },
+        {
+          "id": "s8",
+          "narrationWindow": {
+            "endMs": 62955,
+            "startMs": 50861
+          },
+          "sceneRef": "s8",
+          "visualIntent": "editorial illustration: This gentle sequence reminds us that useful craft is often built from"
+        }
+      ],
+      "briefHash": "6f417d62f4bc007e4eb5b11807592e008d2244ba76e47338dde94ec0de6edd18",
+      "fallback": {
+        "declared": true,
+        "mode": "kenburns",
+        "reason": "no footage or rig guarantee at plan time — Smart Motion kenburns is the lane's declared default"
+      },
+      "fingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+      "format": "story",
+      "fps": 30,
+      "height": 720,
+      "laneContract": {
+        "fingerprint": "fb3984cd962cfc476e83cb7eaec4f5c7cfad0b53d1bfc20d2234dffb7688b9c5",
+        "version": 3
+      },
+      "narration": {
+        "source": "sentence-timestamps",
+        "text": "Making tea begins with fresh water, a quiet kitchen, and the simple promise of a warm drink shared with someone we care about.\n\nThe kettle gathers heat as water moves toward a gentle boil, turning an ordinary morning into a small ritual of attention.\n\nTea leaves wait beside the cup, dry and folded, carrying the color and aroma that will emerge when hot water reaches them.\n\nWhen the water meets the leaves, they open slowly; brewing is a patient exchange between temperature, time, and fragrance.\n\nA short pause lets the steam settle while the cup takes on a deeper color and the kitchen grows calm around it.\n\nThe finished tea is poured carefully, revealing its brightness and inviting a final moment before the first taste.\n\nAt the table, the drink is shared, and a simple preparation becomes connection, conversation, and a familiar comfort.\n\nThis gentle sequence reminds us that useful craft is often built from small actions repeated with care. The final shared cup carries the warmth of the whole process, from clear water to fragrant leaves",
+        "voiceId": "tongtong"
+      },
+      "parentRevision": 37,
+      "planId": "plan-cmy4byv8r000502plxqxosvqx",
+      "qcProfile": "story-compositor-v1",
+      "renderMode": "kenburns",
+      "rendererVersion": "ibismuh-studio-renderer-v1",
+      "revision": 38,
+      "timeline": {
+        "ops": [
+          {
+            "beatId": "s1",
+            "endMs": 8180,
+            "id": "caption:s1:0",
+            "op": "caption",
+            "params": {
+              "text": "Making tea begins with fresh water, a quiet kitchen, and the simple promise of…"
+            },
+            "role": "caption",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s1",
+            "endMs": 400,
+            "id": "transition:s1:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "assetRef": "s1",
+            "beatId": "s1",
+            "endMs": 8180,
+            "id": "showAsset:s1:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s1"
+            },
+            "role": "board",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s1",
+            "endMs": 8180,
+            "id": "cameraMove:s1:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s1",
+            "startMs": 0
+          },
+          {
+            "beatId": "s2",
+            "endMs": 15649,
+            "id": "caption:s2:0",
+            "op": "caption",
+            "params": {
+              "text": "The kettle gathers heat as water moves toward a gentle boil, turning an…"
+            },
+            "role": "caption",
+            "sceneRef": "s2",
+            "startMs": 8180
+          },
+          {
+            "beatId": "s2",
+            "endMs": 8580,
+            "id": "transition:s2:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s2",
+            "startMs": 8180
+          },
+          {
+            "assetRef": "s2",
+            "beatId": "s2",
+            "endMs": 15649,
+            "id": "showAsset:s2:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s2"
+            },
+            "role": "board",
+            "sceneRef": "s2",
+            "startMs": 8180
+          },
+          {
+            "beatId": "s2",
+            "endMs": 15649,
+            "id": "cameraMove:s2:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s2",
+            "startMs": 8180
+          },
+          {
+            "beatId": "s3",
+            "endMs": 23474,
+            "id": "caption:s3:0",
+            "op": "caption",
+            "params": {
+              "text": "Tea leaves wait beside the cup, dry and folded, carrying the color and aroma…"
+            },
+            "role": "caption",
+            "sceneRef": "s3",
+            "startMs": 15649
+          },
+          {
+            "beatId": "s3",
+            "endMs": 16049,
+            "id": "transition:s3:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s3",
+            "startMs": 15649
+          },
+          {
+            "assetRef": "s3",
+            "beatId": "s3",
+            "endMs": 23474,
+            "id": "showAsset:s3:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s3"
+            },
+            "role": "board",
+            "sceneRef": "s3",
+            "startMs": 15649
+          },
+          {
+            "beatId": "s3",
+            "endMs": 23474,
+            "id": "cameraMove:s3:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s3",
+            "startMs": 15649
+          },
+          {
+            "beatId": "s4",
+            "endMs": 30232,
+            "id": "caption:s4:0",
+            "op": "caption",
+            "params": {
+              "text": "When the water meets the leaves, they open slowly; brewing is a patient…"
+            },
+            "role": "caption",
+            "sceneRef": "s4",
+            "startMs": 23474
+          },
+          {
+            "beatId": "s4",
+            "endMs": 23874,
+            "id": "transition:s4:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s4",
+            "startMs": 23474
+          },
+          {
+            "assetRef": "s4",
+            "beatId": "s4",
+            "endMs": 30232,
+            "id": "showAsset:s4:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s4"
+            },
+            "role": "board",
+            "sceneRef": "s4",
+            "startMs": 23474
+          },
+          {
+            "beatId": "s4",
+            "endMs": 30232,
+            "id": "cameraMove:s4:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s4",
+            "startMs": 23474
+          },
+          {
+            "beatId": "s5",
+            "endMs": 38057,
+            "id": "caption:s5:0",
+            "op": "caption",
+            "params": {
+              "text": "A short pause lets the steam settle while the cup takes on a deeper color and…"
+            },
+            "role": "caption",
+            "sceneRef": "s5",
+            "startMs": 30232
+          },
+          {
+            "beatId": "s5",
+            "endMs": 30632,
+            "id": "transition:s5:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "cut"
+            },
+            "role": "transition",
+            "sceneRef": "s5",
+            "startMs": 30232
+          },
+          {
+            "assetRef": "s5",
+            "beatId": "s5",
+            "endMs": 38057,
+            "id": "showAsset:s5:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s5"
+            },
+            "role": "board",
+            "sceneRef": "s5",
+            "startMs": 30232
+          },
+          {
+            "beatId": "s5",
+            "endMs": 38057,
+            "id": "cameraMove:s5:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s5",
+            "startMs": 30232
+          },
+          {
+            "beatId": "s6",
+            "endMs": 44459,
+            "id": "caption:s6:0",
+            "op": "caption",
+            "params": {
+              "text": "The finished tea is poured carefully, revealing its brightness and inviting a…"
+            },
+            "role": "caption",
+            "sceneRef": "s6",
+            "startMs": 38057
+          },
+          {
+            "beatId": "s6",
+            "endMs": 38457,
+            "id": "transition:s6:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fade"
+            },
+            "role": "transition",
+            "sceneRef": "s6",
+            "startMs": 38057
+          },
+          {
+            "assetRef": "s6",
+            "beatId": "s6",
+            "endMs": 44459,
+            "id": "showAsset:s6:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s6"
+            },
+            "role": "board",
+            "sceneRef": "s6",
+            "startMs": 38057
+          },
+          {
+            "beatId": "s6",
+            "endMs": 44459,
+            "id": "cameraMove:s6:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s6",
+            "startMs": 38057
+          },
+          {
+            "beatId": "s7",
+            "endMs": 50861,
+            "id": "caption:s7:0",
+            "op": "caption",
+            "params": {
+              "text": "At the table, the drink is shared, and a simple preparation becomes…"
+            },
+            "role": "caption",
+            "sceneRef": "s7",
+            "startMs": 44459
+          },
+          {
+            "beatId": "s7",
+            "endMs": 44859,
+            "id": "transition:s7:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "fadeblack"
+            },
+            "role": "transition",
+            "sceneRef": "s7",
+            "startMs": 44459
+          },
+          {
+            "assetRef": "s7",
+            "beatId": "s7",
+            "endMs": 50861,
+            "id": "showAsset:s7:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s7"
+            },
+            "role": "board",
+            "sceneRef": "s7",
+            "startMs": 44459
+          },
+          {
+            "beatId": "s7",
+            "endMs": 50861,
+            "id": "cameraMove:s7:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}",
+              "start": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}"
+            },
+            "role": "camera",
+            "sceneRef": "s7",
+            "startMs": 44459
+          },
+          {
+            "beatId": "s8",
+            "endMs": 62955,
+            "id": "caption:s8:0",
+            "op": "caption",
+            "params": {
+              "text": "This gentle sequence reminds us that useful craft is often built from small…"
+            },
+            "role": "caption",
+            "sceneRef": "s8",
+            "startMs": 50861
+          },
+          {
+            "beatId": "s8",
+            "endMs": 51261,
+            "id": "transition:s8:0",
+            "op": "transition",
+            "params": {
+              "durationMs": 400,
+              "style": "dissolve"
+            },
+            "role": "transition",
+            "sceneRef": "s8",
+            "startMs": 50861
+          },
+          {
+            "assetRef": "s8",
+            "beatId": "s8",
+            "endMs": 62955,
+            "id": "showAsset:s8:0",
+            "op": "showAsset",
+            "params": {
+              "sceneRef": "s8"
+            },
+            "role": "board",
+            "sceneRef": "s8",
+            "startMs": 50861
+          },
+          {
+            "beatId": "s8",
+            "endMs": 62955,
+            "id": "cameraMove:s8:0",
+            "op": "cameraMove",
+            "params": {
+              "easing": "smooth",
+              "end": "{\"x\":0.1,\"y\":0.1,\"w\":0.8,\"h\":0.8}",
+              "start": "{\"x\":0,\"y\":0,\"w\":1,\"h\":1}"
+            },
+            "role": "camera",
+            "sceneRef": "s8",
+            "startMs": 50861
+          }
+        ],
+        "planRef": "plan-cmy4byv8r000502plxqxosvqx",
+        "version": 1
+      },
+      "version": 1,
+      "videoType": "story",
+      "width": 1280
+    },
+    "laneDoc": {
+      "sceneCount": 8,
+      "planner": "storyboard-job",
+      "llmPass": "skipped"
+    },
+    "assets": [
+      {
+        "id": "cmy4z5twa000a0yppzmjzfdjq",
+        "assetId": "narration-audio",
+        "kind": "audio",
+        "sourceKind": "generated",
+        "provider": "flite",
+        "url": "/api/assets/cmy4z5twa000a0yppzmjzfdjq",
+        "contentHash": "5207d52a601c8412811ef9b8698e86c720f6945520eb248f7cd42bd66b027db8",
+        "width": null,
+        "height": null,
+        "durationMs": 62955,
+        "license": "Generated — creator owned",
+        "sceneRef": null,
+        "bytes": 2776374,
+        "createdAt": "2026-12-26T22:12:12.826Z"
+      },
+      {
+        "id": "cmy4zf1wv000j0ypp23t58zni",
+        "assetId": "img-s1",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1wv000j0ypp23t58zni",
+        "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+        "width": 1920,
+        "height": 3410,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s1",
+        "bytes": 1312259,
+        "createdAt": "2026-12-26T22:19:23.119Z"
+      },
+      {
+        "id": "cmy4zf1wy000l0yppovbg0cad",
+        "assetId": "img-s2",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1wy000l0yppovbg0cad",
+        "contentHash": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+        "width": 1080,
+        "height": 1154,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s2",
+        "bytes": 873515,
+        "createdAt": "2026-12-26T22:19:23.122Z"
+      },
+      {
+        "id": "cmy4zf1x1000n0ypp01hww049",
+        "assetId": "img-s3",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1x1000n0ypp01hww049",
+        "contentHash": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+        "width": 1920,
+        "height": 2560,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s3",
+        "bytes": 1622448,
+        "createdAt": "2026-12-26T22:19:23.125Z"
+      },
+      {
+        "id": "cmy4zf1x4000p0yppyew1ixpl",
+        "assetId": "img-s4",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1x4000p0yppyew1ixpl",
+        "contentHash": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+        "width": 1920,
+        "height": 1280,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s4",
+        "bytes": 367001,
+        "createdAt": "2026-12-26T22:19:23.128Z"
+      },
+      {
+        "id": "cmy4zf1x8000r0yppajt0ccmw",
+        "assetId": "img-s5",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1x8000r0yppajt0ccmw",
+        "contentHash": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+        "width": 774,
+        "height": 1032,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s5",
+        "bytes": 97697,
+        "createdAt": "2026-12-26T22:19:23.132Z"
+      },
+      {
+        "id": "cmy4zf1xb000t0ypp8u46llya",
+        "assetId": "img-s6",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1xb000t0ypp8u46llya",
+        "contentHash": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+        "width": 1920,
+        "height": 2880,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s6",
+        "bytes": 812658,
+        "createdAt": "2026-12-26T22:19:23.135Z"
+      },
+      {
+        "id": "cmy4zf1xe000v0yppytv3bw6b",
+        "assetId": "img-s7",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zf1xe000v0yppytv3bw6b",
+        "contentHash": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+        "width": 1920,
+        "height": 1920,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s7",
+        "bytes": 547355,
+        "createdAt": "2026-12-26T22:19:23.138Z"
+      },
+      {
+        "id": "cmy4zlgjw000l0ypp89hfr0pb",
+        "assetId": "img-s8",
+        "kind": "image",
+        "sourceKind": "reused",
+        "provider": "wikimedia",
+        "url": "/api/assets/cmy4zlgjw000l0ypp89hfr0pb",
+        "contentHash": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+        "width": 1920,
+        "height": 2560,
+        "durationMs": null,
+        "license": "CC0-1.0",
+        "sceneRef": "s8",
+        "bytes": 748736,
+        "createdAt": "2026-12-26T22:24:22.028Z"
+      }
+    ],
+    "audioReceipt": {
+      "channels": 1,
+      "durationMs": 62955,
+      "model": "ffmpeg-flite",
+      "normalization": {
+        "applied": false
+      },
+      "provider": "flite",
+      "sampleRate": 22050,
+      "sentenceSpans": [
+        {
+          "endMs": 8180,
+          "id": "sent-1",
+          "startMs": 0
+        },
+        {
+          "endMs": 15649,
+          "id": "sent-2",
+          "startMs": 8180
+        },
+        {
+          "endMs": 23474,
+          "id": "sent-3",
+          "startMs": 15649
+        },
+        {
+          "endMs": 30232,
+          "id": "sent-4",
+          "startMs": 23474
+        },
+        {
+          "endMs": 38057,
+          "id": "sent-5",
+          "startMs": 30232
+        },
+        {
+          "endMs": 44459,
+          "id": "sent-6",
+          "startMs": 38057
+        },
+        {
+          "endMs": 50861,
+          "id": "sent-7",
+          "startMs": 44459
+        },
+        {
+          "endMs": 56908,
+          "id": "sent-8",
+          "startMs": 50861
+        },
+        {
+          "endMs": 62955,
+          "id": "sent-9",
+          "startMs": 56908
+        }
+      ],
+      "silenceSpans": [],
+      "sourceHash": "5207d52a601c8412811ef9b8698e86c720f6945520eb248f7cd42bd66b027db8",
+      "version": 1
+    },
+    "timingSource": {
+      "source": "sentence-timestamps",
+      "reason": "measured audio receipt carries 9 sentence spans (no word spans)"
+    },
+    "qc": {
+      "overall": "pass",
+      "qcProfile": "story-compositor-v1",
+      "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+      "checks": [
+        {
+          "id": "plan-fingerprint",
+          "title": "Plan envelope integrity",
+          "severity": "info",
+          "pass": true,
+          "message": "envelope parsed and its fingerprint verified"
+        },
+        {
+          "id": "timing-source",
+          "title": "Timing source declared",
+          "severity": "info",
+          "pass": true,
+          "message": "timing source declared: sentence-timestamps"
+        },
+        {
+          "id": "duration-agreement",
+          "title": "Duration agreement",
+          "severity": "info",
+          "pass": true,
+          "message": "plan total 62955ms vs measured audio 62955ms (delta 0ms)"
+        },
+        {
+          "id": "caption-bounds",
+          "title": "Caption bounds",
+          "severity": "info",
+          "pass": true,
+          "message": "every caption is within 90 characters"
+        },
+        {
+          "id": "aspect-support",
+          "title": "Aspect support",
+          "severity": "info",
+          "pass": true,
+          "message": "16:9 @ 1280x720 matches the lane contract"
+        },
+        {
+          "id": "asset-provenance",
+          "title": "Asset provenance",
+          "severity": "info",
+          "pass": true,
+          "message": "8 asset(s) carry full provenance"
+        },
+        {
+          "id": "continuity-report",
+          "title": "Continuity report",
+          "severity": "info",
+          "pass": true,
+          "message": "5 continuity note(s) surfaced: s3 location, s5 location, s6 location"
+        },
+        {
+          "id": "story-bible",
+          "title": "Story bible",
+          "severity": "info",
+          "pass": true,
+          "message": "story bible present"
+        }
+      ],
+      "ranAt": "2026-12-26T22:29:37.434Z"
+    },
+    "rendererVersion": "ibismuh-studio-renderer-v1",
+    "exportedAt": "2026-12-26T22:31:23.519Z",
+    "lane": {
+      "type": "story",
+      "format": "story",
+      "renderMode": "kenburns",
+      "qcProfile": "story-compositor-v1",
+      "fallbackPolicy": "no footage match → Smart Motion art; i2v unavailable → Ken Burns (declared per scene); board flips sweep artifacts"
+    }
+  },
+  "srt": "1\n00:00:00,000 --> 00:00:08,180\nMaking tea begins with fresh water, a quiet kitchen, and the simple promise of a warm drink shared with someone we care about.\n\n2\n00:00:08,180 --> 00:00:15,649\nThe kettle gathers heat as water moves toward a gentle boil, turning an ordinary morning into a small ritual of attention.\n\n3\n00:00:15,649 --> 00:00:23,474\nTea leaves wait beside the cup, dry and folded, carrying the color and aroma that will emerge when hot water reaches them.\n\n4\n00:00:23,474 --> 00:00:30,232\nWhen the water meets the leaves, they open slowly; brewing is a patient exchange between temperature, time, and fragrance.\n\n5\n00:00:30,232 --> 00:00:38,057\nA short pause lets the steam settle while the cup takes on a deeper color and the kitchen grows calm around it.\n\n6\n00:00:38,057 --> 00:00:44,459\nThe finished tea is poured carefully, revealing its brightness and inviting a final moment before the first taste.\n\n7\n00:00:44,459 --> 00:00:50,861\nAt the table, the drink is shared, and a simple preparation becomes connection, conversation, and a familiar comfort.\n\n8\n00:00:50,861 --> 00:01:02,955\nThis gentle sequence reminds us that useful craft is often built from small actions repeated with care. The final shared cup carries the warmth of the whole process, from clear water to fragrant leaves\n"
+}

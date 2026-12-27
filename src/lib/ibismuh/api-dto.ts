@@ -39,6 +39,7 @@ export interface ProjectSummary {
   durationMs: number | null;
   updatedAt: string;
   createdAt: string;
+  contentPolicy: "standard" | "islamic-history" | null;
 }
 
 export interface PlanRevisionDTO {
@@ -201,6 +202,7 @@ export interface CreateProjectBody {
   voice?: string;
   characterName?: string;
   characterDescription?: string;
+  contentPolicy?: "standard" | "islamic-history";
 }
 
 export interface UpdateProjectBody {
@@ -208,6 +210,7 @@ export interface UpdateProjectBody {
   brief?: Partial<StudioBrief>;
   aspect?: "16:9" | "9:16" | "1:1";
   voice?: string;
+  contentPolicy?: "standard" | "islamic-history";
 }
 
 export interface RenderActionBody {

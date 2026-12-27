@@ -1,0 +1,520 @@
+{
+  "generatedAt": "2026-12-26T22:29:38.337Z",
+  "projectId": "cmy4byv8r000502plxqxosvqx",
+  "planRevision": 37,
+  "sceneCount": 8,
+  "distinctCandidateAssets": [
+    "cmy4c8qiy000205pln5gvlja0",
+    "cmy4c9adg000405plm5jt4lrh",
+    "cmy4c9ikd000505plz9j7iie1"
+  ],
+  "approvals": [
+    {
+      "sceneId": "s1",
+      "assetId": "cmy4c8qiy000205pln5gvlja0",
+      "status": 200,
+      "reason": [
+        "2 subject term matches",
+        "1 action term match"
+      ]
+    },
+    {
+      "sceneId": "s2",
+      "assetId": "cmy4c90dq000305pl79qv0l9v",
+      "status": 200,
+      "reason": [
+        "2 subject term matches",
+        "1 action term match"
+      ]
+    },
+    {
+      "sceneId": "s3",
+      "assetId": "cmy4c9adg000405plm5jt4lrh",
+      "status": 200,
+      "reason": [
+        "2 subject term matches"
+      ]
+    },
+    {
+      "sceneId": "s4",
+      "assetId": "cmy4c9ikd000505plz9j7iie1",
+      "status": 200,
+      "reason": [
+        "2 subject term matches",
+        "1 action term match"
+      ]
+    },
+    {
+      "sceneId": "s5",
+      "assetId": "cmy4c9pao000605plomd32k7c",
+      "status": 200,
+      "reason": [
+        "2 subject term matches",
+        "1 action term match"
+      ]
+    },
+    {
+      "sceneId": "s6",
+      "assetId": "cmy4c9y8w000705plj9yk7z1t",
+      "status": 200,
+      "reason": [
+        "2 subject term matches"
+      ]
+    },
+    {
+      "sceneId": "s7",
+      "assetId": "cmy4ca92c000805plf0thremb",
+      "status": 200,
+      "reason": [
+        "3 subject term matches",
+        "1 action term match"
+      ]
+    },
+    {
+      "sceneId": "s8",
+      "assetId": "cmy4cajfn000905pl4nj92xna",
+      "status": 200,
+      "reason": [
+        "2 subject term matches",
+        "1 action term match"
+      ]
+    }
+  ],
+  "generatedAssets": [
+    {
+      "id": "cmy4z5twa000a0yppzmjzfdjq",
+      "assetId": "narration-audio",
+      "kind": "audio",
+      "sourceKind": "generated",
+      "provider": "flite",
+      "url": "/api/assets/cmy4z5twa000a0yppzmjzfdjq",
+      "contentHash": "5207d52a601c8412811ef9b8698e86c720f6945520eb248f7cd42bd66b027db8",
+      "width": null,
+      "height": null,
+      "durationMs": 62955,
+      "license": "Generated — creator owned",
+      "sceneRef": null,
+      "bytes": 2776374,
+      "createdAt": "2026-12-26T22:12:12.826Z"
+    },
+    {
+      "id": "cmy4zf1wv000j0ypp23t58zni",
+      "assetId": "img-s1",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1wv000j0ypp23t58zni",
+      "contentHash": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+      "width": 1920,
+      "height": 3410,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s1",
+      "bytes": 1312259,
+      "createdAt": "2026-12-26T22:19:23.119Z"
+    },
+    {
+      "id": "cmy4zf1wy000l0yppovbg0cad",
+      "assetId": "img-s2",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1wy000l0yppovbg0cad",
+      "contentHash": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+      "width": 1080,
+      "height": 1154,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s2",
+      "bytes": 873515,
+      "createdAt": "2026-12-26T22:19:23.122Z"
+    },
+    {
+      "id": "cmy4zf1x1000n0ypp01hww049",
+      "assetId": "img-s3",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1x1000n0ypp01hww049",
+      "contentHash": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+      "width": 1920,
+      "height": 2560,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s3",
+      "bytes": 1622448,
+      "createdAt": "2026-12-26T22:19:23.125Z"
+    },
+    {
+      "id": "cmy4zf1x4000p0yppyew1ixpl",
+      "assetId": "img-s4",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1x4000p0yppyew1ixpl",
+      "contentHash": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+      "width": 1920,
+      "height": 1280,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s4",
+      "bytes": 367001,
+      "createdAt": "2026-12-26T22:19:23.128Z"
+    },
+    {
+      "id": "cmy4zf1x8000r0yppajt0ccmw",
+      "assetId": "img-s5",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1x8000r0yppajt0ccmw",
+      "contentHash": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+      "width": 774,
+      "height": 1032,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s5",
+      "bytes": 97697,
+      "createdAt": "2026-12-26T22:19:23.132Z"
+    },
+    {
+      "id": "cmy4zf1xb000t0ypp8u46llya",
+      "assetId": "img-s6",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1xb000t0ypp8u46llya",
+      "contentHash": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+      "width": 1920,
+      "height": 2880,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s6",
+      "bytes": 812658,
+      "createdAt": "2026-12-26T22:19:23.135Z"
+    },
+    {
+      "id": "cmy4zf1xe000v0yppytv3bw6b",
+      "assetId": "img-s7",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zf1xe000v0yppytv3bw6b",
+      "contentHash": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+      "width": 1920,
+      "height": 1920,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s7",
+      "bytes": 547355,
+      "createdAt": "2026-12-26T22:19:23.138Z"
+    },
+    {
+      "id": "cmy4zlgjw000l0ypp89hfr0pb",
+      "assetId": "img-s8",
+      "kind": "image",
+      "sourceKind": "reused",
+      "provider": "wikimedia",
+      "url": "/api/assets/cmy4zlgjw000l0ypp89hfr0pb",
+      "contentHash": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+      "width": 1920,
+      "height": 2560,
+      "durationMs": null,
+      "license": "CC0-1.0",
+      "sceneRef": "s8",
+      "bytes": 748736,
+      "createdAt": "2026-12-26T22:24:22.028Z"
+    }
+  ],
+  "narration": {
+    "version": 1,
+    "sourceHash": "5207d52a601c8412811ef9b8698e86c720f6945520eb248f7cd42bd66b027db8",
+    "durationMs": 62955,
+    "sampleRate": 22050,
+    "channels": 1,
+    "silenceSpans": [],
+    "sentenceSpans": [
+      {
+        "id": "sent-1",
+        "startMs": 0,
+        "endMs": 8180
+      },
+      {
+        "id": "sent-2",
+        "startMs": 8180,
+        "endMs": 15649
+      },
+      {
+        "id": "sent-3",
+        "startMs": 15649,
+        "endMs": 23474
+      },
+      {
+        "id": "sent-4",
+        "startMs": 23474,
+        "endMs": 30232
+      },
+      {
+        "id": "sent-5",
+        "startMs": 30232,
+        "endMs": 38057
+      },
+      {
+        "id": "sent-6",
+        "startMs": 38057,
+        "endMs": 44459
+      },
+      {
+        "id": "sent-7",
+        "startMs": 44459,
+        "endMs": 50861
+      },
+      {
+        "id": "sent-8",
+        "startMs": 50861,
+        "endMs": 56908
+      },
+      {
+        "id": "sent-9",
+        "startMs": 56908,
+        "endMs": 62955
+      }
+    ],
+    "normalization": {
+      "applied": false
+    },
+    "provider": "flite",
+    "model": "ffmpeg-flite"
+  },
+  "renderStart": {
+    "job": {
+      "id": "cmy4zrzx700110yppvp4lhal7",
+      "state": "queued",
+      "stage": null,
+      "progress": 0,
+      "label": "Queued",
+      "failureClass": null,
+      "failureDetail": null,
+      "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+      "stages": [],
+      "events": [],
+      "cancelRequested": false,
+      "retryCount": 0,
+      "createdAt": "2026-12-26T22:29:27.067Z",
+      "startedAt": null,
+      "endedAt": null,
+      "artifact": null
+    }
+  },
+  "finalProject": {
+    "id": "cmy4byv8r000502plxqxosvqx",
+    "title": "Making Tea",
+    "lane": "story",
+    "status": "ready",
+    "aspect": "16:9",
+    "fps": 30,
+    "voice": "tongtong",
+    "planRevision": 38,
+    "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+    "renderState": "ready",
+    "qcOverall": "pass",
+    "durationMs": 62955,
+    "updatedAt": "2026-12-26T22:29:37.457Z",
+    "createdAt": "2026-12-26T11:22:56.811Z",
+    "contentPolicy": null
+  },
+  "finalJob": {
+    "id": "cmy4zrzx700110yppvp4lhal7",
+    "state": "ready",
+    "stage": "qc-report",
+    "progress": 1,
+    "label": "Render ready",
+    "failureClass": null,
+    "failureDetail": null,
+    "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+    "stages": [
+      {
+        "stage": "brief-validate",
+        "status": "done",
+        "fingerprint": "b8057f51395fb9228b55e0f2af869a7e55835be3bbf934e6199120b916f5feba",
+        "inputs": {
+          "briefHash": "6f417d62f4bc007e4eb5b11807592e008d2244ba76e47338dde94ec0de6edd18",
+          "voiceId": "tongtong"
+        },
+        "detail": "brief hash verified (6f417d62f4bc)"
+      },
+      {
+        "stage": "content-plan",
+        "status": "done",
+        "fingerprint": "1cc1e1cb5715a97c874495ad79b5bb82da52dd327661b5308f84ed08960a01a4",
+        "inputs": {
+          "briefHash": "6f417d62f4bc007e4eb5b11807592e008d2244ba76e47338dde94ec0de6edd18",
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537"
+        },
+        "detail": "plan 6835e03f2c40 bound (envelope verified at parse)"
+      },
+      {
+        "stage": "asset-generate",
+        "status": "done",
+        "fingerprint": "3e4cbfb99c9156166827e914c53e511596a15b55b8786b05fb0787a12a062c3c",
+        "inputs": {
+          "assetHashes": "666e95ecf9fdd3fa31b7627fbcbc6551d7937fdab07bf9939fcf0f7c8be9c6f4",
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537"
+        },
+        "detail": "8 scene asset(s) verified"
+      },
+      {
+        "stage": "asset-normalize",
+        "status": "done",
+        "fingerprint": "2c9d0485f70e9327dff6838c369861e07aa944dfad9e36190f7a9744df09ca43",
+        "inputs": {
+          "assetHashes": "666e95ecf9fdd3fa31b7627fbcbc6551d7937fdab07bf9939fcf0f7c8be9c6f4"
+        },
+        "detail": "8 raster asset(s) hash-verified"
+      },
+      {
+        "stage": "audio-measure",
+        "status": "done",
+        "fingerprint": "5291f6bc2f69c9ad3d7b2e3e43f84cd4245349646ba38ce13b508675b1cd0a94",
+        "inputs": {
+          "audioReceiptHash": "197bec9183ffe0c274a83a4ac33947b51ac1a7469a2300379d4e2c431d76efca"
+        },
+        "detail": "measured receipt 62955ms @ 22050Hz (file probe agrees)"
+      },
+      {
+        "stage": "lane-timeline",
+        "status": "done",
+        "fingerprint": "4a3b9c8c8d24a8117129c3a7b7d002d58ad37c440670aa8e6437c7fb832556aa",
+        "inputs": {
+          "audioReceiptHash": "197bec9183ffe0c274a83a4ac33947b51ac1a7469a2300379d4e2c431d76efca",
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537"
+        },
+        "detail": "32 timeline ops over 8 scene(s)"
+      },
+      {
+        "stage": "scene-render",
+        "status": "done",
+        "fingerprint": "535099d4b8acf16a150a4cec65166a5be521ec158d2d4173edb4cae21a48daf0",
+        "inputs": {
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+          "sceneFingerprints": "{\"s1\":\"c8b535581095a725d109b4fd9b180b3ab919b6f9387a4223558564463eb58b79\",\"s2\":\"cdc74cf793d32f8a44642bc06c91633a7ced2cbc254865c1a1f3e1511ddf35a1\",\"s3\":\"3b16d44df54805a52122023f78eea062c2b5f67a76713f61c0b06ac4eebddef6\",\"s4\":\"eb2ae37899d875ed5ef01185d88faaafc3ddc1b18b63651d613fde9d4f03822a\",\"s5\":\"ce90b496c9933b2cafc2394be634d57aec714af6d2b4e2b9853d7583978b2014\",\"s6\":\"7681990ed2b0b3a3975a1de1869ceefbec98896d28fde6b2c660e1203cc20fff\",\"s7\":\"488160521063b08ce73085856c94a674b8e740f19d54c974be86813e51967977\",\"s8\":\"08241475e94288cc9c02ef010166196fa947a953add200353fa74dcafd70edb0\"}"
+        },
+        "detail": "8 scene segment(s) encoded (ffmpeg)"
+      },
+      {
+        "stage": "audio-mix",
+        "status": "done",
+        "fingerprint": "e3c3184b8f041c9d1415d693692615863cd83a98482d60f101ec7ded95f96cb5",
+        "inputs": {
+          "audioReceiptHash": "197bec9183ffe0c274a83a4ac33947b51ac1a7469a2300379d4e2c431d76efca"
+        },
+        "detail": "narration mixed to 48 kHz stereo AAC against the measured receipt"
+      },
+      {
+        "stage": "final-compose",
+        "status": "done",
+        "fingerprint": "e94647047437322fd484e46ae3d86ff9c5a0019efa3d14d0797947f86d0f8e3f",
+        "inputs": {
+          "geometry": "1280x720@30",
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537"
+        },
+        "detail": "1280x720@30 composed — 5178548 bytes, validation 7/7 pass"
+      },
+      {
+        "stage": "qc-report",
+        "status": "done",
+        "fingerprint": "ab6b41dc826d31f84b94d2f060b3262b2a28e7ac4894af90efe110e07b28acf5",
+        "inputs": {
+          "planFingerprint": "6835e03f2c4017205f7f86a184f48d382edb543c4ec6082190f3ff2325847537",
+          "qcProfile": "story-compositor-v1"
+        },
+        "detail": "QC passed"
+      }
+    ],
+    "events": [
+      {
+        "at": 1798324168254,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s1",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324169349,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s2",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324170426,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s3",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324171345,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s4",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324172190,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s5",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324173077,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s6",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324173802,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s7",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324175134,
+        "stage": "scene-render",
+        "status": "done",
+        "sceneRef": "s8",
+        "detail": "scene rendered"
+      },
+      {
+        "at": 1798324177454,
+        "stage": "final-compose",
+        "status": "done",
+        "detail": "artifact stored — 5178548 bytes, sha256 a1d2290d8f30"
+      }
+    ],
+    "cancelRequested": false,
+    "retryCount": 0,
+    "createdAt": "2026-12-26T22:29:27.067Z",
+    "startedAt": "2026-12-26T22:29:27.075Z",
+    "endedAt": "2026-12-26T22:29:37.454Z",
+    "artifact": {
+      "key": "studio/cmy4byv8r000502plxqxosvqx/cmy4zrzx700110yppvp4lhal7/final.mp4",
+      "bytes": 5178548,
+      "sha256": "a1d2290d8f305a9b0f6ef094c453e6ded9287e37ba54a7a0604a747aeaa5055e",
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "durationMs": 62955,
+      "validatedAt": "2026-12-26T22:29:37.455Z",
+      "rendererVersion": "ibismuh-studio-renderer-v1"
+    }
+  },
+  "providerCalls": 0,
+  "provider": "local flite TTS + persisted licensed images"
+}

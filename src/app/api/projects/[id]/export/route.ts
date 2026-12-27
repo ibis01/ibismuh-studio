@@ -46,7 +46,9 @@ function buildSrt(plan: VideoPlanEnvelope, laneDoc: PlannerOutput): string {
   let index = 0;
   for (const beat of plan.beats) {
     const scene = beat.sceneRef ? sceneById.get(beat.sceneRef) : undefined;
-    const text = (scene?.caption || scene?.narration || beat.visualIntent).trim();
+    // Captions must carry the exact source narration; the planner's short
+    // display caption is only a UI summary and may contain an ellipsis.
+    const text = (scene?.narration || scene?.caption || beat.visualIntent).trim();
     if (!text) continue;
     index++;
     const start = beat.narrationWindow.startMs;

@@ -1,0 +1,182 @@
+{
+  "projectId": "cmy4byv8r000502plxqxosvqx",
+  "providerCalls": 0,
+  "assets": [
+    {
+      "sceneRef": "s1",
+      "assetId": "img-s1",
+      "storageKey": "story-library/kb02/tea-moroccan.jpg",
+      "checksum": "a86616718e224783188981650dadcc2ef83a2e87f7ad2d97097236b25ddf7cef",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea01.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:Marokistorique&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marokistorique (page does not exist)\">Marokistorique</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 3410,
+      "subject": [
+        "tea",
+        "cup",
+        "drink"
+      ],
+      "action": [
+        "pouring",
+        "sharing"
+      ]
+    },
+    {
+      "sceneRef": "s2",
+      "assetId": "img-s2",
+      "storageKey": "story-library/kb02/tea-northern-nigeria.jpg",
+      "checksum": "19ee78b3ddb2464a89cb8cb1d1cbef0388f3d3dbabf079c6bec052764ef9ec09",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea_pot_in_northern_Nigeria.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Apdoull\" title=\"User:Apdoull\">Apdoull</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1080,
+      "height": 1154,
+      "subject": [
+        "tea",
+        "pot",
+        "Nigeria"
+      ],
+      "action": [
+        "serving",
+        "pouring"
+      ]
+    },
+    {
+      "sceneRef": "s3",
+      "assetId": "img-s3",
+      "storageKey": "story-library/kb02/tea-juice.jpg",
+      "checksum": "039c0f541a4f068fc0a3abbc719cf50c0493631cf69d71198ea44e3856360735",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea_juice.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Salma_kyari\" title=\"User:Salma kyari\">Salma kyari</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 2560,
+      "subject": [
+        "tea",
+        "drink",
+        "cup"
+      ],
+      "action": [
+        "pouring",
+        "resting"
+      ]
+    },
+    {
+      "sceneRef": "s4",
+      "assetId": "img-s4",
+      "storageKey": "story-library/kb02/tea-cold-hot.jpg",
+      "checksum": "cb975ae18587fe5b584905a9ab70aa60d482d061a3dfcb1af98d103590a28d56",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea_made_in_cold_water_and_hot_water.jpg",
+      "creator": "Mvolz; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Mvolz\" title=\"User:Mvolz\">Mvolz</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 1280,
+      "subject": [
+        "tea",
+        "water",
+        "temperature"
+      ],
+      "action": [
+        "brewing",
+        "changing"
+      ]
+    },
+    {
+      "sceneRef": "s5",
+      "assetId": "img-s5",
+      "storageKey": "story-library/kb02/tea-turkish.jpg",
+      "checksum": "990039525a5be7d36daa7ad7c03acc642bc99267c0bb1177ff282af9892501a1",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Turkish_tea_-WA0001.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Lemon_tart\" title=\"User:Lemon tart\">Lemon tart</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 774,
+      "height": 1032,
+      "subject": [
+        "tea",
+        "glass",
+        "drink"
+      ],
+      "action": [
+        "serving",
+        "sharing"
+      ]
+    },
+    {
+      "sceneRef": "s6",
+      "assetId": "img-s6",
+      "storageKey": "story-library/kb02/tea-herbal-relaxation.jpg",
+      "checksum": "c142e241bfd9ba54c805f79eed65e73b9e63805636b1fcecdd9ccecf013bca72",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Herbal_tea_for_relaxation.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:EDWIN010&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:EDWIN010 (page does not exist)\">EDWIN010</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 2880,
+      "subject": [
+        "tea",
+        "herbal",
+        "cup"
+      ],
+      "action": [
+        "resting",
+        "brewing"
+      ]
+    },
+    {
+      "sceneRef": "s7",
+      "assetId": "img-s7",
+      "storageKey": "story-library/kb02/tea-herbal-glass.jpg",
+      "checksum": "d76c4fdd26af8055f8fd7343bd5ebc59cb453e8343c576428159acad79400038",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Herbal_Tea_01.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/w/index.php?title=User:PagesAndPathsPH&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:PagesAndPathsPH (page does not exist)\">PagesAndPathsPH</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 1920,
+      "subject": [
+        "tea",
+        "herbal",
+        "glass"
+      ],
+      "action": [
+        "brewing",
+        "resting"
+      ]
+    },
+    {
+      "sceneRef": "s8",
+      "assetId": "img-s8",
+      "storageKey": "story-library/kb02/tea-warm-cup.jpg",
+      "checksum": "04a9d34e292970570ced338d747c0cfb6e4f5aedfb6620001d66420f1fc43cf8",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_cup_of_warm_tea.jpg",
+      "creator": "Original uploader on Wikimedia Commons; Wikimedia creator: <a href=\"//commons.wikimedia.org/wiki/User:Fitrah_9131\" title=\"User:Fitrah 9131\">Fitrah 9131</a>",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "rightsStatus": "approved",
+      "width": 1920,
+      "height": 2560,
+      "subject": [
+        "tea",
+        "cup",
+        "warmth"
+      ],
+      "action": [
+        "resting",
+        "sharing"
+      ]
+    }
+  ]
+}
