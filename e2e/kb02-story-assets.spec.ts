@@ -1,8 +1,17 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { db } from "../src/lib/db";
-import * as storage from "../src/lib/ibismuh/storage";
+
+// Playwright runs in a separate Node process from Next. Load the same local
+// bootstrap values before importing Prisma/storage so both processes address
+// the identical SQLite file and upload root.
+const localEnv = await readFile(".env", "utf8").catch(() => "");
+for (const line of localEnv.split(/\r?\n/)) {
+  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+  if (match && !process.env[match[1]]) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
+}
+const { db } = await import("../src/lib/db");
+const storage = await import("../src/lib/ibismuh/storage");
 
 // KB-02 closure: this is deliberately a browser-page proof, not an
 // APIRequestContext-only report. The API is used only to establish the local
