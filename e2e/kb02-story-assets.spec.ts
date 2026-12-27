@@ -158,7 +158,7 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await page.reload();
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
-    await expect(page.getByText(assetIds[1], { exact: false })).toBeVisible();
+    await expect(page.locator(`img[alt="candidate ${assetIds[1]}"]`)).toBeVisible();
     const restored = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[0].selection, projectA) as { assetId: string; status: string };
     expect(restored).toEqual({ assetId: assetIds[1], status: "approved", reason: expect.any(String) });
 
@@ -175,7 +175,7 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
     await expect(page.locator('img[alt^="candidate "]').first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(assetIds[1], { exact: false })).toBeVisible();
+    await expect(page.locator(`img[alt="candidate ${assetIds[1]}"]`)).toBeVisible();
 
     // Export is initiated by the actual delivery UI, not by an API-only call.
     await page.getByRole("tab", { name: "QC & Delivery" }).click();
