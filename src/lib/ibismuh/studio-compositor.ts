@@ -449,10 +449,10 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     // Overlay at the exact render frame rate, retaining the clean export's
     // audio stream and its whole narration clock. The overlay is image-only.
     await runProcess("ffmpeg", [
-      "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
-      "-f", "concat", "-safe", "0", "-i", overlay,
-      "-filter_complex_threads", "2", "-filter_complex", `[2:v]fps=${fps},format=rgba[cap];[0:v][cap]overlay=eof_action=pass:repeatlast=0[v]`,
-      "-map", "[v]", "-map", "1:a:0", ...X264_ARGS, "-c:a", "copy", "-movflags", "+faststart", finalPath,
+      "-y", "-threads", "2", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
+      "-threads", "1", "-f", "concat", "-safe", "0", "-i", overlay,
+      "-filter_complex_threads", "1", "-filter_complex", `[2:v]fps=${fps},format=rgba[cap];[0:v][cap]overlay=eof_action=pass:repeatlast=0[v]`,
+      "-map", "[v]", "-map", "1:a:0", ...X264_ARGS, "-threads", "2", "-c:a", "copy", "-movflags", "+faststart", finalPath,
     ], { timeoutMs: 15 * 60_000, label: "studio-compose final with visible Story captions" });
   } else {
     await runProcess(

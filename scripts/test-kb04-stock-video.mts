@@ -60,3 +60,6 @@ const current = decideBaselinePrefix(BASELINE_SENTINELS, () => false, (table: st
   (table === "RenderJob" && column === "captionMode") || before(table, column), () => false);
 assert.equal(current.at(-1), "20261227170000_story_caption_mode");
 console.log("✓ Story delivery-mode migration is last in the baseline chain, existing schema does not replay it");
+
+await assert.rejects(runProcess(process.execPath, ["-e", "process.kill(process.pid, 'SIGTERM')"], { timeoutMs: 10_000 }), /terminated by SIGTERM/);
+console.log("✓ media subprocess terminated by signal is not successful completion");

@@ -130,7 +130,7 @@ await test("the catalog declares every browser event the components broadcast", 
         [
           "error", "ended", "load", "keydown", "change", "wheel", "scroll",
           "resize", "pointerup", "pointerdown", "click", "input", "submit",
-          "focus", "blur", "play", "pause", "timeupdate", "mouseup",
+          "focus", "blur", "play", "pause", "timeupdate", "loadeddata", "seeked", "mouseup",
           "mousedown", "mousemove", "touchstart", "touchend", "dragstart",
           "dragend", "dragover", "drop", "contextmenu", "animationend",
           "transitionend", "visibilitychange", "message", "beforeunload",
