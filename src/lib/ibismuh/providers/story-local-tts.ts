@@ -100,7 +100,7 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
         killSignal: "SIGKILL",
         windowsHide: true,
         // Do not inherit provider credentials or other app secrets. Model files are local-only.
-        env: { PATH: "/usr/bin:/bin", HOME: dir, TMPDIR: dir, LANG: "C.UTF-8", PYTHONUTF8: "1", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", OMP_NUM_THREADS: "4", OPENBLAS_NUM_THREADS: "1", MKL_NUM_THREADS: "1" },
+        env: { NODE_ENV: "production", PATH: "/usr/bin:/bin", HOME: dir, TMPDIR: dir, LANG: "C.UTF-8", PYTHONUTF8: "1", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", OMP_NUM_THREADS: "4", OPENBLAS_NUM_THREADS: "1", MKL_NUM_THREADS: "1" },
       });
     } catch {
       let phase: string | undefined;

@@ -4,7 +4,7 @@
 // injection from user words, no per-word animation, no external providers.
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 import { storyCaptionLayout, type StoryCaptionCue } from "./story-caption-style";
 const FONT = path.resolve("public/fonts/liberation/LiberationSans-Bold.ttf");
 const escapeMarkup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -14,7 +14,7 @@ export async function renderStoryCaptionPng(text: string, width: number, height:
   if (!text.trim() || text.split("\n").length > 2) throw new Error("Story caption overlay requires one or two nonempty lines");
   const layout = storyCaptionLayout(width, height), lines = text.split("\n");
   const base = Buffer.from(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><rect x="${layout.boxX}" y="${layout.boxY}" width="${layout.boxW}" height="${layout.boxH}" rx="${layout.radius}" fill="#101318" fill-opacity="0.88"/></svg>`);
-  const layers: sharp.OverlayOptions[] = [];
+  const layers: OverlayOptions[] = [];
   for (let i=0;i<lines.length;i++) {
     const line = lines[i];
     let size = layout.fontPx;

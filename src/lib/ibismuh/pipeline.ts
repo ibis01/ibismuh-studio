@@ -1735,7 +1735,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     // A Story delivery mode toggle must never return the old alternate-mode
     // artifact as though it were the current export.
     const latest = await db.renderJob.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { createdAt:"desc" } });
-    if (lane.type !== "story" || (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint)) return mapJob(lane.type === "story" ? latest! : standing);
+    if (lane.type !== "story") return mapJob(standing);
+    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint) return mapJob(latest);
   }
 
   // ADR 0002 D4 — the QC gate and the job allocation share ONE transaction,
