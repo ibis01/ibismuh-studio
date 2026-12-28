@@ -204,7 +204,7 @@ export function WorkspaceView({ area }: { area: ViewId }) {
     ? area
     : null;
 
-  if (video.authoredSlideDeck) return <AuthoredSlidesWorkspace key={video.id} video={video} onClose={()=>setView("library")}/>;
+  if (video.authoredSlideDeck) return <AuthoredSlidesWorkspace key={video.id} video={video} onClose={()=>setView("library")} onChanged={v=>{setVideo(v);bumpRefresh();}} onOpenVersion={id=>setFocusVideoId(id)}/>;
 
   return (
     <ProductionWorkspace

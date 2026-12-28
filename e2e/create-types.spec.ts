@@ -364,3 +364,47 @@ test("authored Slides accepts an explicitly attested photo and binds it to hero 
   const {video}=await created.json();expect(video.hasVideo).toBe(false);expect(video.hasVoiceover).toBe(false);expect(video.authoredSlideDeck.version).toBe(3);expect(video.authoredSlideDeck.aspect).toBe("16:9");expect(video.authoredSlideDeck.rows[0].image.contentHash).toBe(asset.contentHash);expect(video.authoredSlideDeck.rows[0].image.fit).toBe("contain");expect(video.authoredSlideDeck.rows[1].image.assetId).toBe(asset.assetId);expect(video.authoredSlideDeck.rows[1].image.fit).toBe("cover");expect(video.authoredSlideDeck.rows[0].image.storageKey).toBeUndefined();expect(video.authoredSlideDeck.rows[2].image).toBeUndefined();
   await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible({timeout:60_000});await expect(page.getByAltText("Approved source photo")).toBeVisible();await expect(page.getByLabel("Completed authored deck video")).toHaveCount(0);
 });
+
+// The editor makes an append-only revision in the same project, never an
+// implicit generation job. Actual old and new video proof is a separate
+// bounded normal-worker journey, not a browser mock.
+test("authored Slides creator edits and saves a new version without losing the original",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Build authored silent deck").click();
+  await page.getByLabel("Authored deck title").fill(`Revision Slides ${RUN}`);await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
+  await page.getByLabel("Slide 1 design").selectOption("photo");await page.getByLabel("Slide 1 headline").fill("Laptop");
+  await page.getByLabel("Choose image for slide 1").click();
+  const sharp=(await import("sharp")).default;
+  const bytes=await sharp({create:{width:320,height:180,channels:3,background:"#2456a6"}}).png().toBuffer();
+  await page.getByLabel("Slide 1 photo file").setInputFiles({name:"owned-revision-fixture.png",mimeType:"image/png",buffer:bytes});
+  await page.getByLabel("Slide 1 photo creator").fill("Repository-owned synthetic revision fixture");
+  await page.getByLabel("Slide 1 photo rights attestation").check();
+  const uploading=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");
+  await page.getByLabel("Upload photo for slide 1").click();const uploaded=await uploading;expect(uploaded.ok()).toBeTruthy();const {asset}=await uploaded.json();
+  await page.getByLabel("Slide 2 design").selectOption("statement");await page.getByLabel("Slide 2 headline").fill("Ask for price");
+  await page.getByLabel("Slide 3 design").selectOption("steps");await page.getByLabel("Slide 3 headline").fill("Features");
+  for(const [i,word] of ["Inspect","Choose","Review"].entries())await page.getByLabel(`Slide 3 step ${i+1}`).fill(word);
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
+  await page.getByLabel("Create authored silent deck").click();const created=await creating;expect(created.status()).toBe(201);const {video:original}=await created.json();
+  await expect(page.getByLabel("Edit current deck")).toBeEnabled();await page.getByLabel("Edit current deck").click();
+  await expect(page.getByLabel("Slide 1 headline")).toHaveValue("Laptop");await expect(page.getByAltText("Selected image for slide 1")).toBeVisible();
+  await expect(page.getByLabel("Save new deck version")).toBeDisabled();
+  await page.getByLabel("Authored deck aspect ratio").selectOption("9:16");await page.getByLabel("Slide 1 headline").fill("Find your everyday laptop");await page.getByLabel("Slide 1 duration seconds").selectOption("4");
+  await page.getByLabel("Move slide 3 up").click();await expect(page.getByLabel("Slide 2 headline")).toHaveValue("Features");
+  await page.getByLabel("Slide 2 headline").fill("Choose with confidence");
+  await page.getByLabel("Choose image for slide 2").click();await page.getByLabel(`Select image ${asset.assetId} for slide 2`).click();await page.getByLabel("Slide 2 image fit").selectOption("cover");
+  await page.getByLabel("Slide 3 headline").fill("Ask for configuration and price");
+  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);}
+  const saving=page.waitForResponse(r=>r.url().endsWith(`/api/videos/${original.id}/authored-slides/revisions`)&&r.request().method()==="POST");
+  await page.getByLabel("Save new deck version").click();const saved=await saving;expect(saved.status()).toBe(201);const {video:revised}=await saved.json();
+  expect(original.authoredSlideDeck.aspect).toBe("16:9");expect(revised.authoredSlideDeck.aspect).toBe("9:16");expect(revised.id).not.toBe(original.id);expect(revised.authoredSlideDeck.fingerprint).not.toBe(original.authoredSlideDeck.fingerprint);
+  expect(revised.authoredSlideDeck.rows.map((r:{spec:{headline:string}})=>r.spec.headline)).toEqual(["Find your everyday laptop","Choose with confidence","Ask for configuration and price"]);
+  expect(revised.authoredSlideDeck.rows[0].durationMs).toBe(4000);expect(revised.authoredSlideDeck.rows[1].image.assetId).toBe(asset.assetId);expect(revised.authoredSlideDeck.rows[1].image.fit).toBe("cover");
+  const latestState=await page.request.get(`/api/videos/${revised.id}/authored-slides`);expect(latestState.ok()).toBeTruthy();expect((await latestState.json()).job).toBeNull();
+  await expect(page.getByLabel("Deck version")).toHaveValue(revised.id);await expect(page.getByLabel("Render authored silent deck")).toBeEnabled();await expect(page.getByLabel("Download authored slide deck MP4")).toHaveCount(0);
+  const list=await page.request.get("/api/videos?status=all");expect(list.ok()).toBeTruthy();const {videos}=await list.json();expect(videos.filter((v:{id:string})=>v.id===original.id||v.id===revised.id).map((v:{id:string})=>v.id)).toEqual([revised.id]);
+  await page.getByLabel("Deck version").selectOption(original.id);await expect(page.getByLabel("Deck version")).toHaveValue(original.id);await expect(page.getByLabel("Edit current deck")).toHaveCount(0);await expect(page.getByLabel("Render authored silent deck")).toBeDisabled();
+  const old=await page.request.get(`/api/videos/${original.id}`);expect(old.ok()).toBeTruthy();expect((await old.json()).video.authoredSlideDeck).toEqual(original.authoredSlideDeck);
+  await page.getByLabel("Deck version").selectOption(revised.id);await expect(page.getByLabel("Deck version")).toHaveValue(revised.id);await expect(page.getByLabel("Edit current deck")).toBeEnabled();
+});

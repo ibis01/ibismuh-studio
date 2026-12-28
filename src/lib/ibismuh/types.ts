@@ -498,6 +498,7 @@ export const PIPELINE_STAGES = [
 
 export interface VideoDTO {
   authoredSlideDeck?: import("./authored-slides-contract").AuthoredSlidesDeck | null;
+  authoredSlideLineage?: import("./authored-slides-contract").AuthoredSlideLineage;
   id: string;
   title: string | null;
   topic: string;

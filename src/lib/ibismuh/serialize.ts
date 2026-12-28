@@ -1,3 +1,4 @@
+import { authoredSlideLineage } from "./authored-slide-lineage";
 import { readAuthoredSlidesDeck } from "./authored-slides-source";
 // Shared Video -> VideoDTO serializer. One source of truth so every route
 // (list, detail, stage jobs) emits the same shape, including story-engine
@@ -49,6 +50,10 @@ export const VIDEO_LIST_SELECT = {
     renderMode: true,
     lane: true,
     authoredSlideDeckJson: true,
+    authoredSlideRootId: true,
+    authoredSlideParentId: true,
+    authoredSlideRevision: true,
+    authoredSlideCurrentRootId: true,
     scenes: true,
     hasStoryboard: true,
     hasVideo: true,
@@ -130,7 +135,7 @@ export async function serializeVideo(
 
   return {
     id: v.id,
-    ...(v.authoredSlideDeckJson ? {authoredSlideDeck: readAuthoredSlidesDeck(v.authoredSlideDeckJson)} : {}),
+    ...(v.authoredSlideDeckJson ? {authoredSlideDeck: readAuthoredSlidesDeck(v.authoredSlideDeckJson),authoredSlideLineage:authoredSlideLineage(v)} : {}),
     title: v.title,
     topic: v.topic,
     niche: v.niche,

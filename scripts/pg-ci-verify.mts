@@ -169,6 +169,34 @@ try {
   await db.storageReservation.findMany({ take: 1 });
   check("StorageReservation probe — S101 migration deployed", true);
 
+  // ---------- 7. SL01D actual PostgreSQL authored revision constraints ----------
+  // The schema replay/drift gate alone cannot establish multi-row self-FK
+  // cascade behavior. Use disposable CI-only organizations and actual
+  // PostgreSQL insert/update/delete statements; no renderer/provider.
+  const lineageOrg=await db.organization.create({data:{name:"SL01D PG fixture",slug:`sl01d-pg-${Date.now()}`}});
+  const otherOrg=await db.organization.create({data:{name:"SL01D foreign fixture",slug:`sl01d-pg-other-${Date.now()}`}});
+  async function rejectsCode(fn:()=>Promise<unknown>,expected:string):Promise<boolean>{
+    try{await fn();return false;}catch(err){return (err as {code?:string}).code===expected;}
+  }
+  try{
+    const root=await db.video.create({data:{organizationId:lineageOrg.id,topic:"SL01D PG root",niche:"probe"}});
+    await db.video.update({where:{id:root.id},data:{authoredSlideRootId:root.id,authoredSlideRevision:1}});
+    const child=await db.video.create({data:{organizationId:lineageOrg.id,topic:"SL01D PG child",niche:"probe",authoredSlideRootId:root.id,authoredSlideParentId:root.id,authoredSlideRevision:2,authoredSlideCurrentRootId:root.id}});
+    const foreign=await db.video.create({data:{organizationId:otherOrg.id,topic:"SL01D foreign",niche:"probe"}});
+    check("SL01D PG same-org root/parent self-references accepted",child.authoredSlideRootId===root.id&&child.authoredSlideParentId===root.id);
+    check("SL01D PG cross-tenant root FK refuses",await rejectsCode(()=>db.video.update({where:{id:foreign.id},data:{authoredSlideRootId:root.id,authoredSlideRevision:1}}),"P2003"));
+    check("SL01D PG cross-tenant parent FK refuses",await rejectsCode(()=>db.video.update({where:{id:foreign.id},data:{authoredSlideParentId:root.id}}),"P2003"));
+    check("SL01D PG duplicate revision unique refuses",await rejectsCode(()=>db.video.create({data:{organizationId:lineageOrg.id,topic:"duplicate ordinal",niche:"probe",authoredSlideRootId:root.id,authoredSlideParentId:child.id,authoredSlideRevision:2}}),"P2002"));
+    check("SL01D PG duplicate current root unique refuses",await rejectsCode(()=>db.video.create({data:{organizationId:lineageOrg.id,topic:"duplicate current",niche:"probe",authoredSlideRootId:root.id,authoredSlideParentId:child.id,authoredSlideRevision:3,authoredSlideCurrentRootId:root.id}}),"P2002"));
+    check("SL01D PG root deletion alone keeps referenced history",await rejectsCode(()=>db.video.delete({where:{id:root.id}}),"P2003"));
+    await db.organization.delete({where:{id:lineageOrg.id}});
+    check("SL01D PG whole-organization deletion cascades all revision rows",await db.video.count({where:{organizationId:lineageOrg.id}})===0);
+    check("SL01D PG foreign organization remains untouched",!!await db.video.findUnique({where:{id:foreign.id}}));
+  }finally{
+    // Only local disposable CI fixture ids; no broad or production cleanup.
+    await db.organization.deleteMany({where:{id:{in:[lineageOrg.id,otherOrg.id]}}});
+  }
+
   // ---------- cleanup (probe rows; the DB itself is disposable) ----------
   await db.video.delete({ where: { id: video.id } });
   await db.usageRecord.deleteMany({ where: { userId: user.id } });

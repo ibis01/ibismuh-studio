@@ -348,6 +348,15 @@ model Video {
   // SL01A immutable creator-authored, silent portrait deck and fenced artifact receipts.
   authoredSlideDeckJson String?
   authoredSlideArtifactsJson String?
+  // SL01D: append-only authored deck lineage, one non-null current root key.
+  authoredSlideRootId String?
+  authoredSlideParentId String?
+  authoredSlideRevision Int?
+  authoredSlideCurrentRootId String?
+  authoredSlideRoot Video? @relation("AuthoredSlideRoot", fields: [authoredSlideRootId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  authoredSlideVersions Video[] @relation("AuthoredSlideRoot")
+  authoredSlideParent Video? @relation("AuthoredSlideParent", fields: [authoredSlideParentId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  authoredSlideChildren Video[] @relation("AuthoredSlideParent")
   hasStoryboard Boolean @default(false)
   hasVideo      Boolean @default(false)
   // Stage 3 (T-3.7): preview renders mark their own artifact — the DTO can
@@ -569,6 +578,9 @@ model Video {
   // S115 — Stage 4: the durable repair proposals + their approval ladder.
   sceneRepairs           SceneRepair[]
 
+  @@unique([id, organizationId], map: "Video_id_organizationId_key")
+  @@unique([organizationId, authoredSlideRootId, authoredSlideRevision], map: "Video_authored_revision_key")
+  @@unique([organizationId, authoredSlideCurrentRootId], map: "Video_authored_current_key")
   @@index([organizationId])
   @@index([status])
   @@index([createdAt])

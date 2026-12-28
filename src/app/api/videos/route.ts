@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get("status");
   const limit = Math.min(Number(searchParams.get("limit") ?? 100), 200);
 
-  const where = status && status !== "all" ? { status } : {};
+  // Logical-project library; exclude history before filters/pagination.
+  const where={...(status&&status!=="all"?{status}:{}),OR:[{authoredSlideRootId:null},{authoredSlideCurrentRootId:{not:null}}]};
   // tenant-db injects organizationId into every query below — the caller only
   // ever sees their own organization's videos.
   // F-8 (the audit's P2): the list projects the slim VIDEO_LIST_SELECT — the

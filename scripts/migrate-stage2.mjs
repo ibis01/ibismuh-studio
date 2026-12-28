@@ -264,6 +264,7 @@ export const BASELINE_SENTINELS = [
   // SL01A: last column of the atomic two-column authored-deck migration.
   // TR02-era unmanaged db-push schemas must deploy this migration normally.
   { migration: "20261229110000_sl01a_authored_slides", column: ["Video", "authoredSlideArtifactsJson"] },
+  { migration: "20261229120000_sl01d_authored_slide_revisions", column: ["Video", "authoredSlideCurrentRootId"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
