@@ -31,6 +31,7 @@ import {
   mapStudioEvent,
   mapTimingSource,
   parseBriefRow,
+  parseLaneDoc,
   writeStudioEvent,
   type StudioEventLevel,
 } from "./dto-mappers";
@@ -318,17 +319,16 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
   if (p.contentPolicy !== undefined) (nextBrief as StudioBrief & { contentPolicy?: string }).contentPolicy = contentPolicy ?? undefined;
   const briefJson = canonicalStringify(nextBrief);
   const briefHash = sha256Hex(briefJson);
-  await db.studioProject.update({
-    where: { id },
-    data: {
-      title,
-      aspect,
-      voice,
-      briefJson,
-      briefHash,
-      ...(invalidated && hadRevision ? { currentPlanRevisionId: null, status: "planned" } : {}),
-    },
-  });
+  if(lane.type==="story"&&hadRevision&&(geometryChanged||briefHash!==row.briefHash)){
+    const revision=await loadCurrentRevisionRow(row);
+    if(revision&&parseLaneDoc(revision.laneDocJson).scenes.some(s=>s.storyMotion))
+      throw new HttpError(409,"Reset authored Story motion before editing its brief, geometry, policy or voice");
+  }
+  const data={title,aspect,voice,briefJson,briefHash,...(invalidated&&hadRevision?{currentPlanRevisionId:null,status:"planned"}:{})};
+  if(lane.type==="story"){
+    const guard=await db.studioProject.updateMany({where:{id,organizationId:orgId(),updatedAt:row.updatedAt,currentPlanRevisionId:row.currentPlanRevisionId},data});
+    if(guard.count!==1)throw new HttpError(409,"Story project changed while editing; reload");
+  }else await db.studioProject.update({where:{id},data});
 
   if (invalidated && hadRevision) {
     await db.planRevision.updateMany({

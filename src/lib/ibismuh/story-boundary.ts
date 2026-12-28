@@ -15,8 +15,8 @@ export interface StoryBoundary {
   fromSceneRef: string;
   toSceneRef: string;
 }
-export function storyBoundaryClock(scenes: readonly LaneScene[], beats: readonly PlanBeat[], receiptDurationMs: number | null, fps: number) {
-  if (!scenes.some(s => s.storyBoundary !== undefined)) return null;
+export function storyBoundaryClock(scenes: readonly LaneScene[], beats: readonly PlanBeat[], receiptDurationMs: number | null, fps: number, forceExplicit=false) {
+  if (!forceExplicit && !scenes.some(s => s.storyBoundary !== undefined || s.storyMotion !== undefined)) return null;
   if (receiptDurationMs === null || !Number.isSafeInteger(receiptDurationMs) || receiptDurationMs <= 0 || scenes.length !== beats.length) throw Error("Story boundary requires measured narration and ordered beats");
   const incoming: (StoryTransitionSpec | undefined)[] = scenes.map((s,i) => {
     const b = s.storyBoundary;

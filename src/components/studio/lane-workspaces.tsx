@@ -18,6 +18,7 @@ import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
 import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
 import { useStudioTransport } from "./studio-store";
 import { StoryTransitionPanel } from "./story-transition-panel";
+import { StoryMotionPanel } from "./story-motion-panel";
 
 // ---------- shared types ----------
 
@@ -199,7 +200,7 @@ function EditableField({
   );
 }
 
-function FocalRects({ scene }: { scene: LaneScene | null }) {
+function FocalRects({ scene, story = false }: { scene: LaneScene | null; story?: boolean }) {
   const cam = scene?.camera;
   if (!cam) {
     return <p className="text-xs text-zinc-500">No Smart Motion camera declared for this scene.</p>;
@@ -238,12 +239,11 @@ function FocalRects({ scene }: { scene: LaneScene | null }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="w-fit text-xs text-zinc-500 underline decoration-dotted cursor-help">
-              camera edits ride the repair flow (beat-camera), not the brief
+              {story ? "Existing camera preserved — use Smart Motion above to opt in" : "camera edits ride the repair flow (beat-camera), not the brief"}
             </span>
           </TooltipTrigger>
           <TooltipContent>
-            Camera poses are plan documents, not brief fields — request a beat-camera repair to change them. Displayed here
-            read-only by design.
+            {story ? "The current two-key camera is read-only here. Applying Smart Motion preserves it for explicit restoration." : "Camera poses are plan documents, not brief fields — request a beat-camera repair to change them. Displayed here read-only by design."}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -358,7 +358,8 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
               </p>
             </div>
           </div>
-          <FocalRects scene={scene} />
+          <StoryMotionPanel key={`motion:${state.planRevision?.id ?? "none"}:${selectedRef ?? "none"}`} state={state} selectedRef={selectedRef} reviews={reviews} onRepaired={onRepaired} />
+          {!scene?.storyMotion && <FocalRects scene={scene} story />}
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">

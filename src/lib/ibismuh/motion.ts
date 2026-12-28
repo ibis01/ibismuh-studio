@@ -994,14 +994,15 @@ export function sampleMotionPlan(
   tSec: number,
   durSec: number,
   fps: number,
-  aspect: Aspect = "16:9"
+  aspect: Aspect = "16:9",
+  exact?: {totalFrames:number;frameIndex:number}
 ): CameraSample {
   if (plan.staticImage) return { scale: 1, cx: 0.5, cy: 0.5 };
   const { work } = OUTPUT_SIZES[aspect];
   const [W, H] = work;
-  const totalFrames = Math.max(Math.round(durSec * fps), 2);
+  const totalFrames = exact?.totalFrames ?? Math.max(Math.round(durSec * fps), 2);
   const runs = motionRuns(plan, totalFrames);
-  const frame = Math.min(Math.max(tSec * fps, 0), totalFrames - 1);
+  const frame = Math.min(Math.max(exact?.frameIndex ?? tSec * fps, 0), totalFrames - 1);
   let start = 0;
   let i = 0;
   while (i < runs.length - 1 && frame >= runs[i].end) start = runs[i++].end;
@@ -1095,6 +1096,14 @@ export function sceneFilterGraph(opts: {
   fps: number;
   aspect?: Aspect;
   grade?: string;
+  /** Native Story only: exact approved source crop, one still input, and
+   * measured integer frame allocation (including actual outgoing post-roll).
+   * All existing timed-stream callers retain their byte-identical graph. */
+  story?: {
+    sourceCrop:{x:number;y:number;width:number;height:number};
+    outputSize:[number,number];
+    totalFrames:number;
+  };
 }): string {
   const { dur, plan, settings, fps, grade = "" } = opts;
   const aspect = opts.aspect ?? "16:9";
@@ -1103,6 +1112,30 @@ export function sceneFilterGraph(opts: {
   const [ow, oh] = out;
   const totalFrames = Math.max(Math.round(dur * fps), 2);
 
+  if(opts.story){
+    const {sourceCrop:c,outputSize:target,totalFrames:exactFrames}=opts.story;
+    const runs=motionRuns(plan,exactFrames);
+    if(!Number.isSafeInteger(exactFrames)||exactFrames<2||!runs.length||runs.at(-1)?.end!==exactFrames)throw new Error("Invalid native Story Smart Motion frame allocation");
+    // Crop in actual source pixels BEFORE scaling; 4:4:4 preserves crop
+    // positions on non-square and edge-focal source images. Canonical work
+    // plane is resolution-independent (720p and 1080p share camera math).
+    const source=`[0:v]format=yuv444p,crop=${c.width}:${c.height}:${c.x}:${c.y}:exact=1,scale=${W}:${H},setsar=1,format=yuv444p`;
+    if(plan.staticImage){
+      return `${source},zoompan=z=1:x=0:y=0:d=${exactFrames}:s=${target[0]}x${target[1]}:fps=${fps},format=yuv420p,setsar=1,settb=1/${fps},setpts=N${grade?`,${grade}`:""}[v]`;
+    }
+    const parts:string[]=[runs.length===1?`${source}[s0]`:`${source},split=${runs.length}${runs.map((_,i)=>`[s${i}]`).join("")}`];
+    let start=0;
+    for(const [i,{shot,end}] of runs.entries()){
+      const frames=end-start;
+      if(frames<2)throw new Error("Native Story Smart Motion run must have at least two exact frames");
+      const zp=shotZoompan(shot,frames,settings,work,target,fps,frames);
+      parts.push(`[s${i}]${zp},format=yuv420p,setsar=1,settb=1/${fps},setpts=N[v${i}]`);
+      start=end;
+    }
+    parts.push(runs.length===1?"[v0]null[vc]":`${runs.map((_,i)=>`[v${i}]`).join("")}concat=n=${runs.length}:v=1:a=0[vc]`);
+    parts.push(`[vc]fps=${fps},settb=1/${fps},setpts=N${grade?`,${grade}`:""}[v]`);
+    return parts.join(";");
+  }
   const cover = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
 
   if (plan.staticImage) {

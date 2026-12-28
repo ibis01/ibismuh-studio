@@ -12,9 +12,10 @@
 import type { LaneScene, PlannerOutput } from "./planner-types";
 import type { PlanBeat } from "./plan-envelope";
 import type { TimelineOpInput } from "./timeline-ops";
-import type { AudioReceipt } from "./audio-receipt";
+import { audioReceiptHash, type AudioReceipt } from "./audio-receipt";
 import { resolveLane, type VideoType } from "./studio-lanes";
 import { estimateNarrationMs } from "./planners/index";
+import { assertStoryMotionClock, storyMotionCameraParams } from "./story-motion-contract";
 import { storyBoundaryClock, storyFrameMs } from "./story-boundary";
 import { storyCaptionWindows, splitReadableCaptions } from "./kenburns-quality";
 
@@ -89,6 +90,10 @@ export function assembleLane(input: AssembleInput): AssembleResult {
   }));
 
   const boundary = lane.type === "story" ? storyBoundaryClock(scenes, beats, timingSource === "sentence-timestamps" ? receipt?.durationMs ?? null : null, input.fps) : null;
+  if(scenes.some(s=>s.storyMotion!==undefined)) {
+    if(lane.type!=="story"||!boundary||!receipt)throw Error("Explicit Story motion requires measured Story scene clock");
+    assertStoryMotionClock(scenes,boundary,audioReceiptHash(receipt),input.width,input.height);
+  }
   const timeline = buildOps(lane.type, windows, totalDurationMs, receipt, boundary);
 
   return { beats, timeline, totalDurationMs, timingSource };
@@ -273,7 +278,12 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
           },
           s.id,
         );
-        if (s.camera) {
+        if (lane==="story"&&s.storyMotion) {
+          if(!boundary)throw Error("Explicit Story motion clock missing");
+          const f=boundary.clock.scenes[windows.indexOf(w)];
+          pushOp({op:"cameraMove",startMs:storyFrameMs(f.startFrame,boundary.clock.fps),endMs:storyFrameMs(f.startFrame+f.frameCount,boundary.clock.fps),
+            beatId:s.id,sceneRef:s.id,role:"camera",params:storyMotionCameraParams(s.storyMotion,f.startFrame)},s.id);
+        } else if (s.camera) {
           pushOp(
             {
               op: "cameraMove",

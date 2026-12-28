@@ -17,6 +17,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -64,6 +65,9 @@ import { cameraForResolvedStoryAsset } from "./kenburns-quality";
 import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { assembleLane } from "./assemble";
 import { storyBoundaryClock, assertStoryBoundaryTimeline, isStoryTransitionStyle } from "./story-boundary";
+import { assertStoryMotionClock, assertStoryMotionTimeline } from "./story-motion-contract";
+import { buildStoryMotionBindings, rebindStoryMotionFrames, validateStoryMotionSettings, type StoryFocalRegion, type StoryMotionSceneInput } from "./story-motion-binding";
+import type { MotionSettings } from "./motion";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
 import { LocalNarrationError, localNarrationIdentity, localNarrationTextHash, narrationReceiptMatchesVoice, synthesizeLocalNarrationParts } from "./providers/story-local-tts";
@@ -158,13 +162,68 @@ async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
   if(active)throw new HttpError(409,"cannot modify Story render inputs while a render is active");
 }
 
+// MOT01: the asset decision, current manifest, catalog rights and focal
+// metadata must agree. Existing approved legacy camera remains untouched.
+function motionFocal(requestJson:string|null):StoryFocalRegion {
+  let region:unknown;
+  try { region=JSON.parse(requestJson??"{}").focalRegion; } catch { /* reject below */ }
+  const aliases:Record<string,StoryFocalRegion>={upper:"top",lower:"bottom","top-left":"upper-left","top-right":"upper-right","bottom-left":"lower-left","bottom-right":"lower-right"};
+  if(typeof region!=="string")throw new HttpError(409,"Story motion requires a verified focal region");
+  const normalized=aliases[region]??region;
+  if(!["left","center","right","top","bottom","upper-left","upper-right","lower-left","lower-right"].includes(normalized))throw new HttpError(409,"Story motion requires a verified focal region");
+  return normalized as StoryFocalRegion;
+}
+async function motionSource(tx:RenderTxClient,project:StudioProject,revision:PlanRevision,plan:VideoPlanEnvelope,scene:LaneScene) {
+  const asset=await tx.assetRecord.findFirst({where:{projectId:project.id,organizationId:orgId(),assetId:`img-${scene.id}`,sceneRef:scene.id,kind:"image",sourceKind:"reused"}});
+  const manifest=plan.assets.find(a=>a.assetId===asset?.assetId);
+  if(!asset||!asset.width||!asset.height||!asset.bytes||!manifest||manifest.mediaKind==="video"||
+    canonicalStringify(toManifestEntry(asset,project.organizationId))!==canonicalStringify(manifest))throw new HttpError(409,"Story motion requires a current plan-bound verified still image");
+  const policy=JSON.parse(project.briefJson).contentPolicy==="islamic-history"?"islamic-history":"standard";
+  const event=await tx.studioEvent.findFirst({where:{projectId:project.id,organizationId:orgId(),stage:"story-asset-decision",sceneRef:scene.id},orderBy:[{createdAt:"desc"},{id:"desc"}]});
+  let decision:{status?:string;assetId?:string;planRevisionId?:string;planFingerprint?:string;contentPolicy?:string;approvedContentHash?:string};
+  try{decision=JSON.parse(event?.message??"{}");}catch{throw new HttpError(409,"Story motion visual approval is invalid");}
+  if(decision.status!=="approved"||!decision.assetId||decision.planRevisionId!==revision.id||decision.planFingerprint!==revision.fingerprint||decision.contentPolicy!==policy||
+    (decision.approvedContentHash!==undefined&&decision.approvedContentHash!==asset.contentHash))throw new HttpError(409,"Story motion requires current visual approval; approve the bound still again");
+  const library=await tx.mediaAsset.findFirst({where:{id:decision.assetId,organizationId:orgId(),kind:"image",storageKey:asset.storageKey,OR:[{videoId:null},{videoId:project.id}]}});
+  if(!library||library.contentHash!==asset.contentHash||library.width!==asset.width||library.height!==asset.height||library.bytes!==asset.bytes||
+    library.verificationStatus!=="pass"||!library.sourcePageUrl||!library.licenseLabel||!library.licenseUrl||
+    !["approved","provider-licensed","attribution-required"].includes(library.rightsStatus)||(library.attributionRequired&&!library.attributionText)||
+    !storyVideoAllowedForPolicy(library,policy==="islamic-history"))throw new HttpError(409,"Story motion requires verified rights-cleared policy-safe still image");
+  return {asset,library,focalRegion:motionFocal(library.requestJson)};
+}
+async function verifyMotionStillBytes(asset:AssetRecord):Promise<void>{
+  const info=await storageStat(asset.storageKey);
+  if(!info||info.size!==asset.bytes||info.size<=0||info.size>100*1024*1024)throw new HttpError(409,"Story motion source bytes missing or outside still-image budget");
+  const file=await materializeStorage(asset.storageKey);
+  const h=createHash("sha256");let bytes=0;
+  for await(const chunk of createReadStream(/*turbopackIgnore: true*/file)){bytes+=(chunk as Buffer).length;if(bytes>info.size)throw new HttpError(409,"Story motion source bytes changed");h.update(chunk as Buffer);}
+  if(bytes!==asset.bytes||h.digest("hex")!==asset.contentHash)throw new HttpError(409,"Story motion source bytes changed");
+  // Confirm a real single still, not a video renamed to an image or an
+  // animated picture; metadata is bounded by the already-verified file size.
+  const image=await sharp(/*turbopackIgnore: true*/file,{limitInputPixels:64_000_000,animated:true}).metadata();
+  if(!["jpeg","png","webp","tiff","heif"].includes(image.format??"")||(image.pages??1)!==1||image.width!==asset.width||image.height!==asset.height)
+    throw new HttpError(409,"Story motion requires an actual non-animated still with verified dimensions");
+  const probe=await ffprobeJson(file);const videos=probe.streams?.filter(s=>s.codec_type==="video")??[];
+  if(videos.length!==1||videos[0].width!==asset.width||videos[0].height!==asset.height||probe.streams?.some(s=>s.codec_type==="audio"))throw new HttpError(409,"Story motion source dimensions or still media changed");
+}
+async function verifyStoryMotionFiles(project:StudioProject,revision:PlanRevision,plan:VideoPlanEnvelope,doc:PlannerOutput):Promise<void>{
+  for(const scene of doc.scenes){
+    if(!scene.storyMotion)continue;
+    const {asset}=await motionSource(db,project,revision,plan,scene);
+    await verifyMotionStillBytes(asset);
+  }
+}
+
 /** Validate the persisted explicit boundary and exact still/stock bindings.
  * Editing requires both fade endpoints to be current verified approved media; no stock/stock fade. Rendering
  * requires refreshed approvals of every reused visual; an old revision has no
  * authority to approve a new timeline or music mix. Bytes are hashed by the
  * normal durable render copy path, not regenerated here. */
 export async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioProject, approvalRevision: PlanRevision, doc: PlannerOutput, plan: VideoPlanEnvelope, rendering: boolean): Promise<void> {
-  if (!doc.scenes.some(s=>s.storyBoundary!==undefined)) return;
+  if (!doc.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined)) {
+    if(plan.timeline.ops.some(o=>o.params?.contract==="story-motion-v1"))throw new HttpError(409,"Story motion camera binding is missing");
+    return;
+  }
   let contract: ReturnType<typeof storyBoundaryClock>;
   try { contract=storyBoundaryClock(doc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps); }
   catch(err){throw new HttpError(400,errorMessage(err));}
@@ -172,7 +231,19 @@ export async function validateStoryBoundaryMedia(tx: RenderTxClient, project: St
   const approvalPlan=parsePlanEnvelope(approvalRevision.planJson);
   if(!approvalPlan.audioReceipt||audioReceiptHash(approvalPlan.audioReceipt)!==audioReceiptHash(plan.audioReceipt))
     throw new HttpError(409,"Story narration changed since approved revision; recompile and review");
-  try{assertStoryBoundaryTimeline(doc.scenes,plan.timeline.ops,contract);}catch(err){throw new HttpError(409,errorMessage(err));}
+  try{
+    assertStoryBoundaryTimeline(doc.scenes,plan.timeline.ops,contract);
+    assertStoryMotionClock(doc.scenes,contract,audioReceiptHash(plan.audioReceipt),plan.width,plan.height);
+    assertStoryMotionTimeline(doc.scenes,plan.timeline.ops,contract);
+  }catch(err){throw new HttpError(409,errorMessage(err));}
+  for(const scene of doc.scenes)if(scene.storyMotion){
+    const motion=scene.storyMotion;
+    const {asset,library,focalRegion}=await motionSource(tx,project,approvalRevision,approvalPlan,scene);
+    const currentManifest=plan.assets.find(a=>a.assetId===asset.assetId);
+    if(!currentManifest||canonicalStringify(currentManifest)!==canonicalStringify(toManifestEntry(asset,project.organizationId))||
+      motion.assetId!==library.id||motion.assetChecksum!==asset.contentHash||motion.sourceSize.width!==asset.width||motion.sourceSize.height!==asset.height||motion.focalRegion!==focalRegion)
+      throw new HttpError(409,"Story motion source binding changed; reset or explicitly reauthor movement");
+  }
   const receipt=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:orgId()},orderBy:[{createdAt:"desc"},{id:"desc"}]});
   const parsedReceipt=receipt?tryParseAudioReceipt(receipt.receiptJson):null;
   if(!receipt?.narrationAssetId||!parsedReceipt||receipt.sourceHash!==plan.audioReceipt.sourceHash||audioReceiptHash(parsedReceipt)!==audioReceiptHash(plan.audioReceipt))
@@ -368,7 +439,7 @@ function proportionalSentenceSpans(sentences: string[], durationMs: number): Sen
  */
 export async function compilePlan(
   projectId: string,
-  options?: { reuseLaneDoc?: PlannerOutput; transitionBase?: { id:string; fingerprint:string; updatedAt:Date } },
+  options?: { reuseLaneDoc?: PlannerOutput; transitionBase?: { id:string; fingerprint:string; updatedAt:Date; edit?:"motion-set"|"motion-reset" } },
 ): Promise<PlanRevisionDTO> {
   const project = await loadProjectRow(projectId);
   await refuseActiveStoryRender(project);
@@ -396,7 +467,7 @@ export async function compilePlan(
     throw new HttpError(409,"Story transition plan changed; reload");
   if (options?.reuseLaneDoc) {
     plannerOutput = options.reuseLaneDoc;
-  } else if (existingDoc?.scenes.some(s => s.storyBoundary !== undefined)) {
+  } else if (existingDoc?.scenes.some(s => s.storyBoundary !== undefined || s.storyMotion !== undefined)) {
     plannerOutput = existingDoc;
   } else {
     try {
@@ -477,6 +548,7 @@ export async function compilePlan(
     const keys = assetRows.map((a) => a.storageKey).filter((key): key is string => Boolean(key));
     const library = keys.length ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: keys } } }) : [];
     for (const scene of plannerOutput.scenes) {
+      if(scene.storyMotion)continue;
       const bound = assetRows.find((a) => a.assetId === `img-${scene.id}`);
       if (bound?.kind === "video") { delete scene.camera; continue; }
       const source = library.find((row) => row.storageKey === bound?.storageKey);
@@ -486,6 +558,18 @@ export async function compilePlan(
       if (typeof meta.focalRegion !== "string") continue;
       const camera = cameraForResolvedStoryAsset({ existingCamera: scene.camera, sceneIndex: scene.index, shotBrief: `${scene.visualIntent} ${scene.narration}`, focalRegion: meta.focalRegion, sourceWidth: source.width, sourceHeight: source.height, outputAspect: geometry.width / geometry.height });
       if (camera) scene.camera = camera;
+    }
+  }
+  // An explicit transition edit changes only derived outgoing post-roll.
+  // Preserve original Smart Motion settings, source crop and authored shots.
+  if(options?.transitionBase&&!options.transitionBase.edit&&plannerOutput.scenes.some(s=>s.storyMotion)){
+    const prior=existing?parsePlanEnvelope(existing.planJson):null;
+    if(!prior?.audioReceipt||!audioReceipt||audioReceiptHash(prior.audioReceipt)!==audioReceiptHash(audioReceipt))throw new HttpError(409,"Story motion measured receipt changed; reset movement first");
+    const clock=storyBoundaryClock(plannerOutput.scenes,prior.beats,audioReceipt.durationMs,project.fps);
+    if(!clock)throw new HttpError(409,"Story motion clock missing");
+    for(const [i,s] of plannerOutput.scenes.entries())if(s.storyMotion){
+      if(s.storyMotion.programFrameCount!==clock.clock.scenes[i].frameCount)throw new HttpError(409,"Story motion program frames changed; reset movement first");
+      if(s.storyMotion.sourceFrameCount!==clock.clock.scenes[i].sourceFrameCount)s.storyMotion=rebindStoryMotionFrames(s.storyMotion,clock.clock.scenes[i].sourceFrameCount);
     }
   }
   // lane-timeline
@@ -577,7 +661,7 @@ export async function compilePlan(
   // Versioned Story edit/recompile coordinates with the durable render admission
   // lock and the same exact project CAS as review. Old revisions are never
   // superseded unless the whole new transaction succeeds.
-  const versioned = lane.type === "story" && plannerOutput.scenes.some(s=>s.storyBoundary!==undefined);
+  const versioned = lane.type === "story" && (Boolean(options?.transitionBase)||plannerOutput.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined));
   const revRow = versioned ? await db.$transaction(async tx=>{
     await lockStudioAdmission(tx,orgId());
     const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{updatedAt:new Date()}});
@@ -586,6 +670,13 @@ export async function compilePlan(
       throw new HttpError(409,"cannot change Story boundary while rendering");
     if(options?.transitionBase) {
       if(!currentRow||currentRow.id!==options.transitionBase.id||currentRow.fingerprint!==options.transitionBase.fingerprint)throw new HttpError(409,"Story transition plan changed");
+      // Explicit reset is a safe removal, including when source rights have
+      // been revoked. It does not admit render; start/resume/retry still
+      // require all remaining authored bindings and current approvals.
+      if(options.transitionBase.edit!=="motion-reset")await validateStoryBoundaryMedia(tx,project,currentRow,plannerOutput,plan,false);
+    }
+    if(!options?.transitionBase&&plannerOutput.scenes.some(s=>s.storyMotion)){
+      if(!currentRow)throw new HttpError(409,"Story motion requires existing verified revision");
       await validateStoryBoundaryMedia(tx,project,currentRow,plannerOutput,plan,false);
     }
     return persist(tx);
@@ -608,7 +699,11 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
   const aspect = asAspect(project.aspect);
-
+  if(lane.type==="story"&&laneDoc.scenes.some(s=>s.storyMotion)){
+    const plan=parsePlanEnvelope(revRow.planJson);
+    await validateStoryBoundaryMedia(db,project,revRow,laneDoc,plan,true);
+    await verifyStoryMotionFiles(project,revRow,plan,laneDoc);
+  }
   if (!laneNeedsImages(lane.type)) {
     await writeStudioEvent(projectId, "asset-generate", "lane is image-free, asset stage skipped");
     return listAssets(projectId);
@@ -642,6 +737,8 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
         where: { id: approvedAssetId, organizationId: orgId(), kind: { in: ["image", "video"] }, OR: [{ videoId: null }, { videoId: projectId }], rightsStatus: { in: ["approved", "provider-licensed", "attribution-required"] }, storageKey: { not: null } },
       });
       if (!library?.storageKey || !library.contentHash || !library.width || !library.height) throw new Error(`approved story asset ${approvedAssetId} for ${scene.id} is unavailable or has invalid rights/storage; refusing paid fallback`);
+      if(scene.storyMotion&&(library.id!==scene.storyMotion.assetId||library.contentHash!==scene.storyMotion.assetChecksum||library.kind!=="image"))
+        throw new HttpError(409,"Reset Story motion before replacing its bound still");
       const isVideo = library.kind === "video";
       if (isVideo) {
         const beat = parsePlanEnvelope(revRow.planJson).beats.find((value) => value.sceneRef === scene.id);
@@ -662,6 +759,7 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
       continue;
     }
 
+    if(scene.storyMotion)throw new HttpError(409,"Reapprove the bound still or reset Story motion; generation refused");
     if (existing) continue;
 
     const prompt = `${scene.visualIntent}, ${project.tone} tone, editorial style, high quality, detailed`;
@@ -741,6 +839,53 @@ export interface RepairResult {
   invalidatedStages: StageId[];
 }
 
+export type StoryMotionEditInput =
+  | {sceneRef:string;expectedPlanRevisionId:string;expectedPlanFingerprint:string;action:"set";settings:MotionSettings}
+  | {sceneRef:string;expectedPlanRevisionId:string;expectedPlanFingerprint:string;action:"reset"};
+
+/** Dedicated Story-only typed edit. No global repair vocabulary bump:
+ * previously compiled plans and every other lane retain their existing stamp. */
+export async function setStoryMotion(projectId:string,input:StoryMotionEditInput):Promise<RepairResult>{
+  const project=await loadProjectRow(projectId);
+  if(project.lane!=="story")throw new HttpError(400,"Smart Motion edit is only available for Story");
+  await refuseActiveStoryRender(project);
+  const revision=await requireCurrentRevisionRow(project);
+  if(input.expectedPlanRevisionId!==revision.id||input.expectedPlanFingerprint!==revision.fingerprint)throw new HttpError(409,"Story motion revision changed; reload");
+  const doc=parseLaneDoc(revision.laneDocJson);
+  const scene=doc.scenes.find(s=>s.id===input.sceneRef);
+  if(!scene)throw new HttpError(404,"Story motion scene not found");
+  if(input.action==="reset"){
+    if(!scene.storyMotion)throw new HttpError(400,"No authored Story motion to reset");
+    delete scene.storyMotion; // preserve prior native camera; never regenerate art
+  }else if(input.action==="set"){
+    try{validateStoryMotionSettings(input.settings);}catch(err){throw new HttpError(400,errorMessage(err));}
+    const plan=parsePlanEnvelope(revision.planJson);
+    const receipt=plan.audioReceipt;
+    if(!receipt||plan.narration.source==="estimate")throw new HttpError(409,"Story motion requires measured narration");
+    const clock=storyBoundaryClock(doc.scenes,plan.beats,receipt.durationMs,plan.fps,true);
+    if(!clock)throw new HttpError(409,"Story motion clock unavailable");
+    const inputs:StoryMotionSceneInput[]=[];
+    for(const [i,s] of doc.scenes.entries()){
+      try{
+        const {asset,library,focalRegion}=await motionSource(db,project,revision,plan,s);
+        if(s.id===scene.id)await verifyMotionStillBytes(asset);
+        const frame=clock.clock.scenes[i];
+        const candidate:StoryMotionSceneInput={sceneRef:s.id,assetId:library.id,assetChecksum:asset.contentHash,receiptHash:audioReceiptHash(receipt),sourceSize:{width:asset.width??0,height:asset.height??0},focalRegion,
+          title:s.visualIntent,visual:s.visualIntent,narration:s.narration,camera:"",mood:project.tone,caption:s.caption,programFrameCount:frame.frameCount,sourceFrameCount:frame.sourceFrameCount};
+        // Skip other ineligible stills; their existing plans are never rewritten.
+        buildStoryMotionBindings({scenes:[candidate],fps:plan.fps,aspect:plan.aspect,settings:input.settings});
+        inputs.push(candidate);
+      }catch(err){if(s.id===scene.id)throw err;}
+    }
+    const motion=buildStoryMotionBindings({scenes:inputs,fps:plan.fps,aspect:plan.aspect,settings:input.settings}).find(m=>m.sceneRef===scene.id);
+    if(!motion)throw new HttpError(409,"Story motion requires approved measured still");
+    scene.storyMotion=motion;
+  }else throw new HttpError(400,"Unknown Story motion action");
+  const newRev=await compilePlan(projectId,{reuseLaneDoc:doc,transitionBase:{id:revision.id,fingerprint:revision.fingerprint,updatedAt:project.updatedAt,edit:input.action==="set"?"motion-set":"motion-reset"}});
+  await writeStudioEvent(projectId,"content-plan",`Story motion ${input.action} on ${scene.id}; new revision ${newRev.revision}; review media and music approvals again`,"info",scene.id);
+  return {planRevision:newRev,changedScene:scene.id,affectedAssets:[],invalidatedStages:invalidationSet("scene-render")};
+}
+
 /**
  * A scoped repair (master plan Workstream B): ONE declared op bound to ONE
  * scene, never silently destructive — the previous revision stays in
@@ -797,6 +942,10 @@ export async function repairProject(projectId: string, input: RepairInput): Prom
     );
   }
 
+  if(scene?.storyMotion&&(input.op==="scene-art"||input.op==="scene-narration"||input.op==="scene-timing"))
+    throw new HttpError(409,"Reset Story motion before altering its source or narration");
+  if(laneDoc.scenes.some(s=>s.storyMotion)&&(input.op==="scene-narration"||input.op==="scene-timing"))
+    throw new HttpError(409,"Reset authored Story motion before changing measured narration");
   const target = REPAIR_TEXT_TARGETS[input.op];
   if (!target) {
     throw new HttpError(400, `repair op "${input.op}" is declared for this lane but not implemented in this sandbox`);
@@ -942,6 +1091,7 @@ export async function generateNarrationReceipt(
   await refuseActiveStoryRender(project);
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
+  if(laneDoc.scenes.some(s=>s.storyMotion))throw new HttpError(409,"Reset authored Story motion before regenerating measured narration");
   const voiceId = isVoiceId(project.voice) ? project.voice : "tongtong";
 
   const fullNarration = laneDoc.scenes
@@ -1117,6 +1267,7 @@ function computeRenderStageFingerprints(args: {
     const assetHash = assetRows.find((a) => a.sceneRef === scene.id)?.contentHash ?? "";
     const core: Record<string, unknown> = { id: scene.id, narration: scene.narration, visualIntent: scene.visualIntent };
     if (scene.camera) core.camera = scene.camera;
+    if(scene.storyMotion)core.storyMotion=scene.storyMotion;
     if (scene.paths) core.paths = scene.paths;
     if (scene.components) core.components = scene.components;
     if (scene.slide) core.slide = scene.slide;
@@ -1332,7 +1483,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         scenes: state.scenes,
         narrationPath: state.narrationPath,
         normalizeStoryNarration: ctx.lane === "story",
-        ...(ctx.lane === "story" && ctx.laneDoc.scenes.some(s=>s.storyBoundary!==undefined) ? {storyTransitions:true} : {}),
+        ...(ctx.lane === "story" && ctx.laneDoc.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined) ? {storyTransitions:true} : {}),
         ...(ctx.captionMode === "burned" ? { storyCaptions: validatedStoryCaptionCues(ctx.plan.timeline.ops, ctx.laneDoc.scenes.map(s => s.narration).join(" "), ctx.receipt?.durationMs ?? 0) } : {}),
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
@@ -1708,6 +1859,7 @@ async function runRenderJob(jobId: string): Promise<void> {
       try { assertStoryBoundaryTimeline(laneDoc.scenes,plan.timeline.ops,boundary); }
       catch (err) { throw new RenderStageError("invalid-input",errorMessage(err)); }
       await validateStoryBoundaryMedia(db,project,revRow,laneDoc,plan,true);
+      await verifyStoryMotionFiles(project,revRow,plan,laneDoc);
     }
     const durations = boundary ? new Map(laneDoc.scenes.map((scene,i)=>[scene.id,boundary.durations[i]])) :
       lane.type === "story" && receipt
@@ -1733,6 +1885,7 @@ async function runRenderJob(jobId: string): Promise<void> {
           ...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}),
           imagePath: asset ? await copyBound(asset) : null,
           camera,
+          ...(s.storyMotion?{storyMotion:s.storyMotion}:{}),
           ...(lane.type === "story" && library?.width && library.height ? { storySourceSize: { width: library.width, height: library.height } } : {}),
         };
       })),
@@ -2020,7 +2173,11 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
-  if(lane.type==="story")await validateStoryBoundaryMedia(db,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);
+  if(lane.type==="story"){
+    const doc=parseLaneDoc(revRow.laneDocJson);
+    await validateStoryBoundaryMedia(db,project,revRow,doc,plan,true);
+    await verifyStoryMotionFiles(project,revRow,plan,doc);
+  }
   if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
   const approvedMusic=lane.type==="story"?parseApprovedMusic(project.musicSelectionJson):null;
   if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
@@ -2152,9 +2309,12 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   // An explicit transition revision cannot revive a previous music approval
   // through Resume. Validate the current selection before allocation/charging;
   // the existing transaction still compares the prior fingerprint.
-  if(lane.type==="story"&&parseLaneDoc(revRow.laneDocJson).scenes.some(s=>s.storyBoundary!==undefined)){
+  if(lane.type==="story"&&parseLaneDoc(revRow.laneDocJson).scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined)){
     const music=parseApprovedMusic(project.musicSelectionJson);
     if(music)await validatedStudioMusic(project,music);
+    const doc=parseLaneDoc(revRow.laneDocJson);
+    await validateStoryBoundaryMedia(db,project,revRow,doc,plan,true);
+    await verifyStoryMotionFiles(project,revRow,plan,doc);
   }
 
   // ADR 0002 D4 — resume rides the SAME gate as start, in the same
@@ -2224,6 +2384,8 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
   }
 
   if(project.lane==="story"){
+    const currentRevision=await requireCurrentRevisionRow(project),plan=parsePlanEnvelope(currentRevision.planJson),doc=parseLaneDoc(currentRevision.laneDocJson);
+    if(doc.scenes.some(s=>s.storyMotion)){await validateStoryBoundaryMedia(db,project,currentRevision,doc,plan,true);await verifyStoryMotionFiles(project,currentRevision,plan,doc);}
     const tier=await storyAdmissionTier();
     const job=await db.$transaction(async tx=>{
       await lockStudioAdmission(tx,orgId());

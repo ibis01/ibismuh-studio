@@ -32,6 +32,7 @@ import { writeStoryCaptionTrack } from "./story-caption-overlay";
 import { storyCaptionLayout } from "./story-caption-style";
 import type { StoryCaptionCue } from "./story-caption-style";
 import { buildTransitionGraphMulti, partitionByCuts, planBlendGroupsMulti, type TransitionSettings, TRANSITION_IDS } from "./transitions";
+import { validateStoryMotionBinding, storyMotionGraph, type StoryMotionBinding } from "./story-motion-binding";
 import { allocateStoryTransitionFrames, storyBlackIntervalIsIntentional, type StoryTransitionSpec, type StoryTransitionClock } from "./story-transition-clock";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
@@ -70,6 +71,8 @@ export interface ComposeSceneInput {
   videoPath?: string;
   /** Bound Story-library image dimensions. Camera rectangles are normalized source coordinates. */
   storySourceSize?: { width: number; height: number };
+  /** Explicit approved legacy Smart Motion binding; existing camera is retained for Reset. */
+  storyMotion?: StoryMotionBinding;
   /** Declared Ken-Burns rect pair (normalized 0..1) or null → still frame. */
   camera: {
     start: { x: number; y: number; w: number; h: number };
@@ -131,6 +134,10 @@ function clampDims(width: number, height: number): { width: number; height: numb
   return { width: even(width), height: even(height) };
 }
 
+function explicitMotionDims(ctx:ComposeContext,dims:{width:number;height:number}):boolean {
+  return ctx.scenes.some(s=>s.storyMotion!==undefined)&&Number.isSafeInteger(dims.width)&&Number.isSafeInteger(dims.height)&&dims.width>=2&&dims.height>=2&&dims.width%2===0&&dims.height%2===0&&Math.max(dims.width,dims.height)<=1920&&Math.min(dims.width,dims.height)<=1080;
+}
+
 function num(v: number, fallback: number): string {
   return Number.isFinite(v) ? String(v) : String(fallback);
 }
@@ -139,7 +146,7 @@ function num(v: number, fallback: number): string {
  * final assembly; no independent per-scene rounding in the selected lane. */
 function storyClock(ctx: ComposeContext, fps: number): StoryTransitionClock | null {
   if (!ctx.storyTransitions) {
-    if (ctx.scenes.some((scene) => scene.transition !== undefined)) throw new Error("studio-compose: Story transition supplied outside its explicit render contract");
+    if (ctx.scenes.some((scene) => scene.transition !== undefined || scene.storyMotion !== undefined)) throw new Error("studio-compose: Story transition or Smart Motion supplied outside its explicit render contract");
     return null;
   }
   return allocateStoryTransitionFrames(ctx.scenes.map((scene) => scene.durationMs), fps, ctx.scenes.map((scene) => scene.transition));
@@ -155,6 +162,15 @@ function validateStoryVisualInputs(ctx: ComposeContext, clock: StoryTransitionCl
     if ((boundaryIndex===undefined||i===boundaryIndex)&&clock.scenes[i].fadeFrames>0 && ((!scene.imagePath && !scene.videoPath) || (!ctx.scenes[i-1].imagePath && !ctx.scenes[i-1].videoPath) || (scene.videoPath && ctx.scenes[i-1].videoPath))) throw new Error("studio-compose: Story fade requires bound adjacent media; stock-to-stock fades are not supported");
     if (scene.videoPath && scene.camera) throw new Error("studio-compose: Story stock clips cannot carry a still camera pose");
     if (scene.storySourceSize && (!Number.isInteger(scene.storySourceSize.width) || scene.storySourceSize.width<=0 || !Number.isInteger(scene.storySourceSize.height) || scene.storySourceSize.height<=0)) throw new Error("studio-compose: invalid Story source image dimensions");
+    if(scene.storyMotion){
+      const bind=scene.storyMotion,window=clock.scenes[i];
+      validateStoryMotionBinding(bind);
+      if(!scene.imagePath||scene.videoPath||!scene.storySourceSize||scene.storySourceSize.width!==bind.sourceSize.width||scene.storySourceSize.height!==bind.sourceSize.height||scene.sceneRef!==bind.sceneRef||bind.fps!==clock.fps||bind.programFrameCount!==window.frameCount||bind.sourceFrameCount!==window.sourceFrameCount)throw new Error("studio-compose: Smart Motion source geometry or measured frame binding differs");
+      storyMotionGraph(bind,dims); // exact aspect/resolution check before FFmpeg
+      // Existing two-key camera is intentionally kept but superseded by the
+      // explicit binding; Reset returns the unchanged original camera route.
+      continue;
+    }
     if (!scene.imagePath || !scene.camera) continue;
     const src=scene.storySourceSize;
     if (!src) throw new Error("studio-compose: Story camera transition requires actual source image dimensions");
@@ -170,6 +186,7 @@ async function verifyStoryImageSize(scene: ComposeSceneInput): Promise<void> {
   const result=await runProcess("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height","-of","json",scene.imagePath],{timeoutMs:20_000,label:"Story source image dimensions"});
   const video=(JSON.parse(result.stdout) as {streams?: {codec_type?:string;width?:number;height?:number}[]}).streams?.find(s=>s.codec_type==="video");
   if (video?.width!==scene.storySourceSize.width || video?.height!==scene.storySourceSize.height) throw new Error(`studio-compose: Story source image dimensions mismatch for ${scene.sceneRef}`);
+  if(scene.storyMotion && (await sha256File(scene.imagePath)).hash!==scene.storyMotion.assetChecksum)throw new Error("studio-compose: Smart Motion source bytes differ from approved binding");
 }
 
 /** Validate the compose inputs and prepare the attempt scratch dir. */
@@ -193,7 +210,9 @@ export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { 
       throw new Error(`studio-compose: scene ${s.sceneRef} image file is missing on disk — regenerate the asset`);
     }
   }
-  const dims = clampDims(ctx.width, ctx.height);
+  const requested={width:ctx.width,height:ctx.height};
+  if(ctx.scenes.some(s=>s.storyMotion!==undefined)&&!explicitMotionDims(ctx,requested))throw new Error("studio-compose: explicit Story Smart Motion output geometry outside native bounds");
+  const dims = explicitMotionDims(ctx,requested)?requested:clampDims(ctx.width, ctx.height);
   const fps = Math.min(Math.max(1, Math.round(ctx.fps || 30)), 60);
   const clock=storyClock(ctx, fps); // reject invalid Story transitions before ffmpeg/scratch
   if (clock) validateStoryVisualInputs(ctx,clock,dims);
@@ -216,6 +235,14 @@ async function renderSceneSegment(
   const encoder=[...X264_ARGS,...(normalizeCutRuns?STORY_CUT_COLOR_ARGS:[])];
   const frames = allocatedFrames ?? Math.max(1, Math.round((scene.durationMs / 1000) * fps));
   const durSec = allocatedFrames === undefined ? (scene.durationMs / 1000).toFixed(3) : (frames / fps).toFixed(9);
+
+  if(scene.storyMotion){
+    if(!scene.imagePath||scene.videoPath||allocatedFrames!==scene.storyMotion.sourceFrameCount)throw new Error("studio-compose: Smart Motion requires its exact approved still and measured frame allocation");
+    let graph=storyMotionGraph(scene.storyMotion,dims);
+    if(normalizeCutRuns)graph=graph.replace(/\[v\]$/,`,${STORY_CUT_NORMALIZE}[v]`);
+    await runProcess("ffmpeg",["-y","-threads","2","-i",scene.imagePath,"-filter_complex_threads","1","-filter_complex",graph,"-map","[v]","-r",String(fps),"-frames:v",String(frames),...encoder,"-threads","2","-an","-sn","-dn",outPath],{timeoutMs:120_000,label:`studio-compose native Smart Motion scene ${sceneIndex}`});
+    return;
+  }
 
   if (scene.videoPath) {
     // Trim only real decoded footage; shorter clips must be replaced, never
@@ -483,7 +510,7 @@ export function buildStoryBoundaryPreviewGraph(clock:StoryTransitionClock,bounda
  * music, captions, or provider. Authorization and identity belong upstream. */
 export async function renderStoryBoundaryPreview(input:StoryBoundaryPreviewInput):Promise<StoryBoundaryPreviewResult>{
   const {ctx,scratch,dims,fps,boundaryIndex}=input;
-  if(!ctx.storyTransitions||dims.width<2||dims.height<2||dims.width%2||dims.height%2||dims.width>COMPOSE_LIMITS.maxWidth||dims.height>COMPOSE_LIMITS.maxHeight||!Number.isInteger(fps)||fps<1||fps>60)throw new Error("Invalid Story boundary preview geometry or render contract");
+  if(!ctx.storyTransitions||dims.width<2||dims.height<2||dims.width%2||dims.height%2||(!explicitMotionDims(ctx,dims)&&(dims.width>COMPOSE_LIMITS.maxWidth||dims.height>COMPOSE_LIMITS.maxHeight))||!Number.isInteger(fps)||fps<1||fps>60)throw new Error("Invalid Story boundary preview geometry or render contract");
   const clock=storyClock(ctx,fps);
   if(!clock)throw new Error("Story boundary preview needs the measured frame clock");
   const graph=buildStoryBoundaryPreviewGraph(clock,boundaryIndex);

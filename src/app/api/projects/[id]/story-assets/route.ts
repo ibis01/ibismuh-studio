@@ -74,6 +74,9 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     if (action === "decline") selection = declineStoryAsset(current, typeof body?.reason === "string" ? body.reason : undefined);
     else { if (!assetId) throw new Error("assetId is required"); if (action === "replace") selection = replaceStoryAsset(current, assetId, typeof body?.reason === "string" ? body.reason : "editor replacement", shot, loaded.assets, opts); else if (action === "approve") selection = approveStoryAsset({ ...current, assetId }, shot, loaded.assets, opts); else selection = selectStoryAsset(current, assetId, shot, loaded.assets, opts); }
     const chosen = loaded.assets.find((asset) => asset.id === selection.assetId);
+    const motion=loaded.state.planRevision?.laneScenes.find(s=>s.id===sceneId)?.storyMotion;
+    if(motion&&(action==="decline"||!chosen||chosen.kind==="video"||chosen.id!==motion.assetId||chosen.checksum!==motion.assetChecksum))
+      throw new HttpError(409,"Reset Story motion before replacing or declining its bound still");
     if(chosen?.kind==="video"){
       const scenes=loaded.state.planRevision?.laneScenes??[];
       const peers=new Set(scenes.flatMap(s=>{const b=s.storyBoundary;return b?.version===2&&b.style!=="cut"?(b.fromSceneRef===sceneId?[s.id]:s.id===sceneId?[b.fromSceneRef]:[]):[];}));

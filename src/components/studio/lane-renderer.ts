@@ -14,6 +14,8 @@ import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
 import { storyFrameAtTime, storySceneProgress, storyTransitionProgress, type StoryTransitionClock } from "@/lib/ibismuh/story-transition-clock";
 import { storyBoundaryClock, assertStoryBoundaryTimeline } from "@/lib/ibismuh/story-boundary";
+import { assertStoryMotionTimeline } from "@/lib/ibismuh/story-motion-contract";
+import { sampleStoryMotionRect } from "@/lib/ibismuh/story-motion-binding";
 import { storyPreviewKey, type StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
 import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
@@ -49,6 +51,7 @@ function explicitStoryClock(rc: FrameRenderCtx): StoryTransitionClock | null {
   }
   assertStoryBoundaryTimeline(rc.scenes, rc.plan.timeline.ops, compiled);
   const { clock } = compiled;
+  assertStoryMotionTimeline(rc.scenes,rc.plan.timeline.ops,compiled);
   storyClockCache.set(rc.plan, clock);
   return clock;
 }
@@ -516,6 +519,7 @@ function drawKenBurnsScene(
   rc: FrameRenderCtx,
   beat: PlanBeat | null,
   frameProgress?: number,
+  sourceFrame?: { localFrame:number; sourceFrameCount:number; fps:number },
 ): void {
   const scene = sceneById(rc.scenes, beat?.sceneRef ?? null);
   const ops = rc.plan.timeline.ops;
@@ -546,6 +550,15 @@ function drawKenBurnsScene(
   const asset = imageAssetForScene(rc.assets, beat?.sceneRef ?? null);
   const img = asset ? rc.images.get(asset.url) : undefined;
 
+  if (rc.lane === "story" && scene?.storyMotion) {
+    const m=scene.storyMotion;
+    if(!showOp||!sourceFrame||!asset||!img?.complete||img.naturalWidth!==m.sourceSize.width||img.naturalHeight!==m.sourceSize.height||
+      asset.contentHash!==m.assetChecksum||m.sceneRef!==scene.id||m.sourceFrameCount!==sourceFrame.sourceFrameCount||m.fps!==sourceFrame.fps||m.aspect!==rc.plan.aspect)throw Error("Story Smart Motion source or clock is not current");
+    const rect=sampleStoryMotionRect(m,sourceFrame.localFrame);
+    ctx.fillStyle="#0e0c0a";ctx.fillRect(0,0,w,h);
+    drawCoverKenBurns(ctx,img,w,h,rect);
+    return;
+  }
   if (showOp && img?.complete && img.naturalWidth > 0) {
     // current camera pose: the active cameraMove op for this scene, eased
     const camOps = ops.filter((op) => op.op === "cameraMove" && op.sceneRef === (beat?.sceneRef ?? undefined));
@@ -623,7 +636,7 @@ function drawStoryFrame(ctx: CanvasRenderingContext2D, w: number, h: number, tMs
     }
     const paint = (target: CanvasRenderingContext2D, part: typeof incoming) => {
       const ms = part.beat.narrationWindow.startMs + part.localFrame * 1000 / clock.fps;
-      drawKenBurnsScene(target, w, h, ms, rc, part.beat, storySceneProgress(part.localFrame, part.sourceFrameCount));
+      drawKenBurnsScene(target, w, h, ms, rc, part.beat, storySceneProgress(part.localFrame, part.sourceFrameCount),{localFrame:part.localFrame,sourceFrameCount:part.sourceFrameCount,fps:clock.fps});
     };
     if (!outgoing || alpha >= 1) { paint(ctx, incoming); markReady(); return; }
     paint(ctx, outgoing);
@@ -639,7 +652,7 @@ function drawStoryFrame(ctx: CanvasRenderingContext2D, w: number, h: number, tMs
     markReady();
   } catch {
     ctx.canvas.dataset.storyPreviewStatus="invalid";
-    drawUnavailableTransition(ctx, w, h, "Transition preview unavailable — reload or re-author obsolete plan");
+    drawUnavailableTransition(ctx, w, h, "Story motion or transition preview unavailable — reload or re-author the plan");
   }
 }
 

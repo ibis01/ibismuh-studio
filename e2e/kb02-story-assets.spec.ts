@@ -147,10 +147,17 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").first().click();
     await expect(page.getByRole("region", { name: "Scene transition" })).toContainText("Applied: Hard Cut");
+    await expect(page.getByRole("region", { name: "Scene transition", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toHaveCount(1);
+    await expect(page.getByLabel("Smart Motion mode")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Apply Smart Motion" })).toBeDisabled();
     await expect(page.getByLabel("Transition style")).toBeDisabled();
     await expect(page.getByRole("button", { name: "Save transition" })).toBeDisabled();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").nth(1).click();
     await expect(page.getByRole("region", { name: "Scene transition" })).toContainText("Measure narration before editing a boundary.");
+    await expect(page.getByRole("region", { name: "Scene transition", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toContainText("Measure narration before adding Smart Motion.");
     await expect(page.getByLabel("Transition style")).toHaveValue("cut");
     await expect(page.getByRole("button", { name: "Save transition" })).toBeDisabled();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").first().click();
