@@ -52,10 +52,10 @@ try {
  }
  evidence.sourceCredits=sources.map(({scene,file,sourcePageUrl,sourceUrl,license,licenseUrl,creator,checksum,width,height})=>({scene,file,sourcePageUrl,sourceUrl,license,licenseUrl,creator,checksum,width,height}));
  const script=narration.join("\n\n");
- await page.goto(base+"/studio",{timeout:120000});await page.getByRole("button",{name:"New project"}).click();
- await page.getByLabel("Title",{exact:true}).fill(title);await page.getByLabel("Topic — required").fill("Bridge inspection records and maintenance");await page.getByLabel("Script — optional").fill(script);
- await page.getByLabel("Voice",{exact:true}).click();await page.getByRole("option",{name:/Piper Joe/}).click();
- const creation=page.waitForResponse(r=>r.url().endsWith("/api/projects")&&r.request().method()==="POST");await page.getByRole("button",{name:"Create project"}).click();const createdResponse=await creation;assert.ok(createdResponse.ok(),await createdResponse.text());
+ await page.goto(base+"/studio",{timeout:120000});await page.getByRole("button",{name:"New project"}).click();const dialog=page.getByRole("dialog",{name:"New project"});
+ await dialog.getByLabel("Title",{exact:true}).fill(title);await dialog.getByLabel("Topic — required").fill("Bridge inspection records and maintenance");await dialog.getByLabel("Script — optional").fill(script);
+ await dialog.getByLabel("Voice",{exact:true}).click();await page.getByRole("option",{name:/Piper Joe/}).click();
+ const creation=page.waitForResponse(r=>r.url().endsWith("/api/projects")&&r.request().method()==="POST");await dialog.getByRole("button",{name:"Create project"}).click();const createdResponse=await creation;assert.ok(createdResponse.ok(),await createdResponse.text());
  const created=await createdResponse.json();assert.equal(created.project.lane,"classic");assert.equal(created.project.voice,"piper:en_US-joe-medium");const route="/api/projects/"+created.project.id;
  await page.getByLabel(`Open project ${title}`).click({timeout:60000});
  await page.getByRole("tab",{name:"Brief"}).click();
