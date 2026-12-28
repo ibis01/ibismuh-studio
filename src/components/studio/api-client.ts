@@ -134,6 +134,7 @@ export interface RepairResponse {
 export async function repairProject(id: string, body: { op: string; sceneRef?: string; instruction: string } | {
   op: "scene-transition"; sceneRef: string; expectedPlanRevisionId: string; expectedPlanFingerprint: string;
   transition: { style: "cut" | "fade"; durationMs: number };
+  resetLegacyBoundaries?: true;
 }): Promise<RepairResponse> {
   return request<RepairResponse>(`/api/projects/${id}/repair`, jsonBody(body));
 }

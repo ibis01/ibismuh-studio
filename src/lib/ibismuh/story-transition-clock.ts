@@ -1,7 +1,6 @@
-// TR01 Story visual-only transition clock. This is deliberately NOT the
-// legacy overlap/acrossfade transition graph: Story narration and measured
-// captions keep their original program clock, and incoming visual frames
-// blend from a held previous frame instead of shrinking the timeline.
+// TR01R moving visual overlap. Each outgoing source has real post-roll
+// frames; the legacy visual overlap consumes only that post-roll, never
+// the measured narration program. Audio and captions remain unchanged.
 import { TRANSITION_DURATION_MAX, TRANSITION_DURATION_MIN } from "./transitions";
 
 export type StoryTransitionKind = "cut" | "fade";
@@ -10,6 +9,8 @@ export interface StorySceneFrames {
   startFrame: number;
   frameCount: number;
   fadeFrames: number;
+  postRollFrames: number;
+  sourceFrameCount: number;
 }
 export interface StoryTransitionClock {
   fps: number;
@@ -65,19 +66,23 @@ export function allocateStoryTransitionFrames(
       const cap = Math.floor(Math.min(previousFrameCount, frameCount) * 0.4);
       if (fadeFrames < 2 || fadeFrames > cap) throw new Error("Story fade must allocate at least two frames and at most 40% of the shorter adjacent scene");
     }
-    const window = { startFrame, frameCount, fadeFrames };
+    const window = { startFrame, frameCount, fadeFrames, postRollFrames: 0, sourceFrameCount: frameCount };
     startFrame = endFrame;
     return window;
   });
+  for (let i=0;i<scenes.length-1;i++) {
+    scenes[i].postRollFrames=scenes[i+1].fadeFrames;
+    scenes[i].sourceFrameCount=scenes[i].frameCount+scenes[i].postRollFrames;
+  }
   return { fps, totalMs, totalFrames: startFrame, scenes };
 }
 
 /** Incoming image opacity on the exact frame clock. First fade frame is
- * entirely the previous held image; last fade frame is entirely incoming.
+ * entirely the previous moving source; the first post-overlap frame is entirely incoming.
  * Cut and all post-fade frames are fully incoming. */
 export function storyTransitionProgress(localFrame: number, fadeFrames: number): number {
   if (!Number.isInteger(localFrame) || localFrame < 0 || !Number.isInteger(fadeFrames) || fadeFrames < 0 || fadeFrames === 1) throw new Error("Invalid Story transition sample");
-  return fadeFrames === 0 ? 1 : Math.min(1, localFrame / (fadeFrames - 1));
+  return fadeFrames === 0 ? 1 : Math.min(1, localFrame / fadeFrames);
 }
 
 /** Same first/last frame sampling convention as the Story zoompan renderer. */

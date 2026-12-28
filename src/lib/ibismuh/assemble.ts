@@ -240,13 +240,16 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
       pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text, ...(lane === "story" && "timingSource" in cue ? { timingSource: cue.timingSource } : {}) } }, s.id);
     }
     if (boundary && s.storyBoundary) {
-      const frame = boundary.clock.scenes[windows.indexOf(w)];
+      const i = windows.indexOf(w);
+      const frame = boundary.clock.scenes[i];
+      const prior = boundary.clock.scenes[i-1];
       const b = s.storyBoundary;
       pushOp({ op: "transition", startMs: storyFrameMs(frame.startFrame,boundary.clock.fps),
         endMs: storyFrameMs(frame.startFrame + frame.fadeFrames,boundary.clock.fps),
         beatId: s.id, sceneRef: s.id, role: "transition",
-        params: { contract:"story-boundary-v1", style:b.style, requestedMs:b.requestedMs,
+        params: { contract:"story-boundary-v2", style:b.style, requestedMs:b.requestedMs,
           fromSceneRef:b.fromSceneRef, toSceneRef:b.toSceneRef, effectiveFrames:frame.fadeFrames,
+          outgoingPostRollFrames:prior.postRollFrames,outgoingSourceFrames:prior.sourceFrameCount,incomingSourceFrames:frame.sourceFrameCount,
           startFrame:frame.startFrame, durationMs:storyFrameMs(frame.fadeFrames,boundary.clock.fps) } }, s.id);
     } else if (!boundary) {
       // Preserve historical documents. Legacy Story renderer does not execute these advisory transitions.

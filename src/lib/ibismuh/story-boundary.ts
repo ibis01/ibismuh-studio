@@ -5,7 +5,7 @@ import type { PlanBeat } from "./plan-envelope";
 import type { TimelineOp } from "./timeline-ops";
 import { allocateStoryTransitionFrames, type StoryTransitionSpec } from "./story-transition-clock";
 export interface StoryBoundary {
-  version: 1;
+  version: 1 | 2; // v1 retained only for explicit visible reauthoring
   style: "cut" | "fade";
   requestedMs: number;
   fromSceneRef: string;
@@ -17,7 +17,8 @@ export function storyBoundaryClock(scenes: readonly LaneScene[], beats: readonly
   const incoming: (StoryTransitionSpec | undefined)[] = scenes.map((s,i) => {
     const b = s.storyBoundary;
     if (b === undefined) return undefined;
-    if (!b || b.version !== 1 || i === 0 || b.fromSceneRef !== scenes[i-1].id || b.toSceneRef !== s.id ||
+    if (b?.version === 1) throw Error("Obsolete Story v1 transitions require explicit reauthoring before rendering");
+    if (!b || b.version !== 2 || i === 0 || b.fromSceneRef !== scenes[i-1].id || b.toSceneRef !== s.id ||
       (b.style !== "cut" && b.style !== "fade") || !Number.isSafeInteger(b.requestedMs))
       throw Error("invalid or nonadjacent Story boundary");
     return { kind: b.style, durationMs: b.requestedMs };
@@ -45,8 +46,8 @@ export function storyFrameMs(frame:number,fps:number):number {
 export function assertStoryBoundaryTimeline(scenes:readonly LaneScene[], ops:readonly TimelineOp[], boundary:NonNullable<ReturnType<typeof storyBoundaryClock>>):void {
   const authored=scenes.filter(s=>s.storyBoundary!==undefined);
   const transitions=ops.filter(o=>o.op==="transition");
-  if(transitions.length!==authored.length||transitions.some(o=>o.params?.contract!=="story-boundary-v1")||
-    authored.some(s=>{const b=s.storyBoundary;if(!b)return true;const f=boundary.clock.scenes[scenes.indexOf(s)];const o=transitions.find(o=>o.sceneRef===s.id);
-      return !o||o.params?.fromSceneRef!==b.fromSceneRef||o.params?.toSceneRef!==b.toSceneRef||o.params?.style!==b.style||o.params?.requestedMs!==b.requestedMs||o.params?.startFrame!==f.startFrame||o.params?.effectiveFrames!==f.fadeFrames||o.startMs!==storyFrameMs(f.startFrame,boundary.clock.fps)||o.endMs!==storyFrameMs(f.startFrame+f.fadeFrames,boundary.clock.fps)||o.params?.durationMs!==storyFrameMs(f.fadeFrames,boundary.clock.fps);
+  if(transitions.length!==authored.length||transitions.some(o=>o.params?.contract!=="story-boundary-v2")||
+    authored.some(s=>{const b=s.storyBoundary;if(!b)return true;const i=scenes.indexOf(s);const f=boundary.clock.scenes[i];const previous=boundary.clock.scenes[i-1];const o=transitions.find(o=>o.sceneRef===s.id);
+      return !o||o.params?.fromSceneRef!==b.fromSceneRef||o.params?.toSceneRef!==b.toSceneRef||o.params?.style!==b.style||o.params?.requestedMs!==b.requestedMs||o.params?.startFrame!==f.startFrame||o.params?.effectiveFrames!==f.fadeFrames||o.params?.outgoingPostRollFrames!==previous.postRollFrames||o.params?.outgoingSourceFrames!==previous.sourceFrameCount||o.params?.incomingSourceFrames!==f.sourceFrameCount||o.startMs!==storyFrameMs(f.startFrame,boundary.clock.fps)||o.endMs!==storyFrameMs(f.startFrame+f.fadeFrames,boundary.clock.fps)||o.params?.durationMs!==storyFrameMs(f.fadeFrames,boundary.clock.fps);
     }))throw Error("Story boundary timeline binding differs from authored contract");
 }

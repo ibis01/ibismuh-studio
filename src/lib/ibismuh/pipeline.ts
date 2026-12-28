@@ -159,7 +159,7 @@ async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
 }
 
 /** Validate the persisted explicit boundary and exact still/stock bindings.
- * Editing requires both fade endpoints to be current approved stills. Rendering
+ * Editing requires both fade endpoints to be current verified approved media; no stock/stock fade. Rendering
  * requires refreshed approvals of every reused visual; an old revision has no
  * authority to approve a new timeline or music mix. Bytes are hashed by the
  * normal durable render copy path, not regenerated here. */
@@ -169,6 +169,9 @@ async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioPro
   try { contract=storyBoundaryClock(doc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps); }
   catch(err){throw new HttpError(400,errorMessage(err));}
   if(!contract||plan.narration.source==="estimate"||!plan.audioReceipt)throw new HttpError(409,"Story boundary requires measured narration");
+  const approvalPlan=parsePlanEnvelope(approvalRevision.planJson);
+  if(!approvalPlan.audioReceipt||audioReceiptHash(approvalPlan.audioReceipt)!==audioReceiptHash(plan.audioReceipt))
+    throw new HttpError(409,"Story narration changed since approved revision; recompile and review");
   try{assertStoryBoundaryTimeline(doc.scenes,plan.timeline.ops,contract);}catch(err){throw new HttpError(409,errorMessage(err));}
   const receipt=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:orgId()},orderBy:[{createdAt:"desc"},{id:"desc"}]});
   const parsedReceipt=receipt?tryParseAudioReceipt(receipt.receiptJson):null;
@@ -177,14 +180,22 @@ async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioPro
   const narrationAsset=await tx.assetRecord.findFirst({where:{id:receipt.narrationAssetId,projectId:project.id,organizationId:orgId(),kind:"audio"}});
   if(!narrationAsset||narrationAsset.contentHash!==parsedReceipt.sourceHash)throw new HttpError(409,"Story measured narration asset is unavailable");
   const fadeRefs=new Set(doc.scenes.flatMap(s=>s.storyBoundary?.style==="fade"?[s.storyBoundary.fromSceneRef,s.id]:[]));
+  const rows=await tx.assetRecord.findMany({where:{projectId:project.id,organizationId:orgId(),assetId:{in:doc.scenes.map(s=>`img-${s.id}`)}}});
+  const byScene=new Map(rows.map(a=>[a.sceneRef,a]));
+  for(const s of doc.scenes){
+    const b=s.storyBoundary;
+    if(b?.style==="fade"&&byScene.get(b.fromSceneRef)?.kind==="video"&&byScene.get(s.id)?.kind==="video")throw new HttpError(409,"Story stock-to-stock fade is not supported");
+  }
   const policy=JSON.parse(project.briefJson).contentPolicy==="islamic-history"?"islamic-history":"standard";
-  for(const scene of doc.scenes){
-    const asset=await tx.assetRecord.findFirst({where:{projectId:project.id,organizationId:orgId(),assetId:`img-${scene.id}`}});
+  for(const [i,scene] of doc.scenes.entries()){
+    const asset=byScene.get(scene.id);
     if(!fadeRefs.has(scene.id)&&(!rendering||asset?.sourceKind!=="reused"))continue;
-    if(!asset||asset.sceneRef!==scene.id||fadeRefs.has(scene.id)&&asset.kind!=="image"||asset.sourceKind!=="reused")
-      throw new HttpError(409,"Story fade requires two approved bound still images");
+    if(!asset||asset.sceneRef!==scene.id||asset.assetId!==`img-${scene.id}`||!["image","video"].includes(asset.kind)||asset.sourceKind!=="reused")
+      throw new HttpError(409,"Story fade requires two approved bound visual assets");
     const m=plan.assets.find(a=>a.assetId===asset.assetId);
-    if(!m||m.contentHash!==asset.contentHash||m.storageKey!==asset.storageKey)
+    const approvedManifest=approvalPlan.assets.find(a=>a.assetId===asset.assetId);
+    if(!m||!approvedManifest||canonicalStringify(approvedManifest)!==canonicalStringify(m)||m.contentHash!==asset.contentHash||m.storageKey!==asset.storageKey||
+      (asset.kind==="video"&&(m.mediaKind!=="video"||m.durationMs!==asset.durationMs)))
       throw new HttpError(409,"Story asset binding changed; recompile and review");
     const e=await tx.studioEvent.findFirst({where:{projectId:project.id,organizationId:orgId(),stage:"story-asset-decision",sceneRef:scene.id},orderBy:[{createdAt:"desc"},{id:"desc"}]});
     let d:{status?:string;assetId?:string;planRevisionId?:string;planFingerprint?:string;contentPolicy?:string;approvedContentHash?:string};
@@ -197,8 +208,11 @@ async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioPro
       !library.sourcePageUrl||!library.licenseUrl||!library.licenseLabel||!["approved","provider-licensed","attribution-required"].includes(library.rightsStatus)||
       !storyVideoAllowedForPolicy(library,policy==="islamic-history")||
       (library.attributionRequired&&!library.attributionText)||
-      (asset.kind==="video"&&(!verifiedStoryVideo(library)||d.approvedContentHash!==asset.contentHash)))
+      (asset.kind==="video"&&(!verifiedStoryVideo(library)||d.approvedContentHash!==asset.contentHash||library.durationMs!==asset.durationMs)))
       throw new HttpError(409,"Story transition requires verified rights-cleared current media");
+    const sourceMs=Math.ceil(contract.clock.scenes[i].sourceFrameCount*1000/contract.clock.fps);
+    if(asset.kind==="video"&&(!asset.durationMs||asset.durationMs<sourceMs))
+      throw new HttpError(409,`Story stock clip ${scene.id} too short: requires ${sourceMs}ms including authored outgoing post-roll; choose longer source or shorter fade`);
   }
 }
 
@@ -631,7 +645,9 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
       const isVideo = library.kind === "video";
       if (isVideo) {
         const beat = parsePlanEnvelope(revRow.planJson).beats.find((value) => value.sceneRef === scene.id);
-        const neededMs = beat ? beat.narrationWindow.endMs - beat.narrationWindow.startMs : scene.estimatedDurationMs;
+        const plan=parsePlanEnvelope(revRow.planJson);
+        const boundary=storyBoundaryClock(laneDoc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps);
+        const neededMs = boundary ? Math.ceil(boundary.clock.scenes[laneDoc.scenes.indexOf(scene)].sourceFrameCount*1000/plan.fps) : beat ? beat.narrationWindow.endMs - beat.narrationWindow.startMs : scene.estimatedDurationMs;
         if (!verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, briefPolicy === "islamic-history") || approvedDecision?.mediaKind !== "video" || approvedDecision.approvedContentHash !== library.contentHash || !library.durationMs || library.durationMs < neededMs) {
           throw new Error(`approved stock video ${approvedAssetId} cannot cover ${scene.id} with verified silent rights-cleared bytes; review it again`);
         }
@@ -715,6 +731,7 @@ export interface RepairInput {
   expectedPlanRevisionId?: string;
   expectedPlanFingerprint?: string;
   transition?: {style:"cut"|"fade";durationMs:number};
+  resetLegacyBoundaries?: boolean;
 }
 
 export interface RepairResult {
@@ -764,7 +781,11 @@ export async function repairProject(projectId: string, input: RepairInput): Prom
       throw new HttpError(409,"Story transition revision changed; reload");
     const i=laneDoc.scenes.indexOf(scene);
     if(i<1)throw new HttpError(400,"first Story scene has no incoming boundary");
-    scene.storyBoundary={version:1,style:t.style,requestedMs:t.durationMs,fromSceneRef:laneDoc.scenes[i-1].id,toSceneRef:scene.id};
+    const legacy=laneDoc.scenes.filter(s=>s.storyBoundary?.version===1);
+    if(legacy.length&&!input.resetLegacyBoundaries)throw new HttpError(409,"Obsolete Story v1 transitions require explicit replacement; confirm reset of old choices");
+    if(input.resetLegacyBoundaries&&!legacy.length)throw new HttpError(400,"Legacy boundary reset requires existing v1 choices");
+    if(input.resetLegacyBoundaries)for(const s of legacy)delete s.storyBoundary;
+    scene.storyBoundary={version:2,style:t.style,requestedMs:t.durationMs,fromSceneRef:laneDoc.scenes[i-1].id,toSceneRef:scene.id};
     const newRev=await compilePlan(projectId,{reuseLaneDoc:laneDoc,transitionBase:{id:revRow.id,fingerprint:revRow.fingerprint,updatedAt:project.updatedAt}});
     await writeStudioEvent(projectId,"content-plan",`Story boundary ${t.style} ${t.durationMs}ms on ${scene.id}; new revision ${newRev.revision}; review existing media and music approvals again`,"info",scene.id);
     return {planRevision:newRev,changedScene:scene.id,affectedAssets:[],invalidatedStages:invalidationSet("scene-render")};
@@ -1700,7 +1721,7 @@ async function runRenderJob(jobId: string): Promise<void> {
         if (asset?.kind === "video") {
           const manifest = plan.assets.find((entry) => entry.assetId === asset.assetId);
           const islamicHistory = (() => { try { return JSON.parse(project.briefJson).contentPolicy === "islamic-history"; } catch { return true; } })();
-          if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < durationMs || library.durationMs !== asset.durationMs) {
+          if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < (boundary ? Math.ceil(boundary.clock.scenes[laneDoc.scenes.indexOf(s)].sourceFrameCount*1000/plan.fps) : durationMs) || library.durationMs !== asset.durationMs) {
             throw new RenderStageError("provider-stale-asset", `stock video ${asset.assetId} is no longer verified, licensed, policy-safe, plan-bound, or long enough — review this scene`);
           }
           return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await copyBound(asset), camera: null, ...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}) };
@@ -2128,6 +2149,13 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project);
+  // An explicit transition revision cannot revive a previous music approval
+  // through Resume. Validate the current selection before allocation/charging;
+  // the existing transaction still compares the prior fingerprint.
+  if(lane.type==="story"&&parseLaneDoc(revRow.laneDocJson).scenes.some(s=>s.storyBoundary!==undefined)){
+    const music=parseApprovedMusic(project.musicSelectionJson);
+    if(music)await validatedStudioMusic(project,music);
+  }
 
   // ADR 0002 D4 — resume rides the SAME gate as start, in the same
   // transaction as its own allocation. The historical gap (resume accepted a

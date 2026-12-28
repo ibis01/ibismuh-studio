@@ -24,9 +24,11 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
   const selected = scenes[i];
   const previous = scenes[i - 1];
   const authored = selected?.storyBoundary;
-  const op = revision?.plan.timeline.ops.find((o) => o.op === "transition" && o.sceneRef === selectedRef && o.params?.contract === "story-boundary-v1");
+  const op = revision?.plan.timeline.ops.find((o) => o.op === "transition" && o.sceneRef === selectedRef && o.params?.contract === "story-boundary-v2");
   const [style, setStyle] = useState<Style>(authored?.style === "fade" ? "fade" : "cut");
   const [durationMs, setDurationMs] = useState(authored?.style === "fade" ? authored.requestedMs : 500);
+  const [replaceObsolete, setReplaceObsolete] = useState(false);
+  const obsolete = scenes.some(scene => scene.storyBoundary && Number(scene.storyBoundary.version) !== 2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = ["queued", "leased", "running", "validating", "retry"].includes(state.project.renderState ?? "");
@@ -36,22 +38,43 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
     const review = reviews.find((r) => r.sceneId === ref);
     const approval = review?.selection;
     const catalogAsset = review?.match.candidates.find((candidate) => candidate.asset.id === approval?.assetId)?.asset;
-    return bound.length === 1 && bound[0].kind === "image" && approval?.status === "approved" &&
-      Boolean(catalogAsset?.checksum && catalogAsset.checksum === bound[0].contentHash);
+    if (bound.length !== 1 || approval?.status !== "approved" || !catalogAsset?.checksum ||
+      catalogAsset.checksum !== bound[0].contentHash || (catalogAsset.kind ?? "image") !== bound[0].kind) return null;
+    return { bound: bound[0], catalogAsset };
   };
-  const fadeAvailable = Boolean(previous && selected && model(previous.id) && model(selected.id));
-  const reason = !selected || !previous ? "Select a scene after the opening scene." : !hasMeasuredClock ? "Measure narration before editing a boundary." : active ? "Wait until the current render finishes." : !fadeAvailable ? "Crossfade needs two approved, resolved still images. Motion clips keep Hard Cut." : null;
+  const from = model(previous?.id), to = model(selected?.id);
+  const fadeAvailable = Boolean(from && to && !(from.bound.kind === "video" && to.bound.kind === "video"));
+  const reason = !selected || !previous ? "Select a scene after the opening scene." :
+    !hasMeasuredClock ? "Measure narration before editing a boundary." :
+    active ? "Wait until the current render finishes." :
+    obsolete && !replaceObsolete ? "Obsolete held-frame transitions must be explicitly replaced before rendering." :
+    !fadeAvailable ? "Crossfade needs approved still images or a verified still/stock pair. Two stock clips are not supported yet." : null;
   let clockError: string | null = null;
   let effectiveFrames = 0;
-  if (previous && selected && revision && hasMeasuredClock) {
+  if (previous && selected && revision && hasMeasuredClock && (!obsolete || replaceObsolete)) {
     try {
-      const choices = scenes.map(s => s.id === selected.id ? { ...s, storyBoundary: { version: 1 as const, style, requestedMs: style === "cut" ? 0 : durationMs, fromSceneRef: previous.id, toSceneRef: selected.id } } : s);
+      const choices = scenes.map(s => {
+        if (s.id === selected.id) return { ...s, storyBoundary: { version: 2 as const, style, requestedMs: style === "cut" ? 0 : durationMs, fromSceneRef: previous.id, toSceneRef: selected.id } };
+        if (replaceObsolete && s.storyBoundary && Number(s.storyBoundary.version) !== 2) return { ...s, storyBoundary: undefined };
+        return s;
+      });
       const compiled = storyBoundaryClock(choices, revision.plan.beats, revision.plan.audioReceipt?.durationMs ?? null, revision.plan.fps);
       effectiveFrames = compiled?.clock.scenes[i].fadeFrames ?? 0;
+      if (style === "fade" && compiled) {
+        for (const index of [i-1, i]) {
+          const m = model(scenes[index].id);
+          if (m?.bound.kind === "video") {
+            const frames = compiled.clock.scenes[index].sourceFrameCount;
+            const ms = Math.min(m.bound.durationMs ?? 0, m.catalogAsset.durationMs ?? 0);
+            if (Math.floor(ms * revision.plan.fps / 1000) < frames) throw Error("Stock clip has insufficient genuine source footage for the moving overlap.");
+          }
+        }
+      }
     } catch (e) { clockError = e instanceof Error ? e.message : "Invalid transition duration"; }
   }
-  const canSave = Boolean(revision && previous && selected && hasMeasuredClock && !active && !clockError && (style === "cut" || fadeAvailable) && onRepaired);
-  const unchanged = Boolean(authored) && (authored?.style ?? "cut") === style && (style === "cut" || authored?.requestedMs === durationMs);
+  const canSave = Boolean(revision && previous && selected && hasMeasuredClock && !active && !clockError &&
+    (!obsolete || replaceObsolete) && (style === "cut" || fadeAvailable) && onRepaired);
+  const unchanged = Boolean(authored && Number(authored.version) === 2 && !obsolete) && (authored?.style ?? "cut") === style && (style === "cut" || authored?.requestedMs === durationMs);
   const save = async () => {
     if (!canSave || !revision || !selected || busy || unchanged) return;
     setBusy(true); setError(null);
@@ -62,6 +85,7 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
         expectedPlanRevisionId: revision.id,
         expectedPlanFingerprint: revision.fingerprint,
         transition: { style, durationMs: style === "cut" ? 0 : durationMs },
+        ...(obsolete && replaceObsolete ? { resetLegacyBoundaries: true } : {}),
       });
       await onRepaired?.();
     } catch (e) {
@@ -75,9 +99,13 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
         <span className="text-xs text-zinc-400">{previous && selected ? `${previous.id} → ${selected.id}` : "Opening scene"}</span>
       </div>
       <p className="text-xs text-zinc-400">
-        Applied: {authored?.style === "fade" ? "Crossfade" : "Hard Cut"}
+        Applied: {authored && Number(authored.version) !== 2 ? "Obsolete — re-author required" : authored?.style === "fade" ? "Crossfade" : "Hard Cut"}
         {authored?.style === "fade" && typeof op?.params?.effectiveFrames === "number" ? ` · ${op.params.effectiveFrames} frames` : ""}
       </p>
+      {obsolete && <label className="flex items-start gap-2 text-xs text-amber-300">
+        <input type="checkbox" checked={replaceObsolete} onChange={e => setReplaceObsolete(e.target.checked)} disabled={active || busy}/>
+        Explicitly remove all obsolete held-frame choices and save this new moving transition. Review the other boundaries again.
+      </label>}
       <label className="grid gap-1 text-xs text-zinc-400">
         Transition style
         <select aria-label="Transition style" value={style} onChange={(e) => setStyle(e.target.value as Style)} disabled={!previous || !hasMeasuredClock || active || busy} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary">
@@ -89,12 +117,12 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
         <input aria-label="Transition duration (ms)" type="number" min={200} max={1500} step={50} value={Number.isFinite(durationMs) ? durationMs : ""} onChange={(e) => setDurationMs(e.target.valueAsNumber)} disabled={busy || active || !fadeAvailable} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary" />
       </label>}
       {style === "fade" && !clockError && effectiveFrames > 0 && revision && <p className="text-xs text-zinc-400">Effective: {effectiveFrames} frames ({Math.round(effectiveFrames * 1000 / revision.plan.fps)} ms)</p>}
-      <p className="text-xs text-zinc-400" role="status">{reason ?? "Visual-only blend. Narration, captions and timeline length remain unchanged."}</p>
+      <p className="text-xs text-zinc-400" role="status">{reason ?? "Genuine moving legacy overlap. Narration, captions and timeline length remain unchanged."}</p>
       {clockError && <p role="alert" className="text-xs text-red-300">{clockError}</p>}
       <p className="text-xs text-zinc-500">Saving creates a new plan revision. Review current media and soundtrack approvals before rendering. Other transition styles are not available in Story yet.</p>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
       <button type="button" disabled={!canSave || busy || unchanged} onClick={() => void save()} className="justify-self-start rounded border border-primary/60 px-3 py-2 text-xs text-primary disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-primary">
-        {busy ? "Saving transition…" : "Save transition"}
+        {busy ? "Saving transition…" : obsolete ? "Replace obsolete transitions" : "Save transition"}
       </button>
     </section>
   );

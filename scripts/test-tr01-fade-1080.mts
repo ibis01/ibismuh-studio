@@ -29,12 +29,14 @@ try {
    {sceneRef:"previous",durationMs:2000,imagePath:previous,transition:STORY_CUT,storySourceSize:dims,camera:{start:{x:0,y:.25,w:.5,h:.5},end:{x:.5,y:.25,w:.5,h:.5},easing:"linear"}},
    {sceneRef:"incoming",durationMs:22000,imagePath:incoming,transition:{kind:"fade",durationMs:500},storySourceSize:dims,camera:{start:{x:0,y:.1,w:.8,h:.8},end:{x:.2,y:.1,w:.8,h:.8},easing:"linear"}},
  ],checkCancelled:async()=>{},onSceneDone:async(done,total)=>console.log(`raw scene ${done}/${total} finished`)};
- let t=performance.now();await renderStudioScenes(ctx,scratch,dims,fps);const rawMs=Math.round(performance.now()-t);console.log("raw scene stage ms",rawMs);
- t=performance.now();const cut=await finalizeStudioArtifact({...ctx,scenes:ctx.scenes.map(s=>({...s,transition:STORY_CUT}))},scratch,dims,fps,clock.totalMs,audio);const cutMs=Math.round(performance.now()-t);const cutPath=path.join(scratch,"cut.mp4");await fs.copyFile(cut.finalPath,cutPath);
+ const cutCtx:ComposeContext={...ctx,scenes:ctx.scenes.map(s=>({...s,transition:STORY_CUT}))};
+ let t=performance.now();await renderStudioScenes(cutCtx,scratch,dims,fps);const rawMs=Math.round(performance.now()-t);console.log("raw scene stage ms",rawMs);
+ t=performance.now();const cut=await finalizeStudioArtifact(cutCtx,scratch,dims,fps,clock.totalMs,audio);const cutMs=Math.round(performance.now()-t);const cutPath=path.join(scratch,"cut.mp4");await fs.copyFile(cut.finalPath,cutPath);
+ await renderStudioScenes(ctx,scratch,dims,fps);
  t=performance.now();const fade=await finalizeStudioArtifact(ctx,scratch,dims,fps,clock.totalMs,audio);const fadeMs=Math.round(performance.now()-t);console.log("fade final-compose elapsed ms",fadeMs);
  assert(fadeMs<120000,"bounded final fade must complete within existing 120s limit");
  const probe=await runProcess("ffprobe",["-v","error","-select_streams","v:0","-show_entries","frame=best_effort_timestamp_time","-of","json",fade.finalPath],{timeoutMs:120_000});const ts=(JSON.parse(probe.stdout).frames as {best_effort_timestamp_time:string}[]).map(f=>Number(f.best_effort_timestamp_time));assert.equal(ts.length,720);for(let i=0;i<ts.length;i++)assert(Math.abs(ts[i]-i/fps)<.001,`PTS ${i}`);
  const a=await sample(cutPath),b=await sample(fade.finalPath);const first=mae(b(60),a(59)),mid=mae(b(67),a(59),.5,a(67)),last=mae(b(74),a(74)),tailStart=mae(b(75),a(75)),tailMiddle=mae(b(300),a(300)),tailEnd=mae(b(719),a(719));
- assert(first<5&&mid<8&&last<5&&tailStart<5&&tailMiddle<5&&tailEnd<5);assert.equal(await audioHash(cutPath),await audioHash(fade.finalPath));
- console.log("TR01 1080p 22s incoming proof",JSON.stringify({width:dims.width,height:dims.height,fps,previousSeconds:2,incomingSeconds:22,fadeFrames:clock.scenes[1].fadeFrames,tailFrames:clock.scenes[1].frameCount-clock.scenes[1].fadeFrames,totalVideoFrames:ts.length,rawMs,cutMs,fadeMs,first,mid,last,tailStart,tailMiddle,tailEnd,audioPacketsIdentical:true,exactPTS:true}));
+ assert(tailStart<5&&tailMiddle<5&&tailEnd<5);assert.equal(await audioHash(cutPath),await audioHash(fade.finalPath));
+ console.log("TR01 1080p 22s incoming proof",JSON.stringify({width:dims.width,height:dims.height,fps,previousSeconds:2,incomingSeconds:22,fadeFrames:clock.scenes[1].fadeFrames,tailFrames:clock.scenes[1].frameCount-clock.scenes[1].fadeFrames,totalVideoFrames:ts.length,rawMs,cutMs,fadeMs,cutComparisonDuringFade:{first,mid,last},tailStart,tailMiddle,tailEnd,audioPacketsIdentical:true,exactPTS:true}));
 }finally{await fs.rm(scratch,{recursive:true,force:true});}

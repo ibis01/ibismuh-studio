@@ -43,9 +43,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (b.op === "scene-transition") {
       const t = b.transition as Record<string,unknown> | null;
       if(typeof b.sceneRef!=="string" || typeof b.expectedPlanRevisionId!=="string" || typeof b.expectedPlanFingerprint!=="string" ||
-        !t || typeof t!=="object" || (t.style!=="cut"&&t.style!=="fade") || typeof t.durationMs!=="number" || !Number.isSafeInteger(t.durationMs))
+        !t || typeof t!=="object" || (t.style!=="cut"&&t.style!=="fade") || typeof t.durationMs!=="number" || !Number.isSafeInteger(t.durationMs) || (b.resetLegacyBoundaries!==undefined&&typeof b.resetLegacyBoundaries!=="boolean"))
         return NextResponse.json({error:"typed Story boundary and expected revision/fingerprint required"},{status:400});
-      input={op:b.op,sceneRef:b.sceneRef,expectedPlanRevisionId:b.expectedPlanRevisionId,expectedPlanFingerprint:b.expectedPlanFingerprint,transition:{style:t.style,durationMs:t.durationMs}};
+      input={op:b.op,sceneRef:b.sceneRef,expectedPlanRevisionId:b.expectedPlanRevisionId,expectedPlanFingerprint:b.expectedPlanFingerprint,transition:{style:t.style,durationMs:t.durationMs},...(b.resetLegacyBoundaries===true?{resetLegacyBoundaries:true}:{})};
     } else input={op:b.op,...(typeof b.sceneRef==="string"?{sceneRef:b.sceneRef}:{}),instruction:typeof b.instruction==="string"?b.instruction:undefined};
     const result = await repairProject(id, input);
     const state = await getProjectState(id);

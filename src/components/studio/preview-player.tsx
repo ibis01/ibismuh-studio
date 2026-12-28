@@ -440,7 +440,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
             type="range"
             min={0}
             max={Math.max(1, totalMs)}
-            step={state.project.lane === "story" && plan?.timeline.ops.some(op => op.op === "transition" && op.params?.contract === "story-boundary-v1") ? 1 : 50}
+            step={state.project.lane === "story" && plan?.timeline.ops.some(op => op.op === "transition" && op.params?.contract === "story-boundary-v2") ? 1 : 50}
             defaultValue={0}
             aria-label="Seek preview time"
             className="studio-scroll order-first h-9 w-full min-w-0 basis-full accent-primary cursor-pointer sm:order-none sm:w-auto sm:flex-1 sm:basis-28"
