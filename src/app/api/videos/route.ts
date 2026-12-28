@@ -208,8 +208,8 @@ export async function POST(req: NextRequest) {
     const musicTrackId = body.musicTrackId ? String(body.musicTrackId) : null;
     if (musicTrackId) {
       const track = await db.musicTrack.findUnique({ where: { id: musicTrackId } });
-      if (!track)
-        return NextResponse.json({ error: "Music track not found" }, { status: 400 });
+      if (!track || track.sourceProvider === "studio-original-composer-v1" && !track.isActive)
+        return NextResponse.json({ error: "Music track not found or not approved" }, { status: 400 });
     }
     const musicVolume =
       typeof body.musicVolume === "number"

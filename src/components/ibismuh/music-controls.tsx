@@ -4,7 +4,7 @@
 //   • MusicPickerCard — per-video controls (Create + video detail dialog)
 //   • TrackPreviewButton — play/stop a library track inline
 //
-// The library list streams from GET /api/music (auto-seeds originals on first
+// The library list streams from GET /api/music (does not auto-seed originals on
 // open); settings live in the Setting table (music.* keys).
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -87,24 +87,7 @@ export function useMusicLibrary() {
       setTracks(d.tracks ?? []);
       setSettings(d.settings ?? null);
 
-      if (d.needsSeed) {
-        // First open on a fresh install: synthesize the Ibismuh Studio-original
-        // beds (local ffmpeg, no network) once, then reload the library.
-        const seedRes = await fetch("/api/music", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "seed" }),
-        }).catch(() => null);
-        if (seedRes?.ok) {
-          const again = await fetch("/api/music", { cache: "no-store" });
-          // Same law for the post-seed reload: only a 2xx may touch tracks.
-          if (again.ok) {
-            const d2 = (await again.json()) as { tracks: MusicTrackDTO[]; settings: MusicSettingsDTO };
-            setTracks(d2.tracks ?? []);
-            setSettings(d2.settings ?? null);
-          }
-        }
-      }
+      // Opening the library is read-only; synthesis needs explicit user action.
     } catch {
       toast.error("Could not load the music library");
     } finally {

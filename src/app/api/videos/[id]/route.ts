@@ -378,8 +378,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       const track = await db.musicTrack.findUnique({
         where: { id: String(body.musicTrackId) },
       });
-      if (!track)
-        return NextResponse.json({ error: "Music track not found" }, { status: 400 });
+      if (!track || track.sourceProvider === "studio-original-composer-v1" && !track.isActive)
+        return NextResponse.json({ error: "Music track not found or not approved" }, { status: 400 });
     }
     data.musicTrackId = body.musicTrackId;
   }

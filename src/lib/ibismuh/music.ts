@@ -47,7 +47,8 @@ async function getSetting(key: string): Promise<string | null> {
   return getUserSetting(key);
 }
 
-import { scratchDir, UPLOAD_ROOT, putFromPath } from "./storage";
+import { scratchDir, UPLOAD_ROOT, putFromPath, storageDriverKind, materialize } from "./storage";
+import { ORIGINAL_MUSIC_PROVIDER } from "./original-music-recipe";
 
 // Storage seam (T-3.7): the library ships as SYSTEM assets — local scratch
 // (_music layout unchanged), s3 driver uploads with system:true (no quota).
@@ -283,171 +284,8 @@ export function moodTags(id: string | null | undefined): string[] {
   return (id && MUSIC_MOOD_TAGS[id]) || [];
 }
 
-interface OriginalTrackDef {
-  slug: string;
-  name: string;
-  moods: string[];
-  genre: string;
-  /** Stacked sine partials (Hz, gain) — chord A. */
-  partials: [freq: number, gain: number][];
-  /** Chord B = chord A transposed by this ratio; A↔B breathing cycle (s). */
-  moveRatio: number;
-  cycleSec: number;
-  /** Breathing LFO cycles per 60 s (must divide 60 for a seamless loop). */
-  lfoCycles60: number;
-  lowpassHz: number;
-  /** Detune between L/R channels in cents — stereo width via slow beating. */
-  detuneCents: number;
-  /**
-   * Optional melodic layer — a step-sequenced arpeggio over the pad. Notes
-   * play in fixed slots (slot i at phase i·stepSec of a notes.length·stepSec
-   * cycle, which must divide 60 for a seamless loop), each windowed by a
-   * triangular envelope so steps fade in/out instead of clicking.
-   */
-  arp?: {
-    notes: [freq: number, gain: number][];
-    stepSec: number; // slot length (one note per slot)
-  };
-}
-
-/** The in-app original bed catalog. Exported read-only for verification tooling. */
-export const ORIGINAL_LIBRARY: OriginalTrackDef[] = [
-  {
-    slug: "sunrise-drive", name: "Sunrise Drive", moods: ["motivation", "uplifting", "documentary"], genre: "Ambient",
-    partials: [[55, 0.05], [110.4, 0.034], [164.8, 0.02], [220.5, 0.012]],
-    moveRatio: 1.26, cycleSec: 20, lfoCycles60: 4, lowpassHz: 1000, detuneCents: 3,
-  },
-  {
-    slug: "curiosity-spark", name: "Curiosity Spark", moods: ["funfacts", "bright", "documentary"], genre: "Ambient",
-    partials: [[65.4, 0.05], [130.8, 0.032], [196.2, 0.022], [261.8, 0.011]],
-    moveRatio: 1.2, cycleSec: 15, lfoCycles60: 6, lowpassHz: 1200, detuneCents: 3.5,
-  },
-  {
-    slug: "empire-ledger", name: "Empire Ledger", moods: ["history", "epic", "documentary"], genre: "Cinematic",
-    partials: [[36.7, 0.055], [73.4, 0.036], [110.2, 0.02], [146.9, 0.012]],
-    moveRatio: 1.335, cycleSec: 30, lfoCycles60: 3, lowpassHz: 850, detuneCents: 2,
-  },
-  {
-    slug: "cold-numbers", name: "Cold Numbers", moods: ["finance", "minimal", "documentary"], genre: "Minimal",
-    partials: [[49.0, 0.05], [98.1, 0.03], [147.0, 0.018]],
-    moveRatio: 1.25, cycleSec: 20, lfoCycles60: 3, lowpassHz: 800, detuneCents: 2.5,
-  },
-  {
-    slug: "inner-rooms", name: "Inner Rooms", moods: ["psychology", "soft", "documentary"], genre: "Ambient",
-    partials: [[41.2, 0.05], [82.4, 0.033], [123.5, 0.02], [164.8, 0.01]],
-    moveRatio: 1.2, cycleSec: 30, lfoCycles60: 4, lowpassHz: 950, detuneCents: 3,
-  },
-  {
-    slug: "orbit-bloom", name: "Orbit Bloom", moods: ["space", "airy", "documentary"], genre: "Ambient",
-    partials: [[55.0, 0.05], [82.5, 0.03], [110.0, 0.022], [165.2, 0.01]],
-    moveRatio: 1.5, cycleSec: 30, lfoCycles60: 3, lowpassHz: 1100, detuneCents: 2,
-  },
-  {
-    slug: "clean-signal", name: "Clean Signal", moods: ["technology", "clean", "documentary"], genre: "Electronic",
-    partials: [[58.3, 0.05], [116.6, 0.03], [174.7, 0.018]],
-    moveRatio: 1.26, cycleSec: 15, lfoCycles60: 5, lowpassHz: 1150, detuneCents: 2.5,
-  },
-  {
-    slug: "hollow-chapter", name: "Hollow Chapter", moods: ["mysteries", "dark", "documentary"], genre: "Cinematic",
-    partials: [[46.2, 0.05], [69.3, 0.034], [92.6, 0.02], [139.0, 0.012]],
-    moveRatio: 1.19, cycleSec: 30, lfoCycles60: 3, lowpassHz: 780, detuneCents: 2,
-  },
-  {
-    slug: "quiet-anchor", name: "Quiet Anchor", moods: ["news", "neutral", "documentary"], genre: "Ambient",
-    partials: [[65.4, 0.045], [98.1, 0.028], [130.8, 0.016]],
-    moveRatio: 1.22, cycleSec: 20, lfoCycles60: 3, lowpassHz: 900, detuneCents: 2.5,
-  },
-  {
-    slug: "open-archive", name: "Open Archive", moods: ["documentary", "cinematic"], genre: "Cinematic",
-    partials: [[55, 0.05], [82.4, 0.03], [110, 0.018], [164.8, 0.01]],
-    moveRatio: 1.26, cycleSec: 20, lfoCycles60: 4, lowpassHz: 1000, detuneCents: 3,
-  },
-  // ---- Musical layer (v2): arpeggio beds with real melodic movement ----
-  {
-    slug: "momentum-run", name: "Momentum Run", moods: ["motivation", "uplifting", "documentary"], genre: "Ambient",
-    // Uplifting A-minor pentatonic climb over the warm Sunrise pad.
-    partials: [[55, 0.045], [110.4, 0.03], [164.8, 0.018]],
-    moveRatio: 1.26, cycleSec: 20, lfoCycles60: 4, lowpassHz: 1400, detuneCents: 3,
-    arp: { notes: [[220, 0.020], [261.6, 0.018], [329.6, 0.016], [440, 0.013], [523.2, 0.011], [440, 0.013], [329.6, 0.016], [261.6, 0.018]], stepSec: 0.5 },
-  },
-  {
-    slug: "neon-pulse", name: "Neon Pulse", moods: ["technology", "clean", "documentary"], genre: "Electronic",
-    // Minimal 8th-note pulse — a heartbeat for tech explainers.
-    partials: [[58.3, 0.045], [116.6, 0.028], [174.7, 0.016]],
-    moveRatio: 1.26, cycleSec: 15, lfoCycles60: 5, lowpassHz: 1300, detuneCents: 2.5,
-    arp: { notes: [[110, 0.018], [110, 0.013], [146.8, 0.015], [110, 0.013], [164.8, 0.013], [110, 0.013], [146.8, 0.015], [196, 0.011]], stepSec: 0.5 },
-  },
-  {
-    slug: "masked-waltz", name: "Masked Waltz", moods: ["mysteries", "dark", "documentary"], genre: "Cinematic",
-    // Dark F#-minor waltz — three slow beats per bar, unease with grace.
-    partials: [[46.2, 0.05], [69.3, 0.032], [92.6, 0.018]],
-    moveRatio: 1.19, cycleSec: 30, lfoCycles60: 3, lowpassHz: 1100, detuneCents: 2,
-    arp: { notes: [[92.5, 0.016], [138.6, 0.013], [185, 0.011], [110, 0.014], [164.8, 0.011], [207.7, 0.01]], stepSec: 1 },
-  },
-  {
-    slug: "starfield-waltz", name: "Starfield Waltz", moods: ["space", "airy", "documentary"], genre: "Ambient",
-    // High airy arpeggio — orbital, weightless, gently sparkling.
-    partials: [[55.0, 0.045], [82.5, 0.028], [110.0, 0.02]],
-    moveRatio: 1.5, cycleSec: 30, lfoCycles60: 3, lowpassHz: 1500, detuneCents: 2,
-    arp: { notes: [[164.8, 0.014], [220, 0.013], [261.6, 0.011], [196, 0.013], [246.9, 0.011], [329.6, 0.01]], stepSec: 1 },
-  },
-  {
-    slug: "market-rhythm", name: "Market Rhythm", moods: ["finance", "minimal", "documentary"], genre: "Minimal",
-    // Spare four-beat pulse — steady, businesslike, never busy.
-    partials: [[49.0, 0.045], [98.1, 0.028], [147.0, 0.016]],
-    moveRatio: 1.25, cycleSec: 20, lfoCycles60: 3, lowpassHz: 1200, detuneCents: 2.5,
-    arp: { notes: [[98, 0.016], [98, 0.011], [130.8, 0.013], [116.5, 0.011]], stepSec: 1 },
-  },
-  {
-    slug: "storybook-morning", name: "Storybook Morning", moods: ["funfacts", "bright", "documentary"], genre: "Ambient",
-    // Bright plucky C-major run — curious, light-footed, friendly.
-    partials: [[65.4, 0.045], [130.8, 0.03], [196.2, 0.02]],
-    moveRatio: 1.2, cycleSec: 15, lfoCycles60: 6, lowpassHz: 1500, detuneCents: 3.5,
-    arp: { notes: [[261.6, 0.016], [329.6, 0.014], [392, 0.013], [523.2, 0.011], [587.3, 0.01], [523.2, 0.011], [392, 0.013], [329.6, 0.014]], stepSec: 0.5 },
-  },
-];
-
-/**
- * Build one stereo expression: two chord stacks (A, B) blended with a smooth
- * cos window, breathing LFO, an optional step-sequenced arpeggio, and a
- * slightly detuned right channel for width. All periods are quantized to
- * divisors of the file length so `-stream_loop` loops without a seam.
- * Exported for offline/CI verification of the aevalsrc graphs.
- */
-export function bedExpression(def: OriginalTrackDef): string {
-  const stack = (ratio: number, detuneCents: number) =>
-    def.partials
-      .map(([f, g]) => `${g.toFixed(4)}*sin(2*PI*${(f * ratio * Math.pow(2, detuneCents / 1200)).toFixed(3)}*t)`)
-      .join("+");
-  const lfoRate = (def.lfoCycles60 / TRACK_DURATION_SEC).toFixed(5); // cycles/sec
-  const cycleRate = (1 / def.cycleSec).toFixed(5);
-  const breath = `(0.82+0.18*sin(2*PI*${lfoRate}*t))`;
-  const blend = `(0.5-0.5*cos(2*PI*${cycleRate}*t))`;
-
-  // Arpeggio: note i lives in slot i of a cycle = N·stepSec (must divide 60).
-  // Each slot gets a triangular window centred in the slot — a soft pluck
-  // that rises and falls inside its own step, so steps never click and
-  // neighbours never overlap. mod(t-P, CYC) wraps the phase; abs() distance
-  // from the slot centre gives the envelope.
-  const arpLayer = (detuneCents: number): string => {
-    const arp = def.arp;
-    if (!arp) return "0";
-    const n = arp.notes.length;
-    const cyc = (n * arp.stepSec).toFixed(3);
-    const half = (arp.stepSec / 2).toFixed(3);
-    return arp.notes
-      .map(([f, g], i) => {
-        const phase = (i * arp.stepSec).toFixed(3);
-        const freq = (f * Math.pow(2, detuneCents / 1200)).toFixed(3);
-        return `${g.toFixed(4)}*max(0,1-abs(mod(t-${phase},${cyc})-${half})/${half})*sin(2*PI*${freq}*t)`;
-      })
-      .join("+");
-  };
-
-  const left = `((${stack(1, 0)}+${arpLayer(0)})*(1-${blend})+(${stack(def.moveRatio, 0)}+${arpLayer(0)})*${blend})*${breath}`;
-  const right = `((${stack(1, def.detuneCents)}+${arpLayer(def.detuneCents)})*(1-${blend})+(${stack(def.moveRatio, def.detuneCents)}+${arpLayer(def.detuneCents)})*${blend})*${breath}`;
-  return `${left}|${right}`;
-}
+import { ORIGINAL_LIBRARY, bedExpression, type OriginalTrackDef } from "./music-bed-expression";
+export { ORIGINAL_LIBRARY, bedExpression, type OriginalTrackDef } from "./music-bed-expression";
 
 /** Synthesize one original bed as FLAC (loudness-anchored at -16 LUFS). */
 async function synthesizeOriginal(def: OriginalTrackDef): Promise<{ filePath: string; durationSec: number; bytes: number; fingerprint: string }> {
@@ -509,6 +347,10 @@ export async function resolveBedPreview(idOrSlug: string): Promise<BedPreviewSou
 
   const row = await db.musicTrack.findUnique({ where: { id: idOrSlug } }).catch(() => null);
   if (!row) return null;
+  if (row.sourceProvider === ORIGINAL_MUSIC_PROVIDER) {
+    const healed = await healTrackFile(row);
+    return healed ? { graph: null, file: trackAbsolutePath(healed), isPreset: true } : null;
+  }
 
   // Original row (cuid id): recover the slug from the stored file name.
   if (row.isOriginal) {
@@ -535,7 +377,7 @@ export async function resolveBedPreview(idOrSlug: string): Promise<BedPreviewSou
  */
 async function dedupeOriginals(): Promise<number> {
   const rows = await db.musicTrack.findMany({
-    where: { isOriginal: true },
+    where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] },
     orderBy: { createdAt: "asc" },
   });
   const byName = new Map<string, typeof rows>();
@@ -607,7 +449,7 @@ export function seedMusicLibrary(
   if (!force && seedCompleted) {
     if (!orgId) return Promise.resolve({ created: 0, skipped: 0 });
     return (async () => {
-      const mine = await db.musicTrack.findFirst({ where: { isOriginal: true }, select: { id: true } });
+      const mine = await db.musicTrack.findFirst({ where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] }, select: { id: true } });
       if (mine) return { created: 0, skipped: 0 };
       return enqueueSeedPass(force, orgId);
     })();
@@ -660,7 +502,7 @@ async function runSeedPass(
         musicLog.info("music seed paused — the requesting account no longer exists (deleted during the run)");
         break;
       }
-      const existing = await db.musicTrack.findFirst({ where: { name: def.name, isOriginal: true } });
+      const existing = await db.musicTrack.findFirst({ where: { name: def.name, isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] } });
       if (existing && !force) {
         // Row exists but file vanished (fresh clone / partial cleanup) → re-synthesize.
         if (!fs.existsSync(trackAbsolutePath(existing))) {
@@ -924,6 +766,7 @@ const moodTagsOf = (t: MusicTrack): string[] =>
 export async function backfillTrackRights(trackId: string): Promise<MusicTrack | null> {
   const track = await db.musicTrack.findUnique({ where: { id: trackId } });
   if (!track) return null;
+  if (track.sourceProvider === ORIGINAL_MUSIC_PROVIDER) return track;
 
   let fingerprint = track.fingerprint;
   if (!fingerprint) {
@@ -980,7 +823,7 @@ export async function autoPickTrack(
   moodId?: string | null
 ): Promise<MusicTrack | null> {
   const activeAll = await db.musicTrack.findMany({ where: { isActive: true } });
-  const active = activeAll.filter((t) => isRecommendable(t));
+  const active = activeAll.filter((t) => t.sourceProvider !== ORIGINAL_MUSIC_PROVIDER && isRecommendable(t));
   if (active.length === 0) return null;
 
   const pick = (tags: Set<string>): MusicTrack | null => {
@@ -1108,15 +951,15 @@ export async function resolveMusicForVideo(
   let why = "";
 
   if (doc?.mode === "track" && doc.trackId) {
-    track = await db.musicTrack.findFirst({ where: { id: doc.trackId, isActive: true } });
+    track = await explicitMusicTrack(doc.trackId);
     if (track) why = `studio pick “${track.name}”`;
   }
   if (!track && doc?.mode !== "auto" && video.musicTrackId) {
-    track = await db.musicTrack.findFirst({ where: { id: video.musicTrackId, isActive: true } });
+    track = await explicitMusicTrack(video.musicTrackId);
     if (track) why = `pinned track “${track.name}”`;
   }
   if (!track && doc?.mode !== "auto" && settings.mode === "manual" && settings.trackId) {
-    track = await db.musicTrack.findFirst({ where: { id: settings.trackId, isActive: true } });
+    track = await explicitMusicTrack(settings.trackId);
     if (track) why = `default track “${track.name}”`;
   }
   if (!track) {
@@ -1176,7 +1019,27 @@ export async function resolveMusicForVideo(
  *  memo); anything else (an uploaded file gone forever, a failed synth)
  *  returns null — the caller decides the fallback. PURE boundary, no
  *  candidate walk here. */
+async function explicitMusicTrack(id:string):Promise<MusicTrack|null>{
+  const track=await db.musicTrack.findFirst({where:{id,isActive:true}});
+  if(/^om-[a-f0-9]{64}$/.test(id)&&(!track||track.sourceProvider!==ORIGINAL_MUSIC_PROVIDER))throw new Error("Approved original music track missing or revoked");
+  return track;
+}
 async function healTrackFile(track: MusicTrack): Promise<MusicTrack | null> {
+  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+    // Workshop bytes are immutable, never recreated by the old seed healer.
+    const e=JSON.parse(track.provenanceJson??"null") as {sha256?:string;bytes?:number;approvedBy?:string;approvedAt?:string}|null;
+    const prefix=`original-music/${track.organizationId}/${track.id}/`;
+    const sha=e?.sha256??"";
+    if(!track.isActive||!track.isOriginal||track.licenseCategory!=="platform_owned"||!track.commercialUse||
+      !e?.approvedBy||!e.approvedAt||!/^[a-f0-9]{64}$/.test(sha)||track.fingerprint!==sha||track.storageFingerprint!==sha||
+      !Number.isInteger(e.bytes)||e.bytes!==track.fileSizeBytes||track.fileSizeBytes<=0||track.fileSizeBytes>MAX_TRACK_BYTES||
+      !track.filePath.startsWith(prefix)||!new RegExp("^attempt-\\d+-"+sha+"\\.flac$").test(track.filePath.slice(prefix.length)))throw new Error("Approved original music evidence invalid");
+    if(storageDriverKind()!=="local")throw new Error("Legacy renderer cannot resolve approved original music from remote storage");
+    const abs=await materialize(track.filePath);
+    if(abs!==trackAbsolutePath(track)||!fs.existsSync(/*turbopackIgnore: true*/ abs)||fs.statSync(/*turbopackIgnore: true*/ abs).size!==e.bytes||
+      await fingerprintBytes(fs.readFileSync(/*turbopackIgnore: true*/ abs))!==sha)throw new Error("Approved original music bytes missing or changed");
+    return track;
+  }
   const abs = trackAbsolutePath(track);
   if (fs.existsSync(abs)) return track;
   musicLog.warn("resolved music track's file is missing — attempting heal", {

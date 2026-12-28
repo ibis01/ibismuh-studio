@@ -25,6 +25,7 @@ import { db } from "./tenant-db";
 import { assertCtx } from "./tenant";
 import { registerJobHandler, handlerKinds, registerQueueMaintenance } from "./queue";
 import { runStudioRenderJob } from "./pipeline";
+import { runOriginalMusicJob } from "./studio-original-music";
 import { runStoryTransitionPreviewJob, reconcileStoryTransitionPreviews } from "./story-transition-preview";
 import { reconcileStudioRenderQueue } from "./studio-render-queue";
 import { runScriptJob } from "./script-job";
@@ -418,6 +419,7 @@ export function registerDefaultHandlers(): void {
   registerJobHandler("render", (videoId, payload) => runRenderJob(videoId, parseRenderPayload(payload)));
   registerJobHandler("studio-render",runStudioRenderJob);
   registerQueueMaintenance(reconcileStudioRenderQueue);
+  registerJobHandler("studio-original-music",runOriginalMusicJob);
   registerJobHandler("studio-transition-preview",runStoryTransitionPreviewJob);
   registerQueueMaintenance(reconcileStoryTransitionPreviews);
   registerJobHandler("short", (videoId, payload) => runShortJob(videoId, parseShortPayload(payload)));
