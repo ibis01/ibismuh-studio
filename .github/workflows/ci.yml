@@ -292,6 +292,8 @@ jobs:
         run: npm run test:mus04b-classic-music
       - name: Classic complete measured captions (exact receipt and decoded compositor)
         run: npm run test:classic-measured-captions
+      - name: Install Playwright Chromium for native renderer fixtures
+        run: npx playwright install chromium
       - name: SL01A authored silent Slides (exact durable binding and real kinetic frames)
         run: npm run test:sl01a-authored-slides
 
@@ -571,9 +573,7 @@ jobs:
         # The fixture harness renders through a REAL browser — the runner
         # needs the binary (the typed preflight refuses without it, by
         # design, with the install remediation; 48609357541).
-        run: |
-          npx playwright install chromium
-          npm run test:whiteboard-runtime-p0
+        run: npm run test:whiteboard-runtime-p0
 
       # M1 evidence closure (branch chore/m1-evidence-closure, 2026-12-12) —
       # the P2B batteries were registered at 5659982 but CI never ran them:
