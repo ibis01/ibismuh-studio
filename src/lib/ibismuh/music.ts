@@ -48,7 +48,8 @@ async function getSetting(key: string): Promise<string | null> {
 }
 
 import { scratchDir, UPLOAD_ROOT, putFromPath, storageDriverKind, materialize } from "./storage";
-import { ORIGINAL_MUSIC_PROVIDER } from "./original-music-recipe";
+import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, isOriginalMusicProvider } from "./original-music-recipe";
+const GENERATED_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2];
 
 // Storage seam (T-3.7): the library ships as SYSTEM assets — local scratch
 // (_music layout unchanged), s3 driver uploads with system:true (no quota).
@@ -347,7 +348,7 @@ export async function resolveBedPreview(idOrSlug: string): Promise<BedPreviewSou
 
   const row = await db.musicTrack.findUnique({ where: { id: idOrSlug } }).catch(() => null);
   if (!row) return null;
-  if (row.sourceProvider === ORIGINAL_MUSIC_PROVIDER) {
+  if (isOriginalMusicProvider(row.sourceProvider)) {
     const healed = await healTrackFile(row);
     return healed ? { graph: null, file: trackAbsolutePath(healed), isPreset: true } : null;
   }
@@ -377,7 +378,7 @@ export async function resolveBedPreview(idOrSlug: string): Promise<BedPreviewSou
  */
 async function dedupeOriginals(): Promise<number> {
   const rows = await db.musicTrack.findMany({
-    where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] },
+    where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{notIn:GENERATED_MUSIC_PROVIDERS}}] },
     orderBy: { createdAt: "asc" },
   });
   const byName = new Map<string, typeof rows>();
@@ -449,7 +450,7 @@ export function seedMusicLibrary(
   if (!force && seedCompleted) {
     if (!orgId) return Promise.resolve({ created: 0, skipped: 0 });
     return (async () => {
-      const mine = await db.musicTrack.findFirst({ where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] }, select: { id: true } });
+      const mine = await db.musicTrack.findFirst({ where: { isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{notIn:GENERATED_MUSIC_PROVIDERS}}] }, select: { id: true } });
       if (mine) return { created: 0, skipped: 0 };
       return enqueueSeedPass(force, orgId);
     })();
@@ -502,7 +503,7 @@ async function runSeedPass(
         musicLog.info("music seed paused — the requesting account no longer exists (deleted during the run)");
         break;
       }
-      const existing = await db.musicTrack.findFirst({ where: { name: def.name, isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}}] } });
+      const existing = await db.musicTrack.findFirst({ where: { name: def.name, isOriginal: true, OR: [{sourceProvider:null},{sourceProvider:{notIn:GENERATED_MUSIC_PROVIDERS}}] } });
       if (existing && !force) {
         // Row exists but file vanished (fresh clone / partial cleanup) → re-synthesize.
         if (!fs.existsSync(trackAbsolutePath(existing))) {
@@ -766,7 +767,7 @@ const moodTagsOf = (t: MusicTrack): string[] =>
 export async function backfillTrackRights(trackId: string): Promise<MusicTrack | null> {
   const track = await db.musicTrack.findUnique({ where: { id: trackId } });
   if (!track) return null;
-  if (track.sourceProvider === ORIGINAL_MUSIC_PROVIDER) return track;
+  if (isOriginalMusicProvider(track.sourceProvider)) return track;
 
   let fingerprint = track.fingerprint;
   if (!fingerprint) {
@@ -823,7 +824,7 @@ export async function autoPickTrack(
   moodId?: string | null
 ): Promise<MusicTrack | null> {
   const activeAll = await db.musicTrack.findMany({ where: { isActive: true } });
-  const active = activeAll.filter((t) => isRecommendable(t)).filter((t) => t.sourceProvider !== ORIGINAL_MUSIC_PROVIDER);
+  const active = activeAll.filter((t) => isRecommendable(t)).filter((t) => !isOriginalMusicProvider(t.sourceProvider));
   if (active.length === 0) return null;
 
   const pick = (tags: Set<string>): MusicTrack | null => {
@@ -1021,11 +1022,12 @@ export async function resolveMusicForVideo(
  *  candidate walk here. */
 async function explicitMusicTrack(id:string):Promise<MusicTrack|null>{
   const track=await db.musicTrack.findFirst({where:{id,isActive:true}});
-  if(/^om-[a-f0-9]{64}$/.test(id)&&(!track||track.sourceProvider!==ORIGINAL_MUSIC_PROVIDER))throw new Error("Approved original music track missing or revoked");
+  if(/^om-[a-f0-9]{64}$/.test(id)&&(!track||!isOriginalMusicProvider(track.sourceProvider)))throw new Error("Approved original music track missing or revoked");
   return track;
 }
 async function healTrackFile(track: MusicTrack): Promise<MusicTrack | null> {
-  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+  if(isOriginalMusicProvider(track.sourceProvider)){
+    await (await import("./studio-original-music")).assertApprovedOriginalMusicTrack(track);
     // Workshop bytes are immutable, never recreated by the old seed healer.
     const e=JSON.parse(track.provenanceJson??"null") as {sha256?:string;bytes?:number;approvedBy?:string;approvedAt?:string}|null;
     const prefix=`original-music/${track.organizationId}/${track.id}/`;

@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
-import { ORIGINAL_MUSIC_PROVIDER,readOriginalMusicBytes } from "@/lib/ibismuh/studio-original-music";
+import { isOriginalMusicProvider,readOriginalMusicBytes } from "@/lib/ibismuh/studio-original-music";
 import { HttpError } from "@/lib/ibismuh/dto-mappers";
 import { trackAbsolutePath } from "@/lib/ibismuh/music";
 
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const track = await db.musicTrack.findUnique({ where: { id } });
   if (!track) return NextResponse.json({ error: "Track not found" }, { status: 404 });
 
-  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+  if(isOriginalMusicProvider(track.sourceProvider)){
     try{
       const bytes=await readOriginalMusicBytes(track);
       return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"audio/flac","Content-Length":String(bytes.length),"Cache-Control":"private, no-store"}});

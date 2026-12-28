@@ -34,7 +34,7 @@ try{
  const env={...process.env,IBISMUH_STUDIO_ENQUEUE_ONLY:"0",IBISMUH_STUDIO_NO_CLAIM:"0",IBISMUH_STUDIO_CLAIM:"1",NODE_ENV:"development"};
  worker=spawn(process.execPath,["--import","tsx","scripts/worker.mts"],{env,detached:true,stdio:["ignore","inherit","inherit"]});
  for(const c of [{mood:"documentary",energy:"medium",seed:20261228},{mood:"suspense",energy:"low",seed:20261229},{mood:"uplifting-ad",energy:"high",seed:20261230}]){
-  await page.getByLabel("Original music mood").selectOption(c.mood);await page.getByLabel("Original music energy").selectOption(c.energy);await page.getByLabel("Original music duration").selectOption("15");await page.getByLabel("Original music seed").fill(String(c.seed));
+  await page.getByLabel("Original music composer").selectOption("studio-original-v1");await page.getByLabel("Original music mood").selectOption(c.mood);await page.getByLabel("Original music energy").selectOption(c.energy);await page.getByLabel("Original music duration").selectOption("15");await page.getByLabel("Original music seed").fill(String(c.seed));
   const generating=page.waitForResponse(r=>r.url().endsWith("/api/music/original")&&r.request().method()==="POST",{timeout:120000});await generate.click();const started=await generating;assert.ok(started.ok(),await started.text());
   const initial=(await started.json()).request;assert.ok(initial.recipeFingerprint&&initial.jobId);
   const card=page.locator('[data-recipe-fingerprint="'+initial.recipeFingerprint+'"]');

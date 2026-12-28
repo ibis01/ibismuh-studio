@@ -13,6 +13,7 @@ import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import { parsePlanEnvelope } from "./plan-envelope";
 import { HttpError, ACTIVE_JOB_STATES, loadProjectRow, safeAssetPath } from "./dto-mappers";
 import { evidenceComplete, isCommercialEligible } from "./music-rights";
+import { isOriginalMusicProvider } from "./original-music-recipe";
 import { rankCandidates } from "./music-director";
 import { MUSIC_SLIDER_GAIN } from "./music";
 import { CUE_MOODS, CUE_ENERGIES, musicRegions, compileMusicCues, type CompiledMusicCue } from "./studio-music-cues";
@@ -86,7 +87,10 @@ async function fileHash(file: string, maxBytes: number): Promise<string> { const
     refuse("approved audio file missing, non-regular or exceeds the local mix bound"); const h = createHash("sha256"); for await (const chunk of createReadStream(file))
     h.update(chunk as Buffer); return h.digest("hex"); }
 async function verifiedTrack(id: string) { const track = await db.musicTrack.findFirst({ where: { id, organizationId: orgId() } }); if (!track || !trackEligible(track))
-    refuse("selected music track is unavailable or rights verification failed", 404); const file = await materialize(track.filePath).catch(() => refuse("approved music file is missing")); if ((await stat(file).catch(() => null))?.size !== track.fileSizeBytes || await fileHash(file, MAX_BED_BYTES) !== storedFingerprint(track))
+    refuse("selected music track is unavailable or rights verification failed", 404);
+    if(isOriginalMusicProvider(track.sourceProvider)||/^om-[a-f0-9]{64}$/.test(track.id))
+        await (await import("./studio-original-music")).assertApprovedOriginalMusicTrack(track);
+    const file = await materialize(track.filePath).catch(() => refuse("approved music file is missing")); if ((await stat(file).catch(() => null))?.size !== track.fileSizeBytes || await fileHash(file, MAX_BED_BYTES) !== storedFingerprint(track))
     refuse("approved music bytes changed; reverify the track"); return { track, file }; }
 async function currentNarration(project: StudioProject, verifyBytes = false) {
     const rev = project.currentPlanRevisionId ? await db.planRevision.findFirst({ where: { id: project.currentPlanRevisionId, projectId: project.id, organizationId: orgId() } }) : null;

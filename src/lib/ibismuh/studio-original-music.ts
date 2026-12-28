@@ -13,10 +13,11 @@ import { currentJobLease, kickQueue, LeaseLostError } from "./queue";
 import { JobCancelledError } from "./cancel";
 import { PermanentJobError } from "./permanent-failure";
 import { materialize, putFromPath, remove, stat as storageStat } from "./storage";
-import { ORIGINAL_MUSIC_PROVIDER, buildOriginalMusicRecipe, parseOriginalMusicControls, type OriginalMusicControls } from "./original-music-recipe";
+import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, originalMusicProviderFor, isOriginalMusicProvider, buildOriginalMusicRecipe, parseOriginalMusicControls, type OriginalMusicControls } from "./original-music-recipe";
 import type { OriginalMusicRequestDTO } from "./studio-original-music-contract";
 
-export { ORIGINAL_MUSIC_PROVIDER } from "./original-music-recipe";
+export { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, isOriginalMusicProvider } from "./original-music-recipe";
+export const ORIGINAL_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2];
 const KIND="studio-original-music" as const, MAX_BYTES=24*1024*1024;
 const ACTIVE=["pending","running"];
 const HASH=/^[a-f0-9]{64}$/;
@@ -40,7 +41,7 @@ function evidence(t:MusicTrack,b:Binding,j:Job):Evidence{
   const e=JSON.parse(t.provenanceJson??"null") as Evidence;
   if(!e||e.version!==1||e.jobId!==j.id||e.recipeFingerprint!==b.recipeFingerprint||
     canonicalStringify(e.recipe)!==canonicalStringify(b.recipe)||canonicalStringify(e.controls)!==canonicalStringify(b.controls)||
-    t.id!==b.trackId||t.organizationId!==b.organizationId||t.sourceProvider!==ORIGINAL_MUSIC_PROVIDER||!t.isOriginal||
+    t.id!==b.trackId||t.organizationId!==b.organizationId||t.sourceProvider!==originalMusicProviderFor(b.recipe.version)||!t.isOriginal||
     t.licenseCategory!=="platform_owned"||t.licenseType!=="Ibismuh Studio Original"||!t.licenseEvidence||!t.rightsVerifiedAt||!t.commercialUse||t.attributionRequired||t.territory!=="*"||t.licenseExpiry||
     !HASH.test(e.sha256)||t.fingerprint!==e.sha256||t.storageFingerprint!==e.sha256||t.fileSizeBytes!==e.bytes||!Number.isInteger(e.bytes)||e.bytes<=0||e.bytes>MAX_BYTES||
     !Number.isFinite(e.integratedLufs)||Math.abs(e.integratedLufs+16)>2||!Number.isFinite(e.truePeakDbtp)||e.truePeakDbtp> -1||
@@ -84,7 +85,7 @@ export async function requestOriginalMusic(raw:unknown){
     const existing=await tx.job.findUnique({where:{idempotencyKey:KIND+":"+b.trackId}});
     if(existing)return existing;
     if(await tx.job.count({where:{organizationId:ctx.organizationId,kind:KIND,status:{in:ACTIVE}}})>=1)throw new HttpError(429,"One original music request is already outstanding");
-    if(await tx.musicTrack.count({where:{organizationId:ctx.organizationId,sourceProvider:ORIGINAL_MUSIC_PROVIDER}})>=24)throw new HttpError(429,"Original music library limit reached; remove unused tracks first");
+    if(await tx.musicTrack.count({where:{organizationId:ctx.organizationId,sourceProvider:{in:ORIGINAL_MUSIC_PROVIDERS}}})>=24)throw new HttpError(429,"Original music library limit reached; remove unused tracks first");
     if(await tx.job.count({where:{organizationId:ctx.organizationId,kind:KIND,createdAt:{gte:new Date(Date.now()-86400000)}}})>=12)throw new HttpError(429,"Daily original music request limit reached");
     return tx.job.create({data:{organizationId:ctx.organizationId,userId:ctx.userId,kind:KIND,entityId:b.trackId,idempotencyKey:KIND+":"+b.trackId,maxAttempts:2,status:"pending",payload:canonicalStringify(b)}});
   });kickQueue();return dto(j);
@@ -94,7 +95,7 @@ export async function cancelOriginalMusic(jobId:string){
     await lockStudioAdmission(tx,ctx.organizationId);
     const j=await tx.job.findFirst({where:{id:jobId,organizationId:ctx.organizationId,kind:KIND}});
     if(!j)throw new HttpError(404,"Original music request not found");
-    if(ACTIVE.includes(j.status)&&await tx.musicTrack.findFirst({where:{id:j.entityId,organizationId:ctx.organizationId,sourceProvider:ORIGINAL_MUSIC_PROVIDER},select:{id:true}}))throw new HttpError(409,"Composition already published and finishing");
+    if(ACTIVE.includes(j.status)&&await tx.musicTrack.findFirst({where:{id:j.entityId,organizationId:ctx.organizationId,sourceProvider:{in:ORIGINAL_MUSIC_PROVIDERS}},select:{id:true}}))throw new HttpError(409,"Composition already published and finishing");
     if(ACTIVE.includes(j.status))await tx.job.updateMany({where:{id:j.id,leaseToken:j.leaseToken,status:j.status},data:{cancelRequested:true,...(j.status==="pending"?{status:"cancelled",endedAt:new Date()}:{})}});
   });return dto(await job(jobId));
 }
@@ -113,11 +114,24 @@ export async function approveOriginalMusic(jobId:string){
     if(updated.count!==1)throw new HttpError(409,"Original music track changed");
   });return dto(await job(jobId));
 }
-export async function readOriginalMusicBytes(track:MusicTrack){
+async function originalMusicBinding(track:MusicTrack,requireApproved=false){
   const ctx=assertCtx("Original music audio");
+  if(track.organizationId!==ctx.organizationId||!isOriginalMusicProvider(track.sourceProvider))throw new HttpError(404,"Original music audition not ready");
   const j=await db.job.findFirst({where:{organizationId:ctx.organizationId,kind:KIND,entityId:track.id,status:"done",cancelRequested:false}});
   if(!j)throw new HttpError(404,"Original music audition not ready");
-  return (await verifiedBytes(track,parseBinding(j),j)).bytes;
+  const b=parseBinding(j);
+  evidence(track,b,j);
+  if(requireApproved&&!track.isActive)throw new HttpError(409,"Original music track is not approved");
+  return {j,b};
+}
+/** Generated-only metadata authority; existing render paths separately verify
+ * the exact storage bytes and unchanged project approval fingerprint. */
+export async function assertApprovedOriginalMusicTrack(track:MusicTrack){
+  await originalMusicBinding(track,true);
+}
+export async function readOriginalMusicBytes(track:MusicTrack){
+  const {j,b}=await originalMusicBinding(track);
+  return (await verifiedBytes(track,b,j)).bytes;
 }
 async function checkLease(b:Binding,tx:StudioRenderTx=db,lock=false){
   const lease=currentJobLease();if(!lease)throw new PermanentJobError("Original music requires durable queue lease");
@@ -148,7 +162,7 @@ export async function runOriginalMusicJob(trackId:string,payload:unknown):Promis
     const e:Evidence={version:1,jobId:j.id,recipeFingerprint:b.recipeFingerprint,controls:b.controls,recipe:b.recipe,sha256:out.sha256,bytes:out.bytes,durationSec:out.durationSec,sampleCount:out.sampleCount,integratedLufs:out.measurement.integratedLUFS,truePeakDbtp:out.measurement.truePeakDBTP};
     await db.$transaction(async tx=>{
       await lockStudioAdmission(tx,ctx.organizationId);await checkLease(b,tx,true);
-      await tx.musicTrack.create({data:{id:b.trackId,organizationId:ctx.organizationId,name:"Original "+b.controls.mood+" "+b.recipeFingerprint.slice(0,12),moods:b.recipe.engine.moods.join(","),genre:b.recipe.engine.genre,filePath:key as string,fileSizeBytes:out.bytes,durationSec:out.durationSec,isOriginal:true,isActive:false,licenseType:"Ibismuh Studio Original",licenseCategory:"platform_owned",commercialUse:true,attributionRequired:false,licenseEvidence:"Original deterministic local composition; no third-party samples. Recipe studio-original-v1, checksum in provenance.",sourceProvider:ORIGINAL_MUSIC_PROVIDER,territory:"*",fingerprint:out.sha256,storageFingerprint:out.sha256,rightsVerifiedAt:new Date(),provenanceJson:canonicalStringify(e)}});
+      await tx.musicTrack.create({data:{id:b.trackId,organizationId:ctx.organizationId,name:"Original "+b.controls.mood+" "+b.recipeFingerprint.slice(0,12),moods:b.recipe.engine.moods.join(","),genre:b.recipe.engine.genre,filePath:key as string,fileSizeBytes:out.bytes,durationSec:out.durationSec,isOriginal:true,isActive:false,licenseType:"Ibismuh Studio Original",licenseCategory:"platform_owned",commercialUse:true,attributionRequired:false,licenseEvidence:"Original deterministic local composition; no third-party samples. Recipe "+b.recipe.version+", checksum in provenance.",sourceProvider:originalMusicProviderFor(b.recipe.version),territory:"*",fingerprint:out.sha256,storageFingerprint:out.sha256,rightsVerifiedAt:new Date(),provenanceJson:canonicalStringify(e)}});
     });published=true;
   }finally{
     await rm(/*turbopackIgnore: true*/dir,{recursive:true,force:true});

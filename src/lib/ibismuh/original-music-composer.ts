@@ -7,7 +7,8 @@ import { canonicalStringify } from "./canonical-json";
 import { runProcess } from "./proc";
 import { measureLoudness, normalizationFilter, type LoudnessMeasurement } from "./audiomix";
 import { bedExpression } from "./music-bed-expression";
-import { buildOriginalMusicRecipe, type OriginalMusicControls, type OriginalMusicRecipe } from "./original-music-recipe";
+import { renderOriginalMusicV2Raw } from "./original-music-render-v2";
+import { ORIGINAL_MUSIC_VERSION_V2, buildOriginalMusicRecipe, type OriginalMusicControls, type OriginalMusicRecipe } from "./original-music-recipe";
 
 export interface OriginalMusicResult {
   path:string; controls:OriginalMusicControls; recipe:OriginalMusicRecipe; recipeHash:string;
@@ -27,7 +28,8 @@ export async function generateOriginalMusic(input:{
   const raw=path.join(scratch,"raw.wav"), final=path.join(scratch,"final.flac");
   const samples=48000*recipe.controls.durationSec;
   try{
-    await runProcess("ffmpeg",["-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i",`aevalsrc='${bedExpression(recipe.engine)}':s=48000:d=${recipe.controls.durationSec}`,
+    if(recipe.version===ORIGINAL_MUSIC_VERSION_V2) await renderOriginalMusicV2Raw(recipe.score,raw,input.checkCancelled);
+    else await runProcess("ffmpeg",["-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i",`aevalsrc='${bedExpression(recipe.engine)}':s=48000:d=${recipe.controls.durationSec}`,
       "-af",`lowpass=f=${recipe.engine.lowpassHz},afade=t=in:ss=0:ns=${recipe.fadeInSamples},afade=t=out:ss=${samples-recipe.fadeOutSamples}:ns=${recipe.fadeOutSamples},atrim=end_sample=${samples},asetpts=N/SR/TB`,
       "-ar","48000","-ac","2","-c:a","pcm_s24le","-y",raw],{timeoutMs:120000});
     await input.checkCancelled?.();
