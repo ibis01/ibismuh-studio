@@ -10,6 +10,9 @@ export async function GET(req: NextRequest) {
 
   const [videos, channels, activities, statRows] = await Promise.all([
     db.video.findMany({
+      // Logical active projects only; delivery metric/stat history below
+      // remains tied to each exact historical Video.
+      where:{OR:[{authoredSlideRootId:null},{authoredSlideCurrentRootId:{not:null}}]},
       select: { status: true, audioDuration: true, createdAt: true },
     }),
     db.channel.count(),

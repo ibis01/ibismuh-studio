@@ -38,3 +38,19 @@ export interface AuthoredSlidesState {
   deck:AuthoredSlidesDeck; previewReadyIndices:number[]; finalReady:boolean;
   job:{status:string;error:string|null;progress:number|null;label:string|null}|null;
 }
+
+
+/** Same logical deck, immutable per-version Video identity. */
+export interface AuthoredSlideLineage {
+  rootId:string;parentId:string|null;revision:number;current:boolean;
+}
+export interface AuthoredSlideRevisionDTO {
+  videoId:string;revision:number;parentId:string|null;current:boolean;
+  topic:string;fingerprint:string;createdAt:string;
+  /** Stored flag only; selected status/playback reverify rights and bytes. */
+  hasVideo:boolean;
+}
+export interface AuthoredSlidesLineageState {
+  rootId:string;currentId:string;versions:AuthoredSlideRevisionDTO[];
+}
+export type AuthoredSlideRevisionHistory=AuthoredSlidesLineageState;

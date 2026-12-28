@@ -13,8 +13,10 @@ import { gateTierRequest,gateTierRenderQuota } from "./tier-limits";
 import { publishLeasedArtifact } from "./render";
 import { materialize, stat,remove } from "./storage";
 import { renderAuthoredSlides } from "./authored-slide-renderer";
+import { AUTHORED_MAX_REVISIONS,authoredSlideLineage,requireCurrentAuthoredSlide,hasAuthoredRevisionLineage } from "./authored-slide-lineage";
+import type { StudioRenderTx } from "./studio-render-queue";
 import { resolveAuthoredSlideBindings,verifyAuthoredDeckImages } from "./authored-slide-assets";
-import { authoredDeckAspect,authoredDeckDimensions,type AuthoredSlidesDeck,type AuthoredSlidesState } from "./authored-slides-contract";
+import { authoredDeckAspect,authoredDeckDimensions,type AuthoredSlidesDeck,type AuthoredSlidesState,type AuthoredSlideRevisionHistory } from "./authored-slides-contract";
 
 export { AuthoredSlidesError,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
 import { refuse,obj,exact,hex,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
@@ -33,6 +35,65 @@ export async function createAuthoredSlides(raw:unknown){
    await lockStudioAdmission(tx,ctx.organizationId);
    await verifyAuthoredDeckImages(deck,false,tx);
    return tx.video.create({data});
+ });
+}
+const historySelect={id:true,organizationId:true,authoredSlideDeckJson:true,authoredSlideRootId:true,authoredSlideParentId:true,authoredSlideRevision:true,authoredSlideCurrentRootId:true,topic:true,createdAt:true,hasVideo:true} as const;
+type HistoryReader=Pick<StudioRenderTx,"video">;
+async function authoredHistory(video:Video,reader:HistoryReader=db):Promise<AuthoredSlideRevisionHistory>{
+ requireDeck(video);
+ if(video.organizationId!==assertCtx("authored deck history").organizationId)return refuse("Deck not found",404);
+ const lineage=authoredSlideLineage(video);
+ const rows=hasAuthoredRevisionLineage(video)?
+   await reader.video.findMany({where:{organizationId:video.organizationId,authoredSlideRootId:lineage.rootId},orderBy:{authoredSlideRevision:"desc"},take:AUTHORED_MAX_REVISIONS+1,select:historySelect}):
+   [video];
+ if(rows.length===0||rows.length>AUTHORED_MAX_REVISIONS)return refuse("Authored revision history is corrupt",409);
+ const ascending=[...rows].reverse();
+ const versions=ascending.map((row,i)=>{
+   const l=authoredSlideLineage(row);
+   if(row.organizationId!==video.organizationId||l.rootId!==lineage.rootId||l.revision!==i+1||l.parentId!==(i?ascending[i-1].id:null)||
+      l.current!==(i===ascending.length-1)||!row.authoredSlideDeckJson)return refuse("Authored revision chain is incomplete or corrupt",409);
+   const deck=readAuthoredSlidesDeck(row.authoredSlideDeckJson);
+   return {videoId:row.id,revision:l.revision,parentId:l.parentId,current:l.current,topic:row.topic,fingerprint:deck.fingerprint,createdAt:row.createdAt.toISOString(),hasVideo:row.hasVideo};
+ });
+ if(!versions.some(v=>v.videoId===video.id))return refuse("Authored version is missing from its history",409);
+ return {rootId:lineage.rootId,currentId:versions[versions.length-1].videoId,versions:versions.reverse()};
+}
+export async function getAuthoredSlideHistory(video:Video):Promise<AuthoredSlideRevisionHistory>{return authoredHistory(video);}
+export async function saveAuthoredSlideRevision(video:Video,raw:unknown):Promise<Video>{
+ const ctx=assertCtx("save authored deck revision");
+ if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
+ if(video.organizationId!==ctx.organizationId)return refuse("Deck not found",404);
+ const prior=requireDeck(video),lineage=requireCurrentAuthoredSlide(video);
+ const body=obj(raw);exact(body,["expectedFingerprint","topic","rows","aspect"]);
+ if(typeof body.expectedFingerprint!=="string"||!hex.test(body.expectedFingerprint))return refuse("Expected current deck fingerprint required");
+ if(body.expectedFingerprint!==prior.fingerprint)return refuse("Authored version changed; reload the current version",409);
+ const input={topic:body.topic,rows:body.rows,aspect:body.aspect===undefined?authoredDeckAspect(prior):body.aspect};
+ const {topic,deck}=authorSlides(input,await resolveAuthoredSlideBindings(input));
+ if(topic===video.topic&&deck.fingerprint===prior.fingerprint)return refuse("No authored changes to save",409);
+ return db.$transaction(async tx=>{
+   await lockStudioAdmission(tx,ctx.organizationId);
+   const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
+   if(!fresh)return refuse("Deck not found",404);
+   const current=requireCurrentAuthoredSlide(fresh);
+   if(current.rootId!==lineage.rootId||current.revision!==lineage.revision||requireDeck(fresh).fingerprint!==body.expectedFingerprint||fresh.topic!==video.topic)
+     return refuse("Authored version changed; reload the current version",409);
+   const history=await authoredHistory(fresh,tx);
+   if(history.currentId!==fresh.id)return refuse("Authored current version changed",409);
+   if(history.versions.length>=AUTHORED_MAX_REVISIONS)return refuse("Authored deck revision limit reached (50)",409);
+   if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,entityId:{in:history.versions.map(v=>v.videoId)},status:{in:["pending","running"]}}}))
+     return refuse("Wait for the active authored deck job before saving a revision",409);
+   // Replacement of a revoked prior image is allowed, but every new source
+   // must pass current approval. Historical playback retains its own checks.
+   await verifyAuthoredDeckImages(deck,false,tx);
+   const updated=await tx.video.updateMany({where:{id:fresh.id,organizationId:ctx.organizationId,authoredSlideDeckJson:fresh.authoredSlideDeckJson,
+     authoredSlideRootId:fresh.authoredSlideRootId,authoredSlideRevision:fresh.authoredSlideRevision,authoredSlideCurrentRootId:fresh.authoredSlideCurrentRootId},
+     data:{authoredSlideRootId:current.rootId,authoredSlideRevision:current.revision,authoredSlideCurrentRootId:null}});
+   if(updated.count!==1)return refuse("Authored revision compare-and-swap refused",409);
+   // New Video id owns a new private artifact prefix and job history. Do
+   // not inherit any old delivery flag, receipt, script or current approval.
+   return tx.video.create({data:{organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",
+     aspectRatio:authoredDeckAspect(deck),frameRate:30,musicEnabled:false,burnCaptions:false,hasVoiceover:false,
+     authoredSlideDeckJson:JSON.stringify(deck),authoredSlideRootId:current.rootId,authoredSlideParentId:fresh.id,authoredSlideRevision:current.revision+1,authoredSlideCurrentRootId:current.rootId}});
  });
 }
 interface LegacyReceipt {fingerprint:string;sceneRef:string|null;key:string;sha256:string;bytes:number;frames:number;jobId:string;leaseToken:number;}
@@ -104,7 +165,7 @@ export function parseAuthoredSlidesPayload(raw:unknown):AuthoredSlidesPayload{
 }
 export async function enqueueAuthoredSlides(video:Video,payload:AuthoredSlidesPayload){
  const ctx=assertCtx("enqueue authored slides");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
- const deck=requireDeck(video);
+ const deck=requireDeck(video);requireCurrentAuthoredSlide(video);
  if(payload.fingerprint!==deck.fingerprint||payload.sceneRef!==null&&!deck.rows.some(r=>r.sceneRef===payload.sceneRef))return refuse("Authored deck changed; reload",409);
  await verifyAuthoredDeckImages(deck,true);
  const tier=await gateTierRequest({organizationId:ctx.organizationId,userId:ctx.userId,role:ctx.role,scope:"render"});if(!tier.ok)return refuse(String(tier.body.error),tier.status);
@@ -112,6 +173,7 @@ export async function enqueueAuthoredSlides(video:Video,payload:AuthoredSlidesPa
    await lockStudioAdmission(tx,ctx.organizationId);
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh||requireDeck(fresh).fingerprint!==deck.fingerprint)return refuse("Authored deck changed",409);
+   requireCurrentAuthoredSlide(fresh);
    await verifyAuthoredDeckImages(deck,false,tx);
    if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,entityId:video.id,status:{in:["pending","running"]}}}))return refuse("A deck job is active",409);
    const r=artifactReceipt(fresh,payload.sceneRef);
@@ -134,6 +196,7 @@ export async function deleteAuthoredSlides(video:Video):Promise<void>{
   await lockStudioAdmission(tx,ctx.organizationId);
   const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
   if(!fresh||fresh.authoredSlideDeckJson===null)return refuse("Deck not found",404);
+  if(hasAuthoredRevisionLineage(fresh))return refuse("This deck has retained revision history; individual versions cannot be deleted",409);
   if(await tx.job.findFirst({where:{entityId:video.id,organizationId:ctx.organizationId,status:{in:["pending","running"]}}}))return refuse("Cancel the active deck job and wait for it to settle before deleting",409);
   await tx.video.delete({where:{id:video.id,organizationId:ctx.organizationId}});
  });
@@ -153,7 +216,7 @@ export async function cancelAuthoredSlides(video:Video){
 export async function runAuthoredSlidesJob(video:Video,raw:unknown):Promise<void>{
  const ctx=assertCtx("authored slides worker"),lease=currentJobLease();if(!lease)throw new Error("Authored deck requires durable lease");
  if(!["owner","admin","editor"].includes(ctx.role))throw new Error("Authored deck editor permission revoked");
- const deck=requireDeck(video),payload=parseAuthoredSlidesPayload(raw);
+ const deck=requireDeck(video),payload=parseAuthoredSlidesPayload(raw);requireCurrentAuthoredSlide(video);
  if(payload.fingerprint!==deck.fingerprint||payload.sceneRef!==null&&!deck.rows.some(r=>r.sceneRef===payload.sceneRef))throw new Error("Authored render binding changed");
  const checkCancelled=async()=>{
    const row=await db.job.findFirst({where:{id:lease.jobId,entityId:video.id,organizationId:ctx.organizationId,kind:"render",status:"running",leaseToken:lease.leaseToken,leaseExpiresAt:{gt:new Date()}}});
@@ -190,6 +253,7 @@ export async function runAuthoredSlidesJob(video:Video,raw:unknown):Promise<void
    if(locked.count!==1)throw new LeaseLostError("Authored render publication refused (cancelled or stale lease)");
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh||requireDeck(fresh).fingerprint!==deck.fingerprint)throw new Error("Authored deck changed before publication");
+   requireCurrentAuthoredSlide(fresh);
    await verifyAuthoredDeckImages(deck,false,tx);
    const common:LegacyReceipt={fingerprint:deck.fingerprint,sceneRef:payload.sceneRef,key,sha256:rendered.sha256,bytes,frames:rendered.frames,jobId:lease.jobId,leaseToken:lease.leaseToken};
    const receipt:Receipt=deck.version===3?{...common,version:3,aspect:deck.aspect,width:expected.width,height:expected.height,fps:30,audioStreams:0,blackFrames:0}:

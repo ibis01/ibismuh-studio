@@ -72,7 +72,9 @@ export async function GET(req: NextRequest) {
 
   // Ready + published videos for the scheduling sidebar
   const schedulable = await db.video.findMany({
-    where: { status: { in: ["ready", "published"] } },
+    // Existing schedule slots keep their exact historical Video relation.
+    // Only the active project representative appears in this chooser.
+    where: { status: { in: ["ready", "published"] },OR:[{authoredSlideRootId:null},{authoredSlideCurrentRootId:{not:null}}] },
     select: {
       id: true,
       title: true,

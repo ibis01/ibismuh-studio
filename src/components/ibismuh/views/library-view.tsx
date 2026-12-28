@@ -242,7 +242,7 @@ export function LibraryView() {
                       </p>
                       <p className="text-xs text-muted-foreground mt-1 truncate">
                         {v.niche} · {v.wordCount ?? 0}w · {timeAgo(v.createdAt)}
-                        {v.channelName ? ` · ${v.channelName}` : ""}
+                        {v.channelName ? ` · ${v.channelName}` : ""}{v.authoredSlideLineage&&v.authoredSlideLineage.revision>1?` · Version ${v.authoredSlideLineage.revision}`:""}
                       </p>
                     </button>
                     <div className="flex items-center gap-1 shrink-0">
@@ -288,6 +288,8 @@ export function LibraryView() {
                             size="icon"
                             className="h-8 w-8 text-muted-foreground hover:text-red-300 hover:bg-red-500/10"
                             aria-label="Delete video"
+                            disabled={!!v.authoredSlideLineage&&v.authoredSlideLineage.revision>1}
+                            title={v.authoredSlideLineage&&v.authoredSlideLineage.revision>1?"Version history is retained; open the project to review previous versions.":undefined}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
