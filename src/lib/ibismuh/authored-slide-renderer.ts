@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import { renderKineticSlideClips } from "./slides-kinetic";
+import { authoredBarWeights, renderKineticSlideClips } from "./slides-kinetic";
 import { sanitizeSlideSpec, sanitizeBrandAccent, type SlideBrand, type SlideSpec } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
@@ -52,6 +52,7 @@ function validate(input: AuthoredSlideRenderInput): void {
     const spec = row.spec;
     if (!isDeepStrictEqual(spec,sanitizeSlideSpec(spec)) || spec.useImage || !["statement","steps","bars"].includes(spec.layout) || index === 0 && spec.layout !== "statement") throw new Error("Unsupported or noncanonical authored slide spec");
     if (spec.layout === "steps" && spec.steps.length < 2 || spec.layout === "bars" && (!spec.number || spec.bars.length < 2 || spec.bars.some(b => !b.valueText))) throw new Error("Authored slide missing its actual focal content");
+    if (spec.layout === "bars") authoredBarWeights(spec);
   }
   if (input.slides.reduce((sum,row)=>sum+row.frames,0)>30*AUTHORED_SLIDE_FPS) throw new Error("Authored deck exceeds 30 seconds");
   if (input.selectedSceneRef !== undefined && !refs.has(input.selectedSceneRef)) throw new Error("Selected authored scene is absent");

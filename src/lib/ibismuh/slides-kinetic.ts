@@ -222,11 +222,34 @@ export interface SlideFrameState {
 
 /** The ONE frame rule: (spec, tMs, scene duration, camera) → frame state.
  *  Pure — same input → byte-identical output (the sweep-hash pin). */
+/** Authored comparison values must determine the final widths. This is a
+ * strict opt-in law; legacy generated decks retain their historical animation. */
+export function authoredBarWeights(spec: SlideSpec): number[] {
+  if (spec.layout !== "bars") return [];
+  const positiveDecimal = (s: unknown): number => {
+    if (typeof s !== "string" || s.length > 14 || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) throw new Error("Invalid authored bar value");
+    const n = Number(s);
+    if (!Number.isFinite(n) || n <= 0) throw new Error("Invalid authored bar value");
+    return n;
+  };
+  if (spec.bars.length < 2 || spec.bars.length > 4) throw new Error("Invalid authored bar count");
+  const values = spec.bars.map(row => positiveDecimal(row.valueText));
+  const maximum = Math.max(...values);
+  if (positiveDecimal(spec.number) !== maximum) throw new Error("Authored bar maximum value mismatch");
+  return values.map((value,i) => {
+    const expected = value / maximum;
+    const supplied = spec.bars[i].weight;
+    if (expected < 0.04 || !Number.isFinite(supplied) || supplied < 0.04 || supplied > 1 || Math.abs(supplied - expected) > 0.000001) throw new Error("Invalid authored bar width");
+    return expected;
+  });
+}
+
 export function slideFrameAt(
   spec: SlideSpec,
   tMs: number,
   durationMs: number,
-  camera: { kind: SlideCameraKind; amp: number }
+  camera: { kind: SlideCameraKind; amp: number },
+  strictAuthored = false
 ): SlideFrameState {
   const t = Math.max(0, tMs);
 
@@ -290,13 +313,14 @@ export function slideFrameAt(
     }
   }
 
+  const authoredWeights = strictAuthored && spec.layout === "bars" ? authoredBarWeights(spec) : null;
   const barProgress = spec.bars.map((_, bi) =>
     easeOutCubic(
       clamp01(
         (t - SLIDE_KINETIC_SEMANTICS.barStartMs - bi * SLIDE_KINETIC_SEMANTICS.barStaggerMs) /
           SLIDE_KINETIC_SEMANTICS.barDurMs
       )
-    )
+    ) * (authoredWeights?.[bi] ?? 1)
   );
 
   const rowCount =
@@ -605,7 +629,7 @@ export async function renderKineticSlideClips(
           for (let f = 0; f < frames; f++) {
             if (f % 12 === 0) await opts.checkCancelled?.();
             const tMs = (f / fps) * 1000;
-            const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera);
+            const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(payload)})`);
             if (opts.strictAuthored && f === frames - 1) {
               const fits = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer")).every(el => {
