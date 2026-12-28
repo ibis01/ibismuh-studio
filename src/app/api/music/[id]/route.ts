@@ -4,7 +4,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { serializeTrack, trackAbsolutePath, backfillTrackRights } from "@/lib/ibismuh/music";
 
-import { ORIGINAL_MUSIC_PROVIDER } from "@/lib/ibismuh/studio-original-music";
+import { isOriginalMusicProvider } from "@/lib/ibismuh/studio-original-music";
 import { remove } from "@/lib/ibismuh/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -20,7 +20,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (!track) return NextResponse.json({ error: "Track not found" }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+  if(isOriginalMusicProvider(track.sourceProvider)){
     if(!["owner","admin","editor"].includes(auth.ctx.role))return NextResponse.json({error:"Editor permission required"},{status:403});
     if(Object.keys(body).length!==1||body.isActive!==false)return NextResponse.json({error:"Original composition metadata is immutable; activate through workshop approval."},{status:409});
     return NextResponse.json({track:serializeTrack(await db.musicTrack.update({where:{id},data:{isActive:false}}))});
@@ -67,7 +67,7 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   const track = await db.musicTrack.findUnique({ where: { id } });
   if (!track) return NextResponse.json({ error: "Track not found" }, { status: 404 });
 
-  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+  if(isOriginalMusicProvider(track.sourceProvider)){
     if(!["owner","admin","editor"].includes(auth.ctx.role))return NextResponse.json({error:"Editor permission required"},{status:403});
     if(await db.job.findFirst({where:{kind:"studio-original-music",entityId:id,status:{in:["pending","running"]}}}))return NextResponse.json({error:"Wait for composition request to finish"},{status:409});
   }

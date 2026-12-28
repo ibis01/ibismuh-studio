@@ -22,6 +22,7 @@ import {
   MOTION_INTENSITY_MAX,
 } from "@/lib/ibismuh/motion";
 import { isDuckIntensity } from "@/lib/ibismuh/audiomix";
+import { isOriginalMusicProvider } from "@/lib/ibismuh/original-music-recipe";
 import { isMusicMoodId } from "@/lib/ibismuh/music";
 import { CONTENT_POLICY_IDS } from "@/lib/ibismuh/restricted-subjects";
 import { sanitizeBrandAccent } from "@/lib/ibismuh/slides-brand";
@@ -378,7 +379,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       const track = await db.musicTrack.findUnique({
         where: { id: String(body.musicTrackId) },
       });
-      if (!track || track.sourceProvider === "studio-original-composer-v1" && !track.isActive)
+      if (!track || isOriginalMusicProvider(track.sourceProvider) && !track.isActive)
         return NextResponse.json({ error: "Music track not found or not approved" }, { status: 400 });
     }
     data.musicTrackId = body.musicTrackId;

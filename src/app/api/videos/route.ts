@@ -9,6 +9,7 @@ import { FORMATS, RENDER_MODES, type VideoDTO } from "@/lib/ibismuh/types";
 import { isVideoType, resolveLane } from "@/lib/ibismuh/video-lanes";
 import { TRANSITIONS, sanitizeTransitionDuration } from "@/lib/ibismuh/transitions";
 import { isDuckIntensity } from "@/lib/ibismuh/audiomix";
+import { isOriginalMusicProvider } from "@/lib/ibismuh/original-music-recipe";
 import { isMusicMoodId } from "@/lib/ibismuh/music";
 import { errorText } from "@/lib/ibismuh/redact";
 import { parseJsonBody, videoCreateSchema } from "@/lib/ibismuh/api-schemas";
@@ -208,7 +209,7 @@ export async function POST(req: NextRequest) {
     const musicTrackId = body.musicTrackId ? String(body.musicTrackId) : null;
     if (musicTrackId) {
       const track = await db.musicTrack.findUnique({ where: { id: musicTrackId } });
-      if (!track || track.sourceProvider === "studio-original-composer-v1" && !track.isActive)
+      if (!track || isOriginalMusicProvider(track.sourceProvider) && !track.isActive)
         return NextResponse.json({ error: "Music track not found or not approved" }, { status: 400 });
     }
     const musicVolume =

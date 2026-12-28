@@ -1,8 +1,19 @@
 // Closed original-composer controls. No prompt/reference-audio surface.
 import type { OriginalTrackDef } from "./music-bed-expression";
+import { buildOriginalMusicScore, type OriginalMusicScore } from "./original-music-score";
 
 export const ORIGINAL_MUSIC_PROVIDER = "studio-original-composer-v1";
 export const ORIGINAL_MUSIC_VERSION = "studio-original-v1";
+export const ORIGINAL_MUSIC_VERSION_V2 = "studio-original-v2";
+export const ORIGINAL_MUSIC_PROVIDER_V2 = "studio-original-composer-v2";
+export function isOriginalMusicProvider(provider:unknown):boolean {
+  return provider===ORIGINAL_MUSIC_PROVIDER || provider===ORIGINAL_MUSIC_PROVIDER_V2;
+}
+export function originalMusicProviderFor(version:OriginalMusicRecipe["version"]):string {
+  if(version===ORIGINAL_MUSIC_VERSION) return ORIGINAL_MUSIC_PROVIDER;
+  if(version===ORIGINAL_MUSIC_VERSION_V2) return ORIGINAL_MUSIC_PROVIDER_V2;
+  throw new Error("Unsupported original music version");
+}
 export const ORIGINAL_MUSIC_MOODS = [
   {id:"documentary",label:"Documentary"}, {id:"calm-educational",label:"Calm educational"},
   {id:"uplifting-ad",label:"Uplifting advertisement"}, {id:"suspense",label:"Suspense"},
@@ -12,6 +23,7 @@ export const ORIGINAL_MUSIC_ENERGIES = ["low", "medium", "high"] as const;
 export type OriginalMusicMood = typeof ORIGINAL_MUSIC_MOODS[number]["id"];
 export type OriginalMusicEnergy = typeof ORIGINAL_MUSIC_ENERGIES[number];
 export interface OriginalMusicControls {
+  version?:typeof ORIGINAL_MUSIC_VERSION_V2;
   mood: OriginalMusicMood;
   energy: OriginalMusicEnergy;
   seed: number;
@@ -24,14 +36,17 @@ export function defaultOriginalMusicEnergy(mood: OriginalMusicMood): OriginalMus
 export function parseOriginalMusicControls(raw: unknown): OriginalMusicControls {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid original music controls");
   const r = raw as Record<string, unknown>;
-  if (Object.keys(r).some(k => !["mood", "energy", "seed", "durationSec"].includes(k))) throw new Error("Unsupported original music control");
+  if (Object.keys(r).some(k => !["mood", "energy", "seed", "durationSec", "version"].includes(k))) throw new Error("Unsupported original music control");
   if (!ORIGINAL_MUSIC_MOODS.some(m=>m.id===r.mood)) throw new Error("Invalid music mood");
   const mood = r.mood as OriginalMusicMood;
   const energy = r.energy === undefined ? defaultOriginalMusicEnergy(mood) : r.energy as OriginalMusicEnergy;
   if (!ORIGINAL_MUSIC_ENERGIES.includes(energy)) throw new Error("Invalid music energy");
   if (typeof r.seed !== "number" || !Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff) throw new Error("Invalid music seed");
   if (typeof r.durationSec !== "number" || !Number.isInteger(r.durationSec) || r.durationSec < 15 || r.durationSec > 90) throw new Error("Invalid music duration");
-  return { mood, energy, seed:r.seed, durationSec:r.durationSec };
+  if(r.version!==undefined&&r.version!==ORIGINAL_MUSIC_VERSION_V2)throw new Error("Unsupported original music version");
+  return { mood, energy, seed:r.seed, durationSec:r.durationSec,
+    ...(r.version===ORIGINAL_MUSIC_VERSION_V2?{version:ORIGINAL_MUSIC_VERSION_V2}:{}) };
+
 }
 const PRESETS: Record<OriginalMusicMood, {bpm:number; slots:number; stepsPerBeat:number; keys:number[]; harmony:number[]; move:number; lowpass:number; pattern:number[]; genre:string}> = {
   documentary: {bpm:72,slots:8,stepsPerBeat:1,keys:[43,45,48],harmony:[0,7,12,19],move:4,lowpass:1100,pattern:[0,7,12,9,4,7,12,4],genre:"Cinematic"},
@@ -51,14 +66,31 @@ const MOOD_TAGS:Record<OriginalMusicMood,string[]>={
   reflective:["reflective","minimal","calm","documentary"],
   energetic:["energetic","motivation","uplifting","technology"],
 };
-export interface OriginalMusicRecipe {
+export interface OriginalMusicRecipeV1 {
   version: typeof ORIGINAL_MUSIC_VERSION;
   controls: OriginalMusicControls;
   tempoBpm: number; stepsPerBeat: number; energy: OriginalMusicEnergy; density:number;
   keyMidi:number; harmony:number[]; chordMoveSemitones:number; patternDegrees:number[];
   engine:OriginalTrackDef; fadeInSamples:number; fadeOutSamples:number;
 }
+export interface OriginalMusicRecipeV2 extends Omit<OriginalMusicRecipeV1,"version"> {
+  version:typeof ORIGINAL_MUSIC_VERSION_V2;
+  score:OriginalMusicScore;
+}
+export type OriginalMusicRecipe=OriginalMusicRecipeV1|OriginalMusicRecipeV2;
 export function buildOriginalMusicRecipe(raw: OriginalMusicControls): OriginalMusicRecipe {
+  const controls=parseOriginalMusicControls(raw);
+  if(controls.version===ORIGINAL_MUSIC_VERSION_V2){
+    const {version: _version,...legacy}=controls;
+    void _version;
+    const base=buildOriginalMusicRecipeV1(legacy);
+    const score=buildOriginalMusicScore(controls,base.tempoBpm,base.keyMidi);
+    return {...base,version:ORIGINAL_MUSIC_VERSION_V2,controls,score,density:score.density,
+      fadeInSamples:score.fadeInSamples,fadeOutSamples:score.fadeOutSamples};
+  }
+  return buildOriginalMusicRecipeV1(controls);
+}
+function buildOriginalMusicRecipeV1(raw: OriginalMusicControls):OriginalMusicRecipeV1 {
   const controls = parseOriginalMusicControls(raw);
   const p = PRESETS[controls.mood];
   const level = ORIGINAL_MUSIC_ENERGIES.indexOf(controls.energy);
