@@ -292,6 +292,9 @@ test.describe.serial("studio preview — authenticated workflow", () => {
     const state = await created.json();
     expect(state.project.voice).toBe("piper:en_US-joe-medium");
     await expect(page.getByLabel(`Open project ${title}`)).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel(`Open project ${title}`).click();
+    await page.getByRole("tab", { name: "Brief" }).click();
+    await expect(page.getByLabel("Compile local narration plan")).toBeEnabled();
     const compiling = page.waitForResponse(r => r.url().endsWith(`/api/projects/${state.project.id}/plan`) && r.request().method() === "POST");
     await page.getByLabel("Compile local narration plan").click();
     const compiled = await compiling;

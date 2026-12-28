@@ -57,8 +57,11 @@ try {
  await page.getByLabel("Voice",{exact:true}).click();await page.getByRole("option",{name:/Piper Joe/}).click();
  const creation=page.waitForResponse(r=>r.url().endsWith("/api/projects")&&r.request().method()==="POST");await page.getByRole("button",{name:"Create project"}).click();const createdResponse=await creation;assert.ok(createdResponse.ok(),await createdResponse.text());
  const created=await createdResponse.json();assert.equal(created.project.lane,"classic");assert.equal(created.project.voice,"piper:en_US-joe-medium");const route="/api/projects/"+created.project.id;
- await page.getByLabel(`Open project ${title}`).waitFor({timeout:60000});
- const compiling=page.waitForResponse(r=>r.url().endsWith(route+"/plan")&&r.request().method()==="POST");await page.getByLabel("Compile local narration plan").click();const compiledResponse=await compiling;assert.ok(compiledResponse.ok(),await compiledResponse.text());
+ await page.getByLabel(`Open project ${title}`).click({timeout:60000});
+ await page.getByRole("tab",{name:"Brief"}).click();
+ const compileButton=page.getByLabel("Compile local narration plan",{exact:true});await compileButton.waitFor({timeout:60000});
+ await page.waitForFunction(()=>{const b=document.querySelector<HTMLButtonElement>('button[aria-label="Compile local narration plan"]');return !!b&&!b.disabled;},{},{timeout:60000});
+ const [compiledResponse]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(route+"/plan")&&r.request().method()==="POST",{timeout:180000}),compileButton.click()]);assert.ok(compiledResponse.ok(),await compiledResponse.text());
  const compiled=(await compiledResponse.json()).planRevision;assert.equal(compiled.plannerMeta.llmPass,"skipped");assert.deepEqual(compiled.laneScenes.map((b:{narration:string})=>b.narration),narration);
  await page.getByRole("tab",{name:"Pipeline"}).click();
  const measuring=page.waitForResponse(r=>r.url().endsWith(route+"/narration")&&r.request().method()==="POST",{timeout:180000});await page.getByLabel("Generate local narration audio").click();const measuredReply=await measuring;assert.ok(measuredReply.ok(),await measuredReply.text());
