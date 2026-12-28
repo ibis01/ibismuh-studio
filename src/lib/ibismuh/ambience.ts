@@ -128,6 +128,17 @@ export async function ensureAmbience(kind: string): Promise<string | null> {
   return outPath;
 }
 
+/** SND01: explicit original non-musical wind/rain approval only. Reuse the
+ * existing recipe, but never the unverified global legacy cache. Caller
+ * owns fresh isolated scratch and quota-admitted immutable publication. */
+export async function renderOriginalStoryAmbience(kind:"wind"|"rain",outPath:string):Promise<void>{
+  if(kind!=="wind"&&kind!=="rain")throw Error("Unsupported original Story ambience");
+  if(!path.isAbsolute(outPath)||fs.existsSync(outPath))throw Error("Original Story ambience requires a new private scratch path");
+  const seed=kind==="wind"?41691:52703;
+  const recipe=RECIPES[kind].replace("anoisesrc=","anoisesrc=seed="+seed+":");
+  await runProcess("ffmpeg",["-nostdin","-y","-v","error","-filter_complex_threads","1","-filter_complex",recipe,
+    "-ar","48000","-ac","2","-c:a","pcm_s16le","-map_metadata","-1","-fflags","+bitexact","-flags:a","+bitexact",outPath],{timeoutMs:60000,label:"original Story ambience"});
+}
 /** Valid ambience kind? (used by plan validation) */
 export function isAmbienceKind(kind: string): boolean {
   return kind in RECIPES;

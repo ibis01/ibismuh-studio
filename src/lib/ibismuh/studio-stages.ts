@@ -44,6 +44,7 @@ export const STAGE_INPUT_KEYS = [
   "geometry",
   "captionMode",
   "musicMixFingerprint",
+  "soundMixFingerprint",
   "voiceId",
   "qcProfile",
   "rendererVersion",

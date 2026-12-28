@@ -89,9 +89,10 @@ interface StudioMusicPanelProps {
   error: boolean;
   disabled: boolean;
   reload: () => void;
+  ambienceOn?: boolean;
 }
 
-export function StudioMusicPanel({ projectId, state, loading, error, disabled, reload }: StudioMusicPanelProps) {
+export function StudioMusicPanel({ projectId, state, loading, error, disabled, reload, ambienceOn }: StudioMusicPanelProps) {
   const queryClient = useQueryClient();
   // Draft is local until an explicit save. No auto-selected recommendation,
   // approval or music on initial load or when the user opens this card.
@@ -143,7 +144,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
       {error && <div className="grid gap-2"><p role="alert" className="text-xs text-amber-300">Could not verify background music settings.</p><Button variant="outline" onClick={reload} className="h-11 w-fit">Reload music settings</Button></div>}
       {state && !error && <>
         <p className="text-xs text-zinc-400">Narration remains the lead. Music is off until you choose a verified library track and explicitly approve it.</p>
-        <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : state.selection.mode === "cues" ? `Approved — ${state.selection.cues?.length ?? 0} music cues` : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
+        <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? (ambienceOn?"Off — no background music":"Off — narration only") : state.stale ? "Stale — approve again or turn off" : state.selection.mode === "cues" ? `Approved — ${state.selection.cues?.length ?? 0} music cues` : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
         {state.stale && <p role="alert" className="text-xs text-amber-300">The saved music approval is no longer valid for this plan, narration, policy or track. Review and approve again, or turn it off before rendering.</p>}
         {!state.policyAllowsMusic && <p role="status" className="rounded border border-input px-3 py-2 text-xs text-amber-300">Background music is disabled by this project&apos;s content policy. Narration-only remains available.</p>}
         {state.policyAllowsMusic && !state.narrationReady && <p role="status" className="text-xs text-zinc-400">Generate measured narration first to approve a music track.</p>}
@@ -151,7 +152,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
           <legend className="mb-2 text-xs font-medium text-zinc-400">Choose audio mode</legend>
           <label className="flex min-h-11 items-center gap-2 rounded border border-input px-3 py-2">
             <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "off"} onChange={() => setDraft(off)} className="accent-primary" />
-            <span>Off — narration only</span>
+            <span>{ambienceOn?"Off — no background music":"Off — narration only"}</span>
           </label>
           {canTrack && <>
             <p className="text-xs text-zinc-400">Verified tracks, ranked by suitability for this story.</p>
@@ -196,12 +197,13 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
           {dirty && <p role="status" className="text-xs text-amber-300">Unsaved changes will not affect the render until approved.</p>}
           <div className="flex flex-wrap gap-2">
             <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected)) || (value.mode==="cues"&&(!canTrack||!cueValid))} onClick={() => save.mutate(value)}>
-              {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}{value.mode === "off" ? "Save narration only" : "Approve music selection"}
+              {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}{value.mode === "off" ? (ambienceOn?"Save music off":"Save narration only") : "Approve music selection"}
             </Button>
             {dirty && <Button variant="outline" className="h-11" onClick={() => setDraft(null)}>Discard changes</Button>}
           </div>
         </fieldset>
-        {(state.selection.mode !== "off" && state.selection.fingerprint && !state.stale && canTrack && !locked && !dirty) && <MixAudition key={`${projectId}:${state.selection.fingerprint}`} projectId={projectId} fingerprint={state.selection.fingerprint} windows={state.selection.cues?.slice(1).map(c=>Math.max(0,(regions.find(r=>r.beatId===c.firstBeatId)?.startSample??0)/48000-1)).filter(t=>t>0)} />}
+        {ambienceOn&&<p className="text-xs text-zinc-400">Listen to the combined soundtrack from Scene ambience.</p>}
+        {(!ambienceOn && state.selection.mode !== "off" && state.selection.fingerprint && !state.stale && canTrack && !locked && !dirty) && <MixAudition key={`${projectId}:${state.selection.fingerprint}`} projectId={projectId} fingerprint={state.selection.fingerprint} windows={state.selection.cues?.slice(1).map(c=>Math.max(0,(regions.find(r=>r.beatId===c.firstBeatId)?.startSample??0)/48000-1)).filter(t=>t>0)} />}
         {locked && <p className="text-xs text-zinc-500">Music settings are locked while the render or preparation action is active.</p>}
       </>}
     </CardContent>

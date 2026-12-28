@@ -104,7 +104,8 @@ import {
 import { evaluateQcGate } from "./render-eligibility";
 import { validatedStoryCaptionCues } from "./story-caption-style";
 import { parseApprovedMusic, validatedStudioMusic, type ApprovedMusic } from "./studio-music";
-import { renderStudioMusicMix } from "./studio-audio-mix";
+import { renderStudioMusicMix,renderStudioSoundMix } from "./studio-audio-mix";
+import { parseApprovedSound,validatedStudioSound,validateStudioSoundBinding,type ApprovedStorySound } from "./studio-story-sound";
 import { measureLoudness } from "./audiomix";
 import { kickQueue, LeaseLostError } from "./queue";
 import { JobCancelledError } from "./cancel";
@@ -1247,6 +1248,7 @@ function computeRenderStageFingerprints(args: {
   lane: VideoType;
   captionMode: "clean" | "burned";
   musicMixFingerprint?: string;
+  soundMixFingerprint?:string;
   voice: string;
   briefHash: string;
   plan: VideoPlanEnvelope;
@@ -1260,7 +1262,7 @@ function computeRenderStageFingerprints(args: {
   const assetHashes = sha256Hex(assetRows.map((a) => a.contentHash).sort().join("|"));
   const receiptHash = receipt ? audioReceiptHash(receipt) : args.briefHash;
   const geometry = `${plan.width}x${plan.height}@${plan.fps}`;
-  const mixKey = args.musicMixFingerprint ? {musicMixFingerprint:args.musicMixFingerprint} : {};
+  const mixKey = {...(args.musicMixFingerprint?{musicMixFingerprint:args.musicMixFingerprint}:{}),...(args.soundMixFingerprint?{soundMixFingerprint:args.soundMixFingerprint}:{})};
 
   const sceneFingerprints: Record<string, string> = {};
   for (const scene of laneDoc.scenes) {
@@ -1310,6 +1312,7 @@ interface StageContext {
   lane: VideoType;
   captionMode: "clean" | "burned";
   approvedMusic: ApprovedMusic | null;
+  approvedSound:ApprovedStorySound|null;
   /** ADR 0002 — the attempt-local compose state (real media stages). */
   compose: ComposeRunState | null;
   pushEvent: (e: Omit<RenderEvent, "at">) => void;
@@ -1511,6 +1514,15 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
       if (!state || !state.ctx || !state.scratch) {
         throw new RenderStageError("worker-crash", "compose state missing — scene-render must run first");
       }
+      if(ctx.approvedSound){
+        const sound=await validatedStudioSound(ctx.project,ctx.approvedSound,state.scratch);
+        const music=ctx.approvedMusic?await validatedStudioMusic(ctx.project,ctx.approvedMusic,state.scratch):null;
+        if(!sound||sound.totalMs!==state.totalMs||music&&music.totalMs!==state.totalMs)throw new RenderStageError("invalid-input","approved sound mix no longer matches composed timeline");
+        const mix=await renderStudioSoundMix({...sound,scratch:state.scratch,...(music?{music:{bedPath:music.bedPath,mix:music.mix,cues:music.cues}}:{}),checkCancelled:state.ctx.checkCancelled});
+        state.audioPath=mix.audioPath;run.status="done";
+        run.detail=`Approved original ambience ${ctx.approvedSound.compiledCues.length} scene cue(s) · ${ctx.approvedSound.fingerprint.slice(0,12)} · ${mix.measurement.integratedLUFS} LUFS · ${mix.measurement.truePeakDBTP} dBTP`;
+        return;
+      }
       if (ctx.approvedMusic) {
         const inputs = await validatedStudioMusic(ctx.project,ctx.approvedMusic,state.scratch);
         if(!inputs||inputs.totalMs!==state.totalMs)throw new RenderStageError("invalid-input","approved sound mix no longer matches composed timeline");
@@ -1537,11 +1549,14 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         throw new RenderStageError("worker-crash", "compose state missing — scene-render/audio-mix must run first");
       }
       state.result = await finalizeStudioArtifact(state.ctx, state.scratch, state.dims, state.fps, state.totalMs, state.audioPath);
-      if(ctx.approvedMusic){
+      if(ctx.approvedMusic||ctx.approvedSound){
         const m=await measureLoudness(state.result.finalPath);
-        if(!m||!Number.isFinite(m.integratedLUFS)||!Number.isFinite(m.truePeakDBTP)||Math.abs(m.integratedLUFS+16)>2||m.truePeakDBTP>-1)throw new RenderStageError("qc-failure","final delivered music mix failed decoded loudness/true peak validation");
+        if(!m||!Number.isFinite(m.integratedLUFS)||!Number.isFinite(m.truePeakDBTP)||Math.abs(m.integratedLUFS+16)>2||m.truePeakDBTP>-1)throw new RenderStageError("qc-failure","final delivered sound mix failed decoded loudness/true peak validation");
+        if(ctx.approvedSound)state.result.validation.checks.push({id:"approved-sound-mix",pass:true,detail:`${ctx.approvedSound.fingerprint} · ${m.integratedLUFS} LUFS · ${m.truePeakDBTP} dBTP · original platform-owned ${ctx.approvedSound.sources.map(r=>r.kind).join(", ")}`});
+        if(ctx.approvedMusic){
         const credits=ctx.approvedMusic.mode==="cues"?ctx.approvedMusic.trackReceipts.map(t=>`${t.trackName}: ${t.licenseType} · ${t.attributionText??"no attribution required"}`).join("; "):`${ctx.approvedMusic.licenseType} · ${ctx.approvedMusic.attributionText??"no attribution required"}`;
         state.result.validation.checks.push({id:"approved-music-mix",pass:true,detail:`${ctx.approvedMusic.fingerprint} · ${m.integratedLUFS} LUFS · ${m.truePeakDBTP} dBTP · ${credits}`});
+        }
       }
       run.status = "done";
       const passed = state.result.validation.checks.filter((c) => c.pass).length;
@@ -1901,6 +1916,10 @@ async function runRenderJob(jobId: string): Promise<void> {
 
     const captionMode = job.captionMode === "burned" ? "burned" : "clean";
     const approvedMusic=parseApprovedMusic(job.musicMixJson);
+    const approvedSound=parseApprovedSound(job.soundMixJson);
+    if((approvedSound?.fingerprint??null)!==job.soundMixFingerprint||approvedSound&&lane.type!=="story")throw new RenderStageError("invalid-input","stored original ambience job binding is invalid");
+    if(lane.type==="story")await validateStudioSoundBinding(db,project,approvedSound);
+    if(approvedSound)await validatedStudioSound(project,approvedSound);
     if((approvedMusic?.fingerprint??null)!==job.musicMixFingerprint||approvedMusic&&lane.type!=="story")throw new RenderStageError("invalid-input","stored sound mix job binding is invalid");
     if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
     if (captionMode === "burned" && (lane.type !== "story" || !receipt)) throw new RenderStageError("invalid-input", "visible Story captions require a measured narration receipt");
@@ -1908,6 +1927,7 @@ async function runRenderJob(jobId: string): Promise<void> {
       lane: lane.type,
       captionMode,
       musicMixFingerprint:approvedMusic?.fingerprint,
+      soundMixFingerprint:approvedSound?.fingerprint,
       voice: project.voice,
       briefHash: project.briefHash,
       plan,
@@ -1990,6 +2010,7 @@ async function runRenderJob(jobId: string): Promise<void> {
         lane: lane.type,
         captionMode,
         approvedMusic,
+        approvedSound,
         compose,
         pushEvent,
         onSceneProgress: async (done, total, sceneRef) => {
@@ -2017,7 +2038,7 @@ async function runRenderJob(jobId: string): Promise<void> {
     await renderJobUpdate({ where: { id: jobId }, data: { state: "validating", label: "Validating" } });
 
     await assertNotCancelled(jobId);
-    if(execution){await validateStudioRenderBinding(execution.payload);if(approvedMusic)await validatedStudioMusic(project,approvedMusic);}
+    if(execution){await validateStudioRenderBinding(execution.payload);if(approvedMusic)await validatedStudioMusic(project,approvedMusic);if(approvedSound)await validatedStudioSound(project,approvedSound);}
     const artifactKey = execution ? `studio/${project.id}/${jobId}/${execution.jobId}-lease-${execution.leaseToken}.mp4` : `studio/${project.id}/${jobId}/final.mp4`;
     if(execution)ownArtifact=artifactKey;
     try {
@@ -2123,12 +2144,13 @@ async function allocateJobInTx(
   action: "render" | "resume",
   captionMode: "clean" | "burned" = "clean",
   approvedMusic:ApprovedMusic|null=null,
+  approvedSound:ApprovedStorySound|null=null,
 ): Promise<RenderJob> {
   const priorCount = await tx.renderJob.count({
-    where: { projectId: project.id, organizationId: orgId(), planFingerprint, captionMode, musicMixFingerprint:approvedMusic?.fingerprint??null },
+    where: { projectId: project.id, organizationId: orgId(), planFingerprint, captionMode, musicMixFingerprint:approvedMusic?.fingerprint??null,soundMixFingerprint:approvedSound?.fingerprint??null },
   });
   for (let attempt = priorCount; attempt < priorCount + 8; attempt++) {
-    const key = idempotencyKey({ projectId: project.id, action, planFingerprint, attempt, ...(captionMode === "burned" ? { captionMode } : {}), ...(approvedMusic?{musicMixFingerprint:approvedMusic.fingerprint}:{}) });
+    const key = idempotencyKey({ projectId: project.id, action, planFingerprint, attempt, ...(captionMode === "burned" ? { captionMode } : {}), ...(approvedMusic?{musicMixFingerprint:approvedMusic.fingerprint}:{}),...(approvedSound?{soundMixFingerprint:approvedSound.fingerprint}:{}) });
     const existing = await tx.renderJob.findUnique({ where: { idempotencyKey: key } });
     if (existing) continue; // key burned by an earlier attempt — allocate the next one
     try {
@@ -2142,6 +2164,8 @@ async function allocateJobInTx(
           planFingerprint,
           musicMixJson:approvedMusic?canonicalStringify(approvedMusic):null,
           musicMixFingerprint:approvedMusic?.fingerprint??null,
+          soundMixJson:approvedSound?canonicalStringify(approvedSound):null,
+          soundMixFingerprint:approvedSound?.fingerprint??null,
           idempotencyKey: key,
           label: "Queued",
           stagesJson: "[]",
@@ -2180,6 +2204,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
   }
   if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
   const approvedMusic=lane.type==="story"?parseApprovedMusic(project.musicSelectionJson):null;
+  const approvedSound=lane.type==="story"?parseApprovedSound(project.soundSelectionJson):null;
+  if(approvedSound)await validatedStudioSound(project,approvedSound);
   if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
 
   const active = await db.renderJob.findFirst({
@@ -2188,14 +2214,14 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
   if (active) throw new HttpError(409, `a render job is already ${active.state} for this project`);
 
   // Idempotency: a retry of the SAME request resolves to the standing ready row.
-  const key0 = idempotencyKey({ projectId, action: "render", planFingerprint: plan.fingerprint, attempt: 0, ...(captionMode === "burned" ? { captionMode } : {}), ...(approvedMusic?{musicMixFingerprint:approvedMusic.fingerprint}:{}) });
+  const key0 = idempotencyKey({ projectId, action: "render", planFingerprint: plan.fingerprint, attempt: 0, ...(captionMode === "burned" ? { captionMode } : {}), ...(approvedMusic?{musicMixFingerprint:approvedMusic.fingerprint}:{}),...(approvedSound?{soundMixFingerprint:approvedSound.fingerprint}:{}) });
   const standing = await db.renderJob.findUnique({ where: { idempotencyKey: key0 } });
   if (standing && standing.state === "ready") {
     // A Story delivery mode toggle must never return the old alternate-mode
     // artifact as though it were the current export.
     const latest = await db.renderJob.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { createdAt:"desc" } });
     if (lane.type !== "story") return mapJob(standing);
-    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint && latest.musicMixFingerprint===(approvedMusic?.fingerprint??null)){
+    if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint && latest.musicMixFingerprint===(approvedMusic?.fingerprint??null)&&latest.soundMixFingerprint===(approvedSound?.fingerprint??null)){
       if(latest.kind===STUDIO_RENDER_KIND){
         const q=await db.job.findFirst({where:{entityId:latest.id,organizationId:orgId(),kind:STUDIO_RENDER_KIND},orderBy:{createdAt:"desc"}});
         if(q?.payload){const binding=parseStudioRenderPayload(JSON.parse(q.payload),latest.id);if(binding.snapshot===await storyRenderSnapshot(db,project))return mapJob(latest);}
@@ -2224,11 +2250,11 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     if(lane.type==="story"){
       const active=await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}});
       if(active)throw new HttpError(409,"a render is already active");
-      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
+      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson,soundSelectionJson:project.soundSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during render admission; reload and retry");
     }
-    const allocated=await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic);
-    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
+    const allocated=await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic,approvedSound);
+    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await validateStudioSoundBinding(tx,project,parseApprovedSound(allocated.soundMixJson));await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
     return allocated;
   });
   if(tier!==null){kickQueue();return mapJob(job);}
@@ -2306,6 +2332,8 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project);
+  const currentSound=lane.type==="story"?parseApprovedSound(project.soundSelectionJson):null;
+  if(currentSound)await validatedStudioSound(project,currentSound);
   // An explicit transition revision cannot revive a previous music approval
   // through Resume. Validate the current selection before allocation/charging;
   // the existing transaction still compares the prior fingerprint.
@@ -2346,13 +2374,15 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
     const priorMusic=parseApprovedMusic(last.musicMixJson);
+    const priorSound=parseApprovedSound(last.soundMixJson);
+    if(lane.type==="story"&&((priorSound?.fingerprint??null)!==(currentSound?.fingerprint??null)||(priorSound?.fingerprint??null)!==last.soundMixFingerprint))throw new HttpError(409,"original ambience approval changed; use a new render instead of resuming another mix");
     if(lane.type==="story"&&(priorMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of resuming another mix");
     if(tier!==null){
-      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
+      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson,soundSelectionJson:project.soundSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during resume");
     }
-    const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
-    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
+    const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic,priorSound);
+    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await validateStudioSoundBinding(tx,project,parseApprovedSound(allocated.soundMixJson));await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
     return { job: allocated, fromState: last.state };
   });
 
@@ -2378,6 +2408,11 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
     throw new HttpError(409, last ? `failure class is permanent — job is "${last.state}"` : "nothing to retry — no prior render");
   }
   if(project.lane==="story"&&(parseApprovedMusic(last.musicMixJson)?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of retrying another mix");
+  if(project.lane==="story"){
+    const priorSound=parseApprovedSound(last.soundMixJson),currentSound=parseApprovedSound(project.soundSelectionJson);
+    if((priorSound?.fingerprint??null)!==(currentSound?.fingerprint??null)||(priorSound?.fingerprint??null)!==last.soundMixFingerprint)throw new HttpError(409,"original ambience approval changed; use a new render instead of retrying another mix");
+    if(currentSound)await validatedStudioSound(project,currentSound);
+  }
   const policy = FAILURE_POLICIES[last.failureClass && isFailureClass(last.failureClass) ? last.failureClass : "provider-timeout"];
   if (last.retryCount > policy.maxRetries) {
     throw new HttpError(409, "failure class is permanent — retry budget exhausted");
@@ -2402,6 +2437,7 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
       const updated=await tx.renderJob.update({where:{id:current.id},data:{kind:STUDIO_RENDER_KIND,state:"queued",cancelRequested:false,endedAt:null,label:"Queued (retry)"}});
       // Same explicitly bounded logical attempt, new durable retry generation.
       await validateStoryBoundaryMedia(tx,project,planRow,parseLaneDoc(planRow.laneDocJson),parsePlanEnvelope(planRow.planJson),true);
+      await validateStudioSoundBinding(tx,project,parseApprovedSound(updated.soundMixJson));
       await enqueueStudioRenderInTx(tx,project,updated,tier,false);
       return updated;
     });

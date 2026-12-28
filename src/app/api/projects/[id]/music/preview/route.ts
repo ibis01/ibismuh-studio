@@ -7,10 +7,10 @@ import { requireUser, orgId } from "@/lib/ibismuh/tenant";
 import { errorResponse, HttpError, loadProjectRow } from "@/lib/ibismuh/dto-mappers";
 import { parseApprovedMusic, validatedStudioMusic } from "@/lib/ibismuh/studio-music";
 import { renderStudioMusicMix } from "@/lib/ibismuh/studio-audio-mix";
+import { acquireStudioAudioPreview, releaseStudioAudioPreview } from "@/lib/ibismuh/studio-audio-preview-lock";
 import { runProcess } from "@/lib/ibismuh/proc";
 export const dynamic = "force-dynamic";
-// CPU-bound whole program previews, deliberately limited per process/org.
-const active = new Set<string>();
+// Shared per-process audio preview limit with scene ambience.
 export async function GET(req: NextRequest, { params }: {
     params: Promise<{
         id: string;
@@ -24,12 +24,12 @@ export async function GET(req: NextRequest, { params }: {
     let scratch: string | null = null, held = false;
     try {
         const project = await loadProjectRow((await params).id);
+        if(project.soundSelectionJson) throw new HttpError(409,"Audition the current combined soundtrack from Scene ambience");
         const pick = parseApprovedMusic(project.musicSelectionJson);
         if (!pick)
             throw new HttpError(409, "approve a music track before auditioning the mix");
-        if (active.has(organization) || active.size >= 2)
+        if (!acquireStudioAudioPreview(organization))
             return NextResponse.json({ error: "audio preview is busy; retry shortly" }, { status: 429, headers: { "Retry-After": "10" } });
-        active.add(organization);
         held = true;
         const start = Number(req.nextUrl.searchParams.get("startSec") ?? 0), want = Number(req.nextUrl.searchParams.get("durationSec") ?? 20);
         if (!Number.isFinite(start) || start < 0 || start >= pick.durationMs / 1000 || !Number.isFinite(want) || want < 1 || want > 30)
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest, { params }: {
     }
     finally {
         if (held)
-            active.delete(organization);
+            releaseStudioAudioPreview(organization);
         if (scratch)
             await rm(scratch, { recursive: true, force: true }).catch(() => { });
     }

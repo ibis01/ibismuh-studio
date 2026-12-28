@@ -261,6 +261,8 @@ export const BASELINE_SENTINELS = [
   // TR02: private transition preview persistence is additive but not
   // replay-safe on a db-pushed schema. This new table identifies the era.
   { migration: "20261228200000_tr02_story_transition_preview", table: "StoryTransitionPreview" },
+  // SND01: last additive column from the original ambience approval snapshot.
+  { migration: "20261229100000_snd01_story_sound", column: ["RenderJob", "soundMixFingerprint"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

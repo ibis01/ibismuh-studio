@@ -4207,7 +4207,11 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
   const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
   eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
-  eq(tr02Prefix.length, S.length, "TR02 current schema baselines full sentinel chain");
+  ok(!tr02Prefix.includes("20261229100000_snd01_story_sound"), "TR02 schema still deploys SND01");
+  const snd01=fp(["StoryTransitionPreview"],["RenderJob.soundMixFingerprint"]);
+  const sndPrefix=decideBaselinePrefix(S,snd01.hasTable,snd01.hasColumn);
+  eq(sndPrefix.at(-1),"20261229100000_snd01_story_sound","SND01 schema baselines original ambience snapshot");
+  eq(sndPrefix.length,S.length,"SND01 current schema baselines full sentinel chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");

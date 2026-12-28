@@ -27,7 +27,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState, StageRunStatus } from "@/lib/ibismuh/api-dto";
-import { ApiClientError, generateAssets, generateNarration, getStudioMusic, renderAction } from "./api-client";
+import { ApiClientError, generateAssets, generateNarration, getStudioMusic, getStudioStorySound, renderAction } from "./api-client";
+import { StudioStorySoundPanel, studioSoundQueryKey, studioSoundSaveKey } from "./studio-story-sound-panel";
 import { StudioMusicPanel, studioMusicQueryKey, studioMusicSaveKey } from "./studio-music-panel";
 
 const IMAGE_LANES = new Set(["classic", "story", "character"]);
@@ -70,6 +71,11 @@ export function RenderPanel({ state }: RenderPanelProps) {
   });
   const musicSaving = useIsMutating({ mutationKey: studioMusicSaveKey(state.project.id) }) > 0;
   const musicState = musicQuery.data;
+  const soundQuery = useQuery({queryKey:studioSoundQueryKey(state.project.id),queryFn:({signal})=>getStudioStorySound(state.project.id,signal),enabled:lane==="story"});
+  const soundSaving = useIsMutating({mutationKey:studioSoundSaveKey(state.project.id)})>0;
+  const soundState = soundQuery.data;
+  const soundBlocked = lane==="story"&&(!soundState||soundQuery.isError||soundState.stale||soundSaving);
+  const soundFingerprintChanged = lane==="story"&&soundState&&!soundQuery.isError&&(soundState.stale||(job?.soundMixFingerprint??null)!==soundState.selection.fingerprint);
   const musicBlocked = lane === "story" && (!musicState || musicQuery.isError || musicState.stale || musicSaving);
   const previousStoryExport = lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined) && job?.planFingerprint !== state.planRevision?.fingerprint;
   const musicFingerprintChanged = lane === "story" && musicState && !musicQuery.isError && (musicState.stale || (job?.musicMixFingerprint ?? null) !== musicState.selection.fingerprint);
@@ -77,8 +83,11 @@ export function RenderPanel({ state }: RenderPanelProps) {
   // Re-check if a normal project refresh observes any of those changing.
   const identity = `${state.project.id}:${state.planRevision?.id ?? ""}:${state.planRevision?.fingerprint ?? ""}:${state.audioReceipt?.sourceHash ?? ""}:${state.project.contentPolicy ?? ""}`;
   const lastIdentity = useRef(identity);
+  const mediaIdentity=JSON.stringify(state.assets.map(a=>[a.id,a.contentHash,a.sceneRef]));
+  const previousMediaIdentity=useRef(mediaIdentity);
+  useEffect(()=>{if(previousMediaIdentity.current!==mediaIdentity&&lane==="story")void queryClient.invalidateQueries({queryKey:studioSoundQueryKey(state.project.id)});previousMediaIdentity.current=mediaIdentity;},[mediaIdentity,lane,queryClient,state.project.id]);
   useEffect(() => {
-    if (lastIdentity.current !== identity && lane === "story") void queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
+    if (lastIdentity.current !== identity && lane === "story") { void queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) }); void queryClient.invalidateQueries({queryKey:studioSoundQueryKey(state.project.id)}); }
     lastIdentity.current = identity;
   }, [identity, lane, queryClient, state.project.id]);
 
@@ -86,7 +95,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["project", state.project.id] });
     await queryClient.invalidateQueries({ queryKey: ["projects"] });
-    if (lane === "story") await queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
+    if (lane === "story") { await queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) }); await queryClient.invalidateQueries({queryKey:studioSoundQueryKey(state.project.id)}); }
   };
 
   const assetsMutation = useMutation({
@@ -129,7 +138,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
     },
   });
 
-  const busy = assetsMutation.isPending || narrationMutation.isPending || renderMutation.isPending || musicSaving;
+  const busy = assetsMutation.isPending || narrationMutation.isPending || renderMutation.isPending || musicSaving || soundSaving;
   const lastEvents = state.events.slice(0, 12);
 
   return (
@@ -198,7 +207,8 @@ export function RenderPanel({ state }: RenderPanelProps) {
 
       {lane === "story" && <StudioMusicPanel key={state.project.id} projectId={state.project.id}
         state={musicState} loading={musicQuery.isPending} error={musicQuery.isError} disabled={active || busy}
-        reload={() => void musicQuery.refetch()} />}
+        reload={() => void musicQuery.refetch()} ambienceOn={soundState?.selection.mode==="scenes"} />}
+      {lane==="story"&&<StudioStorySoundPanel key={`${state.project.id}:${state.planRevision?.id??"none"}`} id={state.project.id} state={soundState} loading={soundQuery.isPending} error={soundQuery.isError} disabled={active||busy} reload={()=>void soundQuery.refetch()} planRevisionId={state.planRevision?.id??null} planFingerprint={state.planRevision?.fingerprint??null} musicFingerprint={musicState?.selection.fingerprint??null} musicReady={!!musicState&&!musicQuery.isError&&!musicState.stale}/>}
 
       {/* render controls */}
       <Card className="studio-panel border-border">
@@ -264,12 +274,13 @@ export function RenderPanel({ state }: RenderPanelProps) {
               <span>Burn visible captions into MP4 <span className="block text-xs text-zinc-400">Uncheck for a clean video; SRT remains available either way.</span></span>
             </label>
           )}
+          {soundBlocked&&!active&&<p className="text-xs text-amber-300">Verify or update saved scene ambience before rendering.</p>}
           {musicBlocked && !active && <p className="text-xs text-amber-300">Verify or update the saved music approval before rendering.</p>}
           {/* controls */}
           <div className="flex flex-wrap gap-2">
             <Button
               className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
-              disabled={!state.planRevision || active || busy || musicBlocked}
+              disabled={!state.planRevision || active || busy || musicBlocked || soundBlocked}
               onClick={() => renderMutation.mutate("start")}
               aria-label="Start render"
             >
@@ -293,7 +304,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-input"
-              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked}
+              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked || soundBlocked}
               onClick={() => renderMutation.mutate("resume")}
               aria-label="Resume render from preserved stages"
             >
@@ -303,7 +314,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-input"
-              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked}
+              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked || soundBlocked}
               onClick={() => renderMutation.mutate("retry")}
               aria-label="Retry the render job"
             >
@@ -330,6 +341,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
           </CardHeader>
           <CardContent className="grid gap-2.5">
             {previousStoryExport && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This export belongs to a previous plan. Re-render to deliver the current transition choices.</p>}
+            {soundFingerprintChanged&&<p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This validated export has a previous scene sound approval. Start a new render for the current ambience.</p>}
             {musicFingerprintChanged && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This is a previous validated export. Its audio approval is not the current project selection; start a new render for the updated soundtrack.</p>}
             {lane === "story" && (!musicState || musicQuery.isError) && <p className="text-xs text-zinc-400">Current music approval could not be verified against this saved artifact.</p>}
             <div className="flex flex-wrap gap-2">

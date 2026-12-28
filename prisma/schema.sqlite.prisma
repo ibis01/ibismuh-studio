@@ -1493,6 +1493,7 @@ model StudioProject {
   tone                  String               @default("informative")
   currentPlanRevisionId String?
   musicSelectionJson    String? // AU-01: approved, immutable plan/receipt/rights-bound pick
+  soundSelectionJson    String? // SND01: explicit original ambience snapshot
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   planRevisions         PlanRevision[]
@@ -1582,6 +1583,8 @@ model RenderJob {
   failureDetail    String?
   musicMixJson     String? // immutable approved selection snapshot per job
   musicMixFingerprint String? // null for legacy/music-off renders
+  soundMixJson     String? // immutable approved original ambience snapshot
+  soundMixFingerprint String? // null for legacy/sound-off renders
   captionMode      String        @default("clean") // clean | burned; Story render delivery choice
   planFingerprint  String?
   stagesJson       String        @default("[]") // StageRunDTO[] JSON

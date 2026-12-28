@@ -12,6 +12,7 @@ import { isLocalSqliteUrl, resolveDatabaseUrl } from "./datasource-url.mjs";
 import { storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { PermanentJobError } from "./permanent-failure";
 import { parseApprovedMusic } from "./studio-music";
+import { parseApprovedSound,validateStudioSoundBinding } from "./studio-story-sound";
 
 export const STUDIO_RENDER_KIND = "studio-render" as const;
 export type StudioRenderTx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -108,9 +109,11 @@ export async function storyRenderSnapshot(tx:StudioRenderTx, project:StudioProje
   const tracks=trackIds.length?await tx.musicTrack.findMany({where:{id:{in:trackIds},organizationId:org},orderBy:{id:"asc"}}):[];
   if(tracks.length!==new Set(trackIds).size||tracks.some(t=>!t.isActive||(t.licenseExpiry!==null&&t.licenseExpiry<=new Date())))
     throw new HttpError(409,"approved music rights are missing, revoked or expired");
+  const sound=parseApprovedSound(project.soundSelectionJson);
+  if(sound)await validateStudioSoundBinding(tx,project,sound);
   const musicRights=JSON.parse(JSON.stringify(tracks)); // serialize Dates before canonical hash
   return sha256Hex(canonicalStringify({project:{id:project.id,organizationId:org,lane:project.lane,briefHash:project.briefHash,
-    briefJson:project.briefJson,voice:project.voice,fps:project.fps,aspect:project.aspect,music:project.musicSelectionJson},
+    briefJson:project.briefJson,voice:project.voice,fps:project.fps,aspect:project.aspect,music:project.musicSelectionJson,...(sound?{sound:project.soundSelectionJson}:{})},
     revision,receipt,assets,catalog,decisions:[...byScene.values()].sort((a,b)=>a.id.localeCompare(b.id)),musicRights}));
 }
 
@@ -127,6 +130,8 @@ export async function lockStoryPublicationInputs(tx:StudioRenderTx,project:Studi
   const music=parseApprovedMusic(project.musicSelectionJson);
   const ids=music?.mode==="cues"?music.trackReceipts.map(r=>r.trackId):music?[music.trackId]:[];
   if(ids.length)await tx.$queryRaw(Prisma.sql`SELECT id FROM "MusicTrack" WHERE "organizationId"=${org} AND id IN (${Prisma.join(ids)}) ORDER BY id FOR SHARE`);
+  const sound=parseApprovedSound(project.soundSelectionJson);
+  if(sound?.sources.length)await tx.$queryRaw(Prisma.sql`SELECT id FROM "MediaAsset" WHERE "organizationId"=${org} AND id IN (${Prisma.join(sound.sources.map(s=>s.assetId))}) ORDER BY id FOR SHARE`);
 }
 
 export async function validateStudioRenderBinding(payload:StudioRenderPayload):Promise<void>{

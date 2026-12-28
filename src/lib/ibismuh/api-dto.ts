@@ -119,6 +119,7 @@ export interface JobDTO {
   /** Persisted Story MP4 caption delivery option (old jobs are clean). */
   captionMode?: "clean" | "burned";
   musicMixFingerprint?: string | null;
+  soundMixFingerprint?:string|null;
   state: JobState;
   stage: StageId | null;
   progress: number;

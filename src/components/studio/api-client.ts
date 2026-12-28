@@ -23,6 +23,7 @@ import type {
 } from "@/lib/ibismuh/api-dto";
 import type { AudioReceipt } from "@/lib/ibismuh/audio-receipt";
 import type { StudioMusicControls, StudioMusicState } from "@/lib/ibismuh/studio-music-contract";
+import type { StudioStorySoundControls, StudioStorySoundState } from "@/lib/ibismuh/studio-sound-contract";
 import type { StudioRenderStatus } from "@/lib/ibismuh/studio-render-status";
 
 export class ApiClientError extends Error {
@@ -240,5 +241,29 @@ export async function auditionStudioMusic(id: string, fingerprint: string, signa
   }
   const bytes = await response.blob();
   if (!bytes.size || bytes.size > 8 * 1024 * 1024) throw new ApiClientError("Invalid music audition audio", 502);
+  return bytes;
+}
+
+// Native scene ambience. Save is the explicit user authorization; audition
+// reads only the exact saved sound AND music approval fingerprints.
+export async function getStudioStorySound(id: string, signal?: AbortSignal): Promise<StudioStorySoundState> {
+  return request(`/api/projects/${encodeURIComponent(id)}/story-sound`, { signal, cache: "no-store" });
+}
+export async function approveStudioStorySound(id: string, controls: StudioStorySoundControls): Promise<StudioStorySoundState> {
+  return request(`/api/projects/${encodeURIComponent(id)}/story-sound`, jsonBody(controls));
+}
+export async function auditionStudioStorySound(id: string, soundFingerprint: string, musicFingerprint: string | null, startSample: number, signal: AbortSignal): Promise<Blob> {
+  const params = new URLSearchParams({soundFingerprint, musicFingerprint: musicFingerprint ?? "", startSample: String(startSample)});
+  const response = await fetch(`/api/projects/${encodeURIComponent(id)}/story-sound/preview?${params}`, {signal, cache:"no-store",credentials:"same-origin"});
+  if (!response.ok) {
+    const error = await response.json().catch(() => null) as {error?:string;detail?:string}|null;
+    throw new ApiClientError(error?.error ?? `Sound audition failed (${response.status})`, response.status, error?.detail);
+  }
+  if (!response.headers.get("Content-Type")?.startsWith("audio/wav") || response.headers.get("X-Sound-Mix-Fingerprint") !== soundFingerprint ||
+      (response.headers.get("X-Music-Mix-Fingerprint") ?? "") !== (musicFingerprint ?? "")) {
+    throw new ApiClientError("The audio approvals changed. Reload before auditioning.",409);
+  }
+  const bytes = await response.blob();
+  if (!bytes.size || bytes.size > 8*1024*1024) throw new ApiClientError("Invalid sound audition audio",502);
   return bytes;
 }
