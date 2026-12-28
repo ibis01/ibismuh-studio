@@ -9,10 +9,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
+import { removePrefix } from "@/lib/ibismuh/storage";
 import path from "path";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { rawDatabase as rawDb } from "@/lib/ibismuh/raw-db/system";
-import { requireRole, sessionIdFromRequest, clearedSessionCookie } from "@/lib/ibismuh/tenant";
+import { requireRole, sessionIdFromRequest, clearedSessionCookie, withCtxNull } from "@/lib/ibismuh/tenant";
 
 export async function POST(req: NextRequest) {
   // F-3 (the audit): account deletion cascades the WHOLE organization —
@@ -49,7 +50,11 @@ export async function POST(req: NextRequest) {
   const videos = await db.video.findMany({ select: { id: true } });
 
   // 2) Drop the organization — every content row cascades from it.
-  await rawDb.organization.delete({ where: { id: organizationId } }).catch(() => {});
+  const deletedOrganization=await rawDb.organization.delete({ where: { id: organizationId } }).then(()=>true).catch(()=>false);
+  // SL01C's creator-uploaded org-level library does not live beneath a
+  // video id. After the actual org cascade, remove only its exact private
+  // prefix using the configured driver, without recreating its quota row.
+  if(deletedOrganization)await withCtxNull(()=>removePrefix("authored-slide-assets/"+organizationId)).catch(()=>undefined);
   // (user + membership + sessions + settings + credentials cascade from the
   //  organization/user rows; explicit deletes below make that deterministic
   //  even on providers with deferred FK enforcement.)

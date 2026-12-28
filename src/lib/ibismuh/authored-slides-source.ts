@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { sanitizeSlideSpec } from "./slides";
 import { canonicalStringify } from "./canonical";
-import type { AuthoredSlideInput,AuthoredSlidesDeck } from "./authored-slides-contract";
+import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
 export const refuse=(message:string,status=400):never=>{throw new AuthoredSlidesError(status,message);};
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -16,22 +16,60 @@ const txt=(v:unknown,n:number,label:string)=>{
   return v.trim().replace(/\s+/g," ");
 };
 export const hex=/^[a-f0-9]{64}$/;
-export function authorSlides(raw:unknown):{topic:string;deck:AuthoredSlidesDeck}{
+export function parseAuthoredImageRequest(raw:unknown):AuthoredSlideImageRequest {
+ const r=obj(raw);exact(r,["assetId","fit"]);
+ if(typeof r.assetId!=="string"||!/^[a-zA-Z0-9_-]{1,128}$/.test(r.assetId)||r.fit!=="contain"&&r.fit!=="cover")return refuse("Invalid authored image reference or fit");
+ return {assetId:r.assetId,fit:r.fit};
+}
+export function requestedAuthoredImages(raw:unknown):{sceneRef:string;request:AuthoredSlideImageRequest}[]{
+ const r=obj(raw);if(!Array.isArray(r.rows)||r.rows.length<3||r.rows.length>7)return refuse("Author 3–7 slides");
+ return r.rows.flatMap((row,i)=>{const v=obj(row);return v.image===undefined?[]:[{sceneRef:"s"+(i+1),request:parseAuthoredImageRequest(v.image)}];});
+}
+export function validateAuthoredImageBinding(raw:unknown):AuthoredSlideImageBinding{
+ const r=obj(raw);exact(r,["assetId","fit","contentHash","width","height","bytes","licenseLabel","licenseUrl","sourcePageUrl","attributionText","rightsFingerprint"]);
+ const request=parseAuthoredImageRequest({assetId:r.assetId,fit:r.fit});
+ if(typeof r.contentHash!=="string"||!hex.test(r.contentHash)||typeof r.rightsFingerprint!=="string"||!hex.test(r.rightsFingerprint)||
+    typeof r.width!=="number"||!Number.isInteger(r.width)||r.width<1||r.width>8192||
+    typeof r.height!=="number"||!Number.isInteger(r.height)||r.height<1||r.height>8192||r.width*r.height>56_000_000||
+    typeof r.bytes!=="number"||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes>24*1024*1024||
+    typeof r.licenseLabel!=="string"||!r.licenseLabel.trim()||r.licenseLabel.length>160||
+    typeof r.attributionText!=="string"||!r.attributionText.trim()||r.attributionText.length>2000)return refuse("Invalid authored image metadata",409);
+ for(const url of [r.licenseUrl,r.sourcePageUrl])if(url!==null){
+   if(typeof url!=="string"||url.length>2000)return refuse("Invalid authored image URL",409);
+   try{const parsed=new URL(url);if(parsed.protocol!=="https:"||parsed.username||parsed.password)return refuse("Invalid authored image URL",409);}catch{return refuse("Invalid authored image URL",409);}
+ }
+ return {...request,contentHash:r.contentHash,width:r.width,height:r.height,bytes:r.bytes,licenseLabel:r.licenseLabel,licenseUrl:r.licenseUrl as string|null,sourcePageUrl:r.sourcePageUrl as string|null,attributionText:r.attributionText,rightsFingerprint:r.rightsFingerprint};
+}
+/** Server-only bindings are resolved by the tenant catalog before compilation;
+ * the user supplies exactly assetId + fit, never source metadata or paths. */
+export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSlideImageBinding>=new Map()):{topic:string;deck:AuthoredSlidesDeck}{
  const input=obj(raw);exact(input,["topic","rows","aspect"]);
  // Missing/explicit portrait is the historical representation. Only an
  // explicit landscape choice creates a different immutable version.
  if(input.aspect!==undefined&&input.aspect!=="9:16"&&input.aspect!=="16:9")return refuse("Unsupported authored deck aspect");
  const topic=txt(input.topic,180,"Topic"),data=input.rows;
  if(!Array.isArray(data)||data.length<3||data.length>7)return refuse("Author 3–7 slides");
- let total=0;
- const rows=data.map((entry,i)=>{
-   const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source"]);
+ let total=0,images=0;
+ const rows:AuthoredSlideImageRow[]=data.map((entry,i)=>{
+   const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source","image"]);
    const durationMs=r.durationMs,layout=r.layout;
    if(typeof durationMs!=="number"||!Number.isInteger(durationMs)||durationMs%1000!==0||durationMs<2000||durationMs>8000)return refuse("Slide duration must be 2–8 whole seconds");
    total+=durationMs;
-   if(!["statement","steps","bars"].includes(String(layout))||i===0&&layout!=="statement")return refuse("First slide must be a statement; choose statement, steps or bars");
+   if(!["statement","steps","bars","photo"].includes(String(layout))||i===0&&layout!=="statement"&&layout!=="photo")return refuse("First slide must be a statement or a photo hero");
+   const sceneRef="s"+(i+1);
+   let image:AuthoredSlideImageBinding|undefined;
+   if(r.image!==undefined){
+     if(layout!=="photo"&&layout!=="steps")return refuse("An image is only supported on photo or steps slides");
+     const requested=parseAuthoredImageRequest(r.image),bound=bindings.get(sceneRef);
+     if(!bound)return refuse("Verified tenant image binding required",409);
+     image=validateAuthoredImageBinding(bound);
+     if(image.assetId!==requested.assetId||image.fit!==requested.fit)return refuse("Authored image reference differs from verified binding",409);
+     images++;
+   }
+   if(layout==="photo"&&!image)return refuse("A photo hero requires a verified image");
+   if(bindings.has(sceneRef)!==!!image)return refuse("Unexpected authored image binding",409);
    const headline=txt(r.headline,80,"Headline");
-   const specRaw:Record<string,unknown>={layout,headline,accent:"blue",useImage:false};
+   const specRaw:Record<string,unknown>={layout,headline,accent:"blue",useImage:!!image};
    if(layout==="steps"){
      if(r.bars!==undefined||r.source!==undefined)return refuse("Unexpected steps fields");
      if(!Array.isArray(r.steps)||r.steps.length<2||r.steps.length>4)return refuse("Enter 2–4 steps");
@@ -45,30 +83,43 @@ export function authorSlides(raw:unknown):{topic:string;deck:AuthoredSlidesDeck}
      specRaw.number=String(max);specRaw.subLabel="Maximum entered value";specRaw.bars=bars.map(b=>({label:b.label,valueText:String(b.value),weight:b.value/max,highlight:false}));
      specRaw.source=r.source===undefined?"Creator-entered values (not independently verified)":txt(r.source,80,"Source");
    }else if(r.steps!==undefined||r.bars!==undefined||r.source!==undefined)return refuse("Unexpected statement fields");
-   return {sceneRef:"s"+(i+1),durationMs,spec:sanitizeSlideSpec(specRaw)};
+   return {sceneRef,durationMs,spec:sanitizeSlideSpec(specRaw),...(image?{image}:{})};
  });
  if(total>30_000)return refuse("Deck duration exceeds 30 seconds");
- if(input.aspect==="16:9"){
-   const body={version:2 as const,aspect:"16:9" as const,rows};
+ if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
+ if(images){
+   const body={version:3 as const,aspect:input.aspect==="16:9"?"16:9" as const:"9:16" as const,rows};
    return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
  }
- const body={version:1 as const,rows};
+ // The no-image path keeps the historical row shape and byte identity.
+ const legacyRows=rows.map(({sceneRef,durationMs,spec})=>({sceneRef,durationMs,spec}));
+ if(input.aspect==="16:9"){
+   const body={version:2 as const,aspect:"16:9" as const,rows:legacyRows};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
+ const body={version:1 as const,rows:legacyRows};
  return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||(deck.version!==1&&deck.version!==2)||deck.version===2&&deck.aspect!=="16:9"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3)||deck.version===2&&deck.aspect!=="16:9"||deck.version===3&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
  // Exact version shape: version 1 must never acquire a canvas key.
- if(Object.keys(deck).some(k=>!(deck.version===2?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(Object.keys(deck).some(k=>!(deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
+ const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
-   if(!s||!["statement","steps","bars"].includes(s.layout))return refuse("Invalid deck layout",409);
+   if(!s||!["statement","steps","bars","photo"].includes(s.layout))return refuse("Invalid deck layout",409);
+   if(r.image!==undefined){
+     if(deck.version!==3)return refuse("Legacy deck cannot carry an image",409);
+     bindings.set(r.sceneRef,validateAuthoredImageBinding(r.image));
+   }
    return {durationMs:r.durationMs,layout:s.layout as AuthoredSlideInput["layout"],headline:s.headline,
+    ...(r.image?{image:{assetId:r.image.assetId,fit:r.image.fit}}:{}),
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version===2?{aspect:deck.aspect}:{})}).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{})},bindings).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }
