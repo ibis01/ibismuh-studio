@@ -302,6 +302,8 @@ jobs:
         run: npm run test:sl01c-authored-images
       - name: SL01D authored creator revisions (append-only lineage and exact historical artifact)
         run: npm run test:sl01d-authored-revisions
+      - name: SL01E0 authored exact repeated raster reuse (captured and decoded parity)
+        run: npm run test:sl01e0-exact-raster-reuse
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

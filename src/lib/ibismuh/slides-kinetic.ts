@@ -490,6 +490,45 @@ export interface KineticClipItem {
   authoredImage?: AuthoredSlideImagePresentation & {sha256:string};
 }
 
+/** Internal diagnostics only, not an editor or API setting. Raw hashes are
+ * recorded only by explicitly requesting a receipt (the bounded benchmark). */
+export interface AuthoredRasterReceipt {
+  sceneIndex:number;
+  frames:number;
+  screenshots:number;
+  reusedFrames:number;
+  rasterMs:number;
+  encodeMs:number;
+  frameSha256:string[];
+  stateSha256:string[];
+}
+/** Conservative still-image proof for caching. Any unknown source, animated
+ * PNG/WebP container marker or GIF/SVG disables reuse; visual rendering itself
+ * stays on its existing path. Verified authored image bytes already passed
+ * the adapter's full decode and SHA check. False positives only cost time. */
+export function authoredRasterSourceIsStatic(imageDataUri:string|null, hasVerifiedImage:boolean, hasLogo:boolean):boolean {
+  if(hasLogo)return false;
+  if(!imageDataUri)return !hasVerifiedImage;
+  if(!hasVerifiedImage)return false;
+  const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(imageDataUri);
+  if(!m)return false;
+  const bytes=Buffer.from(m[2],"base64");
+  if(m[1]==="png")return bytes.length>8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&!bytes.includes(Buffer.from("acTL"))&&!bytes.includes(Buffer.from("fcTL"))&&!bytes.includes(Buffer.from("fdAT"));
+  if(m[1]==="webp")return bytes.length>12&&bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WEBP"&&!bytes.includes(Buffer.from("ANIM"))&&!bytes.includes(Buffer.from("ANMF"));
+  return bytes.length>4&&bytes[0]===0xff&&bytes[1]===0xd8;
+}
+/** Same private frame directory only. The hard link/copy retains the exact
+ * prior JPEG bytes at the next frame filename; no interpolated or skipped
+ * video frame. Unexpected errors fail the strict authored render. */
+function reuseAuthoredRaster(previous:string,next:string):void {
+  try {fs.linkSync(/*turbopackIgnore: true*/ previous,/*turbopackIgnore: true*/ next);}
+  catch(err){
+    const code=(err as NodeJS.ErrnoException).code;
+    if(!code||!["EXDEV","EPERM","EOPNOTSUPP","ENOTSUP","EMLINK"].includes(code))throw err;
+    fs.copyFileSync(/*turbopackIgnore: true*/ previous,/*turbopackIgnore: true*/ next,fs.constants.COPYFILE_EXCL);
+  }
+}
+
 export interface RenderKineticClipsOptions {
   outDir: string;
   brand?: SlideBrand | null;
@@ -501,6 +540,9 @@ export interface RenderKineticClipsOptions {
   /** Authored visual-only callers fail closed rather than use legacy fallback. */
   strictAuthored?: boolean;
   aspect?: AuthoredSlideAspect;
+  /** Explicit internal benchmark opt-out; production strict authored defaults on. */
+  disableExactAuthoredRasterReuse?: boolean;
+  onAuthoredRasterReceipt?: (receipt:AuthoredRasterReceipt)=>void;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
@@ -647,11 +689,19 @@ export async function renderKineticSlideClips(
               if(!loaded)throw new Error("Verified authored image failed native decode or fit");
             }
           }
+          // No approximation, temporal grouping, FPS alteration, persistent
+          // cache, or legacy changes. Compare the exact serialized state of
+          // consecutive frames in this one private authored scene.
+          const canReuse=!!opts.strictAuthored&&!opts.disableExactAuthoredRasterReuse&&authoredRasterSourceIsStatic(imageDataUri,!!item.authoredImage,!!brand?.logoUrl)&&(!item.imageUrl||!!imageDataUri);
+          const receipt=opts.strictAuthored&&opts.onAuthoredRasterReceipt?{sceneIndex:item.scene.index,frames,screenshots:0,reusedFrames:0,rasterMs:0,encodeMs:0,frameSha256:[] as string[],stateSha256:[] as string[]}:null;
+          let previousState:string|null=null,previousPath:string|null=null,previousSettled=false;
+          const rasterStart=performance.now();
           for (let f = 0; f < frames; f++) {
             if (f % 12 === 0) await opts.checkCancelled?.();
             const tMs = (f / fps) * 1000;
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
-            await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(payload)})`);
+            const exactState=JSON.stringify(payload);
+            await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
             if (opts.strictAuthored && f === frames - 1) {
               const fits = item.authoredImage ? await page.evaluate(({width,height,landscape})=>{
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.image-intro,.image-steps-text,.photo-card,.photo-card img,.step-row .label,.step-row .n,[data-w]"));
@@ -685,12 +735,24 @@ export async function renderKineticSlideClips(
               }));
               if (!fits) throw new Error(item.authoredImage?"Authored image slide content exceeds native canvas":landscape ? "Authored slide content exceeds native landscape canvas" : "Authored slide content exceeds native portrait canvas");
             }
-            await page.screenshot({
-              path: path.join(framesDir, `f${String(f).padStart(5, "0")}.jpg`),
-              type: "jpeg",
-              quality: 90,
-              clip: { x: 0, y: 0, ...geometry },
-            });
+            const framePath=path.join(framesDir,`f${String(f).padStart(5,"0")}.jpg`);
+            // The generated document has no remote routes or uncontrolled
+            // JavaScript, but still guard font/image readiness and native CSS
+            // animation state both before reuse and after a capture.
+            const settled=canReuse&&await page.evaluate(()=>document.fonts.status==="loaded"&&typeof document.getAnimations==="function"&&document.getAnimations().every(a=>a.playState==="finished"||a.playState==="idle")&&Array.from(document.images).every(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0));
+            if(settled&&previousSettled&&previousPath&&exactState===previousState){
+              reuseAuthoredRaster(previousPath,framePath);
+              if(receipt)receipt.reusedFrames++;
+            }else{
+              await page.screenshot({path:framePath,type:"jpeg",quality:90,clip:{x:0,y:0,...geometry}});
+              if(receipt)receipt.screenshots++;
+            }
+            previousSettled=settled&&await page.evaluate(()=>document.fonts.status==="loaded"&&typeof document.getAnimations==="function"&&document.getAnimations().every(a=>a.playState==="finished"||a.playState==="idle")&&Array.from(document.images).every(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0));
+            previousState=exactState;previousPath=framePath;
+            if(receipt){
+              receipt.frameSha256.push(crypto.createHash("sha256").update(fs.readFileSync(/*turbopackIgnore: true*/ framePath)).digest("hex"));
+              receipt.stateSha256.push(crypto.createHash("sha256").update(exactState).digest("hex"));
+            }
             if (f % 24 === 0) {
               opts.onProgress?.(
                 i,
@@ -699,9 +761,12 @@ export async function renderKineticSlideClips(
               );
             }
           }
+          if(receipt)receipt.rasterMs=performance.now()-rasterStart;
           await opts.checkCancelled?.();
           const sceneFile = path.join(opts.outDir, `slide-anim-render-${item.scene.index}.mp4`);
+          const encodeStart=performance.now();
           await runFfmpeg(slideKineticEncodeArgs({ framesDir, fps, durSec, sceneFile, strictAuthored:opts.strictAuthored,aspect:opts.aspect }));
+          if(receipt){receipt.encodeMs=performance.now()-encodeStart;opts.onAuthoredRasterReceipt?.(receipt);}
           await opts.checkCancelled?.();
           fs.renameSync(sceneFile, clipPath);
           fs.writeFileSync(hashPath, hash);
