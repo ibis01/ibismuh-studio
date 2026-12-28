@@ -1,3 +1,4 @@
+import { readAuthoredSlidesDeck } from "./authored-slides-source";
 // Shared Video -> VideoDTO serializer. One source of truth so every route
 // (list, detail, stage jobs) emits the same shape, including story-engine
 // fields (format, scenes, storyboard, rendered video) and Phase 5 fields
@@ -47,6 +48,7 @@ export const VIDEO_LIST_SELECT = {
     format: true,
     renderMode: true,
     lane: true,
+    authoredSlideDeckJson: true,
     scenes: true,
     hasStoryboard: true,
     hasVideo: true,
@@ -128,6 +130,7 @@ export async function serializeVideo(
 
   return {
     id: v.id,
+    ...(v.authoredSlideDeckJson ? {authoredSlideDeck: readAuthoredSlidesDeck(v.authoredSlideDeckJson)} : {}),
     title: v.title,
     topic: v.topic,
     niche: v.niche,

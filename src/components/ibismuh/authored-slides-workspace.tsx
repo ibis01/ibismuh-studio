@@ -1,0 +1,124 @@
+"use client";
+
+// Explicitly authored local Slides entry point. A creator is never sent
+// through the legacy script/voice/autopilot stages by this surface.
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Presentation, Plus, Trash2, Play, Download, Loader2, ArrowLeft, X } from "lucide-react";
+import type { VideoDTO } from "@/lib/ibismuh/types";
+import type { AuthoredSlideInput, AuthoredSlidesState } from "@/lib/ibismuh/authored-slides-contract";
+
+type Layout = "statement" | "steps" | "bars";
+interface DraftRow {
+  key: number;
+  layout: Layout;
+  durationMs: number;
+  headline: string;
+  source: string;
+  steps: string[];
+  bars: { label: string; value: string }[];
+}
+const layoutNames: Record<Layout, string> = {statement:"Title / statement",steps:"Process / steps",bars:"Comparison bars"};
+const newRow=(key:number,layout:Layout):DraftRow=>({key,layout,durationMs:3000,headline:"",source:"",steps:["","",""],bars:[{label:"",value:""},{label:"",value:""}]});
+const inputClass="w-full min-w-0 rounded-lg border border-border bg-background/70 px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary";
+async function requestJson<T>(url:string,init?:RequestInit):Promise<T>{
+  const response=await fetch(url,{...init,cache:"no-store",headers:{"Content-Type":"application/json",...init?.headers}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(typeof payload.error==="string"?payload.error:`Request failed (${response.status})`);
+  return payload as T;
+}
+
+export function AuthoredSlidesCreate({onCreated,disabled}:{onCreated:(video:VideoDTO)=>void;disabled?:boolean}){
+  const [expanded,setExpanded]=useState(false);
+  const [topic,setTopic]=useState("");
+  const [rows,setRows]=useState<DraftRow[]>(()=>[newRow(1,"statement"),newRow(2,"steps"),newRow(3,"bars")]);
+  const [nextKey,setNextKey]=useState(4);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const totalMs=rows.reduce((sum,row)=>sum+row.durationMs,0);
+  const update=(key:number,patch:Partial<DraftRow>)=>setRows(current=>current.map(row=>row.key===key?{...row,...patch}:row));
+  async function create(){
+    setSaving(true);setError(null);
+    try{
+      const payload:{topic:string;rows:AuthoredSlideInput[]}={topic:topic.trim(),rows:rows.map(row=>({layout:row.layout,durationMs:row.durationMs,headline:row.headline.trim(),...(row.layout==="steps"?{steps:row.steps.map(t=>t.trim())}:{}),...(row.layout==="bars"?{bars:row.bars.map(b=>({label:b.label.trim(),value:Number(b.value)})),...(row.source.trim()?{source:row.source.trim()}:{})}:{})}))};
+      const {video}=await requestJson<{video:VideoDTO}>("/api/videos/authored-slides",{method:"POST",body:JSON.stringify(payload)});
+      onCreated(video);
+    }catch(err){setError(err instanceof Error?err.message:String(err));}finally{setSaving(false);}
+  }
+  const complete=topic.trim().length>0&&rows.every(row=>row.headline.trim().length>0&&(row.layout!=="steps"||row.steps.every(t=>t.trim().length>0))&&(row.layout!=="bars"||row.bars.every(b=>b.label.trim().length>0&&b.value.trim()!==""&&Number.isFinite(Number(b.value))&&Number(b.value)>0)));
+  return <Card className="min-w-0 border-primary/25 bg-card/80 p-4 sm:p-5 space-y-3">
+    <div className="flex min-w-0 items-start gap-3">
+      <Presentation className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden/>
+      <div className="min-w-0 flex-1"><h3 className="font-semibold">Authored local Slides</h3><p className="text-sm text-muted-foreground">Build a silent 9:16 deck from your own titles, process steps and comparison values. No AI script, images, narration or music. $0 provider calls.</p></div>
+    </div>
+    {!expanded?<Button type="button" variant="outline" disabled={disabled} onClick={()=>setExpanded(true)} aria-label="Build authored silent deck">Build authored silent deck</Button>:<>
+      <p className="text-xs text-muted-foreground">Review your content before creating: this first local deck is immutable. Create a new deck to change the content. Each slide is a single idea; preview the real moving slide before export.</p>
+      <label className="grid gap-1.5 text-sm">Deck title<input aria-label="Authored deck title" className={inputClass} maxLength={120} value={topic} onChange={e=>setTopic(e.target.value)} disabled={saving}/></label>
+      <div className="grid gap-3" aria-label="Authored slide rows">
+        {rows.map((row,i)=><div key={row.key} className="min-w-0 rounded-xl border border-border bg-background/40 p-3 sm:p-4 space-y-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="font-medium text-sm">Slide {i+1} · {layoutNames[row.layout]}</p>{i>0&&rows.length>3&&<Button type="button" variant="ghost" size="sm" disabled={saving} aria-label={`Remove slide ${i+1}`} onClick={()=>setRows(current=>current.filter(r=>r.key!==row.key))}><Trash2 className="h-4 w-4" aria-hidden/>Remove</Button>}</div>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-xs">Slide design<select className={inputClass} aria-label={`Slide ${i+1} design`} disabled={saving||i===0} value={row.layout} onChange={e=>update(row.key,{layout:e.target.value as Layout})}>{Object.entries(layoutNames).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          <label className="grid gap-1 text-xs">On-screen duration<select className={inputClass} aria-label={`Slide ${i+1} duration seconds`} disabled={saving} value={row.durationMs/1000} onChange={e=>update(row.key,{durationMs:Number(e.target.value)*1000})}>{[2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n} seconds</option>)}</select></label></div>
+          <label className="grid gap-1 text-xs">Headline<input aria-label={`Slide ${i+1} headline`} className={inputClass} maxLength={80} value={row.headline} onChange={e=>update(row.key,{headline:e.target.value})} disabled={saving} /></label>
+          {row.layout==="steps"&&<div className="grid gap-2"><p className="text-xs text-muted-foreground">Numbered diagram steps in reading order.</p>{row.steps.map((step,j)=><div key={j} className="flex min-w-0 items-end gap-2"><label className="grid min-w-0 flex-1 gap-1 text-xs">Step {j+1}<input aria-label={`Slide ${i+1} step ${j+1}`} className={inputClass} maxLength={32} value={step} disabled={saving} onChange={e=>update(row.key,{steps:row.steps.map((x,k)=>k===j?e.target.value:x)})}/></label><Button type="button" size="icon" variant="ghost" aria-label={`Slide ${i+1} remove step ${j+1}`} disabled={saving||row.steps.length<=2} onClick={()=>update(row.key,{steps:row.steps.filter((_,k)=>k!==j)})}><Trash2 className="h-4 w-4"/></Button></div>)}<Button type="button" variant="outline" size="sm" aria-label={`Slide ${i+1} add step`} disabled={saving||row.steps.length>=4} onClick={()=>update(row.key,{steps:[...row.steps,""]})}>Add step</Button></div>}
+          {row.layout==="bars"&&<div className="grid gap-2"><p className="text-xs text-muted-foreground">Use your own positive numeric values on the same scale. These are creator-entered, not verified measurements.</p>{row.bars.map((bar,j)=><div key={j} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,.65fr)_auto] items-end gap-2"><label className="grid min-w-0 gap-1 text-xs">Label {j+1}<input aria-label={`Slide ${i+1} bar ${j+1} label`} className={inputClass} maxLength={28} disabled={saving} value={bar.label} onChange={e=>update(row.key,{bars:row.bars.map((b,k)=>k===j?{...b,label:e.target.value}:b)})}/></label><label className="grid min-w-0 gap-1 text-xs">Value {j+1}<input type="number" min="0.01" step="any" aria-label={`Slide ${i+1} bar ${j+1} value`} className={inputClass} disabled={saving} value={bar.value} onChange={e=>update(row.key,{bars:row.bars.map((b,k)=>k===j?{...b,value:e.target.value}:b)})}/></label><Button type="button" size="icon" variant="ghost" aria-label={`Slide ${i+1} remove bar ${j+1}`} disabled={saving||row.bars.length<=2} onClick={()=>update(row.key,{bars:row.bars.filter((_,k)=>k!==j)})}><Trash2 className="h-4 w-4"/></Button></div>)}<Button type="button" size="sm" variant="outline" aria-label={`Slide ${i+1} add bar`} disabled={saving||row.bars.length>=4} onClick={()=>update(row.key,{bars:[...row.bars,{label:"",value:""}]})}>Add value</Button><label className="grid gap-1 text-xs">Source note (optional)<input aria-label={`Slide ${i+1} comparison source note`} maxLength={80} className={inputClass} value={row.source} disabled={saving} onChange={e=>update(row.key,{source:e.target.value})}/></label></div>}
+        </div>)}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{rows.length} slides · {totalMs/1000}s total · 1080 × 1920 · 30 fps</p><Button type="button" size="sm" variant="outline" aria-label="Add authored slide" disabled={saving||rows.length>=7} onClick={()=>{setRows(current=>[...current,newRow(nextKey,"statement")]);setNextKey(k=>k+1);}}><Plus className="h-4 w-4" aria-hidden/>Add slide</Button></div>
+      {error&&<p role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 p-2 text-sm text-red-300">{error}</p>}
+      <Button type="button" className="bg-brand-gradient" disabled={saving||disabled||!complete||totalMs>30000} aria-label="Create authored silent deck" onClick={()=>void create()}>{saving?<Loader2 className="h-4 w-4 animate-spin" aria-hidden/>:<Presentation className="h-4 w-4" aria-hidden/>}Create authored silent deck</Button>
+    </>}
+  </Card>;
+}
+
+export function AuthoredSlidesWorkspace({video,onClose}:{video:VideoDTO;onClose:()=>void}){
+  const [review,setReview]=useState<AuthoredSlidesState|null>(null);
+  const [selected,setSelected]=useState(0);
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const [mode,setMode]=useState<"preview"|"final">(video.hasVideo?"final":"preview");
+  const [cancelRequested,setCancelRequested]=useState(false);
+  const deck=review?.deck??video.authoredSlideDeck;
+  const active=Boolean(review?.job&&["pending","queued","running","leased"].includes(review.job.status));
+  const busy=pending||active;
+  useEffect(()=>{
+    let alive=true;
+    const refresh=()=>{void requestJson<AuthoredSlidesState>(`/api/videos/${video.id}/authored-slides`).then(value=>{if(alive)setReview(value);}).catch(err=>{if(alive)setError(err instanceof Error?err.message:String(err));});};
+    refresh();const timer=busy?setInterval(refresh,1800):null;return()=>{alive=false;if(timer!==null)clearInterval(timer);};
+  },[video.id,busy]);
+  async function start(action:"preview"|"final"){
+    if(!deck||!review)return;
+    setPending(true);setError(null);setMode(action);setCancelRequested(false);
+    try{
+      if(action==="preview")await requestJson(`/api/videos/${video.id}/authored-slides`,{method:"POST",body:JSON.stringify({action:"preview",sceneRef:deck.rows[selected].sceneRef,expectedFingerprint:deck.fingerprint})});
+      else await requestJson(`/api/videos/${video.id}/render`,{method:"POST",body:JSON.stringify({mode:"slides",expectedFingerprint:deck.fingerprint,music:false,subtitles:false})});
+      setReview(await requestJson<AuthoredSlidesState>(`/api/videos/${video.id}/authored-slides`));
+    }catch(err){setError(err instanceof Error?err.message:String(err));}finally{setPending(false);}
+  }
+  async function cancel(){
+    setPending(true);setError(null);
+    try{await requestJson(`/api/videos/${video.id}/cancel`,{method:"POST",body:"{}"});setCancelRequested(true);setReview(await requestJson<AuthoredSlidesState>(`/api/videos/${video.id}/authored-slides`));}
+    catch(err){setError(err instanceof Error?err.message:String(err));}finally{setPending(false);}
+  }
+  if(!deck)return <div className="p-5 text-sm text-muted-foreground">Authored deck is unavailable.</div>;
+  const row=deck.rows[selected]??deck.rows[0];
+  const previewReady=review?.previewReadyIndices.includes(selected+1)??false;
+  const mediaUrl=mode==="final"&&review?.finalReady?`/api/videos/${video.id}/mp4`:mode==="preview"&&previewReady?`/api/videos/${video.id}/mp4?variant=scene-preview&n=${selected+1}`:null;
+  return <section aria-label="Authored local Slides workspace" className="mx-auto grid w-full min-w-0 max-w-6xl gap-4 p-3 sm:p-5">
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs uppercase text-primary">Local Slides · Silent visual deck</p><h2 className="break-words text-xl font-semibold">{video.title??video.topic}</h2><p className="text-xs text-muted-foreground">{deck.rows.length} authored slides · {deck.rows.reduce((sum,r)=>sum+r.durationMs,0)/1000}s · portrait 1080 × 1920 · 30 fps</p></div><Button variant="outline" type="button" onClick={onClose}><ArrowLeft className="h-4 w-4" aria-hidden/>Projects</Button></div>
+    {error&&<p role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-300">{error}</p>}
+    {review?.job?.error&&<p role="alert" className="rounded-lg border border-red-500/25 p-3 text-sm text-red-300">{review.job.error}</p>}
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <Card className="grid min-w-0 place-items-center gap-4 p-4"><div className="flex w-full flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-sm">Native slide preview</h3><span className="text-xs text-muted-foreground">Actual renderer · no canvas approximation</span></div>
+        {mediaUrl?<video aria-label={mode==="final"?"Completed authored deck video":"Actual selected slide preview"} key={mediaUrl} src={mediaUrl} controls playsInline muted preload="metadata" className="max-h-[65vh] w-auto max-w-full rounded-lg bg-black"/>:<div className="grid min-h-64 w-full place-items-center rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">{busy?"The native renderer is preparing the selected artifact.":"Render a slide preview to see the actual animated design."}</div>}
+        <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" type="button" disabled={busy||!review} aria-label="Preview selected authored slide" onClick={()=>void start("preview")}>{busy&&mode==="preview"?<Loader2 className="h-4 w-4 animate-spin" aria-hidden/>:<Play className="h-4 w-4" aria-hidden/>}Preview slide {selected+1}</Button>{previewReady&&<Button variant="ghost" type="button" onClick={()=>setMode("preview")}>Watch slide</Button>}{review?.finalReady&&<Button variant="ghost" type="button" onClick={()=>setMode("final")}>Watch full deck</Button>}</div>
+      </Card>
+      <Card className="min-w-0 space-y-3 p-4"><h3 className="font-semibold text-sm">Authored deck</h3><p className="text-xs text-muted-foreground">Review your exact titles and visual structures. This first local deck is fixed at creation; no AI reroll or narration is enabled.</p>
+        <div className="grid gap-2" aria-label="Authored deck slide list">{deck.rows.map((r,i)=><button type="button" key={r.sceneRef} aria-pressed={selected===i} aria-label={`Select authored slide ${i+1}`} onClick={()=>{setSelected(i);setMode("preview");}} className={`min-h-12 min-w-0 rounded-lg border p-3 text-left ${selected===i?"border-primary bg-primary/10":"border-border bg-background/50 hover:border-primary/70"}`}><span className="block text-xs text-muted-foreground">{i+1} · {r.spec.layout} · {r.durationMs/1000}s{review?.previewReadyIndices.includes(i+1)?" · preview ready":""}</span><span className="block break-words font-medium text-sm">{r.spec.headline}</span></button>)}</div>
+        {row&&<div className="min-w-0 rounded-lg bg-background/60 p-3 text-sm"><p className="font-medium break-words">{row.spec.headline}</p>{row.spec.layout==="steps"&&<ol className="mt-2 list-decimal pl-5 text-muted-foreground">{row.spec.steps.map(s=><li key={s.n} className="break-words">{s.label}</li>)}</ol>}{row.spec.layout==="bars"&&<ul className="mt-2 space-y-1 text-muted-foreground">{row.spec.bars.map((b,i)=><li key={i} className="flex min-w-0 justify-between gap-2"><span className="break-words">{b.label}</span><span>{b.valueText}</span></li>)}</ul>}{row.spec.layout==="bars"&&row.spec.source&&<p className="mt-2 break-words text-xs text-muted-foreground">{row.spec.source}</p>}</div>}
+        <div className="rounded-lg border border-border/80 p-3 space-y-2"><p role="status" className="text-xs text-muted-foreground">{busy?(cancelRequested?"Cancellation requested — waiting for the worker.":review?.job?.label??"Rendering locally in the background…"):review?.finalReady?"Full deck ready — silent visual-only output.":"No external generation, voice, music or SFX; export the exact authored deck."}</p><div className="flex flex-wrap gap-2"><Button type="button" aria-label="Render authored silent deck" disabled={busy||!review||review.finalReady} onClick={()=>void start("final")}>{busy&&mode==="final"?<Loader2 className="h-4 w-4 animate-spin" aria-hidden/>:<Presentation className="h-4 w-4" aria-hidden/>}Render silent deck</Button>{active&&<Button type="button" variant="outline" aria-label="Cancel authored slide render" disabled={pending||cancelRequested} onClick={()=>void cancel()}><X className="h-4 w-4" aria-hidden/>Cancel</Button>}{review?.finalReady&&<Button asChild variant="outline"><a href={`/api/videos/${video.id}/mp4`} download="authored-slides.mp4" aria-label="Download authored slide deck MP4"><Download className="h-4 w-4" aria-hidden/>Download MP4</a></Button>}</div></div>
+      </Card>
+    </div>
+  </section>;
+}

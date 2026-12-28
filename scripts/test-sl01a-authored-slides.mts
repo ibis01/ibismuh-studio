@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { randomBytes,createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { NextRequest } from "next/server";
+const mark="sl01a"+randomBytes(4).toString("hex");
+const secret=randomBytes(32).toString("hex");
+process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;
+const upload=await fs.mkdtemp(path.join(os.tmpdir(),"sl01a-author-"));
+process.env.IBISMUH_STUDIO_UPLOAD_ROOT=upload;
+process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";
+process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
+const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs");
+const db=createPrisma();
+const {signToken}=await import("../src/lib/ibismuh/auth-token");
+const {POST:create}=await import("../src/app/api/videos/authored-slides/route");
+const {GET:state,POST:preview}=await import("../src/app/api/videos/[id]/authored-slides/route");
+const {POST:render}=await import("../src/app/api/videos/[id]/render/route");
+const {POST:reroll}=await import("../src/app/api/videos/[id]/slides/route");
+const {POST:voice}=await import("../src/app/api/videos/[id]/voiceover/route");
+const {DELETE:deleteVideo}=await import("../src/app/api/videos/[id]/route");
+const {POST:cancel}=await import("../src/app/api/videos/[id]/cancel/route");
+const {GET:mp4}=await import("../src/app/api/videos/[id]/mp4/route");
+const {authorSlides,readAuthoredSlidesDeck,runAuthoredSlidesJob}=await import("../src/lib/ibismuh/authored-slides");
+const {withCtx}=await import("../src/lib/ibismuh/tenant");
+const {runScriptJob}=await import("../src/lib/ibismuh/script-job");
+const {runSlideJob,runVoiceoverJob,runRenderJob}=await import("../src/lib/ibismuh/video-jobs");
+const {handlerKinds,claimJob,reapExpiredLeases,runWithJobLease}=await import("../src/lib/ibismuh/queue");
+const {registerDefaultHandlers}=await import("../src/lib/ibismuh/queue-handlers");
+registerDefaultHandlers();
+assert.ok(handlerKinds().includes("render"),"normal durable handler registered; explicit enqueue-only fixture controls its lease");
+const orgIds:string[]=[],userIds:string[]=[];
+async function actor(role:string,suffix:string){
+ const org=await db.organization.create({data:{name:mark+suffix,slug:mark+suffix}});orgIds.push(org.id);
+ const user=await db.user.create({data:{email:mark+suffix+"@fixture.test",name:"Fictional",passwordHash:"fixture"}});userIds.push(user.id);
+ await db.membership.create({data:{userId:user.id,organizationId:org.id,role}});
+ const api=await db.apiToken.create({data:{userId:user.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+ const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:user.id},secret);
+ return {ctx:{userId:user.id,organizationId:org.id,role},token};
+}
+const owner=await actor("owner","owner"),foreign=await actor("owner","foreign"),viewer=await actor("viewer","viewer");
+const request=(url:string,token:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+const source={topic:"A fictional measured deck",rows:[{layout:"statement",headline:"A clear beginning",durationMs:2000},{layout:"steps",headline:"Follow the steps",durationMs:3000,steps:["First","Second"]},{layout:"bars",headline:"Example counts",durationMs:4000,bars:[{label:"A",value:5},{label:"B",value:15}]}]};
+const before=globalThis.fetch;let providerCalls=0;globalThis.fetch=async()=>{providerCalls++;throw new Error("Network prohibited in SL01A fixture");};
+try{
+ const original=authorSlides(source);
+ assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(original.deck)),original.deck);
+ assert.equal(original.deck.rows[2].spec.number,"15");
+ assert.equal(original.deck.rows[2].spec.bars[0].weight,1/3);
+ assert.match(original.deck.rows[2].spec.source??"",/not independently verified/);
+ assert.throws(()=>authorSlides({...source,rows:source.rows.slice(1)}));
+ assert.throws(()=>authorSlides({...source,rows:[{...source.rows[0],durationMs:2100},...source.rows.slice(1)]}));
+ assert.throws(()=>authorSlides({...source,rows:[...source.rows.slice(0,2),{...source.rows[2],bars:[{label:"A",value:0.001},{label:"B",value:100}]}]}));
+ assert.throws(()=>readAuthoredSlidesDeck(JSON.stringify({...original.deck,rows:original.deck.rows.map((r,i)=>i===1?{...r,spec:{...r.spec,headline:"tampered"}}:r)})));
+ assert.equal((await create(request("/api/videos/authored-slides",viewer.token,source))).status,403);
+ const created=await create(request("/api/videos/authored-slides",owner.token,source));assert.equal(created.status,201,await created.clone().text());
+ const json=await created.json(),id=String(json.video.id),ctx={params:Promise.resolve({id})};
+ const fresh=await db.video.findUniqueOrThrow({where:{id}});
+ assert.equal(fresh.hasVoiceover,false);assert.equal(fresh.hasVideo,false);assert.equal(fresh.musicEnabled,false);
+ assert.equal(fresh.scenes,null);assert.equal(fresh.script,null);assert.equal(fresh.authoredSlideDeckJson,JSON.stringify(original.deck));
+ assert.equal((await state(request(`/api/videos/${id}/authored-slides`,foreign.token),ctx)).status,404);
+ assert.equal((await preview(request(`/api/videos/${id}/authored-slides`,owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:"0".repeat(64)}),ctx)).status,409);
+ const posted=await preview(request(`/api/videos/${id}/authored-slides`,owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:original.deck.fingerprint}),ctx);assert.equal(posted.status,202,await posted.clone().text());
+ const deleteReq=(id:string,token:string)=>new NextRequest("http://localhost/api/videos/"+id,{method:"DELETE",headers:{authorization:"Bearer "+token}});
+ const pending=await db.job.findFirstOrThrow({where:{entityId:id}});assert.equal(pending.status,"pending");assert.deepEqual(JSON.parse(pending.payload??""),{authoredSlides:{fingerprint:original.deck.fingerprint,sceneRef:"s2"}});
+ assert.equal((await render(request(`/api/videos/${id}/render`,owner.token,{mode:"slides",music:false,subtitles:false,expectedFingerprint:original.deck.fingerprint}),ctx)).status,409);
+ assert.equal((await deleteVideo(deleteReq(id,owner.token),ctx)).status,409);
+ assert.equal((await deleteVideo(deleteReq(id,foreign.token),ctx)).status,404);
+ assert.equal((await reroll(request(`/api/videos/${id}/slides`,owner.token,{sceneIndex:2}),ctx)).status,409);
+ assert.equal((await voice(request(`/api/videos/${id}/voiceover`,owner.token,{}),ctx)).status,409);
+ await withCtx(owner.ctx,async()=>{
+   await assert.rejects(runAuthoredSlidesJob(fresh,{fingerprint:original.deck.fingerprint,sceneRef:"s2"}),/durable lease/);
+   await assert.rejects(runScriptJob(id),/unavailable/);
+   await assert.rejects(runVoiceoverJob(id),/unavailable/);
+   await assert.rejects(runSlideJob(id+"#slide2"),/cannot reroll/);
+   await assert.rejects(runRenderJob(id,{}),/durable lease/);
+ });
+ assert.equal((await cancel(request(`/api/videos/${id}/cancel`,owner.token,{}),ctx)).status,200);
+ assert.equal((await db.job.findUniqueOrThrow({where:{id:pending.id}})).status,"cancelled");
+ // Genuine claim/reclaim and exact persisted payload refusal, before any renderer starts.
+ const second=await preview(request(`/api/videos/${id}/authored-slides`,owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:original.deck.fingerprint}),ctx);assert.equal(second.status,202);
+ const queued=await db.job.findFirstOrThrow({where:{entityId:id,status:"pending"}});
+ const lease1=await claimJob(queued.id,"sl01a-worker-one");assert.equal(lease1.claimed,true);
+ await db.job.update({where:{id:queued.id},data:{leaseExpiresAt:new Date(Date.now()-1000)}});
+ assert.ok(await reapExpiredLeases()>=1);
+ const lease2=await claimJob(queued.id,"sl01a-worker-two");assert.equal(lease2.claimed,true);assert.ok(lease2.leaseToken>lease1.leaseToken);
+ await withCtx(owner.ctx,async()=>{
+   await assert.rejects(runWithJobLease(queued.id,lease1.leaseToken,()=>runAuthoredSlidesJob(fresh,{fingerprint:original.deck.fingerprint,sceneRef:"s2"})),/lease lost/);
+   await assert.rejects(runWithJobLease(queued.id,lease2.leaseToken,()=>runAuthoredSlidesJob(fresh,{fingerprint:original.deck.fingerprint,sceneRef:"s3"})),/differs from admitted job/);
+ });
+ assert.equal((await cancel(request(`/api/videos/${id}/cancel`,owner.token,{}),ctx)).status,200);
+ await withCtx(owner.ctx,async()=>{await assert.rejects(runWithJobLease(queued.id,lease2.leaseToken,()=>runAuthoredSlidesJob(fresh,{fingerprint:original.deck.fingerprint,sceneRef:"s2"})),/Cancelled by user/);});
+ await db.job.update({where:{id:queued.id},data:{status:"cancelled",endedAt:new Date()}});
+
+ assert.equal((await mp4(request(`/api/videos/${id}/mp4?variant=scene-preview&n=2`,owner.token),ctx)).status,404);
+ // Synthetic receipt only for transport integrity (not a render proof).
+ const key=`${id}/authored/${original.deck.fingerprint}/s2-${pending.id}-1.mp4`,bytes=Buffer.from("fictional transport fixture");
+ await fs.mkdir(path.dirname(path.join(upload,key)),{recursive:true});await fs.writeFile(path.join(upload,key),bytes);
+ await db.video.update({where:{id},data:{authoredSlideArtifactsJson:JSON.stringify({s2:{fingerprint:original.deck.fingerprint,sceneRef:"s2",key,sha256:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length,frames:90,jobId:pending.id,leaseToken:1}})}});
+ const watched=await mp4(request(`/api/videos/${id}/mp4?variant=scene-preview&n=2`,owner.token),ctx);
+ assert.equal(watched.status,200,await watched.clone().text());assert.deepEqual(Buffer.from(await watched.arrayBuffer()),bytes);assert.equal(watched.headers.get("cache-control"),"private, no-store");
+ assert.equal((await mp4(request(`/api/videos/${id}/mp4?variant=scene-preview&n=2`,foreign.token),ctx)).status,404);
+ await fs.writeFile(path.join(upload,key),Buffer.alloc(bytes.length,42));
+ assert.equal((await mp4(request(`/api/videos/${id}/mp4?variant=scene-preview&n=2`,owner.token),ctx)).status,409);
+ const after=await state(request(`/api/videos/${id}/authored-slides`,owner.token),ctx);assert.deepEqual((await after.json()).previewReadyIndices,[]);
+ assert.equal((await db.usageRecord.count({where:{organizationId:owner.ctx.organizationId}})),0);
+ assert.equal(providerCalls,0);
+ assert.equal((await deleteVideo(deleteReq(id,owner.token),ctx)).status,200);
+ assert.equal(await db.video.findUnique({where:{id}}),null);
+ console.log("SL01A authored SQLite/API gate PASS: exact source, tenant/role, stale, queue payload, cancel, direct legacy worker refusal, actual byte transport, tamper, zero network/provider usage (synthetic transport receipt, no media render)");
+}finally{
+ globalThis.fetch=before;
+ await db.organization.deleteMany({where:{id:{in:orgIds}}});await db.user.deleteMany({where:{id:{in:userIds}}});await db.$disconnect();await fs.rm(upload,{recursive:true,force:true});
+}

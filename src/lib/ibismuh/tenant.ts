@@ -370,6 +370,23 @@ export async function requireUser(req: NextRequest): Promise<AuthResult> {
     }
   }
 
+  // SL01A: marked canonical decks are immutable and silent. Refuse legacy
+  // mutators before they can enqueue a provider call or overwrite the deck.
+  if (MUTATING_METHODS.has(req.method)) {
+    const match = /^\/api\/videos\/([^/]+)(?:\/(.*))?$/.exec(req.nextUrl.pathname);
+    if (match && match[1] !== "authored-slides") {
+      let videoId:string;
+      try{videoId=decodeURIComponent(match[1]);}catch{return {ok:false,status:400,error:"Invalid video identifier"};}
+      const { db } = await import("./tenant-db");
+      const marked = await withCtx(ctx, () => db.video.findFirst({
+        where: {id:videoId,organizationId:ctx.organizationId,authoredSlideDeckJson:{not:null}},
+        select:{id:true},
+      }));
+      if (marked && !(req.method === "POST" && ["render","authored-slides","cancel"].includes(match[2] ?? "") || req.method==="DELETE" && !match[2])) {
+        return {ok:false,status:409,error:"Authored silent deck is immutable; legacy generation and edits are unavailable"};
+      }
+    }
+  }
   enterTenant(ctx);
   // enter() re-enters the ALS scope in the CALLER's frame — the await above
   // resets the async context at the call site, so an enterWith from inside

@@ -292,6 +292,8 @@ jobs:
         run: npm run test:mus04b-classic-music
       - name: Classic complete measured captions (exact receipt and decoded compositor)
         run: npm run test:classic-measured-captions
+      - name: SL01A authored silent Slides (exact durable binding and real kinetic frames)
+        run: npm run test:sl01a-authored-slides
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

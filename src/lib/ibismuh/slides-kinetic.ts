@@ -433,15 +433,19 @@ export function slideKineticEncodeArgs(input: {
   fps: number;
   durSec: number;
   sceneFile: string;
+  strictAuthored?: boolean;
 }): string[] {
   return [
     "-y",
     "-framerate", String(input.fps),
     "-i", path.join(input.framesDir, "f%05d.jpg"),
     "-filter_complex",
-    `[0:v]scale=${SLIDE_OUT_W}:${SLIDE_OUT_H}:flags=lanczos,format=yuv420p[v]`,
+    input.strictAuthored
+      ? `[0:v]scale=${SLIDE_OUT_W}:${SLIDE_OUT_H}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[v]`
+      : `[0:v]scale=${SLIDE_OUT_W}:${SLIDE_OUT_H}:flags=lanczos,format=yuv420p[v]`,
     "-map", "[v]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+    ...(input.strictAuthored ? ["-color_range", "tv", "-colorspace", "bt709"] : []),
     "-t", input.durSec.toFixed(3),
     input.sceneFile,
   ];
@@ -465,6 +469,9 @@ export interface RenderKineticClipsOptions {
   motion: { mode?: string | null; intensity?: number | null } | null;
   fps: number;
   force?: boolean;
+  /** Authored visual-only callers fail closed rather than use legacy fallback. */
+  strictAuthored?: boolean;
+  checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
 
@@ -546,6 +553,7 @@ export async function renderKineticSlideClips(
   const brand = brandDataUri && opts.brand ? { ...opts.brand, logoUrl: brandDataUri } : opts.brand;
   try {
     for (const [i, item] of items.entries()) {
+      await opts.checkCancelled?.();
       const clipPath = slideKineticClipPath(videoDirPath, item.scene.index);
       const hashPath = `${clipPath}.hash`;
       const hash = kineticClipHash(item, opts);
@@ -589,10 +597,23 @@ export async function renderKineticSlideClips(
         try {
           await page.setContent(html, { waitUntil: "load" });
           await page.waitForTimeout(30); // font shaping settle (the PNG law)
+          if (opts.strictAuthored) {
+            await page.evaluate(() => document.fonts.ready.then(() => undefined));
+            const valid = await page.evaluate((layout) => document.body.dataset.layout === layout, item.spec.layout);
+            if (!valid) throw new Error("Authored slide layout fell back");
+          }
           for (let f = 0; f < frames; f++) {
+            if (f % 12 === 0) await opts.checkCancelled?.();
             const tMs = (f / fps) * 1000;
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(payload)})`);
+            if (opts.strictAuthored && f === frames - 1) {
+              const fits = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer")).every(el => {
+                const box = el.getBoundingClientRect();
+                return box.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0 && box.right <= 1080 && box.bottom <= 1920 && el.scrollWidth <= el.clientWidth + 1;
+              }));
+              if (!fits) throw new Error("Authored slide content exceeds native portrait canvas");
+            }
             await page.screenshot({
               path: path.join(framesDir, `f${String(f).padStart(5, "0")}.jpg`),
               type: "jpeg",
@@ -607,8 +628,10 @@ export async function renderKineticSlideClips(
               );
             }
           }
+          await opts.checkCancelled?.();
           const sceneFile = path.join(opts.outDir, `slide-anim-render-${item.scene.index}.mp4`);
-          await runFfmpeg(slideKineticEncodeArgs({ framesDir, fps, durSec, sceneFile }));
+          await runFfmpeg(slideKineticEncodeArgs({ framesDir, fps, durSec, sceneFile, strictAuthored:opts.strictAuthored }));
+          await opts.checkCancelled?.();
           fs.renameSync(sceneFile, clipPath);
           fs.writeFileSync(hashPath, hash);
           out[i] = clipPath;
@@ -616,7 +639,7 @@ export async function renderKineticSlideClips(
           await context.close().catch(() => {});
         }
       } catch (err) {
-        if (isCancel(err)) throw err;
+        if (isCancel(err) || opts.strictAuthored) throw err;
         // A broken spec / encode failure for ONE scene — answer null, that
         // scene plays the static deck (the honest degradation, reported by
         // the caller through the null entries).

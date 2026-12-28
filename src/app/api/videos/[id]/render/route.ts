@@ -1,3 +1,4 @@
+import { enqueueAuthoredSlides,parseAuthoredSlidesPayload,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/ibismuh/tenant-db";
@@ -123,6 +124,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const video = await db.video.findUnique({ where: { id } });
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
+  if(video.authoredSlideDeckJson!=null){
+    try{
+      const body=await req.json();
+      if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["mode","expectedFingerprint","music","subtitles"].includes(k))||body.mode!=="slides"||body.music!==false||body.subtitles!==false)throw new AuthoredSlidesError(400,"Explicit silent authored deck render required");
+      const result=await enqueueAuthoredSlides(video,parseAuthoredSlidesPayload({fingerprint:body.expectedFingerprint,sceneRef:null}));
+      return NextResponse.json({...result,generating:result.accepted,mode:"slides",music:false,subtitles:false},{status:result.accepted?202:200});
+    }catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored render request failed"},{status:e instanceof AuthoredSlidesError?e.status:400});}
+  }
   if (video.format !== "story")
     return NextResponse.json(
       { error: "Not a scene-based video — rendering applies to scene-format videos" },

@@ -1,3 +1,4 @@
+import { getAuthoredSlideArtifact,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import { Readable } from "stream";
@@ -53,7 +54,16 @@ export async function GET(req: NextRequest, ctx: Ctx) {
             ? ("scene-boundary" as const)
             : ("final" as const);
 
-  const media =
+  let authoredMedia: Awaited<ReturnType<typeof getAuthoredSlideArtifact>>=null;
+  if(video.authoredSlideDeckJson!=null){
+    try{
+      if(variant!=="final"&&variant!=="scene-preview")return NextResponse.json({error:"Unsupported authored deck variant"},{status:404});
+      if(variant==="scene-preview"&&(!Number.isInteger(scenePreviewN)||scenePreviewN<1||scenePreviewN>7))return NextResponse.json({error:"Invalid authored preview index"},{status:404});
+      authoredMedia=await getAuthoredSlideArtifact(video,variant==="final"?null:"s"+scenePreviewN);
+      if(!authoredMedia)return NextResponse.json({error:"No verified authored artifact yet"},{status:404});
+    }catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored artifact verification failed"},{status:e instanceof AuthoredSlidesError?e.status:409});}
+  }
+  const media = authoredMedia ?? (
     variant === "short"
       ? await statShortFile(id)
       : variant === "scene-preview"
@@ -66,7 +76,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
               id,
               Number.isInteger(scenePreviewN) && scenePreviewN >= 1 ? scenePreviewN : NaN
             )
-          : await statVideoFile(id, variant);
+          : await statVideoFile(id, variant));
   if (!media)
     return NextResponse.json(
       {
@@ -88,11 +98,11 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const baseHeaders: Record<string, string> = {
     "Content-Type": "video/mp4",
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=3600",
+    "Cache-Control": video.authoredSlideDeckJson!=null?"private, no-store":"private, max-age=3600",
   };
 
   // s3 driver — hand the client a presigned URL; bytes flow CDN→client.
-  const signed = await presign(key, 300);
+  const signed = video.authoredSlideDeckJson!=null?null:await presign(key, 300);
   if (signed) {
     const download = req.nextUrl.searchParams.get("download") === "1";
     return NextResponse.redirect(

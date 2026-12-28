@@ -1,0 +1,163 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdtemp,rm,stat as fileStat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import type { Video } from "@prisma/client";
+import { db } from "./tenant-db";
+import { assertCtx } from "./tenant";
+import { currentJobLease, kickQueue, LeaseLostError } from "./queue";
+import { JobCancelledError } from "./cancel";
+import { lockStudioAdmission } from "./studio-render-queue";
+import { gateTierRequest,gateTierRenderQuota } from "./tier-limits";
+import { publishLeasedArtifact } from "./render";
+import { materialize, stat,remove } from "./storage";
+import { renderAuthoredSlides } from "./authored-slide-renderer";
+import type { AuthoredSlidesDeck,AuthoredSlidesState } from "./authored-slides-contract";
+
+export { AuthoredSlidesError,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
+import { refuse,obj,exact,hex,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
+function requireDeck(video:Pick<Video,"authoredSlideDeckJson"|"format"|"renderMode"|"lane"|"hasVoiceover"|"aspectRatio"|"frameRate"|"musicEnabled"|"burnCaptions">):AuthoredSlidesDeck{
+ if(!video.authoredSlideDeckJson)return refuse("Not an authored slides project",409);
+ if(video.format!=="story"||video.renderMode!=="slides"||video.lane!=="slides"||video.hasVoiceover||video.aspectRatio!=="9:16"||video.frameRate!==30||video.musicEnabled!==false||video.burnCaptions!==false)return refuse("Authored silent deck state changed",409);
+ return readAuthoredSlidesDeck(video.authoredSlideDeckJson);
+}
+export async function createAuthoredSlides(raw:unknown){
+ const ctx=assertCtx("create authored slides");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
+ const {topic,deck}=authorSlides(raw);
+ return db.video.create({data:{organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",aspectRatio:"9:16",frameRate:30,musicEnabled:false,burnCaptions:false,hasVoiceover:false,authoredSlideDeckJson:JSON.stringify(deck)}});
+}
+interface Receipt {fingerprint:string;sceneRef:string|null;key:string;sha256:string;bytes:number;frames:number;jobId:string;leaseToken:number;}
+type Receipts=Record<string,Receipt>;
+function receiptMap(video:Pick<Video,"authoredSlideArtifactsJson">):Receipts {
+ if(!video.authoredSlideArtifactsJson)return {};
+ let r:unknown;try{r=JSON.parse(video.authoredSlideArtifactsJson);}catch{return refuse("Corrupt authored artifact receipt",409);}
+ return obj(r) as Receipts;
+}
+const slot=(sceneRef:string|null)=>sceneRef??"final";
+function artifactReceipt(video:Video,sceneRef:string|null):Receipt|null{
+ const deck=requireDeck(video),r=receiptMap(video)[slot(sceneRef)];
+ if(!r)return null;
+ const rows=sceneRef?deck.rows.filter(row=>row.sceneRef===sceneRef):deck.rows;
+ const requiredKey=authoredArtifactKey(video.id,deck.fingerprint,sceneRef,r.jobId,r.leaseToken);
+ if(r.fingerprint!==deck.fingerprint||r.sceneRef!==sceneRef||!hex.test(r.sha256)||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.frames!==rows.reduce((n,row)=>n+row.durationMs*30/1000,0)||r.key!==requiredKey)return refuse("Authored artifact receipt is stale or corrupt",409);
+ return r;
+}
+function authoredArtifactKey(id:string,fingerprint:string,sceneRef:string|null,jobId:string,leaseToken:number){
+ if(!/^[a-zA-Z0-9_-]+$/.test(id)||!hex.test(fingerprint)||!(/^[a-zA-Z0-9_-]+$/.test(jobId))||!Number.isSafeInteger(leaseToken)||leaseToken<1||sceneRef!==null&&!/^s[1-7]$/.test(sceneRef))return refuse("Invalid authored artifact identity",409);
+ // Unique per job/lease, so even a stale storage promotion cannot replace a committed artifact.
+ return `${id}/authored/${fingerprint}/${slot(sceneRef)}-${jobId}-${leaseToken}.mp4`;
+}
+export async function authoredSlidesState(video:Video):Promise<AuthoredSlidesState>{
+ const deck=requireDeck(video);
+ const previewReadyIndices:number[]=[];
+ for(const [i,r] of deck.rows.entries()){const a=artifactReceipt(video,r.sceneRef);if(a&&await getAuthoredSlideArtifact(video,r.sceneRef).catch(()=>null))previewReadyIndices.push(i+1);}
+ const a=artifactReceipt(video,null);
+ const finalReady=!!a&&!!await getAuthoredSlideArtifact(video,null).catch(()=>null);
+ const job=await db.job.findFirst({where:{entityId:video.id,kind:"render"},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{status:true,error:true,progress:true,label:true}});
+ return {deck,previewReadyIndices,finalReady,job};
+}
+export async function getAuthoredSlideArtifact(video:Video,sceneRef:string|null){
+ const receipt=artifactReceipt(video,sceneRef);if(!receipt)return null;
+ const s=await stat(receipt.key);if(!s||s.size!==receipt.bytes)return null;
+ const file=await materialize(receipt.key);
+ const h=createHash("sha256");for await(const chunk of createReadStream(file))h.update(chunk as Buffer);
+ if(h.digest("hex")!==receipt.sha256)return refuse("Authored artifact bytes differ from receipt",409);
+ return {key:receipt.key,size:receipt.bytes,fileName:sceneRef?`scene-preview-${sceneRef.slice(1).padStart(2,"0")}.mp4`:"final.mp4"};
+}
+export interface AuthoredSlidesPayload {fingerprint:string;sceneRef:string|null;}
+export function parseAuthoredSlidesPayload(raw:unknown):AuthoredSlidesPayload{
+ const r=obj(raw);exact(r,["fingerprint","sceneRef"]);
+ if(typeof r.fingerprint!=="string"||!hex.test(r.fingerprint)||r.sceneRef!==null&&(typeof r.sceneRef!=="string"||!/^s[1-7]$/.test(r.sceneRef)))return refuse("Invalid authored render payload");
+ return {fingerprint:r.fingerprint,sceneRef:r.sceneRef as string|null};
+}
+export async function enqueueAuthoredSlides(video:Video,payload:AuthoredSlidesPayload){
+ const ctx=assertCtx("enqueue authored slides");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
+ const deck=requireDeck(video);
+ if(payload.fingerprint!==deck.fingerprint||payload.sceneRef!==null&&!deck.rows.some(r=>r.sceneRef===payload.sceneRef))return refuse("Authored deck changed; reload",409);
+ const tier=await gateTierRequest({organizationId:ctx.organizationId,userId:ctx.userId,role:ctx.role,scope:"render"});if(!tier.ok)return refuse(String(tier.body.error),tier.status);
+ const result=await db.$transaction(async tx=>{
+   await lockStudioAdmission(tx,ctx.organizationId);
+   const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
+   if(!fresh||requireDeck(fresh).fingerprint!==deck.fingerprint)return refuse("Authored deck changed",409);
+   if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,entityId:video.id,status:{in:["pending","running"]}}}))return refuse("A deck job is active",409);
+   const r=artifactReceipt(fresh,payload.sceneRef);
+   if(r&&await getAuthoredSlideArtifact(fresh,payload.sceneRef).catch(()=>null))return {accepted:false};
+   const active=await tx.job.count({where:{organizationId:ctx.organizationId,kind:"render",status:{in:["pending","running"]}}});
+   if(active>=4)return refuse("Render queue is full",429);
+   if(payload.sceneRef===null){const gate=await gateTierRenderQuota({organizationId:ctx.organizationId,userId:ctx.userId,role:ctx.role,tier:tier.tier,tx});if(!gate.ok)return refuse(String(gate.body.error),gate.status);}
+   await tx.job.create({data:{organizationId:ctx.organizationId,userId:ctx.userId,entityId:video.id,kind:"render",status:"pending",payload:JSON.stringify({authoredSlides:payload}),maxAttempts:2}});
+   return {accepted:true};
+ });
+ if(result.accepted)kickQueue();
+ return result;
+}
+/** Re-use the same admission lock so deletion cannot race queue admission
+ * or finish a live render. Existing storage prefix cleanup is done by the
+ * canonical DELETE route only after this tenant-scoped deletion commits. */
+export async function deleteAuthoredSlides(video:Video):Promise<void>{
+ const ctx=assertCtx("delete authored deck");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
+ await db.$transaction(async tx=>{
+  await lockStudioAdmission(tx,ctx.organizationId);
+  const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
+  if(!fresh||fresh.authoredSlideDeckJson===null)return refuse("Deck not found",404);
+  if(await tx.job.findFirst({where:{entityId:video.id,organizationId:ctx.organizationId,status:{in:["pending","running"]}}}))return refuse("Cancel the active deck job and wait for it to settle before deleting",409);
+  await tx.video.delete({where:{id:video.id,organizationId:ctx.organizationId}});
+ });
+}
+export async function cancelAuthoredSlides(video:Video){
+ const ctx=assertCtx("cancel authored slides");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);requireDeck(video);
+ return db.$transaction(async tx=>{await lockStudioAdmission(tx,ctx.organizationId);
+ const row=await tx.job.findFirst({where:{entityId:video.id,organizationId:ctx.organizationId,kind:"render",status:{in:["pending","running"]}}});
+ if(!row)return refuse("No active authored deck job",409);
+ const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
+ if(!fresh)return refuse("Deck not found",404);
+ if(Object.values(receiptMap(fresh)).some(r=>r.jobId===row.id))return refuse("Artifact already published; finishing",409);
+ const changed=await tx.job.updateMany({where:{id:row.id,organizationId:ctx.organizationId,status:row.status,leaseToken:row.leaseToken},data:{cancelRequested:true,...(row.status==="pending"?{status:"cancelled",endedAt:new Date()}: {})}});
+ if(changed.count!==1)return refuse("Deck job changed",409);return {ok:true};
+ });
+}
+export async function runAuthoredSlidesJob(video:Video,raw:unknown):Promise<void>{
+ const ctx=assertCtx("authored slides worker"),lease=currentJobLease();if(!lease)throw new Error("Authored deck requires durable lease");
+ if(!["owner","admin","editor"].includes(ctx.role))throw new Error("Authored deck editor permission revoked");
+ const deck=requireDeck(video),payload=parseAuthoredSlidesPayload(raw);
+ if(payload.fingerprint!==deck.fingerprint||payload.sceneRef!==null&&!deck.rows.some(r=>r.sceneRef===payload.sceneRef))throw new Error("Authored render binding changed");
+ const checkCancelled=async()=>{
+   const row=await db.job.findFirst({where:{id:lease.jobId,entityId:video.id,organizationId:ctx.organizationId,kind:"render",status:"running",leaseToken:lease.leaseToken,leaseExpiresAt:{gt:new Date()}}});
+   if(!row)throw new LeaseLostError("Authored render lease lost");if(row.cancelRequested)throw new JobCancelledError();
+   let persisted:unknown;try{persisted=JSON.parse(row.payload??"null");}catch{throw new Error("Invalid persisted authored render payload");}
+   const durable=parseAuthoredSlidesPayload(obj(persisted).authoredSlides);
+   if(durable.fingerprint!==payload.fingerprint||durable.sceneRef!==payload.sceneRef)throw new Error("Authored worker payload differs from admitted job");
+ };
+ await checkCancelled();
+ // Generic executor can retry after publication but before marking done. Reuse only exact receipt for this job and verified actual bytes.
+ const delivered=artifactReceipt(video,payload.sceneRef);
+ if(delivered?.jobId===lease.jobId&&await getAuthoredSlideArtifact(video,payload.sceneRef))return;
+ const scratch=await mkdtemp(path.join(tmpdir(),"authored-slides-job-"));let publishedKey:string|null=null,committed=false;
+ try{
+  const rendered=await renderAuthoredSlides({videoId:video.id,slides:deck.rows.map(r=>({sceneRef:r.sceneRef,spec:r.spec,frames:r.durationMs*30/1000})),brand:null,outputDir:scratch,...(payload.sceneRef?{selectedSceneRef:payload.sceneRef}:{}),checkCancelled});
+  await checkCancelled();
+  const bytes=(await fileStat(rendered.outputPath)).size;
+  const key=authoredArtifactKey(video.id,deck.fingerprint,payload.sceneRef,lease.jobId,lease.leaseToken);
+  publishedKey=key;
+  await publishLeasedArtifact(video.id,key,rendered.outputPath);
+  const stored=await materialize(key);
+  const hash=createHash("sha256");for await(const chunk of createReadStream(stored))hash.update(chunk as Buffer);
+  if(hash.digest("hex")!==rendered.sha256||(await stat(key))?.size!==bytes)throw new Error("Authored artifact publish verification failed");
+  await db.$transaction(async tx=>{
+   await lockStudioAdmission(tx,ctx.organizationId);
+   const locked=await tx.job.updateMany({where:{id:lease.jobId,entityId:video.id,organizationId:ctx.organizationId,kind:"render",status:"running",leaseToken:lease.leaseToken,cancelRequested:false,payload:JSON.stringify({authoredSlides:payload}),leaseExpiresAt:{gt:new Date()}},data:{label:"Publishing verified silent deck"}});
+   if(locked.count!==1)throw new LeaseLostError("Authored render publication refused (cancelled or stale lease)");
+   const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
+   if(!fresh||requireDeck(fresh).fingerprint!==deck.fingerprint)throw new Error("Authored deck changed before publication");
+   const receipt:Receipt={fingerprint:deck.fingerprint,sceneRef:payload.sceneRef,key,sha256:rendered.sha256,bytes,frames:rendered.frames,jobId:lease.jobId,leaseToken:lease.leaseToken};
+   const receipts={...receiptMap(fresh),[slot(payload.sceneRef)]:receipt};
+   const result=await tx.video.updateMany({where:{id:video.id,organizationId:ctx.organizationId,authoredSlideDeckJson:fresh.authoredSlideDeckJson},data:{authoredSlideArtifactsJson:JSON.stringify(receipts),...(payload.sceneRef===null?{hasVideo:true,videoDuration:rendered.frames/30,status:"ready"}:{})}});
+   if(result.count!==1)throw new Error("Authored deck publication CAS refused");
+  });
+  committed=true;
+ }finally{
+  if(publishedKey&&!committed)await remove(publishedKey).catch(()=>undefined);
+  await rm(scratch,{recursive:true,force:true}).catch(()=>undefined);
+ }
+}
