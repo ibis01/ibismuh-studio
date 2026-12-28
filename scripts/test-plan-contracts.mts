@@ -426,10 +426,12 @@ await test("serializePlanEnvelope embeds the fingerprint so the stored document 
 
 // Local Story narrator: paid providers and other lanes stay unchanged.
 suiteStart("local Story narrator contract");
-await test("only Story offers the explicit local voices", () => {
+await test("only Story and Classic offer the explicit local voices", () => {
   ok(isVoiceId("kokoro:am_michael") && isVoiceId("piper:en_US-joe-medium"));
   ok(voicesForLane("story").some(v => v.id === "kokoro:am_michael"));
-  ok(!voicesForLane("classic").some(v => String(v.id).includes(":")));
+  ok(voicesForLane("classic").some(v => v.id === "piper:en_US-joe-medium"));
+  for(const lane of ["whiteboard","graphics2d","slides","character","advertisement","podcast"]) ok(!voicesForLane(lane).some(v => String(v.id).includes(":")));
+  eq(voicesForLane("classic")[0].id,"tongtong","unchanged cloud Classic default");
   eq(voicesForLane("story")[0].id, "tongtong", "unchanged provider default");
   eq(localNarrationIdentity("tongtong"), null);
 });

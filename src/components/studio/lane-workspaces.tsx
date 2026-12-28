@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AssetDTO, ProjectState } from "@/lib/ibismuh/api-dto";
+import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
 import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
@@ -251,11 +252,60 @@ function FocalRects({ scene, story = false }: { scene: LaneScene | null; story?:
   );
 }
 
+function useApprovedAssetReview(state: ProjectState, selectedRef: string | null, enabled: boolean) {
+  const reviewKey = `${state.project.id}:${state.planRevision?.id ?? "none"}`;
+  const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[] } | null>(null);
+  const reviews = snapshot?.key === reviewKey ? snapshot.scenes : [];
+  const [assetError, setAssetError] = useState<string | null>(null);
+  const [assetBusy, setAssetBusy] = useState(false);
+  const assetBusyRef = useRef(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    getStoryAssetReviews(state.project.id)
+      .then((r) => { if (alive) setSnapshot({ key: reviewKey, scenes: r.scenes }); })
+      .catch((e) => { if (alive) setAssetError(e instanceof Error ? e.message : "asset review unavailable"); });
+    return () => { alive = false; };
+  }, [state.project.id, reviewKey, enabled]);
+  const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
+  // Keep select/replace/approve ordered: a quick click or reload must not
+  // present an earlier decision as the result of a later completed action.
+  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => {
+    if (!enabled || !review || assetBusyRef.current) return;
+    assetBusyRef.current = true; setAssetBusy(true); setAssetError(null);
+    useStudioTransport.getState().clearProjectTransitionPreviews(state.project.id);
+    try {
+      await decideStoryAsset(state.project.id,{sceneId:review.sceneId,assetId:assetId??null,action});
+      const fresh=await getStoryAssetReviews(state.project.id);
+      setSnapshot({key:reviewKey,scenes:fresh.scenes});
+    } catch(e) { setAssetError(e instanceof Error?e.message:"asset decision rejected"); }
+    finally { assetBusyRef.current=false;setAssetBusy(false); }
+  };
+  return { reviews,review,assetError,assetBusy,decide };
+}
+
+function ApprovedAssetReviewCard({ title, review, assetBusy, assetError, decide, showSelection=false }: ReturnType<typeof useApprovedAssetReview> & {title:string;showSelection?:boolean}) {
+  return (
+        <Card className="studio-panel border-border">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">{title}</CardTitle></CardHeader>
+          <CardContent className="grid gap-2" aria-busy={assetBusy}>
+            {showSelection && review && <p role="status" className="text-xs text-zinc-300">Asset review: {review.selection.status}{review.selection.assetId ? " · "+review.selection.assetId : ""}</p>}
+            {assetBusy && <p role="status" className="text-xs text-zinc-400">Saving asset decision…</p>}
+            {assetError ? <p className="text-xs text-red-300">{assetError}</p> : null}
+            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-border bg-background/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-card">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-input px-2 py-0.5 text-xs text-zinc-200 disabled:opacity-50" disabled={assetBusy} onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-primary/60 px-2 py-0.5 text-xs text-primary disabled:opacity-50" disabled={assetBusy} onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
+            {review && <button className="justify-self-start rounded border border-input px-2 py-1 text-xs text-zinc-400 disabled:opacity-50" disabled={assetBusy} onClick={() => decide("decline")}>Decline all</button>}
+          </CardContent>
+        </Card>
+  );
+}
+
 // ---------- classic ----------
 
 export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps) {
   const scenes = state.planRevision?.laneScenes ?? [];
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
+  const localClassic = isNativeClassicLocal(state.project.lane,state.project.voice);
+  const assets = useApprovedAssetReview(state,selectedRef,localClassic);
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">
@@ -276,6 +326,9 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
+        {localClassic && <><p className="text-xs text-zinc-400">Local narration uses approved existing stills. Compile the plan, review each beat and approve its image before generating assets. No automatic image generation.</p>
+        <ApprovedAssetReviewCard title="Approved still image library" {...assets} showSelection /></>}
+
         <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Camera pose</CardTitle>
@@ -309,33 +362,8 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
   const bible = state.planRevision?.storyBible ?? null;
   const continuity = state.planRevision?.continuity ?? [];
-  const reviewKey = `${state.project.id}:${state.planRevision?.id ?? "none"}`;
-  const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[] } | null>(null);
-  const reviews = snapshot?.key === reviewKey ? snapshot.scenes : [];
-  const [assetError, setAssetError] = useState<string | null>(null);
-  const [assetBusy, setAssetBusy] = useState(false);
-  const assetBusyRef = useRef(false);
-  useEffect(() => {
-    let alive = true;
-    getStoryAssetReviews(state.project.id)
-      .then((r) => { if (alive) setSnapshot({ key: reviewKey, scenes: r.scenes }); })
-      .catch((e) => { if (alive) setAssetError(e instanceof Error ? e.message : "asset review unavailable"); });
-    return () => { alive = false; };
-  }, [state.project.id, reviewKey]);
-  const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
-  // Keep select/replace/approve ordered: a quick click or reload must not
-  // present an earlier decision as the result of a later completed action.
-  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => {
-    if (!review || assetBusyRef.current) return;
-    assetBusyRef.current = true; setAssetBusy(true); setAssetError(null);
-    useStudioTransport.getState().clearProjectTransitionPreviews(state.project.id);
-    try {
-      await decideStoryAsset(state.project.id,{sceneId:review.sceneId,assetId:assetId??null,action});
-      const fresh=await getStoryAssetReviews(state.project.id);
-      setSnapshot({key:reviewKey,scenes:fresh.scenes});
-    } catch(e) { setAssetError(e instanceof Error?e.message:"asset decision rejected"); }
-    finally { assetBusyRef.current=false;setAssetBusy(false); }
-  };
+  const assets = useApprovedAssetReview(state, selectedRef, true);
+  const {reviews} = assets;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">
@@ -377,15 +405,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
-        <Card className="studio-panel border-border">
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Reusable image &amp; motion library</CardTitle></CardHeader>
-          <CardContent className="grid gap-2" aria-busy={assetBusy}>
-            {assetBusy && <p role="status" className="text-xs text-zinc-400">Saving asset decision…</p>}
-            {assetError ? <p className="text-xs text-red-300">{assetError}</p> : null}
-            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-border bg-background/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-card">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-input px-2 py-0.5 text-xs text-zinc-200 disabled:opacity-50" disabled={assetBusy} onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-primary/60 px-2 py-0.5 text-xs text-primary disabled:opacity-50" disabled={assetBusy} onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
-            {review && <button className="justify-self-start rounded border border-input px-2 py-1 text-xs text-zinc-400 disabled:opacity-50" disabled={assetBusy} onClick={() => decide("decline")}>Decline all</button>}
-          </CardContent>
-        </Card>
+        <ApprovedAssetReviewCard title="Reusable image & motion library" {...assets} />
         <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-zinc-200">Story bible</CardTitle>

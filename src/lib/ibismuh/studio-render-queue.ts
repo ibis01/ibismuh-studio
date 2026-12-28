@@ -5,12 +5,15 @@ import { Prisma, type RenderJob, type StudioProject } from "@prisma/client";
 import { db } from "./tenant-db";
 import { assertCtx, orgId, withCtxNull } from "./tenant";
 import { canonicalStringify, sha256Hex } from "./canonical";
-import { ACTIVE_JOB_STATES, HttpError } from "./dto-mappers";
+import { ACTIVE_JOB_STATES, HttpError, parseLaneDoc } from "./dto-mappers";
 import { currentJobLease, LeaseLostError } from "./queue";
 import { gateTierRenderQuota } from "./tier-limits";
 import { isLocalSqliteUrl, resolveDatabaseUrl } from "./datasource-url.mjs";
 import { storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { PermanentJobError } from "./permanent-failure";
+import { isNativeClassicLocal, usesDurableStudioRender } from "./studio-catalogs";
+import { parsePlanEnvelope } from "./plan-envelope";
+import { validateClassicLocalNarration } from "./native-classic-render";
 import { parseApprovedMusic } from "./studio-music";
 
 export const STUDIO_RENDER_KIND = "studio-render" as const;
@@ -73,6 +76,13 @@ export async function storyRenderSnapshot(tx:StudioRenderTx, project:StudioProje
   const revision=await tx.planRevision.findFirst({where:{id:project.currentPlanRevisionId??"",projectId:project.id,organizationId:org},
     select:{id:true,planJson:true,laneDocJson:true}});
   if(!revision)throw new HttpError(409,"current Story revision is missing");
+  if(isNativeClassicLocal(project.lane,project.voice)){
+    const full=await tx.planRevision.findFirst({where:{id:revision.id,projectId:project.id,organizationId:org}});
+    if(!full)throw new HttpError(409,"current Classic revision missing");
+    const doc=parseLaneDoc(full.laneDocJson),plan=parsePlanEnvelope(full.planJson);
+    await validateClassicLocalNarration(tx,project,full,doc,plan,false);
+    await (await import("./classic-local-assets")).validateClassicApprovedAssets(tx,project,full,doc,plan,false);
+  }
   const receipt=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:org},orderBy:[{createdAt:"desc"},{id:"desc"}],
     select:{id:true,sourceHash:true,receiptJson:true,narrationAssetId:true,durationMs:true}});
   const assets=await tx.assetRecord.findMany({where:{projectId:project.id,organizationId:org},orderBy:{id:"asc"},
@@ -131,7 +141,7 @@ export async function lockStoryPublicationInputs(tx:StudioRenderTx,project:Studi
 
 export async function validateStudioRenderBinding(payload:StudioRenderPayload):Promise<void>{
   const project=await db.studioProject.findFirst({where:{id:payload.projectId,organizationId:payload.organizationId}});
-  if(!project||project.lane!=="story"||project.currentPlanRevisionId!==payload.revisionId||
+  if(!project||!usesDurableStudioRender(project.lane,project.voice)||project.currentPlanRevisionId!==payload.revisionId||
     await storyRenderSnapshot(db,project)!==payload.snapshot)
     throw new HttpError(409,"Story render inputs changed since admission; review and start again");
 }

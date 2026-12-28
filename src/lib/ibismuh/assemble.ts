@@ -9,6 +9,7 @@
 // carries a stable unique id (`<op>:<sceneRef>:<n>`) and the returned
 // timeline is sorted by startMs (ties broken by deterministic build order).
 
+import { classicLocalSentences, assertClassicMeasuredWindows } from "./native-classic-contract";
 import type { LaneScene, PlannerOutput } from "./planner-types";
 import type { PlanBeat } from "./plan-envelope";
 import type { TimelineOpInput } from "./timeline-ops";
@@ -64,7 +65,14 @@ export function assembleLane(input: AssembleInput): AssembleResult {
   let timingSource: AssembleResult["timingSource"];
 
   if (useSpans && receipt) {
-    windows = allocateFromSpans(scenes, receipt, input.lane === "story");
+    const classicLocal=input.lane==="classic"&&["kokoro-local","piper-local"].includes(receipt.provider??"");
+    if(classicLocal){
+      const counts=scenes.map(s=>classicLocalSentences(s.narration).length);
+      if(counts.some(n=>n===0)||counts.reduce((a,b)=>a+b,0)!==receipt.sentenceSpans.length)throw Error("Classic local measured sentence coverage differs from the authored plan");
+      let cursor=0;
+      windows=scenes.map((scene,i)=>{const first=receipt.sentenceSpans[cursor];cursor+=counts[i];return {scene,startMs:first.startMs,endMs:receipt.sentenceSpans[cursor-1].endMs};});
+      assertClassicMeasuredWindows(windows.map(w=>({startMs:w.startMs,endMs:w.endMs})),receipt.durationMs);
+    }else windows = allocateFromSpans(scenes, receipt, input.lane === "story");
     const lastEnd = windows.length > 0 ? windows[windows.length - 1].endMs : 0;
     totalDurationMs = Math.max(receipt.durationMs, lastEnd);
     timingSource = "sentence-timestamps";

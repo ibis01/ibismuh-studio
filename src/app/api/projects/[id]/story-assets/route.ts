@@ -4,6 +4,8 @@ import { requireUser, orgId } from "@/lib/ibismuh/tenant";
 import { ACTIVE_JOB_STATES, HttpError, errorResponse } from "@/lib/ibismuh/dto-mappers";
 import { getProjectState } from "@/lib/ibismuh/repo";
 import { directVisualStory } from "@/lib/ibismuh/visual-director";
+import { isLocalClassicVisualProject, verifiedClassicStill, readVerifiedClassicStill, classicContentPolicy } from "@/lib/ibismuh/classic-local-assets";
+import { lockStudioAdmission } from "@/lib/ibismuh/studio-render-queue";
 import { storyBoundaryClock } from "@/lib/ibismuh/story-boundary";
 import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
 
@@ -23,14 +25,16 @@ function asAsset(row: Parameters<typeof verifiedStoryVideo>[0] & { id: string; c
 
 async function load(id: string) {
   const state = await getProjectState(id);
-  if (state.project.lane !== "story") throw new Error("story asset review is only available for Ken Burns Scene Story projects");
   const project = await db.studioProject.findFirst({ where: { id, organizationId: orgId() } });
   if (!project) throw new Error("project not found");
-  const rows = await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: { in: ["image", "video"] }, OR: [{ videoId: null }, { videoId: id }] }, orderBy: { createdAt: "asc" } });
-  const assets = rows.map(asAsset).filter((v): v is StoryAssetRecord => Boolean(v));
-  const projectPolicy = (JSON.parse(project.briefJson) as { contentPolicy?: string }).contentPolicy;
+  const classic=isLocalClassicVisualProject(project);
+  if(project.lane!=="story"&&!classic)throw new HttpError(400,"Asset review requires Scene Story or local Classic");
+  if(classic&&(state.planRevision?.id??null)!==project.currentPlanRevisionId)throw new HttpError(409,"Classic project changed; reload");
+  const projectPolicy=classic?classicContentPolicy(project):(JSON.parse(project.briefJson) as { contentPolicy?: string }).contentPolicy;
+  const rows = await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: { in: classic?["image"]:["image", "video"] }, OR: [{ videoId: null }, { videoId: id }] }, orderBy: { createdAt: "asc" } });
+  const assets = rows.filter(r=>!classic||verifiedClassicStill(r,policy(projectPolicy))).map(asAsset).filter((v): v is StoryAssetRecord => Boolean(v));
   const briefs = directVisualStory((state.planRevision?.laneScenes ?? []).map((s, index) => ({ id: s.id, index, narration: s.narration, visualIntent: s.visualIntent ?? "" })), { topic: state.brief.topic, tone: state.brief.tone });
-  const eventRows = await db.studioEvent.findMany({ where: { projectId: id, organizationId: orgId(), stage: "story-asset-decision" }, orderBy: { createdAt: "asc" } });
+  const eventRows = await db.studioEvent.findMany({ where: { projectId: id, organizationId: orgId(), stage: "story-asset-decision" }, orderBy: [{createdAt:"asc"},{id:"asc"}] });
   const decisions = eventRows.map((row) => { try { return JSON.parse(row.message) as { sceneId: string; assetId: string | null; status: string; reason: string; planRevisionId?: string; planRevision?: number; planFingerprint?: string; contentPolicy?: string }; } catch { return null; } }).filter((d): d is { sceneId: string; assetId: string | null; status: string; reason: string; planRevisionId?: string; planRevision?: number; planFingerprint?: string; contentPolicy?: string } => Boolean(d));
   const currentRevision = state.planRevision;
   const validDecision = (d: typeof decisions[number]) =>
@@ -38,9 +42,19 @@ async function load(id: string) {
     (!d.planRevision || d.planRevision === currentRevision?.revision) &&
     (!d.planFingerprint || d.planFingerprint === currentRevision?.fingerprint) &&
     (!d.contentPolicy || d.contentPolicy === (projectPolicy ?? "standard"));
-  const latest = new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
+  // Local Classic uses only the latest event and exact revision; never
+  // surface an older approval behind a newer decline/stale revision.
+  const mostRecent=new Map<string,typeof decisions[number]|null>();
+  for(const row of eventRows){
+    if(!row.sceneRef)continue;
+    let d:typeof decisions[number]|null=null;
+    try{const parsed=JSON.parse(row.message) as typeof decisions[number];if(parsed.sceneId===row.sceneRef)d=parsed;}catch{/* malformed newest decision must not revive older approval */}
+    mostRecent.set(row.sceneRef,d);
+  }
+  const latest = classic?new Map([...mostRecent].flatMap(([scene,d])=>d&&d.planRevisionId===currentRevision?.id&&d.planRevision===currentRevision?.revision&&d.planFingerprint===currentRevision?.fingerprint&&d.contentPolicy===projectPolicy?[[scene,d] as const]:[])):
+    new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
   const prior = [...latest.values()].filter((d) => d.status !== "declined" && d.assetId).map((d) => d.assetId as string);
-  const versioned = currentRevision && !currentRevision.laneScenes.some(s=>s.storyBoundary?.version===1)
+  const versioned = !classic && currentRevision && !currentRevision.laneScenes.some(s=>s.storyBoundary?.version===1)
     ? storyBoundaryClock(currentRevision.laneScenes,currentRevision.plan.beats,currentRevision.plan.audioReceipt?.durationMs??null,currentRevision.plan.fps)
     : null; // old v1 must be explicitly replaced; review can still approve its existing assets
   const minimumDurationMs = (sceneId: string) => {
@@ -53,21 +67,21 @@ async function load(id: string) {
   for (const review of reviews) {
     const saved = latest.get(review.sceneId);
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
-    review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}` }));
+    review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}${classic?"?classic=1":""}` }));
   }
-  return { state, project, projectPolicy, briefs, assets, reviews, minimumDurationMs, decisions: [...latest.values()] };
+  return { state, project, projectPolicy, classic, briefs, assets, reviews, minimumDurationMs, decisions: [...latest.values()] };
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req); if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status }); auth.enter();
-  try { const { reviews, projectPolicy } = await load((await ctx.params).id); return NextResponse.json({ scenes: reviews, contentPolicy: projectPolicy ?? "standard", workflow: "studio-story-editor", sharedCatalog: true, preservesNarration: true }); } catch (e) { return errorResponse(e); }
+  try { const { reviews, projectPolicy, classic } = await load((await ctx.params).id); return NextResponse.json({ scenes: reviews, contentPolicy: projectPolicy ?? "standard", workflow: classic?"studio-classic-editor":"studio-story-editor", sharedCatalog: true, preservesNarration: true }); } catch (e) { return errorResponse(e); }
 }
 
 export async function POST(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req); if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status }); auth.enter();
   try {
     const id = (await ctx.params).id; const body = await req.json().catch(() => null) as { sceneId?: unknown; assetId?: unknown; action?: unknown; reason?: unknown } | null;
-    const loaded = await load(id); const sceneId = typeof body?.sceneId === "string" ? body.sceneId : ""; const action = body?.action === "replace" || body?.action === "approve" || body?.action === "decline" ? body.action : "select";
+    const loaded = await load(id); if(loaded.classic&&!["owner","admin","editor"].includes(auth.ctx.role))throw new HttpError(403,"Editor permission required"); const sceneId = typeof body?.sceneId === "string" ? body.sceneId : ""; const action = body?.action === "replace" || body?.action === "approve" || body?.action === "decline" ? body.action : "select";
     const shot = loaded.briefs.shots.find((s) => s.sceneId === sceneId); if (!shot) return NextResponse.json({ error: "unknown sceneId" }, { status: 404 });
     const current = loaded.reviews.find((r) => r.sceneId === sceneId)?.selection ?? { sceneId, narration: shot.narration, assetId: null, status: "candidate", reason: "" };
     const assetId = typeof body?.assetId === "string" ? body.assetId : null; const opts = { islamicHistory: policy(loaded.projectPolicy), minimumDurationMs: loaded.minimumDurationMs(sceneId) }; let selection: AssetSelection;
@@ -84,14 +98,21 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         throw new HttpError(409,"Story stock-to-stock fade is not supported; choose a still or explicitly change the boundary to Cut");
     }
     await db.$transaction(async tx=>{
+      if(loaded.classic)await lockStudioAdmission(tx,orgId());
       // Same project CAS as render admission. A visual choice cannot race
       // an already-admitted immutable Story render or publication.
       const guard=await tx.studioProject.updateMany({where:{id,organizationId:orgId(),updatedAt:loaded.project.updatedAt,currentPlanRevisionId:loaded.project.currentPlanRevisionId},data:{updatedAt:new Date()}});
       if(guard.count!==1)throw new HttpError(409,"project changed during asset review; reload");
       const active=await tx.renderJob.findFirst({where:{projectId:id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}});
       if(active)throw new HttpError(409,"cannot change a Story visual approval while rendering");
-      await tx.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard", ...(chosen?.kind === "video" ? { approvedContentHash: chosen.checksum, mediaKind: "video" } : {}) }) } });
-    });
+      if(loaded.classic&&action!=="decline"){
+        const actual=await tx.mediaAsset.findFirst({where:{id:selection.assetId??"",organizationId:orgId(),kind:"image",OR:[{videoId:null},{videoId:id}]}});
+        if(!actual||!chosen||chosen.kind!=="image"||actual.contentHash!==chosen.checksum)
+          throw new HttpError(409,"Classic still changed during review");
+        await readVerifiedClassicStill(actual,policy(loaded.projectPolicy));
+      }
+      await tx.studioEvent.create({ data: { projectId: id, organizationId: orgId(), stage: "story-asset-decision", sceneRef: sceneId, level: "info", message: JSON.stringify({ sceneId, assetId: selection.assetId, status: selection.status, reason: selection.reason, actor: auth.ctx.userId, planRevisionId: loaded.state.planRevision?.id ?? null, planRevision: loaded.state.planRevision?.revision ?? null, planFingerprint: loaded.state.planRevision?.fingerprint ?? null, contentPolicy: loaded.projectPolicy ?? "standard", ...(chosen?.kind === "video" ? { approvedContentHash: chosen.checksum, mediaKind: "video" } : loaded.classic&&chosen?.kind==="image"?{approvedContentHash:chosen.checksum,mediaKind:"image"}:{}) }) } });
+    },loaded.classic?{timeout:60_000}:undefined);
     return NextResponse.json({ sceneId, selection, narration: shot.narration, reused: selection.status === "approved" });
   } catch (e) { return errorResponse(e); }
 }

@@ -4,6 +4,7 @@
 // lane-aware gating), the render job state machine, stage list, progress, and
 // the events log. Live updates come from the studio-app query polling.
 
+import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import { useEffect, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -59,6 +60,7 @@ interface RenderPanelProps {
 export function RenderPanel({ state }: RenderPanelProps) {
   const queryClient = useQueryClient();
   const lane = state.project.lane;
+  const localClassic = isNativeClassicLocal(lane,state.project.voice);
   const job = state.job;
   const [captionChoice, setCaptionChoice] = useState<{ projectId: string; mode: "clean" | "burned" } | null>(null);
   const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? "burned";
@@ -92,7 +94,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const assetsMutation = useMutation({
     mutationFn: () => generateAssets(state.project.id),
     onSuccess: (data) => {
-      toast.success("Assets generated", {
+      toast.success(localClassic ? "Approved images bound" : "Assets generated", {
         description: `${data.assets.filter((a) => a.kind === "image").length} image asset(s) bound to the plan.`,
       });
       void invalidate();
@@ -137,7 +139,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
       {/* prep actions */}
       <Card className="studio-panel border-border">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm text-zinc-200">Prep — provider passes</CardTitle>
+          <CardTitle className="text-sm text-zinc-200">{localClassic ? "Prep — approved local media" : "Prep — provider passes"}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
           {IMAGE_LANES.has(lane) ? (
@@ -146,14 +148,14 @@ export function RenderPanel({ state }: RenderPanelProps) {
               className="h-11 gap-1.5 border-input"
               disabled={busy}
               onClick={() => assetsMutation.mutate()}
-              aria-label="Generate scene art with the image provider"
+              aria-label={localClassic ? "Bind approved still images" : "Generate scene art with the image provider"}
             >
               {assetsMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               ) : (
                 <ImageIcon className="h-4 w-4" aria-hidden />
               )}
-              {assetsMutation.isPending ? "Generating art…" : "Generate assets"}
+              {localClassic ? assetsMutation.isPending ? "Binding images…" : "Bind approved images" : assetsMutation.isPending ? "Generating art…" : "Generate assets"}
             </Button>
           ) : (
             <TooltipProvider delayDuration={100}>
@@ -176,7 +178,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             className="h-11 gap-1.5 border-input"
             disabled={busy}
             onClick={() => narrationMutation.mutate()}
-            aria-label="Generate narration audio with the voice provider"
+            aria-label={localClassic ? "Generate local narration audio" : "Generate narration audio with the voice provider"}
           >
             {narrationMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

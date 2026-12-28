@@ -26,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { BriefSceneInput, StudioBrief } from "@/lib/ibismuh/planner-types";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
-import { VOICES, voicesForLane, type AspectId } from "@/lib/ibismuh/studio-catalogs";
+import { VOICES, voicesForLane, isNativeClassicLocal, type AspectId } from "@/lib/ibismuh/studio-catalogs";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META, type VideoType } from "@/lib/ibismuh/studio-lanes";
 import {
   ApiClientError,
@@ -223,12 +223,12 @@ function BriefTab({
           className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
           disabled={compilePending || dirty}
           onClick={onCompile}
-          aria-label="Compile plan with the AI planner"
+          aria-label={isNativeClassicLocal(state.project.lane,state.project.voice) ? "Compile local narration plan" : "Compile plan with the AI planner"}
         >
           {compilePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
           {compilePending ? "Compiling plan…" : state.planRevision ? "Recompile plan" : "Compile plan"}
         </Button>
-        {compilePending && <span className="text-[12px] text-amber-300">AI planner is drafting scenes… this takes a moment</span>}
+        {compilePending && <span className="text-[12px] text-amber-300">{isNativeClassicLocal(state.project.lane,state.project.voice) ? "Compiling the authored narration locally…" : "AI planner is drafting scenes… this takes a moment"}</span>}
         {dirty && !compilePending && <span className="text-[12px] text-amber-300">Unsaved edits — save before recompiling.</span>}
         {state.planRevision && (
           <span className="ml-auto text-xs text-zinc-500 tf-mono">

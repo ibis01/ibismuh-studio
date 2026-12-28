@@ -6,6 +6,8 @@
 // shared estimate timing, and a caption from its first sentence.
 
 import type { LaneScene, PlannerOutput } from "../planner-types";
+import { isNativeClassicLocal } from "../studio-catalogs";
+import { classicLocalSentences, classicLocalScript } from "../native-classic-contract";
 import { LANE_REGISTRY } from "../studio-lanes";
 import { chatJson } from "../providers/llm";
 import {
@@ -34,12 +36,21 @@ interface BeatDraft {
 }
 
 export async function planClassic(input: PlannerInput): Promise<PlannerOutput> {
-  const script = collapse(input.brief.script ?? input.brief.topic ?? "");
+  const script = isNativeClassicLocal("classic",input.voice) ? classicLocalScript(input.brief) : collapse(input.brief.script ?? input.brief.topic ?? "");
   let llmPass: "full" | "skipped" = "skipped";
   let note = "llm pass unavailable — deterministic sentence split (declared)";
   let beats: BeatDraft[] | null = null;
 
-  if (script.length > 0) {
+  if(isNativeClassicLocal("classic",input.voice)){
+    const authored=script;
+    if(input.brief.scenes?.length)beats=input.brief.scenes.map(s=>({narration:collapse(s.narration),visualIntent:collapse(s.visualIntent??""),caption:captionFor(s.narration)}));
+    else {
+      const sentences=classicLocalSentences(authored);
+      const groups=sentences.length>MAX_BEATS?groupEven(sentences,MAX_BEATS):sentences;
+      beats=groups.map(narration=>({narration,visualIntent:`editorial illustration: ${firstWords(narration,12)}`,caption:captionFor(narration)}));
+    }
+    note="creator-authored Classic narration · deterministic local sentence planning (no provider)";
+  } else if (script.length > 0) {
     const system = [
       `You are the classic-lane beat planner for Ibismuh Studio.`,
       `Split the narration into ${MIN_BEATS}-${MAX_BEATS} spoken beats.`,

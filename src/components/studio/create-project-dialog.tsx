@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { CreateProjectBody, ProjectState } from "@/lib/ibismuh/api-dto";
-import { VOICES, voicesForLane, isLocalNarrationVoiceId } from "@/lib/ibismuh/studio-catalogs";
+import { VOICES, voicesForLane, isLocalNarrationVoiceId, supportsLocalNarrationLane } from "@/lib/ibismuh/studio-catalogs";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META, type VideoType } from "@/lib/ibismuh/studio-lanes";
 import { ApiClientError, createProject } from "./api-client";
 
@@ -170,7 +170,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
                 }`}
                 onClick={() => {
                   setLane(l);
-                  if (l !== "story" && isLocalNarrationVoiceId(voice)) setVoice(VOICES[0].id);
+                  if (!supportsLocalNarrationLane(l) && isLocalNarrationVoiceId(voice)) setVoice(VOICES[0].id);
                   setAspect(LANE_REGISTRY[l].supportedAspects[0]);
                 }}
               >
