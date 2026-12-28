@@ -249,12 +249,15 @@ test("E.1 the failure branch pairs the persistent text with a Retry that calls l
 
 suiteStart("F. music-controls — an error body can no longer clear the track list");
 
-test("F.1 useMusicLibrary checks res.ok before parsing, including the post-seed reload", () => {
+test("F.1 library reads check res.ok; explicit restore reloads only on success", () => {
   const hook = region(readSrc("src/components/ibismuh/music-controls.tsx"), "export function useMusicLibrary", "export async function saveMusicSettings", "F.1");
   const okIdx = at(hook, "if (!res.ok) throw new Error(`HTTP ${res.status}`)");
   const jsonIdx = at(hook, "res.json()");
   ok(okIdx < jsonIdx, "the res.ok check must fire before res.json() — an error body must never set tracks to []");
-  ok(hook.includes("if (again.ok)"), "the post-seed reload must also gate on ok before touching tracks");
+  ok(!hook.includes('method: "POST"') && !hook.includes('action: "seed"'), "opening an empty library must not synthesize or seed");
+  const restore = region(readSrc("src/components/ibismuh/settings-music.tsx"), "const reseed = async ()", "const toggleActive = async", "F.1 explicit restore");
+  ok(restore.includes('method: "POST"') && restore.includes('action: "seed"'), "restore remains an explicit user action");
+  ok(at(restore,"if(!res.ok)throw") < at(restore,"reload()"), "failed explicit restore must never reload or clear the track list");
 });
 
 // --- G. registration -----------------------------------------------------------

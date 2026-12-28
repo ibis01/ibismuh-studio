@@ -823,7 +823,7 @@ export async function autoPickTrack(
   moodId?: string | null
 ): Promise<MusicTrack | null> {
   const activeAll = await db.musicTrack.findMany({ where: { isActive: true } });
-  const active = activeAll.filter((t) => t.sourceProvider !== ORIGINAL_MUSIC_PROVIDER && isRecommendable(t));
+  const active = activeAll.filter((t) => isRecommendable(t)).filter((t) => t.sourceProvider !== ORIGINAL_MUSIC_PROVIDER);
   if (active.length === 0) return null;
 
   const pick = (tags: Set<string>): MusicTrack | null => {
