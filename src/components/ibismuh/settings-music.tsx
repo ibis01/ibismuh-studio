@@ -120,7 +120,7 @@ export function MusicLibrarySection() {
 
   return (
     <Card className="glass rounded-2xl p-5 sm:p-6">
-      <div className="flex items-center gap-2.5 mb-1">
+      <div className="flex flex-wrap items-center gap-2.5 mb-1 min-w-0">
         <div className="h-9 w-9 rounded-xl bg-brand-gradient flex items-center justify-center shrink-0 glow-brand-soft">
           <Music2 className="h-4.5 w-4.5 text-white" />
         </div>
@@ -130,7 +130,7 @@ export function MusicLibrarySection() {
             Licensed library, mood-matched per niche, ducked under narration
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <Button
             size="sm"
             variant="ghost"

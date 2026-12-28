@@ -246,6 +246,9 @@ test.describe.serial("original music library integrity (Phase 1.2)", () => {
     await page.getByLabel("Original music energy").selectOption("high");
     await page.getByLabel("Original music duration").selectOption("15");
     await expect(page.getByLabel("Original arrangement settings")).toContainText("BPM");
+    await page.setViewportSize({width:320,height:900});
+    await page.getByLabel("Generate original music",{exact:true}).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
     expect(writes,"opening/configuring the library must never issue POST").toHaveLength(0);
     expect((await (await request.get("/api/music",{headers:{cookie}})).json()).tracks).toEqual(initialRows);
   });
