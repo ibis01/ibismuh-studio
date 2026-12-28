@@ -114,10 +114,10 @@ export async function approveOriginalMusic(jobId:string){
     if(updated.count!==1)throw new HttpError(409,"Original music track changed");
   });return dto(await job(jobId));
 }
-async function originalMusicBinding(track:MusicTrack,requireApproved=false){
+async function originalMusicBinding(track:MusicTrack,requireApproved=false,tx:StudioRenderTx=db){
   const ctx=assertCtx("Original music audio");
   if(track.organizationId!==ctx.organizationId||!isOriginalMusicProvider(track.sourceProvider))throw new HttpError(404,"Original music audition not ready");
-  const j=await db.job.findFirst({where:{organizationId:ctx.organizationId,kind:KIND,entityId:track.id,status:"done",cancelRequested:false}});
+  const j=await tx.job.findFirst({where:{organizationId:ctx.organizationId,kind:KIND,entityId:track.id,status:"done",cancelRequested:false}});
   if(!j)throw new HttpError(404,"Original music audition not ready");
   const b=parseBinding(j);
   evidence(track,b,j);
@@ -126,8 +126,8 @@ async function originalMusicBinding(track:MusicTrack,requireApproved=false){
 }
 /** Generated-only metadata authority; existing render paths separately verify
  * the exact storage bytes and unchanged project approval fingerprint. */
-export async function assertApprovedOriginalMusicTrack(track:MusicTrack){
-  await originalMusicBinding(track,true);
+export async function assertApprovedOriginalMusicTrack(track:MusicTrack,tx:StudioRenderTx=db){
+  await originalMusicBinding(track,true,tx);
 }
 export async function readOriginalMusicBytes(track:MusicTrack){
   const {j,b}=await originalMusicBinding(track);

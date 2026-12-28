@@ -93,7 +93,7 @@ try {
   await approve(current);
   await assert.rejects(()=>foreign(()=>startRender(projectId)),/not found/);
   await db.studioProject.update({where:{id:projectId},data:{musicSelectionJson:"{}"}});
-  await assert.rejects(()=>scoped(()=>startRender(projectId)),/music mixing is not enabled/);
+  await assert.rejects(()=>scoped(()=>startRender(projectId)),/stored music approval is invalid/);
   await db.studioProject.update({where:{id:projectId},data:{musicSelectionJson:null}});
   const sound=await db.assetRecord.findFirstOrThrow({where:{projectId,kind:"audio"}});
   const file=safeAssetPath(sound.storageKey),original=await readFile(file);

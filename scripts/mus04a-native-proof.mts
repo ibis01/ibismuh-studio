@@ -102,6 +102,6 @@ try {
  const {measureLoudness}=await import("../src/lib/ibismuh/audiomix");const loudness=await measureLoudness(file);assert.ok(loudness&&Math.abs(loudness.integratedLUFS+16)<=2&&loudness.truePeakDBTP<=-1);
  const after=await json("GET",route);assert.equal(after.audioReceipt.sourceHash,receipt.sourceHash);assert.equal(after.planRevision.fingerprint,prepared.planRevision.fingerprint);assert.equal(await db.usageRecord.count({where:{organizationId:org}}),0);
  evidence.final={sha256:result.outputSha256,file:path.basename(file),durationSec:Number(p.format.duration),width:v.width,height:v.height,frames:frameTimes.length,loudness,blackIntervals:0,musicOff:true};evidence.durableQueue={kind:queue?.kind,terminal:queue?.status};evidence.paidUsageRecords=0;evidence.passes=true;await page.screenshot({path:path.join(out,"native-classic-render.png")});await save();console.log("MUS04A real native local Classic PASS");
- async function expectNoMusic(){assert.equal(await page.getByLabel("Save music approval").count(),0);}
+ async function expectNoMusic(){const state=await json("GET",route+"/music");assert.equal(state.selection.mode,"off");assert.equal(state.selection.fingerprint,null);assert.deepEqual(state.regions,[]);}
 }catch(e){evidence.passes=false;evidence.failure=String(e);await save();throw e;}
 finally{if(worker?.pid){try{process.kill(-worker.pid,"SIGTERM");}catch{/* exited */}}await browser.close();await db.$disconnect();}

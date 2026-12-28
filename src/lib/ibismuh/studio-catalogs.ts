@@ -102,6 +102,7 @@ export function isLocalNarrationVoiceId(v: string): v is (typeof LOCAL_NARRATION
 }
 export function supportsLocalNarrationLane(lane:string):boolean { return lane==="story"||lane==="classic"; }
 export function isNativeClassicLocal(lane:string,voice:string):boolean { return lane==="classic"&&isLocalNarrationVoiceId(voice); }
+export function supportsStudioMusicControls(lane:string,voice:string):boolean { return lane==="story"||isNativeClassicLocal(lane,voice); }
 export function usesDurableStudioRender(lane:string,voice:string):boolean { return lane==="story"||isNativeClassicLocal(lane,voice); }
 export function voicesForLane(lane: string) {
   return supportsLocalNarrationLane(lane) ? VOICES : CLOUD_VOICES;

@@ -318,6 +318,9 @@ test("explicit local Classic uses the authored planner and requires approved sti
     const refused = await binding;
     expect(refused.status()).toBeGreaterThanOrEqual(400);
     expect(await refused.text()).toMatch(/approv|review|image/i);
-    // This scope is a foundation only; music controls remain Story-only.
-    await expect(page.getByLabel("Save music approval")).toHaveCount(0);
+    // Explicit local Classic has the same optional music approval, but no
+    // track may be approved before measured narration and no cue mode exists.
+    await expect(page.getByText("Saved: Off — narration only", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Save music approval")).toBeDisabled();
+    await expect(page.getByLabel("Music cue count")).toHaveCount(0);
   });

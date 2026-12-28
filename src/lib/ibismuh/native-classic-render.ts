@@ -16,7 +16,6 @@ export async function validateClassicLocalNarration(tx:StudioRenderTx,project:St
   if(!isNativeClassicLocal(project.lane,project.voice)||doc.lane!=="classic"||project.currentPlanRevisionId!==revision.id||
     project.organizationId!==revision.organizationId||revision.projectId!==project.id||plan.fingerprint!==revision.fingerprint)
     throw new HttpError(409,"Classic local plan identity changed");
-  if(project.musicSelectionJson)throw new HttpError(409,"Classic music mixing is not enabled in this foundation");
   const local=localNarrationIdentity(project.voice);
   const row=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:project.organizationId},orderBy:[{createdAt:"desc"},{id:"desc"}]});
   if(!local||!row?.narrationAssetId||!plan.audioReceipt||plan.narration.source==="estimate")throw new HttpError(409,"Classic requires measured local narration and a current plan");

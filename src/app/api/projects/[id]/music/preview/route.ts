@@ -6,6 +6,7 @@ import path from "node:path";
 import { requireUser, orgId } from "@/lib/ibismuh/tenant";
 import { errorResponse, HttpError, loadProjectRow } from "@/lib/ibismuh/dto-mappers";
 import { parseApprovedMusic, validatedStudioMusic } from "@/lib/ibismuh/studio-music";
+import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import { renderStudioMusicMix } from "@/lib/ibismuh/studio-audio-mix";
 import { runProcess } from "@/lib/ibismuh/proc";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,12 @@ export async function GET(req: NextRequest, { params }: {
         const clip = path.join(scratch, "preview.wav");
         const duration = Math.min(want, pick.durationMs / 1000 - start);
         await runProcess("ffmpeg", ["-y", "-ss", String(start), "-i", mix.audioPath, "-t", String(duration), "-c:a", "pcm_s16le", clip], { timeoutMs: 30000, label: "Studio mix audition window" });
+        if(isNativeClassicLocal(project.lane,project.voice)){
+            const current=await loadProjectRow(project.id);
+            if(!isNativeClassicLocal(current.lane,current.voice)||parseApprovedMusic(current.musicSelectionJson)?.fingerprint!==pick.fingerprint)
+                throw new HttpError(409,"Classic music approval changed during audition");
+            await validatedStudioMusic(current,pick);
+        }
         const bytes = await readFile(clip);
         return new NextResponse(new Uint8Array(bytes), { headers: { "Content-Type": "audio/wav", "Content-Length": String(bytes.length), "Cache-Control": "private, no-store", "X-Music-Mix-Fingerprint": pick.fingerprint } });
     }
