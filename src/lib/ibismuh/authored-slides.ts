@@ -13,22 +13,27 @@ import { gateTierRequest,gateTierRenderQuota } from "./tier-limits";
 import { publishLeasedArtifact } from "./render";
 import { materialize, stat,remove } from "./storage";
 import { renderAuthoredSlides } from "./authored-slide-renderer";
-import type { AuthoredSlidesDeck,AuthoredSlidesState } from "./authored-slides-contract";
+import { authoredDeckAspect,authoredDeckDimensions,type AuthoredSlidesDeck,type AuthoredSlidesState } from "./authored-slides-contract";
 
 export { AuthoredSlidesError,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
 import { refuse,obj,exact,hex,authorSlides,readAuthoredSlidesDeck } from "./authored-slides-source";
 function requireDeck(video:Pick<Video,"authoredSlideDeckJson"|"format"|"renderMode"|"lane"|"hasVoiceover"|"aspectRatio"|"frameRate"|"musicEnabled"|"burnCaptions">):AuthoredSlidesDeck{
  if(!video.authoredSlideDeckJson)return refuse("Not an authored slides project",409);
- if(video.format!=="story"||video.renderMode!=="slides"||video.lane!=="slides"||video.hasVoiceover||video.aspectRatio!=="9:16"||video.frameRate!==30||video.musicEnabled!==false||video.burnCaptions!==false)return refuse("Authored silent deck state changed",409);
- return readAuthoredSlidesDeck(video.authoredSlideDeckJson);
+ const deck=readAuthoredSlidesDeck(video.authoredSlideDeckJson);
+ if(video.format!=="story"||video.renderMode!=="slides"||video.lane!=="slides"||video.hasVoiceover||video.aspectRatio!==authoredDeckAspect(deck)||video.frameRate!==30||video.musicEnabled!==false||video.burnCaptions!==false)return refuse("Authored silent deck state or canvas changed",409);
+ return deck;
 }
 export async function createAuthoredSlides(raw:unknown){
  const ctx=assertCtx("create authored slides");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
  const {topic,deck}=authorSlides(raw);
- return db.video.create({data:{organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",aspectRatio:"9:16",frameRate:30,musicEnabled:false,burnCaptions:false,hasVoiceover:false,authoredSlideDeckJson:JSON.stringify(deck)}});
+ return db.video.create({data:{organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",aspectRatio:authoredDeckAspect(deck),frameRate:30,musicEnabled:false,burnCaptions:false,hasVoiceover:false,authoredSlideDeckJson:JSON.stringify(deck)}});
 }
-interface Receipt {fingerprint:string;sceneRef:string|null;key:string;sha256:string;bytes:number;frames:number;jobId:string;leaseToken:number;}
+interface LegacyReceipt {fingerprint:string;sceneRef:string|null;key:string;sha256:string;bytes:number;frames:number;jobId:string;leaseToken:number;}
+interface LandscapeReceipt extends LegacyReceipt {version:2;aspect:"16:9";width:1920;height:1080;fps:30;audioStreams:0;blackFrames:0;}
+type Receipt=LegacyReceipt|LandscapeReceipt;
 type Receipts=Record<string,Receipt>;
+const receiptKeys=["fingerprint","sceneRef","key","sha256","bytes","frames","jobId","leaseToken"];
+const landscapeReceiptKeys=["version","aspect","width","height","fps","audioStreams","blackFrames"];
 function receiptMap(video:Pick<Video,"authoredSlideArtifactsJson">):Receipts {
  if(!video.authoredSlideArtifactsJson)return {};
  let r:unknown;try{r=JSON.parse(video.authoredSlideArtifactsJson);}catch{return refuse("Corrupt authored artifact receipt",409);}
@@ -38,6 +43,11 @@ const slot=(sceneRef:string|null)=>sceneRef??"final";
 function artifactReceipt(video:Video,sceneRef:string|null):Receipt|null{
  const deck=requireDeck(video),r=receiptMap(video)[slot(sceneRef)];
  if(!r)return null;
+ // Never reinterpret a portrait receipt as landscape or a v2 receipt as
+ // historical portrait. The v2 metadata describes the actual verified bytes.
+ const expectedKeys=deck.version===2?[...receiptKeys,...landscapeReceiptKeys]:receiptKeys;
+ if(Object.keys(obj(r)).length!==expectedKeys.length||Object.keys(r).some(k=>!expectedKeys.includes(k)))return refuse("Authored artifact receipt version or canvas changed",409);
+ if(deck.version===2&&(!("version" in r)||r.version!==2||r.aspect!=="16:9"||r.width!==1920||r.height!==1080||r.fps!==30||r.audioStreams!==0||r.blackFrames!==0))return refuse("Landscape artifact geometry or silence proof missing or changed",409);
  const rows=sceneRef?deck.rows.filter(row=>row.sceneRef===sceneRef):deck.rows;
  const requiredKey=authoredArtifactKey(video.id,deck.fingerprint,sceneRef,r.jobId,r.leaseToken);
  if(r.fingerprint!==deck.fingerprint||r.sceneRef!==sceneRef||!hex.test(r.sha256)||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.frames!==rows.reduce((n,row)=>n+row.durationMs*30/1000,0)||r.key!==requiredKey)return refuse("Authored artifact receipt is stale or corrupt",409);
@@ -135,8 +145,11 @@ export async function runAuthoredSlidesJob(video:Video,raw:unknown):Promise<void
  if(delivered?.jobId===lease.jobId&&await getAuthoredSlideArtifact(video,payload.sceneRef))return;
  const scratch=await mkdtemp(path.join(tmpdir(),"authored-slides-job-"));let publishedKey:string|null=null,committed=false;
  try{
-  const rendered=await renderAuthoredSlides({videoId:video.id,slides:deck.rows.map(r=>({sceneRef:r.sceneRef,spec:r.spec,frames:r.durationMs*30/1000})),brand:null,outputDir:scratch,...(payload.sceneRef?{selectedSceneRef:payload.sceneRef}:{}),checkCancelled});
+  const rendered=await renderAuthoredSlides({videoId:video.id,slides:deck.rows.map(r=>({sceneRef:r.sceneRef,spec:r.spec,frames:r.durationMs*30/1000})),brand:null,outputDir:scratch,...(deck.version===2?{aspect:deck.aspect}:{}),...(payload.sceneRef?{selectedSceneRef:payload.sceneRef}:{}),checkCancelled});
   await checkCancelled();
+  const expected=authoredDeckDimensions(deck),selected=payload.sceneRef?deck.rows.filter(r=>r.sceneRef===payload.sceneRef):deck.rows;
+  if(rendered.width!==expected.width||rendered.height!==expected.height||rendered.fps!==expected.fps||rendered.audioStreams!==0||rendered.blackFrames!==0||
+     rendered.frames!==selected.reduce((n,r)=>n+r.durationMs*30/1000,0)||JSON.stringify(rendered.sceneRefs)!==JSON.stringify(selected.map(r=>r.sceneRef)))throw new Error("Authored renderer output differs from admitted canvas, clock or silence proof");
   const bytes=(await fileStat(rendered.outputPath)).size;
   const key=authoredArtifactKey(video.id,deck.fingerprint,payload.sceneRef,lease.jobId,lease.leaseToken);
   publishedKey=key;
@@ -150,7 +163,8 @@ export async function runAuthoredSlidesJob(video:Video,raw:unknown):Promise<void
    if(locked.count!==1)throw new LeaseLostError("Authored render publication refused (cancelled or stale lease)");
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh||requireDeck(fresh).fingerprint!==deck.fingerprint)throw new Error("Authored deck changed before publication");
-   const receipt:Receipt={fingerprint:deck.fingerprint,sceneRef:payload.sceneRef,key,sha256:rendered.sha256,bytes,frames:rendered.frames,jobId:lease.jobId,leaseToken:lease.leaseToken};
+   const common:LegacyReceipt={fingerprint:deck.fingerprint,sceneRef:payload.sceneRef,key,sha256:rendered.sha256,bytes,frames:rendered.frames,jobId:lease.jobId,leaseToken:lease.leaseToken};
+   const receipt:Receipt=deck.version===2?{...common,version:2,aspect:"16:9",width:1920,height:1080,fps:30,audioStreams:0,blackFrames:0}:common;
    const receipts={...receiptMap(fresh),[slot(payload.sceneRef)]:receipt};
    const result=await tx.video.updateMany({where:{id:video.id,organizationId:ctx.organizationId,authoredSlideDeckJson:fresh.authoredSlideDeckJson},data:{authoredSlideArtifactsJson:JSON.stringify(receipts),...(payload.sceneRef===null?{hasVideo:true,videoDuration:rendered.frames/30,status:"ready"}:{})}});
    if(result.count!==1)throw new Error("Authored deck publication CAS refused");

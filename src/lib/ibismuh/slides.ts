@@ -687,6 +687,41 @@ body {
 .price-chip .value { font-size:104px; font-weight:700; letter-spacing:-0.02em; color:var(--brand-ink, #0D0D0F); line-height:1.05; }
 `;
 
+// SL01B is the explicit authored landscape contract. The legacy portrait
+// HTML/CSS is untouched; the same DOM animation targets reflow at native
+// geometry rather than a rotated or stretched portrait raster.
+export type AuthoredSlideAspect = "9:16" | "16:9";
+export const AUTHORED_LANDSCAPE_LAYOUT_VERSION = 1;
+export function authoredSlideGeometry(aspect: AuthoredSlideAspect = "9:16"): {width:1080|1920;height:1080|1920} {
+  if (aspect === "16:9") return {width:1920,height:1080};
+  if (aspect === "9:16") return {width:1080,height:1920};
+  throw new Error("Unsupported authored slide aspect");
+}
+const AUTHORED_LANDSCAPE_CSS = `
+html,body { width:1920px; height:1080px; }
+.stage { display:grid; grid-template-columns:minmax(0,0.82fr) minmax(0,1.18fr); align-items:center; justify-content:center; gap:96px; padding:100px 120px 144px; }
+body[data-layout="statement"] .stage { display:flex; padding:96px 160px; gap:0; }
+body[data-layout="statement"] .headline { max-width:1520px; text-align:center; }
+.landscape-intro { width:100%; min-width:0; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:24px; }
+.landscape-intro .headline { width:100%; text-align:left; overflow-wrap:anywhere; text-wrap:balance; }
+.headline [data-w] { max-width:100%; overflow-wrap:anywhere; }
+.landscape-intro .badge { margin-bottom:8px; font-size:28px; padding:12px 32px; }
+.landscape-intro .footer { margin-top:12px; text-align:left; font-size:25px; }
+.landscape-intro .num { max-width:100%; font-size:138px; line-height:1.05; text-align:left; overflow-wrap:anywhere; }
+.landscape-intro .num .unit { font-size:50px; margin-left:12px; }
+.landscape-intro .sub { margin-top:0; font-size:28px; line-height:1.25; text-align:left; color:#56565E; }
+.steps-card { margin:0; max-width:none; padding:24px 56px; border-radius:40px; min-width:0; }
+.step-row { gap:30px; padding:32px 8px; min-width:0; }
+.step-row .label { font-size:38px; min-width:0; overflow-wrap:anywhere; }
+.step-row .n { font-size:30px; flex:none; }
+.bars { margin:0; max-width:none; min-width:0; gap:38px; background:#fff; border-radius:40px; padding:66px 64px; box-shadow:0 24px 64px rgba(13,13,15,.10); }
+.bar-row .bar-head { gap:24px; margin-bottom:14px; min-width:0; }
+.bar-row .bar-label { font-size:27px; min-width:0; overflow-wrap:anywhere; color:#56565E; }
+.bar-row .bar-value { font-size:36px; flex:none; }
+.bar-track { height:32px; }
+.source { left:120px; right:120px; bottom:48px; font-size:28px; color:#56565E; line-height:1.25; overflow-wrap:anywhere; }
+`;
+
 /** Minimal inline stroke pictograms (no assets, scale-free, print-crisp). */
 const ICON_PATHS: Record<SlideIcon, string> = {
   laptop: `<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 19h20"/>`,
@@ -808,17 +843,24 @@ export function slideHtml(
   spec: SlideSpec,
   imageUrl: string | null = null,
   brand: SlideBrand | null = null,
-  kinetic = false
+  kinetic = false,
+  aspect: AuthoredSlideAspect = "9:16"
 ): string {
+  authoredSlideGeometry(aspect);
+  const landscape = aspect === "16:9";
+  if (landscape && (!["statement","steps","bars"].includes(spec.layout) || spec.useImage || imageUrl || brand?.logoUrl)) throw new Error("Unsupported authored landscape slide layout");
   const ka = (name: string): string => (kinetic ? ` data-k="${name}"` : "");
   const badge = spec.badge ? `<div class="badge"${ka("badge")}>${esc(spec.badge)}</div>` : "";
   const footer = spec.footer ? `<div class="footer"${ka("footer")}>${esc(spec.footer)}</div>` : "";
   const source = spec.source ? `<div class="source"${ka("source")}>${esc(spec.source)}</div>` : "";
   const logo = brand?.logoUrl ? `<img class="brand-badge" src="${esc(brand.logoUrl)}" alt=""/>` : "";
-  const headlineStyle = `font-size:${headlineFontPx(spec.headline.length)}px;`;
+  const headlinePx = landscape && spec.layout !== "statement" ? Math.min(106, Math.max(65, Math.round(headlineFontPx(spec.headline.length) * 0.78))) : headlineFontPx(spec.headline.length);
+  const headlineStyle = `font-size:${headlinePx}px;`;
   const headline = `<div class="headline${spec.strike ? " strike" : ""}" style="${headlineStyle}">${kinetic ? renderHeadlineKinetic(spec, brand) : renderHeadline(spec, brand)}</div>`;
 
   let focal = "";
+  let landscapeNumber = "";
+  let landscapeBars = "";
   if (spec.layout === "icon" && spec.icon) {
     focal = `<div class="icon-wrap"${ka("focal")}>${iconSvg(spec.icon, spec.accent, brand)}</div>`;
   } else if (spec.layout === "photo" && imageUrl) {
@@ -828,6 +870,14 @@ export function slideHtml(
     focal = `<div class="num"${ka("focal")}>${kinetic ? `<span data-k="counter-value">${num}</span>` : num}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ""}</div>
       ${spec.subLabel ? `<div class="sub"${ka("focal")}>${esc(spec.subLabel)}</div>` : ""}
       ${barsHtml(spec, kinetic)}`;
+    if (landscape) {
+      // Fit large validated maximum values inside the left column, keeping
+      // actual digits and the source text instead of truncating labels.
+      const displayChars = spec.number.length + Math.floor(Math.max(0, spec.number.split(".")[0].length - 1) / 3);
+      const numberPx = Math.min(138, Math.max(52, Math.floor(850 / displayChars)));
+      landscapeNumber = `<div class="num" style="font-size:${numberPx}px"${ka("focal")}>${kinetic ? `<span data-k="counter-value">${num}</span>` : num}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ""}</div>${spec.subLabel ? `<div class="sub"${ka("focal")}>${esc(spec.subLabel)}</div>` : ""}`;
+      landscapeBars = barsHtml(spec, kinetic);
+    }
   } else if (spec.layout === "card" && spec.cardLines.length) {
     focal = `<div class="spec-card"${ka("focal")}>
       ${spec.cardTitle ? `<div class="card-title">${esc(spec.cardTitle)}</div>` : ""}
@@ -853,6 +903,12 @@ export function slideHtml(
     ? `<style>.headline [data-w]{display:inline-block;will-change:opacity,transform}</style>`
     : "";
 
+  if (landscape) {
+    const composition = effective === "statement" ? `${badge}${headline}${footer}` : `<div class="landscape-intro">${badge}${headline}${effective === "bars" ? landscapeNumber : ""}${footer}</div>${effective === "bars" ? landscapeBars : focal}`;
+    return `<!doctype html>
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${AUTHORED_LANDSCAPE_CSS}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="16:9"><div class="stage">${composition}</div>${source}</body></html>`;
+  }
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}</style>${kineticCss}</head>
 <body data-layout="${effective}">
