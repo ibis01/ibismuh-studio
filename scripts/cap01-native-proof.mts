@@ -97,6 +97,8 @@ try {
  await page.getByRole("tab",{name:"Lane editor"}).click();
  const cueList=page.getByLabel("Complete measured Classic caption cues");await cueList.waitFor({timeout:60000});
  assert.equal(await cueList.getByRole("button").count(),cues.length);
+ const geometry=await cueList.evaluate(el=>{const rows=Array.from(el.querySelectorAll("button"));return rows.map((row,i)=>{const box=row.getBoundingClientRect(),last=row.lastElementChild?.getBoundingClientRect(),next=rows[i+1]?.getBoundingClientRect();return {fits:!!last&&last.bottom<=box.bottom+.5&&last.left>=box.left-.5&&last.right<=box.right+.5,nonoverlap:!next||box.bottom<=next.top+.5};});});
+ assert.ok(geometry.every(row=>row.fits&&row.nonoverlap),"Every caption review row must contain its entire wrapped text without overlap");
  await cueList.getByRole("button").nth(Math.floor(cues.length/2)).click();
  await page.getByLabel("Video preview canvas").waitFor({timeout:60000});
  await page.screenshot({path:path.join(out,"complete-caption-editor.png")});

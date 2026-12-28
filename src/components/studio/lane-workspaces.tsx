@@ -352,10 +352,10 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
           <CardContent className="grid gap-1.5">
             {measuredCues ? <>
               <p className="text-xs text-zinc-400">Complete measured caption preview · {measuredCues.length} cues. Sentence windows measured; word timing proportional. Choose visible captions or clean MP4 in Pipeline.</p>
-              <div aria-label="Complete measured Classic caption cues" className="studio-scroll grid max-h-80 gap-1.5 overflow-y-auto">
-                {measuredCues.map((cue, i) => <button type="button" key={`${cue.sceneRef}-${i}`} className="grid min-h-11 min-w-0 gap-1 rounded border border-border/80 bg-background/50 px-2 py-1.5 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" onClick={() => requestSeek((cue.startMs + cue.endMs) / 2, cue.sceneRef)}>
+              <div aria-label="Complete measured Classic caption cues" className="studio-scroll flex max-h-80 min-w-0 flex-col gap-1.5 overflow-y-auto">
+                {measuredCues.map((cue, i) => <button type="button" key={`${cue.sceneRef}-${i}`} className="flex min-h-11 w-full min-w-0 shrink-0 flex-col items-start gap-1 rounded border border-border/80 bg-background/50 px-2 py-1.5 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" onClick={() => requestSeek((cue.startMs + cue.endMs) / 2, cue.sceneRef)}>
                   <span className="text-xs tf-mono text-zinc-500">{(cue.startMs / 1000).toFixed(2)}–{(cue.endMs / 1000).toFixed(2)}s · {cue.sceneRef}</span>
-                  <span className="whitespace-pre-line break-words text-[12px] text-zinc-200">{cue.text}</span>
+                  <span className="w-full min-w-0 whitespace-pre-line [overflow-wrap:anywhere] text-[12px] leading-relaxed text-zinc-200">{cue.text}</span>
                 </button>)}
               </div>
             </> : <>
