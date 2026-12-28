@@ -13,11 +13,11 @@ import { currentJobLease, kickQueue, LeaseLostError } from "./queue";
 import { JobCancelledError } from "./cancel";
 import { PermanentJobError } from "./permanent-failure";
 import { materialize, putFromPath, remove, stat as storageStat } from "./storage";
-import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, originalMusicProviderFor, isOriginalMusicProvider, buildOriginalMusicRecipe, parseOriginalMusicControls, type OriginalMusicControls } from "./original-music-recipe";
+import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, ORIGINAL_MUSIC_PROVIDER_V3, originalMusicProviderFor, isOriginalMusicProvider, buildOriginalMusicRecipe, parseOriginalMusicControls, type OriginalMusicControls } from "./original-music-recipe";
 import type { OriginalMusicRequestDTO } from "./studio-original-music-contract";
 
-export { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, isOriginalMusicProvider } from "./original-music-recipe";
-export const ORIGINAL_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2];
+export { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, ORIGINAL_MUSIC_PROVIDER_V3, isOriginalMusicProvider } from "./original-music-recipe";
+export const ORIGINAL_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2,ORIGINAL_MUSIC_PROVIDER_V3];
 const KIND="studio-original-music" as const, MAX_BYTES=24*1024*1024;
 const ACTIVE=["pending","running"];
 const HASH=/^[a-f0-9]{64}$/;

@@ -15,7 +15,7 @@ assert.equal(Object.hasOwn(v1,"version"),false);
 assert.equal(sha(canonicalStringify(buildOriginalMusicRecipe(v1))),"e1c497df4cbb720b7bf9c1cbb4c4fee9d1b209f79ba6ac37317aed513d0400a7");
 assert.equal(sha(canonicalStringify(buildOriginalMusicRecipe({...v1,mood:"uplifting-ad",energy:"high"}))),"333a63c0188cef795efe379a9696a4a98ff9a1b134f999bb1c83fad08d71e6a6");
 assert.equal(sha(JSON.stringify(ORIGINAL_LIBRARY.map(a=>[a.slug,bedExpression(a)]))),"9a4f79bbce6b7d218c8fe0847ecb369ac20fe5daa4adb6ab02d87d437f8a22be");
-assert.throws(()=>parseOriginalMusicControls({...v1,version:"studio-original-v3"}));
+assert.throws(()=>parseOriginalMusicControls({...v1,version:"studio-original-v4"}));
 assert(isOriginalMusicProvider(originalMusicProviderFor("studio-original-v1")));
 assert(isOriginalMusicProvider(originalMusicProviderFor("studio-original-v2")));
 const v2={...v1,version:ORIGINAL_MUSIC_VERSION_V2} as const;

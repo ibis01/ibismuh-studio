@@ -48,8 +48,8 @@ async function getSetting(key: string): Promise<string | null> {
 }
 
 import { scratchDir, UPLOAD_ROOT, putFromPath, storageDriverKind, materialize } from "./storage";
-import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, isOriginalMusicProvider } from "./original-music-recipe";
-const GENERATED_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2];
+import { ORIGINAL_MUSIC_PROVIDER, ORIGINAL_MUSIC_PROVIDER_V2, ORIGINAL_MUSIC_PROVIDER_V3, isOriginalMusicProvider } from "./original-music-recipe";
+const GENERATED_MUSIC_PROVIDERS=[ORIGINAL_MUSIC_PROVIDER,ORIGINAL_MUSIC_PROVIDER_V2,ORIGINAL_MUSIC_PROVIDER_V3];
 
 // Storage seam (T-3.7): the library ships as SYSTEM assets — local scratch
 // (_music layout unchanged), s3 driver uploads with system:true (no quota).
