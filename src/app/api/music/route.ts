@@ -9,6 +9,7 @@ import {
   backfillLibraryRights,
   MAX_TRACK_BYTES,
 } from "@/lib/ibismuh/music";
+import { ORIGINAL_MUSIC_PROVIDER } from "@/lib/ibismuh/studio-original-music";
 import { errorText } from "@/lib/ibismuh/redact";
 import {
   UploadConcurrencyError,
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   auth.enter(); // tenant scope: handler + spawned job closures
 
   const [rows, settings] = await Promise.all([
-    db.musicTrack.findMany({ orderBy: [{ isOriginal: "desc" }, { name: "asc" }] }),
+    db.musicTrack.findMany({ where:{OR:[{sourceProvider:null},{sourceProvider:{not:ORIGINAL_MUSIC_PROVIDER}},{isActive:true}]}, orderBy: [{ isOriginal: "desc" }, { name: "asc" }] }),
     getMusicSettings(),
   ]);
   return NextResponse.json({

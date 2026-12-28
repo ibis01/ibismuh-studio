@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { OriginalMusicWorkshop } from "@/components/ibismuh/original-music-workshop";
 import { AudioLines, Music2, Globe, Mic, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAppStore } from "@/lib/store";
@@ -32,6 +34,7 @@ import { MusicAcquisitionPanel } from "@/components/ibismuh/music-director-panel
  */
 export function MusicView() {
   const setView = useAppStore((s) => s.setView);
+  const [libraryVersion,setLibraryVersion]=useState(0);
 
   return (
     // 2026-12 density law — compact page rhythm.
@@ -45,9 +48,7 @@ export function MusicView() {
           <div className="min-w-0">
             <p className="font-semibold text-lg leading-tight">Music Library</p>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">
-              Background music for every video — manage your licensed tracks,
-              upload your own, or acquire free, license-verified audio from
-              official public APIs. Acquired tracks land here automatically.
+              Create original background music with the Studio composer or manage rights-verified tracks. Native Story supports explicit track and scene-cue approvals today; other native lanes will be integrated individually.
             </p>
           </div>
         </div>
@@ -71,7 +72,8 @@ export function MusicView() {
 
       {/* Track library — list, toggle active, delete, upload, volume.
           The same component Settings used; unchanged behavior, better home. */}
-      <MusicLibrarySection />
+      <OriginalMusicWorkshop onApproved={()=>setLibraryVersion(n=>n+1)}/>
+      <MusicLibrarySection key={libraryVersion}/>
 
       {/* Acquire free music — search official APIs, verify license, download.
           The same component Settings used; unchanged behavior, better home. */}

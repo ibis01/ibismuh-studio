@@ -280,6 +280,9 @@ jobs:
       - name: MOT01 opt-in existing Smart Motion planner, exact source and measured clock (offline)
         run: npm run test:mot01-story-motion
 
+      - name: MUS01 native original music recipe and durable tenant approval
+        run: npm run test:mus01-original-music
+
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
       # the W3 validator pins, the scheduler cap+fade pins, the benchmark

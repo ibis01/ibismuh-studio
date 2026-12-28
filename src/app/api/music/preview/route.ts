@@ -15,6 +15,8 @@ import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { requireUser } from "@/lib/ibismuh/tenant";
+import { db } from "@/lib/ibismuh/tenant-db";
+import { ORIGINAL_MUSIC_PROVIDER,readOriginalMusicBytes } from "@/lib/ibismuh/studio-original-music";
 import { resolveBedPreview, MUSIC_DIR } from "@/lib/ibismuh/music";
 
 const execFileAsync = promisify(execFile);
@@ -86,6 +88,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No preview for this bed" }, { status: 400 });
 
   try {
+    const row=await db.musicTrack.findUnique({where:{id:bedId}});
+    if(row?.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+      const bytes=await readOriginalMusicBytes(row);
+      return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"audio/flac","Content-Length":String(bytes.length),"Cache-Control":"private, no-store"}});
+    }
     const buffer = await getPreviewBuffer(bedId);
     if (!buffer)
       return NextResponse.json(

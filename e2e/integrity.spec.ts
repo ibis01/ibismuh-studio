@@ -230,6 +230,26 @@ test.describe.serial("usage metering integrity (Phase 1.1)", () => {
 });
 
 test.describe.serial("original music library integrity (Phase 1.2)", () => {
+  test("MUS01 empty Music Library opens read-only; controls do not auto compose", async ({ page, request }) => {
+    const initial = await request.get("/api/music", { headers: { cookie } });
+    expect(initial.ok()).toBe(true);
+    const initialRows=(await initial.json()).tracks;
+    expect(initialRows).toHaveLength(0);
+    await page.context().addCookies([{name:"ibismuh_session",value:cookie.split("=")[1],url:"http://localhost:3000"}]);
+    const writes:string[]=[];
+    await page.route("**/api/music**",async route=>{const req=route.request();if(req.method()==="POST"){writes.push(req.url());await route.abort();}else await route.continue();});
+    await page.goto("/#/music");
+    await expect(page.getByText("Original music workshop",{exact:true})).toBeVisible();
+    await expect(page.getByLabel("Generate original music",{exact:true})).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Re-synthesize the original library"})).toBeVisible();
+    await page.getByLabel("Original music mood").selectOption("reflective");
+    await page.getByLabel("Original music energy").selectOption("high");
+    await page.getByLabel("Original music duration").selectOption("15");
+    await expect(page.getByLabel("Original arrangement settings")).toContainText("BPM");
+    expect(writes,"opening/configuring the library must never issue POST").toHaveLength(0);
+    expect((await (await request.get("/api/music",{headers:{cookie}})).json()).tracks).toEqual(initialRows);
+  });
+
   test("seed → list → intended flow → delete holds every FK", async ({ request }) => {
     // 600s: the seed synthesizes the whole original library per track and a
     // 2-core CI runner once needed 2.0 minutes — RIGHT AT the old 120s

@@ -88,7 +88,8 @@ export function MusicLibrarySection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "seed" }),
       });
-      const d = (await res.json()) as { created?: number };
+      const d = (await res.json()) as { created?: number; error?:string };
+      if(!res.ok)throw new Error(d.error??"Restore originals failed");
       toast.success(`Original library verified (${d.created ?? 0} synthesized)`);
       reload();
     } catch {

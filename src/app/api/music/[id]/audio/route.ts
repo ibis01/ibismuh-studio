@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
+import { ORIGINAL_MUSIC_PROVIDER,readOriginalMusicBytes } from "@/lib/ibismuh/studio-original-music";
+import { HttpError } from "@/lib/ibismuh/dto-mappers";
 import { trackAbsolutePath } from "@/lib/ibismuh/music";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -19,6 +21,12 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const track = await db.musicTrack.findUnique({ where: { id } });
   if (!track) return NextResponse.json({ error: "Track not found" }, { status: 404 });
 
+  if(track.sourceProvider===ORIGINAL_MUSIC_PROVIDER){
+    try{
+      const bytes=await readOriginalMusicBytes(track);
+      return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"audio/flac","Content-Length":String(bytes.length),"Cache-Control":"private, no-store"}});
+    }catch(err){return NextResponse.json({error:"Original music audio unavailable"},{status:err instanceof HttpError?err.status:410,headers:{"Cache-Control":"private, no-store"}});}
+  }
   const abs = trackAbsolutePath(track);
   if (!fs.existsSync(abs))
     return NextResponse.json({ error: "Audio file missing — re-seed the library" }, { status: 410 });

@@ -44,6 +44,7 @@ export type JobKind =
   | "storyboard"
   | "render"
   | "studio-render" // durable Story planner-pipeline render
+  | "studio-original-music" // bounded local original music
   | "studio-transition-preview" // bounded, silent private Story audition
   | "scene" // single storyboard scene re-roll
   | "slide" // single keynote slide design re-roll (Scene Studio)
@@ -120,6 +121,7 @@ const STAGE_LABEL: Record<string, string> = {
   storyboard: "storyboard",
   render: "video render",
   "studio-render": "Story render",
+  "studio-original-music": "Original music",
   "studio-transition-preview": "Story transition preview",
   scene: "storyboard scene",
   slide: "slide design",
@@ -359,16 +361,18 @@ export function isJobRunning(entityId: string, kind: JobKind): boolean {
  * cancelled before starting never run.
  */
 export function requestJobCancel(entityId: string, kind?: JobKind): JobKind[] {
+  // Workshop cancellation must share its publication lock.
+  if (kind === "studio-original-music") return [];
   const cancelled: JobKind[] = [];
   const prefix = `${entityId}:`;
   for (const k of state.running.keys()) {
-    if (!k.startsWith(prefix)) continue;
+    if (!k.startsWith(prefix) || k.endsWith(":studio-original-music")) continue;
     if (kind && k !== key(entityId, kind)) continue;
     state.cancelled.add(k);
     cancelled.push(k.slice(prefix.length) as JobKind);
   }
   for (const k of state.queued.keys()) {
-    if (!k.startsWith(prefix)) continue;
+    if (!k.startsWith(prefix) || k.endsWith(":studio-original-music")) continue;
     if (kind && k !== key(entityId, kind)) continue;
     state.cancelled.add(k);
     if (!cancelled.includes(k.slice(prefix.length) as JobKind)) {
@@ -382,7 +386,7 @@ export function requestJobCancel(entityId: string, kind?: JobKind): JobKind[] {
     rawDatabase.job.updateMany({
       where: {
         entityId,
-        ...(kind ? { kind } : {}),
+        ...(kind ? { kind } : {kind:{not:"studio-original-music"}}),
         status: { in: ["pending", "running"] },
       },
       data: { cancelRequested: true },
