@@ -4208,7 +4208,11 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
   const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
   eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
-  eq(tr02Prefix.length, S.length, "TR02 current schema baselines full sentinel chain");
+  eq(tr02Prefix.length, S.length - 1, "TR02 schema leaves SL01A migration pending");
+  const sl01a = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint", "Video.authoredSlideDeckJson", "Video.authoredSlideArtifactsJson"]);
+  const sl01aPrefix = decideBaselinePrefix(S, sl01a.hasTable, sl01a.hasColumn);
+  eq(sl01aPrefix.at(-1), "20261229110000_sl01a_authored_slides", "SL01A db-push schema baselines authored deck migration");
+  eq(sl01aPrefix.length, S.length, "SL01A current schema baselines full sentinel chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");

@@ -82,6 +82,7 @@ import {
   engineDocProbePath,
   engineLaneOf,
 } from "@/lib/ibismuh/engine-retry";
+import { AuthoredSlidesCreate } from "@/components/ibismuh/authored-slides-workspace";
 import { LaneTruthChips } from "@/components/ibismuh/lane-capability-badges";
 
 type Stage = "script" | "storyboard" | "stock" | "voiceover" | "thumbnail" | "render";
@@ -1668,6 +1669,7 @@ export function CreateView() {
               );
             })}
           </div>
+          {selectedLane === "slides" && <AuthoredSlidesCreate disabled={busy} onCreated={(v)=>{bumpRefresh();useAppStore.getState().setFocusVideoId(v.id);setView("storyboard");}}/>}
           {/* G5 — the character lane is only REAL once a cast member rides
               the brief: without one the honest truth is a Scene story (the
               highlight logic already says so). Saying it out loud beats a

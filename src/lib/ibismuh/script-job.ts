@@ -71,6 +71,7 @@ export async function runScriptJob(
 
     // Video deleted while the job was queued/running — end quietly.
     if (!video) return;
+    if(video.authoredSlideDeckJson!=null)throw new Error("Legacy script generation is unavailable for authored silent decks");
 
     // Another run already finished the script (e.g. manual re-kick raced us).
     if (video.status === "scripted" && video.script) return;

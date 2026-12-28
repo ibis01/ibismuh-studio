@@ -340,6 +340,9 @@ model Video {
   // resolveRowLane: the column wins; derivation is the NULL-column fallback.
   lane          String?
   scenes        String? // JSON array of Scene {title, narration, visual, camera, mood, caption, hostInScene}
+  // SL01A immutable creator-authored, silent portrait deck and fenced artifact receipts.
+  authoredSlideDeckJson String?
+  authoredSlideArtifactsJson String?
   hasStoryboard Boolean @default(false)
   hasVideo      Boolean @default(false)
   // Stage 3 (T-3.7): preview renders mark their own artifact — the DTO can

@@ -17,6 +17,7 @@ import { useAppStore, isWorkspaceArea, type ViewId, type WorkspaceAreaId } from 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState, RetryButton } from "@/components/ibismuh/shared";
+import { AuthoredSlidesWorkspace } from "@/components/ibismuh/authored-slides-workspace";
 import { ProductionWorkspace } from "@/components/ibismuh/production-workspace";
 import { Library as LibraryIcon, Wand2 } from "lucide-react";
 import type { VideoDTO } from "@/lib/ibismuh/types";
@@ -202,6 +203,8 @@ export function WorkspaceView({ area }: { area: ViewId }) {
   const controlledArea: WorkspaceAreaId | null = isWorkspaceArea(area)
     ? area
     : null;
+
+  if (video.authoredSlideDeck) return <AuthoredSlidesWorkspace key={video.id} video={video} onClose={()=>setView("library")}/>;
 
   return (
     <ProductionWorkspace

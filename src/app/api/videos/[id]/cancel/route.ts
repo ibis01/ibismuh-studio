@@ -1,3 +1,5 @@
+import { db } from "@/lib/ibismuh/tenant-db";
+import { cancelAuthoredSlides,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { requestJobCancel } from "@/lib/ibismuh/jobs";
@@ -16,6 +18,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   auth.enter(); // tenant scope: handler + spawned job closures
 
   const { id } = await ctx.params;
+  const video=await db.video.findUnique({where:{id}});
+  if(video?.authoredSlideDeckJson!=null){
+    try{return NextResponse.json(await cancelAuthoredSlides(video));}
+    catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Cancellation failed"},{status:e instanceof AuthoredSlidesError?e.status:500});}
+  }
   const cancelled = requestJobCancel(id);
   if (cancelled.length === 0)
     return NextResponse.json(

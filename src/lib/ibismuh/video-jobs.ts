@@ -1,3 +1,4 @@
+import { runAuthoredSlidesJob } from "./authored-slides";
 // Video-stage background job bodies (Stage 3 close-out).
 //
 // Every function here is the SINGLE implementation of one job kind, called
@@ -187,6 +188,7 @@ export async function runVoiceoverJob(
   const ctx = assertCtx("runVoiceoverJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
 
   const scenes = video.format === "story" ? parseScenes(video.scenes) : [];
   const source = opts.source ?? null;
@@ -342,6 +344,7 @@ export async function runStoryboardJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runStoryboardJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.format !== "story") return; // format changed while queued
 
   const scenes = parseScenes(video.scenes);
@@ -468,6 +471,7 @@ export async function runSceneJob(
 
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.format !== "story") return;
 
   const scenes: Scene[] = parseScenes(video.scenes);
@@ -616,6 +620,7 @@ export async function runSceneJob(
 // render
 
 export interface RenderJobOptions {
+  authoredSlides?: unknown;
   mode?: "kenburns" | "animated" | "stock" | "slides";
   subtitles?: boolean;
   smartCaptions?: boolean;
@@ -1101,6 +1106,11 @@ export async function runRenderJob(
   const ctx = assertCtx("runRenderJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if (video.authoredSlideDeckJson != null) {
+    await runAuthoredSlidesJob(video,opts.authoredSlides);
+    return;
+  }
+  if (opts.authoredSlides!==undefined) throw new Error("Authored deck marker missing");
   if (video.format !== "story") return;
 
   // S87 slice 3 — the shared path: POST /render routes whiteboard videos to
@@ -1670,6 +1680,7 @@ export async function runShortJob(
   const ctx = assertCtx("runShortJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.format !== "story") return;
 
   const scenes = parseScenes(video.scenes);
@@ -1773,6 +1784,7 @@ export async function runConvertJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runConvertJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.format === "story") return; // already converted while queued
   if (!video.script || video.script.trim().length < 80)
     throw new Error("Generate the script first — there is nothing to split into scenes");
@@ -1799,6 +1811,7 @@ export async function runVerifyJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runVerifyJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
 
   try {
     await verifyNarration(videoId);
@@ -1831,6 +1844,7 @@ export async function runCommentsJob(videoId: string): Promise<void> {
     },
   });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (!video.script)
     throw new Error("Write the script first — the kit references the video's content");
 
@@ -1877,6 +1891,7 @@ export async function runDirectorJob(
   const ctx = assertCtx("runDirectorJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   try {
     await runDirectorPass(videoId, opts);
   } catch (err) {
@@ -1904,6 +1919,7 @@ export async function runContinuityJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runContinuityJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   try {
     await runContinuityCheck(videoId);
   } catch (err) {
@@ -1940,6 +1956,7 @@ export async function runConsistencyJob(
   const ctx = assertCtx("runConsistencyJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   try {
     if (Number.isInteger(sceneIndex) && (sceneIndex as number) >= 1) {
       await runTargetedRecheck(videoId, sceneIndex as number, { triggered });
@@ -2023,6 +2040,7 @@ export async function runThumbnailJob(videoId: string): Promise<void> {
     },
   });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (!video.title)
     throw new Error("Video has no title yet — generate the script first");
   const title = video.title;
@@ -2099,6 +2117,7 @@ export async function runVariantsJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runVariantsJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return;
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (!video.title)
     throw new Error("Video has no title yet — generate the script first");
   const title = video.title;
@@ -2182,6 +2201,7 @@ export async function runSlideJob(entityId: string): Promise<void> {
     throw new Error("Slide job has no valid scene index");
 
   const video = await db.video.findUnique({ where: { id: videoId } });
+  if(video?.authoredSlideDeckJson!=null)throw new Error("Authored decks cannot reroll");
   if (!video) return;
   if (video.format !== "story") return;
 
@@ -2381,6 +2401,7 @@ export async function runWhiteboardJob(
 
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.renderMode !== "whiteboard") return; // mode changed while queued
   const doc = parseWhiteboardDoc(video.whiteboardProject);
   if (!doc) {
@@ -2722,6 +2743,7 @@ export async function runGraphicsJob(
 
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.renderMode !== "graphics") return; // mode changed while queued
   const doc = parseGraphicsDoc(video.graphicsDoc);
   if (!doc) {
@@ -3012,6 +3034,7 @@ export async function runQcJob(videoId: string): Promise<void> {
   const ctx = assertCtx("runQcJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (!video.hasVideo || video.videoDuration == null) {
     throw new Error("Cannot re-run QC — render the video first");
   }
@@ -3226,6 +3249,7 @@ export async function runUploadJob(
   const ctx = assertCtx("runUploadJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
   if (video.youtubeUrl) {
     // Already published (a resumed job after a partial success). Idempotent.
     await db.activity

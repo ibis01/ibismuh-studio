@@ -286,6 +286,7 @@ function parseRenderPayload(payload: unknown): RenderJobOptions {
   const p = asRecord(payload);
   if (!p) return {};
   const out: RenderJobOptions = {};
+  if ("authoredSlides" in p) out.authoredSlides=p.authoredSlides;
   if (p.mode === "kenburns" || p.mode === "animated" || p.mode === "stock" || p.mode === "slides")
     out.mode = p.mode;
   if (typeof p.subtitles === "boolean") out.subtitles = p.subtitles;

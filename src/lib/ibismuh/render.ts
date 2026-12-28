@@ -1355,9 +1355,10 @@ export async function sceneAudio(
 }
 
 /** Concat segment files (identical codecs) into one MP4. */
-async function concatSegments(segPaths: string[], outPath: string): Promise<void> {
+export async function concatSegments(segPaths: string[], outPath: string, exactDurationsSec?: readonly number[]): Promise<void> {
   const listFile = outPath.replace(/\.mp4$/, "-list.txt");
-  fs.writeFileSync(listFile, segPaths.map((p) => `file '${p}'`).join("\n") + "\n");
+  if (exactDurationsSec && (exactDurationsSec.length !== segPaths.length || exactDurationsSec.some(s => !Number.isFinite(s) || s <= 0))) throw new Error("Invalid segment concat durations");
+  fs.writeFileSync(listFile, segPaths.map((p, i) => `file '${p}'${exactDurationsSec ? `\nduration ${exactDurationsSec[i].toFixed(6)}` : ""}`).join("\n") + "\n");
   await run("ffmpeg", ["-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-y", outPath]);
   fs.rmSync(listFile, { force: true });
 }

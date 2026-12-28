@@ -1,3 +1,4 @@
+import { deleteAuthoredSlides,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -782,7 +783,10 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
-  await db.video.delete({ where: { id } });
+  if(video.authoredSlideDeckJson!=null){
+    try{await deleteAuthoredSlides(video);}
+    catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Could not delete authored deck"},{status:e instanceof AuthoredSlidesError?e.status:500});}
+  }else await db.video.delete({ where: { id } });
 
   // Stage 1 (task T-1.13, audit defect D-05): the DB row cascade no longer
   // orphans the media tree. Stage 4a (T-4.0): the wipe goes through the

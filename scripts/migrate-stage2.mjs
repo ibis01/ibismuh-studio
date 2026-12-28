@@ -261,6 +261,9 @@ export const BASELINE_SENTINELS = [
   // TR02: private transition preview persistence is additive but not
   // replay-safe on a db-pushed schema. This new table identifies the era.
   { migration: "20261228200000_tr02_story_transition_preview", table: "StoryTransitionPreview" },
+  // SL01A: last column of the atomic two-column authored-deck migration.
+  // TR02-era unmanaged db-push schemas must deploy this migration normally.
+  { migration: "20261229110000_sl01a_authored_slides", column: ["Video", "authoredSlideArtifactsJson"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
