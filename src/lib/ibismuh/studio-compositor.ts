@@ -492,7 +492,7 @@ export async function renderStoryBoundaryPreview(input:StoryBoundaryPreviewInput
   const files:string[]=[];
   for(const i of [boundaryIndex-1,boundaryIndex]){
     const scene=ctx.scenes[i];
-    if(scene.durationMs>COMPOSE_LIMITS.maxSceneMs||scene.durationMs<200||(!scene.imagePath&&!scene.videoPath)||!!scene.imagePath===!!scene.videoPath||!fs.existsSync(scene.imagePath??scene.videoPath??""))throw new Error("Story boundary preview requires existing approved adjacent source media within scene limits");
+    if(scene.durationMs>COMPOSE_LIMITS.maxSceneMs||scene.durationMs<200||(!scene.imagePath&&!scene.videoPath)||!!scene.imagePath===!!scene.videoPath||!fs.existsSync(/*turbopackIgnore: true*/ scene.imagePath??scene.videoPath??""))throw new Error("Story boundary preview requires existing approved adjacent source media within scene limits");
     await ctx.checkCancelled();
     await verifyStoryImageSize(scene);
     const file=path.join(scratch,`preview-source-${i}.mp4`);

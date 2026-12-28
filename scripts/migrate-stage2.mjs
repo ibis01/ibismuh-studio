@@ -258,6 +258,9 @@ export const BASELINE_SENTINELS = [
   // must baseline the approval/job snapshot and stored playback checksum;
   // the prior caption-mode schema must still deploy these ADD COLUMNs.
   { migration: "20261227183000_au01_studio_music", column: ["MusicTrack", "storageFingerprint"] },
+  // TR02: private transition preview persistence is additive but not
+  // replay-safe on a db-pushed schema. This new table identifies the era.
+  { migration: "20261228200000_tr02_story_transition_preview", table: "StoryTransitionPreview" },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

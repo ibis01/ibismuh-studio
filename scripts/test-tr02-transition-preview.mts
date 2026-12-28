@@ -11,7 +11,7 @@ if(!url.startsWith("file:")||process.env.NODE_ENV==="production"||process.env.IB
 process.env.DATABASE_URL=url;process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";
 const {db}=await import("../src/lib/db"),{withCtx}=await import("../src/lib/ibismuh/tenant");
 const {createProject}=await import("../src/lib/ibismuh/repo");
-const {compilePlan,repairProject,startRender,cancelActiveRender}=await import("../src/lib/ibismuh/pipeline");
+const {compilePlan,repairProject}=await import("../src/lib/ibismuh/pipeline");
 const {buildAudioReceipt,serializeAudioReceipt}=await import("../src/lib/ibismuh/audio-receipt");
 const {requestStoryTransitionPreview,getStoryTransitionPreview,cancelStoryTransitionPreview,getStoryTransitionPreviewArtifact,runStoryTransitionPreviewJob,reconcileStoryTransitionPreviews}=await import("../src/lib/ibismuh/story-transition-preview");
 const {claimJob,runWithJobLease}=await import("../src/lib/ibismuh/queue");
@@ -72,7 +72,8 @@ try{
   const cancelledJob=await db.job.findFirstOrThrow({where:{kind:"studio-transition-preview",entityId:running.id}});
   const cancelledLease=await claimJob(cancelledJob.id,"fixture:preview-cancel");assert(cancelledLease.claimed);
   await scoped(()=>cancelStoryTransitionPreview(id,running.id));
-  await assert.rejects(()=>scoped(()=>runWithJobLease(cancelledJob.id,cancelledLease.leaseToken,()=>runStoryTransitionPreviewJob(running.id,JSON.parse(cancelledJob.payload!)))),/cancelled or lost/);
+  assert(cancelledJob.payload);const cancelledPayload=JSON.parse(cancelledJob.payload);
+  await assert.rejects(()=>scoped(()=>runWithJobLease(cancelledJob.id,cancelledLease.leaseToken,()=>runStoryTransitionPreviewJob(running.id,cancelledPayload))),/cancelled or lost/);
   assert.equal((await db.storyTransitionPreview.findUniqueOrThrow({where:{id:running.id}})).outputKey,null);
   await db.job.updateMany({where:{id:cancelledJob.id,status:"running",leaseToken:cancelledLease.leaseToken,cancelRequested:true},data:{status:"cancelled",endedAt:new Date()}});
   const next=await scoped(()=>requestStoryTransitionPreview(id,req));assert.notEqual(next.id,running.id);
@@ -80,7 +81,8 @@ try{
   const claim=await claimJob(q.id,"fixture:preview");assert(claim.claimed);
   // Actual handler under a real DB lease; generic completion is separately
   // exercised by queue batteries, here terminal CAS is explicit fixture step.
-  await scoped(()=>runWithJobLease(q.id,claim.leaseToken,()=>runStoryTransitionPreviewJob(next.id,JSON.parse(q.payload!))));
+  assert(q.payload);const previewPayload=JSON.parse(q.payload);
+  await scoped(()=>runWithJobLease(q.id,claim.leaseToken,()=>runStoryTransitionPreviewJob(next.id,previewPayload)));
   const completed=await db.job.updateMany({where:{id:q.id,status:"running",leaseToken:claim.leaseToken,cancelRequested:false},data:{status:"done",endedAt:new Date()}});
   assert.equal(completed.count,1);
   const ready=await scoped(()=>getStoryTransitionPreview(id,dest));assert.equal(ready?.status,"ready");
@@ -110,6 +112,6 @@ try{
   await reconcileStoryTransitionPreviews();
   const usageAfter=(await db.storageUsage.findUniqueOrThrow({where:{organizationId:org.id}})).bytes;
   assert.equal(Number(usageBefore-usageAfter),artifact.bytes);
-  const cleaned=await db.storyTransitionPreview.findUniqueOrThrow({where:{id:next.id}});assert(cleaned.cleanedAt);assert.equal(cleaned.outputKey,null);assert.equal(await stat(stored.outputKey!),null);
+  const cleaned=await db.storyTransitionPreview.findUniqueOrThrow({where:{id:next.id}});assert(cleaned.cleanedAt);assert.equal(cleaned.outputKey,null);assert(stored.outputKey);assert.equal(await stat(stored.outputKey),null);
   console.log("TR02 preview admission PASS: concurrent dedupe, scoped authorization, cancelled/requeued, actual silent compositor under DB lease, hash/rights/stale/expiry refusal and quota cleanup; no RenderJob");
 }finally{await db.organization.delete({where:{id:org.id}});await db.organization.delete({where:{id:other.id}});await db.user.delete({where:{id:user.id}});await db.$disconnect();}

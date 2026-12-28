@@ -2653,7 +2653,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
   // in review); every one must be resumable after a crash. Since the S33
   // contract fix, resumableKinds() is DERIVED from the handler registry, so
   // this test can no longer pass with a stale list — the literal below pins
-  // exhaustiveness: all 28 JobKind values are route-started AND
+  // exhaustiveness: all 29 JobKind values are route-started AND
   // handler-registered (director + continuity joined in Stage 5, upload in
   // Stage 6, whiteboard in S67, consistency in S77, reference in S88,
   // scene3d in S94, scene-recheck in S116, graphics in S123,
@@ -2667,6 +2667,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
     "variants", "slide", "portrait", "poses", "qc", "upload",
     "director", "continuity", "whiteboard", "consistency", "reference",
     "scene3d", "scene-recheck", "graphics", "reconstruction", "studio-render",
+    "studio-transition-preview",
   ];
   for (const k of expected) {
     ok(kinds.includes(k), `"${k}" is resumable`);
@@ -2754,7 +2755,7 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
     // The sandbox planner pipeline's rows (the /studio surface) — registered
     // when the S136 schema-scan pin caught them unscoped on the merged tree.
     "studioproject", "planrevision", "assetrecord", "audioreceiptrecord",
-    "renderjob", "qcreportrecord", "studioevent",
+    "renderjob", "qcreportrecord", "studioevent", "storytransitionpreview",
     // Phase 9 (master plan after 941a6ee): the webhook dead-letter store
     // (nullable org — operator redrive surface) and the per-tier render
     // admission counter join the scoped registry (defense in depth; both
@@ -4197,6 +4198,16 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
     "mid-era schema → newest sentinel wins"
   );
   eq(midPrefix.length, 7, "mid-era schema → exactly the chain prefix baselined");
+
+  // TR02 is additive, so an existing AU01 schema MUST deploy the new
+  // preview table; a db-push schema already carrying it must baseline it.
+  const au01 = fp([], ["MusicTrack.storageFingerprint"]);
+  const au01Prefix = decideBaselinePrefix(S, au01.hasTable, au01.hasColumn);
+  eq(au01Prefix.at(-1), "20261227183000_au01_studio_music", "AU01 schema does not skip preview migration");
+  const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
+  const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
+  eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
+  eq(tr02Prefix.length, S.length, "TR02 current schema baselines full sentinel chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");
