@@ -273,9 +273,12 @@ test.describe.serial("studio preview — authenticated workflow", () => {
     const aProject = (await aGet.json()) as { project?: { title?: string } };
     expect(aProject.project?.title).toBe(TITLE);
   });
-  test("explicit local Classic uses the authored planner and requires approved stills", async ({ page }) => {
+});
+
+test("explicit local Classic uses the authored planner and requires approved stills", async ({ page, request }) => {
     test.setTimeout(180_000);
-    await signIn(page, session);
+    const localSession = await register(request, `studio-local-classic-${RUN}-${Date.now().toString(36)}@ibismuh.test`);
+    await signIn(page, localSession);
     await page.goto("/studio");
     const title = `Local Classic probe ${RUN}`;
     await page.getByRole("button", { name: "New project" }).click();
@@ -293,6 +296,8 @@ test.describe.serial("studio preview — authenticated workflow", () => {
     const state = await created.json();
     await expect(dialog).toBeHidden();
     expect(state.project.voice).toBe("piper:en_US-joe-medium");
+    expect(state.project.title).toBe(title);
+    await page.reload();
     await expect(page.getByLabel(`Open project ${title}`)).toBeVisible({ timeout: 60_000 });
     await page.getByLabel(`Open project ${title}`).click();
     await page.getByRole("tab", { name: "Brief" }).click();
@@ -316,5 +321,3 @@ test.describe.serial("studio preview — authenticated workflow", () => {
     // This scope is a foundation only; music controls remain Story-only.
     await expect(page.getByLabel("Save music approval")).toHaveCount(0);
   });
-
-});
