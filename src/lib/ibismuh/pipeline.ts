@@ -105,6 +105,7 @@ import {
   type ComposeSceneInput,
 } from "./studio-compositor";
 import { evaluateQcGate } from "./render-eligibility";
+import { classicCaptionQcMustRecheck, validateClassicMeasuredCaptionCues } from "./classic-measured-captions";
 import { validatedStoryCaptionCues } from "./story-caption-style";
 import { parseApprovedMusic, validatedStudioMusic, type ApprovedMusic } from "./studio-music";
 import { renderStudioMusicMix } from "./studio-audio-mix";
@@ -1540,7 +1541,9 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         narrationPath: state.narrationPath,
         normalizeStoryNarration: ctx.lane === "story" || isNativeClassicLocal(ctx.project.lane,ctx.project.voice),
         ...(ctx.lane === "story" && ctx.laneDoc.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined) ? {storyTransitions:true} : {}),
-        ...(ctx.captionMode === "burned" ? { storyCaptions: validatedStoryCaptionCues(ctx.plan.timeline.ops, ctx.laneDoc.scenes.map(s => s.narration).join(" "), ctx.receipt?.durationMs ?? 0) } : {}),
+        ...(ctx.captionMode === "burned" ? (isNativeClassicLocal(ctx.project.lane,ctx.project.voice)
+          ? {classicMeasuredCaptions:validateClassicMeasuredCaptionCues(ctx.plan.timeline.ops,ctx.laneDoc.scenes,ctx.plan.beats,ctx.receipt,ctx.plan.fps)}
+          : {storyCaptions:validatedStoryCaptionCues(ctx.plan.timeline.ops,ctx.laneDoc.scenes.map(s=>s.narration).join(" "),ctx.receipt?.durationMs??0)}) : {}),
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
         },
@@ -1962,7 +1965,11 @@ async function runRenderJob(jobId: string): Promise<void> {
     if((approvedMusic?.fingerprint??null)!==job.musicMixFingerprint||approvedMusic&&lane.type!=="story"&&!nativeClassic)throw new RenderStageError("invalid-input","stored sound mix job binding is invalid");
     if(nativeClassic&&(approvedMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new RenderStageError("invalid-input","Classic sound approval differs from current immutable render binding");
     if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
-    if (captionMode === "burned" && (lane.type !== "story" || !receipt)) throw new RenderStageError("invalid-input", "visible Story captions require a measured narration receipt");
+    if (captionMode === "burned" && ((lane.type !== "story"&&!nativeClassic) || !receipt)) throw new RenderStageError("invalid-input", "visible captions require a measured Story or opted local Classic narration receipt");
+    if(nativeClassic&&captionMode==="burned"){
+      try{validateClassicMeasuredCaptionCues(plan.timeline.ops,laneDoc.scenes,plan.beats,receipt,plan.fps);}
+      catch(err){throw new RenderStageError("invalid-input",errorMessage(err));}
+    }
     const fingerprints = computeRenderStageFingerprints({
       lane: lane.type,
       captionMode,
@@ -2006,7 +2013,9 @@ async function runRenderJob(jobId: string): Promise<void> {
       priorMap.delete(mediaStage);
     }
     // A new Story delivery mode changes actual pixels. Never reuse QC from a prior export.
-    if (lane.type === "story") priorMap.delete("qc-report");
+    // Classic burned mode likewise must run fresh QC; a clean export following
+    // a burned one cannot reuse its report. Preserve historical clean→clean cache.
+    if(lane.type==="story"||nativeClassic&&classicCaptionQcMustRecheck(captionMode,prior?.captionMode))priorMap.delete("qc-report");
 
     for (let i = 0; i < STAGE_ORDER.length; i++) {
       const stageId = STAGE_ORDER[i];
@@ -2227,6 +2236,10 @@ async function validateNativeClassicInputs(tx:RenderTxClient,project:StudioProje
   await (await import("./classic-local-assets")).validateClassicApprovedAssets(tx,project,rev,doc,plan,verifyBytes);
 }
 
+function validateNativeClassicBurnedPlan(rev:PlanRevision,plan:VideoPlanEnvelope){
+  try{validateClassicMeasuredCaptionCues(plan.timeline.ops,parseLaneDoc(rev.laneDocJson).scenes,plan.beats,plan.audioReceipt,plan.fps);}
+  catch(err){throw new HttpError(409,errorMessage(err));}
+}
 async function storyAdmissionTier():Promise<string>{
   const c=assertCtx("Story render admission");
   const gate=await gateTierRequest({organizationId:c.organizationId,userId:c.userId,role:c.role,scope:"render"});
@@ -2246,7 +2259,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     await validateStoryBoundaryMedia(db,project,revRow,doc,plan,true);
     await verifyStoryMotionFiles(project,revRow,plan,doc);
   }
-  if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
+  if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story"&&!nativeClassic)) throw new HttpError(400, "visible captions render option is supported only for Story and opted local Classic");
+  if(nativeClassic&&captionMode==="burned")validateNativeClassicBurnedPlan(revRow,plan);
   const approvedMusic=lane.type==="story"||nativeClassic?parseApprovedMusic(project.musicSelectionJson):null;
   if(nativeClassic&&project.musicSelectionJson!==null&&!approvedMusic)throw new HttpError(409,"invalid Classic music approval");
   if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
@@ -2423,6 +2437,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
     if (!decision.eligible) throw new HttpError(412, decision.message);
     if(nativeClassic){
       if(last.kind!==STUDIO_RENDER_KIND||last.planFingerprint!==plan.fingerprint)throw new HttpError(409,"Classic render inputs changed; start a new render");
+      if(last.captionMode==="burned")validateNativeClassicBurnedPlan(revRow,plan);
       const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:last.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
       if(!q?.payload||parseStudioRenderPayload(JSON.parse(q.payload),last.id).snapshot!==await storyRenderSnapshot(tx,project))throw new HttpError(409,"Classic render inputs changed; start a new render");
     }
@@ -2433,7 +2448,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
       const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during resume");
     }
-    const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
+    const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && (lane.type === "story"||nativeClassic) ? "burned" : "clean",priorMusic);
     if(tier!==null){
       if(nativeClassic)await validateNativeClassicInputs(tx,project,revRow,plan,false);
       else await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);
@@ -2475,6 +2490,7 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
     if(nativeClassic){
       if(last.kind!==STUDIO_RENDER_KIND||(parseApprovedMusic(last.musicMixJson)?.fingerprint??null)!==last.musicMixFingerprint)throw new HttpError(409,"Classic render inputs changed; start a new render");
       await validateNativeClassicInputs(db,project,currentRevision,plan,true);
+      if(last.captionMode==="burned")validateNativeClassicBurnedPlan(currentRevision,plan);
       const music=parseApprovedMusic(project.musicSelectionJson);if(music)await validatedStudioMusic(project,music);
     }
     if(doc.scenes.some(s=>s.storyMotion)){await validateStoryBoundaryMedia(db,project,currentRevision,doc,plan,true);await verifyStoryMotionFiles(project,currentRevision,plan,doc);}

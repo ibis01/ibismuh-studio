@@ -323,4 +323,9 @@ test("explicit local Classic uses the authored planner and requires approved sti
     await expect(page.getByText("Saved: Off — narration only", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Save music approval")).toBeDisabled();
     await expect(page.getByLabel("Music cue count")).toHaveCount(0);
+    const completeCaptions = page.getByLabel("Burn complete measured captions into Classic MP4");
+    await expect(completeCaptions).toBeVisible();
+    await expect(completeCaptions).not.toBeChecked();
+    await expect(completeCaptions).toBeDisabled();
+    await expect(page.getByText("Generate local narration audio to prepare complete measured captions.", { exact: true })).toBeVisible();
   });

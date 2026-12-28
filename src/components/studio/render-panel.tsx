@@ -4,6 +4,8 @@
 // lane-aware gating), the render job state machine, stage list, progress, and
 // the events log. Live updates come from the studio-app query polling.
 
+import { classicMeasuredCaptionReady } from "@/lib/ibismuh/classic-measured-captions";
+import { canonicalStringify } from "@/lib/ibismuh/canonical-json";
 import { isNativeClassicLocal, supportsStudioMusicControls } from "@/lib/ibismuh/studio-catalogs";
 import { useEffect, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +66,14 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const musicEnabled = supportsStudioMusicControls(lane,state.project.voice);
   const job = state.job;
   const [captionChoice, setCaptionChoice] = useState<{ projectId: string; mode: "clean" | "burned" } | null>(null);
-  const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? "burned";
+  const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? (localClassic ? "clean" : "burned");
+  const captionRevision = state.planRevision;
+  const captionPlan = captionRevision?.plan;
+  const classicCaptionReady = localClassic && !!captionRevision && !!captionPlan && !!state.audioReceipt &&
+    !!captionPlan.audioReceipt && canonicalStringify(captionPlan.audioReceipt) === canonicalStringify(state.audioReceipt) &&
+    classicMeasuredCaptionReady(captionPlan.timeline.ops, captionRevision.laneScenes, captionPlan.beats, state.audioReceipt, captionPlan.fps);
+  const classicCaptionBlocked = localClassic && captionMode === "burned" && !classicCaptionReady;
+  const classicPriorBurnBlocked = localClassic && job?.captionMode === "burned" && !classicCaptionReady;
   const active = job ? ACTIVE_JOB_STATES.has(job.state) : false;
   const musicQuery = useQuery({
     queryKey: studioMusicQueryKey(state.project.id),
@@ -122,7 +131,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   });
 
   const renderMutation = useMutation({
-    mutationFn: (action: "start" | "cancel" | "resume" | "retry") => renderAction(state.project.id, { action, ...(lane === "story" && action === "start" ? { captionMode } : {}) }),
+    mutationFn: (action: "start" | "cancel" | "resume" | "retry") => renderAction(state.project.id, { action, ...((lane === "story" || localClassic) && action === "start" ? { captionMode } : {}) }),
     onSuccess: (data, action) => {
       toast.success(`Render ${action === "start" ? "started" : action}`, { description: `Job ${data.job.id} — state ${data.job.state}.` });
       void invalidate();
@@ -268,12 +277,22 @@ export function RenderPanel({ state }: RenderPanelProps) {
               <span>Burn visible captions into MP4 <span className="block text-xs text-zinc-400">Uncheck for a clean video; SRT remains available either way.</span></span>
             </label>
           )}
+          {localClassic && (
+            <div className="grid gap-2 rounded border border-input px-3 py-2">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-200">
+                <input type="checkbox" className="h-5 w-5 accent-primary" aria-label="Burn complete measured captions into Classic MP4" checked={captionMode === "burned"} disabled={active || busy || (!classicCaptionReady && captionMode !== "burned")}
+                  onChange={(e) => setCaptionChoice({ projectId: state.project.id, mode: e.target.checked ? "burned" : "clean" })} />
+                <span>Burn complete measured captions into MP4 <span className="block text-xs text-zinc-400">Optional. Clean MP4 remains available.</span></span>
+              </label>
+              {classicCaptionReady ? <p className="text-xs text-zinc-400">All narration words are retained. Sentence windows are measured; word timing within each sentence is proportional. SRT is available for either output.</p> : <p role="status" className="text-xs text-amber-300">{state.audioReceipt ? "Compile the local narration plan again to prepare complete measured captions, then review media and any music approval for the new revision." : "Generate local narration audio to prepare complete measured captions."}</p>}
+            </div>
+          )}
           {musicBlocked && !active && <p className="text-xs text-amber-300">Verify or update the saved music approval before rendering.</p>}
           {/* controls */}
           <div className="flex flex-wrap gap-2">
             <Button
               className="h-11 gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
-              disabled={!state.planRevision || active || busy || musicBlocked}
+              disabled={!state.planRevision || active || busy || musicBlocked || classicCaptionBlocked}
               onClick={() => renderMutation.mutate("start")}
               aria-label="Start render"
             >
@@ -297,7 +316,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-input"
-              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked}
+              disabled={!job || (job.state !== "cancelled" && job.state !== "needs-repair") || busy || musicBlocked || classicPriorBurnBlocked}
               onClick={() => renderMutation.mutate("resume")}
               aria-label="Resume render from preserved stages"
             >
@@ -307,7 +326,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
             <Button
               variant="outline"
               className="h-11 border-input"
-              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked}
+              disabled={!job || (job.state !== "retryable-failure" && job.state !== "failed") || busy || musicBlocked || classicPriorBurnBlocked}
               onClick={() => renderMutation.mutate("retry")}
               aria-label="Retry the render job"
             >

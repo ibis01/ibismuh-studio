@@ -31,6 +31,7 @@ import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 import { writeStoryCaptionTrack } from "./story-caption-overlay";
 import { storyCaptionLayout } from "./story-caption-style";
 import type { StoryCaptionCue } from "./story-caption-style";
+import { CLASSIC_MEASURED_CAPTION_CONTRACT, CLASSIC_MEASURED_CAPTION_TIMING, classicCaptionFrameInterval, classicCaptionRunCues, type ClassicMeasuredCue } from "./classic-measured-captions";
 import { buildTransitionGraphMulti, partitionByCuts, planBlendGroupsMulti, type TransitionSettings, TRANSITION_IDS } from "./transitions";
 import { validateStoryMotionBinding, storyMotionGraph, type StoryMotionBinding } from "./story-motion-binding";
 import { allocateStoryTransitionFrames, storyBlackIntervalIsIntentional, type StoryTransitionSpec, type StoryTransitionClock } from "./story-transition-clock";
@@ -93,6 +94,9 @@ export interface ComposeContext {
   normalizeStoryNarration?: boolean;
   /** Present only for explicitly requested Story visible-caption MP4s. */
   storyCaptions?: StoryCaptionCue[];
+  /** Explicit opted local Classic burned captions. This marker does NOT
+   * enable Story transitions or modify the clean scene renderer. */
+  classicMeasuredCaptions?: ClassicMeasuredCue[];
   /** Explicit Story-only cumulative frame/visual fade contract; absent retains legacy lanes. */
   storyTransitions?: boolean;
   /** Called before each scene's ffmpeg run; throwing aborts (cancel law). */
@@ -189,6 +193,31 @@ async function verifyStoryImageSize(scene: ComposeSceneInput): Promise<void> {
   if(scene.storyMotion && (await sha256File(scene.imagePath)).hash!==scene.storyMotion.assetChecksum)throw new Error("studio-compose: Smart Motion source bytes differ from approved binding");
 }
 
+/** Local Classic already quantizes each independent still to its own frame
+ * count. Preserve that clean render geometry; caption timing uses actual
+ * cumulative frame prefixes rather than re-rounding relative ms windows. */
+function classicCaptionFrames(ctx:ComposeContext,fps:number):number|null{
+  const cues=ctx.classicMeasuredCaptions;
+  if(cues===undefined)return null;
+  if(!cues.length||ctx.storyCaptions!==undefined||ctx.storyTransitions||!ctx.narrationPath||!ctx.normalizeStoryNarration||
+    ctx.scenes.some(scene=>!scene.imagePath||scene.videoPath||scene.storyMotion||scene.transition||!scene.camera||
+      !Number.isFinite(scene.camera.start.w)||scene.camera.start.w<=0||!Number.isFinite(scene.camera.end.w)||scene.camera.end.w<=0))
+    throw new Error("Classic measured captions require measured narration and independent still scenes only");
+  const frames=ctx.scenes.reduce((sum,scene)=>sum+Math.max(1,Math.round((scene.durationMs/1000)*fps)),0);
+  let previous=0, previousMs=0;
+  for(const cue of cues){
+    if(cue.contract!==CLASSIC_MEASURED_CAPTION_CONTRACT||cue.timingSource!==CLASSIC_MEASURED_CAPTION_TIMING||
+      !ctx.scenes.some(s=>s.sceneRef===cue.sceneRef)||!cue.text.trim()||cue.text.split("\n").length>2||cue.startMs!==previousMs)
+      throw new Error("Classic measured caption contract invalid");
+    const interval=classicCaptionFrameInterval(cue,fps,frames);
+    if(interval.startFrame!==previous||interval.endFrame<=interval.startFrame)
+      throw new Error("Classic measured caption frame coverage invalid");
+    previous=interval.endFrame;previousMs=cue.endMs;
+  }
+  if(previousMs!==ctx.scenes.reduce((sum,s)=>sum+s.durationMs,0))throw new Error("Classic measured caption duration differs from narration clock");
+  return frames;
+}
+
 /** Validate the compose inputs and prepare the attempt scratch dir. */
 export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { width: number; height: number }; fps: number; totalMs: number } {
   if (!ctx.scenes.length) throw new Error("studio-compose: the plan declares zero scenes — nothing to compose");
@@ -214,6 +243,7 @@ export function prepareCompose(ctx: ComposeContext): { scratch: string; dims: { 
   if(ctx.scenes.some(s=>s.storyMotion!==undefined)&&!explicitMotionDims(ctx,requested))throw new Error("studio-compose: explicit Story Smart Motion output geometry outside native bounds");
   const dims = explicitMotionDims(ctx,requested)?requested:clampDims(ctx.width, ctx.height);
   const fps = Math.min(Math.max(1, Math.round(ctx.fps || 30)), 60);
+  classicCaptionFrames(ctx,fps); // validate marker and visible frame coverage before ffmpeg
   const clock=storyClock(ctx, fps); // reject invalid Story transitions before ffmpeg/scratch
   if (clock) validateStoryVisualInputs(ctx,clock,dims);
   const scratch = composeScratchDir(ctx.jobId);
@@ -676,13 +706,14 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
 
   const listPath = path.join(scratch, "concat.txt");
   const lines: string[] = [];
+  const classicTotalFrames=classicCaptionFrames(ctx,fps);
   const clock = storyClock(ctx, fps);
   if (clock) validateStoryVisualInputs(ctx,clock,dims);
   if (ctx.storyCaptions && !ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
   const rawSegments=ctx.scenes.map((_,i)=>path.join(scratch,`seg-${String(i).padStart(4,"0")}.mp4`));
   const settings:TransitionSettings[]=clock ? clock.scenes.slice(1).map(w=>({style:w.style,durationSec:w.fadeFrames/fps})) : [];
   const runs=partitionByCuts(ctx.scenes.length,clock?settings:ctx.scenes.slice(1).map(()=>({style:"cut",durationSec:0})));
-  let sceneStartMs=0;
+  let sceneStartMs=0,classicStartFrame=0;
   let scannedStoryFrames=0,intentionalStoryBlack=0;
   for (const [runId,run] of runs.entries()) {
     await ctx.checkCancelled();
@@ -694,6 +725,7 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     for(const [i,seg] of segmentPaths.entries()){
       if(!fs.existsSync(seg))throw new Error(`studio-compose: scene segment ${run.from+i} is missing from the attempt scratch — compose aborted`);
       if(windows)await verifyStoryFrames(seg,dims,fps,windows[i].sourceFrameCount,false);
+      else if(classicTotalFrames!==null)await verifyStoryFrames(seg,dims,fps,frameCount,false);
     }
     let seg=segmentPaths[0];
     if(windows && segmentPaths.length>1){
@@ -707,33 +739,36 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
       if(scan.unexpected.length)throw new Error(`studio-compose: unexpected Story black frame(s): ${scan.unexpected.slice(0,8).join(", ")} (${scan.unexpected.length} total)`);
       scannedStoryFrames+=scan.scanned;intentionalStoryBlack+=scan.intentional;
     }
-    if(ctx.storyCaptions){
+    if(ctx.storyCaptions||ctx.classicMeasuredCaptions){
       // Burn captions only AFTER the complete uniform visual run. Never
       // blend letters, shift measured cues, or overlay mixed decoder inputs.
       const startFrame=windows?.[0].startFrame;
-      const localCues=startFrame!==undefined ? ctx.storyCaptions.flatMap(c=>{
+      const storyCues=ctx.storyCaptions??[];
+      const localCues=classicTotalFrames!==null&&ctx.classicMeasuredCaptions ? classicCaptionRunCues(ctx.classicMeasuredCaptions,classicStartFrame,frameCount,fps,classicTotalFrames): startFrame!==undefined ? storyCues.flatMap(c=>{
         const start=Math.max(startFrame,Math.round(c.startMs*fps/1000));
         const end=Math.min(startFrame+frameCount,Math.round(c.endMs*fps/1000));
         return end>start?[{text:c.text,startMs:(start-startFrame)*1000/fps,endMs:(end-startFrame)*1000/fps}]:[];
-      }):ctx.storyCaptions.filter(c=>c.startMs<sceneEndMs&&c.endMs>sceneStartMs).map(c=>({text:c.text,startMs:Math.max(0,c.startMs-sceneStartMs),endMs:Math.min(durationMs,c.endMs-sceneStartMs)}));
+      }):storyCues.filter(c=>c.startMs<sceneEndMs&&c.endMs>sceneStartMs).map(c=>({text:c.text,startMs:Math.max(0,c.startMs-sceneStartMs),endMs:Math.min(durationMs,c.endMs-sceneStartMs)}));
       if(localCues.length){
+        const normalizeCaptionRuns=cutSeparatedStory(clock)||classicTotalFrames!==null;
         const subdir=path.join(scratch,`caption-track-${String(runId).padStart(4,"0")}`);
         await fsp.mkdir(subdir,{recursive:true});
-        const overlay=await writeStoryCaptionTrack(subdir,localCues,dims,fps,windows?frameCount*1000/fps:durationMs);
+        const overlay=await writeStoryCaptionTrack(subdir,localCues,dims,fps,windows||classicTotalFrames!==null?frameCount*1000/fps:durationMs);
         const panel=storyCaptionLayout(dims.width,dims.height);
         const destination=path.join(scratch,`captioned-seg-${String(runId).padStart(4,"0")}.mp4`);
         await runProcess("ffmpeg",[
           "-y","-threads","2","-i",seg,"-threads","1","-f","concat","-safe","0","-i",overlay,
-          "-filter_complex_threads","1","-filter_complex",`[0:v]format=yuv420p[base];[1:v]format=rgba[cap];[base][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1${cutSeparatedStory(clock)?`,${STORY_CUT_NORMALIZE}`:""}[v]`,
-          "-map","[v]","-frames:v",String(frameCount),...(segmentPaths.length>1?STORY_OVERLAP_X264:[...X264_ARGS,"-threads","2"]),...(cutSeparatedStory(clock)?STORY_CUT_COLOR_ARGS:[]),"-an","-sn","-dn",destination,
+          "-filter_complex_threads","1","-filter_complex",`[0:v]format=yuv420p[base];[1:v]format=rgba[cap];[base][cap]overlay=x=${panel.boxX}:y=${panel.boxY}:eof_action=repeat:repeatlast=1${classicTotalFrames!==null?":format=yuv444":""}${normalizeCaptionRuns?`,${STORY_CUT_NORMALIZE}`:""}[v]`,
+          "-map","[v]","-frames:v",String(frameCount),...(segmentPaths.length>1?STORY_OVERLAP_X264:[...X264_ARGS,"-threads","2"]),...(normalizeCaptionRuns?STORY_CUT_COLOR_ARGS:[]),"-an","-sn","-dn",destination,
         ],{timeoutMs:120_000,label:`studio-compose visible captions run ${runId}`});
-        if(windows)await verifyStoryFrames(destination,dims,fps,frameCount,false);
+        if(windows||classicTotalFrames!==null)await verifyStoryFrames(destination,dims,fps,frameCount,false);
         seg=destination;
       }
     }
     lines.push(`file '${seg.replace(/'/g, "'\\''")}'`);
-    if(windows)lines.push(`duration ${(frameCount/fps).toFixed(9)}`);
+    if(windows||classicTotalFrames!==null)lines.push(`duration ${(frameCount/fps).toFixed(9)}`);
     sceneStartMs=sceneEndMs;
+    if(classicTotalFrames!==null)classicStartFrame+=frameCount;
   }
   await fsp.writeFile(listPath, lines.join("\n") + "\n", "utf8");
   await runProcess("ffmpeg",[
@@ -742,6 +777,10 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
   ],{timeoutMs:120_000,label:"studio-compose final"});
 
   if (clock) await verifyStoryFrames(finalPath,dims,fps,clock.totalFrames,true);
+  if(classicTotalFrames!==null){
+    if(classicStartFrame!==classicTotalFrames)throw new Error("Classic caption program frame count changed");
+    await verifyStoryFrames(finalPath,dims,fps,classicTotalFrames,true);
+  }
   const validation = await validateComposedArtifact(finalPath, {
     width: dims.width,
     height: dims.height,
@@ -752,6 +791,7 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     if(scannedStoryFrames!==clock.totalFrames)throw new Error("studio-compose: Story black QC did not cover the full program");
     validation.checks.push({id:"story-black-frames",pass:true,detail:`scanned ${scannedStoryFrames} pre-caption frames; ${intentionalStoryBlack} authored fadeblack frame(s); 0 unexplained`});
   }
+  if(classicTotalFrames!==null)validation.checks.push({id:"classic-measured-captions",pass:true,detail:`${ctx.classicMeasuredCaptions?.length??0} validated cues over ${classicTotalFrames} independent scene frames`});
   if (!validation.passed) {
     const failed = validation.checks.filter((c) => !c.pass).map((c) => `${c.id} (${c.detail})`).join(", ");
     throw new Error(`studio-compose: artifact validation failed — ${failed}`);

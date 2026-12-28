@@ -7,6 +7,9 @@
 // or downstream tool needs, with provenance intact.
 
 import { NextRequest, NextResponse } from "next/server";
+import { hasClassicMeasuredCaptionContract, validateClassicMeasuredCaptionCues, CLASSIC_MEASURED_CAPTION_CONTRACT, CLASSIC_MEASURED_CAPTION_TIMING, type ClassicMeasuredCue } from "@/lib/ibismuh/classic-measured-captions";
+import { validateClassicLocalNarration } from "@/lib/ibismuh/native-classic-render";
+import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import { buildDeliveredMusicManifest, shouldLoadDeliveredMusic } from "@/lib/ibismuh/studio-music-export";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { parsePlanEnvelope, type VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
@@ -15,6 +18,7 @@ import { resolveLane } from "@/lib/ibismuh/studio-lanes";
 import {
   orgId,
   errorResponse,
+  HttpError,
   loadProjectRow,
   mapAsset,
   mapQc,
@@ -41,7 +45,8 @@ function srtTimestamp(ms: number): string {
 }
 
 /** Sequential caption windows from the plan beats + lane-doc captions. */
-function buildSrt(plan: VideoPlanEnvelope, laneDoc: PlannerOutput): string {
+function buildSrt(plan: VideoPlanEnvelope, laneDoc: PlannerOutput, classicCues:readonly ClassicMeasuredCue[]|null=null): string {
+  if(classicCues)return classicCues.map((cue,i)=>`${i+1}\n${srtTimestamp(cue.startMs)} --> ${srtTimestamp(cue.endMs)}\n${cue.text}`).join("\n\n")+"\n";
   if (laneDoc.lane === "story") {
     // Use the exact caption windows the preview itself reads from the plan.
     const cues = plan.timeline.ops.filter((op) => op.op === "caption").sort((a, b) => a.startMs - b.startMs);
@@ -89,14 +94,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { projectId: id, organizationId: orgId() },
       orderBy: { createdAt: "desc" },
     });
-    const receipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+    let receipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
+    let classicCues:ClassicMeasuredCue[]|null=null;
+    const markedClassic=lane.type==="classic"&&hasClassicMeasuredCaptionContract(plan.timeline.ops);
+    if(markedClassic){
+      if(!isNativeClassicLocal(project.lane,project.voice))throw new HttpError(409,"Classic measured caption contract requires opted local narration");
+      // Verify the current receipt and its exact plan identity, not whichever
+      // latest receipt may have arrived during a stale edit. No media reads.
+      const bound=await validateClassicLocalNarration(db,project,revRow,laneDoc,plan,false);
+      receipt=bound.receipt;
+      try{classicCues=validateClassicMeasuredCaptionCues(plan.timeline.ops,laneDoc.scenes,plan.beats,receipt,plan.fps);}
+      catch(err){throw new HttpError(409,err instanceof Error?err.message:"Classic measured captions are invalid");}
+    }
     const qcRow = await db.qcReportRecord.findFirst({
       where: { projectId: id, organizationId: orgId() },
       orderBy: { ranAt: "desc" },
     });
     const timingSource = mapTimingSource(plan, receipt);
 
-    const srt = buildSrt(plan, laneDoc);
+    const srt = buildSrt(plan,laneDoc,classicCues);
 
     const part = new URL(req.url).searchParams.get("part");
     if (part === "srt") {
@@ -122,6 +138,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       assets: assetRows.map(mapAsset),
       audioReceipt: receipt,
       ...deliveredMusicFields,
+      ...(classicCues?{measuredCaptions:{
+        scope:"current-plan",contract:CLASSIC_MEASURED_CAPTION_CONTRACT,timingSource:CLASSIC_MEASURED_CAPTION_TIMING,
+        planFingerprint:plan.fingerprint,narrationHash:receipt?.sourceHash,cueCount:classicCues.length,
+        delivered:delivered?{jobId:delivered.id,planFingerprint:delivered.planFingerprint,captionMode:delivered.captionMode,artifactSha256:delivered.outputSha256}:null,
+      }}:{}),
       timingSource,
       qc: qcRow ? mapQc(qcRow) : null,
       rendererVersion: RENDERER_VERSION,

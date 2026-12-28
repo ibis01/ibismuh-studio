@@ -290,6 +290,8 @@ jobs:
         run: npm run test:mus04a-classic-local
       - name: MUS04B native Classic optional V3 single-bed approval and durable audio binding
         run: npm run test:mus04b-classic-music
+      - name: Classic complete measured captions (exact receipt and decoded compositor)
+        run: npm run test:classic-measured-captions
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
