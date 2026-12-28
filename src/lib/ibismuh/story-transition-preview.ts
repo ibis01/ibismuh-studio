@@ -177,7 +177,7 @@ export async function runStoryTransitionPreviewJob(previewId:string,payload:unkn
     const scenes:ComposeSceneInput[]=b.doc.scenes.map((s,i)=>{
       const a=i===b.i-1?b.assets[0]:i===b.i?b.assets[1]:undefined;
       const src=i===b.i-1?paths[0]:i===b.i?paths[1]:undefined;
-      return {sceneRef:s.id,durationMs:b.clock.durations[i],...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}),imagePath:a?.kind==="image"?src??null:null,...(a?.kind==="video"?{videoPath:src}:{}),camera:a?.kind==="image"?s.camera??null:null,...(a?.kind==="image"&&a.width&&a.height?{storySourceSize:{width:a.width,height:a.height}}:{})};
+      return {sceneRef:s.id,durationMs:b.clock.durations[i],...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}),imagePath:a?.kind==="image"?src??null:null,...(a?.kind==="video"?{videoPath:src}:{}),camera:a?.kind==="image"?s.camera??null:null,...(a?.kind==="image"&&s.storyMotion?{storyMotion:s.storyMotion}:{}),...(a?.kind==="image"&&a.width&&a.height?{storySourceSize:{width:a.width,height:a.height}}:{})};
     });
     const {renderStoryBoundaryPreview}=await import("./studio-compositor");
     const out=await renderStoryBoundaryPreview({ctx:{jobId:p.id,width:b.dims.width,height:b.dims.height,fps:b.plan.fps,scenes,narrationPath:null,storyTransitions:true,checkCancelled:()=>checkLease(p),onSceneDone:async()=>{}},scratch:dir,dims:b.dims,fps:b.plan.fps,boundaryIndex:b.i});

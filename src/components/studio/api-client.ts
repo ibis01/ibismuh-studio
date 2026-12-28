@@ -142,6 +142,22 @@ export async function repairProject(id: string, body: { op: string; sceneRef?: s
   return request<RepairResponse>(`/api/projects/${id}/repair`, jsonBody(body));
 }
 
+// ---------- explicit verified Story Smart Motion ----------
+export async function setStoryMotion(id: string, body: {
+  sceneRef: string;
+  expectedPlanRevisionId: string;
+  expectedPlanFingerprint: string;
+  action: "set";
+  settings: import("@/lib/ibismuh/motion").MotionSettings;
+} | {
+  sceneRef: string;
+  expectedPlanRevisionId: string;
+  expectedPlanFingerprint: string;
+  action: "reset";
+}): Promise<RepairResponse> {
+  return request<RepairResponse>(`/api/projects/${encodeURIComponent(id)}/story-motion`, jsonBody(body));
+}
+
 // ---------- exports (downloads) ----------
 
 async function download(path: string, fallbackName: string): Promise<void> {

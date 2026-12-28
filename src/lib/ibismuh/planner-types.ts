@@ -145,6 +145,8 @@ export interface LaneScene {
   transitionIn?: TransitionId;
   /** Authored Story-only incoming boundary; absent means historical hard cuts. */
   storyBoundary?: import("./story-boundary").StoryBoundary;
+  /** Explicit source-bound Story Smart Motion; absent retains the native two-key camera. */
+  storyMotion?: import("./story-motion-binding").StoryMotionBinding;
   /** Smart Motion camera (kenburns lanes). */
   camera?: CameraPose;
   /** Whiteboard drawable IR (whiteboard lane). */

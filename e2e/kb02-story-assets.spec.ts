@@ -147,10 +147,17 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").first().click();
     await expect(page.getByRole("region", { name: "Scene transition" })).toContainText("Applied: Hard Cut");
+    await expect(page.getByRole("region", { name: "Scene transition", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toHaveCount(1);
+    await expect(page.getByLabel("Smart Motion mode")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Apply Smart Motion" })).toBeDisabled();
     await expect(page.getByLabel("Transition style")).toBeDisabled();
     await expect(page.getByRole("button", { name: "Save transition" })).toBeDisabled();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").nth(1).click();
     await expect(page.getByRole("region", { name: "Scene transition" })).toContainText("Measure narration before editing a boundary.");
+    await expect(page.getByRole("region", { name: "Scene transition", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Scene Smart Motion", exact: true })).toContainText("Measure narration before adding Smart Motion.");
     await expect(page.getByLabel("Transition style")).toHaveValue("cut");
     await expect(page.getByRole("button", { name: "Save transition" })).toBeDisabled();
     await page.getByRole("listbox", { name: "Scenes" }).getByRole("option").first().click();
@@ -160,9 +167,35 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     await expect(image0).toBeVisible({ timeout: 30_000 });
     await expect(image0).toHaveJSProperty("naturalWidth", 1920);
     await expect(image1).toHaveJSProperty("naturalWidth", 1920);
-    await image0.locator("xpath=../..").getByRole("button", { name: "Select" }).click();
-    await image1.locator("xpath=../..").getByRole("button", { name: "Replace" }).click();
-    await image1.locator("xpath=../..").getByRole("button", { name: "Approve" }).click();
+    // Wait for the real successful action response before another decision or
+    // reload; a click is not evidence that a server-side write has settled.
+    for (const [image, name] of [[image0,"Select"],[image1,"Replace"],[image1,"Approve"]] as const) {
+      const button=image.locator("xpath=../..").getByRole("button",{name});
+      await expect(button).toBeEnabled();
+      const response=page.waitForResponse(r=>r.url().endsWith(`/api/projects/${projectA}/story-assets`)&&r.request().method()==="POST");
+      // Hold delivery of the actual successful approval response to force a
+      // deterministic pending window, not a fabricated API result or sleep.
+      const pattern=`**/api/projects/${projectA}/story-assets`;
+      let release=()=>{};
+      if(name==="Approve"){
+        const gate=new Promise<void>(resolve=>{release=resolve;});
+        await page.route(pattern,async route=>{
+          if(route.request().method()!=="POST")return route.continue();
+          const actual=await route.fetch();await gate;await route.fulfill({response:actual});
+        });
+      }
+      try {
+        await button.click();
+        if(name==="Approve"){
+          await expect(page.getByText("Saving asset decision…",{exact:true})).toBeVisible();
+          await expect(button).toBeDisabled();
+          await expect(page.getByRole("button",{name:"Decline all"})).toBeDisabled();
+        }
+      } finally { release(); }
+      expect((await response).ok(),`${name} decision completed`).toBeTruthy();
+      if(name==="Approve")await page.unroute(pattern);
+      await expect(page.getByText("Saving asset decision…",{exact:true})).toBeHidden();
+    }
     await page.reload();
     await page.getByRole("tab", { name: "Lane editor" }).click();
     await page.getByRole("option").first().click();
@@ -193,7 +226,10 @@ test.describe.serial("KB-02 Story asset library — real Chromium journey", () =
     finally { await boundDbModule.db.mediaAsset.update({ where: { id: library.id }, data: { rightsStatus: "approved" } }); }
 
     await page.getByRole("option").nth(1).click();
+    const declineResponse=page.waitForResponse(r=>r.url().endsWith(`/api/projects/${projectA}/story-assets`)&&r.request().method()==="POST");
     await page.getByRole("button", { name: "Decline all" }).click();
+    expect((await declineResponse).ok()).toBeTruthy();
+    await expect(page.getByText("Saving asset decision…",{exact:true})).toBeHidden();
     const declined = await page.evaluate(async (id) => (await (await fetch(`/api/projects/${id}/story-assets`)).json()).scenes[1].selection, projectA) as { assetId: string | null; status: string };
     expect(declined.status).toBe("declined");
 

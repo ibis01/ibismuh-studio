@@ -18,6 +18,7 @@ import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
 import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
 import { useStudioTransport } from "./studio-store";
 import { StoryTransitionPanel } from "./story-transition-panel";
+import { StoryMotionPanel } from "./story-motion-panel";
 
 // ---------- shared types ----------
 
@@ -199,7 +200,7 @@ function EditableField({
   );
 }
 
-function FocalRects({ scene }: { scene: LaneScene | null }) {
+function FocalRects({ scene, story = false }: { scene: LaneScene | null; story?: boolean }) {
   const cam = scene?.camera;
   if (!cam) {
     return <p className="text-xs text-zinc-500">No Smart Motion camera declared for this scene.</p>;
@@ -238,12 +239,11 @@ function FocalRects({ scene }: { scene: LaneScene | null }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="w-fit text-xs text-zinc-500 underline decoration-dotted cursor-help">
-              camera edits ride the repair flow (beat-camera), not the brief
+              {story ? "Existing camera preserved — use Smart Motion above to opt in" : "camera edits ride the repair flow (beat-camera), not the brief"}
             </span>
           </TooltipTrigger>
           <TooltipContent>
-            Camera poses are plan documents, not brief fields — request a beat-camera repair to change them. Displayed here
-            read-only by design.
+            {story ? "The current two-key camera is read-only here. Applying Smart Motion preserves it for explicit restoration." : "Camera poses are plan documents, not brief fields — request a beat-camera repair to change them. Displayed here read-only by design."}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -313,6 +313,8 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
   const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[] } | null>(null);
   const reviews = snapshot?.key === reviewKey ? snapshot.scenes : [];
   const [assetError, setAssetError] = useState<string | null>(null);
+  const [assetBusy, setAssetBusy] = useState(false);
+  const assetBusyRef = useRef(false);
   useEffect(() => {
     let alive = true;
     getStoryAssetReviews(state.project.id)
@@ -321,7 +323,19 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
     return () => { alive = false; };
   }, [state.project.id, reviewKey]);
   const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
-  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; useStudioTransport.getState().clearProjectTransitionPreviews(state.project.id); try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setSnapshot({ key: reviewKey, scenes: fresh.scenes }); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
+  // Keep select/replace/approve ordered: a quick click or reload must not
+  // present an earlier decision as the result of a later completed action.
+  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => {
+    if (!review || assetBusyRef.current) return;
+    assetBusyRef.current = true; setAssetBusy(true); setAssetError(null);
+    useStudioTransport.getState().clearProjectTransitionPreviews(state.project.id);
+    try {
+      await decideStoryAsset(state.project.id,{sceneId:review.sceneId,assetId:assetId??null,action});
+      const fresh=await getStoryAssetReviews(state.project.id);
+      setSnapshot({key:reviewKey,scenes:fresh.scenes});
+    } catch(e) { setAssetError(e instanceof Error?e.message:"asset decision rejected"); }
+    finally { assetBusyRef.current=false;setAssetBusy(false); }
+  };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">
@@ -358,16 +372,18 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
               </p>
             </div>
           </div>
-          <FocalRects scene={scene} />
+          <StoryMotionPanel key={`motion:${state.planRevision?.id ?? "none"}:${selectedRef ?? "none"}`} state={state} selectedRef={selectedRef} reviews={reviews} onRepaired={onRepaired} />
+          {!scene?.storyMotion && <FocalRects scene={scene} story />}
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
         <Card className="studio-panel border-border">
           <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Reusable image &amp; motion library</CardTitle></CardHeader>
-          <CardContent className="grid gap-2">
+          <CardContent className="grid gap-2" aria-busy={assetBusy}>
+            {assetBusy && <p role="status" className="text-xs text-zinc-400">Saving asset decision…</p>}
             {assetError ? <p className="text-xs text-red-300">{assetError}</p> : null}
-            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-border bg-background/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-card">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-input px-2 py-0.5 text-xs text-zinc-200" onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-primary/60 px-2 py-0.5 text-xs text-primary" onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
-            {review && <button className="justify-self-start rounded border border-input px-2 py-1 text-xs text-zinc-400" onClick={() => decide("decline")}>Decline all</button>}
+            {!review || review.match.status === "no-match" ? <p className="text-xs text-zinc-500">{review?.match.reason ?? "Select a scene to retrieve approved visuals."}</p> : review.match.candidates.map((candidate) => { const selected = review.selection.assetId === candidate.asset.id; const hasSelection = Boolean(review.selection.assetId); return <div key={candidate.asset.id} className="flex gap-2 rounded border border-border bg-background/50 p-2"><div className="h-16 w-24 overflow-hidden rounded bg-card">{candidate.previewUrl ? candidate.asset.kind === "video" ? <video src={candidate.previewUrl} aria-label={`candidate ${candidate.asset.id}`} muted playsInline controls preload="metadata" className="h-full w-full object-cover" /> : <img src={candidate.previewUrl} alt={`candidate ${candidate.asset.id}`} className="h-full w-full object-cover" /> : null}</div><div className="min-w-0 flex-1"><p className="tf-mono text-xs text-zinc-400">{candidate.asset.id} · {candidate.score.toFixed(0)}{candidate.asset.kind === "video" ? ` · muted clip (${((candidate.asset.durationMs ?? 0) / 1000).toFixed(1)}s)` : ""}</p><p className="text-xs text-zinc-500">{candidate.reasons.join(" · ") || "subject/action match"}</p><div className="mt-1 flex gap-1"><button className="rounded border border-input px-2 py-0.5 text-xs text-zinc-200 disabled:opacity-50" disabled={assetBusy} onClick={() => decide(hasSelection && !selected ? "replace" : "select", candidate.asset.id)}>{hasSelection && !selected ? "Replace" : "Select"}</button><button className="rounded border border-primary/60 px-2 py-0.5 text-xs text-primary disabled:opacity-50" disabled={assetBusy} onClick={() => decide("approve", candidate.asset.id)}>Approve</button></div></div></div>; })}
+            {review && <button className="justify-self-start rounded border border-input px-2 py-1 text-xs text-zinc-400 disabled:opacity-50" disabled={assetBusy} onClick={() => decide("decline")}>Decline all</button>}
           </CardContent>
         </Card>
         <Card className="studio-panel border-border">
