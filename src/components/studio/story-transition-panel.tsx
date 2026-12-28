@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
-import { TRANSITIONS } from "@/lib/ibismuh/transitions";
+import { TRANSITIONS, presetDurationSec, type TransitionStyle } from "@/lib/ibismuh/transitions";
+import { StoryTransitionPreviewControls } from "./story-transition-preview-controls";
 import { storyBoundaryClock } from "@/lib/ibismuh/story-boundary";
 import { repairProject, type StoryAssetReviewDTO } from "./api-client";
 
-type Style = "cut" | "fade";
-const supported = TRANSITIONS.filter((item) => item.id === "cut" || item.id === "fade");
+type Style = TransitionStyle;
+const transitionLabel=(style:Style)=>TRANSITIONS.find(item=>item.id===style)?.label??"Unsupported";
 
-/** Only the two native Story operators proven by TR01 are selectable. The
- * legacy suggestions (transitionIn) were never exported; do not present them
- * as actual applied effects. The API is the final admission authority. */
+/** The existing legacy catalog is the only style authority. The API and
+ * actual render/preview validation remain the admission authority. */
 export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }: {
   state: ProjectState;
   selectedRef: string | null;
@@ -25,8 +25,8 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
   const previous = scenes[i - 1];
   const authored = selected?.storyBoundary;
   const op = revision?.plan.timeline.ops.find((o) => o.op === "transition" && o.sceneRef === selectedRef && o.params?.contract === "story-boundary-v2");
-  const [style, setStyle] = useState<Style>(authored?.style === "fade" ? "fade" : "cut");
-  const [durationMs, setDurationMs] = useState(authored?.style === "fade" ? authored.requestedMs : 500);
+  const [style, setStyle] = useState<Style>(authored?.style ?? "cut");
+  const [durationMs, setDurationMs] = useState(authored&&authored.style!=="cut"?authored.requestedMs:500);
   const [replaceObsolete, setReplaceObsolete] = useState(false);
   const obsolete = scenes.some(scene => scene.storyBoundary && Number(scene.storyBoundary.version) !== 2);
   const [busy, setBusy] = useState(false);
@@ -43,12 +43,12 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
     return { bound: bound[0], catalogAsset };
   };
   const from = model(previous?.id), to = model(selected?.id);
-  const fadeAvailable = Boolean(from && to && !(from.bound.kind === "video" && to.bound.kind === "video"));
+  const overlapAvailable = Boolean(from && to && !(from.bound.kind === "video" && to.bound.kind === "video"));
   const reason = !selected || !previous ? "Select a scene after the opening scene." :
     !hasMeasuredClock ? "Measure narration before editing a boundary." :
     active ? "Wait until the current render finishes." :
     obsolete && !replaceObsolete ? "Obsolete held-frame transitions must be explicitly replaced before rendering." :
-    !fadeAvailable ? "Crossfade needs approved still images or a verified still/stock pair. Two stock clips are not supported yet." : null;
+    !overlapAvailable ? "Moving transitions need approved still images or a verified still/stock pair. Two stock clips are not supported yet." : null;
   let clockError: string | null = null;
   let effectiveFrames = 0;
   if (previous && selected && revision && hasMeasuredClock && (!obsolete || replaceObsolete)) {
@@ -60,7 +60,7 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
       });
       const compiled = storyBoundaryClock(choices, revision.plan.beats, revision.plan.audioReceipt?.durationMs ?? null, revision.plan.fps);
       effectiveFrames = compiled?.clock.scenes[i].fadeFrames ?? 0;
-      if (style === "fade" && compiled) {
+      if (style !== "cut" && compiled) {
         for (const index of [i-1, i]) {
           const m = model(scenes[index].id);
           if (m?.bound.kind === "video") {
@@ -73,7 +73,7 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
     } catch (e) { clockError = e instanceof Error ? e.message : "Invalid transition duration"; }
   }
   const canSave = Boolean(revision && previous && selected && hasMeasuredClock && !active && !clockError &&
-    (!obsolete || replaceObsolete) && (style === "cut" || fadeAvailable) && onRepaired);
+    (!obsolete || replaceObsolete) && (style === "cut" || overlapAvailable) && onRepaired);
   const unchanged = Boolean(authored && Number(authored.version) === 2 && !obsolete) && (authored?.style ?? "cut") === style && (style === "cut" || authored?.requestedMs === durationMs);
   const save = async () => {
     if (!canSave || !revision || !selected || busy || unchanged) return;
@@ -99,8 +99,8 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
         <span className="text-xs text-zinc-400">{previous && selected ? `${previous.id} → ${selected.id}` : "Opening scene"}</span>
       </div>
       <p className="text-xs text-zinc-400">
-        Applied: {authored && Number(authored.version) !== 2 ? "Obsolete — re-author required" : authored?.style === "fade" ? "Crossfade" : "Hard Cut"}
-        {authored?.style === "fade" && typeof op?.params?.effectiveFrames === "number" ? ` · ${op.params.effectiveFrames} frames` : ""}
+        Applied: {authored && Number(authored.version) !== 2 ? "Obsolete — re-author required" : transitionLabel(authored?.style ?? "cut")}
+        {authored?.style !== "cut" && typeof op?.params?.effectiveFrames === "number" ? ` · ${op.params.effectiveFrames} frames` : ""}
       </p>
       {obsolete && <label className="flex items-start gap-2 text-xs text-amber-300">
         <input type="checkbox" checked={replaceObsolete} onChange={e => setReplaceObsolete(e.target.checked)} disabled={active || busy}/>
@@ -108,22 +108,24 @@ export function StoryTransitionPanel({ state, selectedRef, reviews, onRepaired }
       </label>}
       <label className="grid gap-1 text-xs text-zinc-400">
         Transition style
-        <select aria-label="Transition style" value={style} onChange={(e) => setStyle(e.target.value as Style)} disabled={!previous || !hasMeasuredClock || active || busy} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary">
-          {supported.map((item) => <option key={item.id} value={item.id} disabled={item.id === "fade" && !fadeAvailable}>{item.label}</option>)}
+        <select aria-label="Transition style" value={style} onChange={(e) => { const picked=e.target.value as Style;setStyle(picked);if(picked!=="cut")setDurationMs(Math.round(presetDurationSec(picked)*1000)); }} disabled={!previous || !hasMeasuredClock || active || busy} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary">
+          {TRANSITIONS.map((item) => <option key={item.id} value={item.id} disabled={item.id!=="cut"&&!overlapAvailable}>{item.label}</option>)}
         </select>
       </label>
-      {style === "fade" && <label className="grid gap-1 text-xs text-zinc-400">
+      {style !== "cut" && <label className="grid gap-1 text-xs text-zinc-400">
         Requested duration (ms)
-        <input aria-label="Transition duration (ms)" type="number" min={200} max={1500} step={50} value={Number.isFinite(durationMs) ? durationMs : ""} onChange={(e) => setDurationMs(e.target.valueAsNumber)} disabled={busy || active || !fadeAvailable} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary" />
+        <input aria-label="Transition duration (ms)" type="number" min={200} max={1500} step={1} value={Number.isFinite(durationMs) ? durationMs : ""} onChange={(e) => setDurationMs(e.target.valueAsNumber)} disabled={busy || active || !overlapAvailable} className="w-full min-w-0 rounded border border-input bg-card px-2 py-2 text-sm text-zinc-200 focus-visible:ring-2 focus-visible:ring-primary" />
       </label>}
-      {style === "fade" && !clockError && effectiveFrames > 0 && revision && <p className="text-xs text-zinc-400">Effective: {effectiveFrames} frames ({Math.round(effectiveFrames * 1000 / revision.plan.fps)} ms)</p>}
+      {style !== "cut" && !clockError && effectiveFrames > 0 && revision && <p className="text-xs text-zinc-400">Effective: {effectiveFrames} frames ({Math.round(effectiveFrames * 1000 / revision.plan.fps)} ms)</p>}
       <p className="text-xs text-zinc-400" role="status">{reason ?? "Genuine moving legacy overlap. Narration, captions and timeline length remain unchanged."}</p>
       {clockError && <p role="alert" className="text-xs text-red-300">{clockError}</p>}
-      <p className="text-xs text-zinc-500">Saving creates a new plan revision. Review current media and soundtrack approvals before rendering. Other transition styles are not available in Story yet.</p>
+      <p className="text-xs text-zinc-500">Saving creates a new plan revision. Review current media and soundtrack approvals before rendering. The selected effect uses the existing legacy visual renderer. Complex effects need a genuine rendered preview before the program monitor can show them.</p>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
       <button type="button" disabled={!canSave || busy || unchanged} onClick={() => void save()} className="justify-self-start rounded border border-primary/60 px-3 py-2 text-xs text-primary disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-primary">
         {busy ? "Saving transition…" : obsolete ? "Replace obsolete transitions" : "Save transition"}
       </button>
+      {revision&&selected&&authored?.version===2&&authored.style!=="cut"&&
+        <StoryTransitionPreviewControls key={`${revision.id}:${selected.id}`} projectId={state.project.id} revisionId={revision.id} fingerprint={revision.fingerprint} sceneRef={selected.id} style={authored.style} fps={revision.plan.fps} sourceHashes={from&&to?[from.bound.contentHash,to.bound.contentHash]:null} enabled={overlapAvailable&&!obsolete&&!active}/>}
     </section>
   );
 }

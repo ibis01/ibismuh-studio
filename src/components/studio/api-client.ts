@@ -1,5 +1,8 @@
 "use client";
 
+import type { TransitionStyle } from "@/lib/ibismuh/transitions";
+import type { StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
+
 // api-client.ts — THE single place every studio fetch goes through.
 //
 // Typed helpers over the /api/projects surface with one error shape:
@@ -133,7 +136,7 @@ export interface RepairResponse {
 
 export async function repairProject(id: string, body: { op: string; sceneRef?: string; instruction: string } | {
   op: "scene-transition"; sceneRef: string; expectedPlanRevisionId: string; expectedPlanFingerprint: string;
-  transition: { style: "cut" | "fade"; durationMs: number };
+  transition: { style: TransitionStyle; durationMs: number };
   resetLegacyBoundaries?: true;
 }): Promise<RepairResponse> {
   return request<RepairResponse>(`/api/projects/${id}/repair`, jsonBody(body));
@@ -187,6 +190,17 @@ export interface StoryAssetCandidateDTO { asset: { id: string; kind?: "image" | 
 export interface StoryAssetReviewDTO { sceneId: string; narration: string; match: { status: "matched" | "no-match"; reason: string; candidates: StoryAssetCandidateDTO[] }; selection: { assetId: string | null; status: string; reason: string } }
 export async function getStoryAssetReviews(id: string): Promise<{ scenes: StoryAssetReviewDTO[]; contentPolicy: string }> { return request(`/api/projects/${id}/story-assets`); }
 export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }
+
+// ---------- genuine saved Story boundary preview ----------
+export async function getStoryTransitionPreview(id:string,sceneRef:string,signal?:AbortSignal):Promise<{preview:StoryTransitionPreviewDTO|null}> {
+  return request(`/api/projects/${encodeURIComponent(id)}/transition-preview?sceneRef=${encodeURIComponent(sceneRef)}`,{signal,cache:"no-store",credentials:"same-origin"});
+}
+export async function requestStoryTransitionPreview(id:string,sceneRef:string,planRevisionId:string,planFingerprint:string):Promise<{preview:StoryTransitionPreviewDTO}> {
+  return request(`/api/projects/${encodeURIComponent(id)}/transition-preview`,jsonBody({action:"request",sceneRef,expectedPlanRevisionId:planRevisionId,expectedPlanFingerprint:planFingerprint}));
+}
+export async function cancelStoryTransitionPreview(id:string,previewId:string):Promise<{preview:StoryTransitionPreviewDTO|null}> {
+  return request(`/api/projects/${encodeURIComponent(id)}/transition-preview`,jsonBody({action:"cancel",previewId}));
+}
 
 // ---------- explicitly approved Story background audio ----------
 export async function getStudioMusic(id: string, signal?: AbortSignal): Promise<StudioMusicState> {

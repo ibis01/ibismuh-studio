@@ -4,9 +4,13 @@ import type { LaneScene } from "./planner-types";
 import type { PlanBeat } from "./plan-envelope";
 import type { TimelineOp } from "./timeline-ops";
 import { allocateStoryTransitionFrames, type StoryTransitionSpec } from "./story-transition-clock";
+import { TRANSITION_IDS, type TransitionStyle } from "./transitions";
+export function isStoryTransitionStyle(value: unknown): value is TransitionStyle {
+  return typeof value === "string" && TRANSITION_IDS.has(value as TransitionStyle);
+}
 export interface StoryBoundary {
   version: 1 | 2; // v1 retained only for explicit visible reauthoring
-  style: "cut" | "fade";
+  style: TransitionStyle;
   requestedMs: number;
   fromSceneRef: string;
   toSceneRef: string;
@@ -19,7 +23,7 @@ export function storyBoundaryClock(scenes: readonly LaneScene[], beats: readonly
     if (b === undefined) return undefined;
     if (b?.version === 1) throw Error("Obsolete Story v1 transitions require explicit reauthoring before rendering");
     if (!b || b.version !== 2 || i === 0 || b.fromSceneRef !== scenes[i-1].id || b.toSceneRef !== s.id ||
-      (b.style !== "cut" && b.style !== "fade") || !Number.isSafeInteger(b.requestedMs))
+      !isStoryTransitionStyle(b.style) || !Number.isSafeInteger(b.requestedMs))
       throw Error("invalid or nonadjacent Story boundary");
     return { kind: b.style, durationMs: b.requestedMs };
   });

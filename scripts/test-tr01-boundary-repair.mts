@@ -2,13 +2,16 @@
 // evidence is separate. No provider calls, worker or object-store writes.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { TRANSITIONS, presetDurationSec, type TransitionStyle } from "../src/lib/ibismuh/transitions";
+import { storyTransitionDefaultMs } from "../src/lib/ibismuh/story-transition-clock";
+import { storyBoundaryClock, assertStoryBoundaryTimeline } from "../src/lib/ibismuh/story-boundary";
 import { resolveDatabaseUrl } from "../src/lib/ibismuh/datasource-url.mjs";
 const url=resolveDatabaseUrl();
 if(!url.startsWith("file:")||process.env.NODE_ENV==="production")throw Error("disposable local SQLite required");
 process.env.DATABASE_URL=url;process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
 const {db}=await import("../src/lib/db"),{withCtx}=await import("../src/lib/ibismuh/tenant");
 const {createProject}=await import("../src/lib/ibismuh/repo");
-const {compilePlan,repairProject,startRender,cancelActiveRender}=await import("../src/lib/ibismuh/pipeline");
+const {compilePlan,repairProject,startRender,cancelActiveRender,resumeRender}=await import("../src/lib/ibismuh/pipeline");
 const {buildAudioReceipt,serializeAudioReceipt,audioReceiptHash}=await import("../src/lib/ibismuh/audio-receipt");
 const {canonicalStringify,sha256Hex}=await import("../src/lib/ibismuh/canonical");
 const {parseApprovedMusic,getStudioMusic}=await import("../src/lib/ibismuh/studio-music");
@@ -22,7 +25,7 @@ try{
   const p=await scoped(()=>createProject({lane:"story",topic:"Bridge inspection",voice:"tongtong",script:requested.map(s=>s.narration).join("\n\n"),scenes:requested}));
   const id=p.project.id, initial=await scoped(()=>compilePlan(id));
   const scenes=initial.laneScenes;assert(scenes.length>=3);
-  const body=(rev:typeof initial,sceneRef:string,style:"cut"|"fade",durationMs:number)=>({op:"scene-transition",sceneRef,expectedPlanRevisionId:rev.id,expectedPlanFingerprint:rev.fingerprint,transition:{style,durationMs}});
+  const body=(rev:typeof initial,sceneRef:string,style:TransitionStyle,durationMs:number)=>({op:"scene-transition",sceneRef,expectedPlanRevisionId:rev.id,expectedPlanFingerprint:rev.fingerprint,transition:{style,durationMs}});
   await assert.rejects(()=>scoped(()=>repairProject(id,body(initial,scenes[1].id,"fade",500))),/measured narration/);
   const hash="a".repeat(64);
   const voice=await db.assetRecord.create({data:{projectId:id,organizationId:org.id,assetId:"narration",kind:"audio",sourceKind:"generated",provider:"fixture",storageKey:`tr01/${nonce}/fixture.wav`,contentHash:hash,license:"synthetic test",bytes:100}});
@@ -86,6 +89,45 @@ try{
   assert.equal(current.musicSelectionJson,approvedJson,"old AU02 bytes untouched; no automatic rebind");
   assert.equal((await scoped(()=>getStudioMusic(id))).stale,true);
   await db.studioProject.update({where:{id},data:{musicSelectionJson:null}});
+  // All authored catalog ids remain distinct and persist on the same v2
+  // contract. Whiteout's 1400ms default exceeds this short measured fixture's
+  // cap; a creator may explicitly shorten it, never silently truncate.
+  let styleRevision=await scoped(()=>compilePlan(id));await approve(styleRevision);
+  const seen=new Set<string>();
+  for(const {id:style} of TRANSITIONS){
+    const defaultMs=style==="cut"?0:Math.round(presetDurationSec(style)*1000);
+    assert.equal(storyTransitionDefaultMs(style),defaultMs);
+    const requestedMs=Math.min(defaultMs,900);
+    const next=(await scoped(()=>repairProject(id,body(styleRevision,dest,style,requestedMs)))).planRevision;
+    const persisted=await db.planRevision.findUniqueOrThrow({where:{id:next.id}});
+    assert.equal(JSON.parse(persisted.laneDocJson).scenes[1].storyBoundary.style,style);
+    assert.equal(next.laneScenes[1].storyBoundary?.version,2);
+    const transition=next.plan.timeline.ops.find(o=>o.params?.contract==="story-boundary-v2"&&o.sceneRef===dest);
+    assert.equal(transition?.params?.style,style);assert.equal(transition?.params?.requestedMs,requestedMs);
+    assert.equal(transition?.params?.startFrame,76);assert.equal(transition?.params?.effectiveFrames,Math.round(requestedMs*30/1000));
+    assert.equal(transition?.params?.outgoingPostRollFrames,Math.round(requestedMs*30/1000));
+    assert.deepEqual(next.plan.timeline.ops.filter(o=>o.op==="caption"),oldNarration);
+    assert.equal(next.plan.audioReceipt?.sourceHash,hash);
+    const clock=storyBoundaryClock(next.laneScenes,next.plan.beats,next.plan.audioReceipt?.durationMs??null,next.plan.fps);
+    assert(clock);assertStoryBoundaryTimeline(next.laneScenes,next.plan.timeline.ops,clock);
+    const wrong=next.plan.timeline.ops.map(o=>o===transition?{...o,params:{...o.params,style:style==="cut"?"fade":"cut"}}:o);
+    assert.throws(()=>assertStoryBoundaryTimeline(next.laneScenes,wrong,clock),/binding differs/);
+    await assert.rejects(()=>scoped(()=>startRender(id)),/approvals are stale/);
+    await assert.rejects(()=>scoped(()=>resumeRender(id)),/approvals are stale/);
+    await approve(next);
+    const render=await scoped(()=>startRender(id));assert.equal(render.state,"queued");await scoped(()=>cancelActiveRender(id));
+    styleRevision=next;seen.add(style);
+  }
+  assert.equal(seen.size,18);
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(styleRevision,dest,"typo" as TransitionStyle,500))),/typed catalog transition/);
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(styleRevision,dest,"whiteout",1400))),/40%/);
+  await db.mediaAsset.update({where:{id:catalog.get(dest)},data:{rightsStatus:"revoked"}});
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(styleRevision,dest,"radial",500))),/verified rights-cleared/);
+  await assert.rejects(()=>scoped(()=>resumeRender(id)),/verified rights-cleared/);
+  await db.mediaAsset.update({where:{id:catalog.get(dest)},data:{rightsStatus:"approved",requestJson:JSON.stringify({safetyFlags:["unsafe"]})}});
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(styleRevision,dest,"wipeleft",500))),/verified rights-cleared/);
+  await db.mediaAsset.update({where:{id:catalog.get(dest)},data:{requestJson:JSON.stringify({faceStatus:"none",focalRegion:"center"})}});
+  console.log("TR02 catalog admission PASS: 18 distinct persisted styles, exact frame/post-roll, stale Start/Resume, unsupported id, capped requested duration, revoked rights and unsafe policy");
   const third=base.laneScenes[2].id;
   async function stock(sceneId:string,ms:number){
     const asset=await db.assetRecord.findFirstOrThrow({where:{projectId:id,sceneRef:sceneId}});
@@ -101,7 +143,7 @@ try{
   await approve(mixed);
   const pre=await scoped(()=>startRender(id));await scoped(()=>cancelActiveRender(id));
   assert.equal(pre.state,"queued");
-  await assert.rejects(()=>scoped(()=>repairProject(id,body(mixed,third,"fade",500))),/too short.*post-roll/);
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(mixed,third,"hblur",500))),/too short.*post-roll/);
   await stock(dest,4000);
   mixed=await scoped(()=>compilePlan(id));await approve(mixed);
   const both=(await scoped(()=>repairProject(id,body(mixed,third,"fade",500)))).planRevision;
@@ -112,7 +154,7 @@ try{
   await stock(third,4000);
   const stockPair=await scoped(()=>compilePlan(id));await approve(stockPair);
   await assert.rejects(()=>scoped(()=>startRender(id)),/stock-to-stock/);
-  await assert.rejects(()=>scoped(()=>repairProject(id,body(stockPair,third,"fade",500))),/stock-to-stock/);
+  await assert.rejects(()=>scoped(()=>repairProject(id,body(stockPair,third,"dissolve",500))),/stock-to-stock/);
   // Explicit reset: simulate a historical row with two obsolete choices.
   // No plan migration by default; a render or edit without confirmation refuses.
   const oldDoc=JSON.parse((await db.planRevision.findUniqueOrThrow({where:{id:stockPair.id}})).laneDocJson);

@@ -102,6 +102,7 @@ model Organization {
   // predate tenant resolution) + the per-tier render admission counters.
   webhookDeadLetters  WebhookDeadLetter[]
   tierRenderCounters  TierRenderCounter[]
+  storyTransitionPreviews StoryTransitionPreview[]
 }
 
 // One user per organization row. Exactly one member holds role "owner" —
@@ -1495,6 +1496,7 @@ model StudioProject {
   jobs                  RenderJob[]
   qcReports             QcReportRecord[]
   events                StudioEvent[]
+  transitionPreviews    StoryTransitionPreview[]
 
   @@index([organizationId, updatedAt])
   // 2026-12 P2 (remote review F-09): the composite tenant key — children
@@ -1875,4 +1877,34 @@ model WhiteboardStageState {
 
   @@unique([workflowId, stageId])
   @@index([organizationId, workflowId])
+}
+
+// TR02 private, short-lived transition audition. Generic Job owns dispatch,
+// leases and retries; this row stores ONLY immutable source intent/artifact.
+model StoryTransitionPreview {
+  id               String   @id @default(cuid())
+  organizationId   String
+  projectId        String
+  userId           String
+  sceneRef         String
+  planRevisionId   String
+  planFingerprint  String
+  previewFingerprint String
+  sourceHashesJson String
+  style            String
+  startFrame       Int?
+  frameCount       Int?
+  fps              Int
+  expiresAt        DateTime
+  outputKey        String?
+  outputBytes      Int?
+  outputSha256     String?
+  cleanedAt        DateTime?
+  cleanupLeaseUntil DateTime?
+  createdAt        DateTime @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project          StudioProject @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  @@index([organizationId, projectId, sceneRef, createdAt])
+  @@index([organizationId, expiresAt])
+  @@index([cleanedAt, expiresAt])
 }

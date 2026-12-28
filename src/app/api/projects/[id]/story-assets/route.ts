@@ -76,7 +76,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const chosen = loaded.assets.find((asset) => asset.id === selection.assetId);
     if(chosen?.kind==="video"){
       const scenes=loaded.state.planRevision?.laneScenes??[];
-      const peers=new Set(scenes.flatMap(s=>{const b=s.storyBoundary;return b?.version===2&&b.style==="fade"?(b.fromSceneRef===sceneId?[s.id]:s.id===sceneId?[b.fromSceneRef]:[]):[];}));
+      const peers=new Set(scenes.flatMap(s=>{const b=s.storyBoundary;return b?.version===2&&b.style!=="cut"?(b.fromSceneRef===sceneId?[s.id]:s.id===sceneId?[b.fromSceneRef]:[]):[];}));
       if(loaded.state.assets.some(a=>a.sceneRef&&peers.has(a.sceneRef)&&a.kind==="video"))
         throw new HttpError(409,"Story stock-to-stock fade is not supported; choose a still or explicitly change the boundary to Cut");
     }

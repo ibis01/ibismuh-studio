@@ -16,6 +16,7 @@ import type { AssetDTO, ProjectState } from "@/lib/ibismuh/api-dto";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
 import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
+import { useStudioTransport } from "./studio-store";
 import { StoryTransitionPanel } from "./story-transition-panel";
 
 // ---------- shared types ----------
@@ -320,7 +321,7 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
     return () => { alive = false; };
   }, [state.project.id, reviewKey]);
   const review = reviews.find((r) => r.sceneId === selectedRef) ?? null;
-  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setSnapshot({ key: reviewKey, scenes: fresh.scenes }); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
+  const decide = async (action: "select" | "replace" | "approve" | "decline", assetId?: string) => { if (!review) return; useStudioTransport.getState().clearProjectTransitionPreviews(state.project.id); try { await decideStoryAsset(state.project.id, { sceneId: review.sceneId, assetId: assetId ?? null, action }); const fresh = await getStoryAssetReviews(state.project.id); setSnapshot({ key: reviewKey, scenes: fresh.scenes }); setAssetError(null); } catch (e) { setAssetError(e instanceof Error ? e.message : "asset decision rejected"); } };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">

@@ -9,6 +9,7 @@
 // playhead subscribers tick.
 
 import { create } from "zustand";
+import type { StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
 
 interface SeekRequest {
   ms: number;
@@ -34,6 +35,12 @@ interface StudioTransportState {
   /** Monotonic counter the QC panel bumps to ask the player for a WebM capture. */
   captureRequest: number;
   requestCapture: () => void;
+
+  // Only verified ready media for the current immutable revision/scene.
+  transitionPreviews: Record<string,StoryTransitionPreviewDTO>;
+  setTransitionPreview: (key:string, preview:StoryTransitionPreviewDTO|null) => void;
+  clearOtherTransitionPreviews: (prefix:string) => void;
+  clearProjectTransitionPreviews: (projectId:string) => void;
 }
 
 export const useStudioTransport = create<StudioTransportState>((set) => ({
@@ -48,6 +55,14 @@ export const useStudioTransport = create<StudioTransportState>((set) => ({
   selectedSceneRef: null,
   setSelectedSceneRef: (ref) => set({ selectedSceneRef: ref }),
 
+  transitionPreviews:{},
+  setTransitionPreview:(key,preview)=>set(s=>{
+    const next={...s.transitionPreviews};
+    if(preview?.status==="ready"&&preview.artifactUrl)next[key]=preview;else delete next[key];
+    return{transitionPreviews:next};
+  }),
+  clearOtherTransitionPreviews:prefix=>set(s=>({transitionPreviews:Object.fromEntries(Object.entries(s.transitionPreviews).filter(([key])=>key.startsWith(prefix)))})),
+  clearProjectTransitionPreviews:projectId=>set(s=>({transitionPreviews:Object.fromEntries(Object.entries(s.transitionPreviews).filter(([key])=>!key.startsWith(`${projectId}:`)))})),
   captureRequest: 0,
   requestCapture: () => set((s) => ({ captureRequest: s.captureRequest + 1 })),
 }));

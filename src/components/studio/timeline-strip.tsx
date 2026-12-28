@@ -85,7 +85,7 @@ export function TimelineStrip({ state, accentHex }: TimelineStripProps) {
   }, [state.audioReceipt, beats, scale]);
 
   const ops: TimelineOp[] = (plan?.timeline.ops ?? []).filter((op) =>
-    state.project.lane !== "story" || op.op !== "transition" || (op.params?.contract === "story-boundary-v2" && op.params?.style === "fade"));
+    state.project.lane !== "story" || op.op !== "transition" || (op.params?.contract === "story-boundary-v2" && op.params?.style !== "cut"));
 
   const markers = useMemo(() => {
     const list: Array<{ x: number; color: string; label: string }> = [];
