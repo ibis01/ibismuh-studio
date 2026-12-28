@@ -14,7 +14,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex } from "./canonical";
 import { LANE_ORDER, isVideoType, resolveLane, resolveRenderAspect } from "./studio-lanes";
-import { VOICES, isVoiceId, isLocalNarrationVoiceId } from "./studio-catalogs";
+import { VOICES, isVoiceId, isLocalNarrationVoiceId, supportsLocalNarrationLane, isNativeClassicLocal } from "./studio-catalogs";
 import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import type { BriefSceneInput, StudioBrief } from "./planner-types";
 import {
@@ -35,6 +35,7 @@ import {
   writeStudioEvent,
   type StudioEventLevel,
 } from "./dto-mappers";
+import { lockStudioAdmission } from "./studio-render-queue";
 import { compilePlan, generateAssetsForPlan, generateNarrationReceipt } from "./pipeline";
 import type { AudioReceipt } from "./audio-receipt";
 import { parseAudioReceipt } from "./audio-receipt";
@@ -115,7 +116,7 @@ export async function createProject(body: unknown): Promise<ProjectState> {
   if (!isVoiceId(voice)) {
     throw new HttpError(400, `unknown voice "${voice}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
   }
-  if (isLocalNarrationVoiceId(voice) && lane.type !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
+  if (isLocalNarrationVoiceId(voice) && !supportsLocalNarrationLane(lane.type)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
   const aspect = resolveRenderAspect(lane.renderMode, typeof b.aspect === "string" ? b.aspect : null);
   const tone = optionalTrimmed(b.tone, "tone") ?? "informative";
   const title = optionalTrimmed(b.title, "title") ?? topic.slice(0, 80);
@@ -259,7 +260,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     if (typeof p.voice !== "string" || !isVoiceId(p.voice)) {
       throw new HttpError(400, `unknown voice "${String(p.voice)}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
     }
-    if (isLocalNarrationVoiceId(p.voice) && lane.type !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
+    if (isLocalNarrationVoiceId(p.voice) && !supportsLocalNarrationLane(lane.type)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
     voice = p.voice;
   }
   let contentPolicy: "standard" | "islamic-history" | null = null;
@@ -312,7 +313,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
   // The plan envelope binds aspect, fps, and voice — a geometry/voice edit
   // invalidates it exactly like a brief edit does.
   const geometryChanged = aspect !== row.aspect || voice !== row.voice;
-  const invalidated = briefChanged || geometryChanged;
+  const invalidated = briefChanged || geometryChanged || ((isNativeClassicLocal(lane.type,row.voice)||isNativeClassicLocal(lane.type,voice))&&p.contentPolicy!==undefined&&contentPolicy!==storedPolicy);
   const hadRevision = Boolean(row.currentPlanRevisionId);
   const revisionToSupersede = row.currentPlanRevisionId;
 
@@ -328,6 +329,15 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
   if(lane.type==="story"){
     const guard=await db.studioProject.updateMany({where:{id,organizationId:orgId(),updatedAt:row.updatedAt,currentPlanRevisionId:row.currentPlanRevisionId},data});
     if(guard.count!==1)throw new HttpError(409,"Story project changed while editing; reload");
+  }else if(isNativeClassicLocal(lane.type,row.voice)||isNativeClassicLocal(lane.type,voice)){
+    // A local Classic input edit cannot race the durable admission lock.
+    await db.$transaction(async tx=>{
+      await lockStudioAdmission(tx,orgId());
+      if(await tx.renderJob.findFirst({where:{projectId:id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}}))
+        throw new HttpError(409,"cannot edit Classic inputs while a render is active");
+      const guard=await tx.studioProject.updateMany({where:{id,organizationId:orgId(),updatedAt:row.updatedAt,currentPlanRevisionId:row.currentPlanRevisionId},data});
+      if(guard.count!==1)throw new HttpError(409,"Classic project changed while editing; reload");
+    });
   }else await db.studioProject.update({where:{id},data});
 
   if (invalidated && hadRevision) {

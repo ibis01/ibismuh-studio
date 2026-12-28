@@ -25,7 +25,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { assertCtx, orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
-import { studioGeometryForLane, isVoiceId } from "./studio-catalogs";
+import { studioGeometryForLane, isVoiceId, isNativeClassicLocal, usesDurableStudioRender, supportsLocalNarrationLane } from "./studio-catalogs";
 import {
   STAGE_ORDER,
   computeStageFingerprint,
@@ -57,12 +57,15 @@ import {
 import { compileTimeline, type TimelineOpInput } from "./timeline-ops";
 import { audioReceiptHash, buildAudioReceipt, serializeAudioReceipt, type AudioReceipt, type SentenceSpan } from "./audio-receipt";
 import { RENDERER_VERSION, type LaneScene, type PlannerOutput } from "./planner-types";
+import { validateClassicLocalNarration } from "./native-classic-render";
+import { classicLocalScript, classicLocalSentences } from "./native-classic-contract";
 import { planLane } from "./planners";
 // Slice B — the lane payload admission law (the gate above).
 import { LanePayloadRefusal, validateLaneScenes } from "./lane-payload";
 import { currentLaneContractStamp } from "./lane-contracts";
 import { cameraForResolvedStoryAsset } from "./kenburns-quality";
 import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "./story-asset-catalog";
+import { resolveClassicApprovedStills } from "./classic-local-assets";
 import { assembleLane } from "./assemble";
 import { storyBoundaryClock, assertStoryBoundaryTimeline, isStoryTransitionStyle } from "./story-boundary";
 import { assertStoryMotionClock, assertStoryMotionTimeline } from "./story-motion-contract";
@@ -157,9 +160,9 @@ async function materializeAssetPath(storageKey: string): Promise<string> {
 }
 
 async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
-  if(project.lane!=="story")return;
+  if(!usesDurableStudioRender(project.lane,project.voice))return;
   const active=await db.renderJob.findFirst({where:{projectId:project.id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}});
-  if(active)throw new HttpError(409,"cannot modify Story render inputs while a render is active");
+  if(active)throw new HttpError(409,project.lane==="story"?"cannot modify Story render inputs while a render is active":"cannot modify Classic render inputs while a render is active");
 }
 
 // MOT01: the asset decision, current manifest, catalog rights and focal
@@ -459,15 +462,17 @@ export async function compilePlan(
   // repair law is that an amendment recompiles from the edited document,
   // never a fresh LLM draft that would silently overwrite the edit.
   let plannerOutput: PlannerOutput;
-  // Recompiling the same Story document does not discard explicit creator boundaries.
-  const existing = lane.type === "story" && project.currentPlanRevisionId
+  const nativeClassic=isNativeClassicLocal(lane.type,project.voice);
+  if(nativeClassic){try{classicLocalScript(brief);}catch(err){throw new HttpError(400,errorMessage(err));}}
+  // Recompiling the same opted document preserves deliberate scene edits.
+  const existing = (lane.type === "story"||nativeClassic) && project.currentPlanRevisionId
     ? await db.planRevision.findFirst({ where:{id:project.currentPlanRevisionId,projectId,organizationId:orgId(),briefHash} }) : null;
   const existingDoc = existing ? parseLaneDoc(existing.laneDocJson) : null;
   if (options?.transitionBase && (project.currentPlanRevisionId !== options.transitionBase.id || existing?.fingerprint !== options.transitionBase.fingerprint || project.updatedAt.getTime() !== options.transitionBase.updatedAt.getTime()))
     throw new HttpError(409,"Story transition plan changed; reload");
   if (options?.reuseLaneDoc) {
     plannerOutput = options.reuseLaneDoc;
-  } else if (existingDoc?.scenes.some(s => s.storyBoundary !== undefined || s.storyMotion !== undefined)) {
+  } else if (existingDoc && (nativeClassic||existingDoc.scenes.some(s => s.storyBoundary !== undefined || s.storyMotion !== undefined))) {
     plannerOutput = existingDoc;
   } else {
     try {
@@ -531,7 +536,7 @@ export async function compilePlan(
   // audio-measure (latest receipt, if any)
   const receiptRow = await db.audioReceiptRecord.findFirst({
     where: { projectId, organizationId: orgId() },
-    orderBy: { createdAt: "desc" },
+    orderBy: nativeClassic?[{createdAt:"desc"},{id:"desc"}]:{createdAt:"desc"},
   });
   const candidateReceipt = receiptRow ? tryParseAudioReceipt(receiptRow.receiptJson) : null;
   const audioReceipt = narrationReceiptMatchesVoice(candidateReceipt, project.voice, plannerOutput.scenes.map(s => s.narration).join("\n\n")) ? candidateReceipt : null;
@@ -661,13 +666,13 @@ export async function compilePlan(
   // Versioned Story edit/recompile coordinates with the durable render admission
   // lock and the same exact project CAS as review. Old revisions are never
   // superseded unless the whole new transaction succeeds.
-  const versioned = lane.type === "story" && (Boolean(options?.transitionBase)||plannerOutput.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined));
+  const versioned = nativeClassic || lane.type === "story" && (Boolean(options?.transitionBase)||plannerOutput.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined));
   const revRow = versioned ? await db.$transaction(async tx=>{
     await lockStudioAdmission(tx,orgId());
     const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{updatedAt:new Date()}});
-    if(guard.count!==1)throw new HttpError(409,"Story changed during transition compilation; reload");
+    if(guard.count!==1)throw new HttpError(409,nativeClassic?"Classic changed during compilation; reload":"Story changed during transition compilation; reload");
     if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}}))
-      throw new HttpError(409,"cannot change Story boundary while rendering");
+      throw new HttpError(409,nativeClassic?"cannot change Classic plan while rendering":"cannot change Story boundary while rendering");
     if(options?.transitionBase) {
       if(!currentRow||currentRow.id!==options.transitionBase.id||currentRow.fingerprint!==options.transitionBase.fingerprint)throw new HttpError(409,"Story transition plan changed");
       // Explicit reset is a safe removal, including when source rights have
@@ -698,6 +703,31 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
   const lane = resolveLane(project.lane);
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
+  if(isNativeClassicLocal(project.lane,project.voice)){
+    // Verify all approved source bytes before binding any. Serialize the
+    // same project/active-render gate as durable admission. Legacy lanes
+    // continue through their unchanged provider path below.
+    await db.$transaction(async tx=>{
+      await lockStudioAdmission(tx,orgId());
+      const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:revRow.id},data:{updatedAt:new Date()}});
+      if(guard.count!==1)throw new HttpError(409,"Classic project changed; reload");
+      if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}}))
+        throw new HttpError(409,"cannot bind Classic stills while rendering");
+      const approvals=await resolveClassicApprovedStills(tx,project,revRow,laneDoc,true);
+      const ids=approvals.map(a=>`img-${a.sceneRef}`);
+      await tx.assetRecord.deleteMany({where:{projectId,organizationId:orgId(),kind:{in:["image","video"]},assetId:{notIn:ids}}});
+      for(const {sceneRef,library} of approvals){
+        if(!library.storageKey||!library.contentHash)throw new HttpError(409,"Classic source missing");
+        const assetId=`img-${sceneRef}`;
+        const data={kind:"image",sourceKind:"reused",provider:library.provider,storageKey:library.storageKey,contentHash:library.contentHash,width:library.width,height:library.height,durationMs:null,license:library.licenseLabel,sceneRef,bytes:library.bytes};
+        await tx.assetRecord.upsert({where:{projectId_assetId:{projectId,assetId}},create:{projectId,organizationId:orgId(),assetId,...data},update:data});
+      }
+    },{timeout:60_000});
+    // A new revision is required; the human explicitly reapproves it.
+    await compilePlan(projectId);
+    await writeStudioEvent(projectId,"asset-generate","Classic approved stills reused; reapprove against the compiled revision");
+    return listAssets(projectId);
+  }
   const aspect = asAspect(project.aspect);
   if(lane.type==="story"&&laneDoc.scenes.some(s=>s.storyMotion)){
     const plan=parsePlanEnvelope(revRow.planJson);
@@ -1105,10 +1135,10 @@ export async function generateNarrationReceipt(
   let measuredSentenceSpans: SentenceSpan[] | null = null;
   const localIdentity = localNarrationIdentity(voiceId);
   if (localIdentity) {
-    if (laneDoc.lane !== "story") throw new HttpError(400, "local narration voices are currently supported only in Story");
+    if (!supportsLocalNarrationLane(laneDoc.lane)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
     // One local model load for the complete narration, one WAV per sentence.
     // Derive sentence windows from cumulative exact PCM sample counts (avoid rounding drift).
-    const sentences = laneDoc.scenes.flatMap(scene => splitSentences(scene.narration));
+    const sentences = laneDoc.scenes.flatMap(scene => isNativeClassicLocal(project.lane,project.voice)?classicLocalSentences(scene.narration):splitSentences(scene.narration));
     try {
       const batch = await synthesizeLocalNarrationParts(sentences, voiceId);
       result = mergeWavs(batch.parts);
@@ -1144,6 +1174,32 @@ export async function generateNarrationReceipt(
   }
   if (result.durationMs <= 0 || result.sampleRate <= 0 || result.channels <= 0) {
     throw new HttpError(502, "voice provider returned invalid audio metadata", ttsUnavailable().detail);
+  }
+
+  if(isNativeClassicLocal(project.lane,project.voice)){
+    if(!localIdentity||!measuredSentenceSpans?.length)throw new HttpError(409,"Classic local measured narration receipt required");
+    const contentHash=sha256HexBytes(result.wav);
+    const storageKey=`${projectId}/narration-${contentHash}.wav`;
+    const filePath=safeAssetPath(storageKey);
+    await mkdir(path.dirname(filePath),{recursive:true});
+    try{await writeFile(/*turbopackIgnore: true*/filePath,result.wav,{flag:"wx"});}
+    catch(err){if((err as NodeJS.ErrnoException).code!=="EEXIST"||sha256HexBytes(await readFile(/*turbopackIgnore: true*/filePath))!==contentHash)throw new HttpError(409,"Classic immutable narration storage refused");}
+    const receipt=buildAudioReceipt({sourceHash:contentHash,narrationTextHash:localNarrationTextHash(fullNarration),durationMs:result.durationMs,sampleRate:result.sampleRate,channels:result.channels,silenceSpans:[],sentenceSpans:measuredSentenceSpans,normalization:{applied:false},provider:localIdentity.provider,model:localIdentity.model});
+    // Publish only under the same admission lock and exact initial project
+    // identity. The immutable hash file is never overwritten by another take.
+    const asset=await db.$transaction(async tx=>{
+      await lockStudioAdmission(tx,orgId());
+      if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}}))throw new HttpError(409,"cannot change Classic narration while rendering");
+      const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:revRow.id,voice:project.voice},data:{updatedAt:new Date()}});
+      if(guard.count!==1)throw new HttpError(409,"Classic changed during narration generation; reload");
+      const data={storageKey,contentHash,durationMs:result.durationMs,provider:localIdentity.provider,bytes:result.wav.length};
+      const a=await tx.assetRecord.upsert({where:{projectId_assetId:{projectId,assetId:"narration-audio"}},create:{projectId,organizationId:orgId(),assetId:"narration-audio",kind:"audio",sourceKind:"generated",license:"Generated — creator owned",...data},update:data});
+      await tx.audioReceiptRecord.create({data:{projectId,organizationId:orgId(),sourceHash:contentHash,durationMs:result.durationMs,sampleRate:result.sampleRate,channels:result.channels,receiptJson:serializeAudioReceipt(receipt),narrationAssetId:a.id}});
+      return a;
+    });
+    await writeStudioEvent(projectId,"audio-measure",`Classic local measured narration: ${result.durationMs}ms @ ${result.sampleRate}Hz`);
+    const planRevision=await compilePlan(projectId,{reuseLaneDoc:laneDoc});
+    return {audioReceipt:receipt,planRevision,narrationAssetId:asset.id};
   }
 
   const storageKey = `${projectId}/narration.wav`;
@@ -1482,7 +1538,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         fps: ctx.plan.fps,
         scenes: state.scenes,
         narrationPath: state.narrationPath,
-        normalizeStoryNarration: ctx.lane === "story",
+        normalizeStoryNarration: ctx.lane === "story" || isNativeClassicLocal(ctx.project.lane,ctx.project.voice),
         ...(ctx.lane === "story" && ctx.laneDoc.scenes.some(s=>s.storyBoundary!==undefined||s.storyMotion!==undefined) ? {storyTransitions:true} : {}),
         ...(ctx.captionMode === "burned" ? { storyCaptions: validatedStoryCaptionCues(ctx.plan.timeline.ops, ctx.laneDoc.scenes.map(s => s.narration).join(" "), ctx.receipt?.durationMs ?? 0) } : {}),
         checkCancelled: async () => {
@@ -1784,7 +1840,7 @@ async function runRenderJob(jobId: string): Promise<void> {
 
   try {
     const execution=studioRenderExecution();
-    if(project.lane==="story"&&!execution)throw new LeaseLostError("Story render requires durable worker lease");
+    if(usesDurableStudioRender(project.lane,project.voice)&&!execution)throw new LeaseLostError("Studio native render requires durable worker lease");
     if (job.cancelRequested || await verifyStudioLease()) {
       await cancelJobRow(jobId, 0, STAGE_ORDER.length, events, stageRuns);
       return;
@@ -1815,6 +1871,8 @@ async function runRenderJob(jobId: string): Promise<void> {
     }
     if(execution&&(revRow.id!==execution.payload.revisionId||plan.fingerprint!==job.planFingerprint||plan.fingerprint!==execution.payload.planFingerprint))throw new RenderStageError("plan-fingerprint-mismatch","admitted Story plan changed");
     const laneDoc = parseLaneDoc(revRow.laneDocJson);
+    const nativeClassic=isNativeClassicLocal(lane.type,project.voice);
+    if(nativeClassic)await validateNativeClassicInputs(db,project,revRow,plan,true);
     const receiptRow = await db.audioReceiptRecord.findFirst({
       where: { projectId: project.id, organizationId: orgId() },
       orderBy: [{createdAt:"desc"},{id:"desc"}],
@@ -1862,7 +1920,7 @@ async function runRenderJob(jobId: string): Promise<void> {
       await verifyStoryMotionFiles(project,revRow,plan,laneDoc);
     }
     const durations = boundary ? new Map(laneDoc.scenes.map((scene,i)=>[scene.id,boundary.durations[i]])) :
-      lane.type === "story" && receipt
+      (lane.type === "story" || nativeClassic) && receipt
       ? new Map(plan.beats.map((beat) => [beat.sceneRef ?? beat.id, beat.narrationWindow.endMs - beat.narrationWindow.startMs]))
       : computeSceneDurationsMs(laneDoc.scenes, receipt);
     compose = {
@@ -2017,6 +2075,7 @@ async function runRenderJob(jobId: string): Promise<void> {
     await renderJobUpdate({ where: { id: jobId }, data: { state: "validating", label: "Validating" } });
 
     await assertNotCancelled(jobId);
+    if(nativeClassic)await validateNativeClassicInputs(db,project,revRow,plan,true);
     if(execution){await validateStudioRenderBinding(execution.payload);if(approvedMusic)await validatedStudioMusic(project,approvedMusic);}
     const artifactKey = execution ? `studio/${project.id}/${jobId}/${execution.jobId}-lease-${execution.leaseToken}.mp4` : `studio/${project.id}/${jobId}/final.mp4`;
     if(execution)ownArtifact=artifactKey;
@@ -2161,6 +2220,12 @@ async function loadRenderPlan(project: StudioProject): Promise<{ revRow: PlanRev
   return { revRow, plan };
 }
 
+async function validateNativeClassicInputs(tx:RenderTxClient,project:StudioProject,rev:PlanRevision,plan:VideoPlanEnvelope,verifyBytes:boolean){
+  const doc=parseLaneDoc(rev.laneDocJson);
+  await validateClassicLocalNarration(tx,project,rev,doc,plan,verifyBytes);
+  await (await import("./classic-local-assets")).validateClassicApprovedAssets(tx,project,rev,doc,plan,verifyBytes);
+}
+
 async function storyAdmissionTier():Promise<string>{
   const c=assertCtx("Story render admission");
   const gate=await gateTierRequest({organizationId:c.organizationId,userId:c.userId,role:c.role,scope:"render"});
@@ -2173,6 +2238,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
+  const nativeClassic=isNativeClassicLocal(lane.type,project.voice),durable=usesDurableStudioRender(lane.type,project.voice);
+  if(nativeClassic)await validateNativeClassicInputs(db,project,revRow,plan,true);
   if(lane.type==="story"){
     const doc=parseLaneDoc(revRow.laneDocJson);
     await validateStoryBoundaryMedia(db,project,revRow,doc,plan,true);
@@ -2194,7 +2261,7 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     // A Story delivery mode toggle must never return the old alternate-mode
     // artifact as though it were the current export.
     const latest = await db.renderJob.findFirst({ where: { projectId, organizationId: orgId() }, orderBy: { createdAt:"desc" } });
-    if (lane.type !== "story") return mapJob(standing);
+    if (!durable) return mapJob(standing);
     if (latest?.state === "ready" && latest.captionMode === captionMode && latest.planFingerprint === plan.fingerprint && latest.musicMixFingerprint===(approvedMusic?.fingerprint??null)){
       if(latest.kind===STUDIO_RENDER_KIND){
         const q=await db.job.findFirst({where:{entityId:latest.id,organizationId:orgId(),kind:STUDIO_RENDER_KIND},orderBy:{createdAt:"desc"}});
@@ -2205,7 +2272,7 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
 
   // ADR 0002 D4 — the QC gate and the job allocation share ONE transaction,
   // so no render can slip between the gate's reads and its own row creation.
-  const tier=lane.type==="story"?await storyAdmissionTier():null;
+  const tier=durable?await storyAdmissionTier():null;
   const job = await db.$transaction(async (tx) => {
     if(tier!==null)await lockStudioAdmission(tx,orgId());
     const last = await tx.renderJob.findFirst({
@@ -2221,14 +2288,18 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
       planFingerprint: plan.fingerprint,
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
-    if(lane.type==="story"){
+    if(durable){
       const active=await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}});
       if(active)throw new HttpError(409,"a render is already active");
       const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during render admission; reload and retry");
     }
     const allocated=await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic);
-    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
+    if(tier!==null){
+      if(nativeClassic)await validateNativeClassicInputs(tx,project,revRow,plan,false);
+      else await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);
+      await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
+    }
     return allocated;
   });
   if(tier!==null){kickQueue();return mapJob(job);}
@@ -2306,6 +2377,8 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project);
+  const nativeClassic=isNativeClassicLocal(lane.type,project.voice),durable=usesDurableStudioRender(lane.type,project.voice);
+  if(nativeClassic)await validateNativeClassicInputs(db,project,revRow,plan,true);
   // An explicit transition revision cannot revive a previous music approval
   // through Resume. Validate the current selection before allocation/charging;
   // the existing transaction still compares the prior fingerprint.
@@ -2320,7 +2393,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   // ADR 0002 D4 — resume rides the SAME gate as start, in the same
   // transaction as its own allocation. The historical gap (resume accepted a
   // needs-repair project with no fresh-QC requirement) is closed here.
-  const tier=lane.type==="story"?await storyAdmissionTier():null;
+  const tier=durable?await storyAdmissionTier():null;
   const { job, fromState } = await db.$transaction(async (tx) => {
     if(tier!==null)await lockStudioAdmission(tx,orgId());
     const last = await tx.renderJob.findFirst({
@@ -2345,6 +2418,11 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
       planFingerprint: plan.fingerprint,
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
+    if(nativeClassic){
+      if(last.kind!==STUDIO_RENDER_KIND||last.planFingerprint!==plan.fingerprint||last.musicMixJson)throw new HttpError(409,"Classic render inputs changed; start a new render");
+      const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:last.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
+      if(!q?.payload||parseStudioRenderPayload(JSON.parse(q.payload),last.id).snapshot!==await storyRenderSnapshot(tx,project))throw new HttpError(409,"Classic render inputs changed; start a new render");
+    }
     const priorMusic=parseApprovedMusic(last.musicMixJson);
     if(lane.type==="story"&&(priorMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of resuming another mix");
     if(tier!==null){
@@ -2352,7 +2430,11 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
       if(lock.count!==1)throw new HttpError(409,"project changed during resume");
     }
     const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
-    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
+    if(tier!==null){
+      if(nativeClassic)await validateNativeClassicInputs(tx,project,revRow,plan,false);
+      else await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);
+      await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
+    }
     return { job: allocated, fromState: last.state };
   });
 
@@ -2383,8 +2465,13 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
     throw new HttpError(409, "failure class is permanent — retry budget exhausted");
   }
 
-  if(project.lane==="story"){
+  if(usesDurableStudioRender(project.lane,project.voice)){
+    const nativeClassic=isNativeClassicLocal(project.lane,project.voice);
     const currentRevision=await requireCurrentRevisionRow(project),plan=parsePlanEnvelope(currentRevision.planJson),doc=parseLaneDoc(currentRevision.laneDocJson);
+    if(nativeClassic){
+      if(last.kind!==STUDIO_RENDER_KIND||last.musicMixJson)throw new HttpError(409,"Classic render inputs changed; start a new render");
+      await validateNativeClassicInputs(db,project,currentRevision,plan,true);
+    }
     if(doc.scenes.some(s=>s.storyMotion)){await validateStoryBoundaryMedia(db,project,currentRevision,doc,plan,true);await verifyStoryMotionFiles(project,currentRevision,plan,doc);}
     const tier=await storyAdmissionTier();
     const job=await db.$transaction(async tx=>{
@@ -2394,14 +2481,15 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
         throw new HttpError(409,"render retry changed; reload");
       const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:current.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
       if(q&&["pending","running"].includes(q.status))throw new HttpError(409,"previous attempt still settling; retry shortly");
-      if(q?.payload&&parseStudioRenderPayload(JSON.parse(q.payload),current.id).snapshot!==await storyRenderSnapshot(tx,project))throw new HttpError(409,"story inputs changed; start a new render");
+      if((nativeClassic&&!q?.payload)||(q?.payload&&parseStudioRenderPayload(JSON.parse(q.payload),current.id).snapshot!==await storyRenderSnapshot(tx,project)))throw new HttpError(409,"render inputs changed; start a new render");
       const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during retry");
       const planRow=await tx.planRevision.findFirst({where:{id:project.currentPlanRevisionId??"",organizationId:orgId(),projectId}});
       if(!planRow||parsePlanEnvelope(planRow.planJson).fingerprint!==current.planFingerprint)throw new HttpError(409,"plan changed; start a new render");
       const updated=await tx.renderJob.update({where:{id:current.id},data:{kind:STUDIO_RENDER_KIND,state:"queued",cancelRequested:false,endedAt:null,label:"Queued (retry)"}});
       // Same explicitly bounded logical attempt, new durable retry generation.
-      await validateStoryBoundaryMedia(tx,project,planRow,parseLaneDoc(planRow.laneDocJson),parsePlanEnvelope(planRow.planJson),true);
+      if(nativeClassic)await validateNativeClassicInputs(tx,project,planRow,parsePlanEnvelope(planRow.planJson),false);
+      else await validateStoryBoundaryMedia(tx,project,planRow,parseLaneDoc(planRow.laneDocJson),parsePlanEnvelope(planRow.planJson),true);
       await enqueueStudioRenderInTx(tx,project,updated,tier,false);
       return updated;
     });

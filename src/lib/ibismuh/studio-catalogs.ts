@@ -100,8 +100,11 @@ export type VoiceId = (typeof VOICES)[number]["id"];
 export function isLocalNarrationVoiceId(v: string): v is (typeof LOCAL_NARRATION_VOICES)[number]["id"] {
   return LOCAL_NARRATION_VOICES.some(voice => voice.id === v);
 }
+export function supportsLocalNarrationLane(lane:string):boolean { return lane==="story"||lane==="classic"; }
+export function isNativeClassicLocal(lane:string,voice:string):boolean { return lane==="classic"&&isLocalNarrationVoiceId(voice); }
+export function usesDurableStudioRender(lane:string,voice:string):boolean { return lane==="story"||isNativeClassicLocal(lane,voice); }
 export function voicesForLane(lane: string) {
-  return lane === "story" ? VOICES : CLOUD_VOICES;
+  return supportsLocalNarrationLane(lane) ? VOICES : CLOUD_VOICES;
 }
 
 export function isVoiceId(v: string): v is VoiceId {

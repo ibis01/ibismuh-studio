@@ -273,4 +273,43 @@ test.describe.serial("studio preview — authenticated workflow", () => {
     const aProject = (await aGet.json()) as { project?: { title?: string } };
     expect(aProject.project?.title).toBe(TITLE);
   });
+  test("explicit local Classic uses the authored planner and requires approved stills", async ({ page }) => {
+    test.setTimeout(180_000);
+    await signIn(page, session);
+    await page.goto("/studio");
+    const title = `Local Classic probe ${RUN}`;
+    await page.getByRole("button", { name: "New project" }).click();
+    await expect(page.getByRole("radio", { name: /Classic narration/ })).toHaveAttribute("aria-checked", "true");
+    await page.getByLabel("Title", { exact: true }).fill(title);
+    await page.getByLabel("Topic — required").fill("Bridge inspection and maintenance");
+    await page.getByLabel("Script — optional").fill("Engineers inspect a bridge. They record observations. Regular maintenance follows.");
+    await page.getByLabel("Voice", { exact: true }).click();
+    await page.getByRole("option", { name: /Piper Joe/ }).click();
+    const create = page.waitForResponse(r => r.url().endsWith("/api/projects") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Create project" }).click();
+    const created = await create;
+    expect(created.ok()).toBeTruthy();
+    const state = await created.json();
+    expect(state.project.voice).toBe("piper:en_US-joe-medium");
+    await expect(page.getByLabel(`Open project ${title}`)).toBeVisible({ timeout: 60_000 });
+    const compiling = page.waitForResponse(r => r.url().endsWith(`/api/projects/${state.project.id}/plan`) && r.request().method() === "POST");
+    await page.getByLabel("Compile local narration plan").click();
+    const compiled = await compiling;
+    expect(compiled.ok()).toBeTruthy();
+    const plan = (await compiled.json()).planRevision;
+    expect(plan.plannerMeta.llmPass).toBe("skipped");
+    expect(plan.laneScenes.map((b: { narration: string }) => b.narration).join(" ")).toBe("Engineers inspect a bridge. They record observations. Regular maintenance follows.");
+    await page.getByRole("tab", { name: "Lane editor" }).click();
+    await expect(page.getByText("Approved still image library", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Pipeline" }).click();
+    await expect(page.getByLabel("Generate local narration audio")).toBeVisible();
+    const binding = page.waitForResponse(r => r.url().endsWith(`/api/projects/${state.project.id}/assets`) && r.request().method() === "POST");
+    await page.getByLabel("Bind approved still images").click();
+    const refused = await binding;
+    expect(refused.status()).toBeGreaterThanOrEqual(400);
+    expect(await refused.text()).toMatch(/approv|review|image/i);
+    // This scope is a foundation only; music controls remain Story-only.
+    await expect(page.getByLabel("Save music approval")).toHaveCount(0);
+  });
+
 });
