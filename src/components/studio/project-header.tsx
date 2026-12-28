@@ -66,9 +66,12 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
   const lane = state.project.lane as VideoType;
   const meta = LANE_UI_META[lane];
   const job = state.job;
-  const renderState = job?.state ?? state.project.renderState;
-  const qcOverall = state.qc?.overall ?? state.project.qcOverall;
-  const ready =
+  const versionedStory = lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined);
+  const previousRender = versionedStory && job?.state === "ready" && job.planFingerprint !== state.planRevision?.fingerprint;
+  const previousQc = versionedStory && state.qc?.planFingerprint !== state.planRevision?.fingerprint;
+  const renderState = previousRender ? null : job?.state ?? state.project.renderState;
+  const qcOverall = previousQc ? null : state.qc?.overall ?? state.project.qcOverall;
+  const ready = !previousRender && !previousQc &&
     (qcOverall === "pass" || state.project.status === "ready") && (renderState === "ready" || state.project.status === "ready");
 
   return (
@@ -154,6 +157,7 @@ export function ProjectHeader({ state, briefDirty, onPatchTitle, onOpenNav }: Pr
             )}
 
             {/* render state chip */}
+            {previousRender && <span className="inline-flex shrink-0 items-center rounded-full border border-amber-600/60 bg-amber-950/40 px-2.5 py-1 text-xs text-amber-300">Previous revision export</span>}
             {renderState && (
               <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-xs ${jobStateTone(renderState)}`}>
                 render: {renderState}

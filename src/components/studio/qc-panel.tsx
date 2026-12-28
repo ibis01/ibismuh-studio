@@ -102,14 +102,17 @@ export function QcPanel({ state }: QcPanelProps) {
     if (beat) requestSeek(beat.narrationWindow.startMs + 40, ref);
   };
 
-  const overall = state.qc?.overall ?? null;
-  const checks = state.qc?.checks ?? [];
+  const versionedStory = state.project.lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined);
+  const previousQc = versionedStory && state.qc?.planFingerprint !== state.planRevision?.fingerprint;
+  const previousRender = versionedStory && state.job?.planFingerprint !== state.planRevision?.fingerprint;
+  const overall = previousQc ? null : state.qc?.overall ?? null;
+  const checks = previousQc ? [] : state.qc?.checks ?? [];
 
   const checklist = [
     { label: "Plan compiled", ok: Boolean(state.planRevision) },
     { label: "Narration measured", ok: Boolean(state.narrationAssetId && state.audioReceipt) },
     { label: "QC pass", ok: overall === "pass" },
-    { label: "Render ready", ok: (state.job?.state ?? state.project.renderState) === "ready" || state.project.status === "ready" },
+    { label: "Render ready", ok: !previousRender && ((state.job?.state ?? state.project.renderState) === "ready" || state.project.status === "ready") },
   ];
 
   return (
@@ -128,7 +131,9 @@ export function QcPanel({ state }: QcPanelProps) {
           </Button>
         </CardHeader>
         <CardContent className="grid gap-2.5">
-          {!state.qc ? (
+          {previousQc && state.qc ? (
+            <p role="status" className="text-xs text-amber-300">The previous QC report belongs to another revision. Run QC for the current transition plan.</p>
+          ) : !state.qc ? (
             <p className="text-xs text-zinc-500">
               No QC report yet — run QC to grade the plan and assets against the {state.planRevision?.plan.qcProfile ?? "lane"} profile.
             </p>

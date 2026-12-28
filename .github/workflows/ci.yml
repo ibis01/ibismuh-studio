@@ -273,6 +273,8 @@ jobs:
         run: npm run test:kb03-kenburns-quality
       - name: KB-03 caption integrity (offline)
         run: npm run test:kb03-caption-integrity
+      - name: TR-01 native Story frame clock and boundary repair (offline)
+        run: npm run test:tr01-story-transitions
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

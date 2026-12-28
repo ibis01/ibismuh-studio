@@ -24,9 +24,10 @@ interface LaneEditorProps {
   rc: FrameRenderCtx | null;
   drafts: SceneDraftApi;
   accentHex: string;
+  onRepaired?: () => Promise<void>;
 }
 
-export function LaneEditor({ state, rc, drafts, accentHex }: LaneEditorProps) {
+export function LaneEditor({ state, rc, drafts, accentHex, onRepaired }: LaneEditorProps) {
   const scenes = useMemo(() => state.planRevision?.laneScenes ?? [], [state.planRevision]);
   const selectedSceneRef = useStudioTransport((s) => s.selectedSceneRef);
   const setSelectedSceneRef = useStudioTransport((s) => s.setSelectedSceneRef);
@@ -56,7 +57,7 @@ export function LaneEditor({ state, rc, drafts, accentHex }: LaneEditorProps) {
 
   const imageFree = state.project.lane === "whiteboard" || state.project.lane === "graphics2d" || state.project.lane === "slides";
 
-  const workspaceProps = { state, rc, selectedRef: selectedSceneRef, windows, accentHex, drafts };
+  const workspaceProps = { state, rc, selectedRef: selectedSceneRef, windows, accentHex, drafts, onRepaired };
 
   return (
     <div className="grid gap-3">

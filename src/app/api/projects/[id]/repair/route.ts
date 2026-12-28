@@ -31,18 +31,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     } catch {
       return NextResponse.json({ error: "body must be JSON" }, { status: 400 });
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error:"body must be a JSON object" }, {status:400});
     const b = body as Record<string, unknown>;
     if (typeof b.op !== "string" || b.op.length === 0) {
       return NextResponse.json({ error: "op is required (a registry repair-operation id)" }, { status: 400 });
     }
-    if (typeof b.instruction !== "string" || b.instruction.trim().length === 0) {
+    if (b.op !== "scene-transition" && (typeof b.instruction !== "string" || b.instruction.trim().length === 0)) {
       return NextResponse.json({ error: "instruction is required" }, { status: 400 });
     }
-    const input: RepairInput = {
-      op: b.op,
-      ...(typeof b.sceneRef === "string" ? { sceneRef: b.sceneRef } : {}),
-      instruction: b.instruction,
-    };
+    let input: RepairInput;
+    if (b.op === "scene-transition") {
+      const t = b.transition as Record<string,unknown> | null;
+      if(typeof b.sceneRef!=="string" || typeof b.expectedPlanRevisionId!=="string" || typeof b.expectedPlanFingerprint!=="string" ||
+        !t || typeof t!=="object" || (t.style!=="cut"&&t.style!=="fade") || typeof t.durationMs!=="number" || !Number.isSafeInteger(t.durationMs) || (b.resetLegacyBoundaries!==undefined&&typeof b.resetLegacyBoundaries!=="boolean"))
+        return NextResponse.json({error:"typed Story boundary and expected revision/fingerprint required"},{status:400});
+      input={op:b.op,sceneRef:b.sceneRef,expectedPlanRevisionId:b.expectedPlanRevisionId,expectedPlanFingerprint:b.expectedPlanFingerprint,transition:{style:t.style,durationMs:t.durationMs},...(b.resetLegacyBoundaries===true?{resetLegacyBoundaries:true}:{})};
+    } else input={op:b.op,...(typeof b.sceneRef==="string"?{sceneRef:b.sceneRef}:{}),instruction:typeof b.instruction==="string"?b.instruction:undefined};
     const result = await repairProject(id, input);
     const state = await getProjectState(id);
     return NextResponse.json({ ...result, state }, { status: 200 });

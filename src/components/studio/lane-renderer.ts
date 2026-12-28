@@ -12,6 +12,8 @@ import type { PlanBeat, VideoPlanEnvelope } from "@/lib/ibismuh/plan-envelope";
 import type { TimelineOp } from "@/lib/ibismuh/timeline-ops";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
+import { storyFrameAtTime, storySceneProgress, storyTransitionProgress, type StoryTransitionClock } from "@/lib/ibismuh/story-transition-clock";
+import { storyBoundaryClock, assertStoryBoundaryTimeline } from "@/lib/ibismuh/story-boundary";
 import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
 // ---------- render context ----------
@@ -25,6 +27,35 @@ export interface FrameRenderCtx {
   /** Preloaded image cache keyed by asset url. */
   images: Map<string, HTMLImageElement>;
   accentHex: string;
+}
+
+// Versioned transition snapshots use the same cumulative frame clock as the
+// compositor. Historical Story transition suggestions were never rendered;
+// leave them hard cuts. A malformed explicit contract must not preview as a
+// different effect. Share by immutable plan object for the paint loop.
+const storyClockCache = new WeakMap<VideoPlanEnvelope, StoryTransitionClock | null>();
+function explicitStoryClock(rc: FrameRenderCtx): StoryTransitionClock | null {
+  if (rc.lane !== "story") return null;
+  if (storyClockCache.has(rc.plan)) return storyClockCache.get(rc.plan) ?? null;
+  const ops = rc.plan.timeline.ops.filter((op) => op.op === "transition" && ["story-boundary-v1", "story-boundary-v2"].includes(String(op.params?.contract)));
+  const compiled = storyBoundaryClock(rc.scenes, rc.plan.beats, rc.plan.audioReceipt?.durationMs ?? null, rc.plan.fps);
+  if (!compiled) {
+    if (ops.length) throw new Error("Story transition operation is missing its authored boundary");
+    storyClockCache.set(rc.plan, null); return null;
+  }
+  assertStoryBoundaryTimeline(rc.scenes, rc.plan.timeline.ops, compiled);
+  const { clock } = compiled;
+  storyClockCache.set(rc.plan, clock);
+  return clock;
+}
+
+let transitionLayer: HTMLCanvasElement | null = null;
+function drawUnavailableTransition(ctx: CanvasRenderingContext2D, w: number, h: number, detail: string): void {
+  ctx.fillStyle = "#0e0c0a"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = `500 ${Math.round(h * 0.026)}px sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(detail, w / 2, h / 2, w * 0.88);
+  ctx.textAlign = "left";
 }
 
 // ---------- image cache (shared by the preview player + static frames) ----------
@@ -88,19 +119,50 @@ export function pauseStoryVideos(): void {
 function storyVideoForScene(assets: AssetDTO[], sceneRef: string | undefined): AssetDTO | undefined {
   return sceneRef ? assets.find((asset) => asset.kind === "video" && asset.sceneRef === sceneRef) : undefined;
 }
+/** Resolve the genuine source samples used by the legacy moving overlap.
+ * Incoming starts at source frame 0; outgoing continues through its actual
+ * post-roll. A cut has one active source. No held-frame substitute. */
+function activeStorySourceSamples(rc: FrameRenderCtx, clock: StoryTransitionClock, timeMs: number) {
+  const sample = storyFrameAtTime(clock, timeMs);
+  const current = clock.scenes[sample.sceneIndex];
+  const incoming = { beat: rc.plan.beats[sample.sceneIndex], localFrame: sample.localFrame, sourceFrameCount: current.sourceFrameCount };
+  const previous = clock.scenes[sample.sceneIndex - 1];
+  const outgoing = previous && sample.localFrame < current.fadeFrames ? {
+    beat: rc.plan.beats[sample.sceneIndex - 1], localFrame: previous.frameCount + sample.localFrame,
+    sourceFrameCount: previous.sourceFrameCount,
+  } : null;
+  return { sample, current, incoming, outgoing, alpha: storyTransitionProgress(sample.localFrame, current.fadeFrames) };
+}
+
 export function syncStoryVideo(rc: FrameRenderCtx, tMs: number, playing: boolean): void {
-  const beat = rc.lane === "story" ? currentBeat(rc.plan, tMs) : null;
-  const asset = storyVideoForScene(rc.assets, beat?.sceneRef);
-  for (const [url, video] of storyVideoCache) {
-    if (!asset || url !== asset.url || !beat) { video.pause(); continue; }
-    video.muted = true;
-    const local = Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000);
-    if (video.readyState < 1 || !Number.isFinite(video.duration)) continue;
-    const target = Math.min(local, Math.max(0, video.duration - 0.01));
-    if (!video.seeking && Math.abs(video.currentTime - target) > (playing ? 0.12 : 0.02)) {
-      try { video.currentTime = target; } catch { /* loading indicator while unavailable */ }
+  const targets = new Map<string, { local: number; strict: boolean; fps: number }>();
+  try {
+    const clock = explicitStoryClock(rc);
+    if (clock) {
+      const { incoming, outgoing } = activeStorySourceSamples(rc, clock, tMs);
+      for (const part of [incoming, outgoing]) {
+        const asset = storyVideoForScene(rc.assets, part?.beat.sceneRef);
+        if (asset && part) targets.set(asset.url, { local: part.localFrame / clock.fps, strict: true, fps: clock.fps });
+      }
+    } else if (rc.lane === "story") {
+      const beat = currentBeat(rc.plan, tMs);
+      const asset = storyVideoForScene(rc.assets, beat?.sceneRef);
+      if (asset && beat) targets.set(asset.url, { local: Math.max(0, (tMs - beat.narrationWindow.startMs) / 1000), strict: false, fps: rc.plan.fps });
     }
-    if (playing && local < video.duration) { if (video.paused) void video.play().catch(() => undefined); }
+  } catch { /* Invalid explicit revision is visibly unavailable; pause media. */ }
+  for (const [url, video] of storyVideoCache) {
+    const target = targets.get(url);
+    if (!target) { video.pause(); continue; }
+    video.muted = true;
+    if (video.readyState < 1 || !Number.isFinite(video.duration)) continue;
+    // Explicit moving overlap cannot use an exhausted source's last frame.
+    if (target.strict && target.local >= video.duration) { video.pause(); continue; }
+    const local = target.strict ? target.local : Math.min(target.local, Math.max(0, video.duration - 0.01));
+    const driftLimit = target.strict ? (playing ? 2 / target.fps : 0.012) : (playing ? 0.12 : 0.02);
+    if (!video.seeking && Math.abs(video.currentTime - local) > driftLimit) {
+      try { video.currentTime = local; } catch { /* loading indicator while unavailable */ }
+    }
+    if (playing && target.local < video.duration) { if (video.paused) void video.play().catch(() => undefined); }
     else video.pause();
   }
 }
@@ -412,6 +474,7 @@ function drawKenBurnsScene(
   tMs: number,
   rc: FrameRenderCtx,
   beat: PlanBeat | null,
+  frameProgress?: number,
 ): void {
   const scene = sceneById(rc.scenes, beat?.sceneRef ?? null);
   const ops = rc.plan.timeline.ops;
@@ -442,16 +505,17 @@ function drawKenBurnsScene(
   const asset = imageAssetForScene(rc.assets, beat?.sceneRef ?? null);
   const img = asset ? rc.images.get(asset.url) : undefined;
 
-  if (showOp && img) {
+  if (showOp && img?.complete && img.naturalWidth > 0) {
     // current camera pose: the active cameraMove op for this scene, eased
     const camOps = ops.filter((op) => op.op === "cameraMove" && op.sceneRef === (beat?.sceneRef ?? undefined));
-    const activeCam = opsActiveAt(camOps, tMs)[0] ?? null;
+    const activeCam = frameProgress == null ? opsActiveAt(camOps, tMs)[0] ?? null : camOps[0] ?? null;
     let rect: CameraRect = { x: 0, y: 0, w: 1, h: 1 };
     if (activeCam) {
       const start = safeJson<CameraRect | null>(activeCam.params?.start, null);
       const end = safeJson<CameraRect | null>(activeCam.params?.end, null);
       if (start && end) {
-        const k = kenBurnsProgress(activeCam, tMs, String(activeCam.params?.easing ?? "smooth"));
+        const easing = String(activeCam.params?.easing ?? "smooth");
+        const k = frameProgress == null ? kenBurnsProgress(activeCam, tMs, easing) : easing === "linear" ? frameProgress : easeInOut(frameProgress);
         rect = {
           x: lerp(start.x, end.x, k),
           y: lerp(start.y, end.y, k),
@@ -466,6 +530,61 @@ function drawKenBurnsScene(
   } else {
     // DECLARED fallback: no provider art yet — the gradient board carries the scene.
     drawGradientBoard(ctx, w, h, scene, rc.accentHex);
+  }
+}
+
+/** The selected legacy Fade uses real moving source handles. Its alpha is
+ * sampled with the shared frame clock; both images traverse their authored
+ * start/end crops over their extended source allocation. Stock follows the
+ * exact source-local sample, with no freeze, fallback or blended captions. */
+function drawStoryFrame(ctx: CanvasRenderingContext2D, w: number, h: number, tMs: number, rc: FrameRenderCtx, beat: PlanBeat | null): void {
+  ctx.canvas.dataset.storyPreviewStatus = "waiting";
+  delete ctx.canvas.dataset.storyPreviewFrame;
+  try {
+    const clock = explicitStoryClock(rc);
+    if (!clock) { drawKenBurnsScene(ctx, w, h, tMs, rc, beat); ctx.canvas.dataset.storyPreviewStatus="legacy"; return; }
+    const { sample, incoming, outgoing, alpha } = activeStorySourceSamples(rc, clock, tMs);
+    const markReady=()=>{ctx.canvas.dataset.storyPreviewFrame=String(sample.frame);ctx.canvas.dataset.storyPreviewStatus="ready";};
+    const ready = (part: typeof incoming) => {
+      const image = imageAssetForScene(rc.assets, part.beat.sceneRef);
+      const stock = storyVideoForScene(rc.assets, part.beat.sceneRef);
+      if (stock) {
+        if (image) return false;
+        const video = storyVideoCache.get(stock.url);
+        const local = part.localFrame / clock.fps;
+        return Boolean(video && !video.error && video.readyState >= 2 && !video.seeking &&
+          video.videoWidth > 0 && video.videoHeight > 0 && local < video.duration &&
+          Math.abs(video.currentTime - local) <= (video.paused ? 1 / clock.fps : 2 / clock.fps));
+      }
+      const img = image ? rc.images.get(image.url) : undefined;
+      return Boolean(img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+    };
+    // At the exact first overlap frame xfade opacity is zero, so only the
+    // real outgoing sample is visible. Do not block that valid frame on a
+    // still-loading incoming source; later visible overlap frames need both.
+    if (((!outgoing || alpha > 0) && !ready(incoming)) || (outgoing && !ready(outgoing))) {
+      drawUnavailableTransition(ctx, w, h, "Transition media unavailable or loading — review approved assets");
+      return;
+    }
+    const paint = (target: CanvasRenderingContext2D, part: typeof incoming) => {
+      const ms = part.beat.narrationWindow.startMs + part.localFrame * 1000 / clock.fps;
+      drawKenBurnsScene(target, w, h, ms, rc, part.beat, storySceneProgress(part.localFrame, part.sourceFrameCount));
+    };
+    if (!outgoing || alpha >= 1) { paint(ctx, incoming); markReady(); return; }
+    paint(ctx, outgoing);
+    if (alpha <= 0) { markReady(); return; }
+    transitionLayer ??= document.createElement("canvas");
+    if (transitionLayer.width !== w) transitionLayer.width = w;
+    if (transitionLayer.height !== h) transitionLayer.height = h;
+    const layer = transitionLayer.getContext("2d");
+    if (!layer) throw new Error("Transition layer unavailable");
+    paint(layer, incoming);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.drawImage(transitionLayer, 0, 0); ctx.restore();
+    markReady();
+  } catch {
+    ctx.canvas.dataset.storyPreviewStatus="invalid";
+    drawUnavailableTransition(ctx, w, h, "Transition preview unavailable — reload or re-author obsolete plan");
   }
 }
 
@@ -1185,8 +1304,10 @@ export function drawFrame(
 
   switch (rc.lane) {
     case "classic":
-    case "story":
       drawKenBurnsScene(ctx, w, h, tMs, rc, beat);
+      break;
+    case "story":
+      drawStoryFrame(ctx, w, h, tMs, rc, beat);
       break;
     case "whiteboard":
       drawWhiteboardFrame(ctx, w, h, tMs, rc, beat);
@@ -1203,7 +1324,16 @@ export function drawFrame(
   }
 
   // caption bar (all lanes carry caption ops)
-  const captionOp = sceneOps.find((op) => op.op === "caption");
+  let captionOp = sceneOps.find((op) => op.op === "caption");
+  if (rc.lane === "story") {
+    try {
+      const clock = explicitStoryClock(rc);
+      if (clock) {
+        const frame = storyFrameAtTime(clock, tMs).frame;
+        captionOp = ops.find((op) => op.op === "caption" && Math.round(op.startMs * clock.fps / 1000) <= frame && frame < Math.round(op.endMs * clock.fps / 1000));
+      }
+    } catch { captionOp = undefined; }
+  }
   if (captionOp) {
     if (rc.lane === "story") drawStoryCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
     else drawCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
@@ -1211,7 +1341,7 @@ export function drawFrame(
 
   // transition overlay near scene start
   const transitionOp = sceneOps.find((op) => op.op === "transition");
-  if (transitionOp) {
+  if (transitionOp && rc.lane !== "story") {
     drawTransitionOverlay(ctx, w, h, transitionOp, tMs);
   }
 

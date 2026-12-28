@@ -63,6 +63,7 @@ import { currentLaneContractStamp } from "./lane-contracts";
 import { cameraForResolvedStoryAsset } from "./kenburns-quality";
 import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { assembleLane } from "./assemble";
+import { storyBoundaryClock, assertStoryBoundaryTimeline } from "./story-boundary";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
 import { LocalNarrationError, localNarrationIdentity, localNarrationTextHash, narrationReceiptMatchesVoice, synthesizeLocalNarrationParts } from "./providers/story-local-tts";
@@ -155,6 +156,64 @@ async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
   if(project.lane!=="story")return;
   const active=await db.renderJob.findFirst({where:{projectId:project.id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}});
   if(active)throw new HttpError(409,"cannot modify Story render inputs while a render is active");
+}
+
+/** Validate the persisted explicit boundary and exact still/stock bindings.
+ * Editing requires both fade endpoints to be current verified approved media; no stock/stock fade. Rendering
+ * requires refreshed approvals of every reused visual; an old revision has no
+ * authority to approve a new timeline or music mix. Bytes are hashed by the
+ * normal durable render copy path, not regenerated here. */
+async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioProject, approvalRevision: PlanRevision, doc: PlannerOutput, plan: VideoPlanEnvelope, rendering: boolean): Promise<void> {
+  if (!doc.scenes.some(s=>s.storyBoundary!==undefined)) return;
+  let contract: ReturnType<typeof storyBoundaryClock>;
+  try { contract=storyBoundaryClock(doc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps); }
+  catch(err){throw new HttpError(400,errorMessage(err));}
+  if(!contract||plan.narration.source==="estimate"||!plan.audioReceipt)throw new HttpError(409,"Story boundary requires measured narration");
+  const approvalPlan=parsePlanEnvelope(approvalRevision.planJson);
+  if(!approvalPlan.audioReceipt||audioReceiptHash(approvalPlan.audioReceipt)!==audioReceiptHash(plan.audioReceipt))
+    throw new HttpError(409,"Story narration changed since approved revision; recompile and review");
+  try{assertStoryBoundaryTimeline(doc.scenes,plan.timeline.ops,contract);}catch(err){throw new HttpError(409,errorMessage(err));}
+  const receipt=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:orgId()},orderBy:[{createdAt:"desc"},{id:"desc"}]});
+  const parsedReceipt=receipt?tryParseAudioReceipt(receipt.receiptJson):null;
+  if(!receipt?.narrationAssetId||!parsedReceipt||receipt.sourceHash!==plan.audioReceipt.sourceHash||audioReceiptHash(parsedReceipt)!==audioReceiptHash(plan.audioReceipt))
+    throw new HttpError(409,"Story narration changed; recompile and review");
+  const narrationAsset=await tx.assetRecord.findFirst({where:{id:receipt.narrationAssetId,projectId:project.id,organizationId:orgId(),kind:"audio"}});
+  if(!narrationAsset||narrationAsset.contentHash!==parsedReceipt.sourceHash)throw new HttpError(409,"Story measured narration asset is unavailable");
+  const fadeRefs=new Set(doc.scenes.flatMap(s=>s.storyBoundary?.style==="fade"?[s.storyBoundary.fromSceneRef,s.id]:[]));
+  const rows=await tx.assetRecord.findMany({where:{projectId:project.id,organizationId:orgId(),assetId:{in:doc.scenes.map(s=>`img-${s.id}`)}}});
+  const byScene=new Map(rows.map(a=>[a.sceneRef,a]));
+  for(const s of doc.scenes){
+    const b=s.storyBoundary;
+    if(b?.style==="fade"&&byScene.get(b.fromSceneRef)?.kind==="video"&&byScene.get(s.id)?.kind==="video")throw new HttpError(409,"Story stock-to-stock fade is not supported");
+  }
+  const policy=JSON.parse(project.briefJson).contentPolicy==="islamic-history"?"islamic-history":"standard";
+  for(const [i,scene] of doc.scenes.entries()){
+    const asset=byScene.get(scene.id);
+    if(!fadeRefs.has(scene.id)&&(!rendering||asset?.sourceKind!=="reused"))continue;
+    if(!asset||asset.sceneRef!==scene.id||asset.assetId!==`img-${scene.id}`||!["image","video"].includes(asset.kind)||asset.sourceKind!=="reused")
+      throw new HttpError(409,"Story fade requires two approved bound visual assets");
+    const m=plan.assets.find(a=>a.assetId===asset.assetId);
+    const approvedManifest=approvalPlan.assets.find(a=>a.assetId===asset.assetId);
+    if(!m||!approvedManifest||canonicalStringify(approvedManifest)!==canonicalStringify(m)||m.contentHash!==asset.contentHash||m.storageKey!==asset.storageKey||
+      (asset.kind==="video"&&(m.mediaKind!=="video"||m.durationMs!==asset.durationMs)))
+      throw new HttpError(409,"Story asset binding changed; recompile and review");
+    const e=await tx.studioEvent.findFirst({where:{projectId:project.id,organizationId:orgId(),stage:"story-asset-decision",sceneRef:scene.id},orderBy:[{createdAt:"desc"},{id:"desc"}]});
+    let d:{status?:string;assetId?:string;planRevisionId?:string;planFingerprint?:string;contentPolicy?:string;approvedContentHash?:string};
+    try{d=JSON.parse(e?.message??"{}");}catch{throw new HttpError(409,"Story visual approval invalid; review again");}
+    if(!d.assetId||d.status!=="approved"||d.planRevisionId!==approvalRevision.id||d.planFingerprint!==approvalRevision.fingerprint||d.contentPolicy!==policy)
+      throw new HttpError(409,"Story boundary visual approvals are stale; approve existing assets for current revision");
+    const library=await tx.mediaAsset.findFirst({where:{id:d.assetId,organizationId:orgId(),kind:asset.kind,storageKey:asset.storageKey,OR:[{videoId:null},{videoId:project.id}]}});
+    if(!library||library.verificationStatus!=="pass"||library.contentHash!==asset.contentHash||
+      !library.width||!library.height||library.width!==asset.width||library.height!==asset.height||
+      !library.sourcePageUrl||!library.licenseUrl||!library.licenseLabel||!["approved","provider-licensed","attribution-required"].includes(library.rightsStatus)||
+      !storyVideoAllowedForPolicy(library,policy==="islamic-history")||
+      (library.attributionRequired&&!library.attributionText)||
+      (asset.kind==="video"&&(!verifiedStoryVideo(library)||d.approvedContentHash!==asset.contentHash||library.durationMs!==asset.durationMs)))
+      throw new HttpError(409,"Story transition requires verified rights-cleared current media");
+    const sourceMs=Math.ceil(contract.clock.scenes[i].sourceFrameCount*1000/contract.clock.fps);
+    if(asset.kind==="video"&&(!asset.durationMs||asset.durationMs<sourceMs))
+      throw new HttpError(409,`Story stock clip ${scene.id} too short: requires ${sourceMs}ms including authored outgoing post-roll; choose longer source or shorter fade`);
+  }
 }
 
 async function listAssets(projectId: string): Promise<AssetDTO[]> {
@@ -309,7 +368,7 @@ function proportionalSentenceSpans(sentences: string[], durationMs: number): Sen
  */
 export async function compilePlan(
   projectId: string,
-  options?: { reuseLaneDoc?: PlannerOutput },
+  options?: { reuseLaneDoc?: PlannerOutput; transitionBase?: { id:string; fingerprint:string; updatedAt:Date } },
 ): Promise<PlanRevisionDTO> {
   const project = await loadProjectRow(projectId);
   await refuseActiveStoryRender(project);
@@ -329,8 +388,16 @@ export async function compilePlan(
   // repair law is that an amendment recompiles from the edited document,
   // never a fresh LLM draft that would silently overwrite the edit.
   let plannerOutput: PlannerOutput;
+  // Recompiling the same Story document does not discard explicit creator boundaries.
+  const existing = lane.type === "story" && project.currentPlanRevisionId
+    ? await db.planRevision.findFirst({ where:{id:project.currentPlanRevisionId,projectId,organizationId:orgId(),briefHash} }) : null;
+  const existingDoc = existing ? parseLaneDoc(existing.laneDocJson) : null;
+  if (options?.transitionBase && (project.currentPlanRevisionId !== options.transitionBase.id || existing?.fingerprint !== options.transitionBase.fingerprint || project.updatedAt.getTime() !== options.transitionBase.updatedAt.getTime()))
+    throw new HttpError(409,"Story transition plan changed; reload");
   if (options?.reuseLaneDoc) {
     plannerOutput = options.reuseLaneDoc;
+  } else if (existingDoc?.scenes.some(s => s.storyBoundary !== undefined)) {
+    plannerOutput = existingDoc;
   } else {
     try {
       plannerOutput = await planLane(lane.type, {
@@ -406,7 +473,7 @@ export async function compilePlan(
     where: { projectId, organizationId: orgId(), kind: lane.type === "story" ? { in: ["image", "video"] } : "image" },
     orderBy: { createdAt: "asc" },
   });
-  if (lane.type === "story") {
+  if (lane.type === "story" && !options?.transitionBase) {
     const keys = assetRows.map((a) => a.storageKey).filter((key): key is string => Boolean(key));
     const library = keys.length ? await db.mediaAsset.findMany({ where: { organizationId: orgId(), kind: "image", storageKey: { in: keys } } }) : [];
     for (const scene of plannerOutput.scenes) {
@@ -422,14 +489,10 @@ export async function compilePlan(
     }
   }
   // lane-timeline
-  const assembled = await assembleLane({
-    lane: lane.type,
-    plannerOutput,
-    audioReceipt,
-    width: geometry.width,
-    height: geometry.height,
-    fps: project.fps,
-  });
+  let assembled: ReturnType<typeof assembleLane>;
+  try {
+    assembled = assembleLane({ lane:lane.type, plannerOutput, audioReceipt, width:geometry.width, height:geometry.height, fps:project.fps });
+  } catch (err) { throw new HttpError(400,`Story transition compile failed: ${errorMessage(err)}`); }
 
   // The narration plan states its declared timing source.
   const fullNarration = plannerOutput.scenes.map((s) => s.narration).join("\n\n");
@@ -484,7 +547,8 @@ export async function compilePlan(
     throw new HttpError(400, `plan compile failed: ${errorMessage(err)}`);
   }
 
-  const revRow = await db.planRevision.create({
+  const persist = async (tx: RenderTxClient) => {
+    const revRow = await tx.planRevision.create({
     data: {
       projectId,
       organizationId: orgId(),
@@ -500,14 +564,32 @@ export async function compilePlan(
     },
   });
 
-  await db.planRevision.updateMany({
+  await tx.planRevision.updateMany({
     where: { projectId, organizationId: orgId(), id: { not: revRow.id }, status: { not: "superseded" } },
     data: { status: "superseded" },
   });
-  await db.studioProject.update({
+  await tx.studioProject.update({
     where: { id: projectId },
     data: { currentPlanRevisionId: revRow.id, status: "planned" },
   });
+  return revRow;
+  };
+  // Versioned Story edit/recompile coordinates with the durable render admission
+  // lock and the same exact project CAS as review. Old revisions are never
+  // superseded unless the whole new transaction succeeds.
+  const versioned = lane.type === "story" && plannerOutput.scenes.some(s=>s.storyBoundary!==undefined);
+  const revRow = versioned ? await db.$transaction(async tx=>{
+    await lockStudioAdmission(tx,orgId());
+    const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{updatedAt:new Date()}});
+    if(guard.count!==1)throw new HttpError(409,"Story changed during transition compilation; reload");
+    if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true}}))
+      throw new HttpError(409,"cannot change Story boundary while rendering");
+    if(options?.transitionBase) {
+      if(!currentRow||currentRow.id!==options.transitionBase.id||currentRow.fingerprint!==options.transitionBase.fingerprint)throw new HttpError(409,"Story transition plan changed");
+      await validateStoryBoundaryMedia(tx,project,currentRow,plannerOutput,plan,false);
+    }
+    return persist(tx);
+  }) : await persist(db);
   await writeStudioEvent(projectId, "content-plan", `plan revision ${revision} compiled (fingerprint ${plan.fingerprint.slice(0, 12)})`);
 
   return mapPlanRevision(revRow);
@@ -563,7 +645,9 @@ export async function generateAssetsForPlan(projectId: string): Promise<AssetDTO
       const isVideo = library.kind === "video";
       if (isVideo) {
         const beat = parsePlanEnvelope(revRow.planJson).beats.find((value) => value.sceneRef === scene.id);
-        const neededMs = beat ? beat.narrationWindow.endMs - beat.narrationWindow.startMs : scene.estimatedDurationMs;
+        const plan=parsePlanEnvelope(revRow.planJson);
+        const boundary=storyBoundaryClock(laneDoc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps);
+        const neededMs = boundary ? Math.ceil(boundary.clock.scenes[laneDoc.scenes.indexOf(scene)].sourceFrameCount*1000/plan.fps) : beat ? beat.narrationWindow.endMs - beat.narrationWindow.startMs : scene.estimatedDurationMs;
         if (!verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, briefPolicy === "islamic-history") || approvedDecision?.mediaKind !== "video" || approvedDecision.approvedContentHash !== library.contentHash || !library.durationMs || library.durationMs < neededMs) {
           throw new Error(`approved stock video ${approvedAssetId} cannot cover ${scene.id} with verified silent rights-cleared bytes; review it again`);
         }
@@ -643,7 +727,11 @@ const REPAIR_TEXT_TARGETS: Record<string, "visualIntent" | "narration" | "captio
 export interface RepairInput {
   op: string;
   sceneRef?: string;
-  instruction: string;
+  instruction?: string;
+  expectedPlanRevisionId?: string;
+  expectedPlanFingerprint?: string;
+  transition?: {style:"cut"|"fade";durationMs:number};
+  resetLegacyBoundaries?: boolean;
 }
 
 export interface RepairResult {
@@ -669,12 +757,12 @@ export async function repairProject(projectId: string, input: RepairInput): Prom
       `repair op "${input.op}" is not declared for lane "${lane.type}" (declared: ${lane.repairOperations.join(", ")})`,
     );
   }
-  if (typeof input.instruction !== "string" || input.instruction.trim().length === 0) {
+  if (input.op !== "scene-transition" && (typeof input.instruction !== "string" || input.instruction.trim().length === 0)) {
     throw new HttpError(400, "a repair requires a non-empty instruction");
   }
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
-  const instruction = input.instruction.trim();
+  const instruction = input.instruction?.trim() ?? "";
 
   // Locate the scoped scene — repairs are scene-scoped by definition.
   const scene = laneDoc.scenes.find((s) => s.id === input.sceneRef) ?? null;
@@ -686,12 +774,21 @@ export async function repairProject(projectId: string, input: RepairInput): Prom
   const affectedAssets: string[] = [];
 
   if (input.op === "scene-transition") {
-    // Declared, deterministic, but a transition choice rides the planner's
-    // cycle in this sandbox — honest answer instead of a fake edit.
-    throw new HttpError(
-      400,
-      "repair op scene-transition is declared for this lane but transition cycling is planner-owned in this sandbox — recompile the plan after a brief edit instead",
-    );
+    const t=input.transition;
+    if(lane.type!=="story"||!scene||!t||!["cut","fade"].includes(t.style)||!Number.isSafeInteger(t.durationMs))
+      throw new HttpError(400,"Story transition requires a scene and typed cut/fade duration");
+    if(input.expectedPlanRevisionId!==revRow.id||input.expectedPlanFingerprint!==revRow.fingerprint)
+      throw new HttpError(409,"Story transition revision changed; reload");
+    const i=laneDoc.scenes.indexOf(scene);
+    if(i<1)throw new HttpError(400,"first Story scene has no incoming boundary");
+    const legacy=laneDoc.scenes.filter(s=>s.storyBoundary?.version===1);
+    if(legacy.length&&!input.resetLegacyBoundaries)throw new HttpError(409,"Obsolete Story v1 transitions require explicit replacement; confirm reset of old choices");
+    if(input.resetLegacyBoundaries&&!legacy.length)throw new HttpError(400,"Legacy boundary reset requires existing v1 choices");
+    if(input.resetLegacyBoundaries)for(const s of legacy)delete s.storyBoundary;
+    scene.storyBoundary={version:2,style:t.style,requestedMs:t.durationMs,fromSceneRef:laneDoc.scenes[i-1].id,toSceneRef:scene.id};
+    const newRev=await compilePlan(projectId,{reuseLaneDoc:laneDoc,transitionBase:{id:revRow.id,fingerprint:revRow.fingerprint,updatedAt:project.updatedAt}});
+    await writeStudioEvent(projectId,"content-plan",`Story boundary ${t.style} ${t.durationMs}ms on ${scene.id}; new revision ${newRev.revision}; review existing media and music approvals again`,"info",scene.id);
+    return {planRevision:newRev,changedScene:scene.id,affectedAssets:[],invalidatedStages:invalidationSet("scene-render")};
   }
   if (input.op === "rig-assignment") {
     throw new HttpError(
@@ -1235,6 +1332,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         scenes: state.scenes,
         narrationPath: state.narrationPath,
         normalizeStoryNarration: ctx.lane === "story",
+        ...(ctx.lane === "story" && ctx.laneDoc.scenes.some(s=>s.storyBoundary!==undefined) ? {storyTransitions:true} : {}),
         ...(ctx.captionMode === "burned" ? { storyCaptions: validatedStoryCaptionCues(ctx.plan.timeline.ops, ctx.laneDoc.scenes.map(s => s.narration).join(" "), ctx.receipt?.durationMs ?? 0) } : {}),
         checkCancelled: async () => {
           await assertNotCancelled(ctx.jobId);
@@ -1605,7 +1703,14 @@ async function runRenderJob(jobId: string): Promise<void> {
     if (localNarrationIdentity(project.voice) && (!narrationRow || !narrationPath || narrationRow.contentHash !== receipt?.sourceHash)) {
       throw new RenderStageError("provider-auth", "selected local Story voice narration asset is missing or stale; generate narration again");
     }
-    const durations = lane.type === "story" && receipt
+    const boundary = lane.type === "story" ? storyBoundaryClock(laneDoc.scenes,plan.beats,receipt?.durationMs??null,plan.fps) : null;
+    if(boundary) {
+      try { assertStoryBoundaryTimeline(laneDoc.scenes,plan.timeline.ops,boundary); }
+      catch (err) { throw new RenderStageError("invalid-input",errorMessage(err)); }
+      await validateStoryBoundaryMedia(db,project,revRow,laneDoc,plan,true);
+    }
+    const durations = boundary ? new Map(laneDoc.scenes.map((scene,i)=>[scene.id,boundary.durations[i]])) :
+      lane.type === "story" && receipt
       ? new Map(plan.beats.map((beat) => [beat.sceneRef ?? beat.id, beat.narrationWindow.endMs - beat.narrationWindow.startMs]))
       : computeSceneDurationsMs(laneDoc.scenes, receipt);
     compose = {
@@ -1616,15 +1721,16 @@ async function runRenderJob(jobId: string): Promise<void> {
         if (asset?.kind === "video") {
           const manifest = plan.assets.find((entry) => entry.assetId === asset.assetId);
           const islamicHistory = (() => { try { return JSON.parse(project.briefJson).contentPolicy === "islamic-history"; } catch { return true; } })();
-          if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < durationMs || library.durationMs !== asset.durationMs) {
+          if (lane.type !== "story" || !library || !verifiedStoryVideo(library) || !storyVideoAllowedForPolicy(library, islamicHistory) || library.contentHash !== asset.contentHash || !manifest || manifest.mediaKind !== "video" || manifest.contentHash !== asset.contentHash || manifest.storageKey !== asset.storageKey || !asset.durationMs || asset.durationMs < (boundary ? Math.ceil(boundary.clock.scenes[laneDoc.scenes.indexOf(s)].sourceFrameCount*1000/plan.fps) : durationMs) || library.durationMs !== asset.durationMs) {
             throw new RenderStageError("provider-stale-asset", `stock video ${asset.assetId} is no longer verified, licensed, policy-safe, plan-bound, or long enough — review this scene`);
           }
-          return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await copyBound(asset), camera: null };
+          return { sceneRef: s.id, durationMs, imagePath: null, videoPath: await copyBound(asset), camera: null, ...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}) };
         }
         const camera = s.camera ?? null;
         return {
           sceneRef: s.id,
           durationMs,
+          ...(s.storyBoundary?{transition:{kind:s.storyBoundary.style,durationMs:s.storyBoundary.requestedMs}}:{}),
           imagePath: asset ? await copyBound(asset) : null,
           camera,
           ...(lane.type === "story" && library?.width && library.height ? { storySourceSize: { width: library.width, height: library.height } } : {}),
@@ -1913,7 +2019,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
   await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
-  const { plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
+  const { revRow, plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
+  if(lane.type==="story")await validateStoryBoundaryMedia(db,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);
   if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
   const approvedMusic=lane.type==="story"?parseApprovedMusic(project.musicSelectionJson):null;
   if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
@@ -1964,7 +2071,7 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
       if(lock.count!==1)throw new HttpError(409,"project changed during render admission; reload and retry");
     }
     const allocated=await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "render", captionMode,approvedMusic);
-    if(tier!==null)await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
+    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
     return allocated;
   });
   if(tier!==null){kickQueue();return mapJob(job);}
@@ -2041,7 +2148,14 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
   const lane = resolveLane(project.lane);
-  const { plan } = await loadRenderPlan(project);
+  const { revRow, plan } = await loadRenderPlan(project);
+  // An explicit transition revision cannot revive a previous music approval
+  // through Resume. Validate the current selection before allocation/charging;
+  // the existing transaction still compares the prior fingerprint.
+  if(lane.type==="story"&&parseLaneDoc(revRow.laneDocJson).scenes.some(s=>s.storyBoundary!==undefined)){
+    const music=parseApprovedMusic(project.musicSelectionJson);
+    if(music)await validatedStudioMusic(project,music);
+  }
 
   // ADR 0002 D4 — resume rides the SAME gate as start, in the same
   // transaction as its own allocation. The historical gap (resume accepted a
@@ -2078,7 +2192,7 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
       if(lock.count!==1)throw new HttpError(409,"project changed during resume");
     }
     const allocated = await allocateJobInTx(tx, project, tier!==null?STUDIO_RENDER_KIND:lane.queueJobKind, plan.fingerprint, "resume", last.captionMode === "burned" && lane.type === "story" ? "burned" : "clean",priorMusic);
-    if(tier!==null)await enqueueStudioRenderInTx(tx,project,allocated,tier,true);
+    if(tier!==null){await validateStoryBoundaryMedia(tx,project,revRow,parseLaneDoc(revRow.laneDocJson),plan,true);await enqueueStudioRenderInTx(tx,project,allocated,tier,true);}
     return { job: allocated, fromState: last.state };
   });
 
@@ -2125,6 +2239,7 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
       if(!planRow||parsePlanEnvelope(planRow.planJson).fingerprint!==current.planFingerprint)throw new HttpError(409,"plan changed; start a new render");
       const updated=await tx.renderJob.update({where:{id:current.id},data:{kind:STUDIO_RENDER_KIND,state:"queued",cancelRequested:false,endedAt:null,label:"Queued (retry)"}});
       // Same explicitly bounded logical attempt, new durable retry generation.
+      await validateStoryBoundaryMedia(tx,project,planRow,parseLaneDoc(planRow.laneDocJson),parsePlanEnvelope(planRow.planJson),true);
       await enqueueStudioRenderInTx(tx,project,updated,tier,false);
       return updated;
     });

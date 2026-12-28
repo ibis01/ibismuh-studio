@@ -4,6 +4,7 @@ import { requireUser, orgId } from "@/lib/ibismuh/tenant";
 import { ACTIVE_JOB_STATES, HttpError, errorResponse } from "@/lib/ibismuh/dto-mappers";
 import { getProjectState } from "@/lib/ibismuh/repo";
 import { directVisualStory } from "@/lib/ibismuh/visual-director";
+import { storyBoundaryClock } from "@/lib/ibismuh/story-boundary";
 import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,12 @@ async function load(id: string) {
     (!d.contentPolicy || d.contentPolicy === (projectPolicy ?? "standard"));
   const latest = new Map(decisions.filter(validDecision).map((d) => [d.sceneId, d]));
   const prior = [...latest.values()].filter((d) => d.status !== "declined" && d.assetId).map((d) => d.assetId as string);
+  const versioned = currentRevision && !currentRevision.laneScenes.some(s=>s.storyBoundary?.version===1)
+    ? storyBoundaryClock(currentRevision.laneScenes,currentRevision.plan.beats,currentRevision.plan.audioReceipt?.durationMs??null,currentRevision.plan.fps)
+    : null; // old v1 must be explicitly replaced; review can still approve its existing assets
   const minimumDurationMs = (sceneId: string) => {
+    const i=currentRevision?.laneScenes.findIndex(s=>s.id===sceneId)??-1;
+    if(versioned&&i>=0)return Math.ceil(versioned.clock.scenes[i].sourceFrameCount*1000/versioned.clock.fps);
     const window = state.planRevision?.plan.beats.find((beat) => beat.sceneRef === sceneId)?.narrationWindow;
     return window ? window.endMs - window.startMs : 0;
   };
@@ -68,6 +74,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     if (action === "decline") selection = declineStoryAsset(current, typeof body?.reason === "string" ? body.reason : undefined);
     else { if (!assetId) throw new Error("assetId is required"); if (action === "replace") selection = replaceStoryAsset(current, assetId, typeof body?.reason === "string" ? body.reason : "editor replacement", shot, loaded.assets, opts); else if (action === "approve") selection = approveStoryAsset({ ...current, assetId }, shot, loaded.assets, opts); else selection = selectStoryAsset(current, assetId, shot, loaded.assets, opts); }
     const chosen = loaded.assets.find((asset) => asset.id === selection.assetId);
+    if(chosen?.kind==="video"){
+      const scenes=loaded.state.planRevision?.laneScenes??[];
+      const peers=new Set(scenes.flatMap(s=>{const b=s.storyBoundary;return b?.version===2&&b.style==="fade"?(b.fromSceneRef===sceneId?[s.id]:s.id===sceneId?[b.fromSceneRef]:[]):[];}));
+      if(loaded.state.assets.some(a=>a.sceneRef&&peers.has(a.sceneRef)&&a.kind==="video"))
+        throw new HttpError(409,"Story stock-to-stock fade is not supported; choose a still or explicitly change the boundary to Cut");
+    }
     await db.$transaction(async tx=>{
       // Same project CAS as render admission. A visual choice cannot race
       // an already-admitted immutable Story render or publication.
