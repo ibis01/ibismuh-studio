@@ -1,4 +1,4 @@
-export { ORIGINAL_MUSIC_MOODS, ORIGINAL_MUSIC_ENERGIES, ORIGINAL_MUSIC_VERSION_V2, defaultOriginalMusicEnergy, parseOriginalMusicControls, buildOriginalMusicRecipe } from "./original-music-recipe";
+export { ORIGINAL_MUSIC_MOODS, ORIGINAL_MUSIC_ENERGIES, ORIGINAL_MUSIC_VERSION_V2, ORIGINAL_MUSIC_VERSION_V3, defaultOriginalMusicEnergy, parseOriginalMusicControls, buildOriginalMusicRecipe } from "./original-music-recipe";
 export type { OriginalMusicControls, OriginalMusicMood, OriginalMusicEnergy, OriginalMusicRecipe } from "./original-music-recipe";
 import type { OriginalMusicControls } from "./original-music-recipe";
 export interface OriginalMusicRequestDTO {

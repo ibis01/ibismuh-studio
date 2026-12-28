@@ -284,6 +284,8 @@ jobs:
         run: npm run test:mus01-original-music
       - name: MUS02 versioned original music arrangement and approval compatibility
         run: npm run test:mus02-original-music
+      - name: MUS03 expressive original music sections and immutable version compatibility
+        run: npm run test:mus03-original-music
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

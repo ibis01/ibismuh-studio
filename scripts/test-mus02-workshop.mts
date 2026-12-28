@@ -45,7 +45,7 @@ try{
   const before=await db.musicTrack.findUniqueOrThrow({where:{id:old.t.id}});
   const oldPayload=(await db.job.findUniqueOrThrow({where:{id:old.j.id}})).payload;
   await scope(()=>assertApprovedOriginalMusicTrack(before));
-  await assert.rejects(()=>scope(()=>requestOriginalMusic({...v1,version:"studio-original-v3"})),/Invalid/);
+  await assert.rejects(()=>scope(()=>requestOriginalMusic({...v1,version:"studio-original-v4"})),/Invalid/);
 
   const rich=await generate(v2);
   assert.notEqual(rich.r.recipeFingerprint,old.r.recipeFingerprint);assert.notEqual(rich.t.id,old.t.id);assert.notEqual(rich.t.storageFingerprint,old.t.storageFingerprint);
