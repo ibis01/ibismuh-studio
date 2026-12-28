@@ -18,6 +18,7 @@ import { resolveLane, type VideoType } from "./studio-lanes";
 import { estimateNarrationMs } from "./planners/index";
 import { assertStoryMotionClock, storyMotionCameraParams } from "./story-motion-contract";
 import { storyBoundaryClock, storyFrameMs } from "./story-boundary";
+import { compileClassicMeasuredCaptions, type ClassicMeasuredCue } from "./classic-measured-captions";
 import { storyCaptionWindows, splitReadableCaptions } from "./kenburns-quality";
 
 export interface AssembleInput {
@@ -102,7 +103,9 @@ export function assembleLane(input: AssembleInput): AssembleResult {
     if(lane.type!=="story"||!boundary||!receipt)throw Error("Explicit Story motion requires measured Story scene clock");
     assertStoryMotionClock(scenes,boundary,audioReceiptHash(receipt),input.width,input.height);
   }
-  const timeline = buildOps(lane.type, windows, totalDurationMs, receipt, boundary);
+  const classicCaptions=lane.type==="classic"&&useSpans&&receipt&&["kokoro-local","piper-local"].includes(receipt.provider??"")
+    ? compileClassicMeasuredCaptions(scenes,beats,receipt) : null;
+  const timeline = buildOps(lane.type, windows, totalDurationMs, receipt, boundary,classicCaptions);
 
   return { beats, timeline, totalDurationMs, timingSource };
 }
@@ -232,7 +235,7 @@ function measuredStoryCaptions(window: SceneWindow, receipt: AudioReceipt | null
   return storyCaptionWindows(text, startMs, endMs).map(c => ({ ...c, timingSource: receipt ? "measured-window/proportional-words" : "estimated-window/proportional-words" }));
 }
 
-function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number, receipt: AudioReceipt | null, boundary: ReturnType<typeof storyBoundaryClock>): TimelineOpInput[] {
+function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: number, receipt: AudioReceipt | null, boundary: ReturnType<typeof storyBoundaryClock>,classicCaptions:ClassicMeasuredCue[]|null): TimelineOpInput[] {
   const ops: TimelineOpInput[] = [];
   const counters = new Map<string, number>();
   const pushOp = (op: Omit<TimelineOpInput, "id">, sceneRef: string): void => {
@@ -248,9 +251,9 @@ function buildOps(lane: VideoType, windows: SceneWindow[], totalDurationMs: numb
 
     // ALL lanes: caption + transition.
     const captionText = s.caption && s.caption.length > 0 ? s.caption : truncateLocal(s.narration, 60);
-    const captions = lane === "story" ? measuredStoryCaptions(w, receipt) : [{ text: captionText, startMs: w.startMs, endMs: w.endMs }];
+    const captions=classicCaptions?classicCaptions.filter(c=>c.sceneRef===s.id):lane==="story"?measuredStoryCaptions(w,receipt):[{text:captionText,startMs:w.startMs,endMs:w.endMs}];
     for (const cue of captions) {
-      pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text, ...(lane === "story" && "timingSource" in cue ? { timingSource: cue.timingSource } : {}) } }, s.id);
+      pushOp({ op: "caption", startMs: cue.startMs, endMs: cue.endMs, beatId: s.id, sceneRef: s.id, role: "caption", params: { text: cue.text, ...("timingSource" in cue?{timingSource:cue.timingSource}:{}), ...("contract" in cue&&typeof cue.contract==="string"?{contract:cue.contract}:{}) } }, s.id);
     }
     if (boundary && s.storyBoundary) {
       const i = windows.indexOf(w);

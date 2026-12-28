@@ -13,6 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AssetDTO, ProjectState } from "@/lib/ibismuh/api-dto";
+import { validateClassicMeasuredCaptionCues, type ClassicMeasuredCue } from "@/lib/ibismuh/classic-measured-captions";
+import { canonicalStringify } from "@/lib/ibismuh/canonical-json";
 import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
@@ -306,6 +308,12 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
   const scene = scenes.find((s) => s.id === selectedRef) ?? null;
   const localClassic = isNativeClassicLocal(state.project.lane,state.project.voice);
   const assets = useApprovedAssetReview(state,selectedRef,localClassic);
+  const requestSeek = useStudioTransport(s => s.requestSeek);
+  const plan = state.planRevision?.plan;
+  let measuredCues: ClassicMeasuredCue[] | null = null;
+  if (localClassic && plan && state.audioReceipt && !!plan.audioReceipt && canonicalStringify(plan.audioReceipt) === canonicalStringify(state.audioReceipt)) {
+    try { measuredCues = validateClassicMeasuredCaptionCues(plan.timeline.ops, scenes, plan.beats, state.audioReceipt, plan.fps); } catch { /* legacy or invalid plan */ }
+  }
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card className="studio-panel border-border">
@@ -342,12 +350,23 @@ export function ClassicWorkspace({ state, selectedRef, drafts }: WorkspaceProps)
             <CardTitle className="text-sm text-zinc-200">Captions</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-1.5">
-            {scenes.map((s) => (
-              <div key={s.id} className="flex items-start gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
-                <span className="text-xs tf-mono text-zinc-500 pt-0.5">{s.id}</span>
-                <span className="text-[12px] text-zinc-300">{s.caption ?? "—"}</span>
+            {measuredCues ? <>
+              <p className="text-xs text-zinc-400">Complete measured caption preview · {measuredCues.length} cues. Sentence windows measured; word timing proportional. Choose visible captions or clean MP4 in Pipeline.</p>
+              <div aria-label="Complete measured Classic caption cues" className="studio-scroll grid max-h-80 gap-1.5 overflow-y-auto">
+                {measuredCues.map((cue, i) => <button type="button" key={`${cue.sceneRef}-${i}`} className="grid min-h-11 min-w-0 gap-1 rounded border border-border/80 bg-background/50 px-2 py-1.5 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" onClick={() => requestSeek((cue.startMs + cue.endMs) / 2, cue.sceneRef)}>
+                  <span className="text-xs tf-mono text-zinc-500">{(cue.startMs / 1000).toFixed(2)}–{(cue.endMs / 1000).toFixed(2)}s · {cue.sceneRef}</span>
+                  <span className="whitespace-pre-line break-words text-[12px] text-zinc-200">{cue.text}</span>
+                </button>)}
               </div>
-            ))}
+            </> : <>
+              {localClassic && <p className="text-xs text-zinc-400">Scene summaries only. {state.audioReceipt ? "Recompile the measured local plan to prepare complete captions." : "Generate local narration audio for complete measured captions."}</p>}
+              {scenes.map((s) => (
+                <div key={s.id} className="flex items-start gap-2 rounded border border-border/80 bg-background/50 px-2 py-1.5">
+                  <span className="text-xs tf-mono text-zinc-500 pt-0.5">{s.id}</span>
+                  <span className="text-[12px] text-zinc-300">{s.caption ?? "—"}</span>
+                </div>
+              ))}
+            </>}
           </CardContent>
         </Card>
       </div>

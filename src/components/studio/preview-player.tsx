@@ -13,6 +13,7 @@ import { Loader2, Pause, Play, Repeat, SkipBack, Video, Volume2, VolumeX } from 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
+import { hasClassicMeasuredCaptionContract } from "@/lib/ibismuh/classic-measured-captions";
 import { ASPECT_GEOMETRY, type AspectId } from "@/lib/ibismuh/studio-catalogs";
 import { drawFrame, imageCache, preloadImages, preloadStoryVideos, pruneStoryPreviewVideos, syncStoryVideo, pauseStoryVideos, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
 import { useStudioTransport } from "./studio-store";
@@ -446,7 +447,7 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
             type="range"
             min={0}
             max={Math.max(1, totalMs)}
-            step={state.project.lane === "story" && plan?.timeline.ops.some(op => op.op === "transition" && op.params?.contract === "story-boundary-v2") ? 1 : 50}
+            step={(state.project.lane === "story" && plan?.timeline.ops.some(op => op.op === "transition" && op.params?.contract === "story-boundary-v2")) || (state.project.lane === "classic" && plan && hasClassicMeasuredCaptionContract(plan.timeline.ops)) ? 1 : 50}
             defaultValue={0}
             aria-label="Seek preview time"
             className="studio-scroll order-first h-9 w-full min-w-0 basis-full accent-primary cursor-pointer sm:order-none sm:w-auto sm:flex-1 sm:basis-28"

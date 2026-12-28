@@ -17,6 +17,7 @@ import { storyBoundaryClock, assertStoryBoundaryTimeline } from "@/lib/ibismuh/s
 import { assertStoryMotionTimeline } from "@/lib/ibismuh/story-motion-contract";
 import { sampleStoryMotionRect } from "@/lib/ibismuh/story-motion-binding";
 import { storyPreviewKey, type StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
+import { classicCaptionFrameAt, classicCaptionProgramFrames, hasClassicMeasuredCaptionContract, validateClassicMeasuredCaptionCues, type ClassicMeasuredCue } from "@/lib/ibismuh/classic-measured-captions";
 import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
 // ---------- render context ----------
@@ -1352,6 +1353,19 @@ function drawSlidesFrame(
   }
 }
 
+// Immutable compiled plan receipts govern the Classic preview as they do the
+// export. Never fall back to a different caption if a marked plan is malformed.
+const classicCaptionPreviewCache = new WeakMap<VideoPlanEnvelope, { cues: ClassicMeasuredCue[]; frames: number } | null>();
+function classicCaptionPreview(rc: FrameRenderCtx) {
+  if (classicCaptionPreviewCache.has(rc.plan)) return classicCaptionPreviewCache.get(rc.plan) ?? null;
+  let result: { cues: ClassicMeasuredCue[]; frames: number } | null = null;
+  try {
+    result = { cues: validateClassicMeasuredCaptionCues(rc.plan.timeline.ops, rc.scenes, rc.plan.beats, rc.plan.audioReceipt, rc.plan.fps), frames: classicCaptionProgramFrames(rc.plan.beats, rc.plan.fps) };
+  } catch { /* invalid explicit contract must not paint a different cue */ }
+  classicCaptionPreviewCache.set(rc.plan, result);
+  return result;
+}
+
 // ---------- dispatcher ----------
 
 export function drawFrame(
@@ -1402,7 +1416,11 @@ export function drawFrame(
       }
     } catch { captionOp = undefined; }
   }
-  if (captionOp) {
+  if (rc.lane === "classic" && hasClassicMeasuredCaptionContract(ops)) {
+    const compiled = classicCaptionPreview(rc);
+    const cue = compiled && classicCaptionFrameAt(compiled.cues, tMs, rc.plan.fps, compiled.frames);
+    if (cue) drawStoryCaptionBar(ctx, w, h, cue.text);
+  } else if (captionOp) {
     if (rc.lane === "story") drawStoryCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
     else drawCaptionBar(ctx, w, h, String(captionOp.params?.text ?? ""));
   }
