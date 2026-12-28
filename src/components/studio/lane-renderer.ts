@@ -14,6 +14,7 @@ import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import type { VideoType } from "@/lib/ibismuh/studio-lanes";
 import { storyFrameAtTime, storySceneProgress, storyTransitionProgress, type StoryTransitionClock } from "@/lib/ibismuh/story-transition-clock";
 import { storyBoundaryClock, assertStoryBoundaryTimeline } from "@/lib/ibismuh/story-boundary";
+import { storyPreviewKey, type StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
 import { storyCaptionLayout, STORY_CAPTION_STYLE } from "@/lib/ibismuh/story-caption-style";
 
 // ---------- render context ----------
@@ -27,6 +28,9 @@ export interface FrameRenderCtx {
   /** Preloaded image cache keyed by asset url. */
   images: Map<string, HTMLImageElement>;
   accentHex: string;
+  projectId?:string;
+  planRevisionId?:string;
+  transitionPreviews?:Record<string,StoryTransitionPreviewDTO>;
 }
 
 // Versioned transition snapshots use the same cumulative frame clock as the
@@ -113,6 +117,15 @@ export function preloadStoryVideos(urls: string[], onSettled: () => void): () =>
     }
   };
 }
+/** Decoded private previews cannot linger after a project/revision switch or
+ * expiry. Stock's original cache behavior remains untouched. */
+export function pruneStoryPreviewVideos(validUrls:readonly string[]):void {
+  const valid=new Set(validUrls);
+  for(const [url,v] of storyVideoCache){
+    if(!url.includes("/transition-preview/")||valid.has(url))continue;
+    v.pause();v.removeAttribute("src");v.load();storyVideoCache.delete(url);
+  }
+}
 export function pauseStoryVideos(): void {
   for (const video of storyVideoCache.values()) video.pause();
 }
@@ -134,15 +147,43 @@ function activeStorySourceSamples(rc: FrameRenderCtx, clock: StoryTransitionCloc
   return { sample, current, incoming, outgoing, alpha: storyTransitionProgress(sample.localFrame, current.fadeFrames) };
 }
 
+/** An actual private FFmpeg preview, bound to this exact pair and immutable
+ * current revision, only while the complex legacy overlap is visible. */
+function activeRenderedTransitionPreview(rc:FrameRenderCtx,clock:StoryTransitionClock,timeMs:number) {
+  const parts=activeStorySourceSamples(rc,clock,timeMs);
+  const complex=Boolean(parts.outgoing&&parts.current.style!=="fade"&&parts.current.style!=="cut");
+  if(!complex)return {complex:false,preview:null,target:null};
+  if(!rc.projectId||!rc.planRevisionId||!parts.outgoing?.beat.sceneRef||!parts.incoming.beat.sceneRef)return {complex:true,preview:null,target:null};
+  const key=storyPreviewKey(rc.projectId,rc.planRevisionId,parts.incoming.beat.sceneRef);
+  const p=rc.transitionPreviews?.[key];
+  const sourceHash=(ref:string)=>{const matches=rc.assets.filter(a=>a.sceneRef===ref&&(a.kind==="image"||a.kind==="video"));return matches.length===1?matches[0].contentHash:null;};
+  const urlPrefix=`/api/projects/${encodeURIComponent(rc.projectId)}/transition-preview/`;
+  if(!p||p.status!=="ready"||p.projectId!==rc.projectId||p.planRevisionId!==rc.planRevisionId||p.planFingerprint!==rc.plan.fingerprint||
+    p.sceneRef!==parts.incoming.beat.sceneRef||p.style!==parts.current.style||p.fps!==clock.fps||
+    !Number.isFinite(Date.parse(p.expiresAt))||Date.parse(p.expiresAt)<=Date.now()||
+    sourceHash(parts.outgoing.beat.sceneRef)!==p.sourceHashes[0]||sourceHash(parts.incoming.beat.sceneRef)!==p.sourceHashes[1]||
+    !p.artifactUrl||p.artifactUrl!==urlPrefix+encodeURIComponent(p.id)||p.startFrame===null||p.frameCount===null||
+    !Number.isSafeInteger(p.startFrame)||!Number.isSafeInteger(p.frameCount)||p.frameCount<=0||
+    p.startFrame>parts.current.startFrame||p.startFrame+p.frameCount<parts.current.startFrame+parts.current.fadeFrames||
+    parts.sample.frame<p.startFrame||parts.sample.frame>=p.startFrame+p.frameCount)
+    return{complex:true,preview:null,target:null};
+  return{complex:true,preview:p,target:(parts.sample.frame-p.startFrame)/clock.fps};
+}
+
 export function syncStoryVideo(rc: FrameRenderCtx, tMs: number, playing: boolean): void {
   const targets = new Map<string, { local: number; strict: boolean; fps: number }>();
   try {
     const clock = explicitStoryClock(rc);
     if (clock) {
-      const { incoming, outgoing } = activeStorySourceSamples(rc, clock, tMs);
-      for (const part of [incoming, outgoing]) {
-        const asset = storyVideoForScene(rc.assets, part?.beat.sceneRef);
-        if (asset && part) targets.set(asset.url, { local: part.localFrame / clock.fps, strict: true, fps: clock.fps });
+      const actual=activeRenderedTransitionPreview(rc,clock,tMs);
+      if(actual.complex){
+        if(actual.preview?.artifactUrl&&actual.target!==null)targets.set(actual.preview.artifactUrl,{local:actual.target,strict:true,fps:clock.fps});
+      }else{
+        const { incoming, outgoing } = activeStorySourceSamples(rc, clock, tMs);
+        for (const part of [incoming, outgoing]) {
+          const asset = storyVideoForScene(rc.assets, part?.beat.sceneRef);
+          if (asset && part) targets.set(asset.url, { local: part.localFrame / clock.fps, strict: true, fps: clock.fps });
+        }
       }
     } else if (rc.lane === "story") {
       const beat = currentBeat(rc.plan, tMs);
@@ -545,6 +586,20 @@ function drawStoryFrame(ctx: CanvasRenderingContext2D, w: number, h: number, tMs
     if (!clock) { drawKenBurnsScene(ctx, w, h, tMs, rc, beat); ctx.canvas.dataset.storyPreviewStatus="legacy"; return; }
     const { sample, incoming, outgoing, alpha } = activeStorySourceSamples(rc, clock, tMs);
     const markReady=()=>{ctx.canvas.dataset.storyPreviewFrame=String(sample.frame);ctx.canvas.dataset.storyPreviewStatus="ready";};
+    const actual=activeRenderedTransitionPreview(rc,clock,tMs);
+    if(actual.complex){
+      if(!actual.preview?.artifactUrl||actual.target===null){
+        drawUnavailableTransition(ctx,w,h,"Render the saved transition preview to see the actual legacy effect");
+        return;
+      }
+      const v=storyVideoCache.get(actual.preview.artifactUrl);
+      if(!v||v.error||v.readyState<2||v.seeking||v.videoWidth<1||v.videoHeight<1||
+        Math.abs(v.currentTime-actual.target)>(v.paused?1/clock.fps:2/clock.fps)||actual.target>=v.duration){
+        drawUnavailableTransition(ctx,w,h,"Loading the verified rendered transition…");
+        return;
+      }
+      ctx.drawImage(v,0,0,w,h);markReady();return;
+    }
     const ready = (part: typeof incoming) => {
       const image = imageAssetForScene(rc.assets, part.beat.sceneRef);
       const stock = storyVideoForScene(rc.assets, part.beat.sceneRef);

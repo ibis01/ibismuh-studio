@@ -6,16 +6,17 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { allocateStoryTransitionFrames, storyFrameAtTime, storySceneProgress, storyTransitionProgress, STORY_CUT, type StoryTransitionSpec } from "../src/lib/ibismuh/story-transition-clock";
+import { allocateStoryTransitionFrames, storyFrameAtTime, storySceneProgress, storyTransitionProgress, storyTransitionDefaultMs, STORY_CUT, type StoryTransitionSpec } from "../src/lib/ibismuh/story-transition-clock";
 import { buildStoryMovingOverlapGraph, finalizeStudioArtifact, renderStudioScenes, type ComposeContext } from "../src/lib/ibismuh/studio-compositor";
 import { renderStoryCaptionPng } from "../src/lib/ibismuh/story-caption-overlay";
 import { storyCaptionLayout } from "../src/lib/ibismuh/story-caption-style";
+import { TRANSITIONS, xfadeTransitionOf } from "../src/lib/ibismuh/transitions";
 import { runProcess } from "../src/lib/ibismuh/proc";
 
 const fps=30,dims={width:320,height:180},durations=[1017,1017,1017];
 const fade:StoryTransitionSpec={kind:"fade",durationMs:300};
 const allocation=allocateStoryTransitionFrames(durations,fps,[STORY_CUT,fade,STORY_CUT]);
-assert.deepEqual(allocation.scenes,[{startFrame:0,frameCount:31,fadeFrames:0,postRollFrames:9,sourceFrameCount:40},{startFrame:31,frameCount:30,fadeFrames:9,postRollFrames:0,sourceFrameCount:30},{startFrame:61,frameCount:31,fadeFrames:0,postRollFrames:0,sourceFrameCount:31}]);
+assert.deepEqual(allocation.scenes,[{style:"cut",startFrame:0,frameCount:31,fadeFrames:0,postRollFrames:9,sourceFrameCount:40},{style:"fade",startFrame:31,frameCount:30,fadeFrames:9,postRollFrames:0,sourceFrameCount:30},{style:"cut",startFrame:61,frameCount:31,fadeFrames:0,postRollFrames:0,sourceFrameCount:31}]);
 assert.equal(allocation.totalFrames,92); // independent rounding would wrongly emit 93
 assert.equal(storyTransitionProgress(0,9),0);assert.equal(storyTransitionProgress(4,9),4/9);assert.equal(storyTransitionProgress(8,9),8/9);assert.equal(storyTransitionProgress(9,9),1);assert.equal(storyTransitionProgress(0,0),1);
 assert.equal(storySceneProgress(30,31),1);assert.equal(storySceneProgress(0,31),0);
@@ -24,8 +25,22 @@ assert.deepEqual(storyFrameAtTime(allocation,99999),{frame:91,sceneIndex:2,local
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[fade,STORY_CUT,STORY_CUT]),/first Story scene/);
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"fade",durationMs:500},STORY_CUT]),/40%/);
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"cut",durationMs:200},STORY_CUT]),/zero/);
-assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"dissolve",durationMs:300} as StoryTransitionSpec,STORY_CUT]),/Unsupported/);
+assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT,{kind:"not-a-transition",durationMs:300} as StoryTransitionSpec,STORY_CUT]),/Unsupported/);
 assert.throws(()=>allocateStoryTransitionFrames(durations,fps,[STORY_CUT]),/align/);
+assert.equal(TRANSITIONS.length,18);
+for(const {id:style} of TRANSITIONS){
+ const durationMs=storyTransitionDefaultMs(style);
+ const clock=allocateStoryTransitionFrames([4000,4000],30,[STORY_CUT,{kind:style,durationMs}]);
+ assert.equal(clock.totalFrames,240);assert.equal(clock.scenes[1].style,style);
+ const n=clock.scenes[1].fadeFrames;
+ assert.equal(clock.scenes[0].sourceFrameCount,120+n);
+ if(style==="cut"){assert.equal(n,0);continue;}
+ const graph=buildStoryMovingOverlapGraph([120+n,120],[{style,durationSec:n/30}],30);
+ assert.equal(graph.frames,240);assert(graph.video.includes(`transition=${xfadeTransitionOf(style)}:`));
+ if(style==="iris")assert.equal(n,8);
+ if(style==="whiteout")assert.equal(n,42);
+ if(style==="zoomthrough")assert.equal(n,14);
+}
 console.log("✓ cumulative Story transition frame clock, first/last samples and fail-closed duration/style/boundaries");
 const graph=buildStoryMovingOverlapGraph([75,660],[{style:"fade",durationSec:0.5}],30);
 assert.equal(graph.frames,720);

@@ -31,8 +31,8 @@ import { measureLoudness, normalizationFilter, MIX_TARGETS } from "./audiomix";
 import { writeStoryCaptionTrack } from "./story-caption-overlay";
 import { storyCaptionLayout } from "./story-caption-style";
 import type { StoryCaptionCue } from "./story-caption-style";
-import { buildTransitionGraphMulti, partitionByCuts, planBlendGroupsMulti, type TransitionSettings } from "./transitions";
-import { allocateStoryTransitionFrames, type StoryTransitionSpec, type StoryTransitionClock } from "./story-transition-clock";
+import { buildTransitionGraphMulti, partitionByCuts, planBlendGroupsMulti, type TransitionSettings, TRANSITION_IDS } from "./transitions";
+import { allocateStoryTransitionFrames, storyBlackIntervalIsIntentional, type StoryTransitionSpec, type StoryTransitionClock } from "./story-transition-clock";
 
 /** Bounded-work guards — checked BEFORE any ffmpeg invocation (ADR 0002 D2). */
 export const COMPOSE_LIMITS = {
@@ -148,10 +148,11 @@ function storyClock(ctx: ComposeContext, fps: number): StoryTransitionClock | nu
 /** Validate the source-normalized geometry used by the Story preview and
  * compositor. Camera rectangles must describe the actual output-aspect crop,
  * not a stretched image or the legacy output-coordinate approximation. */
-function validateStoryVisualInputs(ctx: ComposeContext, clock: StoryTransitionClock, dims: {width:number;height:number}): void {
-  for (let i=0;i<ctx.scenes.length;i++) {
+function validateStoryVisualInputs(ctx: ComposeContext, clock: StoryTransitionClock, dims: {width:number;height:number},boundaryIndex?:number): void {
+  const from=boundaryIndex===undefined?0:boundaryIndex-1,to=boundaryIndex===undefined?ctx.scenes.length:boundaryIndex+1;
+  for (let i=from;i<to;i++) {
     const scene=ctx.scenes[i];
-    if (clock.scenes[i].fadeFrames>0 && ((!scene.imagePath && !scene.videoPath) || (!ctx.scenes[i-1].imagePath && !ctx.scenes[i-1].videoPath) || (scene.videoPath && ctx.scenes[i-1].videoPath))) throw new Error("studio-compose: Story fade requires bound adjacent media; stock-to-stock fades are not supported");
+    if ((boundaryIndex===undefined||i===boundaryIndex)&&clock.scenes[i].fadeFrames>0 && ((!scene.imagePath && !scene.videoPath) || (!ctx.scenes[i-1].imagePath && !ctx.scenes[i-1].videoPath) || (scene.videoPath && ctx.scenes[i-1].videoPath))) throw new Error("studio-compose: Story fade requires bound adjacent media; stock-to-stock fades are not supported");
     if (scene.videoPath && scene.camera) throw new Error("studio-compose: Story stock clips cannot carry a still camera pose");
     if (scene.storySourceSize && (!Number.isInteger(scene.storySourceSize.width) || scene.storySourceSize.width<=0 || !Number.isInteger(scene.storySourceSize.height) || scene.storySourceSize.height<=0)) throw new Error("studio-compose: invalid Story source image dimensions");
     if (!scene.imagePath || !scene.camera) continue;
@@ -370,7 +371,7 @@ async function verifyStoryFrames(file: string, dims: {width:number;height:number
  * no held frames and no audio graph. Normalize each input's CFR/SAR/range
  * before its xfade so decoded still/stock differences cannot reset overlays. */
 export function buildStoryMovingOverlapGraph(sourceFrames: readonly number[], settings: TransitionSettings[], fps: number): { video: string; frames: number } {
-  if (sourceFrames.length<2 || settings.length!==sourceFrames.length-1 || settings.some(s=>s.style!=="fade")) throw new Error("studio-compose: invalid Story moving overlap run");
+  if (sourceFrames.length<2 || settings.length!==sourceFrames.length-1 || settings.some(s=>s.style==="cut"||!TRANSITION_IDS.has(s.style))) throw new Error("studio-compose: invalid Story moving overlap run");
   const graph=buildTransitionGraphMulti(sourceFrames.map(f=>f/fps),settings);
   if (!graph) throw new Error("studio-compose: missing Story moving overlap graph");
   const frames=sourceFrames.reduce((sum,f)=>sum+f,0)-settings.reduce((sum,s)=>sum+Math.round(s.durationSec*fps),0);
@@ -405,6 +406,105 @@ async function renderStoryOverlapRun(ctx:ComposeContext,scratch:string,media:Sto
     media=next;settings=nextSettings;round++;
   }
   return media[0];
+}
+
+/** Single-frame native Story black QC BEFORE any caption overlay.
+ * Analyze normalized limited luma (no output re-encode) at the same 98%
+ * picture / .10 pixel threshold as blackdetect. Full decoder frame clock
+ * and process-end counters prevent partial analysis from passing silently.
+ * The only exemption is the source-independent authored fadeblack envelope. */
+export async function scanStoryBlackFrames(file:string,clock:StoryTransitionClock,startFrame:number,frameCount:number):Promise<{scanned:number;intentional:number;unexpected:number[]}> {
+  if(!Number.isInteger(startFrame)||!Number.isInteger(frameCount)||startFrame<0||frameCount<1||startFrame+frameCount>clock.totalFrames)throw new Error("Invalid Story black QC frame window");
+  const result=await runProcess("ffmpeg",["-nostdin","-hide_banner","-loglevel","info","-nostats","-threads","2","-i",file,"-map","0:v:0","-vf","scale=in_range=auto:out_range=tv,format=yuv420p,blackframe=amount=98:threshold=38","-an","-sn","-dn","-fps_mode","passthrough","-f","null","-","-progress","pipe:1"],{timeoutMs:120_000,label:"studio-compose Story pre-caption black frame QC"});
+  const counters=[...result.stdout.matchAll(/^frame=(\d+)\s*$/gm)];
+  if(!/^progress=end\s*$/m.test(result.stdout)||Number(counters.at(-1)?.[1])!==frameCount)throw new Error("studio-compose: incomplete Story black frame scan");
+  const blackFrames=new Set<number>();
+  for(const m of result.stderr.matchAll(/\[[^\]]*blackframe[^\]]*\]\s*frame:(\d+)\s+pblack:(\d+)\s+pts:-?\d+\s+t:([+-]?\d+(?:\.\d+)?)/g)){
+    const frame=Number(m[1]),time=Number(m[3]);
+    if(frame<0||frame>=frameCount||Math.round(time*clock.fps)!==frame||blackFrames.has(frame)||Number(m[2])<98)throw new Error("studio-compose: inconsistent Story black frame scan");
+    blackFrames.add(frame);
+  }
+  // A blackframe log format change must never look like zero findings.
+  const findingLines=result.stderr.split(/\r?\n/).filter(line=>/blackframe[^\]]*\].*pblack:/.test(line));
+  if(findingLines.length!==blackFrames.size)throw new Error("studio-compose: unparsed Story black frame findings");
+  const unexpected=[...blackFrames].map(f=>startFrame+f).filter(f=>!storyBlackIntervalIsIntentional(clock,f,f+1));
+  return{scanned:frameCount,intentional:blackFrames.size-unexpected.length,unexpected};
+}
+
+export interface StoryBoundaryPreviewInput {
+  ctx:ComposeContext;
+  scratch:string;
+  dims:{width:number;height:number};
+  fps:number;
+  /** Incoming scene index, not zero-based boundary ordinal. */
+  boundaryIndex:number;
+}
+export interface StoryBoundaryPreviewResult {
+  file:string;
+  /** Absolute program-clock frame of first displayed picture. */
+  startFrame:number;
+  frameCount:number;
+  transitionFrames:number;
+}
+
+/** Build a bounded silent preview from exact raw scene samples; the caller
+ * must supply two verified full source-frame allocations. The trim happens
+ * before the SAME xfade builder used by export. No browser imitation, no
+ * shortcut that restarts the source camera or stretches stock footage. */
+export function buildStoryBoundaryPreviewGraph(clock:StoryTransitionClock,boundaryIndex:number):{video:string;startFrame:number;frameCount:number;transitionFrames:number} {
+  if(!Number.isInteger(boundaryIndex)||boundaryIndex<1||boundaryIndex>=clock.scenes.length)throw new Error("Invalid Story boundary index");
+  const left=clock.scenes[boundaryIndex-1],right=clock.scenes[boundaryIndex],fps=clock.fps;
+  const overlap=right.fadeFrames;
+  const lead=Math.min(Math.round(fps/2),left.frameCount);
+  const tail=Math.min(Math.round(fps/2),right.frameCount-overlap);
+  // Do not include the preceding transition's overlap in the left lead.
+  // A very short program may have insufficient independent context.
+  const safeLead=Math.min(lead,left.frameCount-left.fadeFrames);
+  if(safeLead<1||tail<1||left.postRollFrames!==overlap)throw new Error("Story boundary has insufficient preview context");
+  const startFrame=right.startFrame-safeLead;
+  const frameCount=safeLead+overlap+tail;
+  const trim0=`[0:v]trim=start_frame=${left.frameCount-safeLead}:end_frame=${left.sourceFrameCount},setpts=PTS-STARTPTS[a]`;
+  const trim1=`[1:v]trim=start_frame=0:end_frame=${overlap+tail},setpts=PTS-STARTPTS[b]`;
+  let video:string;
+  if(overlap){
+    const graph=buildStoryMovingOverlapGraph([safeLead+overlap,overlap+tail],[{style:right.style,durationSec:overlap/fps}],fps);
+    if(graph.frames!==frameCount)throw new Error("Story preview frame debt mismatch");
+    video=[trim0,trim1,graph.video.replace(/\[0:v\]/g,"[a]").replace(/\[1:v\]/g,"[b]")].join(";");
+  }else{
+    const norm=`fps=${fps},settb=1/${fps},setsar=1,format=yuv420p`;
+    video=[trim0,trim1,`[a]${norm}[aa]`,`[b]${norm}[bb]`,`[aa][bb]concat=n=2:v=1:a=0,fps=${fps},settb=1/${fps},setpts=N[v]`].join(";");
+  }
+  return{video,startFrame,frameCount,transitionFrames:overlap};
+}
+
+/** Render only the two approved source scenes, in a dedicated scratch
+ * attempt. Full source frame allocations preserve exact zoompan easing and
+ * video seek semantics. Preview itself is at most 2.5 seconds, no narration,
+ * music, captions, or provider. Authorization and identity belong upstream. */
+export async function renderStoryBoundaryPreview(input:StoryBoundaryPreviewInput):Promise<StoryBoundaryPreviewResult>{
+  const {ctx,scratch,dims,fps,boundaryIndex}=input;
+  if(!ctx.storyTransitions||dims.width<2||dims.height<2||dims.width%2||dims.height%2||dims.width>COMPOSE_LIMITS.maxWidth||dims.height>COMPOSE_LIMITS.maxHeight||!Number.isInteger(fps)||fps<1||fps>60)throw new Error("Invalid Story boundary preview geometry or render contract");
+  const clock=storyClock(ctx,fps);
+  if(!clock)throw new Error("Story boundary preview needs the measured frame clock");
+  const graph=buildStoryBoundaryPreviewGraph(clock,boundaryIndex);
+  validateStoryVisualInputs(ctx,clock,dims,boundaryIndex);
+  await fsp.mkdir(scratch,{recursive:true});
+  const files:string[]=[];
+  for(const i of [boundaryIndex-1,boundaryIndex]){
+    const scene=ctx.scenes[i];
+    if(scene.durationMs>COMPOSE_LIMITS.maxSceneMs||scene.durationMs<200||(!scene.imagePath&&!scene.videoPath)||!!scene.imagePath===!!scene.videoPath||!fs.existsSync(scene.imagePath??scene.videoPath??""))throw new Error("Story boundary preview requires existing approved adjacent source media within scene limits");
+    await ctx.checkCancelled();
+    await verifyStoryImageSize(scene);
+    const file=path.join(scratch,`preview-source-${i}.mp4`);
+    await renderSceneSegment(scene,i,dims,fps,file,clock.scenes[i].sourceFrameCount,cutSeparatedStory(clock));
+    await verifyStoryFrames(file,dims,fps,clock.scenes[i].sourceFrameCount,false);
+    files.push(file);
+  }
+  await ctx.checkCancelled();
+  const file=path.join(scratch,"boundary-preview.mp4");
+  await runProcess("ffmpeg",["-y",...files.flatMap(f=>["-threads","2","-i",f]),"-filter_complex_threads","1","-filter_complex",graph.video,"-map","[v]","-r",String(fps),"-frames:v",String(graph.frameCount),...STORY_OVERLAP_X264,...(cutSeparatedStory(clock)?STORY_CUT_COLOR_ARGS:[]),"-an","-sn","-dn","-movflags","+faststart",file],{timeoutMs:120_000,label:"studio-compose exact Story boundary preview"});
+  await verifyStoryFrames(file,dims,fps,graph.frameCount,false);
+  return{file,startFrame:graph.startFrame,frameCount:graph.frameCount,transitionFrames:graph.transitionFrames};
 }
 
 /**
@@ -553,9 +653,10 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
   if (clock) validateStoryVisualInputs(ctx,clock,dims);
   if (ctx.storyCaptions && !ctx.storyCaptions.length) throw new Error("Story visible caption render has no validated cues");
   const rawSegments=ctx.scenes.map((_,i)=>path.join(scratch,`seg-${String(i).padStart(4,"0")}.mp4`));
-  const settings:TransitionSettings[]=clock ? clock.scenes.slice(1).map(w=>({style:w.fadeFrames?"fade":"cut",durationSec:w.fadeFrames/fps})) : [];
+  const settings:TransitionSettings[]=clock ? clock.scenes.slice(1).map(w=>({style:w.style,durationSec:w.fadeFrames/fps})) : [];
   const runs=partitionByCuts(ctx.scenes.length,clock?settings:ctx.scenes.slice(1).map(()=>({style:"cut",durationSec:0})));
   let sceneStartMs=0;
+  let scannedStoryFrames=0,intentionalStoryBlack=0;
   for (const [runId,run] of runs.entries()) {
     await ctx.checkCancelled();
     const durationMs=ctx.scenes.slice(run.from,run.to+1).reduce((sum,s)=>sum+s.durationMs,0);
@@ -572,6 +673,12 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
       const result=await renderStoryOverlapRun(ctx,scratch,segmentPaths.map((file,i)=>({file,frames:windows[i].sourceFrameCount})),settings.slice(run.from,run.to),dims,fps,runId,cutSeparatedStory(clock));
       if(result.frames!==frameCount)throw new Error("studio-compose: Story moving overlap changed program duration");
       seg=result.file;
+    }
+    if(clock&&windows){
+      await ctx.checkCancelled();
+      const scan=await scanStoryBlackFrames(seg,clock,windows[0].startFrame,frameCount);
+      if(scan.unexpected.length)throw new Error(`studio-compose: unexpected Story black frame(s): ${scan.unexpected.slice(0,8).join(", ")} (${scan.unexpected.length} total)`);
+      scannedStoryFrames+=scan.scanned;intentionalStoryBlack+=scan.intentional;
     }
     if(ctx.storyCaptions){
       // Burn captions only AFTER the complete uniform visual run. Never
@@ -614,6 +721,10 @@ export async function finalizeStudioArtifact(ctx: ComposeContext, scratch: strin
     durationMs: totalMs,
     audioCodec: "aac",
   });
+  if(clock){
+    if(scannedStoryFrames!==clock.totalFrames)throw new Error("studio-compose: Story black QC did not cover the full program");
+    validation.checks.push({id:"story-black-frames",pass:true,detail:`scanned ${scannedStoryFrames} pre-caption frames; ${intentionalStoryBlack} authored fadeblack frame(s); 0 unexplained`});
+  }
   if (!validation.passed) {
     const failed = validation.checks.filter((c) => !c.pass).map((c) => `${c.id} (${c.detail})`).join(", ");
     throw new Error(`studio-compose: artifact validation failed — ${failed}`);

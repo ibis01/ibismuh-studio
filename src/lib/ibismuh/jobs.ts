@@ -44,6 +44,7 @@ export type JobKind =
   | "storyboard"
   | "render"
   | "studio-render" // durable Story planner-pipeline render
+  | "studio-transition-preview" // bounded, silent private Story audition
   | "scene" // single storyboard scene re-roll
   | "slide" // single keynote slide design re-roll (Scene Studio)
   | "verify" // ASR narration check
@@ -119,6 +120,7 @@ const STAGE_LABEL: Record<string, string> = {
   storyboard: "storyboard",
   render: "video render",
   "studio-render": "Story render",
+  "studio-transition-preview": "Story transition preview",
   scene: "storyboard scene",
   slide: "slide design",
   verify: "narration check",

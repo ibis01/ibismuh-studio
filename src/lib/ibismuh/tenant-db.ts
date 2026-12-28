@@ -78,6 +78,7 @@ export const ORG_SCOPED_MODELS = new Set(
     "assetrecord",
     "audioreceiptrecord",
     "renderjob",
+    "storytransitionpreview",
     "qcreportrecord",
     "studioevent",
     // The 2026-12 review's ticket 7 — the media/rights ledger rows are org

@@ -6,6 +6,7 @@
 // never an in-place rewrite. The response carries the new revision, the
 // changed scene, affected assets, and the stages that must rerun.
 
+import { isStoryTransitionStyle } from "@/lib/ibismuh/story-boundary";
 import { NextRequest, NextResponse } from "next/server";
 import { repairProject, type RepairInput } from "@/lib/ibismuh/pipeline";
 import { getProjectState } from "@/lib/ibismuh/repo";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (b.op === "scene-transition") {
       const t = b.transition as Record<string,unknown> | null;
       if(typeof b.sceneRef!=="string" || typeof b.expectedPlanRevisionId!=="string" || typeof b.expectedPlanFingerprint!=="string" ||
-        !t || typeof t!=="object" || (t.style!=="cut"&&t.style!=="fade") || typeof t.durationMs!=="number" || !Number.isSafeInteger(t.durationMs) || (b.resetLegacyBoundaries!==undefined&&typeof b.resetLegacyBoundaries!=="boolean"))
+        !t || typeof t!=="object" || !isStoryTransitionStyle(t.style) || typeof t.durationMs!=="number" || !Number.isSafeInteger(t.durationMs) || (b.resetLegacyBoundaries!==undefined&&typeof b.resetLegacyBoundaries!=="boolean"))
         return NextResponse.json({error:"typed Story boundary and expected revision/fingerprint required"},{status:400});
       input={op:b.op,sceneRef:b.sceneRef,expectedPlanRevisionId:b.expectedPlanRevisionId,expectedPlanFingerprint:b.expectedPlanFingerprint,transition:{style:t.style,durationMs:t.durationMs},...(b.resetLegacyBoundaries===true?{resetLegacyBoundaries:true}:{})};
     } else input={op:b.op,...(typeof b.sceneRef==="string"?{sceneRef:b.sceneRef}:{}),instruction:typeof b.instruction==="string"?b.instruction:undefined};

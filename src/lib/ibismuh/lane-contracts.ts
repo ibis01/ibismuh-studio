@@ -1055,6 +1055,7 @@ export const HEAVY_JOB_KINDS: readonly string[] = [
   "whiteboard",
   "graphics",
   "studio-render",
+  "studio-transition-preview",
 ];
 
 export function isHeavyJobKind(kind: string): boolean {

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProjectState } from "@/lib/ibismuh/api-dto";
 import { ASPECT_GEOMETRY, type AspectId } from "@/lib/ibismuh/studio-catalogs";
-import { drawFrame, imageCache, preloadImages, preloadStoryVideos, syncStoryVideo, pauseStoryVideos, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
+import { drawFrame, imageCache, preloadImages, preloadStoryVideos, pruneStoryPreviewVideos, syncStoryVideo, pauseStoryVideos, totalDurationMs, type FrameRenderCtx } from "./lane-renderer";
 import { useStudioTransport } from "./studio-store";
 
 /** mm:ss.d — tabular monospace clock format. */
@@ -66,6 +66,10 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
 
   const seek = useStudioTransport((s) => s.seek);
   const captureRequest = useStudioTransport((s) => s.captureRequest);
+  const transitionPreviews=useStudioTransport(s=>s.transitionPreviews);
+  const clearOtherTransitionPreviews=useStudioTransport(s=>s.clearOtherTransitionPreviews);
+  useEffect(()=>{clearOtherTransitionPreviews(`${state.project.id}:${state.planRevision?.id??"none"}:`);},[state.project.id,state.planRevision?.id,clearOtherTransitionPreviews]);
+  const previewUrls=useMemo(()=>Object.values(transitionPreviews).flatMap(p=>p.projectId===state.project.id&&p.planRevisionId===state.planRevision?.id&&p.status==="ready"&&p.artifactUrl&&Date.parse(p.expiresAt)>Date.now()?[p.artifactUrl]:[]),[transitionPreviews,state.project.id,state.planRevision?.id]);
 
   const totalMs = totalDurationMs(plan);
   const pendingImages = useMemo(() => {
@@ -82,8 +86,9 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
       assets: state.assets,
       images: imageCache,
       accentHex,
+      projectId:state.project.id,planRevisionId:state.planRevision.id,transitionPreviews,
     };
-  }, [state.planRevision, state.project.lane, state.assets, accentHex]);
+  }, [state.planRevision, state.project.id, state.project.lane, state.assets, accentHex,transitionPreviews]);
 
   const pushClock = useCallback(() => {
     const t = timeRef.current;
@@ -137,8 +142,9 @@ export function PreviewPlayer({ state, accentHex }: PreviewPlayerProps) {
       setImageSettled((v) => v + 1);
       draw();
     });
-    return preloadStoryVideos(state.assets.filter((a) => a.kind === "video").map((a) => a.url), draw);
-  }, [state.assets, draw]);
+    pruneStoryPreviewVideos(previewUrls);
+    return preloadStoryVideos([...state.assets.filter((a) => a.kind === "video").map((a) => a.url),...previewUrls], draw);
+  }, [state.assets, draw,previewUrls]);
 
   const seekTo = useCallback(
     (ms: number) => {

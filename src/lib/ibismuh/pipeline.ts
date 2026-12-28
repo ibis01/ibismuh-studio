@@ -63,7 +63,7 @@ import { currentLaneContractStamp } from "./lane-contracts";
 import { cameraForResolvedStoryAsset } from "./kenburns-quality";
 import { verifiedStoryVideo, storyVideoAllowedForPolicy } from "./story-asset-catalog";
 import { assembleLane } from "./assemble";
-import { storyBoundaryClock, assertStoryBoundaryTimeline } from "./story-boundary";
+import { storyBoundaryClock, assertStoryBoundaryTimeline, isStoryTransitionStyle } from "./story-boundary";
 import { generateImage } from "./providers/zai-image";
 import { synthesizeWav } from "./providers/zai-tts";
 import { LocalNarrationError, localNarrationIdentity, localNarrationTextHash, narrationReceiptMatchesVoice, synthesizeLocalNarrationParts } from "./providers/story-local-tts";
@@ -163,7 +163,7 @@ async function refuseActiveStoryRender(project:StudioProject):Promise<void>{
  * requires refreshed approvals of every reused visual; an old revision has no
  * authority to approve a new timeline or music mix. Bytes are hashed by the
  * normal durable render copy path, not regenerated here. */
-async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioProject, approvalRevision: PlanRevision, doc: PlannerOutput, plan: VideoPlanEnvelope, rendering: boolean): Promise<void> {
+export async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioProject, approvalRevision: PlanRevision, doc: PlannerOutput, plan: VideoPlanEnvelope, rendering: boolean): Promise<void> {
   if (!doc.scenes.some(s=>s.storyBoundary!==undefined)) return;
   let contract: ReturnType<typeof storyBoundaryClock>;
   try { contract=storyBoundaryClock(doc.scenes,plan.beats,plan.audioReceipt?.durationMs??null,plan.fps); }
@@ -179,12 +179,12 @@ async function validateStoryBoundaryMedia(tx: RenderTxClient, project: StudioPro
     throw new HttpError(409,"Story narration changed; recompile and review");
   const narrationAsset=await tx.assetRecord.findFirst({where:{id:receipt.narrationAssetId,projectId:project.id,organizationId:orgId(),kind:"audio"}});
   if(!narrationAsset||narrationAsset.contentHash!==parsedReceipt.sourceHash)throw new HttpError(409,"Story measured narration asset is unavailable");
-  const fadeRefs=new Set(doc.scenes.flatMap(s=>s.storyBoundary?.style==="fade"?[s.storyBoundary.fromSceneRef,s.id]:[]));
+  const fadeRefs=new Set(doc.scenes.flatMap(s=>s.storyBoundary&&s.storyBoundary.style!=="cut"?[s.storyBoundary.fromSceneRef,s.id]:[]));
   const rows=await tx.assetRecord.findMany({where:{projectId:project.id,organizationId:orgId(),assetId:{in:doc.scenes.map(s=>`img-${s.id}`)}}});
   const byScene=new Map(rows.map(a=>[a.sceneRef,a]));
   for(const s of doc.scenes){
     const b=s.storyBoundary;
-    if(b?.style==="fade"&&byScene.get(b.fromSceneRef)?.kind==="video"&&byScene.get(s.id)?.kind==="video")throw new HttpError(409,"Story stock-to-stock fade is not supported");
+    if(b&&b.style!=="cut"&&byScene.get(b.fromSceneRef)?.kind==="video"&&byScene.get(s.id)?.kind==="video")throw new HttpError(409,"Story stock-to-stock fade is not supported");
   }
   const policy=JSON.parse(project.briefJson).contentPolicy==="islamic-history"?"islamic-history":"standard";
   for(const [i,scene] of doc.scenes.entries()){
@@ -730,7 +730,7 @@ export interface RepairInput {
   instruction?: string;
   expectedPlanRevisionId?: string;
   expectedPlanFingerprint?: string;
-  transition?: {style:"cut"|"fade";durationMs:number};
+  transition?: {style:import("./transitions").TransitionStyle;durationMs:number};
   resetLegacyBoundaries?: boolean;
 }
 
@@ -775,8 +775,8 @@ export async function repairProject(projectId: string, input: RepairInput): Prom
 
   if (input.op === "scene-transition") {
     const t=input.transition;
-    if(lane.type!=="story"||!scene||!t||!["cut","fade"].includes(t.style)||!Number.isSafeInteger(t.durationMs))
-      throw new HttpError(400,"Story transition requires a scene and typed cut/fade duration");
+    if(lane.type!=="story"||!scene||!t||!isStoryTransitionStyle(t.style)||!Number.isSafeInteger(t.durationMs))
+      throw new HttpError(400,"Story transition requires a scene and typed catalog transition and duration");
     if(input.expectedPlanRevisionId!==revRow.id||input.expectedPlanFingerprint!==revRow.fingerprint)
       throw new HttpError(409,"Story transition revision changed; reload");
     const i=laneDoc.scenes.indexOf(scene);
