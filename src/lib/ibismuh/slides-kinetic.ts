@@ -52,7 +52,7 @@ import path from "node:path";
 import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
 import { frameCountOf } from "./anim/clock";
-import { slideHtml, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -458,14 +458,17 @@ export function slideKineticEncodeArgs(input: {
   durSec: number;
   sceneFile: string;
   strictAuthored?: boolean;
+  aspect?: AuthoredSlideAspect;
 }): string[] {
+  const {width,height}=authoredSlideGeometry(input.aspect);
+  if (input.aspect === "16:9" && !input.strictAuthored) throw new Error("Landscape slide encoding requires authored mode");
   return [
     "-y",
     "-framerate", String(input.fps),
     "-i", path.join(input.framesDir, "f%05d.jpg"),
     "-filter_complex",
     input.strictAuthored
-      ? `[0:v]scale=${SLIDE_OUT_W}:${SLIDE_OUT_H}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[v]`
+      ? `[0:v]scale=${width}:${height}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[v]`
       : `[0:v]scale=${SLIDE_OUT_W}:${SLIDE_OUT_H}:flags=lanczos,format=yuv420p[v]`,
     "-map", "[v]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
@@ -495,6 +498,7 @@ export interface RenderKineticClipsOptions {
   force?: boolean;
   /** Authored visual-only callers fail closed rather than use legacy fallback. */
   strictAuthored?: boolean;
+  aspect?: AuthoredSlideAspect;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
@@ -526,6 +530,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         brand: opts.brand ?? null,
         imageUrl: item.imageUrl ?? null,
         imageStat: stat(item.imageUrl ?? null),
+        ...(opts.aspect === "16:9" ? {aspect:opts.aspect,landscapeLayoutVersion:AUTHORED_LANDSCAPE_LAYOUT_VERSION,geometry:authoredSlideGeometry(opts.aspect)} : {}),
       })
     )
     .digest("hex");
@@ -566,6 +571,9 @@ export async function renderKineticSlideClips(
   items: KineticClipItem[],
   opts: RenderKineticClipsOptions
 ): Promise<(string | null)[]> {
+  const geometry=authoredSlideGeometry(opts.aspect);
+  const landscape=opts.aspect === "16:9";
+  if (landscape && !opts.strictAuthored) throw new Error("Landscape slides require strict authored mode");
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true, args: [...WB_CHROMIUM_LAUNCH_ARGS] });
   const out: (string | null)[] = new Array(items.length).fill(null);
@@ -611,9 +619,9 @@ export async function renderKineticSlideClips(
         // aborted (the graphics engine's page shape; a route abort must
         // never be able to break the page's own mounting).
         const imageDataUri = await dataUriFromFile(item.imageUrl);
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true);
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect);
         const context = await browser.newContext({
-          viewport: { width: SLIDE_OUT_W, height: SLIDE_OUT_H },
+          viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
         });
         await context.route("**/*", (route) => route.abort());
@@ -632,17 +640,31 @@ export async function renderKineticSlideClips(
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(payload)})`);
             if (opts.strictAuthored && f === frames - 1) {
-              const fits = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer")).every(el => {
+              const fits = landscape ? await page.evaluate(() => {
+                const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.landscape-intro,.step-row .label,.step-row .n,.bar-label,.bar-value,[data-w],[data-k=counter-value]"));
+                const textFits=nodes.every(el=>{
+                  const box=el.getBoundingClientRect();
+                  if(box.width<=0||box.height<=0||box.left<0||box.top<0||box.right>1920||box.bottom>1080||el.clientWidth>0&&el.scrollWidth>el.clientWidth+1)return false;
+                  // Actual rendered line boxes catch nested long words and labels,
+                  // not merely a wrapper whose overflowing text is clipped.
+                  const range=document.createRange();range.selectNodeContents(el);
+                  return Array.from(range.getClientRects()).every(r=>r.width===0||r.height===0||r.left>=0&&r.top>=0&&r.right<=1920&&r.bottom<=1080);
+                });
+                const intro=document.querySelector(".landscape-intro")?.getBoundingClientRect();
+                const content=document.querySelector(".steps-card,.bars")?.getBoundingClientRect();
+                const source=document.querySelector(".source")?.getBoundingClientRect();
+                return textFits&&(!intro||!content||intro.right<content.left)&&(!source||nodes.filter(el=>el!==document.querySelector(".source")).every(el=>el.getBoundingClientRect().bottom<source.top));
+              }) : await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer")).every(el => {
                 const box = el.getBoundingClientRect();
                 return box.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0 && box.right <= 1080 && box.bottom <= 1920 && el.scrollWidth <= el.clientWidth + 1;
               }));
-              if (!fits) throw new Error("Authored slide content exceeds native portrait canvas");
+              if (!fits) throw new Error(landscape ? "Authored slide content exceeds native landscape canvas" : "Authored slide content exceeds native portrait canvas");
             }
             await page.screenshot({
               path: path.join(framesDir, `f${String(f).padStart(5, "0")}.jpg`),
               type: "jpeg",
               quality: 90,
-              clip: { x: 0, y: 0, width: SLIDE_OUT_W, height: SLIDE_OUT_H },
+              clip: { x: 0, y: 0, ...geometry },
             });
             if (f % 24 === 0) {
               opts.onProgress?.(
@@ -654,7 +676,7 @@ export async function renderKineticSlideClips(
           }
           await opts.checkCancelled?.();
           const sceneFile = path.join(opts.outDir, `slide-anim-render-${item.scene.index}.mp4`);
-          await runFfmpeg(slideKineticEncodeArgs({ framesDir, fps, durSec, sceneFile, strictAuthored:opts.strictAuthored }));
+          await runFfmpeg(slideKineticEncodeArgs({ framesDir, fps, durSec, sceneFile, strictAuthored:opts.strictAuthored,aspect:opts.aspect }));
           await opts.checkCancelled?.();
           fs.renameSync(sceneFile, clipPath);
           fs.writeFileSync(hashPath, hash);

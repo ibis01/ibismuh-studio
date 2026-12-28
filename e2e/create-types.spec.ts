@@ -320,3 +320,26 @@ test("authored silent Slides opens the native deck review without script or voic
   await expect(page.getByLabel("Download authored slide deck MP4")).toHaveCount(0);
   const reroll=await page.request.post(`/api/videos/${video.id}/slides`,{data:{scene:2}});expect(reroll.ok()).toBeFalsy();
 });
+
+// Explicit SL01B landscape selection uses the same canonical silent workflow;
+// the previous test remains the unmodified default-portrait journey.
+test("authored landscape Slides binds the selected format without launching a render",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();
+  await page.getByLabel("Build authored silent deck").click();
+  await expect(page.getByLabel("Authored deck aspect ratio")).toHaveValue("9:16");
+  await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
+  await expect(page.getByText(/9s total · 1920 × 1080/)).toBeVisible();
+  await page.getByLabel("Authored deck title").fill(`Landscape Slides ${RUN}`);
+  await page.getByLabel("Slide 1 headline").fill("Plan the inspection");await page.getByLabel("Slide 2 headline").fill("Three actions");
+  for(const [i,word] of ["Observe","Record","Review"].entries())await page.getByLabel(`Slide 2 step ${i+1}`).fill(word);
+  await page.getByLabel("Slide 3 headline").fill("Illustrative counts");await page.getByLabel("Slide 3 bar 1 label").fill("A");await page.getByLabel("Slide 3 bar 1 value").fill("3");await page.getByLabel("Slide 3 bar 2 label").fill("B");await page.getByLabel("Slide 3 bar 2 value").fill("6");
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");await page.getByLabel("Create authored silent deck").click();const created=await creating;expect(created.status()).toBe(201);
+  const {video}=await created.json();expect(video.authoredSlideDeck.version).toBe(2);expect(video.authoredSlideDeck.aspect).toBe("16:9");expect(video.aspectRatio).toBe("16:9");expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible({timeout:60_000});
+  await expect(page.getByText(/landscape 1920 × 1080/)).toBeVisible();await expect(page.getByLabel("Authored deck aspect ratio")).toHaveCount(0);
+  await expect(page.getByLabel("Completed authored deck video")).toHaveCount(0);await expect(page.getByLabel("Download authored slide deck MP4")).toHaveCount(0);
+  const wrong=await page.request.post(`/api/videos/${video.id}/render`,{data:{mode:"slides",expectedFingerprint:video.authoredSlideDeck.fingerprint,music:false,subtitles:false,aspectRatio:"9:16"}});expect(wrong.status()).toBe(400);
+  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);}
+});

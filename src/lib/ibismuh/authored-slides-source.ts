@@ -17,7 +17,10 @@ const txt=(v:unknown,n:number,label:string)=>{
 };
 export const hex=/^[a-f0-9]{64}$/;
 export function authorSlides(raw:unknown):{topic:string;deck:AuthoredSlidesDeck}{
- const input=obj(raw);exact(input,["topic","rows"]);
+ const input=obj(raw);exact(input,["topic","rows","aspect"]);
+ // Missing/explicit portrait is the historical representation. Only an
+ // explicit landscape choice creates a different immutable version.
+ if(input.aspect!==undefined&&input.aspect!=="9:16"&&input.aspect!=="16:9")return refuse("Unsupported authored deck aspect");
  const topic=txt(input.topic,180,"Topic"),data=input.rows;
  if(!Array.isArray(data)||data.length<3||data.length>7)return refuse("Author 3–7 slides");
  let total=0;
@@ -45,12 +48,18 @@ export function authorSlides(raw:unknown):{topic:string;deck:AuthoredSlidesDeck}
    return {sceneRef:"s"+(i+1),durationMs,spec:sanitizeSlideSpec(specRaw)};
  });
  if(total>30_000)return refuse("Deck duration exceeds 30 seconds");
+ if(input.aspect==="16:9"){
+   const body={version:2 as const,aspect:"16:9" as const,rows};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
  const body={version:1 as const,rows};
  return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||deck.version!==1||!Array.isArray(deck.rows)||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2)||deck.version===2&&deck.aspect!=="16:9"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ // Exact version shape: version 1 must never acquire a canvas key.
+ if(Object.keys(deck).some(k=>!(deck.version===2?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
@@ -59,7 +68,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows}).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version===2?{aspect:deck.aspect}:{})}).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }
