@@ -89,9 +89,10 @@ interface StudioMusicPanelProps {
   error: boolean;
   disabled: boolean;
   reload: () => void;
+  classicSingleBed?: boolean;
 }
 
-export function StudioMusicPanel({ projectId, state, loading, error, disabled, reload }: StudioMusicPanelProps) {
+export function StudioMusicPanel({ projectId, state, loading, error, disabled, reload, classicSingleBed=false }: StudioMusicPanelProps) {
   const queryClient = useQueryClient();
   // Draft is local until an explicit save. No auto-selected recommendation,
   // approval or music on initial load or when the user opens this card.
@@ -118,7 +119,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
   const canTrack = Boolean(state?.policyAllowsMusic && state.narrationReady);
   const update = (patch: Partial<StudioMusicControls>) => setDraft({ ...value, ...patch });
   const regions = state?.regions ?? [];
-  const cueReady = regions.length >= 2 && state?.tracks.length;
+  const cueReady = !classicSingleBed && regions.length >= 2 && state?.tracks.length;
   const setCueCount = (count: number) => {
     const cues = Array.from({length: count},(_,i)=>({
       firstBeatId: regions[Math.floor(i*regions.length/count)].beatId,
@@ -154,7 +155,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
             <span>Off — narration only</span>
           </label>
           {canTrack && <>
-            <p className="text-xs text-zinc-400">Verified tracks, ranked by suitability for this story.</p>
+            <p className="text-xs text-zinc-400">{classicSingleBed ? "Choose one rights-verified Studio V3 original track for this measured narration. Music is optional." : "Verified tracks, ranked by suitability for this story."}</p>
             {state.tracks.length === 0 ? <p className="text-xs text-zinc-400">No rights-verified tracks are available. You can continue without music or open the <a href="/#/music" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Music Library</a> in a new tab to manage tracks.</p> : <div className="studio-scroll grid gap-2 overflow-y-auto max-h-80" aria-label="Ranked music tracks">
               {state.tracks.map((track) => <label key={track.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded border p-3 ${value.mode === "track" && value.trackId === track.id ? "border-primary bg-primary/10" : "border-border bg-background/40"}`}>
                 <input type="radio" name={`music-mode-${projectId}`} checked={value.mode === "track" && value.trackId === track.id} onChange={() => update({ mode: "track", trackId: track.id, cues: undefined, volume: value.mode==="cues"?0.25:value.volume })} className="mt-1 accent-primary" aria-label={`Select music track ${track.name}`} />
@@ -162,7 +163,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
               </label>)}
             </div>}
             {!!cueReady && <label className="flex min-h-11 items-center gap-2 rounded border border-input px-3 py-2"><input type="radio" name={`music-mode-${projectId}`} checked={value.mode==="cues"} onChange={()=>setCueCount(Math.min(2,regions.length))} className="accent-primary" />Scene-group soundtrack (2–3 cues)</label>}
-            {value.mode==="cues" && <div className="grid gap-2 rounded border border-border p-3">
+            {!classicSingleBed && value.mode==="cues" && <div className="grid gap-2 rounded border border-border p-3">
               <label className="grid gap-1 text-xs">Cue count<select aria-label="Music cue count" className={inputClass} value={value.cues?.length ?? 2} onChange={e=>setCueCount(Number(e.target.value))}><option value={2}>2 cues</option>{regions.length>=3&&<option value={3}>3 cues</option>}</select></label>
               <p className="text-xs text-zinc-400">Choose measured scene groups and verified sources. Every transition has a 0.5s equal-power crossfade. Sources must cover the whole cue without looping.</p>
               {value.cues?.map((c,i)=><div key={i} className="grid min-w-0 gap-2 rounded border border-input p-2">
@@ -176,7 +177,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
               </div>)}
               {!cueValid&&<p className="text-xs text-amber-300">Choose distinct ordered scene groups at least 2s long and sources long enough for each group plus its transition.</p>}
             </div>}
-            {((value.mode === "track" && selected)||value.mode==="cues") && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-border p-3 sm:grid-cols-2">
+            {((value.mode === "track" && selected)||(!classicSingleBed&&value.mode==="cues")) && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border border-border p-3 sm:grid-cols-2">
               {value.mode==="track"&&<label className="grid min-w-0 gap-1 text-xs text-zinc-300">Music volume · {Math.round(value.volume * 100)}%
                 <input aria-label="Music volume" type="range" min="0.01" max="1" step="0.01" value={value.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />
               </label>}
@@ -195,7 +196,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
           </>}
           {dirty && <p role="status" className="text-xs text-amber-300">Unsaved changes will not affect the render until approved.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected)) || (value.mode==="cues"&&(!canTrack||!cueValid))} onClick={() => save.mutate(value)}>
+            <Button aria-label="Save music approval" className="h-11 bg-primary font-semibold text-primary-foreground hover:bg-primary/90" disabled={locked || (!dirty && !state.stale) || (value.mode === "track" && (!canTrack || !selected)) || (value.mode==="cues"&&(classicSingleBed||!canTrack||!cueValid))} onClick={() => save.mutate(value)}>
               {save.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}{value.mode === "off" ? "Save narration only" : "Approve music selection"}
             </Button>
             {dirty && <Button variant="outline" className="h-11" onClick={() => setDraft(null)}>Discard changes</Button>}

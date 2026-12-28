@@ -14,7 +14,7 @@ import { PermanentJobError } from "./permanent-failure";
 import { isNativeClassicLocal, usesDurableStudioRender } from "./studio-catalogs";
 import { parsePlanEnvelope } from "./plan-envelope";
 import { validateClassicLocalNarration } from "./native-classic-render";
-import { parseApprovedMusic } from "./studio-music";
+import { parseApprovedMusic, validateClassicMusicSnapshot } from "./studio-music";
 
 export const STUDIO_RENDER_KIND = "studio-render" as const;
 export type StudioRenderTx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -82,6 +82,7 @@ export async function storyRenderSnapshot(tx:StudioRenderTx, project:StudioProje
     const doc=parseLaneDoc(full.laneDocJson),plan=parsePlanEnvelope(full.planJson);
     await validateClassicLocalNarration(tx,project,full,doc,plan,false);
     await (await import("./classic-local-assets")).validateClassicApprovedAssets(tx,project,full,doc,plan,false);
+    await validateClassicMusicSnapshot(tx,project);
   }
   const receipt=await tx.audioReceiptRecord.findFirst({where:{projectId:project.id,organizationId:org},orderBy:[{createdAt:"desc"},{id:"desc"}],
     select:{id:true,sourceHash:true,receiptJson:true,narrationAssetId:true,durationMs:true}});

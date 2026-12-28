@@ -263,11 +263,15 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     if (isLocalNarrationVoiceId(p.voice) && !supportsLocalNarrationLane(lane.type)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
     voice = p.voice;
   }
+  if(isNativeClassicLocal(lane.type,row.voice)&&!isNativeClassicLocal(lane.type,voice)&&row.musicSelectionJson!==null)
+    throw new HttpError(409,"Turn Classic music Off before changing to a non-local voice");
   let contentPolicy: "standard" | "islamic-history" | null = null;
   const storedPolicy = (JSON.parse(row.briefJson) as { contentPolicy?: string }).contentPolicy;
   if (storedPolicy === "standard" || storedPolicy === "islamic-history") contentPolicy = storedPolicy;
   if (p.contentPolicy !== undefined) {
     if (p.contentPolicy !== "standard" && p.contentPolicy !== "islamic-history") throw new HttpError(400, "contentPolicy must be standard or islamic-history");
+    if(isNativeClassicLocal(lane.type,row.voice)&&p.contentPolicy!=="standard"&&row.musicSelectionJson!==null)
+      throw new HttpError(409,"Turn Classic music Off before changing to a music-restricted policy");
     contentPolicy = p.contentPolicy;
   }
 

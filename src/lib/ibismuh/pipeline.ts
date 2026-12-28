@@ -1959,7 +1959,8 @@ async function runRenderJob(jobId: string): Promise<void> {
 
     const captionMode = job.captionMode === "burned" ? "burned" : "clean";
     const approvedMusic=parseApprovedMusic(job.musicMixJson);
-    if((approvedMusic?.fingerprint??null)!==job.musicMixFingerprint||approvedMusic&&lane.type!=="story")throw new RenderStageError("invalid-input","stored sound mix job binding is invalid");
+    if((approvedMusic?.fingerprint??null)!==job.musicMixFingerprint||approvedMusic&&lane.type!=="story"&&!nativeClassic)throw new RenderStageError("invalid-input","stored sound mix job binding is invalid");
+    if(nativeClassic&&(approvedMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new RenderStageError("invalid-input","Classic sound approval differs from current immutable render binding");
     if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
     if (captionMode === "burned" && (lane.type !== "story" || !receipt)) throw new RenderStageError("invalid-input", "visible Story captions require a measured narration receipt");
     const fingerprints = computeRenderStageFingerprints({
@@ -2246,7 +2247,8 @@ export async function startRender(projectId: string, captionMode: "clean" | "bur
     await verifyStoryMotionFiles(project,revRow,plan,doc);
   }
   if (captionMode !== "clean" && (captionMode !== "burned" || lane.type !== "story")) throw new HttpError(400, "visible captions render option is supported only for Story");
-  const approvedMusic=lane.type==="story"?parseApprovedMusic(project.musicSelectionJson):null;
+  const approvedMusic=lane.type==="story"||nativeClassic?parseApprovedMusic(project.musicSelectionJson):null;
+  if(nativeClassic&&project.musicSelectionJson!==null&&!approvedMusic)throw new HttpError(409,"invalid Classic music approval");
   if(approvedMusic)await validatedStudioMusic(project,approvedMusic);
 
   const active = await db.renderJob.findFirst({
@@ -2378,7 +2380,8 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project);
   const nativeClassic=isNativeClassicLocal(lane.type,project.voice),durable=usesDurableStudioRender(lane.type,project.voice);
-  if(nativeClassic)await validateNativeClassicInputs(db,project,revRow,plan,true);
+  if(nativeClassic){await validateNativeClassicInputs(db,project,revRow,plan,true);
+    const music=parseApprovedMusic(project.musicSelectionJson);if(music)await validatedStudioMusic(project,music);}
   // An explicit transition revision cannot revive a previous music approval
   // through Resume. Validate the current selection before allocation/charging;
   // the existing transaction still compares the prior fingerprint.
@@ -2419,12 +2422,13 @@ export async function resumeRender(projectId: string): Promise<JobDTO> {
     });
     if (!decision.eligible) throw new HttpError(412, decision.message);
     if(nativeClassic){
-      if(last.kind!==STUDIO_RENDER_KIND||last.planFingerprint!==plan.fingerprint||last.musicMixJson)throw new HttpError(409,"Classic render inputs changed; start a new render");
+      if(last.kind!==STUDIO_RENDER_KIND||last.planFingerprint!==plan.fingerprint)throw new HttpError(409,"Classic render inputs changed; start a new render");
       const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:last.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
       if(!q?.payload||parseStudioRenderPayload(JSON.parse(q.payload),last.id).snapshot!==await storyRenderSnapshot(tx,project))throw new HttpError(409,"Classic render inputs changed; start a new render");
     }
     const priorMusic=parseApprovedMusic(last.musicMixJson);
-    if(lane.type==="story"&&(priorMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of resuming another mix");
+    if(nativeClassic&&(priorMusic?.fingerprint??null)!==last.musicMixFingerprint)throw new HttpError(409,"Classic prior mix receipt is invalid; start a new render");
+    if((lane.type==="story"||nativeClassic)&&(priorMusic?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of resuming another mix");
     if(tier!==null){
       const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,musicSelectionJson:project.musicSelectionJson},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during resume");
@@ -2459,7 +2463,7 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
   if (!last || last.state !== "retryable-failure") {
     throw new HttpError(409, last ? `failure class is permanent — job is "${last.state}"` : "nothing to retry — no prior render");
   }
-  if(project.lane==="story"&&(parseApprovedMusic(last.musicMixJson)?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of retrying another mix");
+  if((project.lane==="story"||isNativeClassicLocal(project.lane,project.voice))&&(parseApprovedMusic(last.musicMixJson)?.fingerprint??null)!==(parseApprovedMusic(project.musicSelectionJson)?.fingerprint??null))throw new HttpError(409,"sound approval changed; use a new render instead of retrying another mix");
   const policy = FAILURE_POLICIES[last.failureClass && isFailureClass(last.failureClass) ? last.failureClass : "provider-timeout"];
   if (last.retryCount > policy.maxRetries) {
     throw new HttpError(409, "failure class is permanent — retry budget exhausted");
@@ -2469,8 +2473,9 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
     const nativeClassic=isNativeClassicLocal(project.lane,project.voice);
     const currentRevision=await requireCurrentRevisionRow(project),plan=parsePlanEnvelope(currentRevision.planJson),doc=parseLaneDoc(currentRevision.laneDocJson);
     if(nativeClassic){
-      if(last.kind!==STUDIO_RENDER_KIND||last.musicMixJson)throw new HttpError(409,"Classic render inputs changed; start a new render");
+      if(last.kind!==STUDIO_RENDER_KIND||(parseApprovedMusic(last.musicMixJson)?.fingerprint??null)!==last.musicMixFingerprint)throw new HttpError(409,"Classic render inputs changed; start a new render");
       await validateNativeClassicInputs(db,project,currentRevision,plan,true);
+      const music=parseApprovedMusic(project.musicSelectionJson);if(music)await validatedStudioMusic(project,music);
     }
     if(doc.scenes.some(s=>s.storyMotion)){await validateStoryBoundaryMedia(db,project,currentRevision,doc,plan,true);await verifyStoryMotionFiles(project,currentRevision,plan,doc);}
     const tier=await storyAdmissionTier();
@@ -2482,7 +2487,7 @@ export async function retryRender(projectId: string): Promise<JobDTO> {
       const q=await tx.job.findFirst({where:{kind:STUDIO_RENDER_KIND,entityId:current.id,organizationId:orgId()},orderBy:{createdAt:"desc"}});
       if(q&&["pending","running"].includes(q.status))throw new HttpError(409,"previous attempt still settling; retry shortly");
       if((nativeClassic&&!q?.payload)||(q?.payload&&parseStudioRenderPayload(JSON.parse(q.payload),current.id).snapshot!==await storyRenderSnapshot(tx,project)))throw new HttpError(409,"render inputs changed; start a new render");
-      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId},data:{status:"rendering"}});
+      const lock=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:project.currentPlanRevisionId,...(nativeClassic?{musicSelectionJson:project.musicSelectionJson}:{})},data:{status:"rendering"}});
       if(lock.count!==1)throw new HttpError(409,"project changed during retry");
       const planRow=await tx.planRevision.findFirst({where:{id:project.currentPlanRevisionId??"",organizationId:orgId(),projectId}});
       if(!planRow||parsePlanEnvelope(planRow.planJson).fingerprint!==current.planFingerprint)throw new HttpError(409,"plan changed; start a new render");

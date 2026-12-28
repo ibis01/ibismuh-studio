@@ -4,7 +4,7 @@
 // lane-aware gating), the render job state machine, stage list, progress, and
 // the events log. Live updates come from the studio-app query polling.
 
-import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
+import { isNativeClassicLocal, supportsStudioMusicControls } from "@/lib/ibismuh/studio-catalogs";
 import { useEffect, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,6 +61,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const queryClient = useQueryClient();
   const lane = state.project.lane;
   const localClassic = isNativeClassicLocal(lane,state.project.voice);
+  const musicEnabled = supportsStudioMusicControls(lane,state.project.voice);
   const job = state.job;
   const [captionChoice, setCaptionChoice] = useState<{ projectId: string; mode: "clean" | "burned" } | null>(null);
   const captionMode = captionChoice?.projectId === state.project.id ? captionChoice.mode : job?.captionMode ?? "burned";
@@ -68,27 +69,28 @@ export function RenderPanel({ state }: RenderPanelProps) {
   const musicQuery = useQuery({
     queryKey: studioMusicQueryKey(state.project.id),
     queryFn: ({ signal }) => getStudioMusic(state.project.id, signal),
-    enabled: lane === "story",
+    enabled: musicEnabled,
   });
   const musicSaving = useIsMutating({ mutationKey: studioMusicSaveKey(state.project.id) }) > 0;
   const musicState = musicQuery.data;
-  const musicBlocked = lane === "story" && (!musicState || musicQuery.isError || musicState.stale || musicSaving);
-  const previousStoryExport = lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined) && job?.planFingerprint !== state.planRevision?.fingerprint;
-  const musicFingerprintChanged = lane === "story" && musicState && !musicQuery.isError && (musicState.stale || (job?.musicMixFingerprint ?? null) !== musicState.selection.fingerprint);
+  const musicBlocked = musicEnabled && (!musicState || musicQuery.isError || musicState.stale || musicSaving);
+  const previousStoryExport = (localClassic || lane === "story" && state.planRevision?.laneScenes.some(s => s.storyBoundary !== undefined)) && job?.planFingerprint !== state.planRevision?.fingerprint;
+  const musicFingerprintChanged = musicEnabled && musicState && !musicQuery.isError && (musicState.stale || (job?.musicMixFingerprint ?? null) !== musicState.selection.fingerprint);
+  const historicalClassicMusic = lane === "classic" && !musicEnabled && Boolean(job?.musicMixFingerprint);
   // Background approval is bound to the plan, narration and content policy.
   // Re-check if a normal project refresh observes any of those changing.
-  const identity = `${state.project.id}:${state.planRevision?.id ?? ""}:${state.planRevision?.fingerprint ?? ""}:${state.audioReceipt?.sourceHash ?? ""}:${state.project.contentPolicy ?? ""}`;
+  const identity = `${state.project.id}:${state.planRevision?.id ?? ""}:${state.planRevision?.fingerprint ?? ""}:${state.audioReceipt?.sourceHash ?? ""}:${state.project.contentPolicy ?? ""}${localClassic ? ":"+state.project.voice : ""}`;
   const lastIdentity = useRef(identity);
   useEffect(() => {
-    if (lastIdentity.current !== identity && lane === "story") void queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
+    if (lastIdentity.current !== identity && musicEnabled) void queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
     lastIdentity.current = identity;
-  }, [identity, lane, queryClient, state.project.id]);
+  }, [identity, musicEnabled, queryClient, state.project.id]);
 
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["project", state.project.id] });
     await queryClient.invalidateQueries({ queryKey: ["projects"] });
-    if (lane === "story") await queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
+    if (musicEnabled) await queryClient.invalidateQueries({ queryKey: studioMusicQueryKey(state.project.id) });
   };
 
   const assetsMutation = useMutation({
@@ -198,7 +200,7 @@ export function RenderPanel({ state }: RenderPanelProps) {
         </CardContent>
       </Card>
 
-      {lane === "story" && <StudioMusicPanel key={state.project.id} projectId={state.project.id}
+      {musicEnabled && <StudioMusicPanel key={state.project.id} projectId={state.project.id} classicSingleBed={localClassic}
         state={musicState} loading={musicQuery.isPending} error={musicQuery.isError} disabled={active || busy}
         reload={() => void musicQuery.refetch()} />}
 
@@ -331,9 +333,9 @@ export function RenderPanel({ state }: RenderPanelProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5">
-            {previousStoryExport && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This export belongs to a previous plan. Re-render to deliver the current transition choices.</p>}
-            {musicFingerprintChanged && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This is a previous validated export. Its audio approval is not the current project selection; start a new render for the updated soundtrack.</p>}
-            {lane === "story" && (!musicState || musicQuery.isError) && <p className="text-xs text-zinc-400">Current music approval could not be verified against this saved artifact.</p>}
+            {previousStoryExport && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">{localClassic ? "This export belongs to a previous Classic plan. Re-render to deliver the current approved narration and images." : "This export belongs to a previous plan. Re-render to deliver the current transition choices."}</p>}
+            {(musicFingerprintChanged || historicalClassicMusic) && <p role="status" className="rounded border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-300">This is a previous validated export. Its audio approval is not the current project selection; start a new render for the updated soundtrack.</p>}
+            {musicEnabled && (!musicState || musicQuery.isError) && <p className="text-xs text-zinc-400">Current music approval could not be verified against this saved artifact.</p>}
             <div className="flex flex-wrap gap-2">
               <Button asChild className="h-11 gap-1.5 bg-emerald-600 font-semibold text-white hover:bg-emerald-500">
                 <a href={`/api/projects/${state.project.id}/artifact`} target="_blank" rel="noreferrer" aria-label="Play the validated render artifact">

@@ -288,6 +288,8 @@ jobs:
         run: npm run test:mus03-original-music
       - name: MUS04A local Classic measured receipt, approved stills and durable render
         run: npm run test:mus04a-classic-local
+      - name: MUS04B native Classic optional V3 single-bed approval and durable audio binding
+        run: npm run test:mus04b-classic-music
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

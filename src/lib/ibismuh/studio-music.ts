@@ -5,16 +5,20 @@ import { stat, lstat, copyFile } from "node:fs/promises";
 import path from "node:path";
 import type { MusicTrack, StudioProject } from "@prisma/client";
 import { db } from "./tenant-db";
-import { orgId } from "./tenant";
+import { assertCtx, orgId } from "./tenant";
 import { materialize } from "./storage";
 import { canonicalStringify, sha256Hex } from "./canonical";
 import { audioReceiptHash, parseAudioReceipt } from "./audio-receipt";
 import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import { parsePlanEnvelope } from "./plan-envelope";
-import { HttpError, ACTIVE_JOB_STATES, loadProjectRow, safeAssetPath } from "./dto-mappers";
+import { HttpError, ACTIVE_JOB_STATES, loadProjectRow, safeAssetPath, parseLaneDoc } from "./dto-mappers";
 import { evidenceComplete, isCommercialEligible } from "./music-rights";
-import { isOriginalMusicProvider } from "./original-music-recipe";
+import { isNativeClassicLocal, supportsStudioMusicControls } from "./studio-catalogs";
+import { validateClassicLocalNarration } from "./native-classic-render";
+import type { StudioRenderTx } from "./studio-render-queue";
+import { ORIGINAL_MUSIC_PROVIDER_V3, ORIGINAL_MUSIC_VERSION_V3, isOriginalMusicProvider } from "./original-music-recipe";
 import { rankCandidates } from "./music-director";
+import { runProcess } from "./proc";
 import { MUSIC_SLIDER_GAIN } from "./music";
 import { CUE_MOODS, CUE_ENERGIES, musicRegions, compileMusicCues, type CompiledMusicCue } from "./studio-music-cues";
 import { STUDIO_MUSIC_OFF, type StudioMusicControls, type StudioMusicSelection, type StudioMusicState } from "./studio-music-contract";
@@ -38,6 +42,8 @@ type ApprovedTrack = StudioMusicControls & {
     licenseUrl: string | null;
     attributionText: string | null;
     version: 1;
+    /** New opt-in Classic receipts alone retain the immutable composer version. */
+    originalVersion?: typeof ORIGINAL_MUSIC_VERSION_V3;
 };
 type CueTrackReceipt = { trackId: string; trackHash: string; rightsFingerprint: string; trackName: string; licenseType: string; licenseUrl: string | null; attributionText: string | null };
 type ApprovedCue = Omit<ApprovedTrack, "version" | "mode" | "trackId" | "trackHash" | "rightsFingerprint" | "licenseType" | "licenseUrl" | "attributionText"> & {
@@ -49,7 +55,7 @@ function eligiblePolicy(project: StudioProject): boolean { try {
     const p = (JSON.parse(project.briefJson) as {
         contentPolicy?: unknown;
     }).contentPolicy;
-    return project.lane === "story" && (p === undefined || p === null || p === "standard");
+    return supportsStudioMusicControls(project.lane,project.voice) && (p === undefined || p === null || p === "standard");
 }
 catch {
     return false;
@@ -92,18 +98,22 @@ async function verifiedTrack(id: string) { const track = await db.musicTrack.fin
         await (await import("./studio-original-music")).assertApprovedOriginalMusicTrack(track);
     const file = await materialize(track.filePath).catch(() => refuse("approved music file is missing")); if ((await stat(file).catch(() => null))?.size !== track.fileSizeBytes || await fileHash(file, MAX_BED_BYTES) !== storedFingerprint(track))
     refuse("approved music bytes changed; reverify the track"); return { track, file }; }
-async function currentNarration(project: StudioProject, verifyBytes = false) {
-    const rev = project.currentPlanRevisionId ? await db.planRevision.findFirst({ where: { id: project.currentPlanRevisionId, projectId: project.id, organizationId: orgId() } }) : null;
+async function currentNarration(project: StudioProject, verifyBytes = false, tx:StudioRenderTx=db) {
+    const rev = project.currentPlanRevisionId ? await tx.planRevision.findFirst({ where: { id: project.currentPlanRevisionId, projectId: project.id, organizationId: orgId() } }) : null;
     if (!rev)
-        refuse("compile the Story plan first");
+        refuse("compile the narration plan first");
     const plan = parsePlanEnvelope(rev.planJson);
-    const row = await db.audioReceiptRecord.findFirst({ where: { projectId: project.id, organizationId: orgId() }, orderBy: { createdAt: "desc" } });
+    if(isNativeClassicLocal(project.lane,project.voice)){
+        const {receipt,asset}=await validateClassicLocalNarration(tx,project,rev,parseLaneDoc(rev.laneDocJson),plan,verifyBytes);
+        return {rev,plan,receipt,narrationPath:verifyBytes?safeAssetPath(asset.storageKey):null,durationMs:receipt.durationMs};
+    }
+    const row = await tx.audioReceiptRecord.findFirst({ where: { projectId: project.id, organizationId: orgId() }, orderBy: { createdAt: "desc" } });
     if (!row || !row.narrationAssetId)
         refuse("generate measured narration first");
     const receipt = parseAudioReceipt(row.receiptJson);
     if (!narrationReceiptMatchesVoice(receipt, project.voice, plan.narration.text))
         refuse("narration is stale; regenerate narration first");
-    const a = await db.assetRecord.findFirst({ where: { id: row.narrationAssetId, projectId: project.id, organizationId: orgId(), kind: "audio" } });
+    const a = await tx.assetRecord.findFirst({ where: { id: row.narrationAssetId, projectId: project.id, organizationId: orgId(), kind: "audio" } });
     if (!a || a.contentHash !== receipt.sourceHash)
         refuse("measured narration asset is missing or stale");
     const durationMs = plan.beats.reduce((sum, b) => sum + (b.narrationWindow.endMs - b.narrationWindow.startMs), 0);
@@ -135,10 +145,44 @@ function compileBoundCues(controls: StudioMusicControls, n: Awaited<ReturnType<t
 }
 function matchBinding(p: ApprovedMusic, project: StudioProject, n: Awaited<ReturnType<typeof currentNarration>>) { if (!eligiblePolicy(project) || p.organizationId !== orgId() || p.projectId !== project.id || p.planRevisionId !== n.rev.id || p.planFingerprint !== n.plan.fingerprint || p.audioReceiptHash !== audioReceiptHash(n.receipt) || p.narrationHash !== n.receipt.sourceHash || p.durationMs !== n.durationMs)
     refuse("music approval is stale for this plan, narration or policy; approve again"); }
+function assertClassicTrack(track:MusicTrack,durationMs:number){
+    if(track.sourceProvider!==ORIGINAL_MUSIC_PROVIDER_V3)refuse("Classic supports only explicitly approved V3 original music",400);
+    if(!Number.isFinite(track.durationSec)||Math.floor(track.durationSec*1000)<durationMs)refuse("Choose a V3 track at least as long as the measured Classic narration",400);
+}
+async function verifyClassicTrackAudio(track:MusicTrack,file:string,durationMs:number){
+    assertClassicTrack(track,durationMs);
+    const {stdout}=await runProcess("ffprobe",["-v","error","-protocol_whitelist","file,pipe","-show_entries","stream=codec_type,codec_name,sample_rate,channels,duration_ts,time_base","-of","json",file],{timeoutMs:30000,label:"Classic original V3 source clock"});
+    let streams:unknown;
+    try{streams=JSON.parse(stdout).streams;}catch{refuse("Classic V3 track source clock is unreadable");}
+    if(!Array.isArray(streams)||streams.length!==1)refuse("Classic V3 track must be a single FLAC audio stream");
+    const a=streams[0];
+    if(a.codec_type!=="audio"||a.codec_name!=="flac"||Number(a.sample_rate)!==48000||a.channels!==2||a.time_base!=="1/48000"||
+       Number(a.duration_ts)!==track.durationSec*48000||Number(a.duration_ts)<durationMs*48)
+        refuse("Classic V3 source sample clock differs from its approved receipt or is too short");
+}
+async function validateClassicTrackMetadata(track:MusicTrack,durationMs:number,tx:StudioRenderTx=db){
+    assertClassicTrack(track,durationMs);
+    if(!trackEligible(track))refuse("Classic original music rights are unavailable or stale");
+    await (await import("./studio-original-music")).assertApprovedOriginalMusicTrack(track,tx);
+}
+/** Transaction-safe authority for Classic only; no file I/O and no new
+ * approval source. The ordinary mixer verifies immutable bytes separately. */
+export async function validateClassicMusicSnapshot(tx:StudioRenderTx,project:StudioProject){
+    if(!isNativeClassicLocal(project.lane,project.voice)||project.musicSelectionJson===null)return;
+    const p=parseApprovedMusic(project.musicSelectionJson);
+    if(!p||p.mode!=="track"||p.originalVersion!==ORIGINAL_MUSIC_VERSION_V3)refuse("Classic requires a single approved V3 track or Off");
+    const n=await currentNarration(project,false,tx);
+    matchBinding(p,project,n);
+    const track=await tx.musicTrack.findFirst({where:{id:p.trackId,organizationId:project.organizationId}});
+    if(!track)refuse("Classic approved music track missing");
+    await validateClassicTrackMetadata(track,n.durationMs,tx);
+    if(storedFingerprint(track)!==p.trackHash||rightsFingerprint(track)!==p.rightsFingerprint)refuse("Classic approved music rights or bytes changed; approve again");
+}
 export async function getStudioMusic(projectId: string): Promise<StudioMusicState> {
     const project = await loadProjectRow(projectId);
-    if (project.lane !== "story")
-        refuse("music controls are currently available for Story only", 400);
+    if (!supportsStudioMusicControls(project.lane,project.voice))
+        refuse("music controls are available for Story and opted local Classic only", 400);
+    const classic=isNativeClassicLocal(project.lane,project.voice);
     const policyAllowsMusic = eligiblePolicy(project);
     const selected = parseApprovedMusic(project.musicSelectionJson);
     const n = await currentNarration(project).catch(() => null);
@@ -146,6 +190,7 @@ export async function getStudioMusic(projectId: string): Promise<StudioMusicStat
     if (selected && n)
         try {
             matchBinding(selected, project, n);
+            if(classic)await validateClassicMusicSnapshot(db,project);
             const receipts = selected.mode === "cues" ? selected.trackReceipts : [selected];
             if (selected.mode === "cues" && canonicalStringify(compileBoundCues(selected, n)) !== canonicalStringify(selected.compiledCues)) stale = true;
             for (const r of receipts) {
@@ -159,11 +204,19 @@ export async function getStudioMusic(projectId: string): Promise<StudioMusicStat
     // A legacy V1 plan may be valid for a continuous bed but not for scene cues.
     // Keep Off/V1 available instead of failing the entire music panel.
     let regions: StudioMusicState["regions"] = [];
-    if (n) {
+    if (n&&!classic) {
         try { regions = musicRegions(n.plan.beats); } catch { /* cue mode unavailable */ }
     }
-    const tracks = policyAllowsMusic ? await db.musicTrack.findMany({ where: { organizationId: orgId(), isActive: true }, orderBy: { id: "asc" }, take: 200 }) : [];
-    const verified = tracks.filter(trackEligible);
+    const tracks = policyAllowsMusic ? await db.musicTrack.findMany({ where: { organizationId: orgId(), isActive: true, ...(classic?{sourceProvider:ORIGINAL_MUSIC_PROVIDER_V3}:{}) }, orderBy: { id: "asc" }, take: classic?24:200 }) : [];
+    let verified = tracks.filter(trackEligible);
+    if(classic){
+        const candidates:MusicTrack[]=[];
+        for(const track of verified){
+            try{await validateClassicTrackMetadata(track,n?.durationMs??0);candidates.push(track);}
+            catch{/* unverified, revoked, legacy or too short is not a Classic candidate */}
+        }
+        verified=candidates;
+    }
     const ranked = rankCandidates(verified, { moodId: null, niche: null, audioDurationSec: n ? n.durationMs / 1000 : null, monetized: true, extraMoodTags: [project.tone.toLowerCase()] });
     const byId = new Map(verified.map(t => [t.id, t]));
     return { selection: publicSelection(selected), tracks: ranked.sort((a, b) => b.rankKey - a.rankKey || a.trackId.localeCompare(b.trackId)).map(r => { const t = byId.get(r.trackId); if (!t)
@@ -171,9 +224,12 @@ export async function getStudioMusic(projectId: string): Promise<StudioMusicStat
 }
 export async function approveStudioMusic(projectId: string, raw: unknown): Promise<StudioMusicState> {
     const project = await loadProjectRow(projectId);
-    if (project.lane !== "story")
-        refuse("music controls are currently available for Story only", 400);
+    if (!supportsStudioMusicControls(project.lane,project.voice))
+        refuse("music controls are available for Story and opted local Classic only", 400);
+    const classic=isNativeClassicLocal(project.lane,project.voice);
+    if(classic&&!["owner","admin","editor"].includes(assertCtx("Classic music approval").role))refuse("Editor permission required",403);
     const controls = validateMusicControls(raw);
+    if(classic&&controls.mode==="cues")refuse("Classic supports a single V3 track, not music cues",400);
     let picked: ApprovedMusic | null = null;
     if (controls.mode === "track") {
         if (!eligiblePolicy(project))
@@ -181,11 +237,12 @@ export async function approveStudioMusic(projectId: string, raw: unknown): Promi
         const n = await currentNarration(project, true);
         if (!controls.trackId)
             refuse("select a track", 400);
-        const { track } = await verifiedTrack(controls.trackId);
+        const { track,file } = await verifiedTrack(controls.trackId);
+        if(classic){await validateClassicTrackMetadata(track,n.durationMs);await verifyClassicTrackAudio(track,file,n.durationMs);}
         const trackHash = storedFingerprint(track);
         if (!trackHash)
             refuse("verified playback checksum missing");
-        const body = { ...controls, mode: "track" as const, trackId: track.id, projectId: project.id, organizationId: orgId(), planRevisionId: n.rev.id, planFingerprint: n.plan.fingerprint, audioReceiptHash: audioReceiptHash(n.receipt), narrationHash: n.receipt.sourceHash, durationMs: n.durationMs, trackHash, rightsFingerprint: rightsFingerprint(track), trackName: track.name, licenseType: track.licenseType, licenseUrl: track.licenseUrl, attributionText: track.attributionText, version: 1 as const };
+        const body = { ...controls, mode: "track" as const, trackId: track.id, projectId: project.id, organizationId: orgId(), planRevisionId: n.rev.id, planFingerprint: n.plan.fingerprint, audioReceiptHash: audioReceiptHash(n.receipt), narrationHash: n.receipt.sourceHash, durationMs: n.durationMs, trackHash, rightsFingerprint: rightsFingerprint(track), trackName: track.name, licenseType: track.licenseType, licenseUrl: track.licenseUrl, attributionText: track.attributionText, version: 1 as const, ...(classic?({originalVersion:ORIGINAL_MUSIC_VERSION_V3} as const):{}) };
         picked = { ...body, fingerprint: sha256Hex(canonicalStringify(body)) };
     }
     if (controls.mode === "cues") {
@@ -204,7 +261,9 @@ export async function approveStudioMusic(projectId: string, raw: unknown): Promi
         const body = { ...controls, mode: "cues" as const, trackId: null, projectId: project.id, organizationId: orgId(), planRevisionId: n.rev.id, planFingerprint: n.plan.fingerprint, audioReceiptHash: audioReceiptHash(n.receipt), narrationHash: n.receipt.sourceHash, durationMs: n.durationMs, compiledCues, trackReceipts, trackName: trackReceipts.map(r => r.trackName).join(" / "), version: 2 as const };
         picked = { ...body, fingerprint: sha256Hex(canonicalStringify(body)) };
     }
-    await db.$transaction(async (tx) => { const active = await tx.renderJob.findFirst({ where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } } }); if (active)
+    await db.$transaction(async (tx) => { if(classic)await (await import("./studio-render-queue")).lockStudioAdmission(tx,orgId());
+        if(classic&&picked)await validateClassicMusicSnapshot(tx,{...project,musicSelectionJson:canonicalStringify(picked)});
+        const active = await tx.renderJob.findFirst({ where: { projectId, organizationId: orgId(), state: { in: ACTIVE_JOB_STATES } } }); if (active)
         refuse("cannot change music while a render is active"); const changed = await tx.studioProject.updateMany({ where: { id: projectId, organizationId: orgId(), updatedAt: project.updatedAt, currentPlanRevisionId: project.currentPlanRevisionId }, data: { musicSelectionJson: picked ? canonicalStringify(picked) : null } }); if (changed.count !== 1)
         refuse("project changed while approving music; reload and try again"); });
     return getStudioMusic(projectId);
@@ -212,6 +271,12 @@ export async function approveStudioMusic(projectId: string, raw: unknown): Promi
 export async function validatedStudioMusic(project: StudioProject, picked: ApprovedMusic | null, scratch?: string) {
     if (!picked)
         return null;
+    const classic=isNativeClassicLocal(project.lane,project.voice);
+    if(classic){
+        if(picked.mode!=="track"||parseApprovedMusic(project.musicSelectionJson)?.fingerprint!==picked.fingerprint)
+            refuse("Classic music approval is not current; approve a single V3 track again");
+        await validateClassicMusicSnapshot(db,project);
+    }
     const n = await currentNarration(project, true);
     matchBinding(picked, project, n);
     if (picked.mode === "cues") {
@@ -247,6 +312,7 @@ export async function validatedStudioMusic(project: StudioProject, picked: Appro
         return { bedPath: cues[0].path, cues, narrationPath, totalMs: n.durationMs, mix: { gain: 1, fadeInSec: picked.fadeInSec, fadeOutSec: picked.fadeOutSec, duckIntensity: picked.duckIntensity } };
     }
     const { track, file } = await verifiedTrack(picked.trackId);
+    if(classic){await validateClassicTrackMetadata(track,n.durationMs);await verifyClassicTrackAudio(track,file,n.durationMs);}
     if (storedFingerprint(track) !== picked.trackHash || rightsFingerprint(track) !== picked.rightsFingerprint)
         refuse("approved track rights or bytes changed; approve again");
     if (!n.narrationPath)
