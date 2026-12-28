@@ -16,6 +16,9 @@ const policy = (value: string | null | undefined): boolean => value === "islamic
 
 function asAsset(row: Parameters<typeof verifiedStoryVideo>[0] & { id: string; contentHash: string | null; sourcePageUrl: string | null; licenseLabel: string; licenseUrl: string | null; rightsStatus: string; sourceKind: string; storageKey: string | null; width: number | null; height: number | null; requestJson: string | null }): StoryAssetRecord | null {
   if (!row.storageKey || !row.width || !row.height || !row.contentHash || !RIGHTS.has(row.rightsStatus)) return null;
+  // Authored-only uploads have a distinct explicit rights/approval contract.
+  // Existing stock and prior uploader paths remain exactly as before.
+  if(row.sourceKind==="uploaded"&&row.storageKey.startsWith("authored-slide-assets/"))return null;
   if (row.kind !== "image" && !verifiedStoryVideo(row)) return null;
   let meta: Record<string, unknown> = {};
   try { meta = row.requestJson ? JSON.parse(row.requestJson) as Record<string, unknown> : {}; } catch { return null; }

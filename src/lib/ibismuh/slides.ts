@@ -722,6 +722,40 @@ body[data-layout="statement"] .headline { max-width:1520px; text-align:center; }
 .source { left:120px; right:120px; bottom:48px; font-size:28px; color:#56565E; line-height:1.25; overflow-wrap:anywhere; }
 `;
 
+// SL01C: a verified image occupies a real composition slot; it is never
+// a replacement background or a stretched portrait screenshot. Legacy
+// photo layouts and no-image authored decks keep their original HTML.
+export type AuthoredSlideImageFit = "contain" | "cover";
+export interface AuthoredSlideImagePresentation { fit: AuthoredSlideImageFit; width:number; height:number }
+export const AUTHORED_IMAGE_LAYOUT_VERSION = 1;
+const AUTHORED_IMAGE_CSS = `
+body[data-authored-image] .stage { display:flex; align-items:center; justify-content:center; gap:30px; padding:96px 90px 132px; }
+body[data-authored-image] .headline { max-width:900px; overflow-wrap:anywhere; }
+body[data-authored-image] .headline [data-w] { max-width:100%; overflow-wrap:anywhere; }
+body[data-authored-image] .badge { margin:0; }
+body[data-authored-image] .footer { margin:0; font-size:28px; color:#56565E; }
+body[data-authored-image] .photo-card { width:900px; height:1050px; max-width:100%; min-width:0; flex:none; margin:0; padding:18px; background:#E9EDF1; border-radius:34px; }
+body[data-authored-image] .photo-card img { display:block; width:100%; height:100%; object-position:50% 50%; }
+body[data-authored-image] .photo-card[data-fit="contain"] img { object-fit:contain; }
+body[data-authored-image] .photo-card[data-fit="cover"] img { object-fit:cover; }
+body[data-authored-image] .source { bottom:48px; left:90px; right:90px; font-size:28px; line-height:1.25; color:#56565E; overflow-wrap:anywhere; }
+body[data-authored-image][data-layout="steps"] .photo-card { height:640px; }
+body[data-authored-image] .image-steps-text { width:100%; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; }
+body[data-authored-image] .steps-card { width:100%; max-width:none; margin:0; padding:18px 42px; border-radius:34px; min-width:0; }
+body[data-authored-image] .step-row { gap:24px; padding:25px 4px; min-width:0; }
+body[data-authored-image] .step-row .label { font-size:36px; min-width:0; overflow-wrap:anywhere; }
+body[data-authored-image] .step-row .n { font-size:28px; flex:none; }
+body[data-authored-image][data-aspect="16:9"] .stage { display:grid; grid-template-columns:minmax(0,0.76fr) minmax(0,1.24fr); gap:84px; padding:86px 120px 130px; }
+body[data-authored-image][data-aspect="16:9"] .image-intro { width:100%; min-width:0; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:28px; }
+body[data-authored-image][data-aspect="16:9"] .headline { width:100%; text-align:left; }
+body[data-authored-image][data-aspect="16:9"] .photo-card { width:100%; height:720px; }
+body[data-authored-image][data-aspect="16:9"] .source { left:120px; right:120px; }
+body[data-authored-image][data-aspect="16:9"][data-layout="steps"] .stage { grid-template-columns:minmax(0,1.02fr) minmax(0,0.98fr); gap:76px; }
+body[data-authored-image][data-aspect="16:9"][data-layout="steps"] .photo-card { height:740px; }
+body[data-authored-image][data-aspect="16:9"] .image-steps-text { align-items:flex-start; gap:26px; }
+body[data-authored-image][data-aspect="16:9"] .step-row { padding:22px 4px; }
+`;
+
 /** Minimal inline stroke pictograms (no assets, scale-free, print-crisp). */
 const ICON_PATHS: Record<SlideIcon, string> = {
   laptop: `<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 19h20"/>`,
@@ -844,17 +878,20 @@ export function slideHtml(
   imageUrl: string | null = null,
   brand: SlideBrand | null = null,
   kinetic = false,
-  aspect: AuthoredSlideAspect = "9:16"
+  aspect: AuthoredSlideAspect = "9:16",
+  authoredImage?: AuthoredSlideImagePresentation
 ): string {
   authoredSlideGeometry(aspect);
   const landscape = aspect === "16:9";
-  if (landscape && (!["statement","steps","bars"].includes(spec.layout) || spec.useImage || imageUrl || brand?.logoUrl)) throw new Error("Unsupported authored landscape slide layout");
+  if (authoredImage) {
+    if (!spec.useImage || !["photo","steps"].includes(spec.layout) || !imageUrl || !/^data:image\/(?:png|jpeg|webp);base64,/.test(imageUrl) || brand?.logoUrl || !["contain","cover"].includes(authoredImage.fit) || !Number.isInteger(authoredImage.width) || authoredImage.width < 1 || !Number.isInteger(authoredImage.height) || authoredImage.height < 1) throw new Error("Invalid verified authored slide image");
+  } else if (landscape && (!["statement","steps","bars"].includes(spec.layout) || spec.useImage || imageUrl || brand?.logoUrl)) throw new Error("Unsupported authored landscape slide layout");
   const ka = (name: string): string => (kinetic ? ` data-k="${name}"` : "");
   const badge = spec.badge ? `<div class="badge"${ka("badge")}>${esc(spec.badge)}</div>` : "";
   const footer = spec.footer ? `<div class="footer"${ka("footer")}>${esc(spec.footer)}</div>` : "";
   const source = spec.source ? `<div class="source"${ka("source")}>${esc(spec.source)}</div>` : "";
   const logo = brand?.logoUrl ? `<img class="brand-badge" src="${esc(brand.logoUrl)}" alt=""/>` : "";
-  const headlinePx = landscape && spec.layout !== "statement" ? Math.min(106, Math.max(65, Math.round(headlineFontPx(spec.headline.length) * 0.78))) : headlineFontPx(spec.headline.length);
+  const headlinePx = authoredImage ? Math.min(spec.layout === "steps" ? 82 : 108, Math.max(56, Math.round(headlineFontPx(spec.headline.length)*0.72))) : landscape && spec.layout !== "statement" ? Math.min(106, Math.max(65, Math.round(headlineFontPx(spec.headline.length) * 0.78))) : headlineFontPx(spec.headline.length);
   const headlineStyle = `font-size:${headlinePx}px;`;
   const headline = `<div class="headline${spec.strike ? " strike" : ""}" style="${headlineStyle}">${kinetic ? renderHeadlineKinetic(spec, brand) : renderHeadline(spec, brand)}</div>`;
 
@@ -903,6 +940,17 @@ export function slideHtml(
     ? `<style>.headline [data-w]{display:inline-block;will-change:opacity,transform}</style>`
     : "";
 
+  if (authoredImage) {
+    if (effective !== spec.layout) throw new Error("Authored image layout has incomplete content");
+    // Contained portrait images receive a deliberate source-aware slot,
+    // reducing matte for wide product photos without using cover/cropping.
+    const containHeight = !landscape && authoredImage.fit === "contain" ? Math.round(Math.min(spec.layout === "steps" ? 640 : 1050, Math.max(spec.layout === "steps" ? 420 : 550, 864 * authoredImage.height / authoredImage.width + 36))) : null;
+    const photo = `<div class="photo-card" data-fit="${authoredImage.fit}"${containHeight === null ? "" : ` style="height:${containHeight}px"`}${ka("focal")}><img src="${esc(imageUrl ?? "")}" alt=""/></div>`;
+    const composition = spec.layout === "steps" ? `${photo}<div class="image-steps-text">${badge}${headline}${focal}${footer}</div>` : landscape ? `<div class="image-intro">${badge}${headline}${footer}</div>${photo}` : `${badge}${headline}${photo}${footer}`;
+    return `<!doctype html>
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"><div class="stage">${composition}</div>${source}</body></html>`;
+  }
   if (landscape) {
     const composition = effective === "statement" ? `${badge}${headline}${footer}` : `<div class="landscape-intro">${badge}${headline}${effective === "bars" ? landscapeNumber : ""}${footer}</div>${effective === "bars" ? landscapeBars : focal}`;
     return `<!doctype html>

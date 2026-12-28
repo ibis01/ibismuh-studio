@@ -5,9 +5,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import sharp from "sharp";
 
-import { authoredBarWeights, renderKineticSlideClips } from "./slides-kinetic";
-import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem } from "./slides-kinetic";
+import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 
@@ -15,10 +16,18 @@ export const AUTHORED_SLIDE_FPS = 30;
 export const AUTHORED_SLIDE_WIDTH = 1080;
 export const AUTHORED_SLIDE_HEIGHT = 1920;
 
+export interface AuthoredSlideRenderImage {
+  path:string;
+  sha256:string;
+  width:number;
+  height:number;
+  fit:AuthoredSlideImageFit;
+}
 export interface AuthoredSlideRenderRow {
   sceneRef: string;
   spec: SlideSpec;
   frames: number;
+  image?:AuthoredSlideRenderImage;
 }
 export interface AuthoredSlideRenderInput {
   videoId: string;
@@ -26,6 +35,7 @@ export interface AuthoredSlideRenderInput {
   brand: SlideBrand | null;
   outputDir: string;
   aspect?: AuthoredSlideAspect;
+  imageContract?:"authored-slide-image-v3";
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number,total: number,label: string) => void;
@@ -42,17 +52,54 @@ export interface AuthoredSlideRenderResult {
   blackFrames: 0;
 }
 
+const MAX_IMAGE_BYTES=24*1024*1024;
+const MAX_IMAGE_PIXELS=56_000_000;
+function validateImageBinding(image:AuthoredSlideRenderImage):void {
+  if (!path.isAbsolute(image.path) || !/^[a-f0-9]{64}$/.test(image.sha256) || !Number.isInteger(image.width) || !Number.isInteger(image.height) || image.width<1 || image.height<1 || image.width>8192 || image.height>8192 || image.width*image.height>MAX_IMAGE_PIXELS || !["contain","cover"].includes(image.fit)) throw new Error("Invalid authored image binding");
+}
+/** Copy only the exact verified bytes to a new private render filename.
+ * No extension inference from untrusted input, symlink, remote access, fallback,
+ * or unchecked second read from the original source. */
+export async function materializeAuthoredSlideImage(image:AuthoredSlideRenderImage,dir:string,index:number):Promise<string> {
+  validateImageBinding(image);
+  if(!Number.isInteger(index)||index<1||index>7)throw new Error("Invalid authored image index");
+  let bytes:Buffer;
+  const fd=fs.openSync(/*turbopackIgnore: true*/ image.path,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+  try {
+    const info=fs.fstatSync(fd);
+    if(!info.isFile()||info.size<1||info.size>MAX_IMAGE_BYTES)throw new Error("Authored image bytes outside safe bounds");
+    bytes=Buffer.alloc(info.size);
+    let offset=0;
+    while(offset<bytes.length){const n=fs.readSync(fd,bytes,offset,bytes.length-offset,null);if(!n)throw new Error("Authored image bytes changed");offset+=n;}
+    if(fs.fstatSync(fd).size!==bytes.length||crypto.createHash("sha256").update(bytes).digest("hex")!==image.sha256)throw new Error("Authored image bytes changed");
+  } finally {fs.closeSync(fd);}
+  const decoded=sharp(bytes,{limitInputPixels:MAX_IMAGE_PIXELS,failOn:"error"});
+  const meta=await decoded.metadata();
+  if(!meta.format||!["jpeg","png","webp"].includes(meta.format)||meta.width!==image.width||meta.height!==image.height||(meta.pages??1)!==1||(meta.orientation??1)!==1)throw new Error("Authored image format or dimensions changed");
+  await decoded.stats(); // verify the full bounded raster, not just header metadata
+  const ext=meta.format==="jpeg"?"jpg":meta.format;
+  const target=path.join(/*turbopackIgnore: true*/ dir,`authored-image-${index}.${ext}`);
+  fs.writeFileSync(/*turbopackIgnore: true*/ target,bytes,{flag:"wx",mode:0o600});
+  return target;
+}
+
 function validate(input: AuthoredSlideRenderInput): void {
   authoredSlideGeometry(input.aspect);
   if (!input.videoId || input.slides.length < 3 || input.slides.length > 7) throw new Error("Authored deck requires 3–7 slides");
   if (input.brand && (input.brand.logoUrl !== null || sanitizeBrandAccent(input.brand.accentHex) !== input.brand.accentHex)) throw new Error("Authored deck requires a local logo-free brand snapshot");
+  const imageV3=input.imageContract==="authored-slide-image-v3";
+  if(input.imageContract!==undefined&&!imageV3)throw new Error("Unsupported authored image contract");
   const refs = new Set<string>();
   for (const [index,row] of input.slides.entries()) {
     if (typeof row.sceneRef !== "string" || !row.sceneRef.trim() || refs.has(row.sceneRef)) throw new Error("Invalid authored scene identity");
     refs.add(row.sceneRef);
     if (!Number.isInteger(row.frames) || row.frames < 60 || row.frames > 240) throw new Error("Authored slide duration is outside 2–8 seconds");
     const spec = row.spec;
-    if (!isDeepStrictEqual(spec,sanitizeSlideSpec(spec)) || spec.useImage || !["statement","steps","bars"].includes(spec.layout) || index === 0 && spec.layout !== "statement") throw new Error("Unsupported or noncanonical authored slide spec");
+    if (!isDeepStrictEqual(spec,sanitizeSlideSpec(spec)) || !["statement","steps","bars",...(imageV3?["photo"]:[])].includes(spec.layout) || index === 0 && spec.layout !== "statement" && !(imageV3&&spec.layout==="photo")) throw new Error("Unsupported or noncanonical authored slide spec");
+    if (row.image) {
+      if(!imageV3||!spec.useImage||!["photo","steps"].includes(spec.layout))throw new Error("Unsupported authored slide image binding");
+      validateImageBinding(row.image);
+    } else if(spec.useImage||spec.layout==="photo")throw new Error("Authored slide image is missing");
     if (spec.layout === "steps" && spec.steps.length < 2 || spec.layout === "bars" && (!spec.number || spec.bars.length < 2 || spec.bars.some(b => !b.valueText))) throw new Error("Authored slide missing its actual focal content");
     if (spec.layout === "bars") authoredBarWeights(spec);
   }
@@ -88,10 +135,16 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
   const outputPath = path.join(dir,"visual.mp4");
   let complete=false;
   try {
-    const items=input.slides.map((row,index)=>({scene:{index:index+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl:null}));
     const selected=input.selectedSceneRef===undefined ? input.slides.map((_,i)=>i) : [input.slides.findIndex(row=>row.sceneRef===input.selectedSceneRef)];
     const rows=selected.map(i=>input.slides[i]);
-    const clips=await renderKineticSlideClips(dir,selected.map(i=>items[i]),{
+    const items:KineticClipItem[]=[];
+    for(const i of selected){
+      await input.checkCancelled?.();
+      const row=input.slides[i];
+      const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
+      items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{})});
+    }
+    const clips=await renderKineticSlideClips(dir,items,{
       outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
     });
     const paths=clips.map(file=>{ if (!file || !fs.existsSync(/*turbopackIgnore: true*/ file)) throw new Error("Authored slide renderer did not produce every clip"); return file; });

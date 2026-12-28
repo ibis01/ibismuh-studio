@@ -343,3 +343,24 @@ test("authored landscape Slides binds the selected format without launching a re
   const wrong=await page.request.post(`/api/videos/${video.id}/render`,{data:{mode:"slides",expectedFingerprint:video.authoredSlideDeck.fingerprint,music:false,subtitles:false,aspectRatio:"9:16"}});expect(wrong.status()).toBe(400);
   for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);}
 });
+
+// Actual authenticated image upload/selection inside the same canonical
+// authored workspace. The tiny PNG is a repository test-owned image, not a
+// product photograph or a provider output. Rendering is independently gated.
+test("authored Slides accepts an explicitly attested photo and binds it to hero and features",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Build authored silent deck").click();
+  await page.getByLabel("Authored deck title").fill(`Photo Slides ${RUN}`);await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");await page.getByLabel("Slide 1 design").selectOption("photo");await page.getByLabel("Slide 1 headline").fill("Photo hero");
+  await page.getByLabel("Choose image for slide 1").click();await expect(page.getByLabel("Slide 1 photo file")).toBeVisible();
+  const sharp=(await import("sharp")).default;const bytes=await sharp({create:{width:320,height:180,channels:3,background:"#2456a6"}}).png().toBuffer();await page.getByLabel("Slide 1 photo file").setInputFiles({name:"owned-test-fixture.png",mimeType:"image/png",buffer:bytes});await page.getByLabel("Slide 1 photo creator").fill("Repository-owned synthetic test fixture");
+  await expect(page.getByLabel("Upload photo for slide 1")).toBeDisabled();await page.getByLabel("Slide 1 photo rights attestation").check();
+  const uploading=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");await page.getByLabel("Upload photo for slide 1").click();const uploaded=await uploading;expect(uploaded.ok()).toBeTruthy();const {asset}=await uploaded.json();expect(asset.width).toBe(320);expect(asset.height).toBe(180);expect(asset.contentHash).toMatch(/^[a-f0-9]{64}$/);expect(asset.storageKey).toBeUndefined();
+  await expect(page.getByAltText("Selected image for slide 1")).toBeVisible();await expect(page.getByLabel("Slide 1 image fit")).toHaveValue("contain");
+  await page.getByLabel("Slide 2 headline").fill("Features");for(const [i,word] of ["Inspect","Choose","Review"].entries())await page.getByLabel(`Slide 2 step ${i+1}`).fill(word);
+  await page.getByLabel("Choose image for slide 2").click();await page.getByLabel(`Select image ${asset.assetId} for slide 2`).click();await page.getByLabel("Slide 2 image fit").selectOption("cover");
+  await page.getByLabel("Slide 3 design").selectOption("statement");await page.getByLabel("Slide 3 headline").fill("Review before export");
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");await page.getByLabel("Create authored silent deck").click();const created=await creating;expect(created.status()).toBe(201);
+  const {video}=await created.json();expect(video.hasVideo).toBe(false);expect(video.hasVoiceover).toBe(false);expect(video.authoredSlideDeck.version).toBe(3);expect(video.authoredSlideDeck.aspect).toBe("16:9");expect(video.authoredSlideDeck.rows[0].image.contentHash).toBe(asset.contentHash);expect(video.authoredSlideDeck.rows[0].image.fit).toBe("contain");expect(video.authoredSlideDeck.rows[1].image.assetId).toBe(asset.assetId);expect(video.authoredSlideDeck.rows[1].image.fit).toBe("cover");expect(video.authoredSlideDeck.rows[0].image.storageKey).toBeUndefined();expect(video.authoredSlideDeck.rows[2].image).toBeUndefined();
+  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible({timeout:60_000});await expect(page.getByAltText("Approved source photo")).toBeVisible();await expect(page.getByLabel("Completed authored deck video")).toHaveCount(0);
+});

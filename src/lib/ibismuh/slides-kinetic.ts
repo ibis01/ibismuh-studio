@@ -52,7 +52,7 @@ import path from "node:path";
 import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
 import { frameCountOf } from "./anim/clock";
-import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -486,6 +486,8 @@ export interface KineticClipItem {
   durationMs: number;
   /** The photo layout's art path (file:// URL) — null when unused. */
   imageUrl?: string | null;
+  /** Immutable private copied bytes, only the explicit V3 authored path. */
+  authoredImage?: AuthoredSlideImagePresentation & {sha256:string};
 }
 
 export interface RenderKineticClipsOptions {
@@ -531,6 +533,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         imageUrl: item.imageUrl ?? null,
         imageStat: stat(item.imageUrl ?? null),
         ...(opts.aspect === "16:9" ? {aspect:opts.aspect,landscapeLayoutVersion:AUTHORED_LANDSCAPE_LAYOUT_VERSION,geometry:authoredSlideGeometry(opts.aspect)} : {}),
+        ...(item.authoredImage ? {authoredImage:item.authoredImage,authoredImageLayoutVersion:AUTHORED_IMAGE_LAYOUT_VERSION} : {}),
       })
     )
     .digest("hex");
@@ -618,8 +621,10 @@ export async function renderKineticSlideClips(
         // The photo art rides as a data URI — setContent + ALL routes
         // aborted (the graphics engine's page shape; a route abort must
         // never be able to break the page's own mounting).
+        if(item.authoredImage&&!opts.strictAuthored||opts.strictAuthored&&item.spec.useImage&&!item.authoredImage)throw new Error("Invalid authored image renderer binding");
         const imageDataUri = await dataUriFromFile(item.imageUrl);
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect);
+        if(item.authoredImage&&!imageDataUri)throw new Error("Verified authored image is unavailable");
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage);
         const context = await browser.newContext({
           viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
@@ -633,6 +638,14 @@ export async function renderKineticSlideClips(
             await page.evaluate(() => document.fonts.ready.then(() => undefined));
             const valid = await page.evaluate((layout) => document.body.dataset.layout === layout, item.spec.layout);
             if (!valid) throw new Error("Authored slide layout fell back");
+            if(item.authoredImage){
+              const loaded=await page.evaluate(async binding=>{
+                const img=document.querySelector<HTMLImageElement>(".photo-card img");if(!img)return false;
+                await img.decode();const style=getComputedStyle(img);
+                return img.complete&&img.naturalWidth===binding.width&&img.naturalHeight===binding.height&&style.objectFit===binding.fit&&style.objectPosition==="50% 50%"&&img.getBoundingClientRect().width>0&&img.getBoundingClientRect().height>0;
+              },item.authoredImage);
+              if(!loaded)throw new Error("Verified authored image failed native decode or fit");
+            }
           }
           for (let f = 0; f < frames; f++) {
             if (f % 12 === 0) await opts.checkCancelled?.();
@@ -640,7 +653,19 @@ export async function renderKineticSlideClips(
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(payload)})`);
             if (opts.strictAuthored && f === frames - 1) {
-              const fits = landscape ? await page.evaluate(() => {
+              const fits = item.authoredImage ? await page.evaluate(({width,height,landscape})=>{
+                const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.image-intro,.image-steps-text,.photo-card,.photo-card img,.step-row .label,.step-row .n,[data-w]"));
+                const textFits=nodes.every(el=>{
+                  const b=el.getBoundingClientRect();
+                  if(b.width<=0||b.height<=0||b.left<0||b.top<0||b.right>width||b.bottom>height||el.clientWidth>0&&el.scrollWidth>el.clientWidth+1)return false;
+                  const range=document.createRange();range.selectNodeContents(el);return Array.from(range.getClientRects()).every(r=>r.width===0||r.height===0||r.left>=0&&r.top>=0&&r.right<=width&&r.bottom<=height);
+                });
+                const photo=document.querySelector(".photo-card")?.getBoundingClientRect();
+                const text=document.querySelector(".image-intro,.image-steps-text,.headline")?.getBoundingClientRect();
+                const source=document.querySelector(".source")?.getBoundingClientRect();
+                const separated=photo&&text&&(landscape?photo.right<text.left||text.right<photo.left:photo.bottom<text.top||text.bottom<photo.top);
+                return textFits&&separated&&(!source||nodes.filter(el=>el!==document.querySelector(".source")).every(el=>el.getBoundingClientRect().bottom<source.top));
+              },{...geometry,landscape}) : landscape ? await page.evaluate(() => {
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.landscape-intro,.step-row .label,.step-row .n,.bar-label,.bar-value,[data-w],[data-k=counter-value]"));
                 const textFits=nodes.every(el=>{
                   const box=el.getBoundingClientRect();
@@ -658,7 +683,7 @@ export async function renderKineticSlideClips(
                 const box = el.getBoundingClientRect();
                 return box.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0 && box.right <= 1080 && box.bottom <= 1920 && el.scrollWidth <= el.clientWidth + 1;
               }));
-              if (!fits) throw new Error(landscape ? "Authored slide content exceeds native landscape canvas" : "Authored slide content exceeds native portrait canvas");
+              if (!fits) throw new Error(item.authoredImage?"Authored image slide content exceeds native canvas":landscape ? "Authored slide content exceeds native landscape canvas" : "Authored slide content exceeds native portrait canvas");
             }
             await page.screenshot({
               path: path.join(framesDir, `f${String(f).padStart(5, "0")}.jpg`),
