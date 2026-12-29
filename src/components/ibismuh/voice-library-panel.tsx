@@ -38,6 +38,7 @@ interface LibraryEntry {
   emotionSupport: boolean;
   availability: "ready" | "needs-key" | "http-unverified" | "local-configured" | "local-unavailable";
   transport?: "http" | "local-direct";
+  auditionOnly?: boolean;
   tier: "zero" | "freetier" | "paid";
   commercialNote: string;
   live: boolean;
@@ -305,6 +306,7 @@ export function VoiceLibraryPanel() {
                           styles
                         </Badge>
                       )}
+                      {e.auditionOnly && <Badge variant="outline" className="text-xs px-1.5 py-0">Audition only</Badge>}
                       {e.transport && <Badge variant="outline" className="text-xs px-1.5 py-0">{e.transport === "local-direct" ? "Direct local" : "HTTP server"}</Badge>}
                       {e.availability === "http-unverified" || e.availability === "local-configured" || e.availability === "local-unavailable" ? (
                         <Badge variant="outline" className="text-xs px-1.5 py-0 border-amber-500/40 text-amber-300">

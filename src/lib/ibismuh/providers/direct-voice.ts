@@ -1,8 +1,8 @@
 import { access, stat } from "node:fs/promises";
 import { constants } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
-import { directVoice } from "./direct-voice-contract";
-import { LocalNarrationError, localNarrationIdentity, synthesizeLocalNarrationParts } from "./story-local-tts";
+import { directVoice, directAuditionIdentity } from "./direct-voice-contract";
+import { LocalNarrationError, synthesizeLocalNarrationParts } from "./story-local-tts";
 
 export const DIRECT_VOICE_SAMPLE = "This is how I would narrate your story — clear, steady, and easy to follow.";
 
@@ -28,13 +28,13 @@ export async function directVoiceAvailability(provider: string, voiceId: string)
 /** No provider config, aiCall retries, caller paths, or fallback. */
 export async function auditionDirectVoice(opts: { provider: string; voiceId: string; text?: string; speed?: number; signal?: AbortSignal }) {
   if (process.platform === "win32") throw new LocalNarrationError("The pinned local worker currently requires a supported Linux runtime; use a reviewed Linux/WSL2 setup rather than native Windows", 503);
-  if (!directVoice(opts.provider, opts.voiceId)) throw new LocalNarrationError("Choose an exact supported local voice (Michael or Joe)", 400);
+  if (!directVoice(opts.provider, opts.voiceId)) throw new LocalNarrationError("Choose an exact supported direct local stock voice", 400);
   if (opts.speed !== undefined && opts.speed !== 1) throw new LocalNarrationError("Direct local audition uses the pinned voice's native pace", 400);
   const text = opts.text?.trim() || DIRECT_VOICE_SAMPLE;
   if (text.length > 300) throw new LocalNarrationError("Local voice audition is limited to 300 characters", 400);
   const batch = await synthesizeLocalNarrationParts([text], opts.voiceId, { signal: opts.signal, audition: true });
   const part = batch.parts[0];
-  const identity = localNarrationIdentity(opts.voiceId);
+  const identity = directAuditionIdentity(opts.voiceId);
   if (!part || !identity) throw new LocalNarrationError("Local voice returned no measured audition");
   return { part, identity, modelLoadMs: batch.modelLoadMs, synthMs: batch.partWallMs[0], maxRssKiB: batch.maxRssKiB };
 }

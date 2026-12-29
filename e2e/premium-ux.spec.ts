@@ -231,6 +231,10 @@ test.describe("Stage 4b premium UX", () => {
     const library = await (await request.get("/api/voices/library?provider=kokoro", { headers })).json();
     const direct = library.entries.find((e: {transport?:string;voiceId:string}) => e.transport === "local-direct");
     expect(direct.voiceId).toBe("kokoro:am_michael");
+    const expanded = library.entries.filter((e: {transport?:string}) => e.transport === "local-direct");
+    expect(expanded).toHaveLength(13);
+    expect(expanded.filter((e: {auditionOnly?:boolean}) => e.auditionOnly)).toHaveLength(12);
+    expect(expanded.find((e: {voiceId:string})=>e.voiceId==="kokoro:bf_emma").locale).toBe("en-GB");
     expect(library.entries.filter((e: {transport?:string}) => e.transport === "http").every((e: {availability:string}) => e.availability === "http-unverified")).toBe(true);
     expect(["local-configured", "local-unavailable"]).toContain(direct.availability);
     const invalid = await request.post("/api/voices/library/audition", { headers, data: { provider: "piper", voiceId: "kokoro:am_michael", transport: "local-direct" } });
@@ -246,6 +250,18 @@ test.describe("Stage 4b premium UX", () => {
     await expect(page.getByRole("listitem").filter({hasText:"Michael — steady male"}).getByText("HTTP unverified", {exact:true})).toBeVisible();
     if (direct.availability === "local-unavailable") await expect(row.getByText("Local runtime unavailable", {exact:true})).toBeVisible();
     else await expect(row.getByText("Files found · test needed", {exact:true})).toBeVisible();
+    await page.getByRole("textbox", { name: "Search the voice library" }).fill("Emma");
+    const emma = page.getByRole("listitem").filter({hasText:"Emma — local Kokoro"});
+    await expect(emma.getByText("Direct local",{exact:true})).toBeVisible();
+    await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
+    await expect(emma.getByText("en-GB",{exact:true})).toBeVisible();
+    await expect(page.getByRole("listitem").filter({hasText:"Emma — British female"}).getByText("HTTP unverified",{exact:true})).toBeVisible();
+    if (direct.availability === "local-unavailable") {
+      const denied = await request.post("/api/voices/library/audition", { headers, data: {provider:"kokoro",voiceId:"kokoro:bf_emma",transport:"local-direct"} });
+      expect(denied.status()).toBe(503);
+    }
+    const noTransport = await request.post("/api/voices/library/audition", {headers,data:{provider:"kokoro",voiceId:"kokoro:bf_emma"}});
+    expect(noTransport.status()).toBe(400);
     await stubIncidentalMusic(page);
     await page.getByRole("navigation", { name:"Main navigation" }).getByText("Settings").click();
     const voiceRow = page.getByText("Text-to-speech narration (and audio transcription)").locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
