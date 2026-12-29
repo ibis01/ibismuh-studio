@@ -85,8 +85,16 @@ test("Slides photo inspector filters approved assets and saves exact manual sele
       await picker.scrollIntoViewIfNeeded();
       // The active SL02A branch owns page-shell overflow; don't conflate it
       // with this component. Assert the inspector's own children fit.
-      const geometry = await picker.evaluate(el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth, right: el.getBoundingClientRect().right }));
-      expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width + 1);
+      const geometry = await picker.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        const outside = Array.from(el.querySelectorAll("button,input,select,label,fieldset")).filter(node => {
+          const b = node.getBoundingClientRect();
+          return b.width > 0 && (b.right > bounds.right + 1 || b.left < bounds.left - 1);
+        }).map(node => node.getAttribute("aria-label") ?? node.tagName);
+        return { width: el.clientWidth, scrollWidth: el.scrollWidth, outside };
+      });
+      expect(geometry.scrollWidth, `Inspector overflow at ${width}px: ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(geometry.width + 1);
+      expect(geometry.outside).toEqual([]);
       await expect(search).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`image-inspector-${width}.png`) });
     }

@@ -26,3 +26,15 @@ was stopped when concurrent cloud resource contention stalled the browser.
 No local full browser pass, new render, external provider call, paid usage,
 engine change, deployment or merge is claimed. Exact-head hosted CI and
 visual review remain mandatory before any merge.
+
+Initial hosted CI run 52477774792: eight executed non-browser jobs passed;
+Docker conditional skip. The actual creator browser passed through three
+uploads, filter/selection/fit and 1440/768/390px inspection; all three
+attempts refused 320px inspector overflow (191px client / 208px scroll).
+Exact failure artifact SHA256:
+a544c020d412f9a4c9ac7392b41430d02c2fc2d623336f42fbe570f9d5310615.
+Repair uses an inspector-container-based layout, minimum-zero tracks and
+wrapping control labels, preserves the existing width assertion, and adds
+explicit descendant-bound diagnostics. Director merged first; its workspace
+and provider/direction files are not changed by this slice. Final integration
+CI/native review still required.
