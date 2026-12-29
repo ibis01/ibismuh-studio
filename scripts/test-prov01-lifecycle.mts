@@ -16,6 +16,7 @@ const {selectedCapability,getCapability}=await import("../src/lib/ibismuh/provid
 const {assertSelectionLifecycle,selectionLifecycle}=await import("../src/lib/ibismuh/providers/lifecycle");
 const {PROVIDERS_BY_CAPABILITY}=await import("../src/lib/ibismuh/providers/registry");
 const {computeCapabilityReadiness}=await import("../src/lib/ibismuh/providers/status");
+const {llmChat,llmVision,testLLM}=await import("../src/lib/ibismuh/llm");
 const {visionComplete}=await import("../src/lib/ibismuh/providers/vision");
 const {imageGenerate,togetherImage}=await import("../src/lib/ibismuh/providers/image");
 const {ttsSynthesize,voicestudioTts}=await import("../src/lib/ibismuh/providers/tts");
@@ -71,6 +72,15 @@ try{
  for(const model of ["qwen/qwen3-32b","meta-llama/llama-4-scout-17b-16e-instruct","meta-llama/llama-4-maverick-17b-128e-instruct","deepseek-r1-distill-llama-70b"]){
    await withCtx(owner.ctx,()=>assert.rejects(selectedCapability("chat",{provider:"groq",model:model.toUpperCase()}),/retired/i));
  }
+ // The legacy director/script wire must share the same lifecycle gate,
+ // not bypass it via getCapability() and a raw compatible transport.
+ const legacyChat={messages:[{role:"user",content:"Fictional source"}]};
+ await db.userSetting.create({data:{userId:owner.ctx.userId,key:"ai.chat",value:JSON.stringify({provider:"groq",model:"qwen/qwen3-32b"})}});
+ await withCtx(owner.ctx,()=>assert.rejects(llmChat(legacyChat),/retired/i));
+ await withCtx(owner.ctx,()=>upsertProviderCredential(owner.ctx.userId,"chat","groq",{baseUrl:"https://api.groq.com/openai/v1",apiKey:["fixture","groq"].join("-")}));
+ await db.userSetting.update({where:{userId_key:{userId:owner.ctx.userId,key:"ai.chat"}},data:{value:JSON.stringify({provider:"groq",model:"openai/gpt-oss-120b"})}});
+ await withCtx(owner.ctx,()=>assert.rejects(llmVision(legacyChat),/vision adapter/i));
+ await withCtx(owner.ctx,()=>assert.rejects(testLLM({provider:"openai",baseUrl:"https://api.openai.com/v1",model:"gpt-6-luna",apiKey:"fixture"}),/pricing/i));
  for(const model of ["","wan-ai/wan2.2-animate-2-14b","invented"]){
    await withCtx(owner.ctx,()=>assert.rejects(imageToVideo(i2v,{provider:"nvidia",model}),/supported self-hosted/i));
  }
