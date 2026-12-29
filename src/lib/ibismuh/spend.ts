@@ -1014,3 +1014,126 @@ export async function admitDispatch(opts: {
     },
   };
 }
+
+// PROV02 additive authorization primitive. No production adapter is wired to
+// this yet; the existing spend gate remains unchanged. The production grant
+// registry is intentionally empty until source, account and pricing evidence
+// is independently reviewed. A saved secret or confirmCost is not a grant.
+export interface VerifiedDispatchGrant {
+  grantId:string;
+  organizationId:string;
+  userId:string;
+  /** Stable opaque provider account identifier (not a credential or secret). */
+  accountId:string;
+  credentialSha256:string;
+  provider:string;
+  model:string;
+  capability:"chat"|"vision"|"image"|"video"|"tts"|"asr";
+  endpoint:string;
+  /** Operator-reviewed official evidence and validity window. */
+  evidenceUrl:string;
+  validFromMs:number;
+  expiresAtMs:number;
+  maxOperationMicroUsd:number;
+  accountCapMicroUsd:number;
+  tenantCapMicroUsd:number;
+  deploymentCapMicroUsd:number;
+}
+export interface VerifiedDispatchRequest {
+  grantId:string;
+  credentialSha256:string;
+  provider:string;
+  model:string;
+  capability:VerifiedDispatchGrant["capability"];
+  endpoint:string;
+  /** Stable logical operation id, never a new random id after uncertain IO. */
+  operationId:string;
+  estimatedMicroUsd:number;
+}
+export class VerifiedDispatchRefusedError extends Error {
+  constructor(reason:string){super("Verified dispatch refused: "+reason);this.name="VerifiedDispatchRefusedError";}
+}
+const reviewedExternalGrants:readonly VerifiedDispatchGrant[]=Object.freeze([]);
+const money=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=1_000_000_000;
+function validHttpsEndpoint(s:string):boolean{
+  try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash&&u.href===s;}catch{return false;}
+}
+function assertExactGrant(grant:VerifiedDispatchGrant|undefined,request:VerifiedDispatchRequest,ctx:TenantCtx|null,now:number):asserts grant is VerifiedDispatchGrant{
+  if(!grant||!ctx||grant.organizationId!==ctx.organizationId||grant.userId!==ctx.userId||
+    grant.grantId!==request.grantId||grant.provider!==request.provider||grant.model!==request.model||grant.capability!==request.capability||
+    grant.endpoint!==request.endpoint||grant.credentialSha256!==request.credentialSha256||
+    !/^[a-f0-9]{64}$/.test(grant.accountId)||!/^[a-f0-9]{64}$/.test(grant.credentialSha256)||
+    !/^[a-zA-Z0-9:_-]{1,128}$/.test(request.operationId)||
+    !grant.provider||!grant.model||!validHttpsEndpoint(grant.endpoint)||!validHttpsEndpoint(grant.evidenceUrl)||
+    !Number.isSafeInteger(grant.validFromMs)||!Number.isSafeInteger(grant.expiresAtMs)||
+    grant.validFromMs>now||grant.expiresAtMs<=now||
+    !money(grant.maxOperationMicroUsd)||!money(grant.accountCapMicroUsd)||!money(grant.tenantCapMicroUsd)||!money(grant.deploymentCapMicroUsd)||
+    !money(request.estimatedMicroUsd)||grant.maxOperationMicroUsd<=0||request.estimatedMicroUsd!==grant.maxOperationMicroUsd)
+    throw new VerifiedDispatchRefusedError("no exact, current, actor-owned account/model/operation quote");
+}
+export interface VerifiedSpendReservation {
+  id:string;
+  /** Settle at the reserved bound if the actual charge is unknown. */
+  settle(actualMicroUsd:number|null):Promise<void>;
+}
+// Factory is used only by the empty, closed production registry and a fixture
+// with explicitly supplied synthetic reviewed evidence. It is NOT an API to
+// accept a client-supplied grant. There is no provider transport in this code.
+// Account ID prefixes retain exact scope without mutating historical rows.
+// Legacy account attribution is unknown; we conservatively include all legacy
+// charges in each account's baseline. Existing schema cascades on account
+// deletion: production grant enrollment remains BLOCKED until this durable
+// accounting deletion lifecycle is independently solved.
+export function verifiedDispatchAdmission(grants:readonly VerifiedDispatchGrant[]){
+  return async(request:VerifiedDispatchRequest):Promise<VerifiedSpendReservation>=>{
+    const ctx=currentCtx();
+    const grant=grants.find(g=>g.grantId===request.grantId);
+    assertExactGrant(grant,request,ctx,Date.now());
+    if(!ctx)throw new VerifiedDispatchRefusedError("tenant context required");
+    const {createHash}=await import("node:crypto");
+    const {rawDatabase}=await import("./raw-db/billing");
+    const prefix="prov02:"+grant.accountId+":";
+    const operationDigest=createHash("sha256").update(JSON.stringify([ctx.organizationId,ctx.userId,request.operationId])).digest("hex");
+    const id=prefix+operationDigest;
+    const estimate=request.estimatedMicroUsd;
+    const sqlite=(process.env.DATABASE_URL??"").startsWith("file:");
+    // No provider side effect occurs before this transaction commits. Never
+    // re-admit the same operation after an ambiguous commit/crash.
+    await rawDatabase.$transaction(async tx=>{
+      if(sqlite)await tx.$executeRaw`UPDATE "SpendReservation" SET id=id WHERE 1=0`;
+      const member=await tx.membership.findUnique({where:{userId_organizationId:{organizationId:ctx.organizationId,userId:ctx.userId}}});
+      if(!member||!["owner","admin","editor"].includes(member.role))throw new VerifiedDispatchRefusedError("actor membership unavailable");
+      if(await tx.spendReservation.findFirst({where:{organizationId:ctx.organizationId,userId:ctx.userId,id:{startsWith:"prov02:",endsWith:":"+operationDigest}}}))throw new VerifiedDispatchRefusedError("operation already reserved; reconcile its outcome, do not redispatch");
+      const total=async(where:import("@prisma/client").Prisma.SpendReservationWhereInput)=>{
+        const pending=await tx.spendReservation.aggregate({where:{AND:[where,{status:"pending"}]},_sum:{estimatedMicroUsd:true}});
+        const settled=await tx.spendReservation.aggregate({where:{AND:[where,{status:"settled"}]},_sum:{actualCostMicroUsd:true}});
+        const malformed=await tx.spendReservation.count({where:{AND:[where,{OR:[{status:{notIn:["pending","settled"]}},{estimatedMicroUsd:{lt:0}},{status:"settled",actualCostMicroUsd:null},{status:"pending",actualCostMicroUsd:{not:null}},{actualCostMicroUsd:{lt:0}}]}]}});
+        const sum=(pending._sum.estimatedMicroUsd??0)+(settled._sum.actualCostMicroUsd??0);
+        if(malformed||!Number.isSafeInteger(sum)||sum<0)throw new VerifiedDispatchRefusedError("unreconciled ledger rows");
+        return sum;
+      };
+      const account=await total({OR:[{id:{startsWith:prefix}},{NOT:{id:{startsWith:"prov02:"}}}]});
+      const tenant=await total({organizationId:ctx.organizationId});
+      const deployment=await total({});
+      if(account+estimate>grant.accountCapMicroUsd||tenant+estimate>grant.tenantCapMicroUsd||deployment+estimate>grant.deploymentCapMicroUsd)
+        throw new VerifiedDispatchRefusedError("account, tenant or deployment budget exhausted");
+      // Recheck expiry after potentially contended reads.
+      assertExactGrant(grant,request,currentCtx(),Date.now());
+      await tx.spendReservation.create({data:{id,organizationId:ctx.organizationId,userId:ctx.userId,provider:grant.provider,model:grant.model,estimatedMicroUsd:estimate,status:"pending"}});
+    },sqlite?undefined:{isolationLevel:"Serializable",timeout:60_000,maxWait:15_000});
+    return {id,async settle(actualMicroUsd:number|null){
+      // Unknown or malformed actual charges remain conservative, never free.
+      const actual=actualMicroUsd===null?estimate:actualMicroUsd;
+      if(!money(actual))throw new VerifiedDispatchRefusedError("invalid settlement");
+      const actor=currentCtx();
+      if(!actor||actor.organizationId!==ctx.organizationId||actor.userId!==ctx.userId)throw new VerifiedDispatchRefusedError("settlement actor mismatch");
+      const written=await rawDatabase.spendReservation.updateMany({where:{id,organizationId:ctx.organizationId,userId:ctx.userId,status:"pending"},data:{status:"settled",actualCostMicroUsd:actual,settledAt:new Date()}});
+      if(!written.count){
+        const old=await rawDatabase.spendReservation.findUnique({where:{id}});
+        if(!old||old.organizationId!==ctx.organizationId||old.userId!==ctx.userId||old.status!=="settled"||old.actualCostMicroUsd!==actual)
+          throw new VerifiedDispatchRefusedError("settlement conflict; reconcile without redispatch");
+      }
+    }};
+  };
+}
+export const reserveVerifiedExternalDispatch=verifiedDispatchAdmission(reviewedExternalGrants);
