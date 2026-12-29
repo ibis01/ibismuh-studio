@@ -204,7 +204,7 @@
     "test:sl01e3-authored-music": "node --import tsx scripts/test-sl01e3-music-source.mts && node --import tsx scripts/test-sl01e3-authored-music.mts && node --import tsx scripts/test-sl01e3-mix-copy.mts",
     "test:sl02a-authored-direction": "node --import tsx scripts/test-sl02a-authored-direction.mts",
     "test:sl03c-draft-review": "node --import tsx scripts/test-sl03c-draft-review.mts",
-    "test:sl02b-model-direction": "node --import tsx scripts/test-sl02b-model-planning.mts && node --import tsx scripts/test-sl02b-benchmark-manifest.mts && node --import tsx scripts/test-sl02b-model-queue.mts",
+    "test:sl02b-model-direction": "node --import tsx scripts/test-sl02b-model-planning.mts && node --import tsx scripts/test-sl02b-benchmark-manifest.mts && node --import tsx scripts/test-sl02b-model-queue.mts && node --import tsx scripts/test-sl02c-groq-offline.mts",
     "test:sl01e2-authored-captions": "node --import tsx scripts/test-sl01e2-authored-captions.mts && node --import tsx scripts/test-sl01e2-caption-renderer.mts",
     "test:sl01e1-authored-narration": "node --import tsx scripts/test-sl01e1-authored-narration.mts && node --import tsx scripts/test-sl01e1-narration-mux.mts",
     "test:sl01e0-exact-raster-reuse": "node --import tsx scripts/test-sl01e0-exact-raster-reuse.mts",
