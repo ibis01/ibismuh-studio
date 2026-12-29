@@ -344,6 +344,7 @@ model Video {
   authoredSlideDeckJson String?
   authoredSlideArtifactsJson String?
   authoredSlideNarrationJson String?
+  authoredSlideMusicJson String?
   // SL01D: append-only authored deck lineage, one non-null current root key.
   authoredSlideRootId String?
   authoredSlideParentId String?

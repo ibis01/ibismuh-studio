@@ -1,0 +1,9 @@
+import { NextRequest,NextResponse } from "next/server";
+import { db } from "@/lib/ibismuh/tenant-db";
+import { requireUser } from "@/lib/ibismuh/tenant";
+import { AuthoredSlidesError,obj,exact } from "@/lib/ibismuh/authored-slides-source";
+import { authoredMusicState,enqueueAuthoredMusic,approveAuthoredMusic } from "@/lib/ibismuh/authored-slide-music-service";
+type Ctx={params:Promise<{id:string}>};
+function failure(e:unknown){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored soundtrack operation failed"},{status:e instanceof AuthoredSlidesError?e.status:400});}
+export async function GET(req:NextRequest,ctx:Ctx){const auth=await requireUser(req);if(!auth.ok)return NextResponse.json({error:auth.error},{status:auth.status});auth.enter();const {id}=await ctx.params,v=await db.video.findUnique({where:{id}});if(!v)return NextResponse.json({error:"Deck not found"},{status:404});try{return NextResponse.json(await authoredMusicState(v),{headers:{"Cache-Control":"private, no-store"}});}catch(e){return failure(e);}}
+export async function POST(req:NextRequest,ctx:Ctx){const auth=await requireUser(req);if(!auth.ok)return NextResponse.json({error:auth.error},{status:auth.status});auth.enter();const {id}=await ctx.params,v=await db.video.findUnique({where:{id}});if(!v)return NextResponse.json({error:"Deck not found"},{status:404});try{const p=obj(await req.json());if(p.action==="prepare"){exact(p,["action","expectedFingerprint"]);return NextResponse.json(await enqueueAuthoredMusic(v,p.expectedFingerprint),{status:202});}if(p.action==="approve"){exact(p,["action","expectedFingerprint","expectedMixFingerprint"]);return NextResponse.json(await approveAuthoredMusic(v,p.expectedFingerprint,p.expectedMixFingerprint));}throw new AuthoredSlidesError(400,"Explicit prepare or approve action required");}catch(e){return failure(e);}}

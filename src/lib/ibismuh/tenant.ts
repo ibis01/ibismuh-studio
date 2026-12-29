@@ -382,7 +382,7 @@ export async function requireUser(req: NextRequest): Promise<AuthResult> {
         where: {id:videoId,organizationId:ctx.organizationId,authoredSlideDeckJson:{not:null}},
         select:{id:true},
       }));
-      if (marked && !(req.method === "POST" && ["render","authored-slides","authored-slides/revisions","authored-slides/narration","cancel"].includes(match[2] ?? "") || req.method==="DELETE" && !match[2])) {
+      if (marked && !(req.method === "POST" && ["render","authored-slides","authored-slides/revisions","authored-slides/narration","authored-slides/music","cancel"].includes(match[2] ?? "") || req.method==="DELETE" && !match[2])) {
         return {ok:false,status:409,error:"Authored silent deck is immutable; legacy generation and edits are unavailable"};
       }
     }

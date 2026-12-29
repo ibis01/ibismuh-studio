@@ -1,4 +1,5 @@
 // Browser-safe DTO only. Authoring and verification occur on the server.
+import type { StudioDuckIntensity } from "./studio-music-contract";
 import type { AudioReceipt } from "./audio-receipt";
 import type { SlideSpec } from "./slides";
 export interface AuthoredSlideInput {
@@ -36,9 +37,17 @@ export interface AuthoredSlidesDeckV4 {
 export interface AuthoredSlidesDeckV5 extends Omit<AuthoredSlidesDeckV4,"version"> {
   version:5;captionMode:"burned";
 }
-export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5;
+export interface AuthoredSlideMusicControls {trackId:string;gain:number;fadeInSec:number;fadeOutSec:number;duckIntensity:StudioDuckIntensity;}
+export interface AuthoredSlideMusicTrackBinding {trackId:string;trackHash:string;rightsFingerprint:string;name:string;licenseType:string;licenseUrl:string|null;attributionText:string|null;sourceSamples:number;}
+export interface AuthoredSlideMusicBinding extends AuthoredSlideMusicControls {serverBoundTrack:AuthoredSlideMusicTrackBinding;}
+export interface AuthoredSlidesDeckV6 extends Omit<AuthoredSlidesDeckV4,"version"> {version:6;captionMode:"clean"|"burned";music:AuthoredSlideMusicBinding;}
+export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{captionMode:"burned"});
+export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6;
+export interface AuthoredSlideMusicTrackDTO {id:string;name:string;durationSec:number;licenseType:string;attributionText:string|null;previewUrl:string;}
+export interface AuthoredSlideMusicState {mix:{fingerprint:string;approved:boolean;audioUrl:string;trackName:string;qc:{integratedLUFS:number;truePeakDBTP:number;sourceSamples:number;audioSamples:number;decodedSamples:number;primingSamples:number;paddingSamples:number;sourceSha256:string}}|null;job:{status:string;error:string|null;progress:number|null;label:string|null}|null;}
 export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck;
-export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5;}
+export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6;}
+export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned";}
 export interface AuthoredSlideCaptionCue {sceneRef:string;text:string;startMs:number;endMs:number;contract:"authored-slide-captions-v5";timingSource:"sentence-timestamps/proportional-words";}
 export interface AuthoredSlideCaptionDTO {fingerprint:string;timingSource:"sentence-timestamps/proportional-words";cues:AuthoredSlideCaptionCue[];srtUrl:string;}
 export interface AuthoredNarrationRow {sceneRef:string;startSample:number;speechSamples:number;paddedSamples:number;endSample:number;sentenceSamples:{sourceSamples:number;sampleCount:number}[];}
