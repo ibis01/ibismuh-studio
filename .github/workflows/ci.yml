@@ -304,6 +304,8 @@ jobs:
         run: npm run test:sl01d-authored-revisions
       - name: SL01E0 authored exact repeated raster reuse (captured and decoded parity)
         run: npm run test:sl01e0-exact-raster-reuse
+      - name: SL01E1 measured local Slides narration (durable approval and exact mux)
+        run: npm run test:sl01e1-authored-narration
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

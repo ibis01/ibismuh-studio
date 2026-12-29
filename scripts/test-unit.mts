@@ -4205,20 +4205,24 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const au01 = fp([], ["MusicTrack.storageFingerprint"]);
   const au01Prefix = decideBaselinePrefix(S, au01.hasTable, au01.hasColumn);
   eq(au01Prefix.at(-1), "20261227183000_au01_studio_music", "AU01 schema does not skip preview migration");
-  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions"], "AU01 schema leaves TR02, SL01A and SL01D pending");
+  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration"], "AU01 schema leaves TR02, SL01A and SL01D pending");
   const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
   const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
   eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
-  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions"], "TR02 schema leaves SL01A and SL01D migrations pending");
+  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration"], "TR02 schema leaves SL01A and SL01D migrations pending");
   // SL01B and SL01C change authored deck contracts only, with no schema migration.
   const sl01a = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint", "Video.authoredSlideDeckJson", "Video.authoredSlideArtifactsJson"]);
   const sl01aPrefix = decideBaselinePrefix(S, sl01a.hasTable, sl01a.hasColumn);
   eq(sl01aPrefix.at(-1), "20261229110000_sl01a_authored_slides", "SL01A db-push schema baselines authored deck migration");
-  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions"], "SL01A/B/C schema leaves only SL01D lineage migration pending");
+  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration"], "SL01A/B/C schema leaves SL01D and E1 pending");
   const sl01d=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId"]);
   const sl01dPrefix=decideBaselinePrefix(S,sl01d.hasTable,sl01d.hasColumn);
   eq(sl01dPrefix.at(-1),"20261229120000_sl01d_authored_slide_revisions","SL01D schema baselines authored lineage migration");
-  eq(sl01dPrefix.length,S.length,"SL01D current schema baselines full sentinel chain");
+  eq(S.slice(sl01dPrefix.length).map(s=>s.migration),["20261229130000_sl01e1_authored_slide_narration"],"SL01D leaves E1 pending");
+  const e1=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId","Video.authoredSlideNarrationJson"]);
+  const e1Prefix=decideBaselinePrefix(S,e1.hasTable,e1.hasColumn);
+  eq(e1Prefix.at(-1),"20261229130000_sl01e1_authored_slide_narration","E1 baselines narration migration");
+  eq(e1Prefix.length,S.length,"E1 current schema baselines full sentinel chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");
