@@ -103,3 +103,26 @@ assert.throws(()=>validateModelPlanningResult(base,request," ".repeat(40001),ide
 const savedFetch=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw Error("Network prohibited");};
 try{validateModelPlanningResult(base,request,response,identity);assert.equal(calls,0);}finally{globalThis.fetch=savedFetch;}
 console.log(JSON.stringify({ok:true,fixtureOnly:true,sourceWords:base.script.split(" ").length,scenes:rows.length,estimatedMs:64000,refused,peerRowsByteIdentical:7,networkCalls:calls,requestFingerprint:request.requestFingerprint}));
+
+// Deadline/diagnostic seam: short virtual workload, no provider dispatch.
+// The production caller can only select the two fixed operator profiles.
+const {modelDeadlineProfile,ModelDirectionFailure,safeModelFailure,runWithinModelDeadline}=await import("../src/lib/ibismuh/authored-slide-model-diagnostics");
+assert.equal(modelDeadlineProfile(undefined),120000);assert.equal(modelDeadlineProfile("standard"),120000);
+assert.equal(modelDeadlineProfile("cpu-extended"),300000);
+for(const value of ["301000","unbounded","300","CPU-extended"])assert.equal(modelDeadlineProfile(value),null);
+assert.equal(safeModelFailure(new ModelDirectionFailure("http-refusal",500).message).httpStatus,500);
+assert.equal(safeModelFailure("SL02B_FAILURE:http-refusal:500 SECRET").code,"unknown");
+assert.ok(!safeModelFailure("private source or credential").message.includes("private"));
+let late=false,signalAborted=false,started=0;
+await assert.rejects(runWithinModelDeadline(20,new AbortController().signal,async signal=>{
+ started++;signal.addEventListener("abort",()=>{signalAborted=true;},{once:true});
+ await new Promise(resolve=>setTimeout(resolve,80));late=true;return "late";
+}),e=>e instanceof ModelDirectionFailure&&e.code==="deadline");
+assert.equal(started,1);assert.equal(signalAborted,true);
+await new Promise(resolve=>setTimeout(resolve,90));assert.equal(late,true);
+const parent=new AbortController(),reason=Error("fixture cancellation");
+const cancelled=runWithinModelDeadline(1000,parent.signal,async()=>new Promise<string>(()=>{}));parent.abort(reason);
+await assert.rejects(cancelled,e=>e===reason);
+assert.equal(await runWithinModelDeadline(100,new AbortController().signal,async()=>42),42);
+await assert.rejects(runWithinModelDeadline(300001,new AbortController().signal,async()=>42),ModelDirectionFailure);
+console.log("SL02B local deadline and redacted diagnostics PASS — fixed profiles, deadline abort, non-cooperative late result refused, parent cancellation preserved; zero network.");
