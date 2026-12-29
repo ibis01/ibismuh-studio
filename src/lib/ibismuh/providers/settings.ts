@@ -1,6 +1,7 @@
 // Per-capability AI provider settings — Stage 2 per-user edition.
 
 
+import { assertSelectionLifecycle } from "./lifecycle";
 import { log } from "../log";
 import {
   PROVIDERS_BY_CAPABILITY,
@@ -271,6 +272,13 @@ export async function saveCapability(
     );
   }
 
+  // Preserve saved historical configs (readable and unchanged on unrelated
+  // saves), but block a newly selected retired/incompatible model.
+  if(next.provider!==current.provider||next.model!==current.model||(next.baseUrl??"")!==(current.baseUrl??"")||!!patch.apiKey?.trim()&&patch.apiKey!==current.apiKey){
+    if(!PROVIDERS_BY_CAPABILITY[capability].some(p=>p.id===next.provider))throw new Error("Choose a provider that supports "+capability);
+    assertSelectionLifecycle(capability,next);
+  }
+  if(capability==="chat"&&next.visionModel&&next.visionModel!==current.visionModel)assertSelectionLifecycle("vision",next);
   const blob: StoredCapability = {
     provider: next.provider,
     model: next.model,
@@ -331,5 +339,6 @@ export async function selectedCapability(capability: CapabilityId, overrides?: P
   if (!PROVIDERS_BY_CAPABILITY[capability].some(p => p.id === config.provider)) {
     throw new Error("Choose a provider for " + capability + " in Settings → AI Providers.");
   }
+  assertSelectionLifecycle(capability,config);
   return config;
 }

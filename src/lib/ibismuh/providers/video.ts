@@ -54,8 +54,8 @@ export async function imageToVideo(
     case "ltxstudio":
       return ltxStudioVideo(req, config);
     case "zai":
-    default:
       return zaiVideo(req, config);
+    default: throw new Error("Studio animation adapter unavailable for selected provider");
   }
 }
 
@@ -542,9 +542,8 @@ async function nvidiaVideo(
 ): Promise<Buffer> {
   const meta = providerMetaRequired("video", "nvidia");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model = config.model?.trim() || "wan-ai/wan2.2-animate-2-14b";
+  const model = config.model.trim();
   const key = config.apiKey?.trim();
-  if (!key) throw new Error("NVIDIA NIM needs an API key (nvapi-…)");
 
   // The hosted API endpoint for video models is /v1/infer.
   const url = joinUrl(baseUrl, "v1/infer");
@@ -554,7 +553,7 @@ async function nvidiaVideo(
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      Authorization: `Bearer ${key}`,
+      ...(key ? {Authorization: `Bearer ${key}`} : {}),
     },
     body: JSON.stringify({
       model: model, // The model identifier

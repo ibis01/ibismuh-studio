@@ -18,6 +18,7 @@
 
 import { zaiClientFor } from "../zai-client";
 import { redactText } from "../redact";
+import { assertSelectionLifecycle } from "./lifecycle";
 import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMetaRequired } from "./registry";
 import { log } from "../log";
@@ -102,7 +103,7 @@ export async function imageEditSupported(
   const config = await selectedCapability("image", overrides);
   if (config.provider === "zai") return true;
   if (config.provider === "openai") {
-    const model = config.model?.trim() || "dall-e-3";
+    const model = config.model.trim();
     return model !== "dall-e-3";
   }
   // All other providers (stability, fal, replicate, ideogram, recraft,
@@ -145,8 +146,8 @@ export async function imageGenerate(
     case "segmind":
       return segmindImage(req, config);
     case "zai":
-    default:
       return zaiImage(req);
+    default: throw new Error("Studio artwork adapter unavailable for selected provider");
   }
 }
 
@@ -213,7 +214,7 @@ async function openaiImage(
 ): Promise<Buffer> {
   const meta = providerMetaRequired("image", "openai");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model = config.model?.trim() || "dall-e-3";
+  const model = config.model.trim();
   const key = config.apiKey?.trim();
   if (!key) throw new Error("OpenAI-compatible images need an API key");
 
@@ -255,7 +256,7 @@ async function openaiImageEdit(
 ): Promise<Buffer | null> {
   const meta = providerMetaRequired("image", "openai");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model = config.model?.trim() || "dall-e-3";
+  const model = config.model.trim();
   const key = config.apiKey?.trim();
   if (!key) throw new Error("OpenAI-compatible images need an API key");
 
@@ -586,12 +587,10 @@ export async function togetherImage(
   req: ImageRequest,
   config: CapabilityConfig,
 ): Promise<Buffer> {
+  assertSelectionLifecycle("image",config);
   const meta = providerMetaRequired("image", "together");
   const baseUrl = config.baseUrl?.trim() || meta.defaultBaseUrl;
-  const model =
-    config.model?.trim() ||
-    meta.models[0]?.id ||
-    "black-forest-labs/FLUX.1-schnell-Free";
+  const model = config.model.trim();
   const key = config.apiKey?.trim();
   if (!key) throw new Error("Together AI needs an API key");
 

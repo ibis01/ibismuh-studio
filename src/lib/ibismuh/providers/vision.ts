@@ -3,6 +3,7 @@
 // images. If the provider/model can't do vision the call throws, and the
 // quality gate catches it and passes the image through (existing behavior).
 
+import { assertSelectionLifecycle,providerRouteAvailable } from "./lifecycle";
 import { zaiClientFor } from "../zai-client";
 import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMeta, providerMetaRequired } from "./registry";
@@ -27,6 +28,7 @@ export async function visionComplete(
   overrides?: Partial<CapabilityConfig>
 ): Promise<string> {
   const config = await selectedCapability("chat", overrides);
+  assertSelectionLifecycle("vision",config);
 
   // S27 — the $5 door on the vision line ($1 of the experiment budget):
   // same reserve-before/settle-after law as chat. The image counts as an
@@ -261,5 +263,5 @@ async function geminiVision(req: VisionRequest, config: CapabilityConfig): Promi
  *  catches it (fail-open pass-through — the existing contract). */
 export async function visionSupported(): Promise<boolean> {
   const config = await selectedCapability("chat");
-  return ["zai", "openai", "anthropic", "gemini", "nvidia"].includes(config.provider);
+  return providerRouteAvailable("vision",config.provider);
 }

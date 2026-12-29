@@ -66,6 +66,8 @@ suiteStart("the ready law — known provider, one usable credential path");
   ok(!keyless.ready, "a cloud provider without a key is NOT ready");
   const platform = computeCapabilityReadiness("chat", { provider: "zai", model: "glm-4", hasKey: false, platformBacked: true });
   ok(platform.ready && platform.platformBacked, "the platform's global grant makes zai ready");
+  const retired=computeCapabilityReadiness("image",{provider:"openai",model:"dall-e-3",hasKey:true});
+  ok(retired.configurationReady&&!retired.ready&&retired.verification==="not-tested"&&retired.lifecycle.state==="unavailable","historical configured selection remains visible but cannot be marked ready");
   const ghost = computeCapabilityReadiness("chat", { provider: "not-a-provider", model: "", hasKey: true });
   ok(!ghost.ready && !ghost.providerKnown, "an unknown provider is NEVER ready (fail-closed)");
 }
@@ -80,7 +82,7 @@ suiteStart("the degradation sentences — the honest consequence rides the answe
   const contracts = await import("../src/lib/ibismuh/lane-contracts");
   const expected = [...new Set(notReady.lanes.map((l) => contracts.LANE_CONTRACTS[l].fallbackPolicy))];
   eq(JSON.stringify(notReady.degradation), JSON.stringify(expected), "the sentences are the contracts' fallbackPolicy, verbatim and deduped");
-  const ready = computeCapabilityReadiness("tts", { provider: "openai", model: "tts-1", hasKey: true });
+  const ready = computeCapabilityReadiness("tts", { provider: "voicestudio", model: "voxcpm2", hasKey: false });
   eq(ready.degradation.length, 0, "a ready capability carries no degradation");
 }
 
@@ -106,7 +108,7 @@ suiteStart("the privacy law — the surface never carries secrets");
 {
   const readiness = computeCapabilityReadiness("chat", { provider: "zai", model: "glm-4", hasKey: true });
   const allowed = new Set([
-    "provider", "model", "providerKnown", "keyOptional", "hasKey", "platformBacked", "ready", "lanes", "degradation",
+    "provider", "model", "providerKnown", "keyOptional", "hasKey", "platformBacked", "ready", "lanes", "degradation", "configurationReady", "verification", "lifecycle",
   ]);
   for (const key of Object.keys(readiness)) ok(allowed.has(key), `field "${key}" is declared shape`);
   const serialized = JSON.stringify(readiness);

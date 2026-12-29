@@ -1,7 +1,9 @@
 import { zaiClientFor } from "./zai-client";
 import { safeFetch } from "./net-guard";
 import { allowPrivateProviderHosts, privateProviderAllowlist } from "./providers/http";
-import { getCapability } from "./providers/settings";
+import { selectedCapability } from "./providers/settings";
+import { assertSelectionLifecycle } from "./providers/lifecycle";
+import { assertProviderSettingsTest } from "./providers/test-admission";
 import { providerMeta } from "./providers/registry";
 
 
@@ -29,6 +31,7 @@ export interface LLMSettings {
   baseUrl: string;
   apiKey: string;
   model: string;
+  visionModel?:string;
   /** S-NVIDIA — the REAL provider identity for the spend meter (UsageRecord
    *  attribution), when the transport lane is a proxy for a specific
    *  provider (nvidia rides the "openai" transport but must meter as
@@ -49,7 +52,7 @@ export function invalidateLLMSettings() {
 
 /** Raw saved settings for the ACTING USER (may be an incomplete "openai" config). Cached ~8s. */
 async function readLLMSettings(): Promise<LLMSettings> {
-  const cap = await getCapability("chat");
+  const cap = await selectedCapability("chat");
   const meta = providerMeta("chat", cap.provider);
   if (!meta) throw new Error("Choose a script provider in Settings → AI Providers.");
   return {
@@ -58,6 +61,7 @@ async function readLLMSettings(): Promise<LLMSettings> {
     baseUrl: (cap.baseUrl || meta.defaultBaseUrl).replace(/\/+$/, ""),
     apiKey: cap.apiKey || "",
     model: cap.model || meta.models[0]?.id || "",
+    visionModel:cap.visionModel?.trim()||undefined,
   };
 }
 
@@ -80,7 +84,7 @@ async function getZai() {
   // resolves the per-user credential (cached per user+key-hash, so this is
   // no slower than the singleton) and throws an honest error when no
   // provider is configured at all.
-  if ((await getCapability("chat")).provider !== "zai") throw new Error("Z.ai is not selected for chat.");
+  if ((await selectedCapability("chat")).provider !== "zai") throw new Error("Z.ai is not selected for chat.");
   return zaiClientFor("chat");
 }
 
@@ -200,6 +204,7 @@ async function gated<T>(
  * for work that has proven to need a director-grade model. */
 async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, modelHint?: string): Promise<LLMCompletion> {
   const model = resolveChatModel(s.model, modelHint);
+  assertSelectionLifecycle("chat",{provider:s.meterProvider??s.provider,model,baseUrl:s.baseUrl});
   if (s.provider === "openai") {
     // MAX_OUTPUT_TOKENS clamps the output half of the cost bound — the
     // estimate prices all 8192, so reported usage can never exceed it.
@@ -255,7 +260,7 @@ async function visionWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000
     );
   }
   const zai = await getZai();
-  const completion = (await zai.chat.completions.createVision(body as never)) as LLMCompletion;
+  const completion = (await zai.chat.completions.createVision((s.visionModel?{...body,model:s.visionModel}:body) as never)) as LLMCompletion;
   const usage = usageFromBody(completion);
   if (usage) {
     completion.usage = usage;
@@ -290,6 +295,8 @@ export async function llmChat(
 /** Provider-agnostic vision completion. Drop-in for zai.chat.completions.createVision. */
 export async function llmVision(body: LLMChatBody): Promise<LLMCompletion> {
   const settings = await effectiveSettings();
+  const model=settings.visionModel||settings.model;
+  assertSelectionLifecycle("vision",{provider:settings.meterProvider??settings.provider,model,baseUrl:settings.baseUrl});
   if (settings.meterProvider === "anthropic" || settings.meterProvider === "gemini") {
     const parts = body.messages.flatMap(m => Array.isArray(m.content) ? m.content : []);
     const image = parts.find(p => typeof p?.image_url?.url === "string")?.image_url.url;
@@ -302,7 +309,7 @@ export async function llmVision(body: LLMChatBody): Promise<LLMCompletion> {
     });
     return { choices: [{ message: { content } }] };
   }
-  return visionWith(settings, body);
+  return visionWith({...settings,model}, body);
 }
 
 export interface WebSearchResult {
@@ -354,7 +361,9 @@ export async function testLLM(
     baseUrl: (override?.baseUrl ?? saved.baseUrl).trim().replace(/\/+$/, ""),
     apiKey: (override?.apiKey ?? saved.apiKey).trim(),
     model: (override?.model ?? saved.model).trim(),
+    meterProvider:override?.meterProvider??("meterProvider" in saved?saved.meterProvider:undefined),
   };
+  assertProviderSettingsTest("chat",{provider:s.meterProvider??s.provider,baseUrl:s.baseUrl,model:s.model},false);
 
   if (s.provider === "openai" && (!s.baseUrl || !s.apiKey))
     throw new Error("Custom LLM selected but base URL / API key is missing");
