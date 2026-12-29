@@ -26,25 +26,8 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Play, Search, Square, Volume2 } from "lucide-react";
 import { clsx } from "clsx";
 
-interface LibraryEntry {
-  provider: string;
-  voiceId: string;
-  label: string;
-  language: string;
-  locale: string;
-  gender: "female" | "male" | "unknown";
-  accent: string;
-  styles: string[];
-  emotionSupport: boolean;
-  availability: "ready" | "needs-key" | "http-unverified" | "local-configured" | "local-unavailable";
-  transport?: "http" | "local-direct";
-  auditionOnly?: boolean;
-  tier: "zero" | "freetier" | "paid";
-  commercialNote: string;
-  live: boolean;
-  profileId?: string;
-  consentBasis?: string | null;
-}
+import type { VoiceLibraryEntry as LibraryEntry } from "@/lib/ibismuh/voice-library";
+import { chooseVoiceRoute, displayVoiceId, groupVoiceLibrary, matchesVoiceGroup, voiceIdentity, voiceRoute } from "@/lib/ibismuh/voice-library-presentation";
 
 interface LibraryResponse {
   version: number;
@@ -67,7 +50,8 @@ export function VoiceLibraryPanel() {
   const [providerFilter, setProviderFilter] = useState<string>("all");
   const [readyOnly, setReadyOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [auditionKey, setAuditionKey] = useState<string | null>(null); // `${provider}|${voiceId}`
+  const [routeChoices, setRouteChoices] = useState<Record<string, string>>({});
+  const [auditionKey, setAuditionKey] = useState<string | null>(null); // exact identity + route
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -76,11 +60,9 @@ export function VoiceLibraryPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (providerFilter !== "all") params.set("provider", providerFilter);
-      if (readyOnly) params.set("readyOnly", "1");
-      if (query.trim()) params.set("query", query.trim());
-      const res = await fetch(`/api/voices/library?${params.toString()}`, { cache: "no-store" });
+      // One complete snapshot, then local identity filters retain both
+      // routes even when only one route label matches the search.
+      const res = await fetch("/api/voices/library", { cache: "no-store" });
       if (!res.ok) throw new Error("The library could not be loaded");
       setData((await res.json()) as LibraryResponse);
     } catch (e) {
@@ -92,18 +74,28 @@ export function VoiceLibraryPanel() {
     } finally {
       setLoading(false);
     }
-  }, [providerFilter, readyOnly, query, toast]);
+  }, [toast]);
 
   useEffect(() => {
-    const t = setTimeout(load, query ? 300 : 0);
+    const t = setTimeout(load, 0);
     return () => clearTimeout(t);
-  }, [load, query]);
+  }, [load]);
 
+  const groups = useMemo(() => groupVoiceLibrary(data?.entries ?? []), [data]);
   const providers = useMemo(() => {
     const seen = new Map<string, number>();
-    for (const e of data?.entries ?? []) seen.set(e.provider, (seen.get(e.provider) ?? 0) + 1);
+    for (const group of groups) {
+      const provider = group.routes[0].provider;
+      seen.set(provider, (seen.get(provider) ?? 0) + 1);
+    }
     return [...seen.entries()];
-  }, [data]);
+  }, [groups]);
+  const visible = groups.filter(group => {
+    const entry = chooseVoiceRoute(group, routeChoices[group.key]);
+    return (providerFilter === "all" || entry.provider === providerFilter)
+      && matchesVoiceGroup(group, query)
+      && (!readyOnly || entry.availability === "ready");
+  });
 
   const stop = useCallback(() => {
     requestRef.current?.abort();
@@ -118,7 +110,7 @@ export function VoiceLibraryPanel() {
 
   const audition = useCallback(
     async (e: LibraryEntry) => {
-      const key = `${e.provider}|${e.voiceId}`;
+      const key = JSON.stringify([voiceIdentity(e), voiceRoute(e)]);
       if (auditionKey === key || loadingKey === key) {
         stop();
         return;
@@ -186,7 +178,7 @@ export function VoiceLibraryPanel() {
             <p className="font-semibold text-sm leading-tight">Voice Library</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Every provider&apos;s voices in one catalog — audition before you pick.
-              Installed local voices are separate from HTTP servers; configured does not mean tested.
+              Each stock voice appears once. Choose its audition route; configured does not mean tested.
             </p>
           </div>
         </div>
@@ -230,7 +222,7 @@ export function VoiceLibraryPanel() {
         <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading the library…
         </div>
-      ) : !data || data.entries.length === 0 ? (
+      ) : !data || visible.length === 0 ? (
         <p className="text-xs text-muted-foreground py-6 text-center">
           No voices match — widen the filters.
         </p>
@@ -238,7 +230,7 @@ export function VoiceLibraryPanel() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
             <span>
-              {data.matched} of {data.total} voices
+              {visible.length} of {groups.length} voices
               {data.narrationStyles.length > 0 && (
                 <> · narration styles: {data.narrationStyles.map((s) => s.label).join(", ")}</>
               )}
@@ -249,13 +241,14 @@ export function VoiceLibraryPanel() {
             role="list"
             aria-label="Unified voice library"
           >
-            {data.entries.map((e) => {
-              const key = `${e.provider}|${e.voiceId}`;
+            {visible.map((group) => {
+              const e = chooseVoiceRoute(group, routeChoices[group.key]);
+              const key = JSON.stringify([group.key, voiceRoute(e)]);
               const isPlaying = auditionKey === key;
               const isLoading = loadingKey === key;
               return (
                 <div
-                  key={key}
+                  key={group.key}
                   role="listitem"
                   className="flex items-start gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3"
                 >
@@ -322,6 +315,28 @@ export function VoiceLibraryPanel() {
                         </Badge>
                       )}
                     </div>
+                    {group.routes.length > 1 && (
+                      <label className="flex flex-wrap items-center gap-2 my-2 text-xs text-muted-foreground">
+                        Audition route
+                        <select
+                          aria-label={`Audition route for ${displayVoiceId(e)}`}
+                          className="max-w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs text-foreground"
+                          value={voiceRoute(e)}
+                          onChange={(ev) => {
+                            const route = ev.target.value;
+                            if (!group.routes.some(entry => voiceRoute(entry) === route)) return;
+                            stop();
+                            setRouteChoices(prev => ({ ...prev, [group.key]: route }));
+                          }}
+                        >
+                          {group.routes.map(route => (
+                            <option key={voiceRoute(route)} value={voiceRoute(route)}>
+                              {route.transport === "local-direct" ? "Installed local" : route.transport === "http" ? "HTTP server" : "Provider"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       {e.voiceId} · {TIER_LABEL[e.tier]}
                       {e.commercialNote ? ` · ${e.commercialNote}` : ""}
