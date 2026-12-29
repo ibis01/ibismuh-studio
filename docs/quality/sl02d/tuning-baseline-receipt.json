@@ -1,0 +1,2111 @@
+{
+  "version": 1,
+  "kind": "SL02D-tuning-only-rule-baseline",
+  "manifestFingerprint": "43f9da2ed1c62115c12a275b6291b331c1cf97b9e576d17def1bbd72aa0d27b9",
+  "sourceFiles": [
+    {
+      "path": "src/lib/ibismuh/authored-slide-direction.ts",
+      "sha256": "d24f1ff8bff618ca676019f053ec2bb94612b27c9d25ab38b71516d31bcf8dea"
+    },
+    {
+      "path": "src/lib/ibismuh/authored-slides-source.ts",
+      "sha256": "64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39"
+    },
+    {
+      "path": "src/lib/ibismuh/authored-slide-assets.ts",
+      "sha256": "032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4"
+    },
+    {
+      "path": "src/app/api/videos/authored-slides/direction/route.ts",
+      "sha256": "d444b91ea5cbe723ad032b984144ac7f1a22a40e02b75b6c56c2c271a270450c"
+    },
+    {
+      "path": "src/lib/ibismuh/planners/index.ts",
+      "sha256": "79ae4c068be0793f9928fbebff98a80a253e0a71527e61a64d8f675dc6a21b6e"
+    },
+    {
+      "path": "src/lib/ibismuh/planners/story.ts",
+      "sha256": "d72dd282ceb5e5c2e9a2c3141f33627c9b3daa09995e6a9727500c0df9fa640d"
+    },
+    {
+      "path": "src/lib/ibismuh/authored-slide-editorial-review.ts",
+      "sha256": "24bab0f5c79fd7c8182ddcc77ec0efcf3f5ec72aa5dbd6c57adaa74d45c34361"
+    },
+    {
+      "path": "scripts/sl02d-tuning-baseline.mts",
+      "sha256": "30fcad1d969826394ed78922bbbed77ff961b6d09dedd02f3e2b20e8f4feab93"
+    },
+    {
+      "path": "validation/sl02b/briefs.json",
+      "sha256": "e9ac74e912571ca3930dfc52469600058a4bf55628001c75d44937a731cb1671"
+    },
+    {
+      "path": "prisma/schema.sqlite.prisma",
+      "sha256": "e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620"
+    }
+  ],
+  "fixtureOnly": true,
+  "evaluation": "Objective lexical/structural/estimated-clock observations and advisory reminders only; not semantic relevance, creative preference, factual verification, image rights, measured audio, or rendered quality.",
+  "candidateEvidence": "Synthetic catalog metadata only; no image bytes or rights verification performed. Suggestions are not assignments.",
+  "humanEvaluation": "not-performed",
+  "modelEvaluation": "not-performed",
+  "heldOut": {
+    "preregistered": 12,
+    "generated": 0,
+    "scored": 0
+  },
+  "networkAttempts": 0,
+  "modelCalls": 0,
+  "sideEffects": {
+    "videos": 0,
+    "jobs": 0,
+    "usageRecords": 0,
+    "spendReservations": 0,
+    "syntheticAssetRows": 9
+  },
+  "summary": {
+    "attempted": 12,
+    "evaluated": 12,
+    "refused": 0,
+    "scenes": 100,
+    "statementRows": 99,
+    "stepsRows": 1,
+    "candidateBearingRows": 53,
+    "repeatedHeadlineRows": 0,
+    "recognizedAtomPlans": 12,
+    "recognizedAtomCuts": 1,
+    "totalSlotMs": 833000,
+    "totalEstimatedSpeechMs": 633380,
+    "plansWithLayoutRunReminder": 12,
+    "plansWithEstimateSlackReminder": 0
+  },
+  "cases": [
+    {
+      "id": "edu-01",
+      "category": "educational",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "465a8906974b6e7d881037e18f85e36bb5dd57ca18736e637c8ff76469764871",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "b663be0ba2c7b2b498aec164e0ba365e7aafd063dc8c95b6118d13c026fbbd66",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 172,
+          "sceneCount": 10,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 10,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 10,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 9,
+          "stepsRows": 1,
+          "layoutChanges": 2,
+          "longestSameLayoutRun": 6,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 87000,
+          "totalEstimatedSpeechMs": 70960,
+          "estimatedSlackRangeMs": [
+            700,
+            3040
+          ],
+          "candidateBearingRows": 9,
+          "candidateSuggestions": 9,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 48,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 25,
+            "headlineWords": 9,
+            "headlineChars": 40,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 10300,
+            "slotMs": 11000,
+            "estimatedSlackMs": 700,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 62,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "steps",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5760,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2240,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 24,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 9920,
+            "slotMs": 11000,
+            "estimatedSlackMs": 1080,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 18,
+            "headlineWords": 9,
+            "headlineChars": 53,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 7240,
+            "slotMs": 8000,
+            "estimatedSlackMs": 760,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 46,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 19,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 7620,
+            "slotMs": 9000,
+            "estimatedSlackMs": 1380,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s9",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s10",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 52,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          },
+          {
+            "code": "layout-run",
+            "sceneRef": "s5",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "edu-02",
+      "category": "educational",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "85730edece8d912930062444bed6c5bbb70e3d12a7c77bcb5f691d799beea674",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "e5a33d8c5e13fc6d2f5ef84a43d17ba7ea8ec9b225e0941b8a58db1e01f5cde6",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 112,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            7,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 45760,
+          "estimatedSlackRangeMs": [
+            1140,
+            3420
+          ],
+          "candidateBearingRows": 4,
+          "candidateSuggestions": 4,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 42,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 58,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 56,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 36,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 41,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 40,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "edu-03",
+      "category": "educational",
+      "split": "tuning",
+      "assetScenario": "missing",
+      "fixtureCandidateCount": 0,
+      "sourceDigest": "8075f3f552dac5cb9cc5e3813dc0767fd9561acbdd1b437a4dd56e658274d6a0",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "ec9482a40773123c40ef380e9f0a34d9c519f1957546d1d6dc30cc37e7bd1e75",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 114,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 46520,
+          "estimatedSlackRangeMs": [
+            760,
+            3040
+          ],
+          "candidateBearingRows": 0,
+          "candidateSuggestions": 0,
+          "uniqueCandidateIds": 0
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 44,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 53,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 41,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 53,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 56,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 18,
+            "headlineWords": 9,
+            "headlineChars": 48,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 7240,
+            "slotMs": 8000,
+            "estimatedSlackMs": 760,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "edu-04",
+      "category": "educational",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "79232b37bc6c51227670b145797d0d65db616f1ea6987b0122fbe7a481c75b6e",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "d648ba467cf1f7958b8e33756576888561401dc1e95b9ccdde65fcb191a223ce",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 108,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            7,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 44240,
+          "estimatedSlackRangeMs": [
+            1900,
+            3420
+          ],
+          "candidateBearingRows": 7,
+          "candidateSuggestions": 7,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 51,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 34,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 52,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prm-01",
+      "category": "product",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "3119b6e8c680754a7cce153593e6d5cfe62f35951583f3fdb402fcb86e16f792",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "2eed2c0b05a6b546650a0730143978f7785c82a8104e8ae9b5a60c6c8cd53f62",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 114,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 46520,
+          "estimatedSlackRangeMs": [
+            1140,
+            3040
+          ],
+          "candidateBearingRows": 6,
+          "candidateSuggestions": 6,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 60,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 44,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 45,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 70,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 54,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 62,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prm-02",
+      "category": "product",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "83db2ffa4b95b1e8797b1c5ce9918dfbb4e148d45bc9595962bc2a5d90029f57",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "3029b4d7ab15c4c78a505b23b0a3f2ee0c4d5e19ef44216af9d48029b23ba173",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 181,
+          "sceneCount": 9,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 9,
+          "headlineWordRange": [
+            9,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 9,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 9,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 9,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 84000,
+          "totalEstimatedSpeechMs": 73580,
+          "estimatedSlackRangeMs": [
+            700,
+            1520
+          ],
+          "candidateBearingRows": 7,
+          "candidateSuggestions": 7,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 59,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 26,
+            "headlineWords": 9,
+            "headlineChars": 51,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 10680,
+            "slotMs": 12000,
+            "estimatedSlackMs": 1320,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 42,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 24,
+            "headlineWords": 9,
+            "headlineChars": 59,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 9920,
+            "slotMs": 11000,
+            "estimatedSlackMs": 1080,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 23,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 9140,
+            "slotMs": 10000,
+            "estimatedSlackMs": 860,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 18,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 7240,
+            "slotMs": 8000,
+            "estimatedSlackMs": 760,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s9",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 25,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 10300,
+            "slotMs": 11000,
+            "estimatedSlackMs": 700,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prm-03",
+      "category": "product",
+      "split": "tuning",
+      "assetScenario": "missing",
+      "fixtureCandidateCount": 0,
+      "sourceDigest": "a9dd62bb085b2b15cc2439bf20dbfa65368ff3be99e10cc0f2d3e4620accff0b",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "56d0de368a0eb27635a149f1e9f5434d3e3044b4a680af2eeb1b4115975d1076",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 112,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            7,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 45760,
+          "estimatedSlackRangeMs": [
+            1520,
+            3420
+          ],
+          "candidateBearingRows": 0,
+          "candidateSuggestions": 0,
+          "uniqueCandidateIds": 0
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 59,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 48,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 37,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 45,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 52,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 52,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 45,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prm-04",
+      "category": "product",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "88f0b014a1f3f65c69937e1c35ba5a78faaa4e2f15a05d96408cddbd2e851185",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "8ebc49a85558221d33ed936e6c3093e41f33ac9be5b44f2bf3c16e7c6b05fb94",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 111,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            7,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 45380,
+          "estimatedSlackRangeMs": [
+            1520,
+            3420
+          ],
+          "candidateBearingRows": 3,
+          "candidateSuggestions": 3,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 52,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 38,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 44,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 61,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 56,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 48,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 51,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "doc-01",
+      "category": "documentary",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "b06bce1ef3ce183629dbf2c69bb598898c75b51d2bb59eda22980d21cc35df6f",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "7c7f4f7d4092feef3187f9f2b5620b92ea4e3afc98f06580c9677ae5c7c5ce39",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 110,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 45000,
+          "estimatedSlackRangeMs": [
+            1140,
+            3040
+          ],
+          "candidateBearingRows": 6,
+          "candidateSuggestions": 6,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 70,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 48,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 40,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 63,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 62,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 47,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 69,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "doc-02",
+      "category": "documentary",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "3b6dc3b276dfcc2aa1bbbc79a0020848795de121585cb50d3fc1477057707702",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "8788341fa2f3b2e6c0c29717f77d4d7ee9cd7dd67f56c0f7fc8b842fde3ced9b",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 186,
+          "sceneCount": 9,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 9,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 9,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 9,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 9,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 1,
+          "totalSlotMs": 86000,
+          "totalEstimatedSpeechMs": 75480,
+          "estimatedSlackRangeMs": [
+            560,
+            2660
+          ],
+          "candidateBearingRows": 7,
+          "candidateSuggestions": 7,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 58,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 21,
+            "headlineWords": 9,
+            "headlineChars": 44,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 8380,
+            "slotMs": 9000,
+            "estimatedSlackMs": 620,
+            "candidateCount": 1,
+            "boundaryAfter": "inside-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 22,
+            "headlineWords": 9,
+            "headlineChars": 65,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 9160,
+            "slotMs": 10000,
+            "estimatedSlackMs": 840,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 27,
+            "headlineWords": 9,
+            "headlineChars": 42,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 11060,
+            "slotMs": 12000,
+            "estimatedSlackMs": 940,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 20,
+            "headlineWords": 9,
+            "headlineChars": 61,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 8000,
+            "slotMs": 9000,
+            "estimatedSlackMs": 1000,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 22,
+            "headlineWords": 9,
+            "headlineChars": 67,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 8760,
+            "slotMs": 10000,
+            "estimatedSlackMs": 1240,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s9",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 28,
+            "headlineWords": 9,
+            "headlineChars": 61,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 11440,
+            "slotMs": 12000,
+            "estimatedSlackMs": 560,
+            "candidateCount": 1,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "source-atom-cut",
+            "sceneRef": "s2",
+            "message": "This cut is inside a recognized source atom; review the sentence boundary without changing the supplied narration."
+          },
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "doc-03",
+      "category": "documentary",
+      "split": "tuning",
+      "assetScenario": "missing",
+      "fixtureCandidateCount": 0,
+      "sourceDigest": "77599ff54471ecef4d47c52e264c4220a73eb51b0dda5453421fbab9b2a331a1",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "900915d41c414d422c2ca8b4dea4b0ca6e6e6f79fddb3a6260fb8c296296fe73",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 117,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            7,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 47660,
+          "estimatedSlackRangeMs": [
+            1140,
+            3420
+          ],
+          "candidateBearingRows": 0,
+          "candidateSuggestions": 0,
+          "uniqueCandidateIds": 0
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 61,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 62,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 17,
+            "headlineWords": 9,
+            "headlineChars": 49,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6860,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1140,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 54,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 57,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 41,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 11,
+            "headlineWords": 7,
+            "headlineChars": 39,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4580,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3420,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "doc-04",
+      "category": "documentary",
+      "split": "tuning",
+      "assetScenario": "candidate",
+      "fixtureCandidateCount": 1,
+      "sourceDigest": "0b6645d2222ed7a497a4b2c8df1ec5c795bfd19c445bd5626543fb2a81bb87e4",
+      "status": "evaluated",
+      "routeStatus": 200,
+      "projectionDigest": "924a64a40ab64e171e23f6146c833e3fa21f4773022cff9264ee92c76b1388f3",
+      "review": {
+        "version": 1,
+        "status": "evaluated",
+        "metrics": {
+          "sourceWords": 114,
+          "sceneCount": 8,
+          "exactOrderedSource": true,
+          "literalHeadlineRows": 8,
+          "headlineWordRange": [
+            8,
+            9
+          ],
+          "uniqueNormalizedHeadlines": 8,
+          "repeatedHeadlineRows": 0,
+          "statementRows": 8,
+          "stepsRows": 0,
+          "layoutChanges": 0,
+          "longestSameLayoutRun": 8,
+          "knownAtomSeams": true,
+          "cutsInsideSourceAtoms": 0,
+          "totalSlotMs": 64000,
+          "totalEstimatedSpeechMs": 46520,
+          "estimatedSlackRangeMs": [
+            1520,
+            3040
+          ],
+          "candidateBearingRows": 4,
+          "candidateSuggestions": 4,
+          "uniqueCandidateIds": 1
+        },
+        "scenes": [
+          {
+            "sceneRef": "s1",
+            "role": "opening",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 64,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s2",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 55,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s3",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 50,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s4",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 13,
+            "headlineWords": 8,
+            "headlineChars": 38,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5340,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2660,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s5",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 14,
+            "headlineWords": 9,
+            "headlineChars": 62,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 5720,
+            "slotMs": 8000,
+            "estimatedSlackMs": 2280,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s6",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 16,
+            "headlineWords": 9,
+            "headlineChars": 56,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6480,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1520,
+            "candidateCount": 0,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s7",
+            "role": "development",
+            "layout": "statement",
+            "narrationWords": 12,
+            "headlineWords": 8,
+            "headlineChars": 42,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 4960,
+            "slotMs": 8000,
+            "estimatedSlackMs": 3040,
+            "candidateCount": 1,
+            "boundaryAfter": "source-atom"
+          },
+          {
+            "sceneRef": "s8",
+            "role": "closing",
+            "layout": "statement",
+            "narrationWords": 15,
+            "headlineWords": 9,
+            "headlineChars": 51,
+            "literalHeadline": true,
+            "estimatedSpeechMs": 6100,
+            "slotMs": 8000,
+            "estimatedSlackMs": 1900,
+            "candidateCount": 0,
+            "boundaryAfter": "end"
+          }
+        ],
+        "advisory": [
+          {
+            "code": "layout-run",
+            "sceneRef": "s1",
+            "message": "Three or more consecutive scenes use the same declared layout; review variety where the source supports another composition."
+          }
+        ]
+      }
+    }
+  ],
+  "receiptFingerprint": "4230800f85a4c3a7e6fd26246614e68cda81cc976d6a24f1d13238dcbbccfb3d"
+}
