@@ -2415,6 +2415,10 @@ export function CreateView() {
           !video && !anyRunning && "justify-center",
         )}
       >
+        {selectedLane === "slides" && step === 0 && !video && !anyRunning ? <Card className="glass min-w-0 rounded-2xl border-primary/25 p-5 sm:p-6" aria-label="Authored Slides production guide">
+          <div className="flex flex-wrap items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Clapperboard className="h-6 w-6" aria-hidden/></div><div className="min-w-0 flex-1"><p className="text-xs uppercase tracking-wide text-primary">Creator-led production</p><h3 className="text-lg font-semibold">Authored Slides</h3><p className="text-sm text-muted-foreground mt-1">Use your own script and approved visuals. Every draft is editable before any native render.</p></div></div>
+          <ol className="mt-4 grid gap-3">{[{title:"Direct or author by hand",detail:"Rule-based direction is available without a model. Model assistance is optional and requires an explicitly selected configured local model."},{title:"Review, edit and save",detail:"Review source evidence, alternate a scene, lock peers and apply only to unsaved fields. Saving a new version retains your previous deck."},{title:"Approve optional narration and audio",detail:"Measured local voice and any original score require separate explicit audition and approval. Music is off by default."},{title:"Preview and export",detail:"Preview a real rendered slide first. The full video starts only when you choose to render."}].map((stage,i)=><li key={stage.title} className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-background/40 p-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary">{i+1}</span><div className="min-w-0"><p className="font-semibold text-sm">{stage.title}</p><p className="break-words text-xs text-muted-foreground mt-1">{stage.detail}</p></div></li>)}</ol><p className="mt-2 text-xs text-muted-foreground">The separate guided production wizard is still available through the normal Next steps. Its provider configuration is independent of this authored path.</p>
+        </Card> : <>
         {/* Stepper */}
         <Card className="glass rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
@@ -2976,6 +2980,7 @@ export function CreateView() {
               )}
           </>
         )}
+        </>}
       </div>
     </div>
   );

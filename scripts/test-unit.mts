@@ -2654,7 +2654,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
   // in review); every one must be resumable after a crash. Since the S33
   // contract fix, resumableKinds() is DERIVED from the handler registry, so
   // this test can no longer pass with a stale list — the literal below pins
-  // exhaustiveness: all 30 JobKind values are route-started AND
+  // exhaustiveness: all 31 JobKind values are route-started AND
   // handler-registered (director + continuity joined in Stage 5, upload in
   // Stage 6, whiteboard in S67, consistency in S77, reference in S88,
   // scene3d in S94, scene-recheck in S116, graphics in S123,
@@ -2670,6 +2670,7 @@ await test("queue: resumableKinds covers every kind the routes start", async () 
     "scene3d", "scene-recheck", "graphics", "reconstruction", "studio-render",
     "studio-transition-preview",
     "studio-original-music",
+    "studio-slide-direction",
   ];
   for (const k of expected) {
     ok(kinds.includes(k), `"${k}" is resumable`);
@@ -4206,31 +4207,47 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const au01 = fp([], ["MusicTrack.storageFingerprint"]);
   const au01Prefix = decideBaselinePrefix(S, au01.hasTable, au01.hasColumn);
   eq(au01Prefix.at(-1), "20261227183000_au01_studio_music", "AU01 schema does not skip preview migration");
-  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music"], "AU01 schema leaves TR02, SL01A and SL01D pending");
+  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result"], "AU01 schema leaves TR02, SL01A and SL01D pending");
   const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
   const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
   eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
-  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music"], "TR02 schema leaves SL01A and SL01D migrations pending");
+  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result"], "TR02 schema leaves SL01A and SL01D migrations pending");
   // SL01B and SL01C change authored deck contracts only, with no schema migration.
   const sl01a = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint", "Video.authoredSlideDeckJson", "Video.authoredSlideArtifactsJson"]);
   const sl01aPrefix = decideBaselinePrefix(S, sl01a.hasTable, sl01a.hasColumn);
   eq(sl01aPrefix.at(-1), "20261229110000_sl01a_authored_slides", "SL01A db-push schema baselines authored deck migration");
-  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music"], "SL01A/B/C schema leaves SL01D and E1 pending");
+  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result"], "SL01A/B/C schema leaves SL01D and E1 pending");
   const sl01d=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId"]);
   const sl01dPrefix=decideBaselinePrefix(S,sl01d.hasTable,sl01d.hasColumn);
   eq(sl01dPrefix.at(-1),"20261229120000_sl01d_authored_slide_revisions","SL01D schema baselines authored lineage migration");
-  eq(S.slice(sl01dPrefix.length).map(s=>s.migration),["20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music"],"SL01D leaves E1 pending");
+  eq(S.slice(sl01dPrefix.length).map(s=>s.migration),["20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result"],"SL01D leaves E1 pending");
   const e1=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId","Video.authoredSlideNarrationJson"]);
   const e1Prefix=decideBaselinePrefix(S,e1.hasTable,e1.hasColumn);
   eq(e1Prefix.at(-1),"20261229130000_sl01e1_authored_slide_narration","E1 baselines narration migration");
-  eq(S.slice(e1Prefix.length).map(s=>s.migration),["20261229140000_sl01e3_authored_slide_music"],"E1/E2 schema leaves E3 pending");
+  eq(S.slice(e1Prefix.length).map(s=>s.migration),["20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result"],"E1/E2 schema leaves E3 pending");
   const e3=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId","Video.authoredSlideNarrationJson","Video.authoredSlideMusicJson"]);
   const e3Prefix=decideBaselinePrefix(S,e3.hasTable,e3.hasColumn);
   eq(e3Prefix.at(-1),"20261229140000_sl01e3_authored_slide_music","E3 baselines soundtrack migration");
-  eq(e3Prefix.length,S.length,"E3 current schema baselines full sentinel chain");
+  eq(S.slice(e3Prefix.length).map(s=>s.migration),["20261229150000_sl02b_slide_direction_job_result"],"E3 leaves SL02B Job result migration pending");
+  const sl02b=fp(["StoryTransitionPreview"],["Job.resultJson"]);
+  const sl02bPrefix=decideBaselinePrefix(S,sl02b.hasTable,sl02b.hasColumn);
+  eq(sl02bPrefix.at(-1),"20261229150000_sl02b_slide_direction_job_result","SL02B baselines exact Job result column");
+  eq(sl02bPrefix.length,S.length,"SL02B current schema baselines full sentinel chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");
+});
+
+await test("SL02B Job result is an additive nullable text field mirrored by SQLite", () => {
+  const pg = fs.readFileSync("prisma/schema.prisma", "utf8");
+  const sqlite = fs.readFileSync("prisma/schema.sqlite.prisma", "utf8");
+  for (const schema of [pg, sqlite]) {
+    const job = /^model Job \{[\s\S]*?^\}/m.exec(schema)?.[0] ?? "";
+    ok(/^\s*resultJson\s+String\?$/m.test(job), "Job result is nullable String (legacy rows remain null)");
+  }
+  const sql = fs.readFileSync("prisma/migrations/20261229150000_sl02b_slide_direction_job_result/migration.sql", "utf8");
+  eq(sql.split("\n").filter(line => line.trim() && !line.trim().startsWith("--")).join("\n"),
+    'ALTER TABLE "Job" ADD COLUMN "resultJson" TEXT;', "migration adds exactly one nullable column");
 });
 
 await test("migrate-stage2: sentinel list covers every non-replayable migration (drift guard)", async () => {

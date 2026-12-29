@@ -1176,6 +1176,8 @@ model Job {
   // the job with the SAME choices instead of factory defaults. Kept as TEXT
   // (not a Json column) so the SQLite mirror and Postgres behave identically.
   payload         String?
+  // SL02B — private lease-fenced structured job result; null for legacy jobs.
+  resultJson      String?
   // S115 — Scene-Level Editing, Stage 4: the idempotency key (caller-minted,
   // deterministic per logical work: "<kind>:<entity>:<content-hash>[:<opts-hash>]"). A
   // retry of the SAME request (network retry, double-click, job replay)
