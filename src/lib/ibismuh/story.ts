@@ -7,10 +7,11 @@ import { execFile } from "child_process";
 import fs from "fs";
 import path from "path";
 import { promisify } from "util";
-import { parseJsonLoose, videoDir, splitForTts, researchBriefBlock, type ResearchBrief } from "./ai";
+import { parseJsonLoose, parseCompleteScriptJson, videoDir, splitForTts, researchBriefBlock, type ResearchBrief } from "./ai";
 import { openingPromptBlock, detectOpeningCliches, type OpeningPlan } from "./opening-intelligence";
 import { reviewOpening } from "./opening-review";
 import { aiCall } from "./budget";
+import { ScriptResponseError } from "./script-response-safety";
 import { runQualityGate } from "./quality";
 import { closestPriorDistance, imageHash, sceneImageHashes } from "./arthash";
 import { mergeWavs, wavDurationSec } from "./wav";
@@ -742,6 +743,7 @@ Write the narration in their voice. Mark scenes where they appear with "hostInSc
     chatComplete({
       system:
         "You are an elite faceless-YouTube storyteller and storyboard director whose videos hold 70%+ retention. You structure videos as a sequence of visual scenes, each with tight narration and a concrete image prompt that an AI artist could paint. You write with surgical concreteness: real names, numbers with units, specific places, sensory verbs. BANNED everywhere in the video: generic openers ('Since the dawn of time', 'Throughout history', 'In a world where', 'Have you ever wondered', 'X was one of the most Y in history'), tired clichés ('the eighth wonder of the world', 'Einstein said...', 'skip the daily latte', 'the best time to plant a tree was', 'the power of X is real', 'whether you're a X or a Y'), apocryphal or unverifiable quotes attributed to famous people, filler words, vague superlatives without specifics, corporate hedging, math formulas or equations written as notation (speak them in words instead). You always respond with STRICT JSON only — no markdown, no commentary.",
+      requireCompleteScript: true,
       user: `Create a scene-based YouTube video package.
 Niche: ${opts.niche}
 Tone: ${toneDesc}
@@ -790,25 +792,32 @@ Return JSON with exactly these keys:
 }`,
     })
   );
-  const parsed = parseJsonLoose(raw);
+  const parsed = parseCompleteScriptJson(raw);
 
-  const title = String(parsed.title ?? "").trim();
+  const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
   const description = String(parsed.description ?? "").trim();
   const tags = Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 12) : [];
 
   const rawScenes = Array.isArray(parsed.scenes) ? parsed.scenes : [];
+  // Do not coerce malformed objects/arrays into spoken text or silently
+  // discard one malformed scene from an otherwise acceptable scene count.
   const scenes: Scene[] = rawScenes
-    .map((s: Record<string, unknown>, i: number) => normalizeScene(s, i))
-    .filter((s: Scene) => s.narration && s.visual);
+    .flatMap((s: unknown, i: number) => {
+      if (!s || typeof s !== "object" || Array.isArray(s)) return [];
+      const row = s as Record<string, unknown>;
+      if (typeof row.narration !== "string" || !row.narration.trim() ||
+          typeof row.visual !== "string" || !row.visual.trim()) return [];
+      return [normalizeScene(row, i)];
+    });
 
   if (!title)
-    throw new Error("Incomplete scene package from model");
+    throw new ScriptResponseError("Incomplete scene package from model — script was not saved");
 
   // S151 — the length contract: the picker promises the length's scene range
   // (SCENE_COUNT_RANGES), so a lazy model response must not silently shrink
   // the storyboard (the live incident: 4 scenes for a short that promises
-  // 6–8). Below the floor = a failed generation — aiCall's retry loop re-asks
-  // with the same "exactly N scenes" instruction instead of painting thin.
+  // 6–8). Below the floor = a failed generation, not another identical
+  // request or a partially published storyboard.
   const minScenes =
     SCENE_COUNT_RANGES[opts.length]?.min ?? Math.max(4, Math.ceil(sceneCount / 2));
   if (scenes.length < minScenes) {
@@ -823,10 +832,13 @@ Return JSON with exactly these keys:
       : scenes.length === 0 && rawScenes.length > 0
         ? "0 usable scenes — every scene was missing narration or visual"
         : `${scenes.length} scenes`;
-    throw new Error(
-      `Script came back short: ${detail} for a ${opts.length} video that promises at least ${minScenes} — retrying`
+    throw new ScriptResponseError(
+      `Script came back short: ${detail} for a ${opts.length} video that promises at least ${minScenes} — script was not saved`
     );
   }
+
+  if (scenes.length !== rawScenes.length)
+    throw new ScriptResponseError("Model returned incomplete scene fields — script was not saved. Regenerate a complete scene plan after reviewing the provider.");
 
   // Deterministic retention map — the model's own rehook/sfx choices are
   // overridden (it over-flags both), narration math is spoken, visuals are
