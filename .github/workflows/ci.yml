@@ -306,6 +306,8 @@ jobs:
         run: npm run test:sl01e0-exact-raster-reuse
       - name: SL01E1 measured local Slides narration (durable approval and exact mux)
         run: npm run test:sl01e1-authored-narration
+      - name: SL01E2 measured authored captions (lineage, exact SRT, safe band and decoded QC)
+        run: npm run test:sl01e2-authored-captions
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,

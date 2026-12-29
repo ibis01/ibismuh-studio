@@ -49,6 +49,7 @@ import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 
 // The brand-kit leaf (Phase Six extraction): ONE authority for the accent
 // sanitizer + readable-ink law, shared with the client-safe playbook adapters.
+import { storyCaptionLayout } from "./story-caption-style";
 import { sanitizeBrandAccent, readableInk } from "./slides-brand";
 export { sanitizeBrandAccent, readableInk };
 
@@ -756,6 +757,51 @@ body[data-authored-image][data-aspect="16:9"] .image-steps-text { align-items:fl
 body[data-authored-image][data-aspect="16:9"] .step-row { padding:22px 4px; }
 `;
 
+// SL01E2 reserves a true lower-third for the existing Story caption card.
+// This CSS is appended only for explicit V5 authored captioned layouts.
+export const AUTHORED_CAPTION_LAYOUT_VERSION=1;
+function authoredCaptionCss(aspect:AuthoredSlideAspect,hasSource:boolean):string {
+  const {width,height}=authoredSlideGeometry(aspect),panel=storyCaptionLayout(width,height);
+  // Allow the kinetic rise/scale and a separate source line *above* the
+  // caption band; neither the photo nor a source credit may be obscured.
+  const landscape=aspect==="16:9";
+  const stageHeight=panel.boxY-(hasSource?(landscape?94:128):(landscape?38:52));
+  const creditTop=stageHeight+(landscape?6:12);
+  return `
+body[data-authored-captions] { justify-content:flex-start; }
+body[data-authored-captions] .stage { height:${stageHeight}px; flex:none; padding:58px 90px 62px; }
+body[data-authored-captions] .headline { max-width:100%; overflow-wrap:anywhere; }
+body[data-authored-captions] .headline [data-w] { max-width:100%; overflow-wrap:anywhere; }
+body[data-authored-captions] .badge { margin-bottom:26px; }
+body[data-authored-captions] .footer { margin-top:24px; }
+body[data-authored-captions] .source { top:${creditTop}px; bottom:auto; left:90px; right:90px; font-size:${landscape?24:26}px; color:#56565E; line-height:1.2; overflow-wrap:anywhere; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .num { font-size:200px; max-width:100%; overflow-wrap:anywhere; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .sub { margin-top:24px; font-size:28px; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .bars { margin-top:40px; gap:26px; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .steps-card { margin-top:30px; padding:20px 42px; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .step-row { padding:24px 8px; gap:24px; }
+body[data-authored-captions]:not([data-aspect="16:9"]) .step-row .label { font-size:36px; min-width:0; overflow-wrap:anywhere; }
+body[data-authored-captions] .step-row .n,.bar-value { flex:none; }
+body[data-authored-captions][data-aspect="16:9"] .stage { padding:42px 120px 58px; gap:72px; }
+body[data-authored-captions][data-aspect="16:9"][data-layout="statement"] .stage { gap:0; }
+body[data-authored-captions][data-aspect="16:9"] .steps-card { padding:16px 42px; }
+body[data-authored-captions][data-aspect="16:9"] .step-row { padding:22px 8px; }
+body[data-authored-captions][data-aspect="16:9"] .bars { gap:28px; padding:42px 48px; }
+body[data-authored-captions][data-aspect="16:9"] .source { left:120px; right:120px; }
+body[data-authored-captions][data-authored-image] .stage { padding:36px 90px 60px; gap:22px; }
+body[data-authored-captions][data-authored-image] .footer,body[data-authored-captions][data-authored-image] .badge { margin:0; }
+body[data-authored-captions][data-authored-image]:not([data-aspect="16:9"]) .photo-card { max-height:800px !important; }
+body[data-authored-captions][data-authored-image][data-layout="steps"]:not([data-aspect="16:9"]) .photo-card { max-height:420px !important; }
+body[data-authored-captions][data-authored-image][data-layout="steps"]:not([data-aspect="16:9"]) .image-steps-text { gap:16px; }
+body[data-authored-captions][data-authored-image][data-layout="steps"]:not([data-aspect="16:9"]) .steps-card { margin:0; padding:14px 34px; }
+body[data-authored-captions][data-authored-image][data-layout="steps"]:not([data-aspect="16:9"]) .step-row { padding:16px 4px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"] .stage { padding:42px 120px 58px; gap:68px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"] .photo-card { max-height:520px !important; }
+body[data-authored-captions][data-authored-image][data-layout="steps"][data-aspect="16:9"] .image-steps-text { gap:18px; }
+body[data-authored-captions][data-authored-image][data-layout="steps"][data-aspect="16:9"] .step-row { padding:14px 4px; }
+`;
+}
+
 /** Minimal inline stroke pictograms (no assets, scale-free, print-crisp). */
 const ICON_PATHS: Record<SlideIcon, string> = {
   laptop: `<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 19h20"/>`,
@@ -879,10 +925,13 @@ export function slideHtml(
   brand: SlideBrand | null = null,
   kinetic = false,
   aspect: AuthoredSlideAspect = "9:16",
-  authoredImage?: AuthoredSlideImagePresentation
+  authoredImage?: AuthoredSlideImagePresentation,
+  authoredCaptions=false
 ): string {
   authoredSlideGeometry(aspect);
   const landscape = aspect === "16:9";
+  const captionCss=authoredCaptions?authoredCaptionCss(aspect,!!spec.source):"";
+  const captionAttr=authoredCaptions?' data-authored-captions="v5"':"";
   if (authoredImage) {
     if (!spec.useImage || !["photo","steps"].includes(spec.layout) || !imageUrl || !/^data:image\/(?:png|jpeg|webp);base64,/.test(imageUrl) || brand?.logoUrl || !["contain","cover"].includes(authoredImage.fit) || !Number.isInteger(authoredImage.width) || authoredImage.width < 1 || !Number.isInteger(authoredImage.height) || authoredImage.height < 1) throw new Error("Invalid verified authored slide image");
   } else if (landscape && (!["statement","steps","bars"].includes(spec.layout) || spec.useImage || imageUrl || brand?.logoUrl)) throw new Error("Unsupported authored landscape slide layout");
@@ -904,7 +953,9 @@ export function slideHtml(
     focal = `<div class="photo-card"${ka("focal")}><img src="${esc(imageUrl)}"/></div>`;
   } else if ((spec.layout === "counter" || spec.layout === "bars") && spec.number) {
     const num = esc(spec.number);
-    focal = `<div class="num"${ka("focal")}>${kinetic ? `<span data-k="counter-value">${num}</span>` : num}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ""}</div>
+    const captionNumChars=spec.number.length+Math.floor(Math.max(0,spec.number.split(".")[0].length-1)/3);
+    const captionNumStyle=authoredCaptions&&!landscape?` style="font-size:${Math.min(192,Math.max(52,Math.floor(1390/captionNumChars)))}px"`:"";
+    focal = `<div class="num"${captionNumStyle}${ka("focal")}>${kinetic ? `<span data-k="counter-value">${num}</span>` : num}${spec.unit ? `<span class="unit">${esc(spec.unit)}</span>` : ""}</div>
       ${spec.subLabel ? `<div class="sub"${ka("focal")}>${esc(spec.subLabel)}</div>` : ""}
       ${barsHtml(spec, kinetic)}`;
     if (landscape) {
@@ -948,18 +999,18 @@ export function slideHtml(
     const photo = `<div class="photo-card" data-fit="${authoredImage.fit}"${containHeight === null ? "" : ` style="height:${containHeight}px"`}${ka("focal")}><img src="${esc(imageUrl ?? "")}" alt=""/></div>`;
     const composition = spec.layout === "steps" ? `${photo}<div class="image-steps-text">${badge}${headline}${focal}${footer}</div>` : landscape ? `<div class="image-intro">${badge}${headline}${footer}</div>${photo}` : `${badge}${headline}${photo}${footer}`;
     return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}</style>${kineticCss}</head>
-<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"><div class="stage">${composition}</div>${source}</body></html>`;
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}><div class="stage">${composition}</div>${source}</body></html>`;
   }
   if (landscape) {
     const composition = effective === "statement" ? `${badge}${headline}${footer}` : `<div class="landscape-intro">${badge}${headline}${effective === "bars" ? landscapeNumber : ""}${footer}</div>${effective === "bars" ? landscapeBars : focal}`;
     return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${AUTHORED_LANDSCAPE_CSS}</style>${kineticCss}</head>
-<body data-layout="${effective}" data-aspect="16:9"><div class="stage">${composition}</div>${source}</body></html>`;
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${AUTHORED_LANDSCAPE_CSS}${captionCss}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="16:9"${captionAttr}><div class="stage">${composition}</div>${source}</body></html>`;
   }
   return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}</style>${kineticCss}</head>
-<body data-layout="${effective}">
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${captionCss}</style>${kineticCss}</head>
+<body data-layout="${effective}"${captionAttr}>
 ${logo}
 <div class="stage">
   ${badge}

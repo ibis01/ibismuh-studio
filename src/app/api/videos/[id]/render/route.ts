@@ -1,4 +1,4 @@
-import { enqueueAuthoredSlides,parseAuthoredSlidesPayload,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
+import { enqueueAuthoredSlides,parseAuthoredSlidesPayload,AuthoredSlidesError,readAuthoredSlidesDeck } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/ibismuh/tenant-db";
@@ -126,10 +126,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
   if(video.authoredSlideDeckJson!=null){
     try{
-      const body=await req.json();
-      if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["mode","expectedFingerprint","music","subtitles"].includes(k))||body.mode!=="slides"||body.music!==false||body.subtitles!==false)throw new AuthoredSlidesError(400,"Explicit authored deck render required with music and subtitles disabled");
+      const body=await req.json(),captioned=readAuthoredSlidesDeck(video.authoredSlideDeckJson).version===5;
+      if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["mode","expectedFingerprint","music","subtitles"].includes(k))||body.mode!=="slides"||body.music!==false||body.subtitles!==captioned)throw new AuthoredSlidesError(400,"Explicit authored deck render settings must match its caption contract");
       const result=await enqueueAuthoredSlides(video,parseAuthoredSlidesPayload({fingerprint:body.expectedFingerprint,sceneRef:null}));
-      return NextResponse.json({...result,generating:result.accepted,mode:"slides",music:false,subtitles:false},{status:result.accepted?202:200});
+      return NextResponse.json({...result,generating:result.accepted,mode:"slides",music:false,subtitles:captioned},{status:result.accepted?202:200});
     }catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored render request failed"},{status:e instanceof AuthoredSlidesError?e.status:400});}
   }
   if (video.format !== "story")

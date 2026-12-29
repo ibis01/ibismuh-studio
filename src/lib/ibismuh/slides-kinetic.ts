@@ -51,8 +51,9 @@ import path from "node:path";
 
 import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
+import { storyCaptionLayout } from "./story-caption-style";
 import { frameCountOf } from "./anim/clock";
-import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -540,6 +541,7 @@ export interface RenderKineticClipsOptions {
   /** Authored visual-only callers fail closed rather than use legacy fallback. */
   strictAuthored?: boolean;
   aspect?: AuthoredSlideAspect;
+  authoredCaptions?:boolean;
   /** Explicit internal benchmark opt-out; production strict authored defaults on. */
   disableExactAuthoredRasterReuse?: boolean;
   onAuthoredRasterReceipt?: (receipt:AuthoredRasterReceipt)=>void;
@@ -576,6 +578,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         imageStat: stat(item.imageUrl ?? null),
         ...(opts.aspect === "16:9" ? {aspect:opts.aspect,landscapeLayoutVersion:AUTHORED_LANDSCAPE_LAYOUT_VERSION,geometry:authoredSlideGeometry(opts.aspect)} : {}),
         ...(item.authoredImage ? {authoredImage:item.authoredImage,authoredImageLayoutVersion:AUTHORED_IMAGE_LAYOUT_VERSION} : {}),
+        ...(opts.authoredCaptions?{authoredCaptionLayoutVersion:AUTHORED_CAPTION_LAYOUT_VERSION}:{}),
       })
     )
     .digest("hex");
@@ -619,6 +622,8 @@ export async function renderKineticSlideClips(
   const geometry=authoredSlideGeometry(opts.aspect);
   const landscape=opts.aspect === "16:9";
   if (landscape && !opts.strictAuthored) throw new Error("Landscape slides require strict authored mode");
+  if(opts.authoredCaptions&&!opts.strictAuthored)throw new Error("Caption-safe slides require strict authored mode");
+  const captionBandTop=opts.authoredCaptions?storyCaptionLayout(geometry.width,geometry.height).boxY:null;
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true, args: [...WB_CHROMIUM_LAUNCH_ARGS] });
   const out: (string | null)[] = new Array(items.length).fill(null);
@@ -666,7 +671,7 @@ export async function renderKineticSlideClips(
         if(item.authoredImage&&!opts.strictAuthored||opts.strictAuthored&&item.spec.useImage&&!item.authoredImage)throw new Error("Invalid authored image renderer binding");
         const imageDataUri = await dataUriFromFile(item.imageUrl);
         if(item.authoredImage&&!imageDataUri)throw new Error("Verified authored image is unavailable");
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage);
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions);
         const context = await browser.newContext({
           viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
@@ -702,6 +707,16 @@ export async function renderKineticSlideClips(
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
             const exactState=JSON.stringify(payload);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
+            if(captionBandTop!==null){
+              // The entire actual animated composition, including source
+              // credits and nested letters, must remain above the reserved
+              // band even during rises/pop/settle. Never crop to hide it.
+              const safe=await page.evaluate(({width,bandTop})=>{
+                const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.image-intro,.image-steps-text,.photo-card,.photo-card img,.landscape-intro,.step-row .label,.step-row .n,.bar-label,.bar-value,[data-w],[data-k=counter-value]"));
+                return nodes.every(el=>{const b=el.getBoundingClientRect();if(b.width<=0||b.height<=0||b.left<0||b.top<0||b.right>width||b.bottom>bandTop-12||el.clientWidth>0&&el.scrollWidth>el.clientWidth+1)return false;const r=document.createRange();r.selectNodeContents(el);return Array.from(r.getClientRects()).every(q=>q.width===0||q.height===0||q.left>=0&&q.top>=0&&q.right<=width&&q.bottom<=bandTop-12);});
+              },{width:geometry.width,bandTop:captionBandTop});
+              if(!safe)throw new Error("Authored caption-safe slide content overlaps the reserved caption band");
+            }
             if (opts.strictAuthored && f === frames - 1) {
               const fits = item.authoredImage ? await page.evaluate(({width,height,landscape})=>{
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.image-intro,.image-steps-text,.photo-card,.photo-card img,.step-row .label,.step-row .n,[data-w]"));

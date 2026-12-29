@@ -33,10 +33,18 @@ export type AuthoredSlideVoice="piper:en_US-joe-medium"|"kokoro:am_michael";
 export interface AuthoredSlidesDeckV4 {
   version:4;aspect:AuthoredSlideAspect;voice:AuthoredSlideVoice;fingerprint:string;rows:(AuthoredSlideImageRow&{narration:string})[];
 }
-export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredSlidesDeckV4;
+export interface AuthoredSlidesDeckV5 extends Omit<AuthoredSlidesDeckV4,"version"> {
+  version:5;captionMode:"burned";
+}
+export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5;
+export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck;
+export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5;}
+export interface AuthoredSlideCaptionCue {sceneRef:string;text:string;startMs:number;endMs:number;contract:"authored-slide-captions-v5";timingSource:"sentence-timestamps/proportional-words";}
+export interface AuthoredSlideCaptionDTO {fingerprint:string;timingSource:"sentence-timestamps/proportional-words";cues:AuthoredSlideCaptionCue[];srtUrl:string;}
 export interface AuthoredNarrationRow {sceneRef:string;startSample:number;speechSamples:number;paddedSamples:number;endSample:number;sentenceSamples:{sourceSamples:number;sampleCount:number}[];}
 export interface AuthoredSlidesNarrationState {
-  narration:{fingerprint:string;receipt:AudioReceipt;approved:boolean;voice:AuthoredSlideVoice;rows:AuthoredNarrationRow[];audioUrl:string}|null;
+  narration:{fingerprint:string;receipt:AudioReceipt;approved:boolean;voice:AuthoredSlideVoice;rows:AuthoredNarrationRow[];audioUrl:string;inheritedFromVideoId?:string}|null;
+  captions?:AuthoredSlideCaptionDTO|null;
   job:{status:string;error:string|null;progress:number|null;label:string|null}|null;
 }
 export function authoredDeckAspect(deck:AuthoredSlidesDeck):AuthoredSlideAspect {
