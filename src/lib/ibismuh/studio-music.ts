@@ -88,7 +88,7 @@ export function validateMusicControls(raw: unknown): StudioMusicControls {
 }
 function storedFingerprint(t: MusicTrack): string | null { return t.storageFingerprint ?? (t.isOriginal && t.sourceProvider === "synthesis" && t.licenseCategory === "platform_owned" ? t.fingerprint : null); }
 function trackEligible(t: MusicTrack): boolean { return t.isActive && ["platform_owned", "org_owned_verified", "verified_free_license"].includes(t.licenseCategory) && evidenceComplete(t) && isCommercialEligible(t) && t.territory === "*" && t.commercialUse && !!t.rightsVerifiedAt && !!t.sourceProvider && !!t.fingerprint && HASH.test(t.fingerprint) && HASH.test(storedFingerprint(t) ?? "") && Number.isFinite(t.durationSec) && t.durationSec > 0 && t.fileSizeBytes > 0 && t.fileSizeBytes <= MAX_BED_BYTES; }
-function rightsFingerprint(t: MusicTrack): string { return sha256Hex(canonicalStringify({ id: t.id, organizationId: t.organizationId, name: t.name, licenseType: t.licenseType, licenseCategory: t.licenseCategory, licenseUrl: t.licenseUrl, licenseVersion: t.licenseVersion, licenseEvidence: t.licenseEvidence, sourceUrl: t.sourceUrl, sourceProvider: t.sourceProvider, rightsVerifiedAt: t.rightsVerifiedAt?.toISOString(), commercialUse: t.commercialUse, attributionRequired: t.attributionRequired, attributionText: t.attributionText, territory: t.territory, expiry: t.licenseExpiry?.toISOString() ?? null, fingerprint: t.fingerprint, storageFingerprint: storedFingerprint(t), filePath: t.filePath, fileSizeBytes: t.fileSizeBytes, durationSec: t.durationSec })); }
+export function rightsFingerprint(t: MusicTrack): string { return sha256Hex(canonicalStringify({ id: t.id, organizationId: t.organizationId, name: t.name, licenseType: t.licenseType, licenseCategory: t.licenseCategory, licenseUrl: t.licenseUrl, licenseVersion: t.licenseVersion, licenseEvidence: t.licenseEvidence, sourceUrl: t.sourceUrl, sourceProvider: t.sourceProvider, rightsVerifiedAt: t.rightsVerifiedAt?.toISOString(), commercialUse: t.commercialUse, attributionRequired: t.attributionRequired, attributionText: t.attributionText, territory: t.territory, expiry: t.licenseExpiry?.toISOString() ?? null, fingerprint: t.fingerprint, storageFingerprint: storedFingerprint(t), filePath: t.filePath, fileSizeBytes: t.fileSizeBytes, durationSec: t.durationSec })); }
 async function fileHash(file: string, maxBytes: number): Promise<string> { const meta = await lstat(file).catch(() => null); if (!meta?.isFile() || meta.size <= 0 || meta.size > maxBytes)
     refuse("approved audio file missing, non-regular or exceeds the local mix bound"); const h = createHash("sha256"); for await (const chunk of createReadStream(file))
     h.update(chunk as Buffer); return h.digest("hex"); }
@@ -149,7 +149,7 @@ function assertClassicTrack(track:MusicTrack,durationMs:number){
     if(track.sourceProvider!==ORIGINAL_MUSIC_PROVIDER_V3)refuse("Classic supports only explicitly approved V3 original music",400);
     if(!Number.isFinite(track.durationSec)||Math.floor(track.durationSec*1000)<durationMs)refuse("Choose a V3 track at least as long as the measured Classic narration",400);
 }
-async function verifyClassicTrackAudio(track:MusicTrack,file:string,durationMs:number){
+export async function verifyClassicTrackAudio(track:MusicTrack,file:string,durationMs:number){
     assertClassicTrack(track,durationMs);
     const {stdout}=await runProcess("ffprobe",["-v","error","-protocol_whitelist","file,pipe","-show_entries","stream=codec_type,codec_name,sample_rate,channels,duration_ts,time_base","-of","json",file],{timeoutMs:30000,label:"Classic original V3 source clock"});
     let streams:unknown;
@@ -160,7 +160,7 @@ async function verifyClassicTrackAudio(track:MusicTrack,file:string,durationMs:n
        Number(a.duration_ts)!==track.durationSec*48000||Number(a.duration_ts)<durationMs*48)
         refuse("Classic V3 source sample clock differs from its approved receipt or is too short");
 }
-async function validateClassicTrackMetadata(track:MusicTrack,durationMs:number,tx:StudioRenderTx=db){
+export async function validateClassicTrackMetadata(track:MusicTrack,durationMs:number,tx:StudioRenderTx=db){
     assertClassicTrack(track,durationMs);
     if(!trackEligible(track))refuse("Classic original music rights are unavailable or stale");
     await (await import("./studio-original-music")).assertApprovedOriginalMusicTrack(track,tx);

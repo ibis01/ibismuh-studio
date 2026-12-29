@@ -32,16 +32,18 @@ export function validateAuthoredSlideNarrationBinding(input:AuthoredSlideNarrati
 const sha256=(bytes:Buffer)=>crypto.createHash("sha256").update(bytes).digest("hex");
 interface AudioStream {codec_type:string;codec_name:string;sample_rate:string;channels:number;time_base:string;duration_ts:number;start_pts?:number}
 interface AudioPacket {pts:number;dts:number;duration:number;side_data_list?:{side_data_type:string;skip_samples?:number;discard_padding?:number}[]}
-async function probeAudio(file:string,select:boolean):Promise<AudioStream[]> {
+export async function probeAudio(file:string,select:boolean):Promise<AudioStream[]> {
   const {stdout}=await runProcess("ffprobe",["-v","error",...LOCAL_INPUT,...(select?["-select_streams","a:0"]:[]),"-show_streams","-show_entries","stream=codec_type,codec_name,sample_rate,channels,time_base,duration_ts,start_pts","-of","json",file],{timeoutMs:30_000,label:"authored narration stream probe"});
   const data=JSON.parse(stdout) as {streams?:AudioStream[]};return data.streams??[];
 }
-async function decodedSampleCount(file:string):Promise<number> {
+async function decodeAuthoredSlidePcm(file:string):Promise<{samples:number;bytes:Buffer}> {
   // Source and final AAC are bounded by the 90-second narrated authored clock. Decode
   // fully; do not trim/pad here or let a missing tail appear to pass.
   const {stdoutBuf}=await runProcess("ffmpeg",["-nostdin","-v","error","-xerror",...LOCAL_INPUT,"-i",file,"-map","0:a:0","-vn","-sn","-dn","-c:a","pcm_s16le","-f","s16le","pipe:1"],{timeoutMs:RUN_TIMEOUT,label:"authored narration decoded sample proof"});
-  const samples=stdoutBuf.length/4;if(!Number.isSafeInteger(samples)||samples<1||samples>MAX_SAMPLES+4096)throw new Error("Invalid authored narration decoded sample count");return samples;
+  const samples=stdoutBuf.length/4;if(!Number.isSafeInteger(samples)||samples<1||samples>MAX_SAMPLES+4096)throw new Error("Invalid authored narration decoded sample count");return{samples,bytes:stdoutBuf};
 }
+async function decodedSampleCount(file:string):Promise<number>{return (await decodeAuthoredSlidePcm(file)).samples;}
+export async function authoredSlideDecodedPcmProof(file:string):Promise<{samples:number;sha256:string}>{const decoded=await decodeAuthoredSlidePcm(file);return{samples:decoded.samples,sha256:sha256(decoded.bytes)};}
 function readBoundWav(input:AuthoredSlideNarrationInput):Buffer {
   const fd=fs.openSync(/*turbopackIgnore: true*/ input.path,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
   try {
@@ -55,13 +57,16 @@ function readBoundWav(input:AuthoredSlideNarrationInput):Buffer {
 /** Independently verify source and normalize using Studio's shared measured
  * gain/loudness law. Source is already padded to the whole-slot frame clock;
  * don't replace it with generated silence or implicitly speed it up. */
-export async function prepareAuthoredSlideNarration(input:AuthoredSlideNarrationInput,frames:number,dir:string,checkCancelled?:()=>Promise<void>):Promise<string> {
+export async function materializeAuthoredSlideNarrationSource(input:AuthoredSlideNarrationInput,frames:number,dir:string,checkCancelled?:()=>Promise<void>):Promise<string> {
   validateAuthoredSlideNarrationBinding(input,frames);await checkCancelled?.();
   const raw=path.join(/*turbopackIgnore: true*/ dir,"authored-narration-source.wav");
   fs.writeFileSync(/*turbopackIgnore: true*/ raw,readBoundWav(input),{flag:"wx",mode:0o600});
   const streams=await probeAudio(raw,false),stream=streams[0];
   if(streams.length!==1||!stream||stream.codec_type!=="audio"||stream.codec_name!=="pcm_s16le"||stream.channels!==2||Number(stream.sample_rate)!==SAMPLE_RATE||stream.time_base!=="1/48000"||stream.duration_ts!==input.samples||await decodedSampleCount(raw)!==input.samples)throw new Error("Authored narration source is not exact 48k stereo PCM");
-  await checkCancelled?.();
+  await checkCancelled?.();return raw;
+}
+export async function prepareAuthoredSlideNarration(input:AuthoredSlideNarrationInput,frames:number,dir:string,checkCancelled?:()=>Promise<void>):Promise<string> {
+  const raw=await materializeAuthoredSlideNarrationSource(input,frames,dir,checkCancelled);
   const measured=await measureLoudness(raw);if(!measured)throw new Error("Authored narration source is silent or unmeasurable");
   await checkCancelled?.();
   const pcm=path.join(/*turbopackIgnore: true*/ dir,"authored-narration-normalized.wav");

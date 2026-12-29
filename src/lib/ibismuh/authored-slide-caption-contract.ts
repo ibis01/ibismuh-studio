@@ -6,12 +6,12 @@ import { storyCaptionWindows } from "./kenburns-quality";
 import { classicLocalSentences } from "./native-classic-contract";
 import { validatedStoryCaptionCues } from "./story-caption-style";
 import { canonicalStringify } from "./canonical";
-import type { AuthoredNarrationRow,AuthoredSlideCaptionCue,AuthoredSlidesDeckV5 } from "./authored-slides-contract";
+import type { AuthoredNarrationRow,AuthoredSlideCaptionCue,AuthoredCaptionedDeck } from "./authored-slides-contract";
 import type { AudioReceipt } from "./audio-receipt";
 import { refuse } from "./authored-slides-source";
 export const AUTHORED_CAPTION_CONTRACT="authored-slide-captions-v5" as const;
 export const AUTHORED_CAPTION_TIMING="sentence-timestamps/proportional-words" as const;
-export function compileAuthoredSlideCaptions(deck:AuthoredSlidesDeckV5,rows:readonly AuthoredNarrationRow[],receipt:AudioReceipt){
+export function compileAuthoredSlideCaptions(deck:AuthoredCaptionedDeck,rows:readonly AuthoredNarrationRow[],receipt:AudioReceipt){
  const result:AuthoredSlideCaptionCue[]=[];let cursor=0,sentenceIndex=0;
  if(rows.length!==deck.rows.length||receipt.sampleRate!==48000||receipt.channels!==2)return refuse("Measured caption source is invalid",409);
  for(const [i,scene] of deck.rows.entries()){

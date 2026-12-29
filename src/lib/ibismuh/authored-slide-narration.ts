@@ -24,7 +24,7 @@ import type { TtsResult } from "./providers/zai-tts";
 import { AuthoredSlidesError,readAuthoredSlidesDeck,refuse,obj,exact,hex } from "./authored-slides-source";
 import { authoredSlideLineage,requireCurrentAuthoredSlide } from "./authored-slide-lineage";
 import { verifyAuthoredDeckImages } from "./authored-slide-assets";
-import { isAuthoredNarratedDeck,type AuthoredNarrationRow,type AuthoredNarratedDeck,type AuthoredSlidesDeck,type AuthoredSlidesNarrationState } from "./authored-slides-contract";
+import { isAuthoredNarratedDeck,isAuthoredCaptionedDeck,type AuthoredNarrationRow,type AuthoredNarratedDeck,type AuthoredSlidesDeck,type AuthoredSlidesNarrationState } from "./authored-slides-contract";
 import { compileAuthoredSlideCaptions } from "./authored-slide-caption-contract";
 import type { StudioRenderTx } from "./studio-render-queue";
 const hash=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
@@ -48,7 +48,7 @@ export function parseAuthoredNarrationPayload(raw:unknown):AuthoredNarrationPayl
 function deckFor(video:Video):AuthoredNarratedDeck{
  if(video.organizationId!==assertCtx("authored narration").organizationId||!video.authoredSlideDeckJson)return refuse("Deck not found",404);
  const deck=readAuthoredSlidesDeck(video.authoredSlideDeckJson);
- if(!isAuthoredNarratedDeck(deck)||video.lane!=="slides"||video.format!=="story"||video.renderMode!=="slides"||video.aspectRatio!==deck.aspect||video.frameRate!==30||video.musicEnabled!==false||video.burnCaptions!==(deck.version===5)||video.hasVoiceover!==(video.authoredSlideNarrationJson!==null))return refuse("Explicit narrated authored deck required",409);
+ if(!isAuthoredNarratedDeck(deck)||video.lane!=="slides"||video.format!=="story"||video.renderMode!=="slides"||video.aspectRatio!==deck.aspect||video.frameRate!==30||video.musicEnabled!==(deck.version===6)||video.burnCaptions!==isAuthoredCaptionedDeck(deck)||video.hasVoiceover!==(video.authoredSlideNarrationJson!==null))return refuse("Explicit narrated authored deck required",409);
  return deck;
 }
 function narrationKey(videoId:string,deckFingerprint:string,jobId:string,leaseToken:number){
@@ -120,7 +120,7 @@ export function authoredNarrationStamp(video:Video,deck:AuthoredNarratedDeck){
 export async function prepareInheritedNarration(prior:Video,oldDeck:AuthoredSlidesDeck,nextDeck:AuthoredSlidesDeck,nextId:string){
  // Preserve the previously accepted V4->V4 behavior. Reuse only within the
  // new captioned revision workflow, never from an unrelated project or take.
- if(!isAuthoredNarratedDeck(oldDeck)||!isAuthoredNarratedDeck(nextDeck)||oldDeck.version!==5&&nextDeck.version!==5||!sameNarrationClock(oldDeck,nextDeck)||!prior.authoredSlideNarrationJson)return null;
+ if(!isAuthoredNarratedDeck(oldDeck)||!isAuthoredNarratedDeck(nextDeck)||oldDeck.version===4&&nextDeck.version===4||!sameNarrationClock(oldDeck,nextDeck)||!prior.authoredSlideNarrationJson)return null;
  const resolved=await resolveNarration(prior,oldDeck);if(!resolved?.receipt.approval)return null;
  await verifiedBytes(resolved.receipt);
  const source=resolved.sourceVideo,sourceDeck=deckFor(source),r=resolved.receipt;
@@ -146,14 +146,14 @@ export async function getApprovedAuthoredNarration(video:Video,scratch?:string){
  const bytes=await verifiedBytes(r);
  const file=scratch?path.join(scratch,"approved-narration.wav"):undefined;
  if(file)await writeFile(file,bytes,{flag:"wx",mode:0o600});
- return {fingerprint:resolved.fingerprint,receipt:r.receipt,rows:r.rows,source:{path:file,sha256:r.receipt.sourceHash,samples:totalSamples(deck)},...(deck.version===5?{captions:compileAuthoredSlideCaptions(deck,r.rows,r.receipt)}:{})};
+ return {fingerprint:resolved.fingerprint,receipt:r.receipt,rows:r.rows,source:{path:file,sha256:r.receipt.sourceHash,samples:totalSamples(deck)},...(isAuthoredCaptionedDeck(deck)?{captions:compileAuthoredSlideCaptions(deck,r.rows,r.receipt)}:{})};
 }
 export async function authoredNarrationState(video:Video):Promise<AuthoredSlidesNarrationState>{
- const deck=deckFor(video),job=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover"},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{status:true,error:true,progress:true,label:true}});
+ const deck=deckFor(video),job=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",payload:{startsWith:'{"authoredNarration":'}},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{status:true,error:true,progress:true,label:true}});
  await verifyAuthoredDeckImages(deck,job?.status!=="pending"&&job?.status!=="running");
  const resolved=await resolveNarration(video,deck),r=resolved?.receipt;if(r)await verifiedBytes(r);
- const captions=deck.version===5&&r?.approval?{...compileAuthoredSlideCaptions(deck,r.rows,r.receipt),srtUrl:`/api/videos/${video.id}/authored-slides/narration/captions`}:null;
- return {narration:r&&resolved?{fingerprint:resolved.fingerprint,receipt:r.receipt,approved:!!r.approval,voice:r.voice,rows:r.rows,audioUrl:`/api/videos/${video.id}/authored-slides/narration/audio`,...(resolved.inherited?{inheritedFromVideoId:resolved.sourceVideo.id}:{})}:null,job,...(deck.version===5?{captions}:{})};
+ const captions=isAuthoredCaptionedDeck(deck)&&r?.approval?{...compileAuthoredSlideCaptions(deck,r.rows,r.receipt),srtUrl:`/api/videos/${video.id}/authored-slides/narration/captions`}:null;
+ return {narration:r&&resolved?{fingerprint:resolved.fingerprint,receipt:r.receipt,approved:!!r.approval,voice:r.voice,rows:r.rows,audioUrl:`/api/videos/${video.id}/authored-slides/narration/audio`,...(resolved.inherited?{inheritedFromVideoId:resolved.sourceVideo.id}:{})}:null,job,...(isAuthoredCaptionedDeck(deck)?{captions}:{})};
 }
 function requireEditor(){const ctx=assertCtx("author narration");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);return ctx;}
 export async function enqueueAuthoredNarration(video:Video,expectedFingerprint:unknown){

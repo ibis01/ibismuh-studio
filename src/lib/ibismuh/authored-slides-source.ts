@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { sanitizeSlideSpec } from "./slides";
 import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
-import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow } from "./authored-slides-contract";
+import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
 export const refuse=(message:string,status=400):never=>{throw new AuthoredSlidesError(status,message);};
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -41,13 +41,28 @@ export function validateAuthoredImageBinding(raw:unknown):AuthoredSlideImageBind
  }
  return {...request,contentHash:r.contentHash,width:r.width,height:r.height,bytes:r.bytes,licenseLabel:r.licenseLabel,licenseUrl:r.licenseUrl as string|null,sourcePageUrl:r.sourcePageUrl as string|null,attributionText:r.attributionText,rightsFingerprint:r.rightsFingerprint};
 }
+/** Client input controls and server-only immutable track stamp. No raw key,
+ * provider selection or caller-supplied rights metadata is accepted. */
+export function parseAuthoredMusicControls(raw:unknown):AuthoredSlideMusicControls{
+ const r=obj(raw);exact(r,["trackId","gain","fadeInSec","fadeOutSec","duckIntensity"]);
+ const bound=(v:unknown,min:number,max:number)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+ if(typeof r.trackId!=="string"||!/^om-[a-f0-9]{64}$/.test(r.trackId)||!bound(r.gain,.01,.3)||!bound(r.fadeInSec,0,10)||!bound(r.fadeOutSec,0,10)||!["off","subtle","standard","strong"].includes(String(r.duckIntensity)))return refuse("Select one approved V3 track, gain .01–.30, fades 0–10s, and valid ducking");
+ return {trackId:r.trackId,gain:r.gain as number,fadeInSec:r.fadeInSec as number,fadeOutSec:r.fadeOutSec as number,duckIntensity:r.duckIntensity as AuthoredSlideMusicControls["duckIntensity"]};
+}
+export function validateAuthoredMusicTrackBinding(raw:unknown):AuthoredSlideMusicTrackBinding{
+ const r=obj(raw);exact(r,["trackId","trackHash","rightsFingerprint","name","licenseType","licenseUrl","attributionText","sourceSamples"]);
+ if(typeof r.trackId!=="string"||!/^om-[a-f0-9]{64}$/.test(r.trackId)||typeof r.trackHash!=="string"||!hex.test(r.trackHash)||typeof r.rightsFingerprint!=="string"||!hex.test(r.rightsFingerprint)||typeof r.name!=="string"||!r.name.trim()||r.name.length>256||r.licenseType!=="Ibismuh Studio Original"||r.licenseUrl!==null&&typeof r.licenseUrl!=="string"||r.attributionText!==null&&typeof r.attributionText!=="string"||!Number.isSafeInteger(r.sourceSamples)||Number(r.sourceSamples)<=0)return refuse("Invalid approved music source stamp",409);
+ return {trackId:r.trackId,trackHash:r.trackHash,rightsFingerprint:r.rightsFingerprint,name:r.name,licenseType:r.licenseType,licenseUrl:r.licenseUrl as string|null,attributionText:r.attributionText as string|null,sourceSamples:Number(r.sourceSamples)};
+}
 /** Server-only bindings are resolved by the tenant catalog before compilation;
  * the user supplies exactly assetId + fit, never source metadata or paths. */
-export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSlideImageBinding>=new Map()):{topic:string;deck:AuthoredSlidesDeck}{
- const input=obj(raw);exact(input,["topic","rows","aspect","voice","captions"]);
+export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSlideImageBinding>=new Map(),musicBinding?:AuthoredSlideMusicTrackBinding):{topic:string;deck:AuthoredSlidesDeck}{
+ const input=obj(raw);exact(input,["topic","rows","aspect","voice","captions","music"]);
  const voice=input.voice;
  if(voice!==undefined&&(typeof voice!=="string"||!isLocalNarrationVoiceId(voice)))return refuse("Select an approved local narration voice");
  const narrated=typeof voice==="string"&&isLocalNarrationVoiceId(voice);
+ const controls=input.music===undefined||input.music===null?null:parseAuthoredMusicControls(input.music);
+ if(controls&&!narrated||!!controls!==!!musicBinding)return refuse("Music requires an explicit narrated deck and verified source",409);
  if(input.captions!==undefined&&typeof input.captions!=="boolean"||input.captions===true&&!narrated)return refuse("Captions require explicit local narrated deck");
  // Missing/explicit portrait is the historical representation. Only an
  // explicit landscape choice creates a different immutable version.
@@ -92,6 +107,12 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
  });
  if(narrated?(total<60_000||total>90_000):total>30_000)return refuse(narrated?"Narrated deck duration must be 60–90 seconds":"Deck duration exceeds 30 seconds");
  if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
+ if(narrated&&controls&&musicBinding){
+   const track=validateAuthoredMusicTrackBinding(musicBinding);
+   if(track.trackId!==controls.trackId||track.sourceSamples<total*48)return refuse("Approved V3 music is shorter than the authored program or mismatched",409);
+   const body={version:6 as const,aspect:input.aspect==="16:9"?"16:9" as const:"9:16" as const,voice,captionMode:input.captions===true?"burned" as const:"clean" as const,music:{...controls,serverBoundTrack:track},rows:rows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
  if(narrated&&input.captions===true){
    const body={version:5 as const,aspect:input.aspect==="16:9"?"16:9" as const:"9:16" as const,voice,captionMode:"burned" as const,rows:rows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
    return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
@@ -115,16 +136,16 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5)||deck.version===2&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6)||deck.version===2&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
  // Exact version shape: version 1 must never acquire a canvas key.
- if(Object.keys(deck).some(k=>!(deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(Object.keys(deck).some(k=>!(deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
    if(!s||!["statement","steps","bars","photo"].includes(s.layout))return refuse("Invalid deck layout",409);
    if(r.image!==undefined){
-     if(deck.version!==3&&deck.version!==4&&deck.version!==5)return refuse("Legacy deck cannot carry an image",409);
+     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6)return refuse("Legacy deck cannot carry an image",409);
      bindings.set(r.sceneRef,validateAuthoredImageBinding(r.image));
    }
    return {durationMs:r.durationMs,layout:s.layout as AuthoredSlideInput["layout"],headline:s.headline,
@@ -133,7 +154,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(deck.version===4||deck.version===5?{voice:deck.voice}:{}) ,...(deck.version===5?{captions:true}:{})},bindings).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(deck.version===4||deck.version===5||deck.version===6?{voice:deck.voice}:{}) ,...(deck.version===5||deck.version===6&&deck.captionMode==="burned"?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }
