@@ -210,7 +210,7 @@ export async function pickCloneProvider(): Promise<{
 export async function voiceProfileRemoteVoiceId(voiceId: string): Promise<string | null> {
   try {
     const row = await db.voiceProfile.findFirst({
-      where: { providerVoiceId: voiceId },
+      where: { providerVoiceId: voiceId,isActive:true },
       select: { provider: true, remoteVoiceId: true },
     });
     if (!row || row.provider !== "voicestudio") return null;
@@ -235,7 +235,7 @@ export async function voiceProfileProvider(
 ): Promise<CloneProvider | null> {
   try {
     const row = await db.voiceProfile.findFirst({
-      where: { providerVoiceId: voiceId },
+      where: { providerVoiceId: voiceId,isActive:true },
       select: { provider: true },
     });
     if (!row || !isCloneProvider(row.provider)) return null;

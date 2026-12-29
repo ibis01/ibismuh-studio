@@ -368,6 +368,9 @@ jobs:
       - name: Provider registry friendliness battery
         run: npm run test:provider-registry
 
+      - name: Provider lifecycle, tenant and no-spend dispatch integrity
+        run: npm run test:prov01-lifecycle
+
       - name: Queue integration suite (resume contract, real worker restart)
         run: npm run test:queue
 

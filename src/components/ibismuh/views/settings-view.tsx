@@ -26,7 +26,6 @@ import {
   LENGTHS,
   THUMB_STYLES,
   CHAT_MODELS,
-  DEFAULT_CHAT_MODEL,
 
   type JobDTO,
   type YouTubeStatusDTO,
@@ -88,10 +87,11 @@ import {
   PROVIDERS_BY_CAPABILITY,
   CHAT_PROVIDERS,
   CAPABILITY_META,
-  imageTestFreeLane,
   type CapabilityId,
   type ProviderTier,
 } from "@/lib/ibismuh/providers/registry";
+
+import { selectionLifecycle,providerRouteAvailable } from "@/lib/ibismuh/providers/lifecycle";
 
 // Full-page settings — the shell gives every view up to 1400px; the old R2
 // pass clamped this view to one 672px column (max-w-2xl) with a horizontal
@@ -272,13 +272,14 @@ const TIER_META: Record<ProviderTier, { label: string; cls: string }> = {
     cls: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
   },
   local: {
-    label: "Local ($0)",
+    label: "Operator-hosted",
     cls: "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30",
   },
   budget: {
     label: "Budget",
     cls: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
   },
+  unverified: {label:"Cost unverified",cls:"bg-amber-500/15 text-amber-400 border border-amber-500/30"},
   premium: {
     label: "Premium",
     cls: "bg-white/6 text-zinc-300 border border-white/10",
@@ -1705,9 +1706,12 @@ export function SettingsView() {
             // next to the select, a one-line pricing caption, and the
             // $0/local lanes as one-click chips.
             const tier = active?.tier;
+            const lifecycle=active?selectionLifecycle(cap,{provider:row.provider,model:row.model,baseUrl:row.baseUrl,visionModel:row.visionModel}):null;
+            const canChoose=(p:typeof providers[number])=>providerRouteAvailable(cap,p.id)&&(p.models.length===0||p.models.some(m=>selectionLifecycle(cap,{provider:p.id,model:m.id}).state==="wired-unverified"));
+            const modelChoices=active?.models.filter(m=>selectionLifecycle(cap,{provider:active.id,model:m.id,baseUrl:row.baseUrl}).state==="wired-unverified")??[];
             const setup = active?.setup;
             const affordable = providers
-              .filter((p) => p.tier === "free" || p.tier === "local")
+              .filter((p) => p.tier === "local"&&canChoose(p))
               .slice(0, 5);
 
             // ONE setter for both the provider Select and the Affordable
@@ -1719,15 +1723,8 @@ export function SettingsView() {
               // mark the row touched so the late response cannot revert it.
               provTouchedRef.current.add(cap);
               setProv((f) => {
-                const p = providers.find((x) => x.id === v);
-                const fallbackModel =
-                  v === "zai"
-                    ? cap === "chat"
-                      ? DEFAULT_CHAT_MODEL
-                      : cap === "video"
-                        ? "cogvideox-3"
-                        : ""
-                    : (p?.models[0]?.id ?? "");
+                // Provider changes are explicit, model changes must be too.
+                const fallbackModel="";
                 // S159 — switching providers RESTORES the newly
                 // selected provider's own saved state (key badge
                 // + base URL from the credentials map) instead of
@@ -1811,13 +1808,13 @@ export function SettingsView() {
                         <SelectValue placeholder="Choose a provider" />
                       </SelectTrigger>
                       <SelectContent>
-                        {providers.map((p) => (
+                        {providers.filter(p=>p.id===row.provider||canChoose(p)).map((p) => (
                           <SelectItem
                             key={p.id}
                             value={p.id}
                             className="text-xs"
                           >
-                            {p.label}
+                            {p.label}{!canChoose(p)?" (unavailable)":""}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1825,6 +1822,8 @@ export function SettingsView() {
                   </div>
                 </div>
 
+                {active&&<p className="text-xs text-muted-foreground">Saved configuration is not verified service health or output quality.</p>}
+                {lifecycle&&lifecycle.state!=="wired-unverified"&&<p role="status" className="text-xs text-amber-400">{lifecycle.reason} Historical selections are preserved; choose a replacement explicitly.</p>}
                 {/* The selected provider's pricing, in one honest line */}
                 {active?.pricing && (
                   <p className="text-xs text-white/55 leading-relaxed">
@@ -1964,7 +1963,7 @@ export function SettingsView() {
                   // top pick's factors right after "yours N/100", so a user on
                   // together read zai's quality/cost numbers as their own.
                   const bitsOf = (s: (typeof scored)[number]) =>
-                    `quality ${pct(s.factors.quality)} · reliability ${pct(
+                    `quality prior ${pct(s.factors.quality)} · reliability estimate ${pct(
                       s.factors.reliability,
                     )} · ${s.reasons[0] ?? ""}`;
                   return (
@@ -1972,7 +1971,7 @@ export function SettingsView() {
                       <Sparkles className="inline h-3 w-3 mr-1 text-primary align-[-2px]" />
                       {top.provider === row.provider ? (
                         <>
-                          Your pick is the top score —{" "}
+                          Your pick has the highest advisory score —{" "}
                           <b className="text-foreground">{top.score}/100</b> ({
                             bitsOf(top)
                           }
@@ -1980,7 +1979,7 @@ export function SettingsView() {
                         </>
                       ) : (
                         <>
-                          Top pick:{" "}
+                          Highest advisory score:{" "}
                           <b className="text-foreground">{top.label}</b>{" "}
                           {top.score}/100 ({bitsOf(top)}) — yours{" "}
                           <b className="text-foreground">{mine?.score ?? "?"}/100</b>
@@ -2138,12 +2137,12 @@ export function SettingsView() {
                             [cap]: { ...f[cap], model: e.target.value },
                           }))
                         }
-                        placeholder={active.models[0]?.id ?? "model id"}
+                        placeholder={modelChoices[0]?.id ?? "Enter explicit model id"}
                         className="bg-white/5 border-white/10 text-xs font-mono h-9 max-w-xs"
                       />
-                      {active.models.length > 0 && (
+                      {modelChoices.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 pt-1">
-                          {active.models.slice(0, 5).map((m) => (
+                          {modelChoices.slice(0, 5).map((m) => (
                             <button
                               key={m.id}
                               type="button"
@@ -2248,13 +2247,7 @@ export function SettingsView() {
                       else testCapability(cap, cap);
                     }}
                     className="border-white/15 bg-white/6 hover:bg-white/10 h-7 text-xs"
-                    title={
-                      cap === "image" && !imageTestFreeLane(row.provider, row.model)
-                        ? "Generates a small real image — may cost a few cents"
-                        : cap === "video"
-                          ? "Generates a short video clip — may take up to a minute"
-                          : "Send a tiny test request"
-                    }
+                    title="Local or non-generating connection probe; external generation tests require verified cost"
                   >
                     {provTesting === cap ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -2264,17 +2257,7 @@ export function SettingsView() {
                     {test?.needsConfirm ? "Confirm — runs a paid test" : "Test"}
                   </Button>
                   <span className="text-xs text-muted-foreground">
-                    {cap === "chat"
-                      ? "pings the model with a tiny prompt"
-                      : cap === "tts"
-                        ? "speaks one short sentence"
-                        : cap === "image"
-                          ? row.provider === "pollinations"
-                            ? "generates one image — free, no key"
-                            : imageTestFreeLane(row.provider, row.model)
-                              ? "generates one image — free tier, no cost"
-                              : "generates one small image (real cost)"
-                          : "generates a short video clip (takes 30s+)"}
+                    Local or credential/health check only; external generation is paused until cost verification.
                   </span>
                 </div>
 

@@ -314,7 +314,7 @@ test.describe("Stage 4b premium UX", () => {
 //   • model hints (FREE vs paid) lived only in hover titles — dead on touch
 //   • the image test hint said "(real cost)" on together's $0 Free lane
 test.describe("S98 settings provider row honesty", () => {
-  test("artwork row: attributed factors, visible model hints, free-lane test hint", async ({ page, request }) => {
+  test("artwork row: attributed priors, explicit model selection and retired/free-test refusal", async ({ page, request }) => {
     const cookie = await register(request);
     await stubIncidentalMusic(page);
     await page.context().addCookies([
@@ -338,22 +338,19 @@ test.describe("S98 settings provider row honesty", () => {
     // 1. The score line must attribute YOUR factors after "yours" —
     //    together's own quality prior (0.84 → "quality 84"), not the top
     //    pick zai's 82.
-    await expect(artworkRow.getByText(/yours \d+\/100 \(quality 84/)).toBeVisible();
+    await expect(artworkRow.getByText(/yours \d+\/100 \(quality prior 84/)).toBeVisible();
 
-    // 2. The selected model's hint renders as a caption — the FREE/no
-    //    watermark story is visible without hovering anything.
-    await expect(artworkRow.getByText(/black-forest-labs\/FLUX\.1-schnell-Free — FREE/)).toBeVisible();
-    await expect(artworkRow.getByText(/NO watermark/).first()).toBeVisible();
+    // Retired free model is not suggested. Switching a provider does not
+    // automatically choose or pay for a replacement.
+    await expect(artworkRow.getByText(/Together FLUX free model was retired/).first()).toBeVisible();
+    await expect(artworkRow.getByRole("button",{name:/FLUX\.1-schnell-Free/})).toHaveCount(0);
+    await expect(artworkRow.getByText("Cost unverified")).toBeVisible();
+    await expect(artworkRow.getByText(/external generation is paused until cost verification/)).toBeVisible();
+    // The valid model chip is an explicit choice. Current cost and quality
+    // are still unknown; the absence of an automatic replacement is visible.
+    await artworkRow.getByRole("button",{name:/FLUX\.1-schnell — Suggested model/}).click();
+    await expect(artworkRow.getByText(/FLUX\.1-schnell — Suggested model; output quality and account availability unverified/)).toBeVisible();
+    await expect(artworkRow.getByText(/external generation is paused until cost verification/)).toBeVisible();
 
-    // 3. The test hint tells the truth about the $0 lane.
-    await expect(artworkRow.getByText("generates one image — free tier, no cost")).toBeVisible();
-
-    // The paid chip flips both: its aria-label carries the hint (touch/a11y)
-    // and the caption + test hint switch to the paid story.
-    await artworkRow.getByRole("button", { name: /FLUX\.1-schnell — paid/ }).click();
-    // The caption (id — hint); the provider NOTE also mentions the price, so
-    // anchor on the caption's "id — hint" shape to stay strict-mode-safe.
-    await expect(artworkRow.getByText(/FLUX\.1-schnell — paid — ~\$0\.004/)).toBeVisible();
-    await expect(artworkRow.getByText("generates one small image (real cost)")).toBeVisible();
   });
 });

@@ -107,19 +107,12 @@ check("EVERY entry carries tier + pricing + setup (no blank panels)", () => {
     }
   }
 });
-check("tiers are from the closed set; zai rows are the free tier", () => {
-  const TIERS = new Set(["free", "local", "budget", "premium"]);
-  for (const cap of CAPS) {
-    for (const p of PROVIDERS_BY_CAPABILITY[cap]) {
-      assert.ok(TIERS.has(p.tier as string), `${cap}/${p.id} tier ${p.tier}`);
-    }
-  }
-  for (const cap of CAPS) {
-    const zai = PROVIDERS_BY_CAPABILITY[cap].find((p) => p.id === "zai");
-    assert.ok(zai, `${cap}/zai exists`);
-    // video/zai is honestly "budget" (CogVideoX bills per clip — the free
-    // lane there is Ken Burns mode, which needs no AI video at all).
-    if (cap !== "video") assert.equal(zai.tier, "free", `${cap}/zai tier`);
+check("every registry entry explicitly distinguishes conditional operator-hosted and unverified costs", () => {
+  for (const cap of CAPS) for (const p of PROVIDERS_BY_CAPABILITY[cap]){
+    assert.ok(p.tier==="local"||p.tier==="unverified");
+    assert.equal(p.costStatus,p.tier==="local"?"operator-hosted":"unverified");
+    assert.equal(p.qualityStatus,"unverified");
+    assert.ok(p.lifecycle);
   }
 });
 check("every provider mentions a key format or is keyless", () => {
@@ -132,25 +125,11 @@ check("every provider mentions a key format or is keyless", () => {
 });
 
 console.log("\n== 3. AFFORDABILITY SHAPE ==");
-check("each capability keeps at least one $0 lane", () => {
-  const free = (cap: CapabilityId): string[] =>
-    PROVIDERS_BY_CAPABILITY[cap]
-      .filter((p) => p.tier === "free" || p.tier === "local")
-      .map((p) => p.id);
-  assert.ok(free("chat").length >= 3, `chat free lanes: ${free("chat").join(",")}`);
-  assert.ok(free("tts").length >= 3, `tts free lanes: ${free("tts").join(",")}`);
-  assert.ok(free("asr").length >= 2, `asr free lanes: ${free("asr").join(",")}`);
-  assert.ok(free("image").length >= 4, `image free lanes: ${free("image").join(",")}`);
-  assert.ok(free("video").length >= 2, `video free lanes: ${free("video").join(",")}`);
-});
-check("imageTestFreeLane agrees with the free image lanes", () => {
-  assert.equal(imageTestFreeLane("pollinations", ""), true);
-  assert.equal(imageTestFreeLane("cloudflare", "anything"), true);
-  assert.equal(imageTestFreeLane("huggingface", "x"), true);
-  assert.equal(imageTestFreeLane("nvidia", "x"), true);
-  assert.equal(imageTestFreeLane("together", "black-forest-labs/FLUX.1-schnell-Free"), true);
-  assert.equal(imageTestFreeLane("together", "black-forest-labs/FLUX.1.1-pro"), false);
-  assert.equal(imageTestFreeLane("openai", "gpt-image-1"), false);
+check("all capability IDs retained and no unverified external image test is called free", () => {
+  assert.deepEqual(CAPS.map(c=>PROVIDERS_BY_CAPABILITY[c].length),[12,18,5,12,11]);
+  for(const p of PROVIDERS_BY_CAPABILITY.image)for(const model of ["",...p.models.map(m=>m.id)])assert.equal(imageTestFreeLane(p.id,model),false);
+  assert.equal(PROVIDERS_BY_CAPABILITY.image.find(p=>p.id==="pollinations")?.lifecycle?.state,"unavailable");
+  assert.equal(PROVIDERS_BY_CAPABILITY.image.find(p=>p.id==="together")?.models.find(m=>m.id.endsWith("-Free"))?.lifecycle?.state,"unavailable");
 });
 check("the image registry backs the ideogram + recraft adapters", () => {
   const ids = IMAGE_PROVIDERS.map((p) => p.id);
@@ -163,7 +142,7 @@ check("groq rides the OpenAI-compatible adapter with word timestamps", () => {
   const groq = PROVIDERS_BY_CAPABILITY.asr.find((p) => p.id === "groq");
   assert.ok(groq, "groq ASR row");
   assert.equal(groq.defaultBaseUrl, "https://api.groq.com/openai/v1");
-  assert.equal(groq.tier, "free");
+  assert.equal(groq.tier, "unverified");
   assert.equal(ASR_WORD_TIMESTAMP_SUPPORT.groq, true);
   const src = fs.readFileSync("src/lib/ibismuh/providers/asr.ts", "utf8");
   assert.ok(src.includes('provider === "openai" || provider === "groq"'), "adapter dispatch");

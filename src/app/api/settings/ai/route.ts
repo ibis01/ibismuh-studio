@@ -9,7 +9,7 @@ import { resetZAIClient } from "@/lib/ibismuh/ai";
 import { invalidateLLMSettings } from "@/lib/ibismuh/llm";
 import { invalidateZaiClients } from "@/lib/ibismuh/zai-client";
 import { keyOptionalFor } from "@/lib/ibismuh/providers/status";
-import { createZaiForTest, readZaiCredentials } from "@/lib/ibismuh/zai-config";
+import { readZaiCredentials } from "@/lib/ibismuh/zai-config";
 import {
   syncZaiConfigFile,
   ZAI_SETTING_KEYS,
@@ -42,7 +42,7 @@ import {
   ttsSynthesize,
 } from "@/lib/ibismuh/providers/tts";
 import { imageEdit, imageGenerate } from "@/lib/ibismuh/providers/image";
-import { imageTestFreeLane } from "@/lib/ibismuh/providers/registry";
+import { assertProviderSettingsTest } from "@/lib/ibismuh/providers/test-admission";
 import { errorText } from "@/lib/ibismuh/redact";
 import {
   imageToVideo,
@@ -375,36 +375,7 @@ export async function POST(req: NextRequest) {
     provider = selected.provider;
     const target = registry.find(p => p.id === provider);
     if (!target) return NextResponse.json({ ok: false, error: "Choose a provider that supports " + capability });
-    if (provider === "zai" && capability !== "chat" && apiKeyOverride) {
-      return NextResponse.json({ ok: false, error: "Save the Z.ai key before testing this task. The SDK uses saved credentials." });
-    }
-    if (provider === "zai" && capability === "chat" && apiKeyOverride) {
-      const zai = await createZaiForTest({
-        baseUrl: overrides.baseUrl,
-        apiKey: apiKeyOverride,
-      });
-
-      const model =
-        overrides.model?.trim() ||
-        selected.model?.trim() ||
-        DEFAULT_CHAT_MODEL;
-      const completion = await zai.chat.completions.create({
-        model,
-        messages: [{ role: "user", content: "Reply with exactly: ok" }],
-        thinking: { type: "disabled" },
-      });
-      const reply =
-        (completion as { choices?: { message?: { content?: string } }[] })
-          ?.choices?.[0]?.message?.content ?? "(empty response)";
-      return NextResponse.json({
-        ok: true,
-        capability,
-        model,
-        reply: reply.slice(0, 120),
-        latencyMs: Date.now() - started,
-      });
-    }
-
+    assertProviderSettingsTest(capability as CapabilityId|"vision"|"imageEdit",selected,body.health===true);
     switch (capability) {
       case "vision": {
         const raw = await visionComplete(
@@ -492,10 +463,10 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             ok: true,
             capability: "asr",
-            reply: `Transcription credential accepted by ${providerLabel}${
+            reply: `Credential/model-list probe accepted by ${providerLabel}${
               asrSupportsWordTimestamps(cfg.provider)
-                ? " — word timestamps ride the detailed pass"
-                : " — no word timestamps; the silence ladder covers timing"
+                ? " — word timestamp capability is declared, not tested"
+                : " — this route does not supply word timestamps"
             }`,
             latencyMs: Date.now() - started,
           });
@@ -518,15 +489,6 @@ export async function POST(req: NextRequest) {
       }
       case "image":
       case "imageEdit": {
-        const imageTestModel = selected.model || target.models[0]?.id || "";
-        if (!imageTestFreeLane(provider, imageTestModel) && !body.confirmCost) {
-          return NextResponse.json({
-            ok: false,
-            needsConfirm: true,
-            error:
-              "Image tests generate real art and may cost money — confirm to run it",
-          });
-        }
         if (capability === "imageEdit") {
           const buffer = await imageEdit(
             {
@@ -676,18 +638,6 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // Other video providers generate a real clip. The free tier
-        // providers (zai, huggingface, agnes) skip the confirm.
-        const freeVideoProviders = ["zai", "huggingface", "agnes"];
-        const isFree = freeVideoProviders.includes(provider);
-        if (!isFree && !body.confirmCost) {
-          return NextResponse.json({
-            ok: false,
-            needsConfirm: true,
-            error:
-              "Video tests generate real clips and may cost money — confirm to run it",
-          });
-        }
         const buffer = await imageToVideo(
           {
             prompt: "A slow cinematic camera pan",
@@ -731,9 +681,5 @@ export async function POST(req: NextRequest) {
       { ok: false, error: message.slice(0, 400) },
       { status: 200 },
     );
-  } finally {
-    resetZAIClient();
-    invalidateZaiClients();
-    await syncZaiConfigFile();
   }
 }

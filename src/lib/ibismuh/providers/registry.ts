@@ -1,6 +1,7 @@
 // Provider registry — the menu of AI providers per task capability.
 // Pure data, safe to import from both server adapters and client UI.
 
+import { selectionLifecycle,providerRouteAvailable,type ProviderLifecycle } from "./lifecycle";
 import { CHAT_MODELS } from "../types";
 
 export type CapabilityId = "chat" | "tts" | "asr" | "image" | "video";
@@ -17,7 +18,10 @@ export interface ProviderMeta {
   /** Where to sign up / grab an API key. */
   keyUrl: string;
   /** Suggested models — the field stays free-text so any model id works. */
-  models: { id: string; hint?: string }[];
+  models: { id: string; hint?: string; lifecycle?:ProviderLifecycle }[];
+  lifecycle?:ProviderLifecycle;
+  costStatus?:"operator-hosted"|"unverified";
+  qualityStatus?:"unverified";
   note?: string;
   /** Local servers (Ollama, LM Studio, vLLM) don't need an API key. */
   requiresKey?: boolean;
@@ -34,7 +38,7 @@ export interface ProviderMeta {
  *  cheapest paid lanes (pennies per generation or free credits),
  *  "premium" = flagship pricing. Advisory — the test button's confirmCost
  *  gate is the enforcement. */
-export type ProviderTier = "free" | "local" | "budget" | "premium";
+export type ProviderTier = "free" | "local" | "budget" | "premium" | "unverified";
 
 export interface ProviderSetup {
   /** Numbered setup steps, shown verbatim when the provider is selected. */
@@ -1734,8 +1738,25 @@ const ENRICHMENT: Record<string, ProviderEnrichment> = {
 function enrich(list: ProviderMeta[], capability: CapabilityId): ProviderMeta[] {
   return list.map((p) => {
     const e = ENRICHMENT[`${capability}:${p.id}`];
-    if (!e) return p;
-    return { ...p, tier: e.tier, pricing: e.pricing, setup: e.setup };
+    const base = e ? {...p,tier:e.tier,pricing:e.pricing,setup:e.setup}:p;
+    const local=base.tier==="local";
+    const models=base.models.map(m=>{
+      const lifecycle=selectionLifecycle(capability,{provider:p.id,model:m.id});
+      return {...m,hint:lifecycle.state==="unavailable"||lifecycle.state==="retiring"?lifecycle.reason:"Suggested model; output quality and account availability unverified.",lifecycle};
+    });
+    const available=providerRouteAvailable(capability,p.id)&&(models.length===0||models.some(m=>m.lifecycle.state!=="unavailable"));
+    const lifecycle:ProviderLifecycle=available?{state:"wired-unverified",reason:"Configured adapter, not a verified live service or quality benchmark."}:selectionLifecycle(capability,{provider:p.id,model:models[0]?.id??""});
+    const note=!available?lifecycle.reason:p.id==="heygen"&&capability==="tts"?"HeyGen Turbo trial is limited; previous ongoing-free claim is withdrawn. Verify account quota and current terms.":p.id==="edge"&&capability==="tts"?"Unofficial Read-Aloud endpoint; reliability and commercial terms unverified.":p.id==="huggingface"&&capability==="image"?"Current per-account credits/availability vary; no 300-requests/hour guarantee.":p.id==="together"&&capability==="image"?"Free FLUX model retired. Paid alternatives require explicit model selection and verified cost.":p.id==="cloudflare"?"Workers AI has a metered allowance with model/account restrictions. No blanket free-generation claim.":p.id==="nvidia"&&capability==="video"?"Self-hosted GPU container required. Hosted catalog unsupported; Wan driving-video route unavailable.":p.id==="piper"&&capability==="tts"?"Piper voice/server licensing is voice- and version-specific; verify the exact model and hosting rights.":base.note;
+    // Keep historical provider IDs and model entries in the registry. Only
+    // Settings' suggested choices are filtered; old configs remain readable.
+    const label=p.id==="pollinations"?"Pollinations (legacy unavailable)":p.id==="heygen"?"HeyGen Voice (limited trial)":p.id==="edge"?"Edge Read-Aloud (unofficial)":base.label.replace(/\s*\([^)]*free[^)]*\)/ig," (quota unverified)");
+    return {...base,label,models,lifecycle,costStatus:local?"operator-hosted":"unverified",qualityStatus:"unverified",tier:local?"local":"unverified",
+      pricing:local?"Operator-hosted; hardware, model license and actual endpoint required.": "Current account price/quota unverified; generation tests paused until reviewed.",
+      note:local||["heygen","edge","huggingface","together","cloudflare","pollinations"].includes(p.id)||!available?note:(note&&(!/free|\$|credits|card|pricing/i.test(note))?note:"Account quota, pricing, model availability and output quality require current verification."),
+      setup:base.setup?{...base.setup,steps:[...(available?base.setup.steps.filter(step=>!/(free|\$|credits|card|test|generat|omnivoice|wan2\.2|dall-e|gpt-4o-mini-tts|tts-1|schnell-free|llama-4|qwen3-32b)/i.test(step)):[]),
+        local?"Configure your own operator-allowlisted local service.":"Configure the provider account and confirm current pricing and model availability.",
+        "Choose an explicit supported model in this capability. Saved keys alone do not prove a working production route.",
+        local?"Use the approved local connection check.":"Use an available non-generating connection probe; external generation tests are paused."]}:undefined};
   });
 }
 
@@ -1838,14 +1859,5 @@ export const OPENAI_VOICES = [
  *  z-ai-web-dev-sdk) into the browser bundle — the production build caught
  *  exactly that when the predicate first shipped in the adapter module.
  *  registry.ts is already client-safe (the view imports it for the selects). */
-export function imageTestFreeLane(provider: string, model: string): boolean {
-  if (provider === "pollinations") return true;
-  if (provider === "cloudflare") return true;
-  if (provider === "huggingface") return true;
-  if (provider === "nvidia") return true;
-  if (provider === "together") {
-    const m = model.trim();
-    return m === "" || /free/i.test(m);
-  }
-  return false;
-}
+// No current external image model has verified zero-cost account admission.
+export function imageTestFreeLane(provider: string,model: string): boolean { void provider; void model; return false; }
