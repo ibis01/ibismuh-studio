@@ -90,6 +90,37 @@ channels in **Channels**, recurring characters in **Cast**.
 
 To let other devices on your Wi-Fi reach it: `npm run dev:lan`.
 
+### Updating an existing local SQLite studio
+
+Stop the Studio dev server and any local render worker first. From your
+existing checkout, use:
+
+```bash
+git pull --ff-only
+# If package.json or package-lock.json changed, run npm install first.
+npm run setup:local
+npm run dev
+```
+
+`setup:local` keeps your configured database and regenerates the matching Prisma
+client. It takes a private, integrity-checked SQLite snapshot under
+`backups/local-schema-*/before-update.db` before touching an existing database.
+The snapshot includes committed WAL data; projects, settings and media references
+are not reset. Keep your `.env` and media directory unchanged. Installing
+dependencies may also create a snapshot because its local bootstrap writes the
+schema. Fresh databases do not need snapshots; normal dev starts do not create
+backups or modify the database.
+
+Studio refuses to start through `npm run dev` (including LAN and daemon variants)
+if the local schema/client or required database columns are stale. Follow the
+printed setup command rather than deleting your database. If Prisma reports a
+destructive or otherwise incompatible change, stop and review it: do not use
+`--accept-data-loss` or `db:reset`. Retain the backup until the editor and
+previous projects have been checked, and keep backup files private (they can
+contain confidential settings). This local procedure refuses PostgreSQL;
+production stays on the existing release-migration workflow.
+
+
 ---
 
 ## 3. Accounts & access (Stage 2 — multi-user)

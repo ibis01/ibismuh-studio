@@ -7,6 +7,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "predev": "node scripts/preflight-local-dev.mjs",
+    "predev:lan": "node scripts/preflight-local-dev.mjs",
+    "predev:daemon": "node scripts/preflight-local-dev.mjs",
     "dev": "next dev -p 3000",
     "dev:lan": "next dev -p 3000 -H 0.0.0.0",
     "dev:daemon": "python3 scripts/daemonize.py scripts/next-daemon.log npm exec -- next dev -p 3000 -H 0.0.0.0",
@@ -16,7 +19,7 @@
     "typecheck": "node scripts/preflight-prisma.mjs && tsc --noEmit",
     "postinstall": "node scripts/postinstall.mjs",
     "setup": "node scripts/postinstall.mjs",
-    "setup:local": "node scripts/sync-sqlite-schema.mjs && prisma generate --schema prisma/schema.sqlite.prisma && prisma db push --schema prisma/schema.sqlite.prisma && node scripts/migrate-stage2.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
     "backup": "bash scripts/backup.sh",
     "db:backup:pg": "bash scripts/backup-postgres.sh",
     "migrate:stage2": "node scripts/migrate-stage2.mjs",
@@ -165,7 +168,7 @@
     "test:failpoints": "node --import tsx scripts/test-failpoints.mts",
     "test:provider-status": "node --import tsx scripts/test-provider-status.mts",
     "test:studio-artifact": "node --import tsx scripts/test-studio-artifact.mts && node --import tsx scripts/test-au01-audio-mix.mts && node --import tsx scripts/test-au02-cues.mts",
-    "test:datasource-contract": "node --import tsx scripts/test-datasource-contract.mts",
+    "test:datasource-contract": "node --import tsx scripts/test-datasource-contract.mts && node --test scripts/test-local-update.mjs",
     "test:rate-limit-failopen": "node --import tsx scripts/test-rate-limit-failopen.mts",
     "test:playbooks-graphics2d": "node --import tsx scripts/test-playbooks-graphics2d.mts",
     "test:playbooks-graphics-workspace": "node --import tsx scripts/test-playbooks-graphics-workspace.mts",
