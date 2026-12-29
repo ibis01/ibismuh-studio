@@ -312,6 +312,8 @@ jobs:
         run: npm run test:sl01e3-authored-music
       - name: SL02A rule-based Creative Director (exact source and draft authority)
         run: npm run test:sl02a-authored-direction
+      - name: SL02B model direction prototype (hermetic durable queue and frozen benchmark)
+        run: npm run test:sl02b-model-direction
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
@@ -367,6 +369,9 @@ jobs:
       # language.
       - name: Provider registry friendliness battery
         run: npm run test:provider-registry
+
+      - name: Provider lifecycle, tenant and no-spend dispatch integrity
+        run: npm run test:prov01-lifecycle
 
       - name: Queue integration suite (resume contract, real worker restart)
         run: npm run test:queue

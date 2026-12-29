@@ -21,6 +21,7 @@
 // Pure aggregation: the caller resolves CapabilityConfigs (getCapability)
 // and passes them in — this module never touches the DB, so the battery
 // runs provider-less.
+import { selectionLifecycle,type ProviderLifecycle } from "./lifecycle";
 import type { CapabilityId } from "./registry";
 import { PROVIDERS_BY_CAPABILITY, type ProviderMeta } from "./registry";
 import { LANE_CONTRACTS, LANE_ORDER } from "../lane-contracts";
@@ -60,6 +61,9 @@ export interface CapabilityReadiness {
   /** THE readiness verdict — providerKnown AND (keyOptional OR hasKey OR
    *  platformBacked). */
   ready: boolean;
+  configurationReady:boolean;
+  verification:"not-tested";
+  lifecycle:ProviderLifecycle;
   /** The lanes whose contracts consume this capability. */
   lanes: string[];
   /** The lane contracts' own fallback sentences — what happens when this
@@ -99,7 +103,9 @@ export function computeCapabilityReadiness(
   const providerKnown = known !== undefined;
   const keyOptional = keyOptionalFor(known, input.baseUrl);
   const platformBacked = input.provider === "zai" && input.platformBacked === true;
-  const ready = providerKnown && (keyOptional || input.hasKey || platformBacked);
+  const configurationReady=providerKnown && (keyOptional || input.hasKey || platformBacked);
+  const lifecycle=selectionLifecycle(capability,input);
+  const ready=configurationReady&&lifecycle.state!=="unavailable";
   const lanes = lanesForCapability(capability);
   const degradation = ready
     ? []
@@ -113,7 +119,7 @@ export function computeCapabilityReadiness(
     keyOptional,
     hasKey: input.hasKey === true,
     platformBacked,
-    ready,
+    ready,configurationReady,verification:"not-tested",lifecycle,
     lanes,
     degradation,
   };

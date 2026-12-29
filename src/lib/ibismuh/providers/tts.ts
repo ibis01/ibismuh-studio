@@ -36,6 +36,7 @@
 
 import { createHash, randomUUID } from "crypto";
 
+import { assertSelectionLifecycle } from "./lifecycle";
 import { zaiClientFor } from "../zai-client";
 import {
   selectedCapability,
@@ -881,29 +882,22 @@ export async function ttsSynthesize(
   // when the user hasn't configured their own.
   if (isClonedVoiceId(request.voice)) {
     const ownerProvider = await voiceProfileProvider(request.voice);
-    if (ownerProvider && ownerProvider !== config.provider) {
-      const cred = await getProviderCredential("tts", ownerProvider);
-      const shared = ownerProvider === "selfhost" ? sharedVoiceServer() : null;
-      if (cred?.apiKey?.trim() || cred?.baseUrl?.trim() || shared) {
-        config = {
-          ...config,
-          provider: ownerProvider,
-          apiKey: cred?.apiKey ?? shared?.apiKey ?? "",
-          baseUrl: cred?.baseUrl ?? shared?.baseUrl ?? "",
-          model: config.model, // selfhost ignores; zhipu uses glm-tts
-        };
-      }
-      // If the owning provider has no saved creds AND no shared server, fall
-      // through to the active provider — the synthesis call will then surface
-      // a clear "configure the self-hosted server URL+key" error, or fall
-      // back to a stock voice on the active provider.
+    if (!ownerProvider) throw new Error("Cloned voice ownership is unavailable; review the saved voice profile");
+    const cred = ownerProvider===config.provider?config:await getProviderCredential("tts",ownerProvider);
+    const shared = ownerProvider==="selfhost"?sharedVoiceServer():null;
+    const key=cred?.apiKey?.trim()||shared?.apiKey?.trim()||"";
+    const baseUrl=cred?.baseUrl?.trim()||shared?.baseUrl?.trim()||"";
+    let localVoiceStudio=false;
+    try{localVoiceStudio=ownerProvider==="voicestudio"&&["localhost","127.0.0.1","[::1]"].includes(new URL(baseUrl).hostname);}catch{/* not a configured loopback */}
+    if(ownerProvider==="zhipu"&&!key||ownerProvider==="selfhost"&&!baseUrl||ownerProvider==="voicestudio"&&(!baseUrl||!localVoiceStudio&&!key))
+      throw new Error("Configure the cloned voice's owning provider before synthesis; no stock-voice fallback");
+    config={...config,provider:ownerProvider,apiKey:key,baseUrl,model:ownerProvider===config.provider?config.model:ownerProvider==="voicestudio"?"voxcpm2":ownerProvider==="zhipu"?"glm-tts":"chatterbox"};
+    if(ownerProvider==="voicestudio"){
+      const remote=await voiceProfileRemoteVoiceId(request.voice);
+      if(!remote)throw new Error("Cloned VoiceStudio profile has no remote voice identity");
+      request={...request,voice:remote};
     }
-    // S121 — a VoiceStudio clone speaks its SERVER-registered profile id (the
-    // row's remoteVoiceId), never the local voice_clone_vs_… alias.
-    if (ownerProvider === "voicestudio") {
-      const remote = await voiceProfileRemoteVoiceId(request.voice);
-      if (remote) request = { ...request, voice: remote };
-    }
+    assertSelectionLifecycle("tts",config);
   }
 
   if (config.provider === "openai") {
@@ -964,7 +958,8 @@ export async function ttsSynthesize(
   if (config.provider === "qwen3") {
     return qwenTts(request, config);
   }
-  return zaiTts(request, config);
+  if(config.provider==="zai")return zaiTts(request, config);
+  throw new Error("Studio voiceover adapter unavailable for selected provider");
 }
 
 // ---------- Z.ai (SDK — unchanged legacy shape) ----------
@@ -1471,6 +1466,7 @@ export async function voicestudioTts(
   req: TtsRequest,
   config: CapabilityConfig,
 ): Promise<Buffer> {
+  assertSelectionLifecycle("tts",config);
   const meta = providerMeta("tts", "voicestudio");
   const baseUrl =
     config.baseUrl?.trim() || meta?.defaultBaseUrl || "http://127.0.0.1:3900";

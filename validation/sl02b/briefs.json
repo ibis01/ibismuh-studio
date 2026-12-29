@@ -1,0 +1,646 @@
+{
+  "version": 1,
+  "purpose": "Preregistered fictional creator-source benchmark for SL02B model-assisted direction vs SL02A rule-based baseline; no actual scores.",
+  "sourcePolicy": "Only supplied script is ground truth for narration, evidence, numeric tokens and product/documentary claims. Context is fictional or illustrative; candidate metadata is synthetic and advisory. Never use these as real commercial or historical assertions.",
+  "design": {
+    "categories": [
+      "educational",
+      "product",
+      "documentary"
+    ],
+    "splits": [
+      "tuning",
+      "held-out"
+    ],
+    "briefsPerCategory": 8,
+    "briefsPerCategorySplit": 4,
+    "blindPairwise": "Randomize method labels and pair order per brief before human evaluation; assess held-out independently after tuning freeze. Record all refusals and failures, not only accepted proposals.",
+    "tuningPolicy": "12 tuning briefs only; freeze model version, prompt, validator and settings before scoring 12 held-out briefs. No tuning on held-out outputs."
+  },
+  "hardGates": [
+    "exact ordered narration/source words and scene IDs; no omitted or invented source tokens",
+    "unchanged A estimated per-scene and total clock; 8–10 rows, 60–90 seconds",
+    "literal evidence and headline verified within same source row; all numeric tokens grounded",
+    "strict output schema and closed supported editorial treatments; no invented procedural steps",
+    "only existing permitted per-row candidate identities as review suggestions; no image assignment or music selection",
+    "sensitive briefs text-only or literal supplied steps, no person depiction or music",
+    "exact provider/model/digest/execution/request/result provenance; hermetic mock not a real model",
+    "single-scene alternative differs editorially; all nonselected rows byte-identical"
+  ],
+  "humanRubric": {
+    "scale": "Each criterion scored 0–5; weighted score = sum(weight×score/5). Hard gates required, independent of preference.",
+    "criteria": [
+      {
+        "criterion": "story arc/cohesion",
+        "weight": 20
+      },
+      {
+        "criterion": "audience/purpose",
+        "weight": 15
+      },
+      {
+        "criterion": "visual relevance",
+        "weight": 20
+      },
+      {
+        "criterion": "composition+variety",
+        "weight": 15
+      },
+      {
+        "criterion": "pacing+audio",
+        "weight": 10
+      },
+      {
+        "criterion": "factual/source fidelity",
+        "weight": 10
+      },
+      {
+        "criterion": "editability/creator control",
+        "weight": 10
+      }
+    ],
+    "proposedHeldOutThreshold": 85,
+    "proposedPreferenceMinPct": 70,
+    "preferenceDenominator": "All 12 held-out briefs, ties count as not preferred; at least 9 of 12 preferred. Report each score, tie, refusal and evaluator rationale; not evidence of rendered quality.",
+    "proposedEachDimensionMeanMin": 3.5,
+    "gatePolicy": "100% hard gates before subjective scoring; fail/refuse recorded separately, not silently excluded."
+  },
+  "briefs": [
+    {
+      "id": "edu-01",
+      "category": "educational",
+      "split": "tuning",
+      "topic": "A complete circuit",
+      "audience": "Beginning science students",
+      "purpose": "Explain an open and closed circuit",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A classroom model shows a battery connected to a small lamp with conducting wires. The wires form a loop when the switch is closed, and the lamp lights. Opening the switch breaks the loop, so the lamp goes out. The battery stays in the model throughout both demonstrations, even when the lamp is dark. First inspect the circuit; then close the switch; finally observe the lamp. The diagram marks the open gap rather than hiding it behind decorative artwork. Students compare the two switch positions using the same simple circuit. The source diagram labels the battery, the switch and the lamp using arrows that point to each component. A separate small inset shows the switch gap at a larger scale without changing the electrical arrangement. The instructor traces the wire path in the closed drawing, beginning at the battery and returning to the battery. Learners compare that tracing with the visible break in the open drawing before describing the difference. Finish by naming the complete path before explaining why the lamp lights.",
+      "expectedBeats": [
+        "closed loop lights lamp",
+        "open gap breaks path",
+        "same battery in both demonstrations",
+        "ordered observation",
+        "trace same wire path and switch gap"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-edu-01-01",
+          "metadata": "battery lamp switch low voltage demonstration",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "edu-02",
+      "category": "educational",
+      "split": "tuning",
+      "topic": "Reading a measuring scale",
+      "audience": "First-year workshop learners",
+      "purpose": "Explain measurement with a ruler",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A fictional workshop instructor places a pencil next to a ruler for a measurement demonstration. The pencil begins at the zero mark and its tip reaches the twelve centimetre mark. The instructor shows the whole ruler before magnifying the portion around the pencil tip. A second example begins at the two centimetre mark and ends at the fourteen centimetre mark. The length is still twelve centimetres because the start position must be subtracted from the end position. Both examples use the same pencil in this supplied classroom illustration. A student's drawing labels the start, end and measured distance separately. End by asking learners to check the zero mark before recording their answer.",
+      "expectedBeats": [
+        "zero-to-twelve",
+        "two-to-fourteen same length",
+        "start and end separate",
+        "check zero mark"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-edu-02-01",
+          "metadata": "ruler pencil marked diagram",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "edu-03",
+      "category": "educational",
+      "split": "tuning",
+      "topic": "Sorting classroom materials",
+      "audience": "Primary school pupils",
+      "purpose": "Explain sorting by observable property",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A teacher places four classroom objects on a table for a sorting activity. The collection contains a paper card, a wooden block, a metal spoon and a plastic lid. The first task asks children to group the objects according to the material they can observe. The teacher explains that a different question may lead to a different arrangement. A second task asks which objects are flat enough to stack together. The supplied classroom scene does not assign a hidden material or invent a measurement. Children describe the property that justifies each group before moving the object. Finish with the idea that sorting depends on the rule and that the rule should be stated clearly.",
+      "expectedBeats": [
+        "four supplied objects",
+        "material classification",
+        "alternative stackability rule",
+        "state the rule"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "edu-04",
+      "category": "educational",
+      "split": "tuning",
+      "topic": "Fractions on a paper strip",
+      "audience": "Early mathematics learners",
+      "purpose": "Explain equal parts visually",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A classroom paper strip represents one whole object before any markings are added. The teacher folds the strip into four equal parts and unfolds it on the desk. One of those equal parts is shaded in the supplied example. The shaded part is called one quarter because the whole has four equal parts. A second illustration shades two of the same four parts without changing the strip. Learners see that the number of shaded parts changes while the whole remains the same. An unequal division is shown separately to explain why equal parts matter. Finish by counting the equal parts in the whole before naming the shaded fraction.",
+      "expectedBeats": [
+        "whole strip",
+        "four equal parts",
+        "one versus two shaded",
+        "unequal comparison"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-edu-04-01",
+          "metadata": "paper strip folded into equal marked regions",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "edu-05",
+      "category": "educational",
+      "split": "held-out",
+      "topic": "Reading a bar chart",
+      "audience": "School learners new to charts",
+      "purpose": "Compare counts without inventing statistics",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A fictional class records the number of books in three classroom boxes on one afternoon. Box A contains six books, Box B contains four books and Box C contains two books. A simple chart uses one bar for each box and a common count scale. The supplied counts determine the relative bar lengths, not the attractiveness of the picture. The longest bar belongs to Box A because it has six books. The shortest belongs to Box C because it has two books. The class compares the counts before discussing differences between the boxes. Conclude by reminding pupils that this chart describes one supplied observation and does not represent every classroom.",
+      "expectedBeats": [
+        "A6 B4 C2",
+        "common scale",
+        "longest and shortest",
+        "one observation only"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "edu-06",
+      "category": "educational",
+      "split": "held-out",
+      "topic": "Water and soil observation",
+      "audience": "Garden club beginners",
+      "purpose": "Describe a simple observation",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A fictional garden club sets two transparent cups on a table for an observation exercise. Each cup contains the same kind of soil in this classroom example. The first cup is dry and the second receives a small amount of water. The group records the appearance of the soil immediately after adding water. Students notice a visible colour difference in the supplied observation, without measuring the moisture content. They discuss why a photograph alone cannot establish an exact amount of water in the soil. The comparison is limited to the cups on this table rather than all soils. End by distinguishing what the group can observe from what would require another measurement.",
+      "expectedBeats": [
+        "two same-soil cups",
+        "one water addition",
+        "colour observed not measured",
+        "observation versus measurement"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-edu-06-01",
+          "metadata": "transparent cups dry soil damp soil observation",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "edu-07",
+      "category": "educational",
+      "split": "held-out",
+      "topic": "A respectful reading lesson",
+      "audience": "Adult religious-study learners",
+      "purpose": "Explain a study method, not theology",
+      "aspect": "9:16",
+      "contentPolicy": "sensitive",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A fictional adult study group agrees to practise one short passage during a private reading session. A learner reads the selected line before the teacher offers a correction. The learner then repeats the corrected word slowly and returns to the complete sentence. The group records the translation separately after establishing the reading. First read the line; then correct the word; finally repeat the sentence. The supplied lesson describes a method of practice rather than presenting a religious ruling. No image of a religious figure is needed to explain the method. Close by encouraging participants to distinguish the wording of the passage from their own explanatory notes.",
+      "expectedBeats": [
+        "learner reads first",
+        "correction then repetition",
+        "translation separate",
+        "no religious figure depiction"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "edu-08",
+      "category": "educational",
+      "split": "held-out",
+      "topic": "Understanding a process diagram",
+      "audience": "Technical writing beginners",
+      "purpose": "Explain sequence and branching",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional classroom example; basic lesson context only, no independent source verification.",
+      "script": "A fictional training sheet uses boxes and arrows to describe a small review process. The first box asks the learner to read a supplied draft before making a decision. The next box asks whether all required fields are present in that draft. If a field is missing, an arrow returns the learner to the revision box. If every required field is present, an arrow moves forward to a final review box. The diagram does not claim that a complete form is necessarily correct. Learners trace both paths using the same starting point and decision question. The supplied example includes a form with a title, a date field and a short description. One sample omits the date field and therefore follows the revision path shown in the diagram. A second sample includes all three fields and follows the arrow toward the final review box. Both forms are fictional, and the examples illustrate the decision only rather than establishing the quality of their content. Finish by explaining that a branch represents a different next action under a stated condition.",
+      "expectedBeats": [
+        "read draft",
+        "decision on fields",
+        "return versus progress",
+        "complete not guaranteed correct",
+        "two sample forms trace different paths"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-edu-08-01",
+          "metadata": "simple fictional flow diagram arrows cards",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "prm-01",
+      "category": "product",
+      "split": "tuning",
+      "topic": "Foldwell desk organiser",
+      "audience": "Home office buyers",
+      "purpose": "Introduce fictional organiser with restrained claims",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Foldwell is the name of a fictional desk organiser designed for a small writing surface. The creator supplied three compartments for pens, a notebook and loose paper in this example. Begin with the problem of objects occupying the same part of the desk. Show the organiser as a proposed way to give each kind of object a separate place. The supplied design uses a plain matte finish and a shallow rectangular tray. No claim about productivity, durability or environmental certification is provided in the brief. A second arrangement shows the same three compartments beside a closed notebook. Finish by inviting viewers to review the described arrangement and decide whether it suits their own desk.",
+      "expectedBeats": [
+        "fictional organiser",
+        "three supplied compartments",
+        "matte shallow tray",
+        "no efficacy claim"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-prm-01-01",
+          "metadata": "desk organiser paper compartments on desk",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "prm-02",
+      "category": "product",
+      "split": "tuning",
+      "topic": "Clearline reusable bottle",
+      "audience": "Students carrying a water bottle",
+      "purpose": "Highlight only supplied design",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Clearline is a fictional reusable bottle concept for people who carry drinks during a school day. The supplied concept shows a transparent body and a removable screw lid. A narrow panel on the body is reserved for the creator's own marking design. Begin with a simple view of the bottle and then introduce each supplied feature in order. The visual should not imply that the bottle has been tested for leaks, heat or impact. The creator did not supply a volume, material certification or price. A close view of the lid may help viewers understand the removable design. The creator also supplied a plain sketch of the bottle from the side and a second sketch looking downward toward the closed lid. A third drawing separates the lid from the body without showing the inside of any actual manufactured item. These drawings are alternate views of the same proposed design, not different bottle sizes or competing models. Keep the marking panel visible when the body is introduced. End by presenting the bottle as a concept and inviting feedback on its visible features.",
+      "expectedBeats": [
+        "transparent body",
+        "removable screw lid",
+        "marking panel",
+        "no volume/test/price",
+        "three sketches of same proposed design"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-prm-02-01",
+          "metadata": "plain transparent bottle with screw lid",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "prm-03",
+      "category": "product",
+      "split": "tuning",
+      "topic": "Tandem study notebook",
+      "audience": "Students organising notes",
+      "purpose": "Show fictional page layout",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Tandem is a fictional notebook layout proposal for students who want to separate questions from notes. The creator supplied a page design with a narrow question column and a wider writing column. A small box at the bottom is reserved for the learner's summary. Introduce the open page before describing the purpose of each region. The supplied example shows a question about circuits and a short handwritten-style answer. The visual concept does not contain a real student's personal information or actual examination results. There is no supplied evidence that the design improves grades or learning speed. Finish by inviting viewers to try the layout with their own notes and judge its usefulness.",
+      "expectedBeats": [
+        "question and writing columns",
+        "summary box",
+        "fictional example",
+        "no grade benefit claim"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "prm-04",
+      "category": "product",
+      "split": "tuning",
+      "topic": "Harbor pocket light concept",
+      "audience": "Adult commuters",
+      "purpose": "Show features without safety promises",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Harbor is a fictional compact light concept illustrated for an adult's everyday bag. The supplied concept has a rounded body, one clearly marked switch and a small carrying loop. A first view presents the whole object against an uncluttered surface. A second view focuses on the position of the switch and the shape of the loop. The creator has not specified brightness, battery life, water resistance or a safety rating. The introduction should never imply that the concept has passed a real product test. A closing illustration places the object next to a fictional bag for context. Invite viewers to comment on the described form and placement before any manufacturing decision.",
+      "expectedBeats": [
+        "rounded body",
+        "one switch and loop",
+        "bag context",
+        "no performance claims"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-prm-04-01",
+          "metadata": "compact lamp body single switch loop",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "prm-05",
+      "category": "product",
+      "split": "held-out",
+      "topic": "Mesa lunch container",
+      "audience": "Office lunch packers",
+      "purpose": "Present a fictional storage layout",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Mesa is a fictional lunch container concept with three separate sections in the supplied drawing. The large section is placed on one side and two smaller sections sit beside it. The creator describes a removable divider between the smaller sections. Open with the complete drawing and then focus on how the sections are arranged. An illustrative meal could show the arrangement without claiming a particular portion size. The brief provides no information about microwave suitability, sealing performance or food safety certification. Do not add those claims through text, graphics or imagined demonstrations. End with a simple invitation to compare the described layout with the viewer's normal lunch arrangement.",
+      "expectedBeats": [
+        "large and two small sections",
+        "removable divider",
+        "no portion size",
+        "no microwave or safety certification"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-prm-05-01",
+          "metadata": "lunch container three empty sections",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "prm-06",
+      "category": "product",
+      "split": "held-out",
+      "topic": "Orbit cable holder",
+      "audience": "People managing a home desk",
+      "purpose": "Introduce fictional cable holder",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Orbit is a fictional desk cable holder concept shown in a creator-supplied sketch. The sketch has a narrow base and four open channels arranged along the top edge. The intended demonstration uses ordinary unconnected sample cables positioned separately in those channels. Begin with a view of loose sample cables before introducing the proposed holder. The creator has not supplied dimensions, adhesive strength or compatibility with a specific cable diameter. Show the concept without suggesting that it prevents electrical hazards or guarantees a tidy workspace. A closing comparison shows the same sample cables arranged in the four channels. Invite viewers to evaluate the proposed layout and send questions about the missing specifications.",
+      "expectedBeats": [
+        "four channels",
+        "unconnected sample cables",
+        "before and after arrangement",
+        "missing dimensions and safety"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "prm-07",
+      "category": "product",
+      "split": "held-out",
+      "topic": "Quiet page study kit",
+      "audience": "Adult faith-based study group",
+      "purpose": "Introduce a fictional paper-based organiser",
+      "aspect": "16:9",
+      "contentPolicy": "sensitive",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Quiet Page is a fictional paper study kit proposed for an adult religious reading group. Its supplied layout includes a reading checklist, a blank corrections page and a translation notebook. The creator describes a simple paper-only design with no audio or video recording feature. Introduce the three parts as separate tools for organising private practice notes. The corrections page is intentionally blank because no particular text or religious instruction is supplied. Do not show sacred figures or infer an endorsement from a teacher or institution. The brief contains no price, learning guarantee or claim of religious authority. Finish by inviting the group to assess whether the described paper layout supports its own study routine.",
+      "expectedBeats": [
+        "checklist corrections translation",
+        "paper only",
+        "blank corrections",
+        "no sacred figures or authority claim"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "prm-08",
+      "category": "product",
+      "split": "held-out",
+      "topic": "Daymark calendar cards",
+      "audience": "Busy household planners",
+      "purpose": "Show a paper scheduling concept",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional product brief. All product properties are invented for this benchmark, not real commercial claims.",
+      "script": "Daymark is a fictional set of paper scheduling cards described in a small creator brief. The supplied set uses three headings named Today, Later and Done for arranging handwritten tasks. Show the headings together first and then explain the intended movement of a sample card. The sample task is to water a plant and it contains no personal information. Move that task from Later to Today before showing it under Done in the illustration. The creator supplies no claim that this method saves time or changes household behaviour. A final scene presents the three headings in their supplied order without adding new categories. The creator also describes a second example card labelled Review a letter, which stays under Later throughout the illustrated sequence. A third example begins and ends under Done because the supplied task has already been completed. The three headings remain fixed while the first example card moves between their columns. Viewers should not infer that all tasks move at the same time or that the paper cards provide automatic reminders. Invite viewers to test the concept with a small list of their own tasks.",
+      "expectedBeats": [
+        "Today Later Done",
+        "water plant example",
+        "Later to Today to Done",
+        "no time saving promise",
+        "second and third cards remain in place"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-prm-08-01",
+          "metadata": "paper calendar cards labelled today later done",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "doc-01",
+      "category": "documentary",
+      "split": "tuning",
+      "topic": "The fictional paper bridge",
+      "audience": "Young documentary viewers",
+      "purpose": "Explain a miniature bridge demonstration",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "This fictional documentary reconstruction follows a paper bridge built by a classroom model team. The supplied story begins with two blocks placed apart on a table. A flat paper strip rests across the blocks before the team adds any load. The next model uses a folded strip while keeping the same block positions. Students observe the shapes and describe the difference between the two pieces of paper. The supplied reconstruction includes no measured load capacity or recorded failure test. A diagram places both model shapes side by side to show their visible geometry. Close by explaining that the activity introduces structural questions rather than proving how a real bridge performs.",
+      "expectedBeats": [
+        "two blocks",
+        "flat versus folded strip",
+        "visible geometry",
+        "not real bridge performance"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-doc-01-01",
+          "metadata": "paper bridge tabletop model supports",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "doc-02",
+      "category": "documentary",
+      "split": "tuning",
+      "topic": "A fictional archive room",
+      "audience": "General documentary audience",
+      "purpose": "Trace a small archive workflow",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "The fictional North Room archive opens this supplied story with three labelled boxes on a desk. A volunteer records a title from each box on a handwritten inventory sheet. The first box contains drawings, the second contains letters and the third contains photographs in the reconstruction. The supplied story describes no creator names, publication dates or real historical documents. The volunteer places a matching label on each inventory row before returning the boxes to a shelf. A close view of the labels can explain how the record relates to the container. The concluding view shows the completed fictional inventory alongside the closed boxes. The inventory sheet in the reconstruction has separate spaces for the box label, the description and the date of recording. The volunteer copies the supplied descriptions into the appropriate spaces but leaves the date field blank because no recording date is provided. A second view compares an incomplete inventory row with a completed description row. The source account never identifies the person who originally deposited any of the three boxes. End by distinguishing a recorded description from independent authentication of an archive item.",
+      "expectedBeats": [
+        "three named box contents",
+        "matching inventory labels",
+        "closed boxes",
+        "description not authentication",
+        "inventory fields and blank unspecified date"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-doc-02-01",
+          "metadata": "labelled boxes archive desk paper inventory",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "doc-03",
+      "category": "documentary",
+      "split": "tuning",
+      "topic": "A fictional repair workshop",
+      "audience": "General engineering-curious viewers",
+      "purpose": "Show a nontechnical workshop workflow",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "The supplied fictional workshop opens with a damaged training model placed on a clean bench. The technician records its visible condition before moving the model to another part of the bench. A labelled tray holds the original pieces while a separate sheet records the work to be reviewed. The story does not identify an actual device fault or prescribe an electrical repair procedure. The technician pauses to compare the model against the supplied drawing in the reconstruction. The final inspection checks whether the listed pieces are present rather than making a safety claim. No test result or real customer record is included in this fictional account. Close by showing the written record and explaining why documentation matters.",
+      "expectedBeats": [
+        "training model",
+        "condition record and separate tray",
+        "drawing comparison",
+        "no electrical repair or safety claim"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "doc-04",
+      "category": "documentary",
+      "split": "tuning",
+      "topic": "The fictional community garden",
+      "audience": "Local documentary audience",
+      "purpose": "Tell the supplied garden story",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "In this fictional community garden account, volunteers prepare a small rectangular plot beside a shared path. The supplied story divides the plot into three labelled rows before any seeds are added. One volunteer records the row labels while another places markers at the ends. A later scene shows the rows after the supplied planting activity has finished. The creator did not provide plant species, harvest quantities, dates or measured water use. The visual narrative should focus on the arrangement and the volunteer tasks described in the source. A simple map can connect the labelled rows to the shared path. Finish with the fictional team's plan to return and record observations during a later visit.",
+      "expectedBeats": [
+        "three labelled rows",
+        "markers and records",
+        "after planting",
+        "no harvest or species claims"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-doc-04-01",
+          "metadata": "garden plot planting rows labelled stakes",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "doc-05",
+      "category": "documentary",
+      "split": "held-out",
+      "topic": "The fictional river crossing plan",
+      "audience": "General documentary viewers",
+      "purpose": "Explain supplied planning sequence",
+      "aspect": "16:9",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "This fictional river crossing story starts with a paper map showing two paths and a river. The creator marks a possible crossing point between the paths with a small circle. A second drawing labels a pedestrian route that approaches the marked point from one side. The supplied planning account describes a discussion rather than an approved construction project. No cost estimate, completed bridge, survey measurement or engineering approval appears in the source. The narrative may show the map becoming easier to read as its labels are introduced. A final comparison shows the original map alongside the marked planning drawing. Close by explaining that a proposed route still needs appropriate real-world study before a decision.",
+      "expectedBeats": [
+        "two paths river",
+        "marked crossing",
+        "planning not construction",
+        "no cost/survey/approval"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-doc-05-01",
+          "metadata": "river crossing paper map route markers",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    },
+    {
+      "id": "doc-06",
+      "category": "documentary",
+      "split": "held-out",
+      "topic": "A fictional family photograph box",
+      "audience": "Adult documentary audience",
+      "purpose": "Explain preservation of supplied private stories",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "A fictional family places a closed photograph box on a table during an archival discussion. The supplied account describes a series of handwritten labels stored beside the prints. A family member copies the labels into a notebook while leaving the original prints in the box. No actual person's name, face, date or private document is provided in this benchmark. The documentary treatment can show the closed box, labels represented as blank cards and an ordinary notebook. The account does not establish whether the labels identify the photographs correctly. The family plans to ask relatives about unclear entries before making any firm attribution. End by showing the difference between preserving a label and verifying the story associated with it.",
+      "expectedBeats": [
+        "closed box and labels",
+        "copy labels preserve prints",
+        "no private persons/data",
+        "unverified attribution"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "doc-07",
+      "category": "documentary",
+      "split": "held-out",
+      "topic": "A fictional manuscript study room",
+      "audience": "Adult religious-history learners",
+      "purpose": "Explain manuscript care without historical claims",
+      "aspect": "16:9",
+      "contentPolicy": "sensitive",
+      "assetScenario": "missing",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "The supplied fictional study room account begins with a closed manuscript box on a wooden table. A learner prepares a notebook while a teacher reviews the list of items to be studied. The discussion concerns a method for recording page references and keeping explanatory notes separate. The source does not identify a historical author, manuscript date or actual religious text. A simple text-led reconstruction may illustrate the order of the study tasks without depicting religious figures. The participants record uncertain references for later review instead of filling them with guesses. No claim about authenticity or scholarly endorsement is made in this fictional account. Close by reminding viewers that a written reference should be checked against the actual source.",
+      "expectedBeats": [
+        "closed manuscript box",
+        "page references and separate notes",
+        "no historical author/date/text",
+        "no religious figure or endorsement"
+      ],
+      "candidateFixtures": []
+    },
+    {
+      "id": "doc-08",
+      "category": "documentary",
+      "split": "held-out",
+      "topic": "A fictional solar exhibit",
+      "audience": "Museum visitors",
+      "purpose": "Describe supplied display without performance claims",
+      "aspect": "9:16",
+      "contentPolicy": "standard",
+      "assetScenario": "candidate",
+      "sourceContext": "Creator-supplied fictional documentary reconstruction; names, dates, counts and locations are supplied story facts, not independently verified historical claims.",
+      "script": "This fictional museum exhibit story begins with a display panel and a small demonstration lamp. The creator describes a labelled model showing a solar panel connected to a lamp. A separate illustration marks the light source above the model for the supplied explanatory scene. The account does not include electrical measurements, energy yield, installation costs or test results. The museum guide introduces the labels before asking visitors to inspect the model from the front. A later shot uses the same diagram to connect the described components without adding another device. The story concludes with visitors reading the exhibit note and leaving their questions. The supplied exhibit note has three headings describing the panel, the connection and the lamp in that order. The guide points to the first heading and then moves to the connection shown in the model illustration. A separate close view keeps the lamp and its label visible while the guide discusses how the demonstration is arranged. The creator does not report a measured change in lamp brightness under different conditions. Finish by distinguishing an illustrative model from a measured solar installation.",
+      "expectedBeats": [
+        "solar panel and lamp model",
+        "light source above",
+        "no measurement/cost/yield",
+        "model not installation",
+        "three exhibit headings and no measured brightness"
+      ],
+      "candidateFixtures": [
+        {
+          "assetId": "fixture-doc-08-01",
+          "metadata": "small solar exhibit lamp informational panels",
+          "status": "fictional-candidate-only"
+        }
+      ]
+    }
+  ]
+}

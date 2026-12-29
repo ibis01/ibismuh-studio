@@ -423,6 +423,9 @@ export function registerDefaultHandlers(): void {
   registerJobHandler("studio-render",runStudioRenderJob);
   registerQueueMaintenance(reconcileStudioRenderQueue);
   registerJobHandler("studio-original-music",runOriginalMusicJob);
+  registerJobHandler("studio-slide-direction", async (entityId, payload) => {
+    await (await import("./authored-slide-model-jobs")).runAuthoredSlideModelJob(entityId, payload);
+  });
   registerJobHandler("studio-transition-preview",runStoryTransitionPreviewJob);
   registerQueueMaintenance(reconcileStoryTransitionPreviews);
   registerJobHandler("short", (videoId, payload) => runShortJob(videoId, parseShortPayload(payload)));

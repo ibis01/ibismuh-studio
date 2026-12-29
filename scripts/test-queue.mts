@@ -10,7 +10,7 @@ import { createPrisma } from "../src/lib/ibismuh/prisma-factory.mjs";
 // queue + real worker process:
 //
 //   A. IN-PROCESS — the handler registry + payload plumbing:
-//      registerDefaultHandlers registers every resumable kind — ALL 30
+//      registerDefaultHandlers registers every resumable kind — ALL 31
 //      JobKind values, exhaustively ("upload" joined in Stage 6; the old
 //      "!upload" assertion predated it) — and a claimed handler receives
 //      the entityId + the PARSED Job.payload the route stored at enqueue
@@ -97,7 +97,7 @@ async function phaseA(): Promise<void> {
 
   // Registry completeness — every kind the routes start must be resumable.
   // resumableKinds() is registry-derived (S33 contract fix), so the loop is
-  // a tautology by construction; the real pin is exhaustiveness — all 30
+  // a tautology by construction; the real pin is exhaustiveness — all 31
   // JobKind values registered, no strays (whiteboard joined in S67,
   // consistency in S77, reference in S88, scene3d in S94, scene-recheck in
   // S116, graphics in S123, reconstruction in the Unlimited-SVG phase-7
@@ -114,10 +114,11 @@ async function phaseA(): Promise<void> {
     "scene-recheck", "graphics", "reconstruction", "studio-render",
     "studio-transition-preview",
     "studio-original-music",
+    "studio-slide-direction",
   ];
   ok(
     allKinds.every((k) => kinds.includes(k)),
-    "all 30 JobKind values are handler-registered (upload since Stage 6, whiteboard since S67, consistency since S77, reference since S88, scene3d since S94, scene-recheck since S116, graphics since S123, reconstruction since the Unlimited-SVG phase-7 seam, durable Story since PERF-01, private transition preview since TR02)"
+    "all 31 JobKind values are handler-registered (upload since Stage 6, whiteboard since S67, consistency since S77, reference since S88, scene3d since S94, scene-recheck since S116, graphics since S123, reconstruction since the Unlimited-SVG phase-7 seam, durable Story since PERF-01, private transition preview since TR02)"
   );
   ok(kinds.length === allKinds.length, `no stray handler kinds (got ${kinds.length})`);
 
@@ -206,6 +207,43 @@ async function phaseA(): Promise<void> {
   }
   ok(corruptRow?.status === "done", `corrupt payload still executes (status="${corruptRow?.status}")`);
   ok(corruptSeen === null, `corrupt payload degrades to null (${JSON.stringify(corruptSeen)})`);
+
+  // SL02B model direction uses the existing queue; never replay a whole
+  // inference on failure, and never expose inherited/legacy result content.
+  let directionCalls = 0;
+  registerJobHandler("studio-slide-direction", async () => {
+    directionCalls++;
+    throw new Error("Synthetic transient direction failure");
+  });
+  const direction = await createPendingJob({
+    organizationId: org.id,
+    userId: user.id,
+    kind: "studio-slide-direction",
+    entityId: "probe-slide-direction",
+    payload: { fixture: true },
+  });
+  const { requestJobCancel, jobHistory } = await import("../src/lib/ibismuh/jobs");
+  ok(requestJobCancel("probe-slide-direction", "studio-slide-direction").length === 0,
+    "SL02B generic explicit job cancellation excludes private slide direction");
+  ok(!requestJobCancel("probe-slide-direction").includes("studio-slide-direction"),
+    "SL02B generic all-kinds cancellation excludes private slide direction");
+  const directionDeadline = Date.now() + 20_000;
+  let directionRow = await db.job.findUniqueOrThrow({ where: { id: direction.jobId } });
+  while (Date.now() < directionDeadline && directionRow.status !== "failed") {
+    kickQueue();
+    await sleep(250);
+    directionRow = await db.job.findUniqueOrThrow({ where: { id: direction.jobId } });
+  }
+  ok(directionRow.status === "failed" && directionRow.maxAttempts === 1 &&
+    directionRow.attempts === 1 && directionCalls === 1,
+    "SL02B direction model failure is terminal after exactly one queue attempt");
+  ok(directionRow.resultJson === null, "SL02B failed job has no result content");
+  ok(!directionRow.cancelRequested, "SL02B generic cancellation does not persist a cancellation flag");
+  // History is intentionally a projection, not the underlying Job row.
+  const visible = (await jobHistory(100)).find(item => item.id === direction.jobId);
+  ok(visible && !Object.hasOwn(visible, "resultJson") && !Object.hasOwn(visible, "payload"),
+    "SL02B generic job history never returns private result or payload");
+  registerDefaultHandlers();
 
   await db.organization.delete({ where: { id: org.id } }).catch(() => {});
   await db.user.delete({ where: { id: user.id } }).catch(() => {});

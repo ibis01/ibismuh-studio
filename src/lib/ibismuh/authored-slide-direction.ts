@@ -9,6 +9,7 @@ import { assertCtx } from "./tenant";
 import { db } from "./tenant-db";
 import { getAuthSecret } from "./auth-token";
 import type { AuthoredSlideDirectionDraft,AuthoredSlideDirectionInput,AuthoredSlideDirectionRow } from "./authored-slide-direction-contract";
+import type { StudioRenderTx } from "./studio-render-queue";
 import type { AuthoredSlideAssetDTO } from "./authored-slides-contract";
 
 const normalize=(s:string)=>s.trim().replace(/\s+/g," ");
@@ -99,10 +100,10 @@ type Candidate={asset:AuthoredSlideAssetDTO;terms:string[];rightsStamp:string};
 const tokens=(s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 const stop=new Set(["about","after","again","also","another","because","before","being","between","could","every","first","from","have","into","more","most","other","over","should","some","such","than","that","their","them","then","there","these","they","this","those","through","under","using","very","what","when","where","which","while","will","with","would","your"]);
 const terms=(s:string)=>[...new Set(tokens(s).filter(w=>w.length>=4&&!stop.has(w)))];
-async function catalog(policy:AuthoredSlideDirectionInput["contentPolicy"]):Promise<Candidate[]>{
+async function catalog(policy:AuthoredSlideDirectionInput["contentPolicy"],reader:Pick<StudioRenderTx,"mediaAsset">=db):Promise<Candidate[]>{
   if(policy==="sensitive")return [];
   const ctx=assertCtx("authored slide direction");
-  const rows=await db.mediaAsset.findMany({where:{organizationId:ctx.organizationId,videoId:null,kind:"image",sourceKind:"stock",rightsStatus:"approved",verificationStatus:"pass"},orderBy:[{createdAt:"desc"},{id:"asc"}],take:100});
+  const rows=await reader.mediaAsset.findMany({where:{organizationId:ctx.organizationId,videoId:null,kind:"image",sourceKind:"stock",rightsStatus:"approved",verificationStatus:"pass"},orderBy:[{createdAt:"desc"},{id:"asc"}],take:100});
   return rows.filter(authoredSlideAssetEligible).slice(0,40).flatMap(row=>{
     try{
       const metadata=JSON.parse(row.requestJson??"null");
@@ -170,6 +171,20 @@ function seal(body:DraftBody,orgId:string,userId:string,secret:string):AuthoredS
 function validateCreatorShape(input:AuthoredSlideDirectionInput,rows:AuthoredSlideDirectionRow[]){
   if(rows.map(r=>r.narration).join(" ")!==input.script)return refuse("Draft no longer covers all source words in order",409);
   authorSlides({topic:input.topic,aspect:input.aspect,voice:"piper:en_US-joe-medium",rows:rows.map(r=>({headline:r.headline,layout:r.layout,durationMs:r.durationMs,narration:r.narration,...(r.steps?{steps:r.steps}:{})}))});
+}
+/** Same authenticated base/catalog authority used by model admission and publication. */
+export async function verifyAuthoredDirectionDraft(raw:unknown,expectedFingerprint:unknown,reader:Pick<StudioRenderTx,"mediaAsset">=db):Promise<AuthoredSlideDirectionDraft>{
+ const ctx=assertCtx("authored slide direction");if(!["owner","editor","admin"].includes(ctx.role))return refuse("Editor permission required",403);
+ const secret=getAuthSecret();if(!secret)return refuse("Direction draft signing unavailable",503);
+ const d=obj(raw),{draftFingerprint,...body}=d;
+ if(typeof draftFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(draftFingerprint)||expectedFingerprint!==draftFingerprint)return refuse("Draft fingerprint changed",409);
+ const expected=seal(body as unknown as DraftBody,ctx.organizationId,ctx.userId,secret).draftFingerprint;
+ if(!timingSafeEqual(Buffer.from(expected,"hex"),Buffer.from(draftFingerprint,"hex")))return refuse("Stale, edited or foreign direction draft",409);
+ const draft=d as unknown as AuthoredSlideDirectionDraft;
+ const input=parseDirectionInput(Object.fromEntries(inputKeys.map(k=>[k,d[k]])));
+ const available=await catalog(input.contentPolicy,reader);
+ if(draft.version!==1||draft.method!=="rule-based"||sha256Hex(canonicalStringify(available))!==draft.catalogFingerprint)return refuse("Image catalog changed; direct a fresh draft",409);
+ validateCreatorShape(input,draft.rows);return draft;
 }
 export async function directAuthoredSlides(raw:unknown):Promise<AuthoredSlideDirectionDraft>{
  const ctx=assertCtx("authored slide direction");if(!["owner","editor","admin"].includes(ctx.role))return refuse("Editor permission required",403);
