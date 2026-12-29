@@ -1,0 +1,18 @@
+# SL02G: source-bound editorial review and explicit alternate acceptance
+
+Scope: authored Slides rule-based storyboard review, before applying the unsaved editor fields. Not a model, render, narration, new layout, creative score, fact check, or measured pacing claim. Existing model direction, visual adviser, source contract and held-out benchmark remain separate.
+
+## Creator workflow
+
+Inspect editorial plan for existing source-bound observations (headline repetition, declared layout runs, exact source-atom seams when known, estimated speech slack). Lock individual scenes to prevent alternate requests. Try alternate previews the selected scene only; current draft, image choice, peer scenes and advice do not change. Keep current dismisses the preview locally without a server write. Use alternate rechecks both authenticated signatures, complete current catalog and exact deterministic selected-scene result; only then updates the unsaved draft. The selected image is retained only if the exact candidate identity and metadata remain admitted, otherwise the preview explains the reset. A steps-to-statement change visibly warns that the numbered visual sequence is removed; speech remains intact. This does not imply higher quality. An accepted new base invalidates a model result tied to the old base; no model request occurs automatically. Rule locks are session-local controls, not persistent project locks.
+
+The route is editor-only, actor/tenant-bound, bounded to 256KiB and rate limited by organization (20/minute). The two signed drafts are validated using the preexisting source/catalog authority and exact deterministic alternate operation; observations use the existing SL02D evaluator and live production estimator/atomizer. A 409 prevents stale acceptance; changed outer brief or competing activity invalidates a pending UI preview. No media bytes, network provider, queue job, spend reservation, usage record or database mutation other than existing shared rate-limit accounting. Creating/revising, media rights, narration, and render approval remain separate gates.
+
+## Research rationale, not performance evidence
+
+- Mayer, *Evidence-Based Principles for How to Design Effective Instructional Videos* (2021), [doi:10.1016/j.jarmac.2021.03.007](https://doi.org/10.1016/j.jarmac.2021.03.007): coherence, signaling and segmentation motivate review of source-aligned concise headlines, meaningful visual order, and potential pacing concerns. Here those observations remain descriptive; they are not validated learning outcomes or rendered quality metrics.
+- Chi et al., *Automatic Instructional Video Creation from a Markdown-Formatted Tutorial* (UIST 2021), [HowToCut primary research](https://research.google/pubs/automatic-instructional-video-creation-from-a-markdown-formatted-tutorial/): explicit source-step structure and synchronized visual/narrative content motivate preserving ordered actions. This milestone does not adopt their implementation or claim their video evaluation results. No invented timing or image selection.
+
+## Verification
+
+`scripts/test-sl02g-editorial-alternate.mts` exercises the actual authenticated SQLite route with fictional source and candidate metadata: exact source, selected-only compare, no-op determinism, ordered-step loss, candidate retention, actor and tenant permissions, rejection of obsolete or edited signed drafts, request limits and zero provider/jobs/usage/spend. `e2e/sl02f-visual-advice.spec.ts` extends the existing real creator journey for lock, Keep/Use, current image retention, mobile comparison, and stale catalog refusal; no automatic project save. The exact hosted browser and full CI gates remain mandatory.
