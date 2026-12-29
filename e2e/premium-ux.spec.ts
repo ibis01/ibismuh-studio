@@ -219,6 +219,48 @@ test.describe("Stage 4b premium UX", () => {
     expect(clearedBody.entries).toEqual([]);
   });
 
+  test("installed direct voices are separate from unverified HTTP and saved selection", async ({ page, request }) => {
+    const cookie = await register(request);
+    await page.context().addCookies([{ name: "ibismuh_session", value: cookie.split("=")[1], url: "http://localhost:3000" }]);
+    const headers = { cookie };
+    // A real saved keyless HTTP selection (no service is contacted).
+    const saved = await request.put("/api/settings/ai", { headers, data: { scope:"capability", capability:"tts", provider:"kokoro", model:"kokoro", baseUrl:"http://127.0.0.1:18765/v1" } });
+    expect(saved.status()).toBe(200);
+    const before = await (await request.get("/api/settings/ai", { headers })).json();
+    expect(before.capabilities.tts.baseUrl).toBe("http://127.0.0.1:18765/v1");
+    const library = await (await request.get("/api/voices/library?provider=kokoro", { headers })).json();
+    const direct = library.entries.find((e: {transport?:string;voiceId:string}) => e.transport === "local-direct");
+    expect(direct.voiceId).toBe("kokoro:am_michael");
+    expect(library.entries.filter((e: {transport?:string}) => e.transport === "http").every((e: {availability:string}) => e.availability === "http-unverified")).toBe(true);
+    expect(["local-configured", "local-unavailable"]).toContain(direct.availability);
+    const invalid = await request.post("/api/voices/library/audition", { headers, data: { provider: "piper", voiceId: "kokoro:am_michael", transport: "local-direct" } });
+    expect(invalid.status()).toBe(400);
+    const conflicting = await request.post("/api/settings/ai", { headers, data: { capability: "tts", provider: "kokoro", voice: direct.voiceId, transport: "local-direct", baseUrl: "http://localhost:8880/v1" } });
+    expect((await conflicting.json()).ok).toBe(false);
+    await page.goto("/");
+    await page.waitForSelector("nav[aria-label='Main navigation']");
+    await page.getByRole("navigation", { name: "Main navigation" }).getByText("Voice Studio").click();
+    await page.getByRole("textbox", { name: "Search the voice library" }).fill("Michael");
+    const row = page.getByRole("listitem").filter({hasText:"Michael — local Kokoro"});
+    await expect(row.getByText("Direct local", { exact:true })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({hasText:"Michael — steady male"}).getByText("HTTP unverified", {exact:true})).toBeVisible();
+    if (direct.availability === "local-unavailable") await expect(row.getByText("Local runtime unavailable", {exact:true})).toBeVisible();
+    else await expect(row.getByText("Files found · test needed", {exact:true})).toBeVisible();
+    await stubIncidentalMusic(page);
+    await page.getByRole("navigation", { name:"Main navigation" }).getByText("Settings").click();
+    const voiceRow = page.getByText("Text-to-speech narration (and audio transcription)").locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
+    await expect(voiceRow.getByRole("button",{name:"Test HTTP server",exact:true})).toBeVisible();
+    await expect(voiceRow.getByRole("button",{name:"Test installed local voice"})).toBeVisible();
+    // CI intentionally has no installed model. Never synthesize real voice
+    // on a developer's configured machine from this synthetic browser test.
+    if (direct.availability === "local-unavailable") {
+      await voiceRow.getByRole("button",{name:"Test installed local voice"}).click();
+      await expect(voiceRow.getByRole("status")).toContainText(/not configured|failed model or runtime verification/);
+    }
+    const after = await (await request.get("/api/settings/ai", { headers })).json();
+    expect(after.capabilities.tts).toEqual(before.capabilities.tts);
+  });
+
   test("cast: roster readiness + the Cast-in section (T-4.9)", async ({ page, request }) => {
     const cookie = await register(request);
     await page.context().addCookies([

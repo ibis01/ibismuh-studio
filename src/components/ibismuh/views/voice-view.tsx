@@ -516,6 +516,7 @@ export function VoiceView() {
         <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3 px-1">
           Narration voices
         </p>
+        {(provider === "kokoro" || provider === "piper") && <p className="text-xs text-muted-foreground mb-3 px-1">These are the active HTTP provider voices, not the installed local worker. Use the Direct local Michael or Joe audition in Voice Library above. The HTTP server must be configured and tested separately.</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {voices.map((v) => {
             const profile = byProviderVoiceId.get(v.id);
