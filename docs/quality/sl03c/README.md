@@ -27,6 +27,10 @@ Local pure verification: 5 review tests plus 6 existing sequence tests;
 CI registration contract passes. Native test exercises real fictional
 account/photo upload, actionable field focus, repeated headline allowed,
 existing revision endpoint, prior version unchanged and another fictional
-tenant refused. Four viewport checks. Native and final hosted results are
-reported against the exact reviewed commit in the PR; no provider or paid
-requests and no render requested by this milestone.
+tenant refused. Four viewport checks. Exact native local Chromium/SQLite: new review journey and unchanged SL03B
+timeline journey both passed (2/2, 1.3 minutes). The review journey used an
+actual fictional photo, real revision/save, no render job, unchanged prior
+fingerprint and cross-tenant GET refusal. 320/390/768/1440 geometry passed.
+Actual screenshots preserved separately. Changed-file lint and full local
+typecheck passed; CI registration green. No provider or paid requests and no
+render requested by this milestone. Final hosted review gate remains required.
