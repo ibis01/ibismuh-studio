@@ -233,7 +233,7 @@ test.describe("Stage 4b premium UX", () => {
     expect(direct.voiceId).toBe("kokoro:am_michael");
     const expanded = library.entries.filter((e: {transport?:string}) => e.transport === "local-direct");
     expect(expanded).toHaveLength(13);
-    expect(expanded.filter((e: {auditionOnly?:boolean}) => e.auditionOnly)).toHaveLength(12);
+    expect(expanded.filter((e: {auditionOnly?:boolean}) => e.auditionOnly)).toHaveLength(0);
     expect(expanded.find((e: {voiceId:string})=>e.voiceId==="kokoro:bf_emma").locale).toBe("en-GB");
     expect(library.entries.filter((e: {transport?:string}) => e.transport === "http").every((e: {availability:string}) => e.availability === "http-unverified")).toBe(true);
     expect(["local-configured", "local-unavailable"]).toContain(direct.availability);
@@ -270,7 +270,7 @@ test.describe("Stage 4b premium UX", () => {
     await expect(list.getByRole("listitem")).toHaveCount(1);
     const emmaRoute = emma.getByRole("combobox",{name:"Audition route for kokoro:bf_emma"});
     await emmaRoute.selectOption("local-direct");
-    await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
+    await expect(emma.getByText("Audition only",{exact:true})).toHaveCount(0);
     await expect(emma.getByText("en-GB",{exact:true})).toBeVisible();
     if (direct.availability === "local-unavailable") {
       await expect(emma.getByText("Local runtime unavailable",{exact:true})).toBeVisible();
@@ -305,7 +305,7 @@ test.describe("Stage 4b premium UX", () => {
     await expect(list.getByRole("listitem")).toHaveCount(13);
     await expect(emmaRoute).toHaveValue("local-direct");
     await expect(emma.getByText("Files found · test needed",{exact:true})).toBeVisible();
-    await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
+    await expect(emma.getByText("Audition only",{exact:true})).toHaveCount(0);
     await emma.getByRole("button",{name:/^Audition Emma/}).click();
     await expect.poll(() => auditionRequests).toEqual([
       {provider:"kokoro",voiceId:"bf_emma",transport:"http"},

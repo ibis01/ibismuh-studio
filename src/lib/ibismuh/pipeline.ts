@@ -25,7 +25,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { assertCtx, orgId } from "./tenant";
 import { canonicalStringify, sha256Hex, sha256HexBytes } from "./canonical";
 import { resolveLane, type VideoType } from "./studio-lanes";
-import { studioGeometryForLane, isVoiceId, isNativeClassicLocal, usesDurableStudioRender, supportsLocalNarrationLane } from "./studio-catalogs";
+import { studioGeometryForLane, isVoiceId, isNativeClassicLocal, usesDurableStudioRender, supportsLocalNarrationVoiceForLane, isClassicLocalNarrationVoice } from "./studio-catalogs";
 import {
   STAGE_ORDER,
   computeStageFingerprint,
@@ -441,11 +441,19 @@ function proportionalSentenceSpans(sentences: string[], durationMs: number): Sen
  * persisted, and the previous revision is only superseded AFTER the new one
  * exists.
  */
+/** Reject corrupt persisted local selections before provider-capable work. */
+function assertProjectStockVoice(lane:string,voice:string):void {
+  if (!/^(?:kokoro|piper):/i.test(voice)) return;
+  if (!isVoiceId(voice)) throw new HttpError(400, "unknown local stock voice; choose an exact supported identity");
+  if (!supportsLocalNarrationVoiceForLane(lane,voice)) throw new HttpError(400, "local narration voices are supported only in Story and Classic; Classic supports Michael and Joe only");
+}
+
 export async function compilePlan(
   projectId: string,
   options?: { reuseLaneDoc?: PlannerOutput; transitionBase?: { id:string; fingerprint:string; updatedAt:Date; edit?:"motion-set"|"motion-reset" } },
 ): Promise<PlanRevisionDTO> {
   const project = await loadProjectRow(projectId);
+  assertProjectStockVoice(project.lane,project.voice);
   await refuseActiveStoryRender(project);
   const lane = resolveLane(project.lane);
   const aspect = asAspect(project.aspect);
@@ -1123,6 +1131,7 @@ export async function generateNarrationReceipt(
   const revRow = await requireCurrentRevisionRow(project);
   const laneDoc = parseLaneDoc(revRow.laneDocJson);
   if(laneDoc.scenes.some(s=>s.storyMotion))throw new HttpError(409,"Reset authored Story motion before regenerating measured narration");
+  assertProjectStockVoice(project.lane,project.voice);
   const voiceId = isVoiceId(project.voice) ? project.voice : "tongtong";
 
   const fullNarration = laneDoc.scenes
@@ -1136,7 +1145,7 @@ export async function generateNarrationReceipt(
   let measuredSentenceSpans: SentenceSpan[] | null = null;
   const localIdentity = localNarrationIdentity(voiceId);
   if (localIdentity) {
-    if (!supportsLocalNarrationLane(laneDoc.lane)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
+    if (!supportsLocalNarrationVoiceForLane(laneDoc.lane,voiceId)) throw new HttpError(400, "local narration voices are supported only in Story and Classic; Classic supports Michael and Joe only");
     // One local model load for the complete narration, one WAV per sentence.
     // Derive sentence windows from cumulative exact PCM sample counts (avoid rounding drift).
     const sentences = laneDoc.scenes.flatMap(scene => isNativeClassicLocal(project.lane,project.voice)?classicLocalSentences(scene.narration):splitSentences(scene.narration));
@@ -1177,29 +1186,33 @@ export async function generateNarrationReceipt(
     throw new HttpError(502, "voice provider returned invalid audio metadata", ttsUnavailable().detail);
   }
 
-  if(isNativeClassicLocal(project.lane,project.voice)){
-    if(!localIdentity||!measuredSentenceSpans?.length)throw new HttpError(409,"Classic local measured narration receipt required");
+  // New Story stock voices use immutable PCM and the existing admission/CAS
+  // boundary; legacy Michael/Joe Story storage behavior stays unchanged.
+  const stockStory = project.lane === "story" && !!localIdentity && !isClassicLocalNarrationVoice(voiceId);
+  if(isNativeClassicLocal(project.lane,project.voice)||stockStory){
+    if(!localIdentity||!measuredSentenceSpans?.length)throw new HttpError(409,stockStory?"Story local measured narration receipt required":"Classic local measured narration receipt required");
     const contentHash=sha256HexBytes(result.wav);
     const storageKey=`${projectId}/narration-${contentHash}.wav`;
     const filePath=safeAssetPath(storageKey);
     await mkdir(path.dirname(filePath),{recursive:true});
     try{await writeFile(/*turbopackIgnore: true*/filePath,result.wav,{flag:"wx"});}
-    catch(err){if((err as NodeJS.ErrnoException).code!=="EEXIST"||sha256HexBytes(await readFile(/*turbopackIgnore: true*/filePath))!==contentHash)throw new HttpError(409,"Classic immutable narration storage refused");}
+    catch(err){if((err as NodeJS.ErrnoException).code!=="EEXIST"||sha256HexBytes(await readFile(/*turbopackIgnore: true*/filePath))!==contentHash)throw new HttpError(409,stockStory?"Story immutable narration storage refused":"Classic immutable narration storage refused");}
     const receipt=buildAudioReceipt({sourceHash:contentHash,narrationTextHash:localNarrationTextHash(fullNarration),durationMs:result.durationMs,sampleRate:result.sampleRate,channels:result.channels,silenceSpans:[],sentenceSpans:measuredSentenceSpans,normalization:{applied:false},provider:localIdentity.provider,model:localIdentity.model});
     // Publish only under the same admission lock and exact initial project
     // identity. The immutable hash file is never overwritten by another take.
+    const publishedAt=new Date();
     const asset=await db.$transaction(async tx=>{
       await lockStudioAdmission(tx,orgId());
-      if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}}))throw new HttpError(409,"cannot change Classic narration while rendering");
-      const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:revRow.id,voice:project.voice},data:{updatedAt:new Date()}});
-      if(guard.count!==1)throw new HttpError(409,"Classic changed during narration generation; reload");
+      if(await tx.renderJob.findFirst({where:{projectId,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}}}))throw new HttpError(409,stockStory?"cannot change Story narration while rendering":"cannot change Classic narration while rendering");
+      const guard=await tx.studioProject.updateMany({where:{id:projectId,organizationId:orgId(),updatedAt:project.updatedAt,currentPlanRevisionId:revRow.id,voice:project.voice},data:{updatedAt:publishedAt}});
+      if(guard.count!==1)throw new HttpError(409,stockStory?"Story changed during narration generation; reload":"Classic changed during narration generation; reload");
       const data={storageKey,contentHash,durationMs:result.durationMs,provider:localIdentity.provider,bytes:result.wav.length};
       const a=await tx.assetRecord.upsert({where:{projectId_assetId:{projectId,assetId:"narration-audio"}},create:{projectId,organizationId:orgId(),assetId:"narration-audio",kind:"audio",sourceKind:"generated",license:"Generated — creator owned",...data},update:data});
       await tx.audioReceiptRecord.create({data:{projectId,organizationId:orgId(),sourceHash:contentHash,durationMs:result.durationMs,sampleRate:result.sampleRate,channels:result.channels,receiptJson:serializeAudioReceipt(receipt),narrationAssetId:a.id}});
       return a;
     });
-    await writeStudioEvent(projectId,"audio-measure",`Classic local measured narration: ${result.durationMs}ms @ ${result.sampleRate}Hz`);
-    const planRevision=await compilePlan(projectId,{reuseLaneDoc:laneDoc});
+    await writeStudioEvent(projectId,"audio-measure",`${stockStory?"Story":"Classic"} local measured narration: ${result.durationMs}ms @ ${result.sampleRate}Hz`);
+    const planRevision=await compilePlan(projectId,{reuseLaneDoc:laneDoc,...(stockStory?{transitionBase:{id:revRow.id,fingerprint:revRow.fingerprint,updatedAt:publishedAt}}:{})});
     return {audioReceipt:receipt,planRevision,narrationAssetId:asset.id};
   }
 
@@ -1842,6 +1855,7 @@ async function runRenderJob(jobId: string): Promise<void> {
   const pushEvent = (e: Omit<RenderEvent, "at">) => events.push({ ...e, at: Date.now() });
 
   try {
+    assertProjectStockVoice(project.lane,project.voice);
     const execution=studioRenderExecution();
     if(usesDurableStudioRender(project.lane,project.voice)&&!execution)throw new LeaseLostError("Studio native render requires durable worker lease");
     if (job.cancelRequested || await verifyStudioLease()) {
@@ -2250,6 +2264,7 @@ async function storyAdmissionTier():Promise<string>{
 export async function startRender(projectId: string, captionMode: "clean" | "burned" = "clean"): Promise<JobDTO> {
   await reconcileStudioRenderForProject(projectId);
   const project = await loadProjectRow(projectId);
+  assertProjectStockVoice(project.lane,project.voice);
   const lane = resolveLane(project.lane);
   const { revRow, plan } = await loadRenderPlan(project); // 409 "compile a plan first" when absent
   const nativeClassic=isNativeClassicLocal(lane.type,project.voice),durable=usesDurableStudioRender(lane.type,project.voice);

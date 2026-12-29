@@ -1,3 +1,4 @@
+import { DIRECT_VOICES, type DirectStockVoiceId } from "./providers/direct-voice-contract";
 // types.ts — THE BRIEF-LEVEL CATALOGS (formats, render modes, aspects, voices).
 //
 // These are the catalogs the API validates briefs against; the lane
@@ -91,21 +92,25 @@ const CLOUD_VOICES = [
   { id: "chuichui", label: "Chuichui", desc: "Lively, upbeat tone" },
 ] as const;
 
-export const LOCAL_NARRATION_VOICES = [
-  { id: "kokoro:am_michael", label: "Kokoro Michael", desc: "Local CPU · expressive English · operator setup required" },
-  { id: "piper:en_US-joe-medium", label: "Piper Joe", desc: "Local CPU · lighter English · operator setup required" },
-] as const;
+export const LOCAL_NARRATION_VOICES = DIRECT_VOICES.map(voice => ({
+  id: voice.voiceId,
+  label: `${voice.provider === "kokoro" ? "Kokoro" : "Piper"} ${voice.name}`,
+  desc: voice.voiceId === "kokoro:am_michael" ? "Local CPU · expressive English · operator setup required" : voice.provider === "piper" ? "Local CPU · lighter English · operator setup required" : `Local CPU · ${voice.locale === "en-GB" ? "British" : "American"} English · operator setup required`,
+}));
 export const VOICES = [...CLOUD_VOICES, ...LOCAL_NARRATION_VOICES] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
-export function isLocalNarrationVoiceId(v: string): v is (typeof LOCAL_NARRATION_VOICES)[number]["id"] {
+export type LocalNarrationVoiceId = DirectStockVoiceId;
+export function isLocalNarrationVoiceId(v: string): v is LocalNarrationVoiceId {
   return LOCAL_NARRATION_VOICES.some(voice => voice.id === v);
 }
+export function isClassicLocalNarrationVoice(v:string):boolean {return DIRECT_VOICES.some(voice=>voice.voiceId===v&&voice.classicNarration);}
 export function supportsLocalNarrationLane(lane:string):boolean { return lane==="story"||lane==="classic"; }
-export function isNativeClassicLocal(lane:string,voice:string):boolean { return lane==="classic"&&isLocalNarrationVoiceId(voice); }
+export function supportsLocalNarrationVoiceForLane(lane:string,voice:string):boolean {return isLocalNarrationVoiceId(voice)&&(lane==="story"||lane==="classic"&&isClassicLocalNarrationVoice(voice));}
+export function isNativeClassicLocal(lane:string,voice:string):boolean { return lane==="classic"&&isClassicLocalNarrationVoice(voice); }
 export function supportsStudioMusicControls(lane:string,voice:string):boolean { return lane==="story"||isNativeClassicLocal(lane,voice); }
 export function usesDurableStudioRender(lane:string,voice:string):boolean { return lane==="story"||isNativeClassicLocal(lane,voice); }
 export function voicesForLane(lane: string) {
-  return supportsLocalNarrationLane(lane) ? VOICES : CLOUD_VOICES;
+  return lane==="story" ? VOICES : lane==="classic" ? [...CLOUD_VOICES,...LOCAL_NARRATION_VOICES.filter(v=>isClassicLocalNarrationVoice(v.id))] : CLOUD_VOICES;
 }
 
 export function isVoiceId(v: string): v is VoiceId {
