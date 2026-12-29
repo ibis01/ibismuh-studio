@@ -1137,3 +1137,194 @@ export function verifiedDispatchAdmission(grants:readonly VerifiedDispatchGrant[
   };
 }
 export const reserveVerifiedExternalDispatch=verifiedDispatchAdmission(reviewedExternalGrants);
+
+// PROV02B detached accounting preflight, never used by production adapters.
+// The scoped SpendReservation remains the live-actor mirror; the detached
+// receipt counts exactly once and survives the existing user/org cascades.
+// No raw actor identity, credential or provider account/operation string is
+// written to this table. All refs are pseudonymous, not anonymous.
+export interface RetainedPreflightHold {
+  id:string;
+  reservedUnits:number;
+  reservedMicroUsd:number;
+  settle(actual:{units:number;microUsd:number}|null):Promise<void>;
+}
+export function createRetainedDispatchPreflight(
+  grants:readonly import("./providers/reviewed-spend-evidence").ReviewedAccountQuote[],
+  fixtureKey:Uint8Array,
+){
+  // Freeze input copies so an in-flight operation cannot silently change quote.
+  const snapshots=grants.map(g=>Object.freeze({...g}));
+  const key=Uint8Array.from(fixtureKey);
+  const fixtureUrl=process.env.DATABASE_URL??"";
+  // The synthetic factory is NOT an external enrollment mechanism. It may
+  // only touch the independently named disposable test DB, not a real tenant
+  // database, even if a future caller accidentally imports it.
+  const requireFixture=async()=>{
+    const {RetainedDispatchRefusedError}=await import("./providers/reviewed-spend-evidence");
+    if(process.env.DATABASE_URL!==fixtureUrl)throw new RetainedDispatchRefusedError("fixture datasource changed");
+    if(/^file:\/tmp\/prov02b-fixture-[A-Za-z0-9]+\/db\.sqlite$/.test(fixtureUrl))return;
+    const mode=process.env.IBISMUH_STUDIO_PROV02B_PG_FIXTURE;
+    if(mode==="1"&&process.env.CI==="true"&&process.env.GITHUB_ACTIONS==="true"&&fixtureUrl==="postgres://tf:tf@localhost:5432/ibismuh")return;
+    if(mode==="local"){
+      const dir=process.env.IBISMUH_STUDIO_PROV02B_PG_DIR??"";
+      try{
+        const u=new URL(fixtureUrl);
+        if(/^\/tmp\/prov02b-pg-[A-Za-z0-9]+$/.test(dir)&&u.protocol==="postgres:"&&u.hostname==="127.0.0.1"&&Number(u.port)>=1024&&u.username==="prov02b_fixture"&&/^[a-f0-9]{32}$/.test(u.password)&&/^\/prov02b_fixture_[a-f0-9]{12}$/.test(u.pathname)&&!u.search&&!u.hash){
+          const {readFile}=await import("node:fs/promises");
+          if((await readFile(dir+"/fixture-db","utf8")).trim()===u.pathname.slice(1))return;
+        }
+      }catch{/* closed: missing fixture marker */}
+    }
+    throw new RetainedDispatchRefusedError("disposable fixture datasource required; production disabled");
+  };
+  return async(req:import("./providers/reviewed-spend-evidence").RetainedDispatchRequest):Promise<RetainedPreflightHold>=>{
+    await requireFixture();
+    const {verifyReviewedAccountQuote,retainedOperationRef,retainedTenantRef,RetainedDispatchRefusedError}=await import("./providers/reviewed-spend-evidence");
+    const actor=currentCtx();
+    const q=snapshots.find(g=>g.id===req.grantId);
+    const request=Object.freeze({...req});
+    const checked=verifyReviewedAccountQuote(q,request,actor);
+    if(!actor)throw new RetainedDispatchRefusedError("tenant required");
+    const quote=checked.quote,id=retainedOperationRef(key,actor,request.operationId),tenantRef=retainedTenantRef(key,actor);
+    const {rawDatabase}=await import("./raw-db/billing");
+    const {isLocalSqliteUrl,resolveDatabaseUrl}=await import("./datasource-url.mjs");
+    const sqlite=isLocalSqliteUrl(resolveDatabaseUrl());
+    const txOptions=sqlite?undefined:{isolationLevel:"Serializable" as const,timeout:60_000,maxWait:15_000};
+    const checkMember=async(tx:import("@prisma/client").Prisma.TransactionClient)=>{
+      const membership=await tx.membership.findUnique({where:{userId_organizationId:{userId:actor.userId,organizationId:actor.organizationId}}});
+      if(!membership||!["owner","admin","editor"].includes(membership.role))
+        throw new RetainedDispatchRefusedError("actor membership unavailable");
+    };
+    // The bounded scan is intentional in this offline preflight: never
+    // truncate a real ledger and undercount; production needs indexed
+    // aggregate receipts and explicit operator reconciliations.
+    await rawDatabase.$transaction(async tx=>{
+      if(sqlite)await tx.$executeRaw`UPDATE "ProviderSpendRetention" SET id=id WHERE 1=0`;
+      await checkMember(tx);
+      if(await tx.providerSpendRetention.findUnique({where:{id}}))
+        throw new RetainedDispatchRefusedError("already reserved; reconcile, never redispatch");
+      const [retained,legacy]=await Promise.all([
+        tx.providerSpendRetention.findMany({take:10001}),
+        tx.spendReservation.findMany({take:10001}),
+      ]);
+      if(retained.length>10000||legacy.length>10000)throw new RetainedDispatchRefusedError("ledger requires bounded reconciliation");
+      const current=Date.now();
+      // An expired retained row is not freed automatically. The operator's
+      // lawful retention/closure policy must reconcile it first. No ongoing
+      // actual rows/grants are enabled by this preflight.
+      const validRef=(v:string)=>/^[a-f0-9]{64}$/.test(v);
+      const byId=new Map(retained.map(r=>[r.id,r]));
+      let account=0,tenant=0,deployment=0,windowUnits=0;
+      for(const r of retained){
+        const known=r.state==="settled"||r.state==="overrun";
+        if(!/^prov02b:[a-f0-9]{64}$/.test(r.id)||![r.accountRef,r.tenantRef,r.quotaWindowRef,r.quoteDigest,r.entitlementDigest].every(validRef)||
+          ![r.accountCapMicroUsd,r.tenantCapMicroUsd,r.deploymentCapMicroUsd,r.windowUnitsCap].every(money)||
+          !["pending","uncertain","settled","overrun"].includes(r.state)||!money(r.reservedUnits)||r.reservedUnits<=0||!money(r.reservedMicroUsd)||
+          (known?(!money(r.actualUnits??-1)||!money(r.actualMicroUsd??-1)):r.actualUnits!==null||r.actualMicroUsd!==null)||
+          !Number.isFinite(r.retainUntil.getTime())||r.retainUntil.getTime()<=current||
+          r.windowStartAt.getTime()>=r.windowEndAt.getTime()||
+          r.state==="overrun")
+          throw new RetainedDispatchRefusedError("retention ledger requires reconciliation");
+        const cost=known?(r.actualMicroUsd??0):r.reservedMicroUsd;
+        const units=known?(r.actualUnits??0):r.reservedUnits;
+        if(r.deploymentCapMicroUsd!==quote.deploymentCapMicroUsd)throw new RetainedDispatchRefusedError("deployment cap revision requires review");
+        deployment+=cost;
+        if(r.tenantRef===tenantRef){
+          if(r.tenantCapMicroUsd!==quote.tenantCapMicroUsd)throw new RetainedDispatchRefusedError("tenant cap revision requires review");
+          tenant+=cost;
+        }
+        if(r.accountRef===quote.accountRef){
+          if(r.accountCapMicroUsd!==quote.accountCapMicroUsd)throw new RetainedDispatchRefusedError("account cap revision requires review");
+          account+=cost;
+          // A new differently described overlapping entitlement cannot reset
+          // the window count (including a change of quota unit).
+          if(r.windowStartAt.getTime()<quote.windowEndMs&&quote.windowStartMs<r.windowEndAt.getTime()&&r.quotaWindowRef!==checked.quotaWindowRef)
+            throw new RetainedDispatchRefusedError("overlapping entitlement window requires review");
+          if(r.quotaWindowRef===checked.quotaWindowRef){
+            if(r.entitlementDigest!==checked.entitlementDigest||r.windowUnitsCap!==quote.accountWindowUnitsCap)
+              throw new RetainedDispatchRefusedError("entitlement revision requires review");
+            windowUnits+=units;
+          }
+        }
+      }
+      for(const r of legacy){
+        if(r.id.startsWith("prov02b:")){
+          const detached=byId.get(r.id);
+          // Active mirrors must agree, but missing mirrors are expected after
+          // a lawful actor/user/org deletion. Never double-count a pair.
+          const known=detached&&(detached.state==="settled"||detached.state==="overrun");
+          if(!detached||r.estimatedMicroUsd!==detached.reservedMicroUsd||
+            (known?(r.status!=="settled"||r.actualCostMicroUsd!==detached.actualMicroUsd):(r.status!=="pending"||r.actualCostMicroUsd!==null)))
+            throw new RetainedDispatchRefusedError("scoped accounting mirror inconsistent");
+          continue;
+        }
+        if(!money(r.estimatedMicroUsd)||!["pending","settled"].includes(r.status)||
+          (r.status==="settled"?!money(r.actualCostMicroUsd??-1):r.actualCostMicroUsd!==null))
+          throw new RetainedDispatchRefusedError("legacy ledger requires reconciliation");
+        // The pre-existing account identity is unknown. Conservatively include
+        // it in every account and full deployment; only still-live tenant
+        // attribution is known. Historical records are NEVER rewritten.
+        const cost=r.status==="settled"?(r.actualCostMicroUsd??0):r.estimatedMicroUsd;
+        account+=cost;deployment+=cost;
+        if(r.organizationId===actor.organizationId)tenant+=cost;
+      }
+      if(![account,tenant,deployment,windowUnits].every(Number.isSafeInteger)||
+        account+checked.reservedMicroUsd>quote.accountCapMicroUsd||
+        tenant+checked.reservedMicroUsd>quote.tenantCapMicroUsd||
+        deployment+checked.reservedMicroUsd>quote.deploymentCapMicroUsd||
+        windowUnits+checked.reservedUnits>quote.accountWindowUnitsCap)
+        throw new RetainedDispatchRefusedError("reviewed account, tenant, deployment or unit quota exhausted");
+      verifyReviewedAccountQuote(quote,request,currentCtx(),Date.now());
+      await tx.providerSpendRetention.create({data:{id,accountRef:quote.accountRef,tenantRef,quotaWindowRef:checked.quotaWindowRef,
+        windowStartAt:new Date(quote.windowStartMs),windowEndAt:new Date(quote.windowEndMs),quoteDigest:checked.quoteDigest,
+        entitlementDigest:checked.entitlementDigest,accountCapMicroUsd:quote.accountCapMicroUsd,tenantCapMicroUsd:quote.tenantCapMicroUsd,
+        deploymentCapMicroUsd:quote.deploymentCapMicroUsd,windowUnitsCap:quote.accountWindowUnitsCap,
+        reservedUnits:checked.reservedUnits,reservedMicroUsd:checked.reservedMicroUsd,retainUntil:new Date(quote.retainUntilMs),state:"pending"}});
+      await tx.spendReservation.create({data:{id,organizationId:actor.organizationId,userId:actor.userId,provider:quote.provider,model:quote.model,
+        estimatedMicroUsd:checked.reservedMicroUsd,status:"pending"}});
+    },txOptions);
+    return {id,reservedUnits:checked.reservedUnits,reservedMicroUsd:checked.reservedMicroUsd,async settle(actual){
+      await requireFixture();
+      if(actual!==null&&(!money(actual.units)||!money(actual.microUsd)))throw new RetainedDispatchRefusedError("invalid actual receipt");
+      const current=currentCtx();
+      if(!current||current.userId!==actor.userId||current.organizationId!==actor.organizationId)
+        throw new RetainedDispatchRefusedError("settlement actor mismatch");
+      await rawDatabase.$transaction(async tx=>{
+        if(sqlite)await tx.$executeRaw`UPDATE "ProviderSpendRetention" SET id=id WHERE 1=0`;
+        await checkMember(tx);
+        const r=await tx.providerSpendRetention.findUnique({where:{id}});
+        const mirror=await tx.spendReservation.findUnique({where:{id}});
+        if(!r||r.quoteDigest!==checked.quoteDigest||!mirror||mirror.userId!==actor.userId||mirror.organizationId!==actor.organizationId||
+          mirror.estimatedMicroUsd!==r.reservedMicroUsd)
+          throw new RetainedDispatchRefusedError("settlement authority unavailable; retain uncertain charge");
+        const next=actual===null?"uncertain":(actual.units>r.reservedUnits||actual.microUsd>r.reservedMicroUsd?"overrun":"settled");
+        if(r.state!=="pending"){
+          if(r.state===next&&r.actualUnits===(actual?.units??null)&&r.actualMicroUsd===(actual?.microUsd??null)&&
+            (actual===null?(mirror.status==="pending"&&mirror.actualCostMicroUsd===null):(mirror.status==="settled"&&mirror.actualCostMicroUsd===actual.microUsd)))return;
+          throw new RetainedDispatchRefusedError("settlement conflict; operator reconciliation required");
+        }
+        if(mirror.status!=="pending"||mirror.actualCostMicroUsd!==null)
+          throw new RetainedDispatchRefusedError("scoped accounting mirror inconsistent");
+        const wrote=await tx.providerSpendRetention.updateMany({where:{id,state:"pending"},data:{state:next,
+          actualUnits:actual?.units??null,actualMicroUsd:actual?.microUsd??null,settledAt:new Date()}});
+        if(wrote.count!==1)throw new RetainedDispatchRefusedError("settlement conflict");
+        // Unknown is not reported as an actual charge. Leave the scoped
+        // mirror pending at worst-case, and the retained state uncertain.
+        if(actual!==null){
+          const settled=await tx.spendReservation.updateMany({where:{id,status:"pending",organizationId:actor.organizationId,userId:actor.userId},
+            data:{status:"settled",actualCostMicroUsd:actual.microUsd,settledAt:new Date()}});
+          if(settled.count!==1)throw new RetainedDispatchRefusedError("settlement mirror conflict");
+        }
+      },txOptions);
+    }};
+  };
+}
+/** Intentionally closed: real account grant enrollment and operator-held
+ * identity/retention authority are not implemented or approved. */
+export async function reserveRetainedExternalDispatch(
+  _req:import("./providers/reviewed-spend-evidence").RetainedDispatchRequest,
+):Promise<RetainedPreflightHold>{
+  const {RetainedDispatchRefusedError}=await import("./providers/reviewed-spend-evidence");
+  throw new RetainedDispatchRefusedError("no production account grant enrollment");
+}

@@ -1295,6 +1295,38 @@ model SpendReservation {
   @@index([userId, status])
 }
 
+// PROV02B preflight only. Pseudonymous account/operation receipts are NOT
+// customer content and must not carry raw user/org/project/key identifiers.
+// No cascade FK: existing scoped SpendReservation deletion semantics remain.
+// Production grants stay empty until approved retention/reconciliation policy.
+model ProviderSpendRetention {
+  id               String   @id
+  accountRef       String
+  tenantRef        String
+  quotaWindowRef   String
+  windowStartAt    DateTime
+  windowEndAt      DateTime
+  quoteDigest      String
+  entitlementDigest String
+  accountCapMicroUsd Int
+  tenantCapMicroUsd Int
+  deploymentCapMicroUsd Int
+  windowUnitsCap   Int
+  reservedUnits    Int
+  reservedMicroUsd Int
+  actualUnits      Int?
+  actualMicroUsd   Int?
+  state            String   @default("pending")
+  retainUntil      DateTime
+  createdAt        DateTime @default(now())
+  settledAt        DateTime?
+
+  @@index([accountRef, state])
+  @@index([accountRef, quotaWindowRef, state])
+  @@index([tenantRef, state])
+  @@index([retainUntil])
+}
+
 // ---------------------------------------------------------------------------
 // Stage 7 (T-7.5) — Billing
 // ---------------------------------------------------------------------------
