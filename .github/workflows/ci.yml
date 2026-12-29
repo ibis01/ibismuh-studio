@@ -373,6 +373,9 @@ jobs:
       - name: Provider lifecycle, tenant and no-spend dispatch integrity
         run: npm run test:prov01-lifecycle
 
+      - name: PROV02 additive verified account reservations (isolated SQLite; no dispatch)
+        run: npm run test:prov02-verified-spend
+
       - name: Queue integration suite (resume contract, real worker restart)
         run: npm run test:queue
 
@@ -1304,6 +1307,11 @@ jobs:
             --from-config-datasource \
             --to-schema prisma/schema.prisma \
             --exit-code
+
+      - name: PROV02 additive verified account reservations (fresh PostgreSQL; no dispatch)
+        env:
+          IBISMUH_STUDIO_PROV02_PG_FIXTURE: "1"
+        run: npm run test:prov02-verified-spend
 
       # The gate — fails the job on any regression.
       - name: Verify healed chain + provider portability (S60 regression battery)
