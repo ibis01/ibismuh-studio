@@ -74,7 +74,7 @@
     "test:voice-director": "node --import tsx scripts/test-voice-director.mts",
     "test:tts-contract": "node --import tsx scripts/test-tts-providers-contract.mts",
     "test:voice-router-identity": "node --import tsx scripts/test-voice-router-identity.mts",
-    "test:local-direct-voice": "node --import tsx scripts/test-local-direct-voice.mts",
+    "test:local-direct-voice": "node --import tsx scripts/test-local-direct-voice.mts && node --import tsx scripts/test-native-stock-narration.mts",
     "test:voice-library": "node --import tsx scripts/test-voice-library.mts",
     "test:voice-segments": "node --import tsx scripts/test-voice-segments.mts",
     "test:storage": "node --import tsx scripts/test-storage.mts",

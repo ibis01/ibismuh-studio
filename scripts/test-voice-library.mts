@@ -114,7 +114,7 @@ async function main() {
     const kokoro = lib.entries.filter(e => e.provider === "kokoro");
     ok(kokoro.filter(e => e.transport === "http").every(e => e.availability === "http-unverified"), "Kokoro HTTP catalog never claims readiness without a test");
     const directKokoro = kokoro.filter(e => e.transport === "local-direct");
-    ok(directKokoro.length === 13 && directKokoro.filter(e => e.auditionOnly).length === 12 && directKokoro.some(e => e.voiceId === "kokoro:am_michael" && !e.auditionOnly), "Kokoro direct 13 exact stock voices, 12 audition-only");
+    ok(directKokoro.length === 13 && directKokoro.every(e => !e.auditionOnly), "Kokoro direct 13 exact stock voices, all eligible stock project narrators");
     ok(directKokoro.filter(e=>e.locale === "en-GB" && e.accent === "British").length === 4 && directKokoro.filter(e=>e.locale === "en-US" && e.accent === "American").length === 9, "Kokoro direct locale metadata matches stock ID dialect");
     const grouped = groupVoiceLibrary(kokoro);
     ok(grouped.length === 13 && grouped.every(g => g.routes.length === 2), "26 Kokoro transport rows become 13 stock identities, each preserving both routes");
@@ -126,7 +126,7 @@ async function main() {
     const configured = groupVoiceLibrary([http, {...direct, availability:"local-configured"}])[0];
     const unavailable = groupVoiceLibrary([http, {...direct, availability:"local-unavailable"}])[0];
     ok(chooseVoiceRoute(configured).transport === "local-direct", "configured local files prefer direct audition without marking it ready");
-    ok(chooseVoiceRoute(configured, "http") === http && http.voiceId === "bf_emma" && chooseVoiceRoute(configured, "local-direct").voiceId === "kokoro:bf_emma" && chooseVoiceRoute(configured, "local-direct").auditionOnly === true, "explicit HTTP/direct route preserves exact entry and restrictions");
+    ok(chooseVoiceRoute(configured, "http") === http && http.voiceId === "bf_emma" && chooseVoiceRoute(configured, "local-direct").voiceId === "kokoro:bf_emma" && chooseVoiceRoute(configured, "local-direct").auditionOnly !== true, "explicit HTTP/direct route preserves exact entry and stock project eligibility");
     ok(chooseVoiceRoute(unavailable) === http && chooseVoiceRoute(unavailable, "local-direct").availability === "local-unavailable", "unavailable direct remains selectable and truthful; HTTP is only a presented default");
     ok(matchesVoiceGroup(emma, "British female") && matchesVoiceGroup(emma, "local Kokoro") && !matchesVoiceGroup(emma,"unmatched"), "search across either transport retains the entire stock identity");
     const clone1 = {...http, profileId:"clone-one"};
