@@ -408,3 +408,24 @@ test("authored Slides creator edits and saves a new version without losing the o
   const old=await page.request.get(`/api/videos/${original.id}`);expect(old.ok()).toBeTruthy();expect((await old.json()).video.authoredSlideDeck).toEqual(original.authoredSlideDeck);
   await page.getByLabel("Deck version").selectOption(revised.id);await expect(page.getByLabel("Deck version")).toHaveValue(revised.id);await expect(page.getByLabel("Edit current deck")).toBeEnabled();
 });
+
+test("explicit authored Slides stock narrator persists without starting speech or render",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();
+  await page.getByLabel("Build authored silent deck").click();
+  const voice=page.getByLabel("Authored deck voice");await expect(voice).toHaveValue("");
+  await voice.selectOption("kokoro:bf_emma");
+  await page.getByLabel("Authored deck title").fill(`Stock Slides ${RUN}`);
+  for(let i=1;i<=8;i++){
+    await page.getByLabel(`Slide ${i} design`).selectOption("statement");
+    await page.getByLabel(`Slide ${i} headline`).fill(`Fictional idea ${i}`);
+    await page.getByLabel(`Slide ${i} narration`).fill(`Fictional sentence ${i}.`);
+  }
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");await page.getByLabel("Create authored narrated deck").click();const created=await creating;expect(created.status()).toBe(201);
+  const {video}=await created.json();expect(video.authoredSlideDeck.voice).toBe("kokoro:bf_emma");expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible({timeout:60_000});
+  await expect(page.getByText(/Local voice · Emma · measured speech/)).toBeVisible();
+  await expect(page.getByLabel("Generate local narration")).toBeEnabled();
+  await expect(page.getByLabel("Render authored narrated deck")).toBeDisabled();
+});

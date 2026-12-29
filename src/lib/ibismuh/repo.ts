@@ -14,7 +14,7 @@ import { db } from "@/lib/ibismuh/tenant-db";
 import { orgId } from "./tenant";
 import { canonicalStringify, sha256Hex } from "./canonical";
 import { LANE_ORDER, isVideoType, resolveLane, resolveRenderAspect } from "./studio-lanes";
-import { VOICES, isVoiceId, isLocalNarrationVoiceId, supportsLocalNarrationLane, isNativeClassicLocal } from "./studio-catalogs";
+import { VOICES, isVoiceId, isLocalNarrationVoiceId, supportsLocalNarrationVoiceForLane, isNativeClassicLocal } from "./studio-catalogs";
 import { narrationReceiptMatchesVoice } from "./providers/story-local-tts";
 import type { BriefSceneInput, StudioBrief } from "./planner-types";
 import {
@@ -116,7 +116,7 @@ export async function createProject(body: unknown): Promise<ProjectState> {
   if (!isVoiceId(voice)) {
     throw new HttpError(400, `unknown voice "${voice}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
   }
-  if (isLocalNarrationVoiceId(voice) && !supportsLocalNarrationLane(lane.type)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
+  if (isLocalNarrationVoiceId(voice) && !supportsLocalNarrationVoiceForLane(lane.type,voice)) throw new HttpError(400, "local narration voices are supported only in Story and Classic; Classic supports Michael and Joe only");
   const aspect = resolveRenderAspect(lane.renderMode, typeof b.aspect === "string" ? b.aspect : null);
   const tone = optionalTrimmed(b.tone, "tone") ?? "informative";
   const title = optionalTrimmed(b.title, "title") ?? topic.slice(0, 80);
@@ -260,7 +260,7 @@ export async function updateProject(id: string, patch: unknown): Promise<Project
     if (typeof p.voice !== "string" || !isVoiceId(p.voice)) {
       throw new HttpError(400, `unknown voice "${String(p.voice)}" — valid voices: ${VOICES.map((v) => v.id).join(", ")}`);
     }
-    if (isLocalNarrationVoiceId(p.voice) && !supportsLocalNarrationLane(lane.type)) throw new HttpError(400, "local narration voices are supported only in Story and Classic");
+    if (isLocalNarrationVoiceId(p.voice) && !supportsLocalNarrationVoiceForLane(lane.type,p.voice)) throw new HttpError(400, "local narration voices are supported only in Story and Classic; Classic supports Michael and Joe only");
     voice = p.voice;
   }
   if(isNativeClassicLocal(lane.type,row.voice)&&!isNativeClassicLocal(lane.type,voice)&&row.musicSelectionJson!==null)

@@ -2,6 +2,7 @@
 import type { StudioDuckIntensity } from "./studio-music-contract";
 import type { AudioReceipt } from "./audio-receipt";
 import type { SlideSpec } from "./slides";
+import type { DirectStockVoiceId } from "./providers/direct-voice-contract";
 export interface AuthoredSlideInput {
   durationMs: number; layout: "statement"|"steps"|"bars"|"photo"; headline:string;
   steps?:string[]; bars?:{label:string;value:number}[]; source?:string;
@@ -30,7 +31,7 @@ export interface AuthoredSlidesDeckV2 {
 export interface AuthoredSlidesDeckV3 {
   version:3;aspect:AuthoredSlideAspect;fingerprint:string;rows:AuthoredSlideImageRow[];
 }
-export type AuthoredSlideVoice="piper:en_US-joe-medium"|"kokoro:am_michael";
+export type AuthoredSlideVoice=DirectStockVoiceId;
 export interface AuthoredSlidesDeckV4 {
   version:4;aspect:AuthoredSlideAspect;voice:AuthoredSlideVoice;fingerprint:string;rows:(AuthoredSlideImageRow&{narration:string})[];
 }

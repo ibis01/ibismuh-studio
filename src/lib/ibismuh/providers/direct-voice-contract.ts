@@ -1,14 +1,14 @@
 // Explicit stock voices in the hash-pinned, installed v1.0 bank. Separate
-// direct audition transport; not a replacement for HTTP or project narration.
+// direct local transport; not a replacement for HTTP. Project selection stays explicit.
 const KOKORO_FILES = ["kokoro-v1.0.onnx", "voices-v1.0.bin"] as const;
-const kokoro = (id: string, name: string, gender: "male" | "female", locale: "en-US" | "en-GB", projectNarration = false) => ({
-  provider: "kokoro" as const, voiceId: `kokoro:${id}`, label: `${name} — local Kokoro (${gender})`, files: KOKORO_FILES,
-  locale, projectNarration, model: `Kokoro-82M-v1.0/${id}`, sampleRate: 24000,
+const kokoro = <Id extends string>(id: Id, name: string, gender: "male" | "female", locale: "en-US" | "en-GB", classicNarration = false) => ({
+  provider: "kokoro" as const, voiceId: `kokoro:${id}` as const, name, label: `${name} — local Kokoro (${gender})`, files: KOKORO_FILES,
+  locale, projectNarration: true as const, classicNarration, model: `Kokoro-82M-v1.0/${id}`, sampleRate: 24000,
 });
 export const DIRECT_VOICES = [
   // Retain historical two entries, identity and ordering.
   kokoro("am_michael", "Michael", "male", "en-US", true),
-  { provider: "piper" as const, voiceId: "piper:en_US-joe-medium", label: "Joe — local Piper (male)", files: ["piper-joe.onnx", "piper-joe.onnx.json"], locale: "en-US", projectNarration: true, model: "Piper/en_US-joe-medium@6992629", sampleRate: 22050 },
+  { provider: "piper" as const, voiceId: "piper:en_US-joe-medium" as const, name: "Joe", label: "Joe — local Piper (male)", files: ["piper-joe.onnx", "piper-joe.onnx.json"], locale: "en-US", projectNarration: true as const, classicNarration: true, model: "Piper/en_US-joe-medium@6992629", sampleRate: 22050 },
   kokoro("af_heart", "Heart", "female", "en-US"),
   kokoro("af_bella", "Bella", "female", "en-US"),
   kokoro("af_nicole", "Nicole", "female", "en-US"),
@@ -22,6 +22,7 @@ export const DIRECT_VOICES = [
   kokoro("bm_george", "George", "male", "en-GB"),
   kokoro("bm_lewis", "Lewis", "male", "en-GB"),
 ] as const;
+export type DirectStockVoiceId = (typeof DIRECT_VOICES)[number]["voiceId"];
 export function directVoice(provider: string, voiceId: string) {
   return DIRECT_VOICES.find(v => v.provider === provider && v.voiceId === voiceId);
 }

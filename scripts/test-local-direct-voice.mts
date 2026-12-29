@@ -20,7 +20,7 @@ const second = await mkdtemp(join(tmpdir(), "studio-direct-voice-other-"));
 const envKeys = ["IBISMUH_LOCAL_TTS_PYTHON", "IBISMUH_LOCAL_TTS_MODEL_DIR"] as const;
 const prior = envKeys.map(k => process.env[k]);
 const voice = DIRECT_VOICES[0];
-const newVoices = DIRECT_VOICES.filter(v => !v.projectNarration);
+const newVoices = DIRECT_VOICES.filter(v => !v.classicNarration);
 const kokoro = DIRECT_VOICES.filter(v => v.provider === "kokoro");
 assert.equal(newVoices.length, 12);
 assert.deepEqual(kokoro.map(v=>v.voiceId).sort(), KOKORO_VOICES.map(v=>`kokoro:${v.id}`).sort());
@@ -59,7 +59,9 @@ with tempfile.TemporaryDirectory() as d:
             p.write_text(json.dumps({'voice':voice,'texts':['test']}))
             try: m['checked_request'](p)
             except ValueError: pass
-            else: raise AssertionError('new voice admitted to project')
+            else: raise AssertionError('new voice admitted without explicit purpose')
+            p.write_text(json.dumps({'voice':voice,'texts':['test','second'],'purpose':'project'}))
+            assert m['checked_request'](p)==(voice,['test','second'],'project')
     for req in [{'voice':'kokoro:unknown','texts':['test'],'purpose':'audition'}, {'voice':'kokoro:af_heart','texts':['a','b'],'purpose':'audition'}, {'voice':'kokoro:af_heart','texts':['a'*301],'purpose':'audition'}, {'voice':'kokoro:am_michael','texts':['test'],'purpose':'invalid'}]:
         p.write_text(json.dumps(req))
         try: m['checked_request'](p)
@@ -78,10 +80,10 @@ try {
   await assert.rejects(auditionDirectVoice({ ...voice, voiceId: "af_heart" }), /exact supported/);
   await assert.rejects(auditionDirectVoice({ ...voice, voiceId: "kokoro:af_unknown" }), /exact supported/);
   for (const v of newVoices) {
-    assert.equal(localNarrationIdentity(v.voiceId), null);
-    assert.equal(isLocalNarrationVoiceId(v.voiceId), false);
+    assert.deepEqual(localNarrationIdentity(v.voiceId),{provider:"kokoro-local",model:v.model,sampleRate:24000});
+    assert.equal(isLocalNarrationVoiceId(v.voiceId), true);
     await assert.rejects(auditionDirectVoice(v), (error) => error instanceof LocalNarrationError && error.status === 503 && /not configured/.test(error.message));
-    await assert.rejects(synthesizeLocalNarrationParts(["not a project voice"], v.voiceId), /unknown local Story voice/);
+    await assert.rejects(synthesizeLocalNarrationParts(["explicit project voice"], v.voiceId), (error)=>error instanceof LocalNarrationError&&error.status===503);
     await assert.rejects(synthesizeLocalNarrationParts(["first", "second"], v.voiceId, { audition:true }), /not configured|limited/);
   }
   await assert.rejects(auditionDirectVoice({ ...voice, provider: "piper" }), /exact supported/);
@@ -197,7 +199,7 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
     await db.$disconnect();
     if(oldSecret===undefined)delete process.env.IBISMUH_STUDIO_AUTH_SECRET;else process.env.IBISMUH_STUDIO_AUTH_SECRET=oldSecret;
   }
-  console.log("PASS direct voice: 13 Kokoro plus Joe identities, project admission unchanged, unconfigured and presence-only status, verified synthetic WAV, malformed receipt, no fallback, shared lock and cancellation; no real speech or provider calls.");
+  console.log("PASS direct voice: 13 Kokoro plus Joe identities, exact project stock identities, Classic unchanged, unconfigured and presence-only status, verified synthetic WAV, malformed receipt, no fallback, shared lock and cancellation; no real speech or provider calls.");
 } finally {
   for (let i=0; i<envKeys.length; i++) {
     if (prior[i] === undefined) delete process.env[envKeys[i]];

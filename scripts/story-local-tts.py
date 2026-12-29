@@ -60,9 +60,9 @@ def checked_request(path):
     data = json.loads(path.read_text(encoding='utf8'))
     voice, texts = data.get('voice'), data.get('texts')
     purpose = data.get('purpose')
-    if purpose not in (None, 'audition') or not isinstance(voice, str):
+    if purpose not in (None, 'audition', 'project') or not isinstance(voice, str):
         raise ValueError('unsupported voice purpose')
-    allowed = voice in MODELS or (purpose == 'audition' and voice.startswith('kokoro:') and voice[7:] in KOKORO_AUDITION_LANG)
+    allowed = voice in MODELS or (purpose in ('audition', 'project') and voice.startswith('kokoro:') and voice[7:] in KOKORO_AUDITION_LANG)
     if not allowed or not isinstance(texts, list) or not 1 <= len(texts) <= MAX_PARTS:
         raise ValueError('unsupported voice or number of narration parts')
     if not all(isinstance(t, str) and 0 < len(t.strip()) <= MAX_PART_CHARS for t in texts):
@@ -127,7 +127,7 @@ def main():
             stock_id, _ = kokoro_selection(voice)
             # Check the actual verified NPZ bank entry before inference. Never
             # accept a path, blend, custom vector or missing name as a voice.
-            if purpose == 'audition':
+            if purpose in ('audition', 'project'):
                 with np.load(files['voices-v1.0.bin'], allow_pickle=False) as bank:
                     validate_stock_bank(bank, stock_id)
             model = Kokoro.from_session(session, str(files['voices-v1.0.bin']))
@@ -171,7 +171,7 @@ def main():
             if total_seconds > MAX_SECONDS:
                 raise ValueError('narration exceeded duration budget')
             durations.append({'frames': samples, 'sampleRate': sample_rate, 'wallMs': round((time.monotonic() - started) * 1000)})
-        (out / 'receipt.json').write_text(json.dumps({'voice': voice, **({'purpose': purpose} if purpose == 'audition' else {}), 'modelLoadMs': load_ms, 'parts': durations, 'maxRssKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}), encoding='utf8')
+        (out / 'receipt.json').write_text(json.dumps({'voice': voice, **({'purpose': purpose} if purpose is not None else {}), 'modelLoadMs': load_ms, 'parts': durations, 'maxRssKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}), encoding='utf8')
     except Exception:
         # Never expose narration text, executable paths, environment or model data.
         error_path.write_text(json.dumps({'phase': phase}), encoding='utf8')

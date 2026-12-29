@@ -329,3 +329,25 @@ test("explicit local Classic uses the authored planner and requires approved sti
     await expect(completeCaptions).toBeDisabled();
     await expect(page.getByText("Generate local narration audio to prepare complete measured captions.", { exact: true })).toBeVisible();
   });
+
+test("new native stock voice is explicit in Story and absent from Classic without generating speech", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const session=await register(request,`studio-stock-${RUN}-${Date.now().toString(36)}@ibismuh.test`);
+  await signIn(page,session);await page.goto("/studio");
+  await page.getByRole("button",{name:"New project"}).click();
+  const dialog=page.getByRole("dialog",{name:"New project"});
+  await dialog.getByLabel("Voice",{exact:true}).click();
+  await expect(page.getByRole("option",{name:/Kokoro Emma/})).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("radio",{name:/Scene story/}).click();
+  await dialog.getByLabel("Title",{exact:true}).fill(`Stock Story ${RUN}`);
+  await dialog.getByLabel("Topic — required").fill("Fictional classroom material");
+  await dialog.getByLabel("Voice",{exact:true}).click();
+  await page.getByRole("option",{name:/Kokoro Emma/}).click();
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/projects")&&r.request().method()==="POST");
+  await dialog.getByRole("button",{name:"Create project"}).click();const created=await creating;expect(created.status()).toBe(201);
+  const state=await created.json();expect(state.project.voice).toBe("kokoro:bf_emma");expect(state.audioReceipt).toBeNull();
+  await expect(dialog).toBeHidden();await page.reload();
+  await page.getByLabel(`Open project Stock Story ${RUN}`).click();await page.getByRole("tab",{name:"Brief"}).click();
+  await expect(page.getByLabel("Voice",{exact:true})).toContainText("Kokoro Emma");
+});

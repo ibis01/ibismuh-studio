@@ -429,6 +429,8 @@ suiteStart("local Story narrator contract");
 await test("only Story and Classic offer the explicit local voices", () => {
   ok(isVoiceId("kokoro:am_michael") && isVoiceId("piper:en_US-joe-medium"));
   ok(voicesForLane("story").some(v => v.id === "kokoro:am_michael"));
+  eq(voicesForLane("story").filter(v=>v.id.startsWith("kokoro:")).length,13);
+  eq(voicesForLane("classic").filter(v=>v.id.startsWith("kokoro:")).length,1);
   ok(voicesForLane("classic").some(v => v.id === "piper:en_US-joe-medium"));
   for(const lane of ["whiteboard","graphics2d","slides","character","advertisement","podcast"]) ok(!voicesForLane(lane).some(v => String(v.id).includes(":")));
   eq(voicesForLane("classic")[0].id,"tongtong","unchanged cloud Classic default");
@@ -442,8 +444,11 @@ await test("local measured receipt binds chosen voice and canonical narration te
   ok(narrationReceiptMatchesVoice(parsed, "kokoro:am_michael", " A bridge  connects banks. "));
   ok(!narrationReceiptMatchesVoice(parsed, "kokoro:am_michael", "A different narration."));
   ok(!narrationReceiptMatchesVoice(parsed, "piper:en_US-joe-medium", text));
+  ok(!narrationReceiptMatchesVoice(parsed, "kokoro:bf_emma", text));
   ok(!narrationReceiptMatchesVoice(parsed, "tongtong", text));
   ok(!narrationReceiptMatchesVoice(receipt(), "kokoro:am_michael", text));
+  ok(!narrationReceiptMatchesVoice(receipt(), "kokoro:fake", text));
+  ok(!narrationReceiptMatchesVoice(receipt(), "PIPER:fake", text));
   ok(narrationReceiptMatchesVoice(receipt(), "tongtong", text), "legacy cloud receipts remain valid");
   throwsWith(() => parseAudioReceipt(JSON.stringify({ ...a, narrationTextHash: "bad" })), /invalid narrationTextHash/, "invalid local text hash");
 });
