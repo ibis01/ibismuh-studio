@@ -60,14 +60,14 @@ const createOrg=async(label:string)=>{
  const row=await db.organization.create({data:{name:"Synthetic "+label,slug:"prov02b-"+suffix+"-"+label}});
  ids.push(row.id);return row.id;
 };
-const actor=async(label:string,organizationId:string)=>{
+const actor=async(label:string,organizationId:string,role:"owner"|"editor"="owner")=>{
  const row=await db.user.create({data:{name:"Synthetic "+label,email:suffix+"-"+label+"@fixture.test",passwordHash:"fixture"}});
  users.push(row.id);
- const membership=await db.membership.create({data:{organizationId,userId:row.id,role:"owner"}});
- return {ctx:{organizationId,userId:row.id,role:"owner"},membership};
+ const membership=await db.membership.create({data:{organizationId,userId:row.id,role}});
+ return {ctx:{organizationId,userId:row.id,role},membership};
 };
 const orgA=await createOrg("a"),orgB=await createOrg("b"),orgC=await createOrg("c");
-const a=await actor("a",orgA),a2=await actor("a2",orgA),b=await actor("b",orgB),c=await actor("c",orgC);
+const a=await actor("a",orgA),a2=await actor("a2",orgA,"editor"),b=await actor("b",orgB),c=await actor("c",orgC);
 const now=Date.now(),accountRef=hash("synthetic-reviewed-account-"+suffix);
 const grant=(who:typeof a,name:string,account=accountRef):ReviewedAccountQuote=>({
  id:name,organizationId:who.ctx.organizationId,userId:who.ctx.userId,accountRef:account,
