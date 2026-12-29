@@ -219,7 +219,7 @@ test.describe("Stage 4b premium UX", () => {
     expect(clearedBody.entries).toEqual([]);
   });
 
-  test("installed direct voices are separate from unverified HTTP and saved selection", async ({ page, request }) => {
+  test("logical voice identities retain exact local and HTTP audition routes and saved selection", async ({ page, request }) => {
     const cookie = await register(request);
     await page.context().addCookies([{ name: "ibismuh_session", value: cookie.split("=")[1], url: "http://localhost:3000" }]);
     const headers = { cookie };
@@ -244,25 +244,85 @@ test.describe("Stage 4b premium UX", () => {
     await page.goto("/");
     await page.waitForSelector("nav[aria-label='Main navigation']");
     await page.getByRole("navigation", { name: "Main navigation" }).getByText("Voice Studio").click();
-    await page.getByRole("textbox", { name: "Search the voice library" }).fill("Michael");
-    const row = page.getByRole("listitem").filter({hasText:"Michael — local Kokoro"});
-    await expect(row.getByText("Direct local", { exact:true })).toBeVisible();
-    await expect(page.getByRole("listitem").filter({hasText:"Michael — steady male"}).getByText("HTTP unverified", {exact:true})).toBeVisible();
-    if (direct.availability === "local-unavailable") await expect(row.getByText("Local runtime unavailable", {exact:true})).toBeVisible();
-    else await expect(row.getByText("Files found · test needed", {exact:true})).toBeVisible();
-    await page.getByRole("textbox", { name: "Search the voice library" }).fill("Emma");
-    const emma = page.getByRole("listitem").filter({hasText:"Emma — local Kokoro"});
-    await expect(emma.getByText("Direct local",{exact:true})).toBeVisible();
+    const list = page.getByRole("list", {name:"Unified voice library"});
+    const search = page.getByRole("textbox", { name: "Search the voice library" });
+    const providerFilter = page.getByRole("combobox",{name:"Filter by provider"});
+    await expect(list).toBeVisible();
+    await providerFilter.click();
+    await page.getByRole("option",{name:"kokoro (13)",exact:true}).click();
+    await expect(list.getByRole("listitem")).toHaveCount(13);
+    const row = list.getByRole("listitem").filter({hasText:/Michael/});
+    const route = row.getByRole("combobox",{name:"Audition route for kokoro:am_michael"});
+    await expect(route).toHaveValue(direct.availability === "local-configured" ? "local-direct" : "http");
+    await route.selectOption("local-direct");
+    await expect(row.getByText("Direct local", {exact:true})).toBeVisible();
+    if (direct.availability === "local-unavailable") await expect(row.getByText("Local runtime unavailable",{exact:true})).toBeVisible();
+    else await expect(row.getByText("Files found · test needed",{exact:true})).toBeVisible();
+    await route.selectOption("http");
+    await expect(row.getByText("HTTP unverified",{exact:true})).toBeVisible();
+    // Search either route's label; preserve one identity and both choices.
+    await search.fill("Michael — local Kokoro");
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(route).toHaveValue("http");
+    await expect(route.locator("option")).toHaveCount(2);
+    await search.fill("Emma");
+    const emma = list.getByRole("listitem").filter({hasText:/Emma/});
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    const emmaRoute = emma.getByRole("combobox",{name:"Audition route for kokoro:bf_emma"});
+    await emmaRoute.selectOption("local-direct");
     await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
     await expect(emma.getByText("en-GB",{exact:true})).toBeVisible();
-    await expect(page.getByRole("listitem").filter({hasText:"Emma — British female"}).getByText("HTTP unverified",{exact:true})).toBeVisible();
-    // Do not deliberately inject a 5xx into the integrity harness; the
-    // subprocess fixture pins the exact unconfigured 503. The real UI must
-    // disable audition for missing local files, rather than send the request.
     if (direct.availability === "local-unavailable") {
       await expect(emma.getByText("Local runtime unavailable",{exact:true})).toBeVisible();
       await expect(emma.getByRole("button",{name:/^Audition Emma/})).toBeDisabled();
     }
+    // Intercept audition requests in Chromium, never run real synthesis.
+    const auditionRequests: unknown[] = [];
+    await page.route("**/api/voices/library/audition", async intercepted => {
+      auditionRequests.push(intercepted.request().postDataJSON());
+      await intercepted.fulfill({status:400,contentType:"application/json",body:JSON.stringify({error:"Fictional transport fixture"})});
+    });
+    await emmaRoute.selectOption("http");
+    await expect(emma.getByText("Audition only",{exact:true})).toHaveCount(0);
+    await expect(emma.getByText("HTTP unverified",{exact:true})).toBeVisible();
+    await emma.getByRole("button",{name:/^Audition Emma/}).click();
+    await expect.poll(() => auditionRequests).toEqual([{provider:"kokoro",voiceId:"bf_emma",transport:"http"}]);
+    await page.getByRole("button",{name:"Ready only"}).click();
+    await expect(page.getByText("No voices match — widen the filters.")).toBeVisible();
+    await page.getByRole("button",{name:"Ready only"}).click();
+    await expect(emmaRoute).toHaveValue("http");
+    // Configured-presence presentation fixture, not a claim of real runtime readiness.
+    await page.route("**/api/voices/library", async intercepted => {
+      const actual = await intercepted.fetch();
+      const body = await actual.json();
+      body.entries = body.entries.map((entry:{provider:string;transport?:string;availability:string}) => entry.provider==="kokoro" && entry.transport==="local-direct" ? {...entry,availability:"local-configured"} : entry);
+      await intercepted.fulfill({response:actual,json:body});
+    });
+    await page.reload();
+    await expect(list).toBeVisible();
+    await providerFilter.click();
+    await page.getByRole("option",{name:"kokoro (13)",exact:true}).click();
+    await expect(list.getByRole("listitem")).toHaveCount(13);
+    await expect(emmaRoute).toHaveValue("local-direct");
+    await expect(emma.getByText("Files found · test needed",{exact:true})).toBeVisible();
+    await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
+    await emma.getByRole("button",{name:/^Audition Emma/}).click();
+    await expect.poll(() => auditionRequests).toEqual([
+      {provider:"kokoro",voiceId:"bf_emma",transport:"http"},
+      {provider:"kokoro",voiceId:"kokoro:bf_emma",transport:"local-direct"},
+    ]);
+    // Mobile: native accessible selector stays inside the row.
+    await page.setViewportSize({width:390,height:844});
+    await search.fill("Emma");
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    const geometry = await emmaRoute.evaluate(el => {
+      const parent=el.closest("[role=listitem]");
+      if (!parent) throw new Error("Missing voice row");
+      const select=el.getBoundingClientRect(), row=parent.getBoundingClientRect();
+      return {inside:select.left>=row.left && select.right<=row.right, viewport:select.right<=window.innerWidth};
+    });
+    expect(geometry).toEqual({inside:true,viewport:true});
+    await page.setViewportSize({width:1280,height:720});
     const noTransport = await request.post("/api/voices/library/audition", {headers,data:{provider:"kokoro",voiceId:"kokoro:bf_emma"}});
     expect(noTransport.status()).toBe(400);
     await stubIncidentalMusic(page);
