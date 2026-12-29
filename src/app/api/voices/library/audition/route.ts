@@ -15,6 +15,8 @@ import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseJson, ApiValidationError } from "@/lib/ibismuh/validation";
 import { z } from "zod";
 import { auditionVoice } from "@/lib/ibismuh/voice-library";
+import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
+import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { aiCall } from "@/lib/ibismuh/budget";
 import { hitSharedBucket } from "@/lib/ibismuh/shared-rate-limit";
 
@@ -22,6 +24,7 @@ const auditionSchema = z.object({
   provider: z.string().trim().min(1).max(40),
   voiceId: z.string().trim().min(1).max(200),
   text: z.string().trim().max(300).optional(),
+  transport: z.enum(["http", "local-direct"]).optional(),
   speed: z.number().min(0.5).max(2).optional(),
 });
 
@@ -51,6 +54,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (body.transport === "local-direct") {
+      const { part } = await auditionDirectVoice({ ...body, signal: req.signal });
+      return new NextResponse(new Uint8Array(part.wav), {
+        headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Studio-Voice-Transport": "local-direct" },
+      });
+    }
+    // A namespaced local voice cannot silently fall into an HTTP provider.
+    if (body.voiceId.startsWith("kokoro:") || body.voiceId.startsWith("piper:")) {
+      return NextResponse.json({ error: "Select the explicit direct local audition" }, { status: 400 });
+    }
     const wav = await aiCall(
       "tts",
       `voice-library-audition(${body.provider}/${body.voiceId})`,
@@ -64,6 +77,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err) {
+    if (err instanceof LocalNarrationError) return NextResponse.json({ error: err.message }, { status: err.status });
     const message = err instanceof Error ? err.message : String(err);
     // Unconfigured providers are a 409 (an honest "wire it up first"), not a 500.
     if (/not configured yet/.test(message)) {

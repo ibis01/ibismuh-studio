@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { DIRECT_VOICES } from "@/lib/ibismuh/providers/direct-voice-contract";
 import { scrollIntoViewRespectMotion } from "@/lib/ibismuh/ui-motion";
 import { useAppStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
@@ -968,16 +969,18 @@ export function SettingsView() {
     cap: CapabilityId,
     kind: string,
     confirmCost = false,
+    localVoiceId?: string,
   ) => {
     if (provTesting) return;
     const row = prov[cap];
+    const testKey = localVoiceId ? `local-direct:${row.provider}` : cap;
     setProvTesting(cap);
-    setProvTests((t) => ({ ...t, [cap]: undefined }));
+    setProvTests((t) => ({ ...t, [testKey]: undefined }));
     try {
       const res = await fetch("/api/settings/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(localVoiceId ? { capability: "tts", provider: row.provider, voice: localVoiceId, transport: "local-direct" } : {
           capability: kind,
           provider: row.provider,
           baseUrl: row.baseUrl.trim() || undefined,
@@ -992,7 +995,7 @@ export function SettingsView() {
       if (d.ok) {
         setProvTests((t) => ({
           ...t,
-          [cap]: {
+          [testKey]: {
             ok: true,
             text: `${d.reply ?? "Connected"}${d.latencyMs ? ` · ${d.latencyMs} ms` : ""}`,
           },
@@ -1000,7 +1003,7 @@ export function SettingsView() {
       } else if (d.needsConfirm) {
         setProvTests((t) => ({
           ...t,
-          [cap]: {
+          [testKey]: {
             ok: false,
             needsConfirm: true,
             text: d.error ?? "Confirm to run the paid test",
@@ -1009,13 +1012,13 @@ export function SettingsView() {
       } else {
         setProvTests((t) => ({
           ...t,
-          [cap]: { ok: false, text: d.error ?? "Connection failed" },
+          [testKey]: { ok: false, text: d.error ?? "Connection failed" },
         }));
       }
     } catch {
       setProvTests((t) => ({
         ...t,
-        [cap]: { ok: false, text: "Could not reach the server" },
+        [testKey]: { ok: false, text: "Could not reach the server" },
       }));
     } finally {
       setProvTesting(null);
@@ -2254,13 +2257,24 @@ export function SettingsView() {
                     ) : (
                       <FlaskConical className="h-3 w-3" />
                     )}
-                    {test?.needsConfirm ? "Confirm — runs a paid test" : "Test"}
+                    {test?.needsConfirm ? "Confirm — runs a paid test" : cap === "tts" && DIRECT_VOICES.some(v => v.provider === row.provider) ? "Test HTTP server" : "Test"}
                   </Button>
                   <span className="text-xs text-muted-foreground">
                     Local or credential/health check only; external generation is paused until cost verification.
                   </span>
                 </div>
 
+                {cap === "tts" && DIRECT_VOICES.filter(v => v.provider === row.provider).map(v => (
+                  <div key={v.voiceId} className="space-y-2 rounded-lg border border-white/10 p-3">
+                    <p className="text-xs text-muted-foreground">Installed local worker: {v.label}. This tests the pinned offline voice directly, not the saved HTTP server or all provider voices. Story, local Classic and authored Slides use their own explicit local voice selection.</p>
+                    <Button size="sm" variant="outline" disabled={Boolean(provTesting)} onClick={() => testCapability("tts", "tts", false, v.voiceId)}>
+                      Test installed local voice
+                    </Button>
+                    {provTests[`local-direct:${v.provider}`] && (
+                      <p role="status" className="text-xs">{provTests[`local-direct:${v.provider}`]?.ok ? "✓ " : "✗ "}{provTests[`local-direct:${v.provider}`]?.text}</p>
+                    )}
+                  </div>
+                ))}
                 {test && (
                   <div
                     className={`rounded-lg border px-3 py-2 text-xs leading-relaxed ${

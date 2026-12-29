@@ -43,6 +43,8 @@ import {
 } from "@/lib/ibismuh/providers/tts";
 import { imageEdit, imageGenerate } from "@/lib/ibismuh/providers/image";
 import { assertProviderSettingsTest } from "@/lib/ibismuh/providers/test-admission";
+import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
+import { hitSharedBucket } from "@/lib/ibismuh/shared-rate-limit";
 import { errorText } from "@/lib/ibismuh/redact";
 import {
   imageToVideo,
@@ -344,6 +346,24 @@ export async function POST(req: NextRequest) {
   if (!Object.hasOwn(PROVIDERS_BY_CAPABILITY, task)) {
     return NextResponse.json({ ok: false, error: "Unknown provider task" });
   }
+  if (body.transport === "local-direct") {
+    if (capability !== "tts" || body.baseUrl !== undefined || body.model !== undefined ||
+        body.apiKey !== undefined || body.visionModel !== undefined || body.health === true || body.confirmCost === true) {
+      return NextResponse.json({ ok: false, error: "Direct local test requires an exact voice and no HTTP or cost overrides" });
+    }
+    const gate = await hitSharedBucket(`vl-audition:${auth.ctx.userId}`, 20);
+    if (!gate.ok) return NextResponse.json({ ok: false, error: "Too many local auditions — retry later" }, { status: 429 });
+    const started = Date.now();
+    try {
+      const result = await auditionDirectVoice({ provider: String(body.provider ?? ""), voiceId: String(body.voice ?? ""), signal: req.signal });
+      return NextResponse.json({ ok: true, capability: "tts", transport: "local-direct",
+        bytes: result.part.wav.length, sampleRate: result.part.sampleRate, durationMs: result.part.durationMs,
+        reply: `Verified local ${result.identity.model}: ${result.part.durationMs} ms WAV · no HTTP server`,
+        latencyMs: Date.now() - started }, { headers: NO_CACHE_HEADERS });
+    } catch (err) {
+      return NextResponse.json({ ok: false, error: errorText(err, "Local voice test failed") }, { headers: NO_CACHE_HEADERS });
+    }
+  }
   const registry = PROVIDERS_BY_CAPABILITY[task as CapabilityId];
   let provider = String(body.provider ?? "").trim();
   const overrides: Partial<CapabilityConfig> = {};
@@ -410,6 +430,7 @@ export async function POST(req: NextRequest) {
           }
         }
         const voice = String(body.voice ?? "").trim();
+        if (voice.startsWith("kokoro:") || voice.startsWith("piper:")) return NextResponse.json({ ok: false, error: "Use the explicit installed local voice test, not an HTTP voice id" });
         const buffer = await ttsSynthesize(
           { input: "Connection test.", voice, speed: 1 },
           overrides,
