@@ -1515,14 +1515,14 @@ export function CreateView() {
   } transitions`;
 
   return (
-    <div className="grid lg:grid-cols-12 gap-5">
+    <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left — configuration (guided brief, T-4.3). Sticky only when the
           column actually fits the viewport: step 3 stacks narration + art
           direction + review + destination ≈ 1300px, so a pinned card would
           push the Run/Next controls out of reach on a laptop. The scroll
           clamp keeps it reachable while preserving the pinned feel when it
           fits (R2 GUI audit, defect 4). */}
-      <Card className="glass rounded-2xl p-5 lg:col-span-5 h-fit lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto tf-scroll-bar">
+      <Card className="glass min-w-0 rounded-2xl p-5 lg:col-span-5 h-fit lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto tf-scroll-bar">
         <div className="flex items-center gap-2 mb-4">
           <div className="h-9 w-9 rounded-xl bg-brand-gradient flex items-center justify-center glow-brand-soft shrink-0">
             <Wand2 className="h-4.5 w-4.5 text-white" />
@@ -1537,7 +1537,7 @@ export function CreateView() {
 
         {/* Step rail — click a completed step to revisit it */}
         <nav aria-label="Brief steps" className="mb-4">
-          <ol className="grid grid-cols-5 gap-1.5">
+          <ol className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
             {STEPS.map((s, i) => {
               const state = i === step ? "current" : i < step ? "done" : "todo";
               return (
@@ -1614,7 +1614,7 @@ export function CreateView() {
             title="What are you making?"
             hint="Choose the type of video first — every later step adapts to it"
           />
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
             {VIDEO_TYPES.map((t) => {
               const active = t.id === selectedLane;
               const Icon = t.icon;
@@ -2411,7 +2411,7 @@ export function CreateView() {
           panel, no trailing dead column — the 2026-12 layout review). */}
       <div
         className={clsx(
-          "lg:col-span-7 space-y-5 flex flex-col",
+          "min-w-0 lg:col-span-7 space-y-5 flex flex-col",
           !video && !anyRunning && "justify-center",
         )}
       >

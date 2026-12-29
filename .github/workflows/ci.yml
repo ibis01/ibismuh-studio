@@ -310,6 +310,8 @@ jobs:
         run: npm run test:sl01e2-authored-captions
       - name: SL01E3 approved original music (exact mix and verified picture reuse)
         run: npm run test:sl01e3-authored-music
+      - name: SL02A rule-based Creative Director (exact source and draft authority)
+        run: npm run test:sl02a-authored-direction
 
       # P0 raster-to-stroke — the trace battery (the plan's P0-9): stage
       # pins (skeleton/junction/DP/ordering), budget pins, magic-byte pins,
