@@ -1,0 +1,92 @@
+// Actual isolated canonical API/DB fixture. Synthetic non-speech PCM tests
+// receipt/authorization only; no local model inference or media-render claim.
+import assert from "node:assert/strict";
+import { randomBytes,createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { NextRequest } from "next/server";
+const mark="sl01e1"+randomBytes(4).toString("hex"),secret=randomBytes(32).toString("hex"),root=await fs.mkdtemp(path.join(os.tmpdir(),"sl01e1-fixture-"));
+process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=root;process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
+delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
+const {signToken}=await import("../src/lib/ibismuh/auth-token");
+const {POST:create}=await import("../src/app/api/videos/authored-slides/route");
+const {POST:save}=await import("../src/app/api/videos/[id]/authored-slides/revisions/route");
+const {GET:state,POST:action}=await import("../src/app/api/videos/[id]/authored-slides/narration/route");
+const {GET:audio}=await import("../src/app/api/videos/[id]/authored-slides/narration/audio/route");
+const {POST:render}=await import("../src/app/api/videos/[id]/render/route");
+const {POST:cancel}=await import("../src/app/api/videos/[id]/cancel/route");
+const {POST:legacyVoiceover}=await import("../src/app/api/videos/[id]/voiceover/route");
+const {assembleAuthoredNarration,runAuthoredNarrationJob}=await import("../src/lib/ibismuh/authored-slide-narration");
+const {readAuthoredSlidesDeck,authorSlides}=await import("../src/lib/ibismuh/authored-slides-source");
+const {canonicalStringify}=await import("../src/lib/ibismuh/canonical");
+const {pcmToWav}=await import("../src/lib/ibismuh/wav");
+const {withCtx}=await import("../src/lib/ibismuh/tenant");
+const {claimJob,runWithJobLease}=await import("../src/lib/ibismuh/queue");
+const {registerDefaultHandlers}=await import("../src/lib/ibismuh/queue-handlers");registerDefaultHandlers();
+const orgs:string[]=[],users:string[]=[];
+async function actor(role:string,suffix:string,orgId?:string){
+ const org=orgId?{id:orgId}:await db.organization.create({data:{name:mark+suffix,slug:mark+suffix}});if(!orgId)orgs.push(org.id);
+ const user=await db.user.create({data:{email:mark+suffix+"@fixture.test",name:"Fictional",passwordHash:"fixture"}});users.push(user.id);
+ await db.membership.create({data:{userId:user.id,organizationId:org.id,role}});
+ const api=await db.apiToken.create({data:{userId:user.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+ const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:user.id},secret);
+ return {ctx:{userId:user.id,organizationId:org.id,role},token};
+}
+const owner=await actor("owner","owner"),foreign=await actor("owner","foreign"),viewer=await actor("viewer","viewer",owner.ctx.organizationId);
+const req=(url:string,token:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+const scope=(id:string)=>({params:Promise.resolve({id})}),base=(id:string)=>`/api/videos/${id}`,nurl=(id:string)=>base(id)+"/authored-slides/narration";
+const source={topic:"Fictional narrated fixture",aspect:"16:9",voice:"piper:en_US-joe-medium",rows:Array.from({length:8},(_,i)=>({layout:"statement",headline:`Slide ${i+1}`,durationMs:i<4?8000:7000,narration:`Fictional sentence ${i+1}.`}))};
+const sha=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
+const before=globalThis.fetch;let networkCalls=0;globalThis.fetch=async()=>{networkCalls++;throw Error("Network forbidden in E1 fixture");};
+try{
+ const silent={topic:"Legacy",rows:[{layout:"statement",headline:"One",durationMs:2000},{layout:"statement",headline:"Two",durationMs:2000},{layout:"statement",headline:"Three",durationMs:2000}]};
+ const legacy=authorSlides(silent).deck;assert.equal(legacy.version,1);assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(legacy)),legacy);
+ assert.throws(()=>authorSlides({...source,voice:"cloud-voice"}),/voice/);assert.throws(()=>authorSlides({...source,rows:source.rows.slice(0,7)}),/8–10/);assert.throws(()=>authorSlides({...source,rows:source.rows.map(r=>({...r,durationMs:6000}))}),/60–90/);assert.throws(()=>authorSlides({...source,rows:source.rows.map(r=>({...r,narration:""}))}),/Narration/);
+ const created=await create(req("/api/videos/authored-slides",owner.token,source));assert.equal(created.status,201,await created.clone().text());const v=(await created.json()).video,id=String(v.id),fp=String(v.authoredSlideDeck.fingerprint);
+ const initial=await db.video.findUniqueOrThrow({where:{id}});assert.equal(initial.hasVoiceover,false);assert.equal(initial.authoredSlideNarrationJson,null);assert.equal(await db.job.count({where:{entityId:id}}),0);
+ const deck=readAuthoredSlidesDeck(initial.authoredSlideDeckJson??"");assert.equal(deck.version,4);if(deck.version!==4)throw Error("Wrong version");
+ const generate={action:"generate",expectedFingerprint:fp};const renderBody={mode:"slides",expectedFingerprint:fp,music:false,subtitles:false};
+ const getState=(token=owner.token)=>state(req(nurl(id),token),scope(id));const act=(body:unknown,token=owner.token)=>action(req(nurl(id),token,body),scope(id));
+ assert.equal((await getState(foreign.token)).status,404);assert.equal((await act(generate,viewer.token)).status,403);assert.equal((await act({...generate,expectedFingerprint:"0".repeat(64)})).status,409);
+ assert.equal((await legacyVoiceover(req(base(id)+"/voiceover",owner.token,{}),scope(id))).status,409);
+ assert.equal((await render(req(base(id)+"/render",owner.token,renderBody),scope(id))).status,409);
+ const competing=await Promise.all([act(generate),act(generate)]);assert.deepEqual(competing.map(r=>r.status).sort(),[202,409]);
+ const first=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover"}});assert.equal(first.maxAttempts,2);assert.deepEqual(JSON.parse(first.payload??""),{authoredNarration:{version:1,deckFingerprint:fp}});
+ const revision={...source,topic:"Next revision",expectedFingerprint:fp};
+ assert.equal((await save(req(base(id)+"/authored-slides/revisions",owner.token,revision),scope(id))).status,409);
+ assert.equal((await cancel(req(base(id)+"/cancel",owner.token,{}),scope(id))).status,200);assert.equal((await db.job.findUniqueOrThrow({where:{id:first.id}})).status,"cancelled");
+ assert.equal((await act(generate)).status,202);const second=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover",status:"pending"}});
+ const lease=await claimJob(second.id,"sl01e1-fixture-worker");assert.equal(lease.claimed,true);const payload={version:1,deckFingerprint:fp};
+ await withCtx(owner.ctx,async()=>{await assert.rejects(runWithJobLease(second.id,lease.leaseToken+1,()=>runAuthoredNarrationJob(id,payload)),/lease lost/i);await assert.rejects(runWithJobLease(second.id,lease.leaseToken,()=>runAuthoredNarrationJob(id,{...payload,deckFingerprint:"0".repeat(64)})),/payload differs/);await assert.rejects(runWithJobLease(second.id,lease.leaseToken,()=>runAuthoredNarrationJob(id,payload)),/not configured/);});
+ assert.equal((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideNarrationJson,null);
+ // No real synthesis: measured 100ms fixture PCM, zero post-speech pad, exact
+ // converted samples and a synthetic storage receipt seeded for auth tests.
+ const pcm=Buffer.alloc(2205*2);for(let i=0;i<2205;i++)pcm.writeInt16LE(i%2?200:-200,i*2);
+ const fixture={wav:pcmToWav(pcm,22050,1,16),sampleRate:22050,channels:1,durationMs:100};
+ const long=Buffer.alloc(22050*9*2);long.writeInt16LE(500,0);
+ const scratch=await fs.mkdtemp(path.join(root,"fixture-"));
+ await assert.rejects(assembleAuthoredNarration(deck,[{...fixture,wav:pcmToWav(long,22050,1,16)},...Array(7).fill(fixture)],scratch,async()=>{}),/does not fit/);
+ const assembled=await assembleAuthoredNarration(deck,Array(8).fill(fixture),scratch,async()=>{});assert.equal(assembled.wav.length,44+2880000*4);assert.equal(assembled.receipt.durationMs,60000);assert.equal(assembled.rows.length,8);assert.equal(assembled.rows[0].speechSamples,4800);assert.equal(assembled.rows.at(-1)?.endSample,2880000);assert.equal(assembled.receipt.sentenceSpans.length,8);assert.equal(assembled.receipt.wordSpans,undefined);
+ const key=`${id}/authored/${fp}/narration-${second.id}-${lease.leaseToken}.wav`,binding={version:1,deckFingerprint:fp,voice:deck.voice,sourceSampleRate:assembled.sourceSampleRate,rows:assembled.rows,receipt:assembled.receipt,key,bytes:assembled.wav.length,jobId:second.id,leaseToken:lease.leaseToken};
+ const fingerprint=sha(canonicalStringify(binding)),receipt={...binding,fingerprint,approval:null};
+ await fs.mkdir(path.dirname(path.join(root,key)),{recursive:true});await fs.writeFile(path.join(root,key),assembled.wav);
+ await db.video.update({where:{id},data:{authoredSlideNarrationJson:JSON.stringify(receipt),hasVoiceover:true}});await db.job.update({where:{id:second.id},data:{status:"done",endedAt:new Date()}});
+ const ready=await getState();assert.equal(ready.status,200,await ready.clone().text());assert.equal((await ready.json()).narration.approved,false);
+ assert.equal((await render(req(base(id)+"/render",owner.token,renderBody),scope(id))).status,409);
+ const approve={action:"approve",expectedFingerprint:fp,expectedNarrationFingerprint:fingerprint};assert.equal((await act(approve,viewer.token)).status,403);assert.equal((await act({...approve,expectedNarrationFingerprint:"a".repeat(64)})).status,409);
+ const audition=await audio(req(nurl(id)+"/audio",owner.token),scope(id));assert.equal(audition.status,200);assert.equal(audition.headers.get("Cache-Control"),"private, no-store");assert.equal(sha(Buffer.from(await audition.arrayBuffer())),assembled.receipt.sourceHash);assert.equal((await audio(req(nurl(id)+"/audio",foreign.token),scope(id))).status,404);
+ assert.equal((await act(approve)).status,200);assert.equal((await (await getState()).json()).narration.approved,true);
+ const approved=await db.video.findUniqueOrThrow({where:{id}});
+ assert.equal((await render(req(base(id)+"/render",owner.token,renderBody),scope(id))).status,202);
+ const renderJob=await db.job.findFirstOrThrow({where:{entityId:id,kind:"render",status:"pending"}});assert.deepEqual(JSON.parse(renderJob.payload??""),{authoredSlides:{fingerprint:fp,sceneRef:null,narrationFingerprint:fingerprint}});
+ assert.equal((await save(req(base(id)+"/authored-slides/revisions",owner.token,revision),scope(id))).status,409);
+ assert.equal((await cancel(req(base(id)+"/cancel",owner.token,{}),scope(id))).status,200);
+ const changed=Buffer.from(assembled.wav);changed[100]^=1;await fs.writeFile(path.join(root,key),changed);
+ assert.equal((await audio(req(nurl(id)+"/audio",owner.token),scope(id))).status,409);assert.equal((await render(req(base(id)+"/render",owner.token,renderBody),scope(id))).status,409);
+ await fs.writeFile(path.join(root,key),assembled.wav);
+ const next=await save(req(base(id)+"/authored-slides/revisions",owner.token,revision),scope(id));assert.equal(next.status,201,await next.clone().text());const newId=String((await next.json()).video.id),newRow=await db.video.findUniqueOrThrow({where:{id:newId}});assert.equal(newRow.authoredSlideNarrationJson,null);assert.equal(newRow.hasVoiceover,false);assert.equal((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideNarrationJson,approved.authoredSlideNarrationJson);assert.equal((await act(generate)).status,409);assert.equal((await audio(req(nurl(id)+"/audio",owner.token),scope(id))).status,200);
+ assert.equal(networkCalls,0);assert.equal(await db.usageRecord.count({where:{organizationId:owner.ctx.organizationId}}),0);
+ console.log("PASS SL01E1 canonical V4 exact 2,880,000-sample synthetic receipt, local-only configuration refusal, fenced queue, explicit approval, tenant/tamper/lineage guards; no real speech or render");
+}finally{globalThis.fetch=before;for(const id of orgs)await db.organization.delete({where:{id}}).catch(()=>undefined);for(const id of users)await db.user.delete({where:{id}}).catch(()=>undefined);await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

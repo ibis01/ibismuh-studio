@@ -58,7 +58,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if(video.authoredSlideDeckJson!=null){
     try{
       if(variant!=="final"&&variant!=="scene-preview")return NextResponse.json({error:"Unsupported authored deck variant"},{status:404});
-      if(variant==="scene-preview"&&(!Number.isInteger(scenePreviewN)||scenePreviewN<1||scenePreviewN>7))return NextResponse.json({error:"Invalid authored preview index"},{status:404});
+      if(variant==="scene-preview"&&(!Number.isInteger(scenePreviewN)||scenePreviewN<1||scenePreviewN>10))return NextResponse.json({error:"Invalid authored preview index"},{status:404});
       authoredMedia=await getAuthoredSlideArtifact(video,variant==="final"?null:"s"+scenePreviewN);
       if(!authoredMedia)return NextResponse.json({error:"No verified authored artifact yet"},{status:404});
     }catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored artifact verification failed"},{status:e instanceof AuthoredSlidesError?e.status:409});}

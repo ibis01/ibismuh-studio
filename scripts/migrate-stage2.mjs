@@ -265,6 +265,7 @@ export const BASELINE_SENTINELS = [
   // TR02-era unmanaged db-push schemas must deploy this migration normally.
   { migration: "20261229110000_sl01a_authored_slides", column: ["Video", "authoredSlideArtifactsJson"] },
   { migration: "20261229120000_sl01d_authored_slide_revisions", column: ["Video", "authoredSlideCurrentRootId"] },
+  { migration: "20261229130000_sl01e1_authored_slide_narration", column: ["Video", "authoredSlideNarrationJson"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

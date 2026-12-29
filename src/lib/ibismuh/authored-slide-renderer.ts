@@ -11,6 +11,7 @@ import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type
 import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
+import { prepareAuthoredSlideNarration, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
 export const AUTHORED_SLIDE_FPS = 30;
 export const AUTHORED_SLIDE_WIDTH = 1080;
@@ -36,6 +37,8 @@ export interface AuthoredSlideRenderInput {
   outputDir: string;
   aspect?: AuthoredSlideAspect;
   imageContract?:"authored-slide-image-v3";
+  narrationContract?:"authored-slide-narration-v4";
+  narration?:AuthoredSlideNarrationInput;
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   /** Internal fixture diagnostics only (never persisted or exposed by route). */
@@ -50,7 +53,8 @@ export interface AuthoredSlideRenderResult {
   fps: 30;
   sha256: string;
   sceneRefs: string[];
-  audioStreams: 0;
+  audioStreams: 0|1;
+  narrationQc?:AuthoredSlideNarrationQc;
   blackFrames: 0;
 }
 
@@ -64,7 +68,7 @@ function validateImageBinding(image:AuthoredSlideRenderImage):void {
  * or unchecked second read from the original source. */
 export async function materializeAuthoredSlideImage(image:AuthoredSlideRenderImage,dir:string,index:number):Promise<string> {
   validateImageBinding(image);
-  if(!Number.isInteger(index)||index<1||index>7)throw new Error("Invalid authored image index");
+  if(!Number.isInteger(index)||index<1||index>10)throw new Error("Invalid authored image index");
   let bytes:Buffer;
   const fd=fs.openSync(/*turbopackIgnore: true*/ image.path,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
   try {
@@ -87,7 +91,9 @@ export async function materializeAuthoredSlideImage(image:AuthoredSlideRenderIma
 
 function validate(input: AuthoredSlideRenderInput): void {
   authoredSlideGeometry(input.aspect);
-  if (!input.videoId || input.slides.length < 3 || input.slides.length > 7) throw new Error("Authored deck requires 3–7 slides");
+  const narrated=input.narrationContract==="authored-slide-narration-v4";
+  if((input.narrationContract!==undefined&&!narrated)||!!input.narration!==(narrated&&input.selectedSceneRef===undefined))throw new Error("Invalid authored narration contract; selected previews are visual-only");
+  if (!input.videoId || input.slides.length < (narrated?8:3) || input.slides.length > (narrated?10:7)) throw new Error(narrated?"Narrated authored deck requires 8–10 slides":"Authored deck requires 3–7 slides");
   if (input.brand && (input.brand.logoUrl !== null || sanitizeBrandAccent(input.brand.accentHex) !== input.brand.accentHex)) throw new Error("Authored deck requires a local logo-free brand snapshot");
   const imageV3=input.imageContract==="authored-slide-image-v3";
   if(input.imageContract!==undefined&&!imageV3)throw new Error("Unsupported authored image contract");
@@ -95,7 +101,8 @@ function validate(input: AuthoredSlideRenderInput): void {
   for (const [index,row] of input.slides.entries()) {
     if (typeof row.sceneRef !== "string" || !row.sceneRef.trim() || refs.has(row.sceneRef)) throw new Error("Invalid authored scene identity");
     refs.add(row.sceneRef);
-    if (!Number.isInteger(row.frames) || row.frames < 60 || row.frames > 240) throw new Error("Authored slide duration is outside 2–8 seconds");
+    if(narrated&&row.sceneRef!==`s${index+1}`)throw new Error("Narrated authored scene identity changed");
+    if (!Number.isInteger(row.frames) || row.frames < (narrated?180:60) || row.frames > (narrated?360:240) || narrated&&row.frames%30!==0) throw new Error(narrated?"Narrated authored slide duration is outside 6–12 whole seconds":"Authored slide duration is outside 2–8 seconds");
     const spec = row.spec;
     if (!isDeepStrictEqual(spec,sanitizeSlideSpec(spec)) || !["statement","steps","bars",...(imageV3?["photo"]:[])].includes(spec.layout) || index === 0 && spec.layout !== "statement" && !(imageV3&&spec.layout==="photo")) throw new Error("Unsupported or noncanonical authored slide spec");
     if (row.image) {
@@ -105,20 +112,25 @@ function validate(input: AuthoredSlideRenderInput): void {
     if (spec.layout === "steps" && spec.steps.length < 2 || spec.layout === "bars" && (!spec.number || spec.bars.length < 2 || spec.bars.some(b => !b.valueText))) throw new Error("Authored slide missing its actual focal content");
     if (spec.layout === "bars") authoredBarWeights(spec);
   }
-  if (input.slides.reduce((sum,row)=>sum+row.frames,0)>30*AUTHORED_SLIDE_FPS) throw new Error("Authored deck exceeds 30 seconds");
+  const totalFrames=input.slides.reduce((sum,row)=>sum+row.frames,0);
+  if(narrated?(totalFrames<60*AUTHORED_SLIDE_FPS||totalFrames>90*AUTHORED_SLIDE_FPS):totalFrames>30*AUTHORED_SLIDE_FPS)throw new Error(narrated?"Narrated authored deck duration outside 60–90 seconds":"Authored deck exceeds 30 seconds");
   if (input.selectedSceneRef !== undefined && !refs.has(input.selectedSceneRef)) throw new Error("Selected authored scene is absent");
+  if(input.narration){
+    validateAuthoredSlideNarrationBinding(input.narration,totalFrames);
+  }
 }
 
 // Probe every presented frame, not just container-declared nb_frames. Integer
 // PTS in the stream timescale catches concat rounding / duplicate frames.
-export async function verifyAuthoredSlideArtifact(file: string,frames: number,aspect:AuthoredSlideAspect="9:16"): Promise<void> {
+export async function verifyAuthoredSlideArtifact(file: string,frames: number,aspect:AuthoredSlideAspect="9:16",narrated=false): Promise<void> {
   const {width,height}=authoredSlideGeometry(aspect);
   const result = await runProcess("ffprobe",["-v","error","-show_streams","-show_frames","-show_entries","stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,time_base:frame=media_type,best_effort_timestamp","-of","json",file],{timeoutMs:120_000,label:"authored-slide artifact frame QC"});
   const probe = JSON.parse(result.stdout) as {streams?:{codec_type:string;codec_name:string;width:number;height:number;pix_fmt:string;avg_frame_rate:string;time_base:string}[];frames?:{media_type:string;best_effort_timestamp:number}[]};
   const stream = probe.streams?.[0];
-  if (probe.streams?.length !== 1 || !stream || stream.codec_type !== "video" || stream.codec_name !== "h264" || stream.width !== width || stream.height !== height || stream.pix_fmt !== "yuv420p" || stream.avg_frame_rate !== "30/1" || probe.frames?.length !== frames) throw new Error(`Authored slide output has invalid media shape or frame count: ${JSON.stringify({streams:probe.streams,actualFrames:probe.frames?.length,expectedFrames:frames})}`);
+  const pictureFrames=narrated?probe.frames?.filter(f=>f.media_type==="video"):probe.frames;
+  if (probe.streams?.length !== (narrated?2:1) || narrated&&probe.streams?.[1]?.codec_type!=="audio" || !stream || stream.codec_type !== "video" || stream.codec_name !== "h264" || stream.width !== width || stream.height !== height || stream.pix_fmt !== "yuv420p" || stream.avg_frame_rate !== "30/1" || pictureFrames?.length !== frames) throw new Error(`Authored slide output has invalid media shape or frame count: ${JSON.stringify({streams:probe.streams,actualFrames:pictureFrames?.length,expectedFrames:frames})}`);
   const [num,den] = stream.time_base.split("/").map(Number);
-  if (!Number.isInteger(num) || !Number.isInteger(den) || num<=0 || den<=0 || probe.frames.some((frame,i) => frame.media_type!=="video" || !Number.isInteger(frame.best_effort_timestamp) || frame.best_effort_timestamp * num * 30 !== i * den)) throw new Error("Authored slide output has noncanonical frame PTS");
+  if (!Number.isInteger(num) || !Number.isInteger(den) || num<=0 || den<=0 || pictureFrames.some((frame,i) => frame.media_type!=="video" || !Number.isInteger(frame.best_effort_timestamp) || frame.best_effort_timestamp * num * 30 !== i * den)) throw new Error("Authored slide output has noncanonical frame PTS");
   const black = await runProcess("ffmpeg",["-nostdin","-hide_banner","-loglevel","info","-nostats","-threads","2","-i",file,"-map","0:v:0","-vf","scale=in_range=auto:out_range=tv,format=yuv420p,blackframe=amount=98:threshold=38","-an","-sn","-dn","-fps_mode","passthrough","-f","null","-","-progress","pipe:1"],{timeoutMs:120_000,label:"authored-slide full-frame black QC"});
   const counters=[...black.stdout.matchAll(/^frame=(\d+)\s*$/gm)];
   if (!/^progress=end\s*$/m.test(black.stdout) || Number(counters.at(-1)?.[1])!==frames || /blackframe[^\]]*\].*pblack:/.test(black.stderr)) throw new Error("Authored slide black-frame QC failed or incomplete");
@@ -139,6 +151,8 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
   try {
     const selected=input.selectedSceneRef===undefined ? input.slides.map((_,i)=>i) : [input.slides.findIndex(row=>row.sceneRef===input.selectedSceneRef)];
     const rows=selected.map(i=>input.slides[i]);
+    const frames=rows.reduce((sum,row)=>sum+row.frames,0);
+    const audio=input.narration?await prepareAuthoredSlideNarration(input.narration,frames,dir,input.checkCancelled):null;
     const items:KineticClipItem[]=[];
     for(const i of selected){
       await input.checkCancelled?.();
@@ -156,15 +170,22 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     if (paths.length===1) fs.renameSync(paths[0],outputPath);
     else await concatSegments(paths,outputPath,rows.map(row=>row.frames/AUTHORED_SLIDE_FPS));
     await input.checkCancelled?.();
-    const frames=rows.reduce((sum,row)=>sum+row.frames,0);
     if (paths.length>1) await verifyAuthoredSlideArtifact(outputPath,frames,input.aspect);
+    let narrationQc:AuthoredSlideNarrationQc|undefined;
+    if(audio&&input.narration){
+      const narratedPath=path.join(dir,"narrated.mp4");
+      narrationQc=await muxAuthoredSlideNarration(outputPath,audio,narratedPath,input.narration,input.checkCancelled);
+      await verifyAuthoredSlideArtifact(narratedPath,frames,input.aspect,true);
+      await input.checkCancelled?.();
+      fs.renameSync(narratedPath,outputPath);
+    }
     input.rasterDiagnostics?.onQc?.(performance.now()-qcStart);
     const sha256=crypto.createHash("sha256").update(fs.readFileSync(/*turbopackIgnore: true*/ outputPath)).digest("hex");
     await input.checkCancelled?.();
     // The unique private render directory retains only its verified artifact.
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir)) if (entry!=="visual.mp4") fs.rmSync(path.join(dir,entry),{recursive:true,force:true});
     complete=true;
-    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:0,blackFrames:0};
+    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),blackFrames:0};
   } finally {
     if (!complete) fs.rmSync(/*turbopackIgnore: true*/ dir,{recursive:true,force:true});
   }

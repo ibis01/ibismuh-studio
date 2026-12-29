@@ -24,6 +24,7 @@ import path from "path";
 import { db } from "./tenant-db";
 import { assertCtx } from "./tenant";
 import { registerJobHandler, handlerKinds, registerQueueMaintenance } from "./queue";
+import { runAuthoredNarrationJob } from "./authored-slide-narration";
 import { runStudioRenderJob } from "./pipeline";
 import { runOriginalMusicJob } from "./studio-original-music";
 import { runStoryTransitionPreviewJob, reconcileStoryTransitionPreviews } from "./story-transition-preview";
@@ -413,7 +414,7 @@ export function registerDefaultHandlers(): void {
 
   // Video stages — Stage 3 close-out
   registerJobHandler("voiceover", (videoId, payload) =>
-    runVoiceoverJob(videoId, parseVoiceoverPayload(payload))
+    asRecord(payload)&&Object.hasOwn(asRecord(payload)??{},"authoredNarration")?runAuthoredNarrationJob(videoId,asRecord(payload)?.authoredNarration):runVoiceoverJob(videoId, parseVoiceoverPayload(payload))
   );
   registerJobHandler("storyboard", (videoId) => runStoryboardJob(videoId));
   registerJobHandler("scene", (entityId, payload) => runSceneJob(entityId, parseScenePayload(payload)));

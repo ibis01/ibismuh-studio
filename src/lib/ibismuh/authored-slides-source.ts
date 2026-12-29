@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { sanitizeSlideSpec } from "./slides";
+import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
 import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
@@ -22,7 +23,7 @@ export function parseAuthoredImageRequest(raw:unknown):AuthoredSlideImageRequest
  return {assetId:r.assetId,fit:r.fit};
 }
 export function requestedAuthoredImages(raw:unknown):{sceneRef:string;request:AuthoredSlideImageRequest}[]{
- const r=obj(raw);if(!Array.isArray(r.rows)||r.rows.length<3||r.rows.length>7)return refuse("Author 3–7 slides");
+ const r=obj(raw),narrated=typeof r.voice==="string"&&isLocalNarrationVoiceId(r.voice);if(!Array.isArray(r.rows)||r.rows.length<(narrated?8:3)||r.rows.length>(narrated?10:7))return refuse(narrated?"Author 8–10 narrated slides":"Author 3–7 slides");
  return r.rows.flatMap((row,i)=>{const v=obj(row);return v.image===undefined?[]:[{sceneRef:"s"+(i+1),request:parseAuthoredImageRequest(v.image)}];});
 }
 export function validateAuthoredImageBinding(raw:unknown):AuthoredSlideImageBinding{
@@ -43,17 +44,20 @@ export function validateAuthoredImageBinding(raw:unknown):AuthoredSlideImageBind
 /** Server-only bindings are resolved by the tenant catalog before compilation;
  * the user supplies exactly assetId + fit, never source metadata or paths. */
 export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSlideImageBinding>=new Map()):{topic:string;deck:AuthoredSlidesDeck}{
- const input=obj(raw);exact(input,["topic","rows","aspect"]);
+ const input=obj(raw);exact(input,["topic","rows","aspect","voice"]);
+ const voice=input.voice;
+ if(voice!==undefined&&(typeof voice!=="string"||!isLocalNarrationVoiceId(voice)))return refuse("Select an approved local narration voice");
+ const narrated=typeof voice==="string"&&isLocalNarrationVoiceId(voice);
  // Missing/explicit portrait is the historical representation. Only an
  // explicit landscape choice creates a different immutable version.
  if(input.aspect!==undefined&&input.aspect!=="9:16"&&input.aspect!=="16:9")return refuse("Unsupported authored deck aspect");
  const topic=txt(input.topic,180,"Topic"),data=input.rows;
- if(!Array.isArray(data)||data.length<3||data.length>7)return refuse("Author 3–7 slides");
+ if(!Array.isArray(data)||data.length<(narrated?8:3)||data.length>(narrated?10:7))return refuse(narrated?"Author 8–10 narrated slides":"Author 3–7 slides");
  let total=0,images=0;
- const rows:AuthoredSlideImageRow[]=data.map((entry,i)=>{
-   const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source","image"]);
+ const rows:(AuthoredSlideImageRow&{narration?:string})[]=data.map((entry,i)=>{
+   const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source","image",...(narrated?["narration"]:[])]);
    const durationMs=r.durationMs,layout=r.layout;
-   if(typeof durationMs!=="number"||!Number.isInteger(durationMs)||durationMs%1000!==0||durationMs<2000||durationMs>8000)return refuse("Slide duration must be 2–8 whole seconds");
+   if(typeof durationMs!=="number"||!Number.isInteger(durationMs)||durationMs%1000!==0||durationMs<(narrated?6000:2000)||durationMs>(narrated?12000:8000))return refuse(narrated?"Narrated slide duration must be 6–12 whole seconds":"Slide duration must be 2–8 whole seconds");
    total+=durationMs;
    if(!["statement","steps","bars","photo"].includes(String(layout))||i===0&&layout!=="statement"&&layout!=="photo")return refuse("First slide must be a statement or a photo hero");
    const sceneRef="s"+(i+1);
@@ -83,10 +87,14 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
      specRaw.number=String(max);specRaw.subLabel="Maximum entered value";specRaw.bars=bars.map(b=>({label:b.label,valueText:String(b.value),weight:b.value/max,highlight:false}));
      specRaw.source=r.source===undefined?"Creator-entered values (not independently verified)":txt(r.source,80,"Source");
    }else if(r.steps!==undefined||r.bars!==undefined||r.source!==undefined)return refuse("Unexpected statement fields");
-   return {sceneRef,durationMs,spec:sanitizeSlideSpec(specRaw),...(image?{image}:{})};
+   return {sceneRef,durationMs,spec:sanitizeSlideSpec(specRaw),...(image?{image}:{}),...(narrated?{narration:txt(r.narration,250,"Narration")}:{})};
  });
- if(total>30_000)return refuse("Deck duration exceeds 30 seconds");
+ if(narrated?(total<60_000||total>90_000):total>30_000)return refuse(narrated?"Narrated deck duration must be 60–90 seconds":"Deck duration exceeds 30 seconds");
  if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
+ if(narrated){
+   const body={version:4 as const,aspect:input.aspect==="16:9"?"16:9" as const:"9:16" as const,voice,rows:rows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
  if(images){
    const body={version:3 as const,aspect:input.aspect==="16:9"?"16:9" as const:"9:16" as const,rows};
    return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
@@ -102,24 +110,25 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3)||deck.version===2&&deck.aspect!=="16:9"||deck.version===3&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4)||deck.version===2&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
  // Exact version shape: version 1 must never acquire a canvas key.
- if(Object.keys(deck).some(k=>!(deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(Object.keys(deck).some(k=>!(deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
    if(!s||!["statement","steps","bars","photo"].includes(s.layout))return refuse("Invalid deck layout",409);
    if(r.image!==undefined){
-     if(deck.version!==3)return refuse("Legacy deck cannot carry an image",409);
+     if(deck.version!==3&&deck.version!==4)return refuse("Legacy deck cannot carry an image",409);
      bindings.set(r.sceneRef,validateAuthoredImageBinding(r.image));
    }
    return {durationMs:r.durationMs,layout:s.layout as AuthoredSlideInput["layout"],headline:s.headline,
     ...(r.image?{image:{assetId:r.image.assetId,fit:r.image.fit}}:{}),
+    ...("narration" in r?{narration:r.narration}:{}),
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{})},bindings).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(deck.version===4?{voice:deck.voice}:{})},bindings).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }

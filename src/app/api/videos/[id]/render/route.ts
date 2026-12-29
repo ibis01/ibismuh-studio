@@ -127,7 +127,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if(video.authoredSlideDeckJson!=null){
     try{
       const body=await req.json();
-      if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["mode","expectedFingerprint","music","subtitles"].includes(k))||body.mode!=="slides"||body.music!==false||body.subtitles!==false)throw new AuthoredSlidesError(400,"Explicit silent authored deck render required");
+      if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["mode","expectedFingerprint","music","subtitles"].includes(k))||body.mode!=="slides"||body.music!==false||body.subtitles!==false)throw new AuthoredSlidesError(400,"Explicit authored deck render required with music and subtitles disabled");
       const result=await enqueueAuthoredSlides(video,parseAuthoredSlidesPayload({fingerprint:body.expectedFingerprint,sceneRef:null}));
       return NextResponse.json({...result,generating:result.accepted,mode:"slides",music:false,subtitles:false},{status:result.accepted?202:200});
     }catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Authored render request failed"},{status:e instanceof AuthoredSlidesError?e.status:400});}

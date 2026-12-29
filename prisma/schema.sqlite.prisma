@@ -348,6 +348,7 @@ model Video {
   // SL01A immutable creator-authored, silent portrait deck and fenced artifact receipts.
   authoredSlideDeckJson String?
   authoredSlideArtifactsJson String?
+  authoredSlideNarrationJson String?
   // SL01D: append-only authored deck lineage, one non-null current root key.
   authoredSlideRootId String?
   authoredSlideParentId String?

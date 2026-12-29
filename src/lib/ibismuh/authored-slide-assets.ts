@@ -182,7 +182,7 @@ export interface AuthoredRenderImage {path:string;sha256:string;width:number;hei
  */
 export async function verifyAuthoredDeckImages(deck:AuthoredSlidesDeck,verifyBytes:boolean,client:CatalogReader=db,scratch?:string):Promise<Map<string,AuthoredRenderImage>>{
  const result=new Map<string,AuthoredRenderImage>();
- if(deck.version!==3)return result;
+ if(deck.version!==3&&deck.version!==4)return result;
  const rows=new Map<string,MediaAsset>(),verified=new Set<string>(),copies=new Map<string,Buffer>(),remaining=new Map<string,number>();
  if(scratch)for(const scene of deck.rows){if(scene.image)remaining.set(scene.image.assetId,(remaining.get(scene.image.assetId)??0)+1);}
  for(const scene of deck.rows){
