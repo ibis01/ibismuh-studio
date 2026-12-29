@@ -54,6 +54,31 @@ try{
  const total=first.rows.reduce((sum,r)=>sum+r.durationMs,0);assert.ok(total>=60000&&total<=90000);
  for(const r of first.rows){assert.ok(r.narration.includes(r.headline));assert.ok(r.narration.length<=250&&r.headline.length<=80);assert.equal(r.timing,"estimated");assert.ok(r.estimatedSpeechMs<=r.durationMs);assert.ok(r.candidates.length<=3);assert.ok(r.layout==="statement"||r.layout==="steps");assert.equal("image" in r,false);}
  const candidateIds=first.rows.flatMap(r=>r.candidates.map(c=>c.asset.assetId));assert.ok(candidateIds.includes(asset.id));for(const forbidden of [other,revoked,unsafe,unknown])assert.ok(!candidateIds.includes(forbidden.id));
+ // Bounded four-way authenticated handler batches (not production load).
+ // Exercise actual DB context/tenant separation while direction is concurrent.
+ async function timedDirection(data:unknown,actorToken=owner.token){
+   const t=performance.now(),draft=await draftOf(data,actorToken);
+   return {draft,ms:performance.now()-t};
+ }
+ const duplicates=await Promise.all(Array.from({length:4},()=>timedDirection(body)));
+ for(const result of duplicates)assert.deepEqual(result.draft,first,"Concurrent identical same-actor draft must be byte-stable");
+ const concurrent=await Promise.all([
+   timedDirection(body,owner.token),timedDirection(body,editor.token),
+   timedDirection(body,foreign.token),timedDirection({...body,contentPolicy:"sensitive"},owner.token)
+ ]);
+ assert.deepEqual(concurrent[0].draft,first);
+ assert.deepEqual(concurrent[1].draft.rows,first.rows);
+ assert.notEqual(concurrent[1].draft.draftFingerprint,first.draftFingerprint,"Other authorized actor gets distinct signature");
+ for(const [i,allowed] of [[0,asset.id],[1,asset.id],[2,other.id]] as const){
+   const ids=concurrent[i].draft.rows.flatMap(r=>r.candidates.map(c=>c.asset.assetId));
+   assert.ok(ids.length>0);assert.ok(ids.every(id=>id===allowed),"Concurrent context must not leak other tenant or rejected image");
+ }
+ assert.notEqual(concurrent[2].draft.draftFingerprint,first.draftFingerprint);
+ assert.ok(concurrent[3].draft.rows.every(r=>r.candidates.length===0&&r.visualBrief.includes("Text-only")));
+ for(const result of concurrent)assert.equal(result.draft.rows.map(r=>r.narration).join(" "),script);
+ const burstMs=[...duplicates,...concurrent].map(r=>r.ms).sort((a,b)=>a-b);
+ const pct=(p:number)=>burstMs[Math.ceil(p*burstMs.length)-1].toFixed(1);
+ console.log("SL02A bounded concurrent intent: 2x4 actual authenticated handler requests, 8/8 success, p50="+pct(.5)+"ms p95="+pct(.95)+"ms (local fixture only)");
  const creator={topic:first.topic,aspect:first.aspect,voice:"piper:en_US-joe-medium",rows:first.rows.map(r=>({layout:r.layout,headline:r.headline,narration:r.narration,durationMs:r.durationMs,...(r.steps?{steps:r.steps}:{})}))};
  assert.equal(authorSlides(creator).deck.version,4);
  const action={action:"regenerate",draft:first,sceneRef:first.rows[1].sceneRef,expectedFingerprint:first.draftFingerprint};
