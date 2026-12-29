@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 // The ONE law for DATABASE_URL resolution (process env first, then .env) —
 // the same module prisma.config.ts, the runtime factory and the queue's
 // local-datasource check consume. This script no longer parses .env itself.
+import { backupExistingSqlite } from './lib/sqlite-local-update.mjs';
 import { resolveDatabaseUrl } from '../src/lib/ibismuh/datasource-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,8 +37,9 @@ const schema = isSqlite ? 'prisma/schema.sqlite.prisma' : 'prisma/schema.prisma'
 console.log(`[db-push] DATABASE_URL protocol: ${isSqlite ? 'file: (SQLite)' : 'postgres'}`);
 console.log(`[db-push] prisma db push --schema ${schema}`);
 
+if (isSqlite) await backupExistingSqlite(root, url);
 execFileSync(
-  'prisma',
-  ['db', 'push', '--accept-data-loss', '--schema', schema],
-  { stdio: 'inherit', cwd: root }
+  join(root, 'node_modules', '.bin', 'prisma'),
+  ['db', 'push', '--schema', schema],
+  { stdio: 'inherit', cwd: root, env: { ...process.env, DATABASE_URL: url } }
 );

@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { backupExistingSqlite } from './lib/sqlite-local-update.mjs';
 import { ensureNextEnvDts } from './lib/ensure-next-env.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -189,6 +190,7 @@ run(['generate', '--schema', schema]);
 // 3. SQLite mode: push the schema so the .db file exists before first query.
 //    (Idempotent — a no-op when the database is already in sync.)
 if (isSqlite) {
+  await backupExistingSqlite(root, url);
   console.log('[postinstall] prisma db push (sqlite) — creates db file if missing');
   run(['db', 'push', '--schema', 'prisma/schema.sqlite.prisma']);
 }
