@@ -178,7 +178,6 @@ const EXCLUSIONS: Array<[string, "bench-harness" | "check-chain-local" | "drill"
   ["test:voice-director", "check-chain-local", "rides the local check chain"],
   ["test:tts-contract", "check-chain-local", "rides the local check chain"],
   ["test:voice-router-identity", "check-chain-local", "rides the local check chain"],
-  ["test:voice-library", "check-chain-local", "rides the local check chain"],
   ["test:voice-segments", "check-chain-local", "rides the local check chain"],
   ["test:media-ledger", "check-chain-local", "rides the local check chain"],
   ["test:journey-ux", "check-chain-local", "rides the local check chain"],

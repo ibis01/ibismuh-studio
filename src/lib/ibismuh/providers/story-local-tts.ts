@@ -17,7 +17,7 @@ const MAX_PART_SECONDS = 120;
 const MAX_TOTAL_SECONDS = 600;
 const MAX_BATCH_MS = 25 * 60 * 1000;
 const MAX_PROCESS_BUFFER = 128 * 1024;
-let running = false;
+const processLocalVoice = globalThis as typeof globalThis & { __ibismuhLocalVoiceRunning?: boolean };
 
 export function localNarrationIdentity(voice: string): { provider: string; model: string; sampleRate: number } | null {
   if (voice === "kokoro:am_michael") return { provider: "kokoro-local", model: "Kokoro-82M-v1.0/am_michael", sampleRate: 24000 };
@@ -73,7 +73,7 @@ export interface LocalNarrationBatch {
 }
 
 /** Fully measured per-sentence outputs from a single loaded local model (one process/batch). */
-export async function synthesizeLocalNarrationParts(texts: string[], voice: string): Promise<LocalNarrationBatch> {
+export async function synthesizeLocalNarrationParts(texts: string[], voice: string, options?: { signal?: AbortSignal; audition?: boolean }): Promise<LocalNarrationBatch> {
   const identity = localNarrationIdentity(voice);
   if (!isLocalNarrationVoiceId(voice) || !identity) throw new LocalNarrationError("unknown local Story voice", 400);
   if (!Array.isArray(texts) || texts.length < 1 || texts.length > MAX_PARTS || texts.some(t => typeof t !== "string" || !t.trim() || t.length > MAX_PART_CHARS) ||
@@ -85,8 +85,10 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
   if (!python || !isAbsolute(python) || !modelDir || !isAbsolute(modelDir)) {
     throw new LocalNarrationError("local Story voice is not configured — set IBISMUH_LOCAL_TTS_PYTHON and IBISMUH_LOCAL_TTS_MODEL_DIR to operator-provisioned absolute paths", 503);
   }
-  if (running) throw new LocalNarrationError("local Story voice is busy — retry after the active narration finishes", 429);
-  running = true;
+  if (options?.signal?.aborted) throw new LocalNarrationError("local voice audition cancelled", 499);
+  if (options?.audition && (texts.length !== 1 || texts[0].length > 300)) throw new LocalNarrationError("local audition is limited to 300 characters", 400);
+  if (processLocalVoice.__ibismuhLocalVoiceRunning) throw new LocalNarrationError("local Story voice is busy — retry after the active narration finishes", 429);
+  processLocalVoice.__ibismuhLocalVoiceRunning = true;
   let dir: string | undefined;
   try {
     dir = await mkdtemp(resolve(tmpdir(), "ibismuh-story-voice-"));
@@ -95,7 +97,8 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
     try {
       await exec(python, [resolve(process.cwd(), "scripts/story-local-tts.py"), "--model-dir", modelDir, "--request", request, "--out", dir], {
         cwd: dir,
-        timeout: MAX_BATCH_MS,
+        timeout: options?.audition ? 45_000 : MAX_BATCH_MS,
+        signal: options?.signal,
         maxBuffer: MAX_PROCESS_BUFFER,
         killSignal: "SIGKILL",
         windowsHide: true,
@@ -103,12 +106,14 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
         env: { NODE_ENV: "production", PATH: "/usr/bin:/bin", HOME: dir, TMPDIR: dir, LANG: "C.UTF-8", PYTHONUTF8: "1", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", OMP_NUM_THREADS: "4", OPENBLAS_NUM_THREADS: "1", MKL_NUM_THREADS: "1" },
       });
     } catch {
+      if (options?.signal?.aborted) throw new LocalNarrationError("local voice audition cancelled", 499);
       let phase: string | undefined;
       try { phase = JSON.parse(await readFile(resolve(dir, "error.json"), "utf8")).phase; } catch { /* no child receipt */ }
       throw new LocalNarrationError(phase === "configuration" || phase === "model-load"
         ? "local Story voice failed model or runtime verification — check pinned model files and Python packages in the setup guide"
         : "local Story voice could not complete the bounded synthesis — check the local CPU runtime and retry; no fallback was used", phase === "configuration" || phase === "model-load" ? 503 : 502);
     }
+    if (options?.signal?.aborted) throw new LocalNarrationError("local voice audition cancelled", 499);
     const report = JSON.parse(await readFile(resolve(dir, "receipt.json"), "utf8"));
     if (report.voice !== voice || !Array.isArray(report.parts) || report.parts.length !== texts.length ||
         !Number.isFinite(report.modelLoadMs) || report.modelLoadMs < 0 || !Number.isFinite(report.maxRssKiB) || report.maxRssKiB < 0) {
@@ -137,6 +142,6 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
     if (error instanceof LocalNarrationError) throw error;
     throw new LocalNarrationError("local Story voice failed to return verified narration; no fallback was used");
   } finally {
-    try { if (dir) await rm(dir, { recursive: true, force: true }); } finally { running = false; }
+    try { if (dir) await rm(dir, { recursive: true, force: true }); } finally { processLocalVoice.__ibismuhLocalVoiceRunning = false; }
   }
 }

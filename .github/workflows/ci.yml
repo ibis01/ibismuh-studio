@@ -379,6 +379,12 @@ jobs:
       - name: Provider lifecycle, tenant and no-spend dispatch integrity
         run: npm run test:prov01-lifecycle
 
+      - name: Direct installed local voice (synthetic subprocess, no provider)
+        run: npm run test:local-direct-voice
+
+      - name: Voice library catalog and status honesty
+        run: npm run test:voice-library
+
       - name: PROV02 additive verified account reservations (isolated SQLite; no dispatch)
         run: npm run test:prov02-verified-spend
 

@@ -22,7 +22,9 @@ import { getProviderCredential } from "./settings";
 import { expressionSupport, NARRATION_STYLE_SPECS, NARRATION_STYLES } from "./voice-director";
 import { listVoiceProfiles, cloneSynthesisAvailable } from "./voice-clone";
 import { VOICE_TIERS } from "./voice-router";
-import type { CapabilityConfig } from "./providers/settings";
+import { DIRECT_VOICES } from "./providers/direct-voice-contract";
+import { directVoiceAvailability } from "./providers/direct-voice";
+import { getCapability, type CapabilityConfig } from "./providers/settings";
 
 export const VOICE_LIBRARY_VERSION = 1;
 
@@ -43,8 +45,9 @@ export interface VoiceLibraryEntry {
   readonly styles: readonly string[];
   /** Whether the voice's provider can express style/emotion directives. */
   readonly emotionSupport: boolean;
-  /** Credential truth: ready (keyless or key saved) / needs-key. */
-  readonly availability: "ready" | "needs-key";
+  /** Credential truth for existing lanes; explicit local/HTTP status for the two installed voice transports. */
+  readonly availability: "ready" | "needs-key" | "http-unverified" | "local-configured" | "local-unavailable";
+  readonly transport?: "http" | "local-direct";
   /** Which tier the provider rides (the router's cost classes). */
   readonly tier: "zero" | "freetier" | "paid";
   /** The recorded commercial-restriction line — honest, per provider. */
@@ -65,7 +68,7 @@ const COMMERCIAL_NOTES: Readonly<Record<string, string>> = Object.freeze({
   heygen: "Free API tier — rate-limited and expiry-dated (the registry records the expiry).",
   selfhost: "Chatterbox weights are MIT — commercial use OK on hosts you control.",
   kokoro: "Kokoro-82M weights are Apache-2.0 — commercial use OK.",
-  piper: "Piper voices are MIT (cs MIT/CC variants per voice file) — commercial use OK on hosts you control.",
+  piper: "Piper licenses vary by voice/model version; verify the exact voice model and hosting rights.",
   openai: "Subject to OpenAI's terms of service and usage policies.",
   elevenlabs: "Subject to ElevenLabs' license tiers; the free tier restricts commercial use.",
   gemini: "Subject to Google's Generative AI terms; TTS models may carry separate terms.",
@@ -267,7 +270,13 @@ export async function unifiedVoiceLibrary(): Promise<VoiceLibraryResult> {
 
     // The static catalog (per-provider; voiceCatalog knows every provider).
     const catalog = voiceCatalog(provider, meta.models[0]?.id ?? "");
-    entries.push(...staticEntries(provider, catalog, availability));
+    if (provider === "kokoro" || provider === "piper") {
+      entries.push(...staticEntries(provider, catalog, "http-unverified").map(e => ({ ...e, transport: "http" as const })));
+    } else entries.push(...staticEntries(provider, catalog, availability));
+  }
+
+  for (const voice of DIRECT_VOICES) {
+    entries.push(...staticEntries(voice.provider, [{ id: voice.voiceId, label: voice.label }], await directVoiceAvailability(voice.provider, voice.voiceId)).map(e => ({ ...e, transport: "local-direct" as const, emotionSupport: false })));
   }
 
   // The user's clone profiles ride the library too — they are voices, and
@@ -332,6 +341,15 @@ export async function auditionVoice(opts: {
     }
     config.apiKey = cred.apiKey;
     config.baseUrl = cred.baseUrl ?? "";
+  }
+  if (opts.provider === "kokoro" || opts.provider === "piper") {
+    // Keyless URL can live in the active capability setting, not a credential row.
+    const saved = await getCapability("tts", { provider: opts.provider });
+    config.baseUrl = saved.baseUrl ?? "";
+    config.apiKey = saved.apiKey ?? "";
+    config.model = saved.model || config.model;
+    const { assertProviderSettingsTest } = await import("./providers/test-admission");
+    assertProviderSettingsTest("tts", config, false);
   }
   // sanitizeVoice maps a foreign/stale id onto the provider's own catalog —
   // the audition is an honest sample of what THIS provider would speak.

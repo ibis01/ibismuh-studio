@@ -101,7 +101,7 @@ async function main() {
     const providers = new Set(lib.entries.map((e) => e.provider));
     // piper contributes NO offline rows (its server owns the catalog) —
     // every OTHER registry provider must contribute.
-    ok(providers.size === TTS_PROVIDERS.length - 1, `every provider but piper contributes rows (${providers.size}/${TTS_PROVIDERS.length - 1})`);
+    ok(providers.size === TTS_PROVIDERS.length, `every provider contributes rows including explicit direct Piper (${providers.size}/${TTS_PROVIDERS.length})`);
     const edgeRows = lib.entries.filter((e) => e.provider === "edge");
     ok(edgeRows.length === voiceCatalog("edge").length, "edge's rows are its static catalog (no listing API exists)");
     ok(edgeRows.every((e) => e.availability === "ready"), "keyless lanes are honestly READY (no credential gate)");
@@ -109,14 +109,17 @@ async function main() {
     ok(azureStatic.every((e) => e.availability === "needs-key"), "keyed lanes without credentials are NEEDS-KEY (no assumption)");
     ok(azureStatic.every((e) => e.emotionSupport === true), "azure rows carry the express-as emotion surface");
     const piper = lib.entries.filter((e) => e.provider === "piper");
-    ok(piper.length === 0, "piper contributes NO invented rows (its server owns the catalog)");
+    ok(piper.length === 1 && piper[0].voiceId === "piper:en_US-joe-medium" && piper[0].transport === "local-direct", "Piper only exposes the implemented direct Joe; no invented HTTP catalog");
+    const kokoro = lib.entries.filter(e => e.provider === "kokoro");
+    ok(kokoro.filter(e => e.transport === "http").every(e => e.availability === "http-unverified"), "Kokoro HTTP catalog never claims readiness without a test");
+    ok(kokoro.filter(e => e.transport === "local-direct").length === 1 && kokoro.some(e => e.voiceId === "kokoro:am_michael"), "Kokoro direct only Michael");
+    ok(lib.entries.filter(e => e.transport === "local-direct").every(e => e.availability === "local-configured" || e.availability === "local-unavailable"), "installed files alone never prove readiness");
     const qwen = lib.entries.filter((e) => e.provider === "qwen3");
     ok(qwen.every((e) => e.gender === "male" || e.gender === "female" || e.gender === "unknown"), "qwen genders derive from the catalog's own labels only");
     ok(qwen.some((e) => e.gender === "male") && qwen.some((e) => e.gender === "female"), "qwen's labeled voices carry their stated presentation");
     // The commercial-note pin — the honesty law.
     for (const meta of TTS_PROVIDERS) {
       const row = lib.entries.find((e) => e.provider === meta.id);
-      if (meta.id === "piper") continue; // server-owned catalog → zero static rows
       ok(row !== undefined && row.commercialNote.length > 10, `${meta.id}: carries a recorded commercial note`);
     }
     const unlim = lib.entries.filter((e) => /unlimited/i.test(e.commercialNote));

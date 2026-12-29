@@ -148,6 +148,7 @@ export const providerTestSchema = z.object({
   apiKey: z.string().trim().max(500).optional(),
   voice: z.string().trim().max(80).optional(),
   health: z.boolean().optional(),
+  transport: z.enum(["http", "local-direct"]).optional(),
   confirmCost: z.boolean().optional(),
 });
 

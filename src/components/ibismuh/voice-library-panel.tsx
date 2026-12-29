@@ -36,7 +36,8 @@ interface LibraryEntry {
   accent: string;
   styles: string[];
   emotionSupport: boolean;
-  availability: "ready" | "needs-key";
+  availability: "ready" | "needs-key" | "http-unverified" | "local-configured" | "local-unavailable";
+  transport?: "http" | "local-direct";
   tier: "zero" | "freetier" | "paid";
   commercialNote: string;
   live: boolean;
@@ -68,6 +69,8 @@ export function VoiceLibraryPanel() {
   const [auditionKey, setAuditionKey] = useState<string | null>(null); // `${provider}|${voiceId}`
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const urlRef = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,62 +105,76 @@ export function VoiceLibraryPanel() {
   }, [data]);
 
   const stop = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
     audioRef.current?.pause();
     audioRef.current = null;
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+    setLoadingKey(null);
     setAuditionKey(null);
   }, []);
 
   const audition = useCallback(
     async (e: LibraryEntry) => {
       const key = `${e.provider}|${e.voiceId}`;
-      if (auditionKey === key) {
+      if (auditionKey === key || loadingKey === key) {
         stop();
         return;
       }
-      if (e.availability !== "ready") {
+      if (e.availability === "needs-key" || e.availability === "local-unavailable") {
         toast({
           title: "Not configured yet",
-          description: `${e.provider} needs its API key in Settings → AI Providers → Voiceover before you can audition it.`,
+          description: e.transport === "local-direct" ? "Provision the pinned local worker and model files in the Studio server environment." : `${e.provider} needs its API key in Settings → AI Providers → Voiceover before you can audition it.`,
         });
         return;
       }
       stop();
+      const controller = new AbortController();
+      requestRef.current = controller;
       setLoadingKey(key);
       try {
         const res = await fetch("/api/voices/library/audition", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider: e.provider, voiceId: e.voiceId }),
+          body: JSON.stringify({ provider: e.provider, voiceId: e.voiceId, transport: e.transport }),
+          signal: controller.signal,
         });
         if (!res.ok) {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(body.error ?? `Audition failed (HTTP ${res.status})`);
         }
         const blob = await res.blob();
+        if (requestRef.current !== controller || controller.signal.aborted) return;
         const url = URL.createObjectURL(blob);
+        urlRef.current = url;
         const audio = new Audio(url);
         audio.onended = () => {
-          URL.revokeObjectURL(url);
-          setAuditionKey(null);
+          if (audioRef.current === audio) stop();
         };
         audioRef.current = audio;
         setAuditionKey(key);
         await audio.play();
       } catch (err) {
-        setAuditionKey(null);
+        if (requestRef.current !== controller || controller.signal.aborted) return;
+        stop();
         toast({
           title: "Could not audition this voice",
           description: err instanceof Error ? err.message : "Unknown error",
           variant: "destructive",
         });
       } finally {
-        setLoadingKey(null);
+        if (requestRef.current === controller) setLoadingKey(null);
       }
     },
-    [auditionKey, stop, toast],
+    [auditionKey, loadingKey, stop, toast],
   );
 
-  useEffect(() => () => audioRef.current?.pause(), []);
+  useEffect(() => () => {
+    requestRef.current?.abort();
+    audioRef.current?.pause();
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+  }, []);
 
   return (
     <Card className="glass border-white/8 rounded-2xl p-4 space-y-4">
@@ -168,7 +185,7 @@ export function VoiceLibraryPanel() {
             <p className="font-semibold text-sm leading-tight">Voice Library</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Every provider&apos;s voices in one catalog — audition before you pick.
-              Metadata is the provider&apos;s own; availability follows your saved keys.
+              Installed local voices are separate from HTTP servers; configured does not mean tested.
             </p>
           </div>
         </div>
@@ -249,13 +266,13 @@ export function VoiceLibraryPanel() {
                       isPlaying && "border-white/30",
                     )}
                     onClick={() => audition(e)}
-                    disabled={isLoading}
+                    disabled={e.availability === "local-unavailable" || e.availability === "needs-key"}
                     aria-label={
-                      isPlaying ? `Stop preview of ${e.label}` : `Audition ${e.label}`
+                      isLoading ? `Cancel audition of ${e.label}` : isPlaying ? `Stop preview of ${e.label}` : `Audition ${e.label}`
                     }
                   >
                     {isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Square className="h-3.5 w-3.5" />
                     ) : isPlaying ? (
                       <Square className="h-3.5 w-3.5" />
                     ) : (
@@ -288,7 +305,12 @@ export function VoiceLibraryPanel() {
                           styles
                         </Badge>
                       )}
-                      {e.availability === "needs-key" ? (
+                      {e.transport && <Badge variant="outline" className="text-xs px-1.5 py-0">{e.transport === "local-direct" ? "Direct local" : "HTTP server"}</Badge>}
+                      {e.availability === "http-unverified" || e.availability === "local-configured" || e.availability === "local-unavailable" ? (
+                        <Badge variant="outline" className="text-xs px-1.5 py-0 border-amber-500/40 text-amber-300">
+                          {e.availability === "http-unverified" ? "HTTP unverified" : e.availability === "local-configured" ? "Files found · test needed" : "Local runtime unavailable"}
+                        </Badge>
+                      ) : e.availability === "needs-key" ? (
                         <Badge variant="outline" className="text-xs px-1.5 py-0 border-amber-500/40 text-amber-300">
                           needs key
                         </Badge>
