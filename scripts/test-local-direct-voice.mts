@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { access } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { NextRequest } from "next/server";
 import { auditionDirectVoice, directVoiceAvailability } from "../src/lib/ibismuh/providers/direct-voice";
 import { DIRECT_VOICES } from "../src/lib/ibismuh/providers/direct-voice-contract";
-import { synthesizeLocalNarrationParts, localNarrationIdentity } from "../src/lib/ibismuh/providers/story-local-tts";
+import { synthesizeLocalNarrationParts, localNarrationIdentity, LocalNarrationError } from "../src/lib/ibismuh/providers/story-local-tts";
 import { isLocalNarrationVoiceId } from "../src/lib/ibismuh/studio-catalogs";
 import { KOKORO_VOICES } from "../src/lib/ibismuh/providers/tts";
 import { providerTestSchema } from "../src/lib/ibismuh/api-schemas";
@@ -78,6 +80,7 @@ try {
   for (const v of newVoices) {
     assert.equal(localNarrationIdentity(v.voiceId), null);
     assert.equal(isLocalNarrationVoiceId(v.voiceId), false);
+    await assert.rejects(auditionDirectVoice(v), (error) => error instanceof LocalNarrationError && error.status === 503 && /not configured/.test(error.message));
     await assert.rejects(synthesizeLocalNarrationParts(["not a project voice"], v.voiceId), /unknown local Story voice/);
     await assert.rejects(synthesizeLocalNarrationParts(["first", "second"], v.voiceId, { audition:true }), /not configured|limited/);
   }
@@ -153,6 +156,47 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
   controller.abort();
   await observed;
   assert.equal((await auditionDirectVoice(voice)).part.durationMs, 100);
+  // Direct invocation of the real authenticated API in the disposable CI
+  // database, no web-server 5xx log and no external provider transport.
+  const oldSecret = process.env.IBISMUH_STUDIO_AUTH_SECRET;
+  const secret = randomBytes(32).toString("hex"), mark="localvoice"+randomBytes(4).toString("hex");
+  process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;
+  const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"), db=createPrisma();
+  const {signToken}=await import("../src/lib/ibismuh/auth-token");
+  const {POST}=await import("../src/app/api/voices/library/audition/route");
+  const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
+  let orgId="", userId="", outbound=0;
+  const savedFetch=globalThis.fetch;
+  const refuseNetwork=()=>{outbound++;throw Error("No outbound voice fixture request");};
+  globalThis.fetch=async()=>refuseNetwork();__installTestTransport(refuseNetwork);
+  try {
+    orgId=(await db.organization.create({data:{name:mark,slug:mark}})).id;
+    userId=(await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional",passwordHash:"fixture"}})).id;
+    await db.membership.create({data:{organizationId:orgId,userId,role:"owner"}});
+    const api=await db.apiToken.create({data:{userId,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+    const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:userId},secret);
+    const call=(data:unknown)=>POST(new NextRequest("http://localhost/api/voices/library/audition",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(data)}));
+    const selected={provider:"kokoro",voiceId:"kokoro:bf_emma",transport:"local-direct"};
+    delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+    const unavailable=await call(selected);
+    assert.equal(unavailable.status,503);assert.match((await unavailable.json()).error,/not configured/);
+    assert.equal((await call({...selected,provider:"piper"})).status,400);
+    assert.equal((await call({...selected,transport:undefined})).status,400);
+    process.env.IBISMUH_LOCAL_TTS_MODEL_DIR=dir;
+    const output=await call(selected);
+    assert.equal(output.status,200);assert.equal(output.headers.get("X-Studio-Voice-Transport"),"local-direct");
+    assert.equal(output.headers.get("Cache-Control"),"no-store");
+    const bytes=Buffer.from(await output.arrayBuffer());assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.readUInt32LE(24),24000);assert.equal(bytes.length,44+4800);
+    assert.equal(await db.usageRecord.count({where:{organizationId:orgId}}),0);assert.equal(outbound,0);
+    console.log("PASS authenticated synthetic direct audition API: explicit 503, mismatch/HTTP refusal, selected British stock PCM and zero provider usage");
+  } finally {
+    __installTestTransport(null);globalThis.fetch=savedFetch;
+    if(userId)await db.rateLimitCounter.deleteMany({where:{key:"vl-audition:"+userId}});
+    if(orgId)await db.organization.deleteMany({where:{id:orgId}});
+    if(userId)await db.user.deleteMany({where:{id:userId}});
+    await db.$disconnect();
+    if(oldSecret===undefined)delete process.env.IBISMUH_STUDIO_AUTH_SECRET;else process.env.IBISMUH_STUDIO_AUTH_SECRET=oldSecret;
+  }
   console.log("PASS direct voice: 13 Kokoro plus Joe identities, project admission unchanged, unconfigured and presence-only status, verified synthetic WAV, malformed receipt, no fallback, shared lock and cancellation; no real speech or provider calls.");
 } finally {
   for (let i=0; i<envKeys.length; i++) {

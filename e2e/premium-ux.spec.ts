@@ -256,9 +256,12 @@ test.describe("Stage 4b premium UX", () => {
     await expect(emma.getByText("Audition only",{exact:true})).toBeVisible();
     await expect(emma.getByText("en-GB",{exact:true})).toBeVisible();
     await expect(page.getByRole("listitem").filter({hasText:"Emma — British female"}).getByText("HTTP unverified",{exact:true})).toBeVisible();
+    // Do not deliberately inject a 5xx into the integrity harness; the
+    // subprocess fixture pins the exact unconfigured 503. The real UI must
+    // disable audition for missing local files, rather than send the request.
     if (direct.availability === "local-unavailable") {
-      const denied = await request.post("/api/voices/library/audition", { headers, data: {provider:"kokoro",voiceId:"kokoro:bf_emma",transport:"local-direct"} });
-      expect(denied.status()).toBe(503);
+      await expect(emma.getByText("Local runtime unavailable",{exact:true})).toBeVisible();
+      await expect(emma.getByRole("button",{name:/^Audition Emma/})).toBeDisabled();
     }
     const noTransport = await request.post("/api/voices/library/audition", {headers,data:{provider:"kokoro",voiceId:"kokoro:bf_emma"}});
     expect(noTransport.status()).toBe(400);
