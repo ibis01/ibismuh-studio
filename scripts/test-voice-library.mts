@@ -112,7 +112,9 @@ async function main() {
     ok(piper.length === 1 && piper[0].voiceId === "piper:en_US-joe-medium" && piper[0].transport === "local-direct", "Piper only exposes the implemented direct Joe; no invented HTTP catalog");
     const kokoro = lib.entries.filter(e => e.provider === "kokoro");
     ok(kokoro.filter(e => e.transport === "http").every(e => e.availability === "http-unverified"), "Kokoro HTTP catalog never claims readiness without a test");
-    ok(kokoro.filter(e => e.transport === "local-direct").length === 1 && kokoro.some(e => e.voiceId === "kokoro:am_michael"), "Kokoro direct only Michael");
+    const directKokoro = kokoro.filter(e => e.transport === "local-direct");
+    ok(directKokoro.length === 13 && directKokoro.filter(e => e.auditionOnly).length === 12 && directKokoro.some(e => e.voiceId === "kokoro:am_michael" && !e.auditionOnly), "Kokoro direct 13 exact stock voices, 12 audition-only");
+    ok(directKokoro.filter(e=>e.locale === "en-GB" && e.accent === "British").length === 4 && directKokoro.filter(e=>e.locale === "en-US" && e.accent === "American").length === 9, "Kokoro direct locale metadata matches stock ID dialect");
     ok(lib.entries.filter(e => e.transport === "local-direct").every(e => e.availability === "local-configured" || e.availability === "local-unavailable"), "installed files alone never prove readiness");
     const qwen = lib.entries.filter((e) => e.provider === "qwen3");
     ok(qwen.every((e) => e.gender === "male" || e.gender === "female" || e.gender === "unknown"), "qwen genders derive from the catalog's own labels only");

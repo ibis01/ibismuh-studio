@@ -2264,9 +2264,9 @@ export function SettingsView() {
                   </span>
                 </div>
 
-                {cap === "tts" && DIRECT_VOICES.filter(v => v.provider === row.provider).map(v => (
+                {cap === "tts" && DIRECT_VOICES.filter(v => v.provider === row.provider && v.projectNarration).map(v => (
                   <div key={v.voiceId} className="space-y-2 rounded-lg border border-white/10 p-3">
-                    <p className="text-xs text-muted-foreground">Installed local worker: {v.label}. This tests the pinned offline voice directly, not the saved HTTP server or all provider voices. Story, local Classic and authored Slides use their own explicit local voice selection.</p>
+                    <p className="text-xs text-muted-foreground">Installed local worker: {v.label}. This tests the pinned offline voice directly, not the saved HTTP server or all provider voices. Other Kokoro stock voices can be auditioned in Voice Studio. Story, local Classic and authored Slides use their own explicit local voice selection.</p>
                     <Button size="sm" variant="outline" disabled={Boolean(provTesting)} onClick={() => testCapability("tts", "tts", false, v.voiceId)}>
                       Test installed local voice
                     </Button>

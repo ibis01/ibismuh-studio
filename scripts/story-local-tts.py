@@ -23,6 +23,14 @@ MODELS = {
         'piper-joe.onnx.json': '9b91a652090ffa8a49e36569afa9acc8ead2b3a22a950e8e6ca11914f3e85d56',
     },
 }
+# Only these stock names were checked in the pinned v1.0 bank. The other
+# bank entries are deliberately not executable Studio voices.
+KOKORO_AUDITION_LANG = {
+    'af_heart': 'en-us', 'af_bella': 'en-us', 'af_nicole': 'en-us',
+    'af_sky': 'en-us', 'af_sarah': 'en-us', 'am_adam': 'en-us',
+    'am_michael': 'en-us', 'am_echo': 'en-us', 'am_eric': 'en-us',
+    'bf_emma': 'en-gb', 'bf_isabella': 'en-gb', 'bm_george': 'en-gb', 'bm_lewis': 'en-gb',
+}
 PACKAGES = {'kokoro-onnx': '0.7.0', 'piper-tts': '1.9.2', 'onnxruntime': '1.32.0'}
 MAX_PARTS = 180
 MAX_CHARS = 18000
@@ -32,7 +40,9 @@ MAX_SECONDS = 600
 
 def checked_files(root, voice):
     result = {}
-    for filename, expected in MODELS[voice].items():
+    # checked_request already required an allowed purpose and stock ID.
+    model_key = 'kokoro:am_michael' if voice.startswith('kokoro:') else voice
+    for filename, expected in MODELS[model_key].items():
         path = (root / filename).resolve(strict=True)
         if path.parent != root or not path.is_file():
             raise ValueError('model file must be inside configured model directory')
@@ -49,13 +59,34 @@ def checked_request(path):
         raise ValueError('request too large')
     data = json.loads(path.read_text(encoding='utf8'))
     voice, texts = data.get('voice'), data.get('texts')
-    if voice not in MODELS or not isinstance(texts, list) or not 1 <= len(texts) <= MAX_PARTS:
+    purpose = data.get('purpose')
+    if purpose not in (None, 'audition') or not isinstance(voice, str):
+        raise ValueError('unsupported voice purpose')
+    allowed = voice in MODELS or (purpose == 'audition' and voice.startswith('kokoro:') and voice[7:] in KOKORO_AUDITION_LANG)
+    if not allowed or not isinstance(texts, list) or not 1 <= len(texts) <= MAX_PARTS:
         raise ValueError('unsupported voice or number of narration parts')
     if not all(isinstance(t, str) and 0 < len(t.strip()) <= MAX_PART_CHARS for t in texts):
         raise ValueError('invalid narration part length')
     if sum(len(t) for t in texts) > MAX_CHARS:
         raise ValueError('narration too large')
-    return voice, texts
+    if purpose == 'audition' and (len(texts) != 1 or len(texts[0]) > 300):
+        raise ValueError('audition exceeds bounds')
+    return voice, texts, purpose
+
+
+def kokoro_selection(voice):
+    stock_id = voice[7:]
+    return stock_id, KOKORO_AUDITION_LANG[stock_id]
+
+
+def validate_stock_bank(bank, stock_id):
+    if stock_id not in bank.files or bank[stock_id].shape != (510, 1, 256):
+        raise ValueError('stock voice missing or invalid in pinned bank')
+
+
+def create_kokoro_audio(model, text, voice):
+    stock_id, lang = kokoro_selection(voice)
+    return model.create(text, voice=stock_id, speed=1.0, lang=lang)
 
 
 def package_version(package):
@@ -73,7 +104,7 @@ def main():
     error_path = out / 'error.json'
     phase = 'configuration'
     try:
-        voice, texts = checked_request(args.request)
+        voice, texts, purpose = checked_request(args.request)
         root = args.model_dir.resolve(strict=True)
         if not root.is_dir():
             raise ValueError('local model directory unavailable')
@@ -93,9 +124,15 @@ def main():
             session = ort.InferenceSession(str(files['kokoro-v1.0.onnx']), sess_options=options, providers=['CPUExecutionProvider'])
             if session.get_providers() != ['CPUExecutionProvider']:
                 raise ValueError('unexpected inference provider')
+            stock_id, _ = kokoro_selection(voice)
+            # Check the actual verified NPZ bank entry before inference. Never
+            # accept a path, blend, custom vector or missing name as a voice.
+            if purpose == 'audition':
+                with np.load(files['voices-v1.0.bin'], allow_pickle=False) as bank:
+                    validate_stock_bank(bank, stock_id)
             model = Kokoro.from_session(session, str(files['voices-v1.0.bin']))
             def synthesize(text, path):
-                audio, sample_rate = model.create(text, voice='am_michael', speed=1.0, lang='en-us')
+                audio, sample_rate = create_kokoro_audio(model, text, voice)
                 if sample_rate != 24000 or audio.ndim != 1 or not np.all(np.isfinite(audio)) or not np.any(audio):
                     raise ValueError('invalid Kokoro audio')
                 # Preserve amplitude below clipping; final Story mixer owns loudness normalization.
@@ -134,7 +171,7 @@ def main():
             if total_seconds > MAX_SECONDS:
                 raise ValueError('narration exceeded duration budget')
             durations.append({'frames': samples, 'sampleRate': sample_rate, 'wallMs': round((time.monotonic() - started) * 1000)})
-        (out / 'receipt.json').write_text(json.dumps({'voice': voice, 'modelLoadMs': load_ms, 'parts': durations, 'maxRssKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}), encoding='utf8')
+        (out / 'receipt.json').write_text(json.dumps({'voice': voice, **({'purpose': purpose} if purpose == 'audition' else {}), 'modelLoadMs': load_ms, 'parts': durations, 'maxRssKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}), encoding='utf8')
     except Exception:
         # Never expose narration text, executable paths, environment or model data.
         error_path.write_text(json.dumps({'phase': phase}), encoding='utf8')

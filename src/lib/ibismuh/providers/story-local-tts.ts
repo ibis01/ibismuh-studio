@@ -8,6 +8,7 @@ import { sha256Hex } from "../canonical";
 import type { AudioReceipt } from "../audio-receipt";
 import { isLocalNarrationVoiceId } from "../studio-catalogs";
 import type { TtsResult } from "./zai-tts";
+import { directAuditionIdentity } from "./direct-voice-contract";
 
 const exec = promisify(execFile);
 const MAX_PARTS = 180;
@@ -74,8 +75,9 @@ export interface LocalNarrationBatch {
 
 /** Fully measured per-sentence outputs from a single loaded local model (one process/batch). */
 export async function synthesizeLocalNarrationParts(texts: string[], voice: string, options?: { signal?: AbortSignal; audition?: boolean }): Promise<LocalNarrationBatch> {
-  const identity = localNarrationIdentity(voice);
-  if (!isLocalNarrationVoiceId(voice) || !identity) throw new LocalNarrationError("unknown local Story voice", 400);
+  // Additional stock IDs are strictly audition-only, never project voices.
+  const identity = options?.audition === true ? directAuditionIdentity(voice) : localNarrationIdentity(voice);
+  if (!identity || (options?.audition !== true && !isLocalNarrationVoiceId(voice))) throw new LocalNarrationError("unknown local Story voice", 400);
   if (!Array.isArray(texts) || texts.length < 1 || texts.length > MAX_PARTS || texts.some(t => typeof t !== "string" || !t.trim() || t.length > MAX_PART_CHARS) ||
       texts.reduce((sum, t) => sum + t.length, 0) > MAX_TOTAL_CHARS) {
     throw new LocalNarrationError("local Story narration exceeds the bounded sentence or text limit", 400);
@@ -93,7 +95,7 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
   try {
     dir = await mkdtemp(resolve(tmpdir(), "ibismuh-story-voice-"));
     const request = resolve(dir, "request.json");
-    await writeFile(request, JSON.stringify({ texts, voice }), { encoding: "utf8", mode: 0o600 });
+    await writeFile(request, JSON.stringify({ texts, voice, ...(options?.audition === true ? { purpose: "audition" } : {}) }), { encoding: "utf8", mode: 0o600 });
     try {
       await exec(python, [resolve(process.cwd(), "scripts/story-local-tts.py"), "--model-dir", modelDir, "--request", request, "--out", dir], {
         cwd: dir,
@@ -115,7 +117,7 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
     }
     if (options?.signal?.aborted) throw new LocalNarrationError("local voice audition cancelled", 499);
     const report = JSON.parse(await readFile(resolve(dir, "receipt.json"), "utf8"));
-    if (report.voice !== voice || !Array.isArray(report.parts) || report.parts.length !== texts.length ||
+    if (report.voice !== voice || (options?.audition === true && report.purpose !== "audition") || !Array.isArray(report.parts) || report.parts.length !== texts.length ||
         !Number.isFinite(report.modelLoadMs) || report.modelLoadMs < 0 || !Number.isFinite(report.maxRssKiB) || report.maxRssKiB < 0) {
       throw new LocalNarrationError("local Story voice returned invalid measurement evidence");
     }
