@@ -25,6 +25,7 @@ import {
   unifiedVoiceLibrary,
   type VoiceLibraryEntry,
 } from "../src/lib/ibismuh/voice-library";
+import { groupVoiceLibrary, chooseVoiceRoute, matchesVoiceGroup, voiceIdentity } from "../src/lib/ibismuh/voice-library-presentation";
 import { TTS_PROVIDERS, providerMeta } from "../src/lib/ibismuh/providers/registry";
 import { voiceCatalog } from "../src/lib/ibismuh/providers/tts";
 
@@ -115,6 +116,24 @@ async function main() {
     const directKokoro = kokoro.filter(e => e.transport === "local-direct");
     ok(directKokoro.length === 13 && directKokoro.filter(e => e.auditionOnly).length === 12 && directKokoro.some(e => e.voiceId === "kokoro:am_michael" && !e.auditionOnly), "Kokoro direct 13 exact stock voices, 12 audition-only");
     ok(directKokoro.filter(e=>e.locale === "en-GB" && e.accent === "British").length === 4 && directKokoro.filter(e=>e.locale === "en-US" && e.accent === "American").length === 9, "Kokoro direct locale metadata matches stock ID dialect");
+    const grouped = groupVoiceLibrary(kokoro);
+    ok(grouped.length === 13 && grouped.every(g => g.routes.length === 2), "26 Kokoro transport rows become 13 stock identities, each preserving both routes");
+    const emma = grouped.find(g => g.routes.some(e => e.voiceId === "kokoro:bf_emma"));
+    ok(emma, "Emma stock identity exists");
+    const http = emma.routes.find(e => e.transport === "http");
+    const direct = emma.routes.find(e => e.transport === "local-direct");
+    ok(http && direct, "Emma has both exact transport entries");
+    const configured = groupVoiceLibrary([http, {...direct, availability:"local-configured"}])[0];
+    const unavailable = groupVoiceLibrary([http, {...direct, availability:"local-unavailable"}])[0];
+    ok(chooseVoiceRoute(configured).transport === "local-direct", "configured local files prefer direct audition without marking it ready");
+    ok(chooseVoiceRoute(configured, "http") === http && http.voiceId === "bf_emma" && chooseVoiceRoute(configured, "local-direct").voiceId === "kokoro:bf_emma" && chooseVoiceRoute(configured, "local-direct").auditionOnly === true, "explicit HTTP/direct route preserves exact entry and restrictions");
+    ok(chooseVoiceRoute(unavailable) === http && chooseVoiceRoute(unavailable, "local-direct").availability === "local-unavailable", "unavailable direct remains selectable and truthful; HTTP is only a presented default");
+    ok(matchesVoiceGroup(emma, "British female") && matchesVoiceGroup(emma, "local Kokoro") && !matchesVoiceGroup(emma,"unmatched"), "search across either transport retains the entire stock identity");
+    const clone1 = {...http, profileId:"clone-one"};
+    const clone2 = {...http, profileId:"clone-two"};
+    const otherProvider = {...http, provider:"another"};
+    ok(groupVoiceLibrary([{...http,voiceId:"unknown"},{...direct,voiceId:"kokoro:unknown"}]).length===2,"unregistered aliases are not guessed");
+    ok(groupVoiceLibrary([http,direct,clone1,clone2,otherProvider]).length === 4 && voiceIdentity(clone1) !== voiceIdentity(clone2), "stock duplicates group only within provider/voice identity, distinct clone IDs remain separate");
     ok(lib.entries.filter(e => e.transport === "local-direct").every(e => e.availability === "local-configured" || e.availability === "local-unavailable"), "installed files alone never prove readiness");
     const qwen = lib.entries.filter((e) => e.provider === "qwen3");
     ok(qwen.every((e) => e.gender === "male" || e.gender === "female" || e.gender === "unknown"), "qwen genders derive from the catalog's own labels only");
