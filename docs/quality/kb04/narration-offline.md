@@ -34,3 +34,14 @@ On Dot's CPU sandbox, the exact pinned models produced real PCM WAVs from “A b
 | Piper Joe | 8.452s | 3.258s | 1.942s | 218932 KiB | 2.299s, 3.309s @22.05kHz mono |
 
 These are the production provider adapter's measured outputs, not outside audio clips. Contract tests validate voice selection, no configured-cloud fallback, stale text/voice rejection, and exact PCM boundaries without downloading models on CI. Full Story workflow evidence is recorded separately.
+
+## Direct Voice Studio stock auditions (audition-only expansion)
+
+The installed **same** `kokoro-v1.0.onnx` and `voices-v1.0.bin` (the SHA-256 pins above) support the 13 existing Studio stock names. The owner's installed bank was inspected read-only: exact bank SHA-256 matched, NPZ format, 54 entries, all 13 allowed names present with shape `(510, 1, 256)`; no embeddings or audio copied, no synthesis executed. The [upstream voice table](https://huggingface.co/hexgrad/Kokoro-82M/blob/c3327e9bac3dbe55779397bfa82de0f8806fb3bc/VOICES.md) differentiates American and British voices. The installed worker selects only:
+
+- American English (`en-us`): Heart, Bella, Nicole, Sky, Sarah, Adam, Michael, Echo, Eric.
+- British English (`en-gb`): Emma, Isabella, George, Lewis.
+
+In **Voice Studio**, search a name and choose the row marked **Direct local**, rather than the separate HTTP server row. A name with **Files found · test needed** means only the operator runtime and pinned filenames are present; the selected voice's actual bank membership, shape, model hash, package versions and PCM receipt are verified on audition. No auto-play or batch generation. Each request is limited to one text of at most 300 characters, fixed native pace, one active local worker, 45-second deadline and no HTTP or paid fallback. Each distinct stock identity has an exact worker model name; no cloning or voice blending. No new packages, models, or setup path required if the existing pinned installation is verified. Other bank entries are intentionally not exposed. Piper Joe remains the only implemented direct Piper voice; other Piper voices would require separate model and config files plus review.
+
+The Twelve new Kokoro voices are **audition only**. Project narration choices (Story, local Classic and authored Slides), voice receipts and already-produced outputs remain limited to the existing Michael/Joe behavior. Full-scene narration expansion needs a separate approval and measured workflow validation. Synthetic worker/browser checks verify routing and guardrails, not actual voice quality. The user can explicitly audition each stock voice after updating the accepted application; no automatic multi-voice test is needed.

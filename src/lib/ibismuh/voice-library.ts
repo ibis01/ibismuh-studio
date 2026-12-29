@@ -45,9 +45,11 @@ export interface VoiceLibraryEntry {
   readonly styles: readonly string[];
   /** Whether the voice's provider can express style/emotion directives. */
   readonly emotionSupport: boolean;
-  /** Credential truth for existing lanes; explicit local/HTTP status for the two installed voice transports. */
+  /** Credential truth for existing lanes; explicit local/HTTP status for installed voice transports. */
   readonly availability: "ready" | "needs-key" | "http-unverified" | "local-configured" | "local-unavailable";
   readonly transport?: "http" | "local-direct";
+  /** Additional installed stock voices have no project narration admission. */
+  readonly auditionOnly?: boolean;
   /** Which tier the provider rides (the router's cost classes). */
   readonly tier: "zero" | "freetier" | "paid";
   /** The recorded commercial-restriction line — honest, per provider. */
@@ -275,8 +277,13 @@ export async function unifiedVoiceLibrary(): Promise<VoiceLibraryResult> {
     } else entries.push(...staticEntries(provider, catalog, availability));
   }
 
+  // Only two shared file sets. Presence checks are scoped to this request;
+  // never infer a successful model/stock-voice test from file presence.
+  const localPresence = new Map<string, VoiceLibraryEntry["availability"]>();
   for (const voice of DIRECT_VOICES) {
-    entries.push(...staticEntries(voice.provider, [{ id: voice.voiceId, label: voice.label }], await directVoiceAvailability(voice.provider, voice.voiceId)).map(e => ({ ...e, transport: "local-direct" as const, emotionSupport: false })));
+    const availability = localPresence.get(voice.provider) ?? await directVoiceAvailability(voice.provider, voice.voiceId);
+    localPresence.set(voice.provider, availability);
+    entries.push(...staticEntries(voice.provider, [{ id: voice.voiceId, label: voice.label }], availability).map(e => ({ ...e, locale: voice.locale, accent: accentFromLocale(voice.locale), transport: "local-direct" as const, emotionSupport: false, ...(voice.projectNarration ? {} : { auditionOnly: true }) })));
   }
 
   // The user's clone profiles ride the library too — they are voices, and
