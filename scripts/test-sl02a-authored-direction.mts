@@ -70,6 +70,14 @@ try{
  const orderedScript=script.replace("The fictional workshop uses paper diagrams to compare the supports, and no real measurements are claimed.","First check the bridge; next mark the supports; finally review the path.");
  const ordered=await draftOf({...body,script:orderedScript});assert.ok(ordered.rows.some(r=>r.layout==="steps"&&r.steps?.length===3),"Actual explicit ordered source becomes a steps card");assert.equal(ordered.rows.map(r=>r.narration).join(" "),orderedScript);
  const orderedRow=ordered.rows.find(r=>r.layout==="steps");assert.ok(orderedRow);const orderedAlt=await draftOf({action:"regenerate",draft:ordered,sceneRef:orderedRow.sceneRef,expectedFingerprint:ordered.draftFingerprint});assert.equal(orderedAlt.rows.find(r=>r.sceneRef===orderedRow.sceneRef)?.layout,"statement");
+ const circuit="Electricity needs a complete path to flow. A simple circuit links an energy source to a component using conducting wires. Think of a battery and small lamp connected in a loop. The battery provides a voltage, and the conducting path allows current to flow. First connect the battery; then close the switch; finally observe the lamp. Opening the switch breaks the path, so current stops flowing. A closed circuit lets the lamp convert electrical energy into light and heat. Remember that voltage can exist even when no current flows through an open path. Always use a low-voltage battery for a practice circuit, not a household socket.";
+ const circuitDraft=await draftOf({...body,script:circuit});
+ assert.deepEqual(circuitDraft.rows.map(r=>r.narration),circuit.match(/[^.]+\./g)?.map(x=>x.trim()),"Prefer feasible nine whole source sentences to mid-sentence balance");
+ assert.ok(!circuitDraft.warnings.some(w=>w.includes("splits inside")));
+ const punctuationFree=Array.from({length:100},(_,i)=>"token"+(i+1)).join(" ");
+ const fallback=await draftOf({...body,script:punctuationFree});
+ assert.equal(fallback.rows.map(r=>r.narration).join(" "),punctuationFree);
+ assert.ok(fallback.warnings.some(w=>w.includes("splits inside")),"Unavoidable fallback split explicitly disclosed");
  const difficult=Array.from({length:10},(_,i)=>`Example ${i+1}, never alter the source's exact punctuation, including e.g. 2.5 units, unless the creator changes it.`).join(" ");
  assert.equal(groupDirectionScript(difficult).map(g=>g.narration).join(" "),difficult);
  const worst=Array.from({length:220},(_,i)=>"word"+(i+1)).join(" "),worstStart=performance.now();

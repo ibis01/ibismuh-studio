@@ -25,6 +25,19 @@ export function parseDirectionInput(raw:unknown):AuthoredSlideDirectionInput{
     aspect:r.aspect,audience:text(r.audience,120,"an audience"),purpose:text(r.purpose,120,"a purpose"),contentPolicy:r.contentPolicy};
 }
 type Group={narration:string;durationMs:number;estimatedSpeechMs:number};
+function exactAtomSeams(normalized:string):Set<number>{
+  // Only trust existing Story atoms when they preserve source punctuation
+  // and token identity exactly. Unknown seams are not treated as sentences.
+  const atoms=atomizeNarration(normalized),seams=new Set<number>();
+  if(atoms.map(a=>a.text).join(" ")===normalized){
+    let index=0;for(const atom of atoms){index+=atom.text.split(" ").length;seams.add(index);}
+  }
+  return seams;
+}
+function hasMidAtomCuts(script:string,groups:Group[]):boolean{
+  const seams=exactAtomSeams(script);let offset=0;
+  return groups.slice(0,-1).some(g=>{offset+=g.narration.split(" ").length;return !seams.has(offset);});
+}
 export function groupDirectionScript(script:string):Group[]{
   const normalized=normalize(script),words=normalized.split(" ");
   // No invented filler. A short source requires more creator-provided material;
@@ -33,13 +46,14 @@ export function groupDirectionScript(script:string):Group[]{
   // Only accept existing Story atom seams if joining them preserves every
   // source token, including punctuation and abbreviations. Whitespace seams
   // remain a safe fallback for unsplittable/very long source sentences.
-  const atoms=atomizeNarration(normalized),seams=new Set<number>();
-  if(atoms.map(a=>a.text).join(" ")===normalized){
-    let index=0;for(const atom of atoms){index+=atom.text.split(" ").length;seams.add(index);}
-  }
-  const choices=new Map<string,{cost:number;groups:Group[]}>();
-  choices.set("0:0:0",{cost:0,groups:[]});
-  let best:{cost:number;groups:Group[]}|undefined;
+  const seams=exactAtomSeams(normalized);
+  // Lexicographic objective: never trade a natural sentence/atom boundary
+  // for better balance or layout when an all-seam 8–10 row plan fits.
+  type Choice={cuts:number;cost:number;groups:Group[]};
+  const better=(a:Choice,b:Choice|undefined)=>!b||a.cuts<b.cuts||a.cuts===b.cuts&&a.cost<b.cost;
+  const choices=new Map<string,Choice>();
+  choices.set("0:0:0",{cuts:0,cost:0,groups:[]});
+  let best:Choice|undefined;
   // State: ordered token cursor, slide count, integer program seconds.
   // This bounded DAG preserves exact source tokens, fits every editor slot,
   // and prefers sentence seams plus similarly sized narration beats.
@@ -53,7 +67,7 @@ export function groupDirectionScript(script:string):Group[]{
       const estimatedSpeechMs=estimateNarrationMs(narration);
       const seconds=Math.max(8,Math.ceil((estimatedSpeechMs+400)/1000));
       if(seconds<=12)result.push({end,seconds,group:{narration,durationMs:seconds*1000,estimatedSpeechMs},
-        cost:(end-start-target)**2+(seams.has(end)||end===words.length?0:15)-(explicitDirectionSteps(narration)?25:0)});
+        cost:(end-start-target)**2-(explicitDirectionSteps(narration)?25:0)});
     }
     return result;
   });
@@ -65,14 +79,14 @@ export function groupDirectionScript(script:string):Group[]{
           if(sec+seconds>90)continue;
           const countAfter=count+1,left=words.length-end;
           if(left<Math.max(0,8-countAfter)||left>30*(10-countAfter))continue;
-          const cost=prev.cost+segmentCost;
-          const groups=[...prev.groups,group];
+          const cuts=prev.cuts+(end===words.length||seams.has(end)?0:1),cost=prev.cost+segmentCost;
+          const candidate={cuts,cost,groups:[...prev.groups,group]};
           if(end===words.length&&countAfter>=8&&sec+seconds>=60){
-            if(!best||cost<best.cost)best={cost,groups};
+            if(better(candidate,best))best=candidate;
             continue;
           }
           const key=countAfter+":"+end+":"+(sec+seconds),old=choices.get(key);
-          if(!old||cost<old.cost)choices.set(key,{cost,groups});
+          if(better(candidate,old))choices.set(key,candidate);
         }
       }
     }
@@ -167,7 +181,8 @@ export async function directAuthoredSlides(raw:unknown):Promise<AuthoredSlideDir
    const rows=groups.map((g,i)=>propose(g,i,groups.length,input,available,0));
    validateCreatorShape(input,rows);
    return seal({...input,version:1,method:"rule-based",catalogFingerprint:sha256Hex(canonicalStringify(available)),rows,musicSuggestion:"off",
-     warnings:["Rule-based suggestions only; factual source has not been independently checked.","Headlines are source excerpts; review context and complete narration before applying.","Estimated speech must fit actual measured local narration before final approval.","Image candidates reflect metadata, not verified semantic suitability. No image is selected automatically. Music is off."]},ctx.organizationId,ctx.userId,secret);
+     warnings:["Rule-based suggestions only; factual source has not been independently checked.","Headlines are source excerpts; review context and complete narration before applying.","Estimated speech must fit actual measured local narration before final approval.","Image candidates reflect metadata, not verified semantic suitability. No image is selected automatically. Music is off.",
+       ...(hasMidAtomCuts(input.script,groups)?["No complete-atom arrangement fits the current slide/time limits; some narration splits inside a source sentence or unrecognized boundary. Review before applying."]:[])]},ctx.organizationId,ctx.userId,secret);
  }
  if(r.action!=="regenerate")return refuse("Unsupported direction action");
  exact(r,["action","draft","sceneRef","expectedFingerprint"]);
