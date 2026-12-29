@@ -11,6 +11,8 @@ import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type
 import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
+import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
+import type { AuthoredSlideCaptionCue } from "./authored-slides-contract";
 import { prepareAuthoredSlideNarration, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
 export const AUTHORED_SLIDE_FPS = 30;
@@ -39,6 +41,8 @@ export interface AuthoredSlideRenderInput {
   imageContract?:"authored-slide-image-v3";
   narrationContract?:"authored-slide-narration-v4";
   narration?:AuthoredSlideNarrationInput;
+  captionContract?:"authored-slide-captions-v5";
+  captions?:AuthoredSlideCaptionCue[];
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   /** Internal fixture diagnostics only (never persisted or exposed by route). */
@@ -55,6 +59,7 @@ export interface AuthoredSlideRenderResult {
   sceneRefs: string[];
   audioStreams: 0|1;
   narrationQc?:AuthoredSlideNarrationQc;
+  captionQc?:AuthoredSlideCaptionQc;
   blackFrames: 0;
 }
 
@@ -118,6 +123,9 @@ function validate(input: AuthoredSlideRenderInput): void {
   if(input.narration){
     validateAuthoredSlideNarrationBinding(input.narration,totalFrames);
   }
+  const captioned=input.captionContract==="authored-slide-captions-v5";
+  if(input.captionContract!==undefined&&!captioned||captioned!==!!input.captions||captioned&&!narrated)throw new Error("Invalid authored caption contract");
+  if(input.captions)validateAuthoredSlideCaptions(input.captions,input.slides);
 }
 
 // Probe every presented frame, not just container-declared nb_frames. Integer
@@ -161,12 +169,26 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
       items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{})});
     }
     const clips=await renderKineticSlideClips(dir,items,{
-      outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+      outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
     });
-    const paths=clips.map(file=>{ if (!file || !fs.existsSync(/*turbopackIgnore: true*/ file)) throw new Error("Authored slide renderer did not produce every clip"); return file; });
+    let paths=clips.map(file=>{ if (!file || !fs.existsSync(/*turbopackIgnore: true*/ file)) throw new Error("Authored slide renderer did not produce every clip"); return file; });
     await input.checkCancelled?.();
     const qcStart=performance.now();
     for (const [i,file] of paths.entries()) await verifyAuthoredSlideArtifact(file,rows[i].frames,input.aspect);
+    let captionQc:AuthoredSlideCaptionQc|undefined;
+    if(input.captions){
+      const captionedPaths:string[]=[],receipts:AuthoredSlideCaptionQc[]=[];
+      const totalFrames=input.slides.reduce((sum,row)=>sum+row.frames,0);
+      for(const [i,file] of paths.entries()){
+        const startFrame=input.slides.slice(0,selected[i]).reduce((sum,row)=>sum+row.frames,0);
+        const output=path.join(dir,`authored-captioned-${selected[i]+1}.mp4`);
+        receipts.push(await burnAuthoredSlideCaptions({picture:file,output,scratch:path.join(dir,`authored-caption-track-${selected[i]+1}`),cues:input.captions,startFrame,frames:rows[i].frames,totalFrames,dims:geometry,checkCancelled:input.checkCancelled}));
+        await verifyAuthoredSlideArtifact(output,rows[i].frames,input.aspect);
+        captionedPaths.push(output);
+      }
+      captionQc=mergeAuthoredCaptionQc(receipts);if(captionQc.frameCount!==frames)throw new Error("Authored caption QC frame coverage changed");
+      paths=captionedPaths;
+    }
     if (paths.length===1) fs.renameSync(paths[0],outputPath);
     else await concatSegments(paths,outputPath,rows.map(row=>row.frames/AUTHORED_SLIDE_FPS));
     await input.checkCancelled?.();
@@ -185,7 +207,7 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     // The unique private render directory retains only its verified artifact.
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir)) if (entry!=="visual.mp4") fs.rmSync(path.join(dir,entry),{recursive:true,force:true});
     complete=true;
-    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),blackFrames:0};
+    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),blackFrames:0};
   } finally {
     if (!complete) fs.rmSync(/*turbopackIgnore: true*/ dir,{recursive:true,force:true});
   }
