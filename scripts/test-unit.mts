@@ -1490,11 +1490,11 @@ await test("THE UNKNOWN-PRICING LAW: an unpriced paid model is NEVER free", () =
   ok(/NEVER free/.test(openai.reasons[0]), `the reason states the law (${openai.reasons[0]})`);
 });
 
-await test("free-by-design: the gateway, locals and keyless providers cost 1.0", () => {
+await test("PROV01: external gateway and keyless pricing unverified; local marginal estimate only", () => {
   const chat = scoreProviders("chat", { models: {}, observations: {}, weights: { ...DEFAULT_WEIGHTS } });
-  eq(must(chat, (s) => s.provider === "zai", "zai").costBasis, "free", "zai chat: the bundled gateway");
+  eq(must(chat, (s) => s.provider === "zai", "zai").costBasis, "unknown", "zai chat: account cost unverified");
   const image = scoreProviders("image", { models: {}, observations: {}, weights: { ...DEFAULT_WEIGHTS } });
-  eq(must(image, (s) => s.provider === "pollinations", "pollinations").costBasis, "free", "pollinations: no key, free tier");
+  eq(must(image, (s) => s.provider === "pollinations", "pollinations").costBasis, "unknown", "pollinations: retired anonymous route is not free");
   const tts = scoreProviders("tts", { models: {}, observations: {}, weights: { ...DEFAULT_WEIGHTS } });
   eq(must(tts, (s) => s.provider === "selfhost", "selfhost").costBasis, "free", "selfhost: your own machine");
 });
@@ -1544,7 +1544,7 @@ await test("the weighted sum: exact arithmetic on the default weights (zai chat)
   });
   const zai = must(scored, (s) => s.provider === "zai", "zai");
   // 30×.82 + 25×.90 + 20×1 + 10×.80 + 15×.85 = 87.85 → 88
-  eq(zai.score, 88, "quality 30/100, reliability prior 25, free cost 20, latency prior 10, fit 15");
+  eq(zai.score, 76, "quality 30/100, reliability prior 25, unknown cost 8, latency prior 10, fit 15");
 });
 
 await test("configurable weights flip the recommendation", () => {
@@ -1552,7 +1552,8 @@ await test("configurable weights flip the recommendation", () => {
   const byCost = scoreProviders("chat", { models: {}, observations: {}, weights: costOnly });
   eq(byCost[0].score, 100, "cost-only: every free provider ties at 100");
   eq(byCost[0].provider, "lmstudio", "the tie breaks by provider id asc (lmstudio < ollama < zai)");
-  ok(["lmstudio", "ollama", "zai"].includes(byCost[2].provider), "the three free-by-design providers lead");
+  eq(byCost[1].provider,"ollama","the other operator-hosted conditional estimate");
+  eq(must(byCost,s=>s.provider==="zai","zai").costBasis,"unknown","gateway not assumed free");
   const qualityOnly = { quality: 100, reliability: 0, cost: 0, latency: 0, fit: 0 };
   const byQuality = scoreProviders("chat", { models: {}, observations: {}, weights: qualityOnly });
   eq(byQuality[0].provider, "anthropic", "quality-only: the highest quality prior leads");
@@ -13287,7 +13288,7 @@ await test("S96 pollinations watermark honesty: the registry note discloses the 
 await test("S96 together: URL, bearer key, and the full body contract (model/prompt/size/steps 4/seed/negative/png)", async () => {
   const { togetherImage } = await import("../src/lib/ibismuh/providers/image.ts");
   type Core = typeof togetherImage;
-  const cfg = { provider: "together", apiKey: "tgk-pin", baseUrl: "", model: "" } as Parameters<Core>[1];
+  const cfg = { provider: "together", apiKey: "tgk-pin", baseUrl: "", model: "black-forest-labs/FLUX.1-schnell" } as Parameters<Core>[1];
   let sawUrl = "";
   let sawAuth = "";
   let sawBody: Record<string, unknown> = {};
@@ -13309,7 +13310,7 @@ await test("S96 together: URL, bearer key, and the full body contract (model/pro
   );
   eq(sawUrl, "https://api.together.xyz/v1/images/generations", "the default base url + path");
   eq(sawAuth, "Bearer tgk-pin", "the key rides as a bearer token");
-  eq(sawBody.model, "black-forest-labs/FLUX.1-schnell-Free", "empty model → the registry default (the FREE one)");
+  eq(sawBody.model, "black-forest-labs/FLUX.1-schnell", "explicit supported model; mock transport only");
   eq(sawBody.prompt, "a serene lake at dawn", "the prompt");
   eq(sawBody.width, 1344, "the wide size passes through (FLUX-friendly, multiple of 16)");
   eq(sawBody.height, 768, "the height passes through");
@@ -13358,7 +13359,7 @@ await test("S96 together: non-schnell models take the provider step default; the
 await test("S96 together: no key, 429 cool-down, and image-less JSON all throw honestly", async () => {
   const { togetherImage } = await import("../src/lib/ibismuh/providers/image.ts");
   type Core = typeof togetherImage;
-  const base = { provider: "together", baseUrl: "", model: "" } as Parameters<Core>[1];
+  const base = { provider: "together", baseUrl: "", model: "black-forest-labs/FLUX.1-schnell" } as Parameters<Core>[1];
 
   // No key — fails before any fetch leaves the building.
   let err: unknown = null;
@@ -13427,45 +13428,14 @@ await test("S96 together: no key, 429 cool-down, and image-less JSON all throw h
 //      predicate level, shared by the route gate and the UI hint so the
 //      two can never drift.
 
-await test("S98 imageTestFreeLane: the free lanes skip the paid-test confirm, everything else confirms", async () => {
-  // NOTE: the predicate lives in registry.ts (client-safe). It must NOT live
-  // in providers/image.ts — settings-view imports it, and the adapter module
-  // pulls zai-client.ts (server-only SDK) into the browser bundle; the
-  // production build caught exactly that when it first shipped there.
-  const { imageTestFreeLane } = await import("../src/lib/ibismuh/providers/registry.ts");
-  // pollinations — keyless, always free (watermarked, but $0).
-  eq(imageTestFreeLane("pollinations", ""), true, "pollinations + blank model: free");
-  eq(imageTestFreeLane("pollinations", "flux"), true, "pollinations + flux: free");
-  // together — the Free lane is $0; a BLANK model resolves to the registry
-  // default, which IS black-forest-labs/FLUX.1-schnell-Free.
-  eq(imageTestFreeLane("together", ""), true, "together + blank: the registry default is the Free model");
-  eq(
-    imageTestFreeLane("together", "black-forest-labs/FLUX.1-schnell-Free"),
-    true,
-    "together + FLUX.1-schnell-Free: the $0 lane",
-  );
-  eq(
-    imageTestFreeLane("together", "BLACK-FOREST-LABS/FLUX.1-SCHNELL-FREE"),
-    true,
-    "case-insensitive: any casing of the Free id is still free",
-  );
-  // together — the paid lanes MUST keep the confirm (the safety direction).
-  eq(
-    imageTestFreeLane("together", "black-forest-labs/FLUX.1-schnell"),
-    false,
-    "together + paid schnell: ~$0.004/image — confirm stays",
-  );
-  eq(
-    imageTestFreeLane("together", "black-forest-labs/FLUX.1.1-pro"),
-    false,
-    "together + FLUX.1.1-pro: ~$0.04/image — confirm stays",
-  );
-  eq(imageTestFreeLane("together", "  "), true, "whitespace-only model trims to blank → the Free default");
-  // every other keyed provider — never assumed free (the S95 law).
-  eq(imageTestFreeLane("openai", "gpt-image-1"), false, "openai: real cost, confirm");
-  eq(imageTestFreeLane("fal", "fal-ai/flux/dev"), false, "fal: real cost, confirm");
-  eq(imageTestFreeLane("zai", ""), false, "zai rides the gateway but is not exempt from confirm — only the two documented free lanes are");
-  eq(imageTestFreeLane("", ""), false, "no provider: no exemption");
+await test("PROV01 imageTestFreeLane: no unverified external image/account is treated as free", async () => {
+  const { imageTestFreeLane,PROVIDERS_BY_CAPABILITY } = await import("../src/lib/ibismuh/providers/registry.ts");
+  for(const provider of PROVIDERS_BY_CAPABILITY.image){
+    for(const model of ["","  ","arbitrary-free-model",...provider.models.map(m=>m.id)]){
+      eq(imageTestFreeLane(provider.id,model),false,`${provider.id}/${model}: cost unverified`);
+    }
+  }
+  eq(imageTestFreeLane("",""),false,"no provider: no exemption");
 });
 
 // ---------- S99 — P0.1 production-readiness: the schema sync law + the clean-clone contract ----------

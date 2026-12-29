@@ -35,6 +35,7 @@ import {
   type ProviderMeta,
 } from "./providers/registry";
 import { isPaidProvider, modelPriced, priceForModel } from "./spend";
+import { selectionLifecycle } from "./providers/lifecycle";
 
 // ---------- the priors table ----------
 
@@ -342,10 +343,8 @@ export interface ScoreContext {
  * own machine (selfhost), and every documented no-key provider. Anything
  * else that takes a key is paid-facing → unknown until observed.
  */
-const FREE_BY_DESIGN = new Set(["zai", "selfhost"]);
-
 function nonChatFreeByDesign(meta: ProviderMeta): boolean {
-  return meta.requiresKey === false || FREE_BY_DESIGN.has(meta.id);
+  return meta.costStatus==="operator-hosted";
 }
 
 function costFactor(
@@ -355,9 +354,8 @@ function costFactor(
   obs: ProviderObservation | undefined
 ): { factor: number; basis: CostBasis; micro: number | null; reason: string } {
   if (capability === "chat") {
-    if (!isPaidProvider(meta.id)) {
-      return { factor: 1, basis: "free", micro: 0, reason: "no per-token billing (gateway/local)" };
-    }
+    if(meta.costStatus==="operator-hosted")return {factor:1,basis:"free",micro:0,reason:"Operator-hosted marginal token estimate only; actual endpoint and operating cost unverified"};
+    if(!isPaidProvider(meta.id))return {factor:UNKNOWN_COST_FACTOR,basis:"unknown",micro:null,reason:"No verified account-specific price — never assumed free"};
     const id = model || meta.models[0]?.id || "";
     const micro = nominalChatCostMicroUsd(id);
     const known = modelPriced(id);
@@ -374,9 +372,9 @@ function costFactor(
   // free-by-design is free; a keyed external without observations is
   // UNKNOWN — cautious, never free.
   if (nonChatFreeByDesign(meta)) {
-    return { factor: 1, basis: "free", micro: 0, reason: "no per-call billing (gateway/local/free tier)" };
+    return { factor: 1, basis: "free", micro: 0, reason: "Operator-hosted marginal estimate only; actual endpoint and operating cost unverified" };
   }
-  if (obs && obs.calls > 0 && obs.meanCostMicroUsd != null) {
+  if (obs && obs.calls > 0 && obs.meanCostMicroUsd != null && obs.meanCostMicroUsd>0) {
     return {
       factor: costEfficiencyFromMicroUsd(obs.meanCostMicroUsd),
       basis: "observed",
@@ -406,6 +404,7 @@ export function scoreProviders(
     const model = ctx.models[meta.id] ?? "";
     const obs = ctx.observations[meta.id];
     const configured = ctx.models[meta.id] != null;
+    const lifecycle=selectionLifecycle(capability,{provider:meta.id,model:configured?model:meta.models.find(m=>m.lifecycle?.state==="wired-unverified")?.id??model});
 
     const reliability = reliabilityBlend(obs);
     const latency = latencyBlend(obs, priors.latency);
@@ -427,6 +426,7 @@ export function scoreProviders(
           );
 
     const reasons: string[] = [cost.reason];
+    if(lifecycle.state==="unavailable")reasons.push("Unavailable route: "+lifecycle.reason);
     if (obs && obs.calls > 0) {
       reasons.push(
         `${obs.calls} calls · ${Math.round((obs.okCount / obs.calls) * 100)}% ok${
@@ -442,7 +442,7 @@ export function scoreProviders(
       provider: meta.id,
       label: meta.label,
       configured,
-      score,
+      score:lifecycle.state==="unavailable"?0:score,
       factors: {
         quality: priors.quality,
         reliability,

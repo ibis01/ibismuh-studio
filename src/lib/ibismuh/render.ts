@@ -49,7 +49,7 @@ import {
   musicLevelAutomation,
   type DuckIntensity,
 } from "./audiomix";
-import { getCapability, VIDEO_DEFAULT_MODEL } from "./providers/settings";
+import { selectedCapability, getCapability, VIDEO_DEFAULT_MODEL } from "./providers/settings";
 import { imageToVideo } from "./providers/video";
 import { runProcess } from "./proc";
 import {
@@ -461,7 +461,7 @@ async function ensureSceneClip(
   // hailuo/ltxstudio/magichour/replicate/runway/luma/fal). The provider
   // resolves like every capability; a missing configuration fails HERE with
   // an actionable message instead of an opaque SDK error mid-render.
-  const videoConfig = await getCapability("video");
+  const videoConfig = await selectedCapability("video");
   const isZai = videoConfig.provider === "zai";
   const videoModel = videoConfig.model?.trim() || VIDEO_DEFAULT_MODEL;
 

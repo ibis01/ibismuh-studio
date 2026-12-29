@@ -56,6 +56,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -64,7 +65,8 @@ import { fileURLToPath } from "node:url";
 // settings lanes bind the DB client at import; the spend gate reads its env
 // switch at module load). A throwaway scratch DB keeps the operator's dev
 // database untouched.
-const SCRATCH_DB = "/tmp/ibismuh-nvidia-battery.db";
+const SCRATCH_ROOT=fs.mkdtempSync(path.join(os.tmpdir(),"ibismuh-nvidia-battery-"));
+const SCRATCH_DB=path.join(SCRATCH_ROOT,"fixture.db");
 process.env.DATABASE_URL = `file:${SCRATCH_DB}`;
 // The battery's synthetic fixtures — assembled at runtime (the S116/B4 law:
 // no secret-shaped LITERAL ever rides a commit; the shapes arrive at runtime
@@ -86,7 +88,9 @@ process.env.IBISMUH_STUDIO_ENCRYPTION_KEY ||=
 // pure in pin 2 via isPaidProvider("nvidia").
 process.env.IBISMUH_STUDIO_SPEND_GATE = "0";
 
-const REAL_KEY = (process.env.NVIDIA_API_KEY ?? "").trim(); // captured before per-test mutation
+const LIVE=process.env.IBISMUH_STUDIO_LIVE_NVIDIA==="1";
+const REAL_KEY=LIVE?(process.env.NVIDIA_API_KEY??"").trim():""; // only explicit live probe reads the real key
+if(!LIVE)delete process.env.NVIDIA_API_KEY;
 
 let failed = false;
 function ok(cond: unknown, msg: string): asserts cond {
@@ -117,8 +121,8 @@ async function test(name: string, fn: () => Promise<void> | void): Promise<void>
 }
 
 // Push the scratch schema before the src imports bind the DB client.
-fs.rmSync(SCRATCH_DB, { force: true });
-execFileSync("npm", ["run", "db:push"], {
+assert.equal(fs.existsSync(SCRATCH_DB),false,"Fresh disposable database only");
+execFileSync(process.execPath, ["node_modules/prisma/build/index.js","db","push","--schema","prisma/schema.sqlite.prisma"], {
   stdio: ["ignore", "ignore", "inherit"],
   env: { ...process.env, DATABASE_URL: `file:${SCRATCH_DB}` },
 });
@@ -413,7 +417,7 @@ await test("6. VISION: nvidia VL models ride the OpenAI image_url shape; visionS
         path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src/lib/ibismuh/providers/vision.ts"),
         "utf8",
       );
-      ok(/"nvidia"\]\.includes\(config\.provider\)/.test(src), "visionSupported() covers nvidia at the source");
+      ok(src.includes('providerRouteAvailable("vision",config.provider)'), "visionSupported() uses the same exact lifecycle map as dispatch");
     },
   );
 });
@@ -548,7 +552,8 @@ await test("Provider tests isolate credentials and models across every registry 
         eq(cfg.model, same ? "saved-model" : "", task + " model isolation for " + target.id);
         eq(cfg.baseUrl ?? "", same ? "https://fixture.invalid" : "", task + " endpoint " + target.id);
       }
-      const alternative = PROVIDERS_BY_CAPABILITY[task].find(p => p.id !== "zai");
+      const {selectionLifecycle}=await import("../src/lib/ibismuh/providers/lifecycle.ts");
+      const alternative = PROVIDERS_BY_CAPABILITY[task].find(p => p.id !== "zai"&&selectionLifecycle(task,{provider:p.id,model:""}).state!=="unavailable");
       if (!alternative) throw new Error("Missing alternative provider for " + task);
       const changed = await saveCapability(task, { provider: alternative.id });
       eq(changed.model, "", "switch drops old model");
@@ -561,11 +566,11 @@ await test("Provider tests isolate credentials and models across every registry 
 
 // ---------- 9. real API integration (credentials-conditional) ----------
 await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (honest skip otherwise)", async () => {
-  const key = (process.env.NVIDIA_API_KEY ?? "").trim();
-  if (!key) {
-    console.log("  ⚠ SKIP — no NVIDIA_API_KEY in this environment. The real-API");
+  const key=REAL_KEY;
+  if (!LIVE||!key) {
+    console.log("  ⚠ SKIP — no explicit approved live NVIDIA run. The real-API");
     console.log("    integration test is NOT VERIFIED here (never silently claimed).");
-    console.log("    Run with NVIDIA_API_KEY=nvapi-… to exercise the live endpoint.");
+    console.log("    Explicit operator-approved live flag and key required to exercise the live endpoint.");
     return;
   }
   const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
@@ -591,6 +596,7 @@ await test("9. REAL API: a live chat completion when NVIDIA_API_KEY exists (hone
 
 // ---------- 10. live catalog probe (network-optional) ----------
 await test("10. CATALOG REACHABILITY: integrate.api.nvidia.com serves /v1/models (soft probe)", async () => {
+  if(!LIVE){console.log("  ⚠ SKIP — no explicit approved live probe; offline catalog not live verified.");return;}
   try {
     const res = await fetch("https://integrate.api.nvidia.com/v1/models", {
       signal: AbortSignal.timeout(15_000),

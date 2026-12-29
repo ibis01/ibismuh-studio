@@ -77,8 +77,9 @@ export async function chatComplete(
           content = await geminiChat(req, config);
           break;
         case "zai":
-        default:
           content = await zaiChat(req, config);
+          break;
+        default: throw new Error("Studio chat adapter unavailable for selected provider");
       }
     if (hold) await hold.settleFromSink();
     return content;
