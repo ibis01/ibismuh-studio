@@ -268,6 +268,7 @@ export const BASELINE_SENTINELS = [
   { migration: "20261229130000_sl01e1_authored_slide_narration", column: ["Video", "authoredSlideNarrationJson"] },
   { migration: "20261229140000_sl01e3_authored_slide_music", column: ["Video", "authoredSlideMusicJson"] },
   { migration: "20261229150000_sl02b_slide_direction_job_result", column: ["Job", "resultJson"] },
+  { migration: "20261229160000_prov02b_account_retention", table: "ProviderSpendRetention" },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

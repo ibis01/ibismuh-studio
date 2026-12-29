@@ -152,6 +152,10 @@ export const db = rawDb.$extends({
         // Prisma passes the SCHEMA model name ("Video"), the client property
         // is camelCase ("video") — normalize so both conventions match.
         const modelKey = String(model).toLowerCase();
+        // PROV02B account-level pseudonymous accounting is operator-only. It
+        // deliberately has no org identifier and must never be reachable
+        // through the normal request-scoped client, even without a context.
+        if(modelKey==="providerspendretention")throw new Error("Provider spend retention is operator-only");
         if (ctx && ORG_SCOPED_MODELS.has(modelKey)) {
           /* eslint-disable @typescript-eslint/no-explicit-any */
           const a = args as any;
