@@ -3,6 +3,7 @@ import { DEFAULT_CHAT_MODEL } from "../types";
 import { selectedCapability, type CapabilityConfig } from "./settings";
 import { providerMeta, providerMetaRequired } from "./registry";
 import { joinUrl, providerFetchJson } from "./http";
+import { assertScriptCompletionReason } from "../script-response-safety";
 import {
   admitDispatch,
   emitUsage,
@@ -14,10 +15,12 @@ import {
 export interface ChatRequest {
   system: string;
   user: string;
+  /** Opt in only for legacy script generation; never changes the wire request. */
+  requireCompleteScript?: boolean;
 }
 
 interface OpenAiChatResponse {
-  choices?: { message?: { content?: string } }[];
+  choices?: { message?: { content?: string }; finish_reason?: string | null }[];
 }
 
 interface AnthropicResponse {
@@ -181,6 +184,7 @@ async function openaiChat(
   // S27 — reported usage (openai wire shape) into the metering sink.
   const usage = usageFromBody(data);
   if (usage) emitUsage(usage);
+  if (req.requireCompleteScript) assertScriptCompletionReason(data.choices?.[0]?.finish_reason);
   return data.choices?.[0]?.message?.content ?? "";
 }
 

@@ -24,6 +24,8 @@ import { planOpeningStrategy } from "./opening-intelligence";
 import { JobCancelledError, cancellableSleep, throwIfCancelled } from "./cancel";
 import { errorText } from "@/lib/ibismuh/redact";
 import { log } from "./log";
+import { ProviderHttpError } from "./providers/http";
+import { ScriptResponseError } from "./script-response-safety";
 import { commitSceneChanges } from "./scene-revisions";
 import { parseTimeline } from "./timeline";
 
@@ -253,9 +255,16 @@ export async function runScriptJob(
         throw err;
       }
 
-      const message =
-        errorText(err, "Script generation failed");
-      const rateLimited = /429|too many requests/i.test(message);
+      const message = err instanceof ProviderHttpError && err.status === 413
+        ? "Provider rejected the request as too large (HTTP 413). Review the selected model and account token limits; script was not saved or retried."
+        : err instanceof ProviderHttpError && err.status === 403
+          ? "Provider refused this request (HTTP 403). Check model access and the selected account/project permissions; script was not saved or retried."
+          : errorText(err, "Script generation failed");
+      // Provider response bodies can mention other statuses. The typed
+      // transport status wins; incomplete script responses are terminal.
+      const rateLimited = err instanceof ProviderHttpError
+        ? err.status === 429
+        : !(err instanceof ScriptResponseError) && /429|too many requests/i.test(message);
 
       if (rateLimited && round < STORM_ROUNDS) {
         const cooldownMin = ROUND_COOLDOWN_MIN[round - 1] ?? 20;

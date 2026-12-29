@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { mergeWavs } from "./wav";
 import { aiCall } from "./budget";
+import { ScriptResponseError } from "./script-response-safety";
 import { LENGTHS, MUSIC_MOODS, THUMB_STYLES, type ResearchIdea } from "./types";
 import { zaiClientFor, invalidateZaiClients } from "./zai-client";
 import { chatComplete } from "./providers/chat";
@@ -333,12 +334,48 @@ export function parseJsonLoose(raw: string): Record<string, unknown> {
   throw new Error(failing);
 }
 
+/** A legacy script must be a complete top-level JSON object. Unlike the
+ * general loose parser, this path never invents closing delimiters for partial
+ * replies. Complete fenced/prose-wrapped payloads and existing syntax repair
+ * remain supported without promoting a nested orphan into a script. */
+export function parseCompleteScriptJson(raw: string): Record<string, unknown> {
+  const cleaned = raw.replace(/```json/gi, "```").replace(/```/g, "").replace(/\uFEFF/g, "").replace(/[\u200B-\u200D\u2060]/g, "").trim();
+  const balanced = largestBalancedJson(cleaned);
+  if (!balanced || balanced.startDepth !== 0 || !balanced.json.startsWith("{"))
+    throw new ScriptResponseError("Model did not return complete script JSON (possibly truncated) — script was not saved. Review the provider output limit.");
+  // A matched outer brace alone does not prove matching nested delimiters.
+  const stack: string[] = [];
+  let quoted = false, escaped = false;
+  for (const char of balanced.json) {
+    if (escaped) { escaped = false; continue; }
+    if (quoted) {
+      if (char === "\\") escaped = true;
+      else if (char === '"') quoted = false;
+      continue;
+    }
+    if (char === '"') quoted = true;
+    else if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") {
+      if (stack.pop() !== (char === "}" ? "{" : "["))
+        throw new ScriptResponseError("Model returned incomplete script JSON delimiters — script was not saved");
+    }
+  }
+  if (quoted || stack.length)
+    throw new ScriptResponseError("Model returned incomplete script JSON delimiters — script was not saved");
+  try {
+    return parseJsonLoose(balanced.json);
+  } catch {
+    throw new ScriptResponseError("Model returned invalid script JSON — script was not saved. Review the selected provider.");
+  }
+}
+
 export async function aiCallJson<T = Record<string, unknown>>(
   service: Parameters<typeof aiCall>[0],
   label: string,
   ask: () => Promise<string>,
   opts: {
     validate?: (parsed: Record<string, unknown>) => T;
+    completeScript?: boolean;
     retry?: { attempts?: number; baseDelayMs?: number };
     call?: <U>(
       service: Parameters<typeof aiCall>[0],
@@ -353,7 +390,8 @@ export async function aiCallJson<T = Record<string, unknown>>(
     service,
     label,
     async () => {
-      const parsed = parseJsonLoose(await ask());
+      const raw = await ask();
+      const parsed = opts.completeScript ? parseCompleteScriptJson(raw) : parseJsonLoose(raw);
       return opts.validate ? opts.validate(parsed) : (parsed as T);
     },
     opts.retry ?? {}
@@ -424,6 +462,7 @@ export async function generateScriptPackage(opts: {
       chatComplete({
         system:
           "You are an elite faceless-YouTube scriptwriter with 10M+ views per video and 70%+ average retention. You write narration-first scripts with surgical concreteness: real names, numbers with units, specific places, sensory verbs. BANNED everywhere: generic openers ('Since the dawn of time', 'Throughout history', 'In a world where', 'Have you ever wondered', 'X was one of the most Y in history'), tired clichés ('the eighth wonder of the world', 'Einstein said...', 'skip the daily latte', 'the best time to plant a tree was', 'the power of X is real', 'whether you're a X or a Y'), apocryphal or unverifiable quotes attributed to famous people, filler words, vague superlatives without specifics, corporate hedging, math formulas or equations written as notation (speak them in words instead). You always respond with STRICT JSON only — no markdown, no commentary. " + DATA_FENCE_RULE,
+        requireCompleteScript: true,
         user: `Create a complete YouTube video package for a faceless channel.
 Niche: ${opts.niche}
 Tone: ${toneDesc}
@@ -445,25 +484,26 @@ Return JSON with exactly these keys:
 }`,
       }),
     {
+      completeScript: true,
       validate: (parsed) => {
-        const title = String(parsed.title ?? "").trim();
-        const script = String(parsed.script ?? "").trim();
+        const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
+        const script = typeof parsed.script === "string" ? parsed.script.trim() : "";
         const description = String(parsed.description ?? "").trim();
         const tags = Array.isArray(parsed.tags)
           ? parsed.tags.map(String).slice(0, 12)
           : [];
         if (!title || !script)
-          throw new Error("Incomplete script package from model");
+          throw new ScriptResponseError("Incomplete script package from model — script was not saved");
         // S155 — the classic length contract (the S151 story floor's
         // sibling): the picker promises about N words, and a lazy model used
         // to ship a thin script silently. Below the floor = a failed
-        // generation — aiCall's retry loop re-asks with the same length
-        // instruction instead of recording a script half the promised size.
+        // generation, not a script half the promised size. Do not re-ask
+        // the identical request on an incomplete response.
         const wordCount = script.split(/\s+/).filter(Boolean).length;
         const minWords = Math.round(words * 0.55);
         if (wordCount < minWords)
-          throw new Error(
-            `Script came back short: ${wordCount} words for a ${opts.length} video that promises about ${words} — retrying`
+          throw new ScriptResponseError(
+            `Script came back short: ${wordCount} words for a ${opts.length} video that promises about ${words} — script was not saved`
           );
         // WB-P5 Phase 2 — the anti-cliché law as a RETRYABLE rejection:
         // a banned default opener is a FAILED generation, not a shipped one

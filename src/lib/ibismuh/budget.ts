@@ -27,6 +27,8 @@ import type { CallAttribution } from "./scene-artifacts";
 import { getUserSettings } from "./settings";
 import type { CreditHold } from "./billing";
 import { log } from "./log";
+import { ProviderHttpError } from "./providers/http";
+import { ScriptResponseError } from "./script-response-safety";
 import {
   computeCostMicroUsd,
   drainUsage,
@@ -207,6 +209,10 @@ export async function withRetry<T>(
       return await fn();
     } catch (err) {
       lastError = err;
+      // The inner transport already refuses deterministic 403/413. Do not
+      // replay them at this outer boundary (nor retry an incomplete script).
+      if ((err instanceof ProviderHttpError && (err.status === 403 || err.status === 413)) ||
+          err instanceof ScriptResponseError) throw err;
       const msg = err instanceof Error ? err.message : String(err);
       opts.onRetry?.(msg);
       if (i < attempts) {
@@ -279,8 +285,9 @@ export async function aiCall<T>(
     // Stage 7.2 fix B — reserve BEFORE the provider call. A blocked
     // reservation throws here, so `fn` (and withRetry) never run.
     const hold = await reserveForCall(service, label);
+    let outerAttempts = 0;
     try {
-      const result = await withRetry(label, fn, retryOpts.attempts ?? 3, retryOpts.baseDelayMs ?? 2000, {
+      const result = await withRetry(label, () => { outerAttempts++; return fn(); }, retryOpts.attempts ?? 3, retryOpts.baseDelayMs ?? 2000, {
         onRetry: (msg) => {
           if (/429|too many requests/i.test(msg)) noteRateLimit(service);
         },
@@ -290,16 +297,16 @@ export async function aiCall<T>(
       // result duck as fallback. Written into the UsageRecord row below.
       const usage = drainUsage() ?? usageOf(result);
       if (hold.mode === "held")
-        await recordAiUsage(service, label, Date.now() - startedAt, true, retryOpts.attempts ?? 3, hold, usage, attribution);
-      else void recordAiUsage(service, label, Date.now() - startedAt, true, retryOpts.attempts ?? 3, hold, usage, attribution);
+        await recordAiUsage(service, label, Date.now() - startedAt, true, outerAttempts, hold, usage, attribution);
+      else void recordAiUsage(service, label, Date.now() - startedAt, true, outerAttempts, hold, usage, attribution);
       return result;
     } catch (err) {
       // A failed chain may still have partial reported usage (an attempt
       // that got a billed response before a later one threw) — record it.
       const usage = drainUsage();
       if (hold.mode === "held")
-        await recordAiUsage(service, label, Date.now() - startedAt, false, retryOpts.attempts ?? 3, hold, usage, attribution);
-      else void recordAiUsage(service, label, Date.now() - startedAt, false, retryOpts.attempts ?? 3, hold, usage, attribution);
+        await recordAiUsage(service, label, Date.now() - startedAt, false, outerAttempts, hold, usage, attribution);
+      else void recordAiUsage(service, label, Date.now() - startedAt, false, outerAttempts, hold, usage, attribution);
       throw err;
     }
   } finally {
