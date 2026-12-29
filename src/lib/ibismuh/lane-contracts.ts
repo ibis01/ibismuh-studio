@@ -1057,6 +1057,7 @@ export const HEAVY_JOB_KINDS: readonly string[] = [
   "studio-render",
   "studio-transition-preview",
   "studio-original-music",
+  "studio-slide-direction",
 ];
 
 export function isHeavyJobKind(kind: string): boolean {

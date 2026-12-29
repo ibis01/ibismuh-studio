@@ -65,6 +65,9 @@ export function __installTestTransport(
   gSeam.__ibismuhTestTransport = fn;
 }
 
+/** Truthful provenance for hermetic provider batteries; never installs a seam. */
+export function isHermeticNetGuardTransport(): boolean { return activeTestTransport() !== null; }
+
 function activeTestTransport(): TestTransport | null {
   return gSeam.__ibismuhTestTransport ?? null;
 }
@@ -447,6 +450,8 @@ export interface SafeFetchOptions extends GuardOptions {
   timeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;
+  /** Optional caller cancellation; the existing transport timeout still applies. */
+  signal?: AbortSignal;
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -674,7 +679,7 @@ export async function safeFetch(
         // The no-hang law stays observable through the seam: every call is
         // abortable on the timeout budget (the production path uses the same
         // signal on the real transport).
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
       });
       if (REDIRECT_STATUSES.has(res.status)) {
         const location = res.headers.get("location");
@@ -756,7 +761,7 @@ export async function safeFetch(
       headers: wireHeaders,
       body: body as UndiciRequestInit["body"],
       redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     };
     const res = await (dispatcher
       ? undici.fetch(current, { ...init, dispatcher })

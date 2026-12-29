@@ -89,6 +89,8 @@ const MAX_ATTEMPTS_BY_KIND: Partial<Record<JobKind, number>> = {
   // a whole-job re-run would re-pay every call.
   director: 1,
   continuity: 1,
+  // Explicit model direction: never repeat a whole inference on queue recovery.
+  "studio-slide-direction": 1,
 };
 const DEFAULT_MAX_ATTEMPTS = 2;
 

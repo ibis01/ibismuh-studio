@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     );
 
   if(kind==="studio-original-music")return NextResponse.json({error:"Cancel original music from the workshop"},{status:409});
+  if (kind === "studio-slide-direction") return NextResponse.json({ error: "Cancel slide direction from the authored slides workspace" }, { status: 409 });
 
   // Cooperative cancel: sets the flag instantly; returns the job kinds that
   // were actually running (empty → nothing to stop).
