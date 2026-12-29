@@ -26,3 +26,14 @@ original historical browser pass is not an exact-final-head pass. Final
 native status-refinement proof and full hosted CI remain required after
 SL03A merge/integration. No redundant hosted PR run, paid calls,
 model inference, published media or merge.
+
+Post-recovery exact-source targeted verification: reconstructed pure suite
+6/6 passed, changed-file ESLint passed, and genuine Gitleaks returned zero
+findings on all six proposed files. The actual React authoring component
+was bundled locally and opened in Chromium with every network request
+blocked. Keyboard copy focused the new headline; remove restored focus and
+the exact accurate removal status; reorder reported unchanged duration;
+subsequent headline edit cleared the obsolete notice. Zero network
+requests. This is a targeted component-level check only, not a claim that
+the second native full-app run completed. Full exact-head hosted gates and
+native API/revision suite remain due after integration.
