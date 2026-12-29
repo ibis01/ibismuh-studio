@@ -318,6 +318,8 @@ jobs:
         run: npm run test:sl02d-editorial-review
       - name: SL02E visual treatment advice (frozen tuning projection; no provider)
         run: npm run test:sl02e-visual-treatment
+      - name: SL02F authenticated visual advice review (no provider)
+        run: npm run test:sl02f-visual-advice
       - name: SL03C draft structural review (creator correction and no automatic approval)
         run: npm run test:sl03c-draft-review
       - name: Legacy script terminal request and complete-response safety (hermetic)
