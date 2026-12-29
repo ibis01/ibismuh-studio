@@ -1,0 +1,22 @@
+# SL02F: user-reviewed visual treatment advice
+
+This is a native **optional, deterministic metadata adviser** inside the canonical Slides Creative Director's existing rule-based storyboard review. It is not model inference, image understanding, a new planner, an image search, a change to the authored deck, or evidence of premium visual quality.
+
+## Entry point and authority
+
+1. In Create → Keynote slides → Creative Director, enter a complete source script, title, audience, policy, and format. Draft the storyboard as before.
+2. Explicitly choose **Review visual treatment**. Each scene now receives an advisory text treatment, existing literal ordered steps, or an optional photo-review reminder with a reason. Stronger lexical overlap is not semantic relevance. Negation, sensitive content, no candidate, and weak evidence retain text.
+3. To examine existing candidate thumbnails, explicitly click **Inspect photos** in that scene. The adviser never loads images, picks them, adds a scene, changes a duration or narration, or creates a job. The existing authenticated image path verifies actual stored bytes if the creator requests a preview. The existing creator selection controls remain independent; actual save and playback still enforce current rights, hashes and storage.
+4. Advice belongs to the signed draft, not a saved project. Changed input or an alternate draft hides/clears it. Its display lifetime is 60 seconds, only an editorial freshness reminder (the existing signed V1 draft has no issuance or expiry field). Refresh explicitly rechecks the exact current catalog. A 409 requires a fresh draft before applying, regenerating or inspecting. No automatic refresh, approval, model request, or save.
+
+POST `/api/videos/authored-slides/direction/advice` accepts only the existing HMAC-signed actor/tenant draft and expected fingerprint. The 128 KiB request cap, editor role, separate 20 requests/org/minute shared limiter and private/no-store responses bound the route. The existing verifier checks the complete current catalog, source, actor and tenant before selecting any already-admitted candidate IDs. A bounded same-tenant stock-only query verifies candidate DTO identity, live eligibility and raw subject/action/tags plus face/safety metadata; the verifier checks the catalog again before response. There are at most 10 scenes and 30 referenced candidates. Rights can still change after any response; selection, save, playback and worker authority remain separate. No image bytes, source URLs, storage paths, new candidate IDs or raw evidence fields are returned by this adviser.
+
+## Preserved experiment and coverage
+
+The exact SL02E pure implementation is now reused by the server bridge without modifying its immutable historical source or receipt. Its original test-only label and frozen tuning receipt describe the accepted historical experiment, not the new opt-in bridge. SL02D's frozen source/receipt, SL02E's receipt/source, and held-out exclusion remain unchanged. There is no copied or competing policy. The model-based path, locks, production planner, create/revision contracts, narration/clock/composition, existing approved artifacts and other lanes are unchanged.
+
+- `npm run test:sl02f-visual-advice`: real authenticated SQLite route tests for all three recommendations, raw metadata restrictions, stale/tampered/foreign drafts, editor/viewer roles, expired session token, changed/deleted/revoked assets, policy, bounded request/rate, alternate scene invariance and zero video/job/usage/spend/network effects.
+- `npx playwright test e2e/sl02f-visual-advice.spec.ts`: actual canonical browser review with synthetic tenant and original small test raster. Explicit review/picture inspection, no automatic asset requests, manual choice, 60-second advice expiry, stale brief/catalog refusal, alternate/reapply exact source/layout/clock, mobile layout, no model or provider. Local fixture does not claim actual image relevance or cinematic quality.
+- `npm run test:sl02e-visual-treatment`: original exact frozen tuning projection, unchanged 100-row candidate parity and 77/1/22 advice-only result, no held-out generation/scoring.
+
+The existing V1 draft is actor/tenant/catalog-bound, not timestamp-bound. The display timeout does not confer or revoke rights. This does not certify actual factual correctness, commercial image rights, semantic suitability, a better rendered movie, model quality, load capacity, or general production readiness. No new provider/media/cost path is introduced.
