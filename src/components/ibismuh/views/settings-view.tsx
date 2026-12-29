@@ -105,6 +105,11 @@ import { selectionLifecycle,providerRouteAvailable } from "@/lib/ibismuh/provide
 // below lg where a sidebar would eat the narrow viewport. The rail order
 // below IS the visual order — the scroll-spy iterates it, so it must match
 // the DOM. Anchors touch no form state — zero risk to the save flows.
+// Ollama's ordinary catalog default uses localhost. The Director uses an
+// explicit numeric loopback origin and an operator-pinned installed tag.
+// This is only a user-clickable form example, never a runtime default.
+const OLLAMA_LOOPBACK_EXAMPLE = "http://127.0.0.1:11434/v1";
+
 const SETTINGS_SECTIONS = [
   { id: "plan", label: "Plan", icon: Coins },
   { id: "production", label: "Production", icon: Zap },
@@ -710,6 +715,15 @@ export function SettingsView() {
 
 
 
+  // The GET compatibility path may display a TTS preference as inherited
+  // ASR, even when that provider isn't an ASR adapter (e.g. Kokoro).
+  // Preserve that untouched state instead of making an invalid PUT during
+  // an unrelated save. An explicit compatible ASR selection still saves.
+  const unsupportedAsr = (cap: CapabilityId,provider: string) =>
+    cap === "asr" && !PROVIDERS_BY_CAPABILITY.asr.some((p) => p.id === provider);
+  const skipUneditedUnsupportedAsr = (cap: CapabilityId,provider: string) =>
+    unsupportedAsr(cap,provider) && !provTouchedRef.current.has("asr");
+
   // Save EVERYTHING in one click — Content Defaults AND AI Providers.
   // The sticky bottom button now saves both, so users never have to hunt
   // for two save buttons or remember which one they need.
@@ -761,7 +775,7 @@ export function SettingsView() {
       // 3) AI Providers — per-capability overrides
       for (const cap of ["chat", "tts", "asr", "image", "video"] as CapabilityId[]) {
         const row = prov[cap];
-        if (!row.provider) continue;
+        if (!row.provider || skipUneditedUnsupportedAsr(cap,row.provider)) continue;
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -923,7 +937,7 @@ export function SettingsView() {
 
       for (const cap of ["chat", "tts", "asr", "image", "video"] as CapabilityId[]) {
         const row = prov[cap];
-        if (!row.provider) continue;
+        if (!row.provider || skipUneditedUnsupportedAsr(cap,row.provider)) continue;
         const res = await fetch("/api/settings/ai", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1712,6 +1726,13 @@ export function SettingsView() {
             const lifecycle=active?selectionLifecycle(cap,{provider:row.provider,model:row.model,baseUrl:row.baseUrl,visionModel:row.visionModel}):null;
             const canChoose=(p:typeof providers[number])=>providerRouteAvailable(cap,p.id)&&(p.models.length===0||p.models.some(m=>selectionLifecycle(cap,{provider:p.id,model:m.id}).state==="wired-unverified"));
             const modelChoices=active?.models.filter(m=>selectionLifecycle(cap,{provider:active.id,model:m.id,baseUrl:row.baseUrl}).state==="wired-unverified")??[];
+            const localScript = cap === "chat" && row.provider === "ollama";
+            const editProviderFields = (patch: Partial<Pick<typeof row, "model" | "baseUrl">>) => {
+              // The existing provider loader must not replace an explicit edit
+              // made while a settings GET is still resolving.
+              provTouchedRef.current.add(cap);
+              setProv((f) => ({ ...f, [cap]: { ...f[cap], ...patch } }));
+            };
             const setup = active?.setup;
             const affordable = providers
               .filter((p) => p.tier === "local"&&canChoose(p))
@@ -1726,6 +1747,9 @@ export function SettingsView() {
               // mark the row touched so the late response cannot revert it.
               provTouchedRef.current.add(cap);
               setProv((f) => {
+                // Reopening the already chosen keyless local provider's
+                // setup guide must not empty a typed/saved loopback URL.
+                if (cap === "chat" && v === "ollama" && f[cap].provider === v) return f;
                 // Provider changes are explicit, model changes must be too.
                 const fallbackModel="";
                 // S159 — switching providers RESTORES the newly
@@ -1767,6 +1791,8 @@ export function SettingsView() {
             return (
               <div
                 key={cap}
+                role="group"
+                aria-label={`${meta.label} provider settings`}
                 className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -1826,6 +1852,12 @@ export function SettingsView() {
                 </div>
 
                 {active&&<p className="text-xs text-muted-foreground">Saved configuration is not verified service health or output quality.</p>}
+                {row.provider && unsupportedAsr(cap,row.provider) && (
+                  <p className="text-xs text-amber-400">
+                    The displayed voiceover-derived or historical preference is not a supported transcription provider.
+                    Choose a compatible transcription provider explicitly. Saving other settings keeps this preference unchanged.
+                  </p>
+                )}
                 {lifecycle&&lifecycle.state!=="wired-unverified"&&<p role="status" className="text-xs text-amber-400">{lifecycle.reason} Historical selections are preserved; choose a replacement explicitly.</p>}
                 {/* The selected provider's pricing, in one honest line */}
                 {active?.pricing && (
@@ -2094,18 +2126,39 @@ export function SettingsView() {
                     + the combobox + the affordable picks, no config half-row). */}
                 {active && row.provider !== "zai" && (
                   <div className="space-y-3">
+                    {localScript && (
+                      <div className="rounded-lg border border-primary/25 bg-primary/5 p-3 space-y-2" aria-label="Ollama configuration guidance">
+                        <p className="text-sm font-medium">Explicit local settings</p>
+                        <p className="text-xs text-muted-foreground">
+                          Examples and model chips are not saved values or proof of an installed model.
+                          Enter the exact installed model tag (see <code>ollama list</code>) and the loopback API URL matching your Studio operator configuration.
+                          For Creative Director, the model and literal 127.0.0.1 origin must match the operator pins. Leave the API key blank.
+                        </p>
+                        <p role="status" className="text-xs font-medium">
+                          {!row.model.trim() || !row.baseUrl.trim()
+                            ? `Incomplete form: ${!row.model.trim() ? "model not entered" : "model entered"} · ${!row.baseUrl.trim() ? "API URL not entered" : "API URL entered"}.`
+                            : "Both values entered. Not a connection or model-readiness check."}
+                        </p>
+                        {!row.baseUrl.trim() && (
+                          <Button type="button" variant="outline" size="sm" disabled={provSaving} className="max-w-full h-auto min-h-8 whitespace-normal text-left"
+                            onClick={() => editProviderFields({ baseUrl: OLLAMA_LOOPBACK_EXAMPLE })}>
+                            Use suggested loopback URL
+                          </Button>
+                        )}
+                        <p className="text-xs text-muted-foreground break-words">
+                          Suggested default-port URL: <code>{OLLAMA_LOOPBACK_EXAMPLE}</code>.
+                          Use your own explicitly pinned port if different. Select <strong>Save &amp; apply</strong> to persist the values you entered; filling a field alone does not save or test it.
+                        </p>
+                      </div>
+                    )}
                     <div className="grid sm:grid-cols-2 gap-3 [&>*]:min-w-0">
                       <div className="space-y-1.5">
-                        <Label>API base URL</Label>
+                        <Label htmlFor={`provider-${cap}-base-url`}>API base URL</Label>
                         <Input
+                          id={`provider-${cap}-base-url`}
                           value={row.baseUrl}
-                          onChange={(e) =>
-                            setProv((f) => ({
-                              ...f,
-                              [cap]: { ...f[cap], baseUrl: e.target.value },
-                            }))
-                          }
-                          placeholder={active.defaultBaseUrl}
+                          onChange={(e) => editProviderFields({ baseUrl: e.target.value })}
+                          placeholder={localScript ? "Not entered — type loopback URL" : active.defaultBaseUrl}
                           className="bg-white/5 border-white/10 text-xs font-mono h-9"
                         />
                       </div>
@@ -2123,7 +2176,7 @@ export function SettingsView() {
                             placeholder={
                               row.hasKey
                                 ? `saved (${row.maskedKey}) — type to replace`
-                                : `Paste your ${shortLabel} key`
+                                : localScript ? "Not needed for local Director" : `Paste your ${shortLabel} key`
                             }
                             className="bg-white/5 border-white/10 text-xs font-mono h-9"
                           />
@@ -2131,18 +2184,17 @@ export function SettingsView() {
                       )}
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Model</Label>
+                      <Label htmlFor={`provider-${cap}-model`}>Model</Label>
                       <Input
+                        id={`provider-${cap}-model`}
                         value={row.model}
-                        onChange={(e) =>
-                          setProv((f) => ({
-                            ...f,
-                            [cap]: { ...f[cap], model: e.target.value },
-                          }))
-                        }
-                        placeholder={modelChoices[0]?.id ?? "Enter explicit model id"}
+                        onChange={(e) => editProviderFields({ model: e.target.value })}
+                        placeholder={localScript ? "Not entered — exact installed tag" : modelChoices[0]?.id ?? "Enter explicit model id"}
                         className="bg-white/5 border-white/10 text-xs font-mono h-9 max-w-xs"
                       />
+                      {localScript && modelChoices.length > 0 && (
+                        <p className="text-xs text-muted-foreground">Catalog examples only — choose one only if its exact tag is installed and pinned, otherwise type the installed tag.</p>
+                      )}
                       {modelChoices.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {modelChoices.slice(0, 5).map((m) => (
@@ -2150,12 +2202,7 @@ export function SettingsView() {
                               key={m.id}
                               type="button"
                               aria-label={m.hint ? `${m.id} — ${m.hint}` : m.id}
-                              onClick={() =>
-                                setProv((f) => ({
-                                  ...f,
-                                  [cap]: { ...f[cap], model: m.id },
-                                }))
-                              }
+                              onClick={() => editProviderFields({ model: m.id })}
                               className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
                                 row.model === m.id
                                   ? "border-primary/50 bg-primary/15 text-primary"
@@ -2177,7 +2224,7 @@ export function SettingsView() {
                         const modelId = row.model.trim();
                         const sel = modelId
                           ? active.models.find((m) => m.id === modelId)
-                          : active.models[0];
+                          : localScript ? undefined : active.models[0];
                         if (modelId && !sel)
                           return (
                             <p className="text-xs text-muted-foreground pt-0.5">
