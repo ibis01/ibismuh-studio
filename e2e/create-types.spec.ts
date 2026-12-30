@@ -429,3 +429,39 @@ test("explicit authored Slides stock narrator persists without starting speech o
   await expect(page.getByLabel("Generate local narration")).toBeEnabled();
   await expect(page.getByLabel("Render authored narrated deck")).toBeDisabled();
 });
+
+
+test("extra Piper authored Slides picker preserves exact English and Arabic local identities without auto-synthesis",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);
+  const scope=await page.request.get("/api/videos/authored-slides/creation-draft?scope=1");expect(scope.ok()).toBeTruthy();
+  const {scopeToken}=await scope.json();expect(scopeToken).toMatch(/^[a-f0-9]{64}$/);
+  await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();
+  await page.getByLabel("Build authored silent deck").click();
+  const voice=page.getByLabel("Authored deck voice");await expect(voice).toHaveValue("");
+  await expect(voice.locator('option[value^="piper:"]')).toHaveCount(7);
+  await expect(voice.locator('option[value="piper:en_US-joe-medium"]')).toHaveText("Joe · local Piper");
+  await expect(voice.locator('option[value="piper:en_US-mike-medium"]')).toHaveText("Mike · local Piper · en-US");
+  await expect(voice.locator('option[value="piper:ar_JO-clartts-medium"]')).toHaveText("ClArTTS · local Piper · ar-JO · general speech");
+  await voice.selectOption("piper:en_US-mike-medium");await expect(voice).toHaveValue("piper:en_US-mike-medium");
+  await voice.selectOption("piper:ar_JO-clartts-medium");await expect(voice).toHaveValue("piper:ar_JO-clartts-medium");
+  await page.getByLabel("Authored deck title").fill(`Fictional Arabic stock Slides ${RUN}`);
+  for(let i=1;i<=8;i++){
+    await page.getByLabel(`Slide ${i} design`).selectOption("statement");
+    await page.getByLabel(`Slide ${i} headline`).fill(`Fictional idea ${i}`);
+    await page.getByLabel(`Slide ${i} narration`).fill("هذه جملة تدريبية قصيرة.");
+  }
+  await expect(page.getByLabel("Private authored creation draft").getByText("Saved to your account",{exact:true})).toBeVisible({timeout:30_000});
+  const savedDraft=await page.request.get("/api/videos/authored-slides/creation-draft");expect(savedDraft.ok()).toBeTruthy();
+  const savedState=await savedDraft.json();expect(savedState.draft.form.voice).toBe("piper:ar_JO-clartts-medium");
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
+  await page.getByLabel("Create authored narrated deck").click();const created=await creating;expect(created.status()).toBe(201);
+  const submitted=created.request().headers();expect(submitted["x-ibismuh-draft-scope"]).toBe(scopeToken);expect(submitted["x-ibismuh-draft-revision"]).toBe(savedState.revision);
+  const {video}=await created.json();expect(video.authoredSlideDeck.voice).toBe("piper:ar_JO-clartts-medium");expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible({timeout:60_000});
+  await expect(page.getByText(/Local voice · ClArTTS · measured speech/)).toBeVisible();
+  const evidence=await page.request.get(`/api/videos/${video.id}/authored-slides/narration`);expect(evidence.ok()).toBeTruthy();expect((await evidence.json()).narration).toBeNull();
+  await expect(page.getByLabel("Generate local narration")).toBeEnabled();
+  await expect(page.getByLabel("Render authored narrated deck")).toBeDisabled();
+});

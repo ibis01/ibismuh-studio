@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "revision": "b35e8d70c72a6e090b48d2886a80bce91d8a9593",
+  "sampleRate": 22050,
+  "fileLimits": {
+    "model": 104857600,
+    "config": 32768,
+    "card": 16384
+  },
+  "voices": {
+    "en_US-mike-medium": {
+      "name": "Mike",
+      "gender": "male",
+      "locale": "en-US",
+      "relativeDir": "en/en_US/mike/medium",
+      "noiseScale": 0.5,
+      "noiseWScale": 0.333,
+      "licenseNote": "CC0 voice training data/rdh CC0 retraining; see exact model card.",
+      "sha256": {
+        "model": "6876866e3dfadc7f044bc5e4fbac16c47b5a1e79eaec04e3bb0c2c6e9da8a857",
+        "config": "8c6e040667a91624501e4b30c460ef389ad3c995164788c89dd9522151ecbc4c",
+        "card": "ea592884aef014bdb262cd40f8dc1bbdfa34872de4c444b3c3a56c4cdaa8dcb2"
+      }
+    },
+    "en_US-john-medium": {
+      "name": "John",
+      "gender": "male",
+      "locale": "en-US",
+      "relativeDir": "en/en_US/john/medium",
+      "noiseScale": 0.667,
+      "noiseWScale": 0.8,
+      "licenseNote": "Public domain voice training data; Kristin base model. See exact model card.",
+      "sha256": {
+        "model": "789c6c875726e627ddee93d51d8727859abe9c091c3d141591f4b83c2072e988",
+        "config": "af60f177b6b550f3d7a302720c0fb89e7f94a82b5dca464775ef63b1c69ba09a",
+        "card": "a056da65cd70dcbda96fc3420fe8d3442dbf3c8b75f49cdf800a715b42e299d1"
+      }
+    },
+    "en_US-kristin-medium": {
+      "name": "Kristin",
+      "gender": "female",
+      "locale": "en-US",
+      "relativeDir": "en/en_US/kristin/medium",
+      "noiseScale": 0.667,
+      "noiseWScale": 0.8,
+      "licenseNote": "Public domain voice training data, trained from scratch. See exact model card.",
+      "sha256": {
+        "model": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
+        "config": "5681426d4aead22195de70531eeeeddb46493cfaffc5764b2ea3db73428b651c",
+        "card": "8c181b1d5f7d8152b914faab941fcbe6b8f0495e63e5189d6f27b8c68c8393fc"
+      }
+    },
+    "en_US-ljspeech-medium": {
+      "name": "LJSpeech",
+      "gender": "female",
+      "locale": "en-US",
+      "relativeDir": "en/en_US/ljspeech/medium",
+      "noiseScale": 0.667,
+      "noiseWScale": 0.333,
+      "licenseNote": "Public domain LJSpeech training data, trained from scratch. See exact model card.",
+      "sha256": {
+        "model": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22",
+        "config": "141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860",
+        "card": "fbee1529c89d36b3fe76d7e9f3f832dce17f44900a52d76a9bda735654766b4d"
+      }
+    },
+    "en_GB-alba-medium": {
+      "name": "Alba",
+      "gender": "female",
+      "locale": "en-GB",
+      "relativeDir": "en/en_GB/alba/medium",
+      "noiseScale": 0.5,
+      "noiseWScale": 0.333,
+      "licenseNote": "CC BY 4.0; credit Edinburgh dataset and Hi-Fi TTS reader 92 Cori Samuel, as in exact model card.",
+      "sha256": {
+        "model": "1f9da809b6da1ef4190bb5dd6cce4f4af803274539e9cf9e0693085150bac3d7",
+        "config": "ed4b1f015a8aae5eb26d4bdeed7b712c660f5698a0dd954aa6df9c8be60b900b",
+        "card": "0190e1016a03c46c23f8e920f395a83fc82705ed1b49ba1ded185d7d8357dd6a"
+      }
+    },
+    "ar_JO-clartts-medium": {
+      "name": "ClArTTS",
+      "gender": "male",
+      "locale": "ar-JO",
+      "relativeDir": "ar/ar_JO/clartts/medium",
+      "noiseScale": 0.5,
+      "noiseWScale": 0.333,
+      "licenseNote": "CC BY 4.0 Classical Arabic training source; CC0 rdh base. Credit ClArTTS per exact model card. General speech only.",
+      "sha256": {
+        "model": "51b34b7b88800a6c76ec6e7ea9a6f968b7c8a76803ca7cf4410b0fc801bc8a09",
+        "config": "45a33261eefcb92547bda8a2dd3b3071dc3be1b55a9bdaed266a0dd2deb189bd",
+        "card": "68b981cddd95b10f36f71ae395d7c6210d844111073fee309381e1ed023ac1f7"
+      }
+    }
+  }
+}
