@@ -18,7 +18,7 @@ import { canonicalStringify } from "@/lib/ibismuh/canonical-json";
 import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
-import { decideStoryAsset, getStoryAssetReviews, getStoryVisualAdvice, type StoryVisualAdviceDTO, type StoryAssetReviewDTO } from "./api-client";
+import { decideStoryAsset, getStoryAssetReviews, getStoryVisualAdvice, getStorySequenceReview, type StorySequenceReviewDTO, type StoryVisualAdviceDTO, type StoryAssetReviewDTO } from "./api-client";
 import { useStudioTransport } from "./studio-store";
 import { StoryTransitionPanel } from "./story-transition-panel";
 import { StoryMotionPanel } from "./story-motion-panel";
@@ -336,6 +336,49 @@ function StoryVisualAdvicePanel({state,review,reviewFingerprint,blocked,refreshR
   </Card>;
 }
 
+function StorySequenceReviewPanel({state,reviewFingerprint,blocked}:{state:ProjectState;reviewFingerprint:string|null;blocked:boolean}){
+  const [result,setResult]=useState<StorySequenceReviewDTO|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const rev=state.planRevision;
+  useEffect(()=>{
+    if(!result)return;
+    const timer=setTimeout(()=>setResult(null),Math.min(60000,result.validForMs));
+    return()=>clearTimeout(timer);
+  },[result]);
+  const inspect=async()=>{
+    if(!rev||!reviewFingerprint||blocked||busy)return;
+    setBusy(true);setError(null);setResult(null);
+    try{
+      const got=await getStorySequenceReview(state.project.id,rev.id,rev.fingerprint,reviewFingerprint);
+      if(got.planRevisionId!==rev.id||got.planFingerprint!==rev.fingerprint||got.reviewFingerprint!==reviewFingerprint)throw Error("Review changed; refresh library review");
+      setResult(got);
+    }catch(e){setError(e instanceof Error?e.message:"Sequence review unavailable");}
+    finally{setBusy(false);}
+  };
+  const review=result?.sequenceReview;
+  return <Card className="studio-panel border-border">
+    <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Story pacing &amp; continuity</CardTitle></CardHeader>
+    <CardContent className="grid gap-2 text-xs">
+      <p className="text-zinc-400">Review caption reading pace and adjacent reuse of current catalog choices. Advisory thresholds: over 20 characters/sec or under 0.8s. No playback, media verification, creative score or automatic edits.</p>
+      <button className="justify-self-start rounded border border-primary/60 px-2 py-1 text-primary disabled:opacity-50" disabled={blocked||busy||!rev||!reviewFingerprint} onClick={()=>void inspect()}>{busy?"Checking…":"Review story sequence"}</button>
+      {blocked&&<p className="text-zinc-400">Save and compile draft edits or finish the active decision before reviewing.</p>}
+      {error&&<p role="alert" className="text-red-300 break-words">{error}</p>}
+      {!blocked&&review&&<div className="grid gap-2" role="status">
+        <p className="text-zinc-300">Caption coverage: {review.captionScenesChecked}/{review.sceneCount} scenes ({review.captionCuesChecked} cues). Current catalog selection coverage: {review.selectedScenesChecked}/{review.sceneCount} scenes.</p>
+        {review.captionScenesChecked<review.sceneCount&&<p className="text-zinc-400">Some caption windows lack verified timing or exact text evidence; no reading-pace judgment for those scenes.</p>}
+        {review.selectedScenesChecked<review.sceneCount&&<p className="text-zinc-400">Unchecked asset choices are not assumed to be unique.</p>}
+        {review.flags.length===0?<p className="text-zinc-300">No review flags in the checked evidence.</p>:<div className="max-h-96 overflow-y-auto grid gap-2">
+          {review.flags.map((f,i)=><div key={i} className="rounded border border-border p-2 break-words">
+            {f.kind==="adjacent-source-reuse"?<p className="text-zinc-200">Scenes {f.previousSceneNumber} and {f.sceneNumber}: same current catalog checksum. Intentional continuity may be appropriate; review the sequence before changing it.</p>:
+              <><p className="text-zinc-200">Scene {f.sceneNumber}, cue {f.cueNumber}: {f.kind==="dense-caption"?"Dense caption":"Short caption"} · {f.charactersPerSecond} characters/sec · {(f.durationMs/1000).toFixed(2)}s</p><p className="text-zinc-400">Plan window: {f.timingSource.replace(/-/g," ")}. Review wording or timing manually; current source remains unchanged.</p></>}
+          </div>)}
+        </div>}
+      </div>}
+    </CardContent>
+  </Card>;
+}
+
 function ApprovedAssetReviewCard({ title, review, assetBusy, assetError, decide, showSelection=false }: ReturnType<typeof useApprovedAssetReview> & {title:string;showSelection?:boolean}) {
   return (
         <Card className="studio-panel border-border">
@@ -477,6 +520,9 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
         <StoryVisualAdvicePanel key={`${state.project.id}:${state.planRevision?.id}:${selectedRef}:${assets.reviewFingerprint}:${assets.assetBusy}:${scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))}:${state.job?.state}`}
           state={state} review={assets.review} reviewFingerprint={assets.reviewFingerprint} refreshReview={assets.refreshReview}
           blocked={assets.assetBusy||scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))} />
+        <StorySequenceReviewPanel key={`sequence:${state.project.id}:${state.planRevision?.id}:${assets.reviewFingerprint}:${assets.assetBusy}:${scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))}:${state.job?.state}`}
+          state={state} reviewFingerprint={assets.reviewFingerprint}
+          blocked={assets.assetBusy||scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))||["queued","leased","running","validating","retry"].includes(state.job?.state??"")} />
         <ApprovedAssetReviewCard title="Reusable image & motion library" {...assets} />
         <Card className="studio-panel border-border">
           <CardHeader className="pb-2">
