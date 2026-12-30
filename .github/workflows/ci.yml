@@ -314,6 +314,8 @@ jobs:
         run: npm run test:sl02a-authored-direction
       - name: SL02B model direction prototype (hermetic durable queue and frozen benchmark)
         run: npm run test:sl02b-model-direction
+      - name: SL02I Groq mock-only native Director authority (no dispatch)
+        run: npm run test:sl02i-groq-hermetic
       - name: SL02D editorial metrics (actual rule route; tuning only; no provider)
         run: npm run test:sl02d-editorial-review
       - name: SL02E visual treatment advice (frozen tuning projection; no provider)
