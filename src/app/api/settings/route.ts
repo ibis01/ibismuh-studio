@@ -151,6 +151,7 @@ export async function PUT(req: NextRequest) {
           typeof raw === "boolean" ? String(raw) : String(raw ?? "").trim();
         if(key==="defaultStoryVoice"&&!canMutateLegacyLocal(auth.ctx.role))return NextResponse.json({error:"Editor permission required"},{status:403});
         if(key==="defaultStoryVoice"&&value){
+          if(typeof raw!=="string"||raw!==value)return NextResponse.json({error:"Choose the exact installed local voice ID without whitespace"},{status:400});
           try{await checkLegacyDirectReady(value,1,"story");}
           catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
         }

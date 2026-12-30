@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Body must be JSON: { voice }" }, { status: 400 });
   }
 
-  const voice = typeof body.voice === "string" ? body.voice.trim() : "";
+  const rawVoice=typeof body.voice==="string"?body.voice:"";
+  const voice = rawVoice.trim();
   if (!voice) {
     return NextResponse.json({ error: "Pick a voice to preview" }, { status: 400 });
   }
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
   if(isLegacyDirectSelection(voice)){
     const gate=await hitSharedBucket(`vl-audition:${auth.ctx.userId}`,20);
     if(!gate.ok)return NextResponse.json({error:"Too many auditions in a row; try again later"},{status:429,headers:{"Retry-After":String(gate.retryAfterSec)}});
+    if(rawVoice!==voice)return NextResponse.json({error:"Choose the exact installed local voice ID without whitespace"},{status:400});
     try{
       const r=await auditionDirectVoice({provider:voice.split(":")[0],voiceId:voice,text,speed,signal:req.signal});
       return new NextResponse(new Uint8Array(r.part.wav),{headers:{"Content-Type":"audio/wav","Cache-Control":"no-store","X-Studio-Voice-Transport":"local-direct"}});

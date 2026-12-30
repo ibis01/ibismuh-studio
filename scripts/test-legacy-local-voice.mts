@@ -19,6 +19,7 @@ const {POST:generate}=await import("../src/app/api/videos/[id]/voiceover/route")
 const {POST:swap}=await import("../src/app/api/videos/[id]/studio/voice/route");
 const {assembleTimeline,serializeTimeline}=await import("../src/lib/ibismuh/timeline");
 const {wavDurationSec}=await import("../src/lib/ibismuh/wav");
+const {ttsSynthesize}=await import("../src/lib/ibismuh/providers/tts");
 const {POST:upperAudition}=await import("../src/app/api/voices/library/audition/route");
 const {POST:create}=await import("../src/app/api/videos/route");
 const storage=await import("../src/lib/ibismuh/storage");
@@ -73,6 +74,14 @@ for i,text in enumerate(req['texts']):
  const defaults=await saveSettings(req("/api/settings",{defaultStoryVoice:heart},"PUT"));assert.equal(defaults.status,200,await defaults.clone().text());
  const prefs=(await (await settings(req("/api/settings"))).json()).settings;assert.equal(prefs.defaultStoryVoice,heart);assert.equal(prefs.defaultVoice,"jam");
  assert.equal((await saveSettings(req("/api/settings",{defaultVoice:heart},"PUT"))).status,400);
+ for(const disguised of [" "+heart,"\t"+heart,"KoKoRo:af_heart"," PIPER:en_US-joe-medium"]){
+   assert.equal((await preview(req("/api/settings/voices/preview",{voice:disguised}))).status,400);
+   assert.equal((await saveSettings(req("/api/settings",{defaultStoryVoice:disguised},"PUT"))).status,400);
+   assert.equal((await saveSettings(req("/api/settings",{defaultVoice:disguised},"PUT"))).status,400);
+   assert.equal((await patch(req(base,{voice:disguised},"PATCH"),scope)).status,409);
+   assert.equal((await create(req("/api/videos",{topic:"Disguised local voice",voice:disguised,format:"story",renderMode:"kenburns"}))).status,409);
+   await assert.rejects(scoped(()=>ttsSynthesize({voice:disguised,input:"synthetic refusal",speed:1})),/Installed local voice requires/);
+ }
  assert.equal((await patch(req(base,{voice:heart},"PATCH",foreign),scope)).status,404);
  assert.equal((await patch(req(base,{voice:heart},"PATCH",viewer),scope)).status,403);
  assert.equal((await saveSettings(req("/api/settings",{defaultStoryVoice:joe},"PUT",viewer))).status,403);

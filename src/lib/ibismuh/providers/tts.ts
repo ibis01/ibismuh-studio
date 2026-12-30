@@ -34,6 +34,7 @@
 // the mapping is per-adapter and honest: a provider that cannot express a
 // style renders the text at the directive's rate, never a fake style.
 
+import { isLegacyDirectSelection } from "../legacy-voice-selection";
 import { createHash, randomUUID } from "crypto";
 
 import { assertSelectionLifecycle } from "./lifecycle";
@@ -860,7 +861,7 @@ export async function ttsSynthesize(
   req: TtsRequest,
   overrides?: Partial<CapabilityConfig>,
 ): Promise<Buffer> {
-  if (/^(kokoro|piper):/i.test(req.voice ?? "")) throw new Error("Installed local voice requires an explicitly supported local narration route");
+  if (isLegacyDirectSelection(req.voice ?? "")) throw new Error("Installed local voice requires an explicitly supported local narration route");
   let config = await selectedCapability("tts", overrides);
 
   // T-4.11 — the acting user's pronunciation overrides, applied at the ONE
