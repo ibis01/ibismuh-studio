@@ -21,7 +21,7 @@ import { rankCandidates } from "./music-director";
 import { runProcess } from "./proc";
 import { MUSIC_SLIDER_GAIN } from "./music";
 import { CUE_MOODS, CUE_ENERGIES, musicRegions, compileMusicCues, type CompiledMusicCue } from "./studio-music-cues";
-import { STUDIO_MUSIC_OFF, type StudioMusicControls, type StudioMusicSelection, type StudioMusicState } from "./studio-music-contract";
+import { STUDIO_MUSIC_OFF, SPEECH_FIRST_MIX_RECIPE, type StudioMusicControls, type StudioMusicSelection, type StudioMusicState } from "./studio-music-contract";
 const HASH = /^[a-f0-9]{64}$/;
 const MAX_BED_BYTES = 100 * 1024 * 1024;
 type ApprovedTrack = StudioMusicControls & {
@@ -66,6 +66,8 @@ export function validateMusicControls(raw: unknown): StudioMusicControls {
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
         refuse("invalid music controls", 400);
     const v = raw as Record<string, unknown>;
+    if(v.mixRecipe!==undefined&&(v.mixRecipe!==SPEECH_FIRST_MIX_RECIPE||v.mode!=="track"||v.duckIntensity==="off"))
+        refuse("Speech-first is an explicit Story single-track recipe with ducking enabled",400);
     if (v.mode === "off")
         return { ...STUDIO_MUSIC_OFF };
     if (v.mode === "cues") {
@@ -84,7 +86,7 @@ export function validateMusicControls(raw: unknown): StudioMusicControls {
         refuse("select a verified music track or turn music off", 400);
     if (!["off", "subtle", "standard", "strong"].includes(String(v.duckIntensity)))
         refuse("invalid ducking intensity", 400);
-    return { mode: "track", trackId: v.trackId, volume: finite(v.volume, 0.01, 1), fadeInSec: finite(v.fadeInSec, 0, 10), fadeOutSec: finite(v.fadeOutSec, 0, 10), duckIntensity: v.duckIntensity as StudioMusicControls["duckIntensity"] };
+    return { mode: "track", trackId: v.trackId, volume: finite(v.volume, 0.01, 1), fadeInSec: finite(v.fadeInSec, 0, 10), fadeOutSec: finite(v.fadeOutSec, 0, 10), duckIntensity: v.duckIntensity as StudioMusicControls["duckIntensity"], ...(v.mixRecipe===SPEECH_FIRST_MIX_RECIPE?{mixRecipe:SPEECH_FIRST_MIX_RECIPE}:{}) };
 }
 function storedFingerprint(t: MusicTrack): string | null { return t.storageFingerprint ?? (t.isOriginal && t.sourceProvider === "synthesis" && t.licenseCategory === "platform_owned" ? t.fingerprint : null); }
 function trackEligible(t: MusicTrack): boolean { return t.isActive && ["platform_owned", "org_owned_verified", "verified_free_license"].includes(t.licenseCategory) && evidenceComplete(t) && isCommercialEligible(t) && t.territory === "*" && t.commercialUse && !!t.rightsVerifiedAt && !!t.sourceProvider && !!t.fingerprint && HASH.test(t.fingerprint) && HASH.test(storedFingerprint(t) ?? "") && Number.isFinite(t.durationSec) && t.durationSec > 0 && t.fileSizeBytes > 0 && t.fileSizeBytes <= MAX_BED_BYTES; }
@@ -129,6 +131,7 @@ export function parseApprovedMusic(value: string | null | undefined): ApprovedMu
     return null; try {
     const v = JSON.parse(value) as ApprovedMusic;
     const { fingerprint, ...body } = v;
+    if(v.mixRecipe!==undefined&&v.originalVersion!==undefined)refuse("Speech-first is not a Classic receipt");
     if (!((v.version === 1 && validateMusicControls(v).mode === "track") || (v.version === 2 && validateMusicControls(v).mode === "cues" && Array.isArray(v.compiledCues) && Array.isArray(v.trackReceipts))) || !HASH.test(fingerprint) || sha256Hex(canonicalStringify(body)) !== fingerprint)
         refuse("stored music approval is invalid");
     return v;
@@ -138,12 +141,16 @@ catch (e) {
         throw e;
     return refuse("stored music approval is invalid");
 } }
-function publicSelection(p: ApprovedMusic | null): StudioMusicSelection { return p ? { mode: p.mode, trackId: p.trackId, ...(p.mode === "cues" ? { cues: p.cues } : {}), volume: p.volume, fadeInSec: p.fadeInSec, fadeOutSec: p.fadeOutSec, duckIntensity: p.duckIntensity, fingerprint: p.fingerprint } : { ...STUDIO_MUSIC_OFF }; }
+function publicSelection(p: ApprovedMusic | null): StudioMusicSelection { return p ? { mode: p.mode, trackId: p.trackId, ...(p.mode === "cues" ? { cues: p.cues } : {}), volume: p.volume, fadeInSec: p.fadeInSec, fadeOutSec: p.fadeOutSec, duckIntensity: p.duckIntensity, ...(p.mixRecipe?{mixRecipe:p.mixRecipe}:{}), fingerprint: p.fingerprint } : { ...STUDIO_MUSIC_OFF }; }
 function compileBoundCues(controls: StudioMusicControls, n: Awaited<ReturnType<typeof currentNarration>>) {
     try { return compileMusicCues(controls.cues ?? [], musicRegions(n.plan.beats), n.durationMs); }
     catch (e) { return refuse(e instanceof Error ? e.message : "invalid cue plan", 400); }
 }
-function matchBinding(p: ApprovedMusic, project: StudioProject, n: Awaited<ReturnType<typeof currentNarration>>) { if (!eligiblePolicy(project) || p.organizationId !== orgId() || p.projectId !== project.id || p.planRevisionId !== n.rev.id || p.planFingerprint !== n.plan.fingerprint || p.audioReceiptHash !== audioReceiptHash(n.receipt) || p.narrationHash !== n.receipt.sourceHash || p.durationMs !== n.durationMs)
+function matchBinding(p: ApprovedMusic, project: StudioProject, n: Awaited<ReturnType<typeof currentNarration>>) {
+    if(p.mixRecipe!==undefined&&(project.lane!=="story"||p.mode!=="track"||p.mixRecipe!==SPEECH_FIRST_MIX_RECIPE||p.duckIntensity==="off"||
+        !n.plan.audioReceipt||audioReceiptHash(n.plan.audioReceipt)!==audioReceiptHash(n.receipt)))
+        refuse("Speech-first approval is valid only for current measured Story single-track with ducking");
+    if (!eligiblePolicy(project) || p.organizationId !== orgId() || p.projectId !== project.id || p.planRevisionId !== n.rev.id || p.planFingerprint !== n.plan.fingerprint || p.audioReceiptHash !== audioReceiptHash(n.receipt) || p.narrationHash !== n.receipt.sourceHash || p.durationMs !== n.durationMs)
     refuse("music approval is stale for this plan, narration or policy; approve again"); }
 function assertClassicTrack(track:MusicTrack,durationMs:number){
     if(track.sourceProvider!==ORIGINAL_MUSIC_PROVIDER_V3)refuse("Classic supports only explicitly approved V3 original music",400);
@@ -229,12 +236,23 @@ export async function approveStudioMusic(projectId: string, raw: unknown): Promi
     const classic=isNativeClassicLocal(project.lane,project.voice);
     if(classic&&!["owner","admin","editor"].includes(assertCtx("Classic music approval").role))refuse("Editor permission required",403);
     const controls = validateMusicControls(raw);
+    if(controls.mixRecipe!==undefined){
+        if(project.lane!=="story")refuse("Speech-first mix is available for Story only",400);
+        if(!["owner","admin","editor"].includes(assertCtx("Speech-first music approval").role))refuse("Editor permission required",403);
+    }
     if(classic&&controls.mode==="cues")refuse("Classic supports a single V3 track, not music cues",400);
     let picked: ApprovedMusic | null = null;
     if (controls.mode === "track") {
         if (!eligiblePolicy(project))
             refuse("background music is disabled by this project's content policy", 403);
         const n = await currentNarration(project, true);
+        if(controls.mixRecipe===SPEECH_FIRST_MIX_RECIPE){
+            if(!n.plan.audioReceipt||audioReceiptHash(n.plan.audioReceipt)!==audioReceiptHash(n.receipt))
+                refuse("Compile the current measured narration before speech-first approval");
+            if(!n.narrationPath)refuse("measured narration missing");
+            try{await (await import("./studio-audio-mix")).assertSpeechFirstNarration(n.narrationPath,n.durationMs);}
+            catch(e){refuse(e instanceof Error?e.message:"Narration could not be measured for speech-first",400);}
+        }
         if (!controls.trackId)
             refuse("select a track", 400);
         const { track,file } = await verifiedTrack(controls.trackId);
@@ -326,5 +344,5 @@ export async function validatedStudioMusic(project: StudioProject, picked: Appro
         if (await fileHash(bedPath, MAX_BED_BYTES) !== picked.trackHash || await fileHash(narrationPath, MAX_BED_BYTES) !== picked.narrationHash)
             refuse("audio bytes changed while materializing mix");
     }
-    return { bedPath, narrationPath, totalMs: n.durationMs, mix: { gain: picked.volume * MUSIC_SLIDER_GAIN, fadeInSec: picked.fadeInSec, fadeOutSec: picked.fadeOutSec, duckIntensity: picked.duckIntensity } };
+    return { bedPath, narrationPath, totalMs: n.durationMs, ...(picked.mixRecipe?{mixRecipe:picked.mixRecipe}:{}), mix: { gain: picked.volume * MUSIC_SLIDER_GAIN, fadeInSec: picked.fadeInSec, fadeOutSec: picked.fadeOutSec, duckIntensity: picked.duckIntensity } };
 }

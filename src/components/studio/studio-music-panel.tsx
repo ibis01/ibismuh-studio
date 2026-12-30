@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CUE_MOODS, CUE_ENERGIES } from "@/lib/ibismuh/studio-music-cues";
-import { STUDIO_MUSIC_OFF, type StudioMusicControls, type StudioMusicState, type StudioMusicTrack } from "@/lib/ibismuh/studio-music-contract";
+import { STUDIO_MUSIC_OFF, SPEECH_FIRST_MIX_RECIPE, type StudioMusicControls, type StudioMusicState, type StudioMusicTrack } from "@/lib/ibismuh/studio-music-contract";
 import { ApiClientError, approveStudioMusic, auditionStudioMusic } from "./api-client";
 
 export const studioMusicQueryKey = (projectId: string) => ["studio-music", projectId] as const;
@@ -15,8 +15,8 @@ export const studioMusicSaveKey = (projectId: string) => ["studio-music-save", p
 const inputClass = "min-h-11 w-full rounded border border-input bg-background px-2 text-zinc-200";
 
 function controlsFrom(state: StudioMusicState): StudioMusicControls {
-  const { mode, trackId, cues, volume, fadeInSec, fadeOutSec, duckIntensity } = state.selection;
-  return { mode, trackId, ...(mode === "cues" ? { cues } : {}), volume, fadeInSec, fadeOutSec, duckIntensity };
+  const { mode, trackId, cues, volume, fadeInSec, fadeOutSec, duckIntensity, mixRecipe } = state.selection;
+  return { mode, trackId, ...(mode === "cues" ? { cues } : {}), volume, fadeInSec, fadeOutSec, duckIntensity, ...(mixRecipe?{mixRecipe}:{}) };
 }
 
 /** Explicit user gesture fetches audio; native controls never auto-play.
@@ -125,7 +125,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
       firstBeatId: regions[Math.floor(i*regions.length/count)].beatId,
       trackId: "", volume: 0.25, mood: "calm", energy: "low" as const,
     }));
-    setDraft({...value, mode:"cues",trackId:null,cues,volume:1});
+    setDraft({...value, mode:"cues",trackId:null,cues,volume:1,mixRecipe:undefined});
   };
   const changeCue = (index:number, patch:Partial<NonNullable<StudioMusicControls["cues"]>[number]>) => update({cues:value.cues?.map((c,i)=>i===index?{...c,...patch}:c)});
   const cueValid = !!value.cues?.every((c,i,all)=> {
@@ -145,6 +145,7 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
       {state && !error && <>
         <p className="text-xs text-zinc-400">Narration remains the lead. Music is off until you choose a verified library track and explicitly approve it.</p>
         <p className="rounded-md border border-border bg-background/40 p-2.5 text-xs" aria-live="polite">Saved: {state.selection.mode === "off" ? "Off — narration only" : state.stale ? "Stale — approve again or turn off" : state.selection.mode === "cues" ? `Approved — ${state.selection.cues?.length ?? 0} music cues` : `Approved — ${state.tracks.find((t) => t.id === state.selection.trackId)?.name ?? "saved track"}`}</p>
+        {state.selection.mixRecipe===SPEECH_FIRST_MIX_RECIPE&&<p className="text-xs text-zinc-300">Saved mix recipe: Speech-first leveling (v1).</p>}
         {state.stale && <p role="alert" className="text-xs text-amber-300">The saved music approval is no longer valid for this plan, narration, policy or track. Review and approve again, or turn it off before rendering.</p>}
         {!state.policyAllowsMusic && <p role="status" className="rounded border border-input px-3 py-2 text-xs text-amber-300">Background music is disabled by this project&apos;s content policy. Narration-only remains available.</p>}
         {state.policyAllowsMusic && !state.narrationReady && <p role="status" className="text-xs text-zinc-400">Generate measured narration first to approve a music track.</p>}
@@ -182,10 +183,16 @@ export function StudioMusicPanel({ projectId, state, loading, error, disabled, r
                 <input aria-label="Music volume" type="range" min="0.01" max="1" step="0.01" value={value.volume} onChange={(e) => update({ volume: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />
               </label>}
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Ducking under narration
-                <select aria-label="Music ducking under narration" value={value.duckIntensity} onChange={(e) => update({ duckIntensity: e.target.value as StudioMusicControls["duckIntensity"] })} className={inputClass}>
+                <select aria-label="Music ducking under narration" value={value.duckIntensity} onChange={(e) => update({ duckIntensity: e.target.value as StudioMusicControls["duckIntensity"], ...(e.target.value==="off"?{mixRecipe:undefined}:{}) })} className={inputClass}>
                   <option value="off">Off (constant level)</option><option value="subtle">Subtle</option><option value="standard">Standard</option><option value="strong">Strong</option>
                 </select>
               </label>
+              {!classicSingleBed&&value.mode==="track"&&value.duckIntensity!=="off"&&<label className="grid min-w-0 gap-1 text-xs text-zinc-300">Voice balance
+                <select aria-label="Voice balance recipe" value={value.mixRecipe??"legacy"} onChange={e=>update({mixRecipe:e.target.value===SPEECH_FIRST_MIX_RECIPE?SPEECH_FIRST_MIX_RECIPE:undefined})} className={inputClass}>
+                  <option value="legacy">Existing mix</option><option value={SPEECH_FIRST_MIX_RECIPE}>Speech-first leveling</option>
+                </select>
+                <span className="text-xs text-zinc-500">Speech-first levels measured narration before ducking. Review and approve explicitly; existing mixes stay unchanged.</span>
+              </label>}
               <label className="grid min-w-0 gap-1 text-xs text-zinc-300">Fade in (seconds)
                 <input aria-label="Music fade in seconds" type="range" min="0" max="10" step="0.5" value={value.fadeInSec} onChange={(e) => update({ fadeInSec: Number(e.target.value) })} className="min-h-11 w-full accent-primary" />{value.fadeInSec}s
               </label>

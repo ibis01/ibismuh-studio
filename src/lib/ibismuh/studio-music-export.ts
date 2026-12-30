@@ -14,11 +14,11 @@ export function buildDeliveredMusicManifest(lane:string,voice:string,delivered:D
     const approvedMusic=parseApprovedMusic(delivered?.musicMixJson);
     // Keep Story's historical V1/V2 validation exactly as before.
     if(approvedMusic&&approvedMusic.fingerprint!==delivered?.musicMixFingerprint)throw new Error("stored artifact music receipt is invalid");
-    if(classic&&((approvedMusic?.fingerprint??null)!==(delivered?.musicMixFingerprint??null)||approvedMusic&&(approvedMusic.mode!=="track"||approvedMusic.originalVersion!==ORIGINAL_MUSIC_VERSION_V3)))
+    if(classic&&((approvedMusic?.fingerprint??null)!==(delivered?.musicMixFingerprint??null)||approvedMusic&&(approvedMusic.mode!=="track"||approvedMusic.originalVersion!==ORIGINAL_MUSIC_VERSION_V3||approvedMusic.mixRecipe!==undefined)))
       throw new Error("stored Classic artifact music receipt is invalid");
     return {deliveredMusic:delivered?{jobId:delivered.id,artifactSha256:delivered.outputSha256,planFingerprint:delivered.planFingerprint,mode:approvedMusic?.mode??"off",
       ...(approvedMusic?{mixFingerprint:approvedMusic.fingerprint,trackName:approvedMusic.trackName,
         ...(approvedMusic.mode==="cues"?{cues:approvedMusic.compiledCues,tracks:approvedMusic.trackReceipts}:{trackHash:approvedMusic.trackHash,licenseType:approvedMusic.licenseType,licenseUrl:approvedMusic.licenseUrl,attributionText:approvedMusic.attributionText,
            ...(classic?{composerVersion:approvedMusic.originalVersion}:{})}),
-        volume:approvedMusic.volume,fadeInSec:approvedMusic.fadeInSec,fadeOutSec:approvedMusic.fadeOutSec,duckIntensity:approvedMusic.duckIntensity,narrationHash:approvedMusic.narrationHash,durationMs:approvedMusic.durationMs}:{})}:null};
+        ...(approvedMusic.mixRecipe?{mixRecipe:approvedMusic.mixRecipe}:{}),volume:approvedMusic.volume,fadeInSec:approvedMusic.fadeInSec,fadeOutSec:approvedMusic.fadeOutSec,duckIntensity:approvedMusic.duckIntensity,narrationHash:approvedMusic.narrationHash,durationMs:approvedMusic.durationMs}:{})}:null};
 }

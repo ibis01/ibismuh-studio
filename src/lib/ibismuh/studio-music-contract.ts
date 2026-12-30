@@ -1,4 +1,6 @@
 // AU-01: shared, explicit approved background-audio contract. Never auto pin.
+export const SPEECH_FIRST_MIX_RECIPE = "speech-first-v1" as const;
+export type StudioMixRecipe = typeof SPEECH_FIRST_MIX_RECIPE;
 export type StudioDuckIntensity = "off" | "subtle" | "standard" | "strong";
 export type StudioMusicCue = {
     firstBeatId: string;
@@ -16,6 +18,8 @@ export type StudioMusicControls = {
     fadeInSec: number;
     fadeOutSec: number;
     duckIntensity: StudioDuckIntensity;
+    /** Explicit Story single-bed opt-in; absence retains legacy exact behavior. */
+    mixRecipe?: StudioMixRecipe;
 };
 export type StudioMusicSelection = StudioMusicControls & {
     fingerprint: string | null;
