@@ -19,6 +19,12 @@ const digest=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test
 const amount=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0&&x<=1_000_000_000;
 const hash=(x:unknown)=>createHash('sha256').update(canonicalStringify(x)).digest('hex');
 const refuse=(reason:string):never=>{throw new RetainedDispatchRefusedError('Groq operator authority: '+reason);};
+export type GroqReviewDiagnosticCode="review-claims"|"review-signature"|"review-time"|"credential-binding"|"history-binding";
+export class GroqReviewDiagnosticError extends RetainedDispatchRefusedError{
+ constructor(readonly code:GroqReviewDiagnosticCode,reason:string){super(reason);}
+}
+const reviewRefuse=(code:GroqReviewDiagnosticCode,reason:string):never=>{throw new GroqReviewDiagnosticError(code,'Groq operator authority: '+reason);};
+
 const signedBytes=(domain:string,body:unknown)=>Buffer.from(canonicalStringify([version,domain,body]),'utf8');
 interface Signed<T>{body:T;signature:string}
 const signatureValid=(key:KeyObject,domain:string,s:Signed<unknown>)=>typeof s?.signature==='string'&&Object.keys(s).sort().join(',')==='body,signature'&&/^[a-f0-9]{128}$/.test(s.signature)&&verify(null,signedBytes(domain,s.body),key,Buffer.from(s.signature,'hex'));
@@ -60,36 +66,40 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
  const credentialMetadata=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
   // Deliberately do not select encrypted apiKey or call any decrypt resolver.
   const c=await tx.providerCredential.findUnique({where:{userId_capability_provider:{userId:a.userId,capability:'chat',provider:'groq'}},select:{id:true,userId:true,capability:true,provider:true,baseUrl:true,isActive:true,revisionToken:true}});
-  if(!c||!c.isActive||!c.revisionToken||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(c.revisionToken))||c.provider!=='groq'||c.capability!=='chat'||!['','https://api.groq.com/openai/v1','https://api.groq.com/openai/v1/'].includes(c.baseUrl??''))throw new RetainedDispatchRefusedError('exact active saved credential revision required; legacy NULL needs deliberate re-save');
+  if(!c||!c.isActive||!c.revisionToken||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(c.revisionToken))||c.provider!=='groq'||c.capability!=='chat'||!['','https://api.groq.com/openai/v1','https://api.groq.com/openai/v1/'].includes(c.baseUrl??''))throw new GroqReviewDiagnosticError('credential-binding','exact active saved credential revision required; legacy NULL needs deliberate re-save');
   return c;
  };
  const identityFromCredential=(a:TenantCtx,c:Awaited<ReturnType<typeof credentialMetadata>>)=>({actorRef:hmac(['groq-director-actor-v1',a.organizationId,a.userId]),tenantRef:retainedTenantRef(key,a),credentialRevisionRef:hmac([version,'credential-revision',c.userId,c.id,c.provider,c.capability,c.baseUrl,c.revisionToken])});
  const identity=async(tx:Prisma.TransactionClient,a:TenantCtx)=>identityFromCredential(a,await credentialMetadata(tx,a));
  const history=async(tx:Prisma.TransactionClient,ownId?:string,boundJobId?:string)=>{
   const retained=await tx.providerSpendRetention.findMany({take:2});
-  if(ownId?(retained.length!==1||retained[0].id!==ownId):retained.length!==0)refuse('existing detached history needs separately reviewed authority');
+  if(ownId?(retained.length!==1||retained[0].id!==ownId):retained.length!==0)reviewRefuse('history-binding','existing detached history needs separately reviewed authority');
   const rows=await tx.spendReservation.findMany({where:ownId?{id:{not:ownId}}:undefined,orderBy:{id:'asc'},take:10001});
-  if(rows.length>10000||await tx.job.count({where:{status:{in:['pending','running','interrupted']},...(boundJobId?{id:{not:boundJobId}}:{})}})>0)refuse('bounded settled history / inactive queue required');
+  if(rows.length>10000||await tx.job.count({where:{status:{in:['pending','running','interrupted']},...(boundJobId?{id:{not:boundJobId}}:{})}})>0)reviewRefuse('history-binding','bounded settled history / inactive queue required');
   let estimated=0,actual=0;
   for(const r of rows){
-   if(r.id.startsWith('prov02:')||r.id.startsWith('prov02b:')||r.status!=='settled'||!amount(r.estimatedMicroUsd)||!amount(r.actualCostMicroUsd)||!r.settledAt||r.settledAt<r.admittedAt||r.settledAt.getTime()>Date.now()||!r.provider||!r.model)refuse('unsettled, malformed or unbound retained accounting');
+   if(r.id.startsWith('prov02:')||r.id.startsWith('prov02b:')||r.status!=='settled'||!amount(r.estimatedMicroUsd)||!amount(r.actualCostMicroUsd)||!r.settledAt||r.settledAt<r.admittedAt||r.settledAt.getTime()>Date.now()||!r.provider||!r.model)reviewRefuse('history-binding','unsettled, malformed or unbound retained accounting');
    estimated+=r.estimatedMicroUsd;actual+=r.actualCostMicroUsd??0;
   }
-  if(!Number.isSafeInteger(estimated)||!Number.isSafeInteger(actual))refuse('historical accounting overflow');
+  if(!Number.isSafeInteger(estimated)||!Number.isSafeInteger(actual))reviewRefuse('history-binding','historical accounting overflow');
   // Full exact immutable snapshot; only digest/totals leave this function.
   const historyDigest=hash(rows.map(r=>[r.id,r.organizationId,r.userId,r.provider,r.model,r.status,r.estimatedMicroUsd,r.actualCostMicroUsd,r.usageRecordId,r.admittedAt.toISOString(),r.settledAt?.toISOString()]));
   return {historyDigest,historyCount:rows.length,historyEstimatedMicroUsd:estimated,historyAccountedActualMicroUsd:actual,providerInvoiceVerified:false as const};
  };
  const checkReview=(s:Signed<GroqOperatorReview>,now=Date.now())=>{
   const r=s?.body;
-  if(!r||Object.keys(r).sort().join(',')!==reviewKeys.join(',')||!signatureValid(reviewPublicKey,'operator-console-review',s)||r.policy!==version||r.model!==policy.model||r.endpoint!==endpoint||r.fixtureDigest!==policy.fixtureSha256||r.wireDigest!==policy.canonicalSha256||
+  const reason='invalid, expired or mismatched independent Free review';
+  if(!r||Object.keys(r).sort().join(',')!==reviewKeys.join(',')||r.policy!==version||r.model!==policy.model||r.endpoint!==endpoint||r.fixtureDigest!==policy.fixtureSha256||r.wireDigest!==policy.canonicalSha256||
    r.plan!=='free'||r.billingEnabled!==false||r.paymentMethodPresent!==false||r.overageEnabled!==false||r.modelEnabled!==true||r.providerQuota!=='UNKNOWN_PROVIDER_ENFORCED'||![r.accountRef,r.projectRef,r.actorRef,r.tenantRef,r.credentialRevisionRef,r.historyDigest,r.reviewReceiptDigest,r.consoleEvidenceDigest,r.promptBoundEvidenceDigest].every(digest)||
-   !amount(r.promptTokenCeiling)||r.promptTokenCeiling<1||r.promptTokenCeiling>6144||!Number.isSafeInteger(r.reviewedAtMs)||!Number.isSafeInteger(r.expiresAtMs)||r.reviewedAtMs>now||r.expiresAtMs<=now||r.expiresAtMs-r.reviewedAtMs>5*60000)refuse('invalid, expired or mismatched independent Free review');
+   !amount(r.promptTokenCeiling)||r.promptTokenCeiling<1||r.promptTokenCeiling>6144)reviewRefuse('review-claims',reason);
+  if(!signatureValid(reviewPublicKey,'operator-console-review',s))reviewRefuse('review-signature',reason);
+  if(!Number.isSafeInteger(r.reviewedAtMs)||!Number.isSafeInteger(r.expiresAtMs)||r.reviewedAtMs>now||r.expiresAtMs<=now||r.expiresAtMs-r.reviewedAtMs>5*60000)reviewRefuse('review-time',reason);
   return r;
  };
  const binding=async(tx:Prisma.TransactionClient,a:TenantCtx,r:GroqOperatorReview,ownId?:string,boundJobId?:string)=>{
   const i=await identity(tx,a),h=await history(tx,ownId,boundJobId);
-  if(i.actorRef!==r.actorRef||i.tenantRef!==r.tenantRef||i.credentialRevisionRef!==r.credentialRevisionRef||h.historyDigest!==r.historyDigest)refuse('actor, credential revision or complete historical accounting changed');
+  if(i.actorRef!==r.actorRef||i.tenantRef!==r.tenantRef||i.credentialRevisionRef!==r.credentialRevisionRef)reviewRefuse('credential-binding','actor, credential revision or complete historical accounting changed');
+  if(h.historyDigest!==r.historyDigest)reviewRefuse('history-binding','actor, credential revision or complete historical accounting changed');
   return h;
  };
  const opRef=(r:GroqOperatorReview)=>'prov02b:'+hmac(['groq-director-edu03-once-v1',r.accountRef,r.wireDigest]);
