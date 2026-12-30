@@ -14,7 +14,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { parseJson, ApiValidationError } from "@/lib/ibismuh/validation";
 import { z } from "zod";
-import { auditionVoice } from "@/lib/ibismuh/voice-library";
+import { getCapability } from "@/lib/ibismuh/providers/settings";
+import { isHttpStockPreviewProvider,HttpStockPreviewError } from "@/lib/ibismuh/providers/http-stock-voice-preview";
+import { auditionConfiguredHttpStockVoice } from "@/lib/ibismuh/providers/http-stock-voice-audition";
+import { VOICE_LIBRARY_AUDITION_TEXT,auditionVoice } from "@/lib/ibismuh/voice-library";
 import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
 import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { aiCall } from "@/lib/ibismuh/budget";
@@ -64,6 +67,16 @@ export async function POST(req: NextRequest) {
     // A namespaced local voice cannot silently fall into an HTTP provider.
     if (isLegacyDirectSelection(body.voiceId)) {
       return NextResponse.json({ error: "Select the explicit direct local audition" }, { status: 400 });
+    }
+    // Exact active local HTTP preview only; the generic override lane below
+    // cannot safely infer a mounted voice or account attribution. No switch,
+    // fallback, retry, shared cached audition, or direct voice invocation.
+    if(isHttpStockPreviewProvider(body.provider)){
+      try{
+        const config=await getCapability("tts");
+        const wav=await auditionConfiguredHttpStockVoice(config,{provider:body.provider,voiceId:body.voiceId,text:body.text||VOICE_LIBRARY_AUDITION_TEXT,speed:body.speed??1},req.signal);
+        return new NextResponse(new Uint8Array(wav),{headers:{"Content-Type":"audio/wav","Cache-Control":"no-store","X-Studio-Voice-Transport":"http"}});
+      }catch(err){return NextResponse.json({error:err instanceof HttpStockPreviewError?err.message:"Local voice audition unavailable"},{status:err instanceof HttpStockPreviewError?err.status:502});}
     }
     const wav = await aiCall(
       "tts",
