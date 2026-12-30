@@ -1353,6 +1353,9 @@ model GroqDirectorGrant {
   billingEvidenceDigest String?
   authorityJson         String? // versioned server-signed native policy; null = fixture only
   authoritySignature    String?
+  nativeJobId           String?   @unique
+  nativeJobPayloadDigest String?
+  nativeJobBindingSignature String?
   retainedId            String?   @unique
   retention             ProviderSpendRetention? @relation(fields: [retainedId], references: [id], onDelete: Restrict)
   @@unique([accountRef, wireDigest])

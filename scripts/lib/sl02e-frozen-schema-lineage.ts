@@ -36,6 +36,7 @@ const schemaJ3Changes:readonly Change[]=[
     "reviewed": "  authorityJson         String? // versioned server-signed native policy; null = fixture only\n  authoritySignature    String?\n"
   }
 ];
+const schemaJ5Changes:readonly Change[]=[{original:"",reviewed:"  nativeJobId           String?   @unique\n  nativeJobPayloadDigest String?\n  nativeJobBindingSignature String?\n"}];
 const projectionChanges:readonly Change[]=[
   {
     "original": "import type {EditorialReview}",
@@ -62,12 +63,18 @@ export function verifySL02JSchemaLineage(current:string,expected:string){
  const originalSha256="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb",originalGitBlob="c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen schema lineage");
  const sl02jSha256="cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9",sl02jGitBlob="7220238720595e40ca6ce5dd4ea87b8443b31b2f",sl02j3Sha256="c20c8fbfd961d14e3db506f5f089effdf071b6661ab37ab3fdddc1dddb41dd56",sl02j3GitBlob="d024fee29645338cd0aa781116b4db1c036e9d20";
- let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"="SL02J-additive-only";
- if(currentSha256===sl02j3Sha256){
-  assert.equal(currentGitBlob,sl02j3GitBlob,"Reviewed J3 SQLite schema blob changed");
+ let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"="SL02J-additive-only";
+ const j5Sha="054487c9771ee0b51e72af684761a1c25f9ae8c446a16ac950824c0c45cbf268",j5Blob="6b814bc96c14bacbb4b320224663cbc1e0a58a7d";
+ if(currentSha256===j5Sha){
+  assert.equal(currentGitBlob,j5Blob,"Reviewed J5 SQLite schema blob changed");
+  sl02j=reverseExact(current,schemaJ5Changes);kind="SL02J5-additive-only";
+  assert.equal(sha(sl02j),sl02j3Sha256,"J5 must reverse exactly to J3");
+ }
+ if(sha(sl02j)===sl02j3Sha256){
+  assert.equal(blob(sl02j),sl02j3GitBlob,"Reviewed J3 SQLite schema blob changed");
   assert.ok(schemaJ3Changes.every(c=>c.original===""&&c.reviewed.length>0),"Non-additive J3 schema lineage");
-  sl02j=reverseExact(current,schemaJ3Changes);
-  kind="SL02J3-additive-only";
+  sl02j=reverseExact(sl02j,schemaJ3Changes);
+  if(kind!=="SL02J5-additive-only")kind="SL02J3-additive-only";
  }
  assert.equal(sha(sl02j),sl02jSha256,"Unreviewed current SQLite schema change");
  assert.equal(blob(sl02j),sl02jGitBlob,"Reviewed SQLite schema blob changed");
@@ -77,8 +84,54 @@ export function verifySL02JSchemaLineage(current:string,expected:string){
  assert.equal(blob(original),originalGitBlob,"Reverse additive schema does not reproduce pinned Git blob");
  return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind,intermediateSha256:sl02jSha256,intermediateGitBlob:sl02jGitBlob};
 }
+// J5 adds only the exact official SDK lock entries; reversal must reproduce
+// both the frozen file SHA and Git object, not merely ignore dependencies.
+const lockJ5Changes:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "        \"groq-sdk\": \"1.6.0\",\n"
+  },
+  {
+    "original": "",
+    "reviewed": "    \"node_modules/groq-sdk\": {\n      \"version\": \"1.6.0\",\n      \"resolved\": \"https://registry.npmjs.org/groq-sdk/-/groq-sdk-1.6.0.tgz\",\n      \"integrity\": \"sha512-ggMgo6n84aZdNObgkSbSxWrdAq4wABsViIRb5e4N15bMUtDLZVhqlgZOI7X4TeqdBMdaVUOuUdZxAZIp06u0vw==\",\n      \"license\": \"Apache-2.0\",\n      \"bin\": {\n        \"groq-sdk\": \"bin/cli\"\n      }\n    },\n"
+  }
+];
+export function verifySL02J5LockLineage(current:string,expected:string){
+ const originalSha256="5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620",originalGitBlob="b161d015db00157cc5cfebf120063fd16e21e76e",currentSha256=sha(current),currentGitBlob=blob(current);
+ assert.equal(expected,originalSha256,"Unexpected frozen lock lineage");
+ if(currentSha256===originalSha256){assert.equal(currentGitBlob,originalGitBlob);return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"original"};}
+ assert.equal(currentSha256,"7a1226eec7453ae606f7c42a1a064f6644cf7cff1559e4e7af48313512665f18","Unreviewed current dependency lock change");
+ assert.equal(currentGitBlob,"13dd918b019734410d20385eaa1a021da4263117","Reviewed J5 lock Git blob changed");
+ const restored=reverseExact(current,lockJ5Changes);
+ assert.equal(sha(restored),originalSha256,"J5 lock does not reverse to frozen SHA");
+ assert.equal(blob(restored),originalGitBlob,"J5 lock does not reverse to frozen Git blob");
+ return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"SL02J5-official-sdk-only"};
+}
+const projectionJ5Changes:readonly Change[]=[
+  {
+    "original": "import {verifySL02JSchemaLineage,verifySL02EProjectionLineage}",
+    "reviewed": "import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage}"
+  },
+  {
+    "original": "for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,\"SL02D frozen source changed: \"+source.path);",
+    "reviewed": "const expectedLock=baseline.sourceFiles.find(s=>s.path===\"package-lock.json\");\nassert.ok(expectedLock,\"Frozen receipt must bind dependency lock\");\nconst lockLineage=verifySL02J5LockLineage(readFileSync(join(root,expectedLock.path),\"utf8\"),expectedLock.sha256);\nfor(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path&&source.path!==expectedLock.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,\"SL02D frozen source changed: \"+source.path);"
+  },
+  {
+    "original": "schemaLineage,projectionLineage,currentReceiptFingerprint:",
+    "reviewed": "schemaLineage,projectionLineage,lockLineage,currentReceiptFingerprint:"
+  }
+];
 export function verifySL02EProjectionLineage(current:string){
- const original=reverseExact(current,projectionChanges),originalSha256=sha(original),originalGitBlob=blob(original);
+ let reviewed=current;
+ if(sha(current)==="5770cf64ed7dc78e6c0d16af6991801aad2e79343756e09c3f6eb30dc5264f17"){
+  assert.equal(blob(current),"ff75b7939b5165b8409c0b25d61d8b921500ca0a","Reviewed J5 projection Git blob changed");
+  reviewed=reverseExact(current,projectionJ5Changes);
+  assert.equal(sha(reviewed),"e428e5c071e81addeca8fe91039639d5134e3e383b56ff8a528389fd73666d2c","J5 projection must reverse exactly to prior");
+  assert.equal(blob(reviewed),"d861ce2e4c6935aa457dbc4cfa410512a2f5965e","J5 projection prior Git blob changed");
+ }
+
+ assert.equal(sha(reviewed),"e428e5c071e81addeca8fe91039639d5134e3e383b56ff8a528389fd73666d2c","Projection changed beyond reviewed lineage guard");
+ const original=reverseExact(reviewed,projectionChanges),originalSha256=sha(original),originalGitBlob=blob(original);
  assert.equal(originalSha256,"e17c97f153fbf9d352a9d0d27cab685088b9feb09a17f34e0847a3c5d31cd692","Projection changed beyond reviewed lineage guard");
  assert.equal(originalGitBlob,"9bd619f05e50858332d3a454ef0ceac0ed607d0b","Historical projection Git blob changed");
  return {originalSha256,originalGitBlob,currentSha256:sha(current),currentGitBlob:blob(current)};

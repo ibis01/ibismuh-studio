@@ -4,6 +4,10 @@ import {createHash,createHmac,createPublicKey,sign,verify,type KeyObject} from '
 import type {Prisma} from '@prisma/client';
 import {rawDatabase as db} from '../raw-db/billing';
 import {currentCtx,type TenantCtx} from '../tenant';
+import {currentJobLease} from '../queue';
+import {decryptSecret} from '../crypto';
+import {nativeGroqFixtureDatasourceAllowed} from '../authored-slide-groq-native-fixture';
+import {GROQ_NATIVE_JOB_POLICY,nativeGroqJobId,nativeGroqPayloadDigest,parseNativeGroqBinding,type NativeGroqBinding} from '../authored-slide-groq-native-contract';
 import {isLocalSqliteUrl,resolveDatabaseUrl} from '../datasource-url.mjs';
 import {canonicalStringify} from '../canonical';
 import {GROQ_OFFLINE_POLICY as policy,buildGroqOfflineFixture} from '../authored-slide-groq-offline';
@@ -46,17 +50,19 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
    return fn(tx,a);
   },sqlite?undefined:{isolationLevel:'Serializable',timeout:60000,maxWait:15000});
  };
- const identity=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
+ const credentialMetadata=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
   // Deliberately do not select encrypted apiKey or call any decrypt resolver.
   const c=await tx.providerCredential.findUnique({where:{userId_capability_provider:{userId:a.userId,capability:'chat',provider:'groq'}},select:{id:true,userId:true,capability:true,provider:true,baseUrl:true,isActive:true,revisionToken:true}});
   if(!c||!c.isActive||!c.revisionToken||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(c.revisionToken))||c.provider!=='groq'||c.capability!=='chat'||!['','https://api.groq.com/openai/v1','https://api.groq.com/openai/v1/'].includes(c.baseUrl??''))throw new RetainedDispatchRefusedError('exact active saved credential revision required; legacy NULL needs deliberate re-save');
-  return {actorRef:hmac(['groq-director-actor-v1',a.organizationId,a.userId]),tenantRef:retainedTenantRef(key,a),credentialRevisionRef:hmac([version,'credential-revision',c.userId,c.id,c.provider,c.capability,c.baseUrl,c.revisionToken])};
+  return c;
  };
- const history=async(tx:Prisma.TransactionClient,ownId?:string)=>{
+ const identityFromCredential=(a:TenantCtx,c:Awaited<ReturnType<typeof credentialMetadata>>)=>({actorRef:hmac(['groq-director-actor-v1',a.organizationId,a.userId]),tenantRef:retainedTenantRef(key,a),credentialRevisionRef:hmac([version,'credential-revision',c.userId,c.id,c.provider,c.capability,c.baseUrl,c.revisionToken])});
+ const identity=async(tx:Prisma.TransactionClient,a:TenantCtx)=>identityFromCredential(a,await credentialMetadata(tx,a));
+ const history=async(tx:Prisma.TransactionClient,ownId?:string,boundJobId?:string)=>{
   const retained=await tx.providerSpendRetention.findMany({take:2});
   if(ownId?(retained.length!==1||retained[0].id!==ownId):retained.length!==0)refuse('existing detached history needs separately reviewed authority');
   const rows=await tx.spendReservation.findMany({where:ownId?{id:{not:ownId}}:undefined,orderBy:{id:'asc'},take:10001});
-  if(rows.length>10000||await tx.job.count({where:{status:{in:['pending','running','interrupted']}}})>0)refuse('bounded settled history / inactive queue required');
+  if(rows.length>10000||await tx.job.count({where:{status:{in:['pending','running','interrupted']},...(boundJobId?{id:{not:boundJobId}}:{})}})>0)refuse('bounded settled history / inactive queue required');
   let estimated=0,actual=0;
   for(const r of rows){
    if(r.id.startsWith('prov02:')||r.id.startsWith('prov02b:')||r.status!=='settled'||!amount(r.estimatedMicroUsd)||!amount(r.actualCostMicroUsd)||!r.settledAt||r.settledAt<r.admittedAt||r.settledAt.getTime()>Date.now()||!r.provider||!r.model)refuse('unsettled, malformed or unbound retained accounting');
@@ -74,8 +80,8 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
    !amount(r.promptTokenCeiling)||r.promptTokenCeiling<1||r.promptTokenCeiling>6144||!Number.isSafeInteger(r.reviewedAtMs)||!Number.isSafeInteger(r.expiresAtMs)||r.reviewedAtMs>now||r.expiresAtMs<=now||r.expiresAtMs-r.reviewedAtMs>5*60000)refuse('invalid, expired or mismatched independent Free review');
   return r;
  };
- const binding=async(tx:Prisma.TransactionClient,a:TenantCtx,r:GroqOperatorReview,ownId?:string)=>{
-  const i=await identity(tx,a),h=await history(tx,ownId);
+ const binding=async(tx:Prisma.TransactionClient,a:TenantCtx,r:GroqOperatorReview,ownId?:string,boundJobId?:string)=>{
+  const i=await identity(tx,a),h=await history(tx,ownId,boundJobId);
   if(i.actorRef!==r.actorRef||i.tenantRef!==r.tenantRef||i.credentialRevisionRef!==r.credentialRevisionRef||h.historyDigest!==r.historyDigest)refuse('actor, credential revision or complete historical accounting changed');
   return h;
  };
@@ -99,6 +105,43 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   if(!retained||!mirror||retained.accountRef!==r.accountRef||retained.tenantRef!==r.tenantRef||retained.quotaWindowRef!==hash([version,'local-validity-not-provider-quota',id,r.reviewedAtMs,r.expiresAtMs])||retained.windowStartAt.getTime()!==r.reviewedAtMs||retained.windowEndAt.getTime()!==r.expiresAtMs||retained.quoteDigest!==gd||retained.entitlementDigest!==r.reviewReceiptDigest||retained.reservedUnits!==1||retained.reservedMicroUsd!==0||retained.accountCapMicroUsd!==0||retained.tenantCapMicroUsd!==0||retained.deploymentCapMicroUsd!==0||retained.windowUnitsCap!==1||retained.retainUntil.getTime()!==r.reviewedAtMs+365*86400000||mirror.organizationId!==a.organizationId||mirror.userId!==a.userId||mirror.provider!==policy.provider||mirror.model!==policy.model||mirror.estimatedMicroUsd!==0||mirror.usageRecordId!==null)throw new RetainedDispatchRefusedError('native grant retained/mirror mismatch');
   return {retained,mirror};
  };
+ // Current native execution is fixture-only. No runtime grant enrollment
+ // or secret read is enabled by this preparatory integration.
+ const fixtureActor=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
+  if(!nativeGroqFixtureDatasourceAllowed())refuse("native SDK qualification disabled");
+  const u=await tx.user.findUnique({where:{id:a.userId},select:{email:true}});
+  if(!u?.email.endsWith("@sl02j5.fixture.test"))refuse("native qualification requires a fictional actor");
+ };
+ type NativeStamp={nativeJobId:string;nativeJobPayloadDigest:string;nativeJobBindingSignature:string};
+ const stampBody=(row:{id:string;grantDigest:string;actorRef:string;tenantRef:string;expiresAt:Date},jobId:string,payloadDigest:string)=>({version:1,policy:GROQ_NATIVE_JOB_POLICY,id:row.id,grantDigest:row.grantDigest,actorRef:row.actorRef,tenantRef:row.tenantRef,jobId,payloadDigest,expiresAtMs:row.expiresAt.getTime()});
+ const lockNativeAdmission=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
+  if(!sqlite){
+   const rows=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Organization" WHERE id=${a.organizationId} FOR UPDATE`;
+   if(rows.length!==1)return refuse("native organization missing");
+  }else{
+   await tx.$executeRaw`UPDATE "Organization" SET id=id WHERE 1=0`;
+   if(!await tx.organization.findUnique({where:{id:a.organizationId},select:{id:true}}))return refuse("native organization missing");
+  }
+ };
+ const reserveHold=async(tx:Prisma.TransactionClient,a:TenantCtx,id:string,r:GroqOperatorReview,row:{grantDigest:string},native?:NativeStamp)=>{
+    await tx.providerSpendRetention.create({data:{id,accountRef:r.accountRef,tenantRef:r.tenantRef,quotaWindowRef:hash([version,'local-validity-not-provider-quota',id,r.reviewedAtMs,r.expiresAtMs]),windowStartAt:new Date(r.reviewedAtMs),windowEndAt:new Date(r.expiresAtMs),quoteDigest:row.grantDigest,entitlementDigest:r.reviewReceiptDigest,accountCapMicroUsd:0,tenantCapMicroUsd:0,deploymentCapMicroUsd:0,windowUnitsCap:1,reservedUnits:1,reservedMicroUsd:0,retainUntil:new Date(r.reviewedAtMs+365*86400000),state:'pending'}});
+    await tx.spendReservation.create({data:{id,organizationId:a.organizationId,userId:a.userId,provider:policy.provider,model:policy.model,estimatedMicroUsd:0,status:'pending'}});
+    if((await tx.groqDirectorGrant.updateMany({where:{id,phase:'reviewed',revokedAt:null,retainedId:null,nativeJobId:null,nativeJobPayloadDigest:null,nativeJobBindingSignature:null,grantDigest:row.grantDigest},data:{phase:'reserved',retainedId:id,...(native??{})}})).count!==1)refuse('reservation conflict');
+
+ };
+ const checkNativeJob=async(tx:Prisma.TransactionClient,a:TenantCtx,row:{id:string;grantDigest:string;actorRef:string;tenantRef:string;expiresAt:Date;credentialRevisionRef:string;tokenCeiling:number;nativeJobId:string|null;nativeJobPayloadDigest:string|null;nativeJobBindingSignature:string|null},requireLease:boolean)=>{
+  const {nativeJobId:id,nativeJobPayloadDigest:pd,nativeJobBindingSignature:sig}=row;
+  if(!id||!pd||!sig||!signatureValid(serverPublicKey,"native-job-binding",{body:stampBody(row,id,pd),signature:sig}))return refuse("native job binding signature mismatch");
+  const j=await tx.job.findUnique({where:{id}});
+  if(!j||j.id!==nativeGroqJobId(row.id,row.grantDigest)||j.organizationId!==a.organizationId||j.userId!==a.userId||j.kind!=="studio-slide-direction"||j.entityId!==j.id||j.maxAttempts!==1||j.idempotencyKey!=="studio-slide-direction:"+j.id||!j.payload||nativeGroqPayloadDigest(j.payload)!==pd)return refuse("native job binding mismatch");
+  const b=parseNativeGroqBinding(j.payload);
+  if(b.grantId!==row.id||b.grantDigest!==row.grantDigest||b.credentialRevisionRef!==row.credentialRevisionRef||b.promptTokenCeiling+policy.maxCompletionTokens!==row.tokenCeiling||b.jobId!==j.id||b.organizationId!==a.organizationId||b.userId!==a.userId||b.expiresAt!==row.expiresAt.getTime())return refuse("native job payload mismatch");
+  if(requireLease){const lease=currentJobLease();if(!lease||lease.jobId!==j.id||lease.leaseToken!==j.leaseToken||j.status!=="running"||j.attempts!==1||j.cancelRequested||!j.leaseExpiresAt||j.leaseExpiresAt.getTime()<=Date.now())return refuse("native job lease unavailable");}
+  return {job:j,binding:b};
+ };
+ // This token is never serialized or accepted from a caller. The service
+ // authorizes one secret read only after its own successful consume commit.
+ const committedReads=new Map<string,{jobId:string;leaseToken:number;revision:string}>();
  return {
   /** Trusted server metadata only, never a credential value or admission. */
   async reviewContext(){return txRun(async(tx,a)=>({...await identity(tx,a),...await history(tx),policy:version,fixtureDigest:policy.fixtureSha256,wireDigest:policy.canonicalSha256,model:policy.model,endpoint,requestBytesLimit:policy.requestBytesLimit,maxCompletionTokens:policy.maxCompletionTokens,quota:'UNKNOWN_PROVIDER_ENFORCED' as const}));},
@@ -122,17 +165,15 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   },
   async reserve(id:string){
    return txRun(async(tx,a)=>{
-    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reviewed'||row.revokedAt||row.retainedId)refuse('operation unavailable');
+    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reviewed'||row.revokedAt||row.retainedId||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('operation unavailable');
     await binding(tx,a,r);checkReview(body.review);
-    await tx.providerSpendRetention.create({data:{id,accountRef:r.accountRef,tenantRef:r.tenantRef,quotaWindowRef:hash([version,'local-validity-not-provider-quota',id,r.reviewedAtMs,r.expiresAtMs]),windowStartAt:new Date(r.reviewedAtMs),windowEndAt:new Date(r.expiresAtMs),quoteDigest:row.grantDigest,entitlementDigest:r.reviewReceiptDigest,accountCapMicroUsd:0,tenantCapMicroUsd:0,deploymentCapMicroUsd:0,windowUnitsCap:1,reservedUnits:1,reservedMicroUsd:0,retainUntil:new Date(r.reviewedAtMs+365*86400000),state:'pending'}});
-    await tx.spendReservation.create({data:{id,organizationId:a.organizationId,userId:a.userId,provider:policy.provider,model:policy.model,estimatedMicroUsd:0,status:'pending'}});
-    if((await tx.groqDirectorGrant.updateMany({where:{id,phase:'reviewed',revokedAt:null,retainedId:null,grantDigest:row.grantDigest},data:{phase:'reserved',retainedId:id}})).count!==1)refuse('reservation conflict');
+    await reserveHold(tx,a,id,r,row);
     return {id,incrementalReservedMicroUsd:0,actualDispatch:false as const};
    });
   },
   async consume(id:string){
    return txRun(async(tx,a)=>{
-    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reserved'||row.revokedAt||row.retainedId!==id||row.consumedAt)refuse('one attempt not available');
+    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reserved'||row.revokedAt||row.retainedId!==id||row.consumedAt||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('one attempt not available');
     await binding(tx,a,r,id);const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest);if(retained.state!=='pending'||retained.actualUnits!==null||retained.actualMicroUsd!==null||mirror.status!=='pending'||mirror.actualCostMicroUsd!==null)refuse('pending hold mismatch');
     checkReview(body.review);
     if((await tx.groqDirectorGrant.updateMany({where:{id,phase:'reserved',revokedAt:null,consumedAt:null,grantDigest:row.grantDigest},data:{phase:'consumed',consumedAt:new Date()}})).count!==1)refuse('consume conflict');
@@ -142,6 +183,83 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
     return {id,credentialRevisionRef:r.credentialRevisionRef,consumed:true as const,charge:'uncertain' as const,actualDispatch:false as const};
    });
   },
+  /** Atomic hold + exactly one signed job binding. Caller callback is a
+   * trusted server service, not a request callback or body. */
+  async reserveNativeJob(id:string,makeBinding:(meta:{id:string;grantDigest:string;credentialRevisionRef:string;expiresAt:number;promptTokenCeiling:number;jobId:string},tx:Prisma.TransactionClient)=>Promise<NativeGroqBinding>){
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);await lockNativeAdmission(tx,a);
+    const {row,r,body}=await readGrant(tx,id);
+    const jobId=nativeGroqJobId(id,row.grantDigest),b=await makeBinding({id,grantDigest:row.grantDigest,credentialRevisionRef:r.credentialRevisionRef,expiresAt:r.expiresAtMs,promptTokenCeiling:r.promptTokenCeiling,jobId},tx),payload=canonicalStringify(b),pd=nativeGroqPayloadDigest(payload);
+    const parsed=parseNativeGroqBinding(payload);
+    if(parsed.jobId!==jobId||parsed.grantId!==id||parsed.grantDigest!==row.grantDigest||parsed.credentialRevisionRef!==r.credentialRevisionRef||parsed.organizationId!==a.organizationId||parsed.userId!==a.userId||parsed.expiresAt!==r.expiresAtMs||parsed.promptTokenCeiling!==r.promptTokenCeiling)return refuse("native job input mismatch");
+    if(row.nativeJobId){
+     const current=await checkNativeJob(tx,a,row,false);
+     if(row.nativeJobPayloadDigest!==pd||current.job.payload!==payload)return refuse("native standing job differs");
+     const i=await identity(tx,a);if(i.credentialRevisionRef!==r.credentialRevisionRef||i.actorRef!==r.actorRef||i.tenantRef!==r.tenantRef)return refuse("native standing job identity changed");
+     return {job:current.job,cacheHit:true};
+    }
+    if(row.phase!=="reviewed"||row.revokedAt||row.retainedId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)return refuse("native operation unavailable");
+    await binding(tx,a,r);checkReview(body.review);
+    const signature=signRecord(serverSigningKey,"native-job-binding",stampBody(row,jobId,pd)).signature;
+    await reserveHold(tx,a,id,r,row,{nativeJobId:jobId,nativeJobPayloadDigest:pd,nativeJobBindingSignature:signature});
+    const job=await tx.job.create({data:{id:jobId,organizationId:a.organizationId,userId:a.userId,kind:"studio-slide-direction",entityId:jobId,status:"pending",maxAttempts:1,idempotencyKey:"studio-slide-direction:"+jobId,payload,label:"Groq SDK qualification queued"}});
+    return {job,cacheHit:false};
+   });
+  },
+  async consumeNativeJob(id:string,checkInputs:(b:NativeGroqBinding,tx:Prisma.TransactionClient)=>Promise<void>){
+   const committed=await txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);await lockNativeAdmission(tx,a);
+    const {row,r,body}=await readGrant(tx,id);
+    if(row.phase!=="reserved"||row.revokedAt||row.retainedId!==id||row.consumedAt)return refuse("native attempt unavailable");
+    const {job,binding:b}=await checkNativeJob(tx,a,row,true);
+    await checkInputs(b,tx);await binding(tx,a,r,id,job.id);
+    const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest);
+    if(retained.state!=="pending"||retained.actualUnits!==null||retained.actualMicroUsd!==null||mirror.status!=="pending"||mirror.actualCostMicroUsd!==null)return refuse("native pending hold mismatch");
+    checkReview(body.review);await checkNativeJob(tx,a,row,true);
+    if((await tx.groqDirectorGrant.updateMany({where:{id,phase:"reserved",revokedAt:null,consumedAt:null,grantDigest:row.grantDigest,nativeJobId:job.id,nativeJobPayloadDigest:row.nativeJobPayloadDigest,nativeJobBindingSignature:row.nativeJobBindingSignature},data:{phase:"consumed",consumedAt:new Date()}})).count!==1)return refuse("native consume conflict");
+    if((await tx.providerSpendRetention.updateMany({where:{id,state:"pending",actualUnits:null,actualMicroUsd:null},data:{state:"uncertain"}})).count!==1)return refuse("native retention conflict");
+    return {id,credentialRevisionRef:r.credentialRevisionRef,consumed:true as const,charge:"uncertain" as const,actualDispatch:false as const,jobId:job.id,leaseToken:job.leaseToken};
+   });
+   committedReads.set(id,{jobId:committed.jobId,leaseToken:committed.leaseToken,revision:committed.credentialRevisionRef});
+   const {jobId:_,leaseToken:__,...proof}=committed;return proof;
+  },
+  async readExactNativeCredential(id:string,revision:string,checkInputs:(b:NativeGroqBinding,tx:Prisma.TransactionClient)=>Promise<void>){
+   const permit=committedReads.get(id);committedReads.delete(id);
+   if(!permit||permit.revision!==revision)return refuse("one committed native secret read required");
+   const encrypted=await txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);await lockNativeAdmission(tx,a);
+    const {row,r}=await readGrant(tx,id);
+    const {job,binding:b}=await checkNativeJob(tx,a,row,true);
+    if(row.phase!=="consumed"||!row.consumedAt||row.revokedAt||row.billingEvidenceDigest||r.credentialRevisionRef!==revision||job.id!==permit.jobId||job.leaseToken!==permit.leaseToken)return refuse("native consumed grant mismatch");
+    const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest);
+    if(retained.state!=="uncertain"||retained.actualUnits!==null||retained.actualMicroUsd!==null||mirror.status!=="pending"||mirror.actualCostMicroUsd!==null)return refuse("native consumed hold mismatch");
+    await checkInputs(b,tx);await binding(tx,a,r,id,job.id);
+    const meta=await credentialMetadata(tx,a),i=identityFromCredential(a,meta);
+    if(i.credentialRevisionRef!==revision||i.actorRef!==r.actorRef||i.tenantRef!==r.tenantRef)return refuse("native credential revision changed");
+    const exact=await tx.providerCredential.findFirst({where:{id:meta.id,userId:a.userId,provider:"groq",capability:"chat",baseUrl:meta.baseUrl,isActive:true,revisionToken:meta.revisionToken},select:{apiKey:true}});
+    if(!exact)return refuse("native credential unavailable");
+    return exact.apiKey;
+   });
+   const key=decryptSecret(encrypted);if(key!=="fictional-groq-sdk-fixture")return refuse("native transport test key must be fictional");
+   return {revision,key};
+  },
+  async verifyNativeJobRead(id:string,jobId:string){
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);const {row,r}=await readGrant(tx,id,true),{job}=await checkNativeJob(tx,a,row,false);
+    if(job.id!==jobId||hmac(['groq-director-actor-v1',a.organizationId,a.userId])!==r.actorRef||retainedTenantRef(key,a)!==r.tenantRef)return refuse("native job read actor mismatch");
+    return {jobId:job.id};
+   });
+  },
+  async verifyNativeDispatch(id:string,revision:string,checkInputs:(b:NativeGroqBinding,tx:Prisma.TransactionClient)=>Promise<void>){
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);await lockNativeAdmission(tx,a);const {row,r}=await readGrant(tx,id),{job,binding:b}=await checkNativeJob(tx,a,row,true);
+    if(row.phase!=="consumed"||!row.consumedAt||row.revokedAt||row.billingEvidenceDigest||r.credentialRevisionRef!==revision)return refuse("native dispatch proof changed");
+    const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest);
+    if(retained.state!=="uncertain"||retained.actualUnits!==null||retained.actualMicroUsd!==null||mirror.status!=="pending"||mirror.actualCostMicroUsd!==null)return refuse("native dispatch hold changed");
+    await checkInputs(b,tx);await binding(tx,a,r,id,job.id);
+   });
+  },
+  discardNativeRead(id:string){committedReads.delete(id);},
   async revoke(id:string){
    return txRun(async(tx,a)=>{
     const {row,r}=await readGrant(tx,id,true);
