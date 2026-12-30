@@ -75,6 +75,19 @@ try{
  await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationTake.delete({where:{id:a.id}})),/append-only/);
  await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationTake.create({data:{id:"new",videoId:v,organizationId:orgA,jobId:"new-job",createdBy:actor.id,sourceSha256,manifestSha256:good.manifestSha256,manifestJson:good.manifestJson}})),/no runtime writers/);
  await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:a.id}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:null}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:{set:null}}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.updateMany({where:{id:v},data:{currentLegacyNarrationTakeId:null}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.upsert({where:{id:v},create:{organizationId:orgA,topic:"No write",niche:"education"},update:{currentLegacyNarrationTakeId:null}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.create({data:{organizationId:orgA,topic:"No write",niche:"education",currentLegacyNarrationTakeId:null}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.createMany({data:[{organizationId:orgA,topic:"No write",niche:"education",currentLegacyNarrationTakeId:null}]})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:v},data:{currentLegacyNarrationTake:{disconnect:true}}})),/not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.organization.update({where:{id:orgA},data:{videos:{update:{where:{id:v},data:{currentLegacyNarrationTakeId:null}}}}})),/not active/);
+ assert.equal((await raw.video.findUniqueOrThrow({where:{id:v}})).currentLegacyNarrationTakeId,a.id);
+ assert.equal((await withCtx(ctxA,()=>resolveLegacyNarrationTake(v,sourceSha256))).kind,"immutable-metadata");
+ const historical=await withCtx(ctxA,async()=>await db.video.create({data:{organizationId:orgA,topic:"Historical omitted pointer",niche:"education"}}));
+ assert.equal(historical.currentLegacyNarrationTakeId,null);
+ assert.deepEqual(await withCtx(ctxA,()=>resolveLegacyNarrationTake(historical.id)),{kind:"historical-fixed-keys"});
  await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:v},data:{legacyNarrationTakes:{update:{where:{id:a.id},data:{manifestJson:"{}"}}}}})),/not active/);
  const child=await insert(manifest(v,orgA,"lnt_take_two",a.id,"lnt_job_four"));await raw.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:child.id}});
  assert.equal((await raw.legacyNarrationTake.findUniqueOrThrow({where:{id:a.id}})).manifestJson,a.manifestJson);
@@ -84,5 +97,5 @@ try{
  await raw.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:null}});
  await raw.video.delete({where:{id:v}});assert.equal(await raw.legacyNarrationTake.count({where:{videoId:v}}),0);
  assert.equal(calls,0);
- console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,manifestRefusals:true,staleNoFallback:true,activation:false,networkAttempts:0}));
+ console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,explicitPointerClearRefused:true,nestedPointerWriteRefused:true,manifestRefusals:true,staleNoFallback:true,activation:false,networkAttempts:0}));
 }finally{globalThis.fetch=origFetch;await raw.$disconnect();}

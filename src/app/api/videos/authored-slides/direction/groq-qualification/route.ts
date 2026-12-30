@@ -5,14 +5,25 @@ import {requireUser} from "@/lib/ibismuh/tenant";
 import {exact,obj,refuse,AuthoredSlidesError} from "@/lib/ibismuh/authored-slides-source";
 import {hitSharedBucket} from "@/lib/ibismuh/shared-rate-limit";
 import {configuredGroqLiveRuntime} from "@/lib/ibismuh/providers/groq-director-live-runtime";
-import {LIVE_GROQ_CONFIRMATION,type GroqOperatorReview,type GroqBillingReview} from "@/lib/ibismuh/providers/groq-director-operator-authority";
+import {LIVE_GROQ_CONFIRMATION,GroqReviewDiagnosticError,type GroqOperatorReview,type GroqBillingReview} from "@/lib/ibismuh/providers/groq-director-operator-authority";
 import {verifyAuthoredDirectionDraft} from "@/lib/ibismuh/authored-slide-direction";
-import {qualifyGroqSyntheticBase} from "@/lib/ibismuh/authored-slide-groq-hermetic";
+import {checkGroqFixtureWithDiagnostics,GroqPublicFixtureMismatch} from "@/lib/ibismuh/groq-qualification-diagnostics";
 import {buildModelPlanningRequest} from "@/lib/ibismuh/authored-slide-model-planning";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"},limit=192*1024;
 const json=(v:unknown,status=200)=>NextResponse.json(v,{status,headers});
-const denied=(e:unknown)=>json({error:e instanceof AuthoredSlidesError?e.message:"Groq one-operation reviewed authority unavailable"},e instanceof AuthoredSlidesError?e.status:409);
+const diagnosticMessages={
+ "review-claims":"The signed review does not match the exact Free qualification contract. Ask the independent reviewer to check the contract.",
+ "review-signature":"The review signature is not valid for this Studio review public key.",
+ "review-time":"The signed review is expired, not yet valid, or exceeds five minutes. Check both clocks and request a freshly reviewed signature.",
+ "credential-binding":"The authenticated owner, saved credential revision, or workspace binding no longer matches the signed review.",
+ "history-binding":"The settled accounting snapshot or inactive queue requirement no longer matches. Review current status before any authorization.",
+} as const;
+const denied=(e:unknown)=>{
+ if(e instanceof GroqPublicFixtureMismatch)return json({error:"The current storyboard does not match the exact public EDU-03 fixture. Correct the listed fields and draft again.",code:"fixture-mismatch",fields:e.fields},409);
+ if(e instanceof GroqReviewDiagnosticError)return json({error:diagnosticMessages[e.code],code:e.code},409);
+ return json({error:e instanceof AuthoredSlidesError?e.message:"Groq one-operation reviewed authority unavailable"},e instanceof AuthoredSlidesError?e.status:409);
+};
 async function bounded(req:NextRequest){const n=req.headers.get("content-length");if(n!==null&&(!/^\d+$/.test(n)||Number(n)>limit))return refuse("Review body too large",413);
  if(!req.body||!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return refuse("Expected JSON review body",415);
  const reader=req.body.getReader(),parts:Uint8Array[]=[];let bytes=0;try{for(;;){const {done,value}=await reader.read();if(done)break;if(value){bytes+=value.byteLength;if(bytes>limit){await reader.cancel().catch(()=>undefined);return refuse("Review body too large",413);}parts.push(value);}}}finally{reader.releaseLock();}
@@ -39,12 +50,19 @@ export async function POST(req:NextRequest){
    await runtime.authority.settle(raw.operationId,{body:obj(billing.body) as unknown as GroqBillingReview,signature:billing.signature});
    return json(await runtime.authority.liveOperationStatus());
   }
+  if(raw.action==="preflight"){
+   exact(raw,["action","baseDraft","expectedFingerprint"]);
+   const base=await verifyAuthoredDirectionDraft(raw.baseDraft,raw.expectedFingerprint);
+   checkGroqFixtureWithDiagnostics(runtime.fixtureText,base,buildModelPlanningRequest(base));
+   await runtime.authority.reviewContext();
+   return json({ok:true,code:"preflight-ready",actualDispatch:false,grantIssued:false});
+  }
   if(raw.action!=="inspect"&&raw.action!=="issue")return refuse("Unsupported review action");
   exact(raw,["action","review","baseDraft","expectedFingerprint",...(raw.action==="issue"?["confirmation"]:[])]);
   // Authenticate exact authored source, never embed any private user/project
   // fields in the fixed SDK wire.
   const base=await verifyAuthoredDirectionDraft(raw.baseDraft,raw.expectedFingerprint);
-  qualifyGroqSyntheticBase(runtime.fixtureText,base,buildModelPlanningRequest(base));
+  checkGroqFixtureWithDiagnostics(runtime.fixtureText,base,buildModelPlanningRequest(base));
   const review=obj(raw.review);exact(review,["body","signature"]);
   if(typeof review.signature!=="string")return refuse("Invalid operator signature");
   const signed={body:obj(review.body) as unknown as GroqOperatorReview,signature:review.signature};

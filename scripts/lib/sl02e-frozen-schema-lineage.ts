@@ -48,7 +48,7 @@ const schemaLntAChanges:readonly Change[]=[
   },
   {
     "original": "",
-    "reviewed": "}\n\n// LNT-A: append-only metadata for a fully verified immutable narration take.\n// No legacy row is backfilled. No runtime writer is activated in Stage A.\nmodel LegacyNarrationTake {\n  id             String @id\n  videoId        String\n  organizationId String\n  parentTakeId   String?\n  jobId          String @unique\n  createdBy      String\n  sourceSha256   String\n  manifestSha256 String\n  manifestJson   String\n  createdAt      DateTime @default(now())\n  video          Video @relation(\"LegacyNarrationTakeOwner\", fields:[videoId, organizationId], references:[id, organizationId], onDelete:Cascade, onUpdate:NoAction)\n  parentTake     LegacyNarrationTake? @relation(\"LegacyNarrationTakeParent\", fields:[parentTakeId, videoId, organizationId], references:[id, videoId, organizationId], onDelete:NoAction, onUpdate:NoAction)\n  childTakes     LegacyNarrationTake[] @relation(\"LegacyNarrationTakeParent\")\n  currentFor     Video? @relation(\"LegacyCurrentNarrationTake\")\n  @@unique([id, videoId, organizationId], map:\"LegacyNarrationTake_identity_key\")\n  @@index([videoId, organizationId, createdAt], map:\"LegacyNarrationTake_history_idx\")\n"
+    "reviewed": "}\n\n// LNT-A: append-only metadata for a fully verified immutable narration take.\n// No legacy row is backfilled. No runtime writer is activated in Stage A.\nmodel LegacyNarrationTake {\n  id             String @id\n  videoId        String\n  organizationId String\n  parentTakeId   String?\n  jobId          String @unique\n  createdBy      String\n  sourceSha256   String\n  manifestSha256 String\n  manifestJson   String\n  createdAt      DateTime @default(now())\n  video          Video @relation(\"LegacyNarrationTakeOwner\", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: NoAction)\n  parentTake     LegacyNarrationTake? @relation(\"LegacyNarrationTakeParent\", fields: [parentTakeId, videoId, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)\n  childTakes     LegacyNarrationTake[] @relation(\"LegacyNarrationTakeParent\")\n  currentFor     Video? @relation(\"LegacyCurrentNarrationTake\")\n  @@unique([id, videoId, organizationId], map:\"LegacyNarrationTake_identity_key\")\n  @@index([videoId, organizationId, createdAt], map:\"LegacyNarrationTake_history_idx\")\n"
   }
 ];
 const projectionChanges:readonly Change[]=[
@@ -79,8 +79,8 @@ export function verifySL02JSchemaLineage(current:string,expected:string){
  const sl02jSha256="cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9",sl02jGitBlob="7220238720595e40ca6ce5dd4ea87b8443b31b2f",sl02j3Sha256="c20c8fbfd961d14e3db506f5f089effdf071b6661ab37ab3fdddc1dddb41dd56",sl02j3GitBlob="d024fee29645338cd0aa781116b4db1c036e9d20";
  let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"|"LNT-A-additive-only"="SL02J-additive-only";
  const j5Sha="054487c9771ee0b51e72af684761a1c25f9ae8c446a16ac950824c0c45cbf268",j5Blob="6b814bc96c14bacbb4b320224663cbc1e0a58a7d";
- if(currentSha256==="dbf530bdf81a3b10103efe6c74331cecc91d090527fca87cf2575b61ae76fe01"){
-  assert.equal(currentGitBlob,"43d5d72389a1da382af852de17abdd65336864fd","Reviewed LNT-A SQLite schema blob changed");
+ if(currentSha256==="295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d"){
+  assert.equal(currentGitBlob,"bab6326966f0cd9ad7202c926e0fd5d4eab94ab1","Reviewed LNT-A SQLite schema blob changed");
   sl02j=reverseExact(current,schemaLntAChanges);kind="LNT-A-additive-only";
   assert.equal(sha(sl02j),j5Sha,"LNT-A must reverse exactly to J5");
  }

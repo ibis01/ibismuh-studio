@@ -602,8 +602,8 @@ model LegacyNarrationTake {
   manifestSha256 String
   manifestJson   String
   createdAt      DateTime @default(now())
-  video          Video @relation("LegacyNarrationTakeOwner", fields:[videoId, organizationId], references:[id, organizationId], onDelete:Cascade, onUpdate:NoAction)
-  parentTake     LegacyNarrationTake? @relation("LegacyNarrationTakeParent", fields:[parentTakeId, videoId, organizationId], references:[id, videoId, organizationId], onDelete:NoAction, onUpdate:NoAction)
+  video          Video @relation("LegacyNarrationTakeOwner", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: NoAction)
+  parentTake     LegacyNarrationTake? @relation("LegacyNarrationTakeParent", fields: [parentTakeId, videoId, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)
   childTakes     LegacyNarrationTake[] @relation("LegacyNarrationTakeParent")
   currentFor     Video? @relation("LegacyCurrentNarrationTake")
   @@unique([id, videoId, organizationId], map:"LegacyNarrationTake_identity_key")

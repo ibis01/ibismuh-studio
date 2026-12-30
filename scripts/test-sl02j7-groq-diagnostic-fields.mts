@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {buildGroqOfflineFixture} from "../src/lib/ibismuh/authored-slide-groq-offline";
+import {buildModelPlanningRequest} from "../src/lib/ibismuh/authored-slide-model-planning";
+import {diagnoseGroqFixtureFields,checkGroqFixtureWithDiagnostics,GroqPublicFixtureMismatch} from "../src/lib/ibismuh/groq-qualification-diagnostics";
+import type {AuthoredSlideDirectionDraft} from "../src/lib/ibismuh/authored-slide-direction-contract";
+const fixture=await readFile("validation/sl02c/edu-03-fixture.json","utf8"),{request}=buildGroqOfflineFixture(fixture),{rows,...input}=request.input;
+const base={...input,version:1,method:"rule-based",draftFingerprint:request.baseDraftFingerprint,catalogFingerprint:"a".repeat(64),musicSuggestion:"off",script:rows.map(r=>r.narration).join(" "),rows:rows.map(r=>({...r,candidates:[],variant:0,timing:"estimated"}))} as unknown as AuthoredSlideDirectionDraft;
+assert.deepEqual(diagnoseGroqFixtureFields(fixture,base),[]);assert.doesNotThrow(()=>checkGroqFixtureWithDiagnostics(fixture,base,buildModelPlanningRequest(base)));
+const check=(modify:(d:AuthoredSlideDirectionDraft)=>void,field:string,expected:RegExp|typeof GroqPublicFixtureMismatch=GroqPublicFixtureMismatch)=>{const d=structuredClone(base);modify(d);assert.ok(diagnoseGroqFixtureFields(fixture,d).includes(field as never));assert.throws(()=>checkGroqFixtureWithDiagnostics(fixture,d,buildModelPlanningRequest(base)),expected);};
+check(d=>d.topic="private-not-returned","title");check(d=>d.aspect="16:9","aspect");check(d=>d.audience="private-not-returned","audience");check(d=>d.purpose="private-not-returned","purpose");check(d=>d.contentPolicy="sensitive","content-policy");check(d=>d.script="private-not-returned","script",/Model direction refused: base source coverage changed/);check(d=>d.rows.pop(),"row-count");check(d=>d.rows[0].durationMs+=1,"clock",/Model direction refused: base clock invalid/);check(d=>d.rows[0].estimatedSpeechMs+=1,"clock");check(d=>d.rows[0].candidates=[{} as never],"candidates");check(d=>d.rows[0].variant=1,"variant");check(d=>d.rows[0].sceneRef="s9","scene-role");check(d=>d.rows[0].headline="private-not-returned","headline");check(d=>d.rows[0].steps=["private-not-returned"],"steps");
+console.log("SL02J7 value-free frozen public fixture diagnostic fields PASS (14 targeted checks).");

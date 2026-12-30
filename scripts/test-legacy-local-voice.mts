@@ -150,9 +150,14 @@ for i,text in enumerate(req['texts']):
        return r.continue();
      });
      await page.goto(base+"/#/voice",{timeout:120000});
-     await page.getByText("Narration voices",{exact:true}).waitFor({timeout:120000});
-     const card=page.locator('[data-slot="card"]').filter({has:page.getByText("Joe — local Piper (male)",{exact:true})});
-     await card.waitFor();
+     const lowerHeading=page.getByText("Narration voices",{exact:true});
+     await lowerHeading.waitFor({timeout:120000});
+     // Scope to the lower catalog's heading parent: the upper Voice Library
+     // also exposes Joe, and its enclosing card can contain the exact label.
+     const lowerCatalog=lowerHeading.locator("..");
+     const card=lowerCatalog.locator('[data-slot="card"]').filter({has:page.getByText("Joe — local Piper (male)",{exact:true})});
+     await card.waitFor();assert.equal(await card.count(),1);
+     await card.getByText("Installed local · audition here",{exact:true}).waitFor();
      const audition=page.waitForResponse(r=>r.url().endsWith("/api/settings/voices/preview")&&r.request().method()==="POST");
      await card.getByRole("button",{name:"Audition",exact:true}).click();const audio=await audition;assert.equal(audio.status(),200);assert.equal(audio.headers()["x-studio-voice-transport"],"local-direct");
      await card.getByRole("button",{name:"Save Story preference"}).click();

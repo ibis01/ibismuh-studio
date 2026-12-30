@@ -429,6 +429,9 @@ jobs:
       - name: SL02J5 native qualification durable job (isolated PostgreSQL and migration drift; no dispatch)
         run: npm run test:sl02j5-native-qualification-pg
 
+      - name: SL02J7 exact public fixture preflight and safe review diagnostics (no requests)
+        run: npm run test:sl02j7-groq-diagnostics
+
       - name: SL02J6 explicit live-contract authorization (isolated SQLite; SDK hermetic only)
         run: npm run test:sl02j6-live-qualification
 
