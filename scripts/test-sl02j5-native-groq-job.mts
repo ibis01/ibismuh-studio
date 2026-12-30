@@ -73,14 +73,14 @@ const envelope={model:p.model,choices:[{finish_reason:"stop",message:{role:"assi
 const saved=globalThis.fetch;let calls=0,external=0,lateResponse:((r:Response)=>void)|undefined;globalThis.fetch=async()=>{external++;throw Error("No native external fetch");};
 __installTestTransport(async(url,opts)=>{calls++;assert.equal(String(url),"https://api.groq.com/openai/v1/chat/completions");assert.equal(opts?.body,wire.canonical);const h=new Headers(opts?.headers as HeadersInit);assert.match(h.get("user-agent")??"",/Groq\/JS 1\.6\.0/);assert.equal(h.get("authorization"),"Bearer fictional-groq-sdk-fixture");assert.equal(h.get("x-stainless-retry-count"),"0");const g=await db.groqDirectorGrant.findUniqueOrThrow({where:{id:grant.id}});assert.equal(g.phase,"consumed");assert.ok(g.consumedAt);assert.equal((await db.providerSpendRetention.findUniqueOrThrow({where:{id:grant.id}})).state,"uncertain");if(mode==="cancel-running")return new Promise<Response>(resolve=>{lateResponse=resolve;});return Response.json(envelope);});
 try{
- const disabled=(await(await get(req(path))).json()).groq;assert.equal(disabled.available,false);assert.equal(disabled.nativeQualification,undefined);
+ const disabled=(await(await get(req(path))).json()).groq;assert.equal(disabled.available,false);assert.equal(disabled.nativeQualification,undefined);assert.equal((await(await get(req(path+"?qualification=1"))).json()).groq.nativeQualification,undefined);
  const draftRes=await direct(req(path.replace(/\/model$/,""),{action:"direct",...source,script:rows.map(r=>r.narration).join(" ")}));assert.equal(draftRes.status,200);
  const {draft}=await draftRes.json();
  const selection={provider:"groq",model:p.model,profile:"groq-native-sdk-qualification-v1",modelDigest:null,configurationFingerprint:hash({policy:"sl02j5-groq-native-qualification-v1",wire:p.canonicalSha256,deadline:60000,attempts:1})};
  const plan={action:"plan",baseDraft:draft,expectedFingerprint:draft.draftFingerprint,selection,revision:null,lockedSceneRefs:[]};
  assert.equal((await post(req(path,plan))).status,409);assert.equal(await db.job.count(),0);
  __installGroqNativeQualificationDriver({fixtureText:fixture,grantId:grant.id,organizationId:org.id,userId:user.id,authority:service});
- const cap=(await(await get(req(path))).json()).groq;assert.equal(cap.available,false);assert.deepEqual(cap.nativeQualification.selection,selection);
+ const ordinary=(await(await get(req(path))).json()).groq;assert.equal(ordinary.available,false);assert.equal(ordinary.operatorQualificationAvailable,true);assert.equal(ordinary.nativeQualification,undefined);const cap=(await(await get(req(path+"?qualification=1"))).json()).groq;assert.equal(cap.available,false);assert.deepEqual(cap.nativeQualification.selection,selection);
  if(mode==="browser"){
   assert.ok(ui);
   registerDefaultHandlers();initQueue("worker");setClaiming(true);const timer=setInterval(kickQueue,250);
@@ -102,7 +102,7 @@ try{
  const outTokenRow=await db.apiToken.create({data:{userId:outsider.id,jti:"native-outsider",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
  const outToken=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:outTokenRow.jti,uid:outsider.id},secret);
  const outReq=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+outToken,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
- assert.equal((await(await get(outReq(path))).json()).groq.nativeQualification,undefined);assert.equal((await post(outReq(path,plan))).status,409);
+ assert.equal((await(await get(outReq(path))).json()).groq.nativeQualification,undefined);assert.equal((await(await get(outReq(path+"?qualification=1"))).json()).groq.nativeQualification,undefined);assert.equal((await post(outReq(path,plan))).status,409);
  registerDefaultHandlers();initQueue("worker");setClaiming(false);
  assert.equal((await post(req(path,{...plan,lockedSceneRefs:["s2"]}))).status,409);assert.equal(await db.job.count(),0);
  const accepted=await post(req(path,plan));assert.equal(accepted.status,202,await accepted.clone().text());const {jobId}=await accepted.json();assert.equal((await get(outReq(path+"?jobId="+jobId))).status,404);

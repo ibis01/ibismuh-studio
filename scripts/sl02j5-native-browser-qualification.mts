@@ -22,7 +22,7 @@ try{
   assert.ok(draftScope.ok(),"Actual browser session must hydrate the private creation scope");
   assert.match((await draftScope.json()).scopeToken,/^[a-f0-9]{64}$/);
  await page.route("**/*",async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin)return route.abort();if(u.pathname==="/api/videos/authored-slides/direction"||u.pathname===path){const r=await handle(u.pathname+u.search,route.request().method(),route.request().postData());return route.fulfill({status:r.status,contentType:"application/json",body:await r.text()});}return route.continue();});
- const capability=await handle(path,"GET",null);assert.ok(capability.ok);const c=await capability.json();assert.equal(c.groq.available,false);assert.equal(c.groq.nativeQualification?.available,true);
+ const capability=await handle(path,"GET",null);assert.ok(capability.ok);const c=await capability.json();assert.equal(c.groq.available,false);assert.equal(c.groq.operatorQualificationAvailable,true);assert.equal(c.groq.nativeQualification,undefined);
  await page.goto(base+"/#/create",{timeout:120000});
  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Open Creative Director").click();
  await page.getByLabel("Authored deck title").fill(source.topic);await page.getByLabel("Authored deck aspect ratio").selectOption(source.aspect);
@@ -36,7 +36,7 @@ try{
  await page.getByLabel("Director source script").fill(script);
  const direct=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides/direction")&&r.request().method()==="POST");await page.getByLabel("Draft storyboard direction").click();const drafted=await direct;assert.ok(drafted.ok());
  const {draft}=await drafted.json();assert.equal(draft.script,script);assert.equal(draft.purpose,source.purpose);assert.equal(draft.rows.length,8);
- await page.getByLabel("Check configured Director model").click();
+ await page.getByLabel("Check configured Director model").click();await page.getByLabel("Advanced owner qualification").waitFor();assert.equal(await page.getByLabel("Native SDK qualification fixture").count(),0);await page.getByLabel("Advanced owner qualification").click();
  const post=page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==="POST");await page.getByLabel("Request native Groq SDK qualification").click();const queued=await post;assert.equal(queued.status(),202);
  const {jobId}=await queued.json(),until=Date.now()+85000;let state=await(await handle(path+"?jobId="+jobId,"GET",null)).json();
  while(["pending","running"].includes(state.status)&&Date.now()<until){await new Promise(r=>setTimeout(r,250));state=await(await handle(path+"?jobId="+jobId,"GET",null)).json();}

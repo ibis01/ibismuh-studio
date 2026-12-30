@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Button} from "@/components/ui/button";
 import type {AuthoredSlideDirectionDraft} from "@/lib/ibismuh/authored-slide-direction-contract";
 const endpoint="/api/videos/authored-slides/direction/groq-qualification",phrase="AUTHORIZE_ONE_LIVE_GROQ_REQUEST";
@@ -10,25 +10,26 @@ async function invoke<T>(payload?:unknown):Promise<T>{
 }
 export function GroqOneOperationReview({base,disabled,onAuthorized}:{base:AuthoredSlideDirectionDraft;disabled:boolean;onAuthorized:()=>Promise<void>}){
  const [context,setContext]=useState<Context|null>(null),[signed,setSigned]=useState(""),[review,setReview]=useState<Review|null>(null),[confirm,setConfirm]=useState(""),[billing,setBilling]=useState(""),[busy,setBusy]=useState(false),[preflightReady,setPreflightReady]=useState(false),[error,setError]=useState<string|null>(null);
+ const mounted=useRef(false);useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  useEffect(()=>{let alive=true;void invoke<Context>().then(c=>{if(alive)setContext(c);}).catch(()=>{});return()=>{alive=false;};},[]);
  const changed=(v:string)=>{setSigned(v);setReview(null);setConfirm("");};
  async function preflight(){
   if(disabled||busy)return;setBusy(true);setError(null);setPreflightReady(false);setReview(null);setConfirm("");
-  try{await invoke({action:"preflight",baseDraft:base,expectedFingerprint:base.draftFingerprint});setPreflightReady(true);}
-  catch(e){setError(e instanceof Error?e.message:"Qualification preflight refused");}finally{setBusy(false);}
+  try{await invoke({action:"preflight",baseDraft:base,expectedFingerprint:base.draftFingerprint});if(mounted.current)setPreflightReady(true);}
+  catch(e){if(mounted.current)setError(e instanceof Error?e.message:"Qualification preflight refused");}finally{if(mounted.current)setBusy(false);}
  }
  async function submit(issue:boolean){
   if(disabled||busy||!signed||issue&&(!review||confirm!==phrase))return;
   setBusy(true);setError(null);
   try{
    const raw=JSON.parse(signed),baseFields={review:raw,baseDraft:base,expectedFingerprint:base.draftFingerprint};
-   if(issue&&review){await invoke({action:"issue",...baseFields,confirmation:{action:phrase,reviewDigest:review.reviewDigest}});setReview(null);setConfirm("");setSigned("");setContext(await invoke<Context>());await onAuthorized();}
-   else{setReview(await invoke<Review>({action:"inspect",...baseFields}));setConfirm("");}
-  }catch(e){setReview(null);setConfirm("");setError(e instanceof Error?e.message:"Signed review refused");}finally{setBusy(false);}
+   if(issue&&review){await invoke({action:"issue",...baseFields,confirmation:{action:phrase,reviewDigest:review.reviewDigest}});if(!mounted.current)return;setReview(null);setConfirm("");setSigned("");const next=await invoke<Context>();if(!mounted.current)return;setContext(next);await onAuthorized();}
+   else{const next=await invoke<Review>({action:"inspect",...baseFields});if(!mounted.current)return;setReview(next);setConfirm("");}
+  }catch(e){if(mounted.current){setReview(null);setConfirm("");setError(e instanceof Error?e.message:"Signed review refused");}}finally{if(mounted.current)setBusy(false);}
  }
  async function manage(settle:boolean){
   const operation=context?.operation;if(!operation||busy||settle&&!billing.trim())return;setBusy(true);setError(null);
-  try{await invoke({action:settle?"settle":"revoke",operationId:operation.id,...(settle?{billingReview:JSON.parse(billing)}:{})});setBilling("");setContext(await invoke<Context>());await onAuthorized();}catch(e){setError(e instanceof Error?e.message:"Operation update refused");}finally{setBusy(false);}
+  try{await invoke({action:settle?"settle":"revoke",operationId:operation.id,...(settle?{billingReview:JSON.parse(billing)}:{})});if(!mounted.current)return;setBilling("");const next=await invoke<Context>();if(!mounted.current)return;setContext(next);await onAuthorized();}catch(e){if(mounted.current)setError(e instanceof Error?e.message:"Operation update refused");}finally{if(mounted.current)setBusy(false);}
  }
  if(!context?.available)return null;
  return <section aria-label="Reviewed one-shot Groq authorization" className="min-w-0 rounded-xl border border-primary/25 p-3 space-y-3">
@@ -41,6 +42,6 @@ export function GroqOneOperationReview({base,disabled,onAuthorized}:{base:Author
    <Button type="button" size="sm" variant="outline" disabled={disabled||busy||!signed.trim()} onClick={()=>void submit(false)}>Inspect signed operator review</Button>
    {review&&<div className="space-y-2 rounded border p-2 text-xs" aria-label="Verified one-operation review"><p>Verified operator signature and current source/credential/account binding.</p><p>Model {review.model} · reviewed Free · quota unknown, provider enforced · max prompt {review.promptTokenCeiling} tokens + 2048 reply.</p><p className="break-all">Wire {review.wireDigest}</p><p className="break-all">Review {review.reviewDigest}</p><p>Expires {new Date(review.expiresAtMs).toLocaleTimeString()}. This consent does not itself send the request.</p><label className="grid gap-1">Type {phrase}<input aria-label="One live request confirmation" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={disabled||busy} className="w-full min-w-0 rounded border bg-background p-2"/></label><Button type="button" size="sm" disabled={disabled||busy||confirm!==phrase} onClick={()=>void submit(true)}>Authorize one reviewed operation</Button></div>}
   </>}
-  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={()=>void invoke<Context>().then(setContext).catch(()=>setError("Reviewed authority status unavailable"))}>Refresh operation status</Button>{error&&<p role="alert" className="break-words text-xs text-red-300">{error}</p>}
+  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={()=>void invoke<Context>().then(next=>{if(mounted.current)setContext(next);}).catch(()=>{if(mounted.current)setError("Reviewed authority status unavailable");})}>Refresh operation status</Button>{error&&<p role="alert" className="break-words text-xs text-red-300">{error}</p>}
  </section>;
 }
