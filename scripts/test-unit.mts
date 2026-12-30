@@ -2746,7 +2746,7 @@ await test("tenant-db: every org-scoped model matches the lowercased lookup", as
   const expected = [
     "channel", "character", "video", "activity", "researchsession",
     "scheduleslot", "videostat", "voiceprofile", "musictrack", "job", "membership",
-    "characterappearance", "location", "prop", "scenerevision", "sceneartifact",
+    "characterappearance", "location", "prop", "legacynarrationtake", "scenerevision", "sceneartifact",
     "scenerepair", "graphicsimport", "whiteboardassetupload",
     // 2026-11-23 hardening: the schema-driven registry test
     // (scripts/test-tenant-registry.mts) found these five org-owned models
