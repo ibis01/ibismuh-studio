@@ -9,6 +9,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {canonicalStringify,sha256Hex,sha256HexBytes} from "../src/lib/ibismuh/canonical";
 import {decideDirectionTreatment,directionMetadataTerms,type VisualMetadataEvidence,type VisualTreatmentDecision} from "./lib/sl02e-visual-treatment";
+import {verifySL02JSchemaLineage,verifySL02EProjectionLineage} from "./lib/sl02e-frozen-schema-lineage";
 import type {EditorialReview} from "../src/lib/ibismuh/authored-slide-editorial-review";
 import type {AuthoredSlideDirectionInput} from "../src/lib/ibismuh/authored-slide-direction-contract";
 
@@ -30,7 +31,11 @@ assert.equal(baseline.fixtureOnly,true);
 assert.deepEqual(baseline.heldOut,{preregistered:12,generated:0,scored:0});
 assert.equal(baseline.networkAttempts,0);assert.equal(baseline.modelCalls,0);
 assert.equal(baseline.manifestFingerprint,expectedManifest);
-for(const source of baseline.sourceFiles)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"SL02D frozen source changed: "+source.path);
+const expectedSchema=baseline.sourceFiles.find(s=>s.path==="prisma/schema.sqlite.prisma");
+assert.ok(expectedSchema,"Frozen receipt must bind the SQLite schema");
+const schemaLineage=verifySL02JSchemaLineage(readFileSync(join(root,expectedSchema.path),"utf8"),expectedSchema.sha256);
+const projectionLineage=verifySL02EProjectionLineage(readFileSync(join(root,"scripts/sl02e-tuning-projection.mts"),"utf8"));
+for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"SL02D frozen source changed: "+source.path);
 const manifest=JSON.parse(readFileSync(join(root,"validation/sl02b/briefs.json"),"utf8")) as {briefs:Brief[]};
 assert.equal(sha256Hex(canonicalStringify(manifest)),expectedManifest,"Frozen manifest changed");
 const tuning=manifest.briefs.filter(b=>b.split==="tuning");
@@ -62,6 +67,8 @@ try{
  const schema=readFileSync(join(root,"node_modules/.prisma/client/schema.prisma"),"utf8");
  assert.match(schema,/datasource db \{\s*provider = "sqlite"/,"Generate the existing local SQLite client first");
  execFileSync(join(root,"node_modules/.bin/prisma"),["db","push","--schema","prisma/schema.sqlite.prisma"],{cwd:root,env:{...process.env},stdio:"pipe",timeout:120000});
+ // Prove the real fresh current DB and private generated client schema agree.
+ execFileSync(join(root,"node_modules/.bin/prisma"),["migrate","diff","--from-schema","prisma/schema.sqlite.prisma","--to-schema","node_modules/.prisma/client/schema.prisma","--exit-code"],{cwd:root,env:{...process.env},stdio:"pipe",timeout:120000});
  const {explicitDirectionSteps}=await import("../src/lib/ibismuh/authored-slide-direction");
  for(const [i,b] of tuning.entries()){
    const original=baseline.cases[i];
@@ -113,6 +120,8 @@ try{
      photoReviewRows:rows.filter(r=>r.recommendation==="review-photo").length,rows});
  }
  const {db}=await import("../src/lib/db");
+ assert.equal(await db.groqDirectorGrant.count(),0,"Fresh current grant table is present and empty");
+ assert.equal(await db.providerSpendRetention.count(),0,"Fresh current retention table is present and empty");
  fixtureAppRows={videos:await db.video.count(),jobs:await db.job.count(),usageRecords:await db.usageRecord.count(),spendReservations:await db.spendReservation.count(),mediaAssets:await db.mediaAsset.count()};
  assert.deepEqual(fixtureAppRows,{videos:0,jobs:0,usageRecords:0,spendReservations:0,mediaAssets:0});
  assert.equal(networkAttempts,0);
@@ -138,6 +147,14 @@ const report={version:1,kind:"SL02E-tuning-only-treatment-advice",fixtureOnly:tr
 const receipt={...report,receiptFingerprint:sha256Hex(canonicalStringify(report))};
 const receiptText=JSON.stringify(receipt,null,2)+"\n";
 const args=process.argv.slice(2);assert.ok(args.length===0||args.length===2&&args[0]==="--output","Usage: [--output new-receipt.json]");
+// Keep the original receipt immutable. Current projection reports its actual
+// source provenance; compare every historical byte only after exact reviewed
+// script/schema ancestry is independently restored and verified above.
+const historicalReport={...report,sourceFiles:sourceFiles.map(s=>s.path==="scripts/sl02e-tuning-projection.mts"?{...s,sha256:projectionLineage.originalSha256}:s)};
+const historicalReceipt={...historicalReport,receiptFingerprint:sha256Hex(canonicalStringify(historicalReport))};
+const frozenReceiptBytes=readFileSync(join(root,"docs/quality/sl02e/tuning-advisor-receipt.json"));
+assert.equal(sha256HexBytes(frozenReceiptBytes),"4916ac6eae042c5e3840efe5642101832071da39f4c85ba4b94fa496a70c23a5","Frozen SL02E receipt bytes changed");
+assert.equal(frozenReceiptBytes.toString("utf8"),JSON.stringify(historicalReceipt,null,2)+"\n","Committed SL02E projection does not reproduce under reviewed schema lineage");
+console.log(JSON.stringify({kind:"SL02J-SL02E-reviewed-schema-compatibility",schemaLineage,projectionLineage,currentReceiptFingerprint:receipt.receiptFingerprint,historicalReceiptFingerprint:historicalReceipt.receiptFingerprint,generatedSchemaDrift:"none",frozenProjectionBytesReproduced:true,networkAttempts,heldOutGenerated:0,heldOutScored:0}));
 if(args.length===2)writeFileSync(resolve(root,args[1]),receiptText,{flag:"wx",mode:0o600});
-else assert.equal(readFileSync(join(root,"docs/quality/sl02e/tuning-advisor-receipt.json"),"utf8"),receiptText,"Committed SL02E receipt does not reproduce");
 console.log(JSON.stringify({kind:receipt.kind,receiptFingerprint:receipt.receiptFingerprint,summary:receipt.summary,actualLayouts:receipt.actualLayouts,recommendations,reasons,heldOut:receipt.heldOut,networkAttempts}));

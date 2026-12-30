@@ -78,3 +78,36 @@ Only after review may an exact one-shot transport consume a durable grant
 before IO; no retry, fallback, reset or guessed refunds, actual charge remains
 unknown until independent billing reconciliation. No production grant is
 enabled and no actual provider call is justified by this milestone.
+
+## Frozen SL02D/SL02E compatibility repair
+
+Original CI run 52679880968 failed at SL02E's frozen SQLite source assertion,
+after its 12 advisor batteries passed. The actual #198 SQLite source Git blob
+`c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007` SHA-256
+`e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb`
+matches the frozen SL02D receipt. New SL02J source blob
+`7220238720595e40ca6ce5dd4ea87b8443b31b2f` SHA-256
+`cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9`
+differs by exactly two additive insertions: detached-grant backrelation and
+grant metadata model. The exact reversible transformation restores both
+historical hash and Git blob. Every other frozen source stays exact.
+Projection-source changes themselves reverse to old pinned script digest/blob,
+and generated/current SQLite datamodel diff is empty. Fresh current fixture
+contains both empty grant/retention tables; no route/media/provider changes.
+
+Current SL02E actual-source receipt fingerprint:
+`59964be254f650f4a1a383696f5aa699bb118016dd8077e2e2dd58ecace12491`.
+After *only* verified historical source provenance comparison, every byte of
+the immutable original SL02E receipt reproduces (fingerprint
+`f4d64edd7ec5c173d45b29eed29c6f0cd1abb2e37c624f51ab214db667aa9695`).
+Current computation still reports its actual current source hash, not the
+old one. Independent current SL02D native tuning route:
+`b0593d1098d992df4a16c1ae6cd5dc17d912536dc3505c1fbc4b0008c6a22af1`;
+all 12 case bodies and all non-provenance fields exactly equal the historical
+receipt, sole source delta is the reviewed additive SQLite schema.
+100 source/candidate parity rows, 53 candidate-bearing, 99 statement/1 step,
+77 statement/1 ordered steps/22 photo-review advice, zero layout/asset/source/
+timing changes, zero held-out generation/scoring or network. Six adversarial
+schema/projection mutations refused. Frozen historical receipt files and all
+benchmark quality thresholds remain unchanged. Future schema migrations need
+a separately reviewed exact lineage, not a wildcard exception.
