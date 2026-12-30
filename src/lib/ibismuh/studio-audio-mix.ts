@@ -226,7 +226,10 @@ export async function renderStudioMusicMix(input: StudioMusicMixInput): Promise<
     if (succeeded) {
       await fs.rm(rawPath, { force: true });
       await fs.rm(path.join(work,"cue-bed.wav"), { force: true });
-      if(speechFirst)for(const file of ["speech-first-stereo.wav","speech-first-leveled.wav"])await fs.rm(path.join(work,file),{force:true});
+      if(speechFirst){
+        await fs.rm(path.join(work,"speech-first-stereo.wav"),{force:true});
+        await fs.rm(path.join(work,"speech-first-leveled.wav"),{force:true});
+      }
     }
     else await fs.rm(work, { recursive: true, force: true });
   }
