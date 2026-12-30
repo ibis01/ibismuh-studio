@@ -29,7 +29,7 @@ async function actor(name:string,organizationId:string,role:string){
  const row=await db.apiToken.create({data:{userId:user.id,jti:"fixture-"+name,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),secret=process.env.IBISMUH_STUDIO_AUTH_SECRET;assert.ok(secret);const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:row.jti,uid:user.id},secret);
  return {user,token,req:(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})})};
 }
-const owner=await actor("owner",org.id,"owner"),editor=await actor("editor",org.id,"editor"),foreignOrg=await db.organization.create({data:{name:"Fictional other",slug:"sl02j6-other"}}),foreign=await actor("foreign",foreignOrg.id,"owner");
+const owner=await actor("owner",org.id,"owner"),editor=await actor("editor",org.id,"editor"),admin=await actor("admin",org.id,"admin"),foreignOrg=await db.organization.create({data:{name:"Fictional other",slug:"sl02j6-other"}}),foreign=await actor("foreign",foreignOrg.id,"owner");
 const scope=<T,>(f:()=>Promise<T>)=>withCtx({organizationId:org.id,userId:owner.user.id,role:"owner"},f);
 await upsertProviderCredential(owner.user.id,"chat","groq",{apiKey:"fictional-groq-sdk-fixture",baseUrl:"https://api.groq.com/openai/v1"});
 const path="/api/videos/authored-slides/direction/model",reviewPath="/api/videos/authored-slides/direction/groq-qualification";
@@ -71,7 +71,22 @@ try{
  const drafted=await direct(owner.req(path.replace(/\/model$/,""),{action:"direct",...source,script:rows.map(r=>r.narration).join(" ")}));assert.equal(drafted.status,200);const {draft}=await drafted.json();
  const driver=mode==="lost-consume-proof"?{...service,consumeNativeJob:async(...args:Parameters<typeof service.consumeNativeJob>)=>{await service.consumeNativeJob(...args);service.discardNativeRead(args[0]);throw Error("Synthetic lost process-local proof after durable commit");}}:service;
  __installGroqLiveContractFixture({mode:"live-fixture",authority:driver,fixtureText:fixture});
- assert.equal((await reviewGet(editor.req(reviewPath))).status,403);assert.equal((await reviewPost(editor.req(reviewPath,{}))).status,403);assert.equal((await reviewGet(foreign.req(reviewPath))).status,409);
+ for(const actor of [editor,admin]){
+  assert.equal((await reviewGet(actor.req(reviewPath))).status,403);assert.equal((await reviewPost(actor.req(reviewPath,{}))).status,403);
+  const ordinary=(await(await get(actor.req(path))).json()).groq;assert.equal(ordinary.available,false);assert.equal(ordinary.operatorQualificationAvailable,false);assert.equal(ordinary.nativeQualification,undefined);assert.equal((await get(actor.req(path+"?qualification=1"))).status,403);assert.equal((await get(actor.req(path+"?recent=1&qualification=1"))).status,403);
+ }
+ const normalOwner=(await(await get(owner.req(path))).json()).groq;assert.equal(normalOwner.available,false);assert.equal(normalOwner.operatorQualificationAvailable,true);assert.equal(normalOwner.nativeQualification,undefined);assert.equal((await reviewGet(foreign.req(reviewPath))).status,409);
+ if(mode==="browser"){
+  assert.ok(ui);const {runJ6NonOwnerBrowser}=await import("./sl02j6-native-browser-qualification.mts");
+  for(const actor of [editor,admin]){
+   const session=await createSessionRecord({userId:actor.user.id,organizationId:org.id,userAgent:"Fictional non-owner ordinary Director"}),sessionToken=await createSessionToken(actor.user.id,session.id);assert.ok(sessionToken);
+   await runJ6NonOwnerBrowser({base:ui.base,chrome:ui.chrome,sessionToken,request:wire.request,handle:async(url,method,body)=>{
+    const r=new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+actor.token,"content-type":"application/json"},...(body===null?{}:{body})});
+    if(url.startsWith(reviewPath))return method==="GET"?reviewGet(r):reviewPost(r);if(url.startsWith(path))return method==="GET"?get(r):post(r);return direct(r);
+   }});
+  }
+  assert.equal(await db.groqDirectorGrant.count(),0);assert.equal(await db.job.count(),0);assert.equal(calls,0);
+ }
  const ctx=await scope(()=>service.reviewContext()),now=Date.now(),body:GroqOperatorReview={policy:version,accountRef:hash("fictional account"),projectRef:hash("fictional project"),actorRef:ctx.actorRef,tenantRef:ctx.tenantRef,credentialRevisionRef:ctx.credentialRevisionRef,historyDigest:ctx.historyDigest,fixtureDigest:ctx.fixtureDigest,wireDigest:ctx.wireDigest,model:ctx.model,endpoint:ctx.endpoint,plan:"free",billingEnabled:false,paymentMethodPresent:false,overageEnabled:false,modelEnabled:true,providerQuota:"UNKNOWN_PROVIDER_ENFORCED",reviewReceiptDigest:hash("fixture review"),consoleEvidenceDigest:hash("fixture console"),promptBoundEvidenceDigest:hash("fixture bound"),promptTokenCeiling:4096,reviewedAtMs:now,expiresAtMs:now+240000};
  const signed={body,signature:sign(null,Buffer.from(canonicalStringify([version,"operator-console-review",body])),operator.privateKey).toString("hex")};
  const input={review:signed,baseDraft:draft,expectedFingerprint:draft.draftFingerprint};
@@ -97,11 +112,11 @@ try{
    const job=await db.job.findUniqueOrThrow({where:{id:jobId}});assert.equal(job.attempts,1);assert.equal(job.status,"done");assert.equal(calls,1);assert.equal((await db.providerSpendRetention.findUniqueOrThrow({where:{id:grantId}})).state,"uncertain");
   }finally{clearInterval(timer);setClaiming(false);}
  }else if(mode==="old-grant"){
-  const c=await scope(()=>old.captureOwnerConsent(signed,{reviewDigest:hash(signed),action:"ONE_FREE_REQUEST_QUOTA_UNKNOWN"}));await scope(()=>old.issue(signed,c));assert.equal((await(await get(owner.req(path))).json()).groq.nativeQualification,undefined);assert.equal(calls,0);
+  const c=await scope(()=>old.captureOwnerConsent(signed,{reviewDigest:hash(signed),action:"ONE_FREE_REQUEST_QUOTA_UNKNOWN"}));await scope(()=>old.issue(signed,c));assert.equal((await(await get(owner.req(path+"?qualification=1"))).json()).groq.nativeQualification,undefined);assert.equal(calls,0);
  }else{
   const issued=await reviewPost(owner.req(reviewPath,{action:"issue",...input,confirmation:{reviewDigest:hash(signed),action:LIVE_GROQ_CONFIRMATION}}));assert.equal(issued.status,201,await issued.clone().text());grantId=(await issued.json()).id;
   assert.equal(await db.job.count(),0);assert.equal(await db.providerSpendRetention.count(),0);assert.equal(calls,0);
-  const selection=(await(await get(owner.req(path))).json()).groq.nativeQualification.selection;assert.equal(selection.profile,"groq-native-live-qualification-v1");
+  assert.equal((await(await get(owner.req(path))).json()).groq.nativeQualification,undefined);const selection=(await(await get(owner.req(path+"?qualification=1"))).json()).groq.nativeQualification.selection;assert.equal(selection.profile,"groq-native-live-qualification-v1");
   registerDefaultHandlers();initQueue("worker");setClaiming(false);
   const admitted=await post(owner.req(path,{action:"plan",baseDraft:draft,expectedFingerprint:draft.draftFingerprint,selection,revision:null,lockedSceneRefs:[]}));assert.equal(admitted.status,202,await admitted.clone().text());const {jobId}=await admitted.json();
   const stored=await db.job.findUniqueOrThrow({where:{id:jobId}});assert.ok(stored.payload);const b=JSON.parse(stored.payload);assert.equal(b.version,2);assert.match(b.liveAuthorizationDigest,/^[0-9a-f]{64}$/);assert.equal(calls,0);
