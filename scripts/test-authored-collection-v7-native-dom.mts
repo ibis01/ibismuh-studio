@@ -47,7 +47,7 @@ try{
   for(const t of [0,900,1800,4000,7999]){
    const frame=slideFrameAt(preview.spec,t,preview.durationMs,preview.camera,true);assert.equal(frame.rowStates.length,preview.spec.cardLines.length);
    await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${JSON.stringify(frame)})`);
-   await assertCollectionDom(page,preview.html,preview.spec,aspect,captions,false,t===7999);samples++;
+   await assertCollectionDom(page,preview.html,preview.spec,aspect,captions,false,t===7999,t);samples++;
    if(t===7999)assert.ok(frame.rowStates.every(r=>r.opacity===1));
   }
   // Deliberate red controls against computed DOM, not theoretical state:

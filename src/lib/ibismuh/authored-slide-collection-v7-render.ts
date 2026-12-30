@@ -6,7 +6,7 @@ import {canonicalStringify} from "./canonical";
 import {authoredSlideGeometry,slideHtml} from "./slides";
 import {storyCaptionLayout} from "./story-caption-style";
 import {readReviewedCollectionV7,V7_LAYOUT_CONTRACT} from "./authored-slide-collection-v7";
-export const V7_COLLECTION_RENDER_VERSION="authored-collection-card-geometry-v1";
+export const V7_COLLECTION_RENDER_VERSION="authored-collection-card-geometry-v2";
 type Approval=Parameters<typeof readReviewedCollectionV7>[2];
 type VerifiedReview=Parameters<typeof readReviewedCollectionV7>[3];
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
@@ -20,12 +20,14 @@ function cardCss(aspect:"9:16"|"16:9",stageHeight:number,width:number,height:num
  // Body receives a fixed native canvas, but card and complete relation
  // remain inside a separate caption-safe stage. This is an unmeasured
  // candidate geometry, not visual acceptance.
+ // V7 reserves the shared 44px kinetic rise: portrait card/footer gap
+ // and landscape card bottom padding must accommodate it before opacity.
  return `
  html:has(${selector}),${selector}{width:${width}px;height:${height}px;overflow:hidden}
  ${selector}{justify-content:flex-start;transform-origin:center}
  ${selector} .stage{
    width:${width}px;height:${stageHeight}px;flex:none;box-sizing:border-box;
-   padding:${landscape?"48px 96px":"68px 84px"};gap:${landscape?"42px":"32px"};
+   padding:${landscape?"48px 96px":"68px 84px"};gap:${landscape?"42px":"56px"};
    display:${landscape?"grid":"flex"};align-items:center;justify-content:center;
    ${landscape?"grid-template-columns:minmax(0,0.88fr) minmax(0,1.12fr);grid-template-rows:minmax(0,1fr) minmax(0,auto);":"flex-direction:column;"}
  }
@@ -37,7 +39,7 @@ function cardCss(aspect:"9:16"|"16:9",stageHeight:number,width:number,height:num
  ${selector} .headline [data-w]{max-width:100%;overflow-wrap:anywhere}
  ${selector} .spec-card{
    min-width:0;width:100%;max-width:${landscape?"none":"900px"};
-   padding:${landscape?"36px 44px":"48px 54px"};margin:0;gap:${landscape?"22px":"32px"};
+   padding:${landscape?"56px 44px":"48px 54px"};margin:0;gap:${landscape?"22px":"32px"};
    border-radius:40px;box-sizing:border-box;
  }
  ${selector} .spec-line{min-width:0}
