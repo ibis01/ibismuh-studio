@@ -27,8 +27,8 @@ assert.equal(oldLineage.currentSha256,PRE_DEP206_J5_SHA256);
 // The original byte-exact J5-to-historical reversal remains the same.
 assert.equal(oldLineage.originalSha256,lockSha);
 assert.throws(()=>reverseReviewedDependency206Lock(j5),/Unreviewed/);
-assert.throws(()=>verifySL02J5LockLineage(lock.replace('\"three\": \"^0.188.0\"','\"three\": \"^0.188.1\"'),lockSha),/Unreviewed/);
-assert.throws(()=>verifySL02J5LockLineage(lock.replace('\"license\": \"MIT\"','\"license\": \"Unreviewed\"'),lockSha),/Unreviewed/);
+assert.throws(()=>verifySL02J5LockLineage(lock.replace('"three": "^0.188.0"','"three": "^0.188.1"'),lockSha),/Unreviewed/);
+assert.throws(()=>verifySL02J5LockLineage(lock.replace('"license": "MIT"','"license": "Unreviewed"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock,"0".repeat(64)),/Unexpected frozen/);
 assert.throws(()=>verifySL02J5LockLineage(lock.replace('"groq-sdk": "1.6.0"','"groq-sdk": "1.6.1"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock+"\n",lockSha),/Unreviewed/);
