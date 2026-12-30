@@ -11,4 +11,7 @@ assert.throws(()=>verifySL02JSchemaLineage(schema.replace("tokenCeiling         
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("groqDirectorGrant GroqDirectorGrant?","groqDirectorGrant GroqDirectorGrant"),original),/Unreviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection+"\n// unreviewed change"),/beyond reviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection.replace("assert.equal(parityRows,100)","assert.equal(parityRows,99)")),/beyond reviewed/);
-console.log("SL02E frozen lineage PASS: exact reversible schema/projection anchors; 6 tamper refusals");
+assert.equal(verifySL02JSchemaLineage(schema,original).kind,"SL02J3-additive-only");
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("revisionToken String?","revisionToken String"),original),/Unreviewed/);
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("authoritySignature    String?","authoritySignature    String"),original),/Unreviewed/);
+console.log("SL02E frozen lineage PASS: exact reversible two-stage schema/projection anchors; 8 tamper refusals");

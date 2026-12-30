@@ -97,6 +97,8 @@ const chainSet = new Set(checkChain);
 
 console.log("\n1. the must-run list (unshieldable — every entry must be a ci.yml step)");
 const MUST_RUN = [
+  "test:sl02j3-groq-authority",
+  "test:sl02j3-groq-authority-pg",
   "test:sl02j-groq-grant",
   "test:sl02j-groq-grant-pg",
   "test:sl02j2-groq-accounting",

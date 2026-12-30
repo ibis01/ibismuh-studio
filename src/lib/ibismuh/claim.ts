@@ -36,6 +36,7 @@
 // After a successful claim LegacySetting is empty; the table itself is dropped
 // in Stage 3.
 
+import { randomUUID } from "node:crypto";
 import { rawDatabase as rawDb } from "./raw-db/queue-recovery";
 import { log } from "./log";
 
@@ -274,6 +275,7 @@ export async function claimLegacyForOwner(userId: string): Promise<ClaimResult> 
       });
     }
     for (const c of creds) {
+      const revisionToken=randomUUID();
       await rawDb.providerCredential.upsert({
         where: {
           userId_capability_provider: {
@@ -282,13 +284,14 @@ export async function claimLegacyForOwner(userId: string): Promise<ClaimResult> 
             provider: c.provider,
           },
         },
-        update: { baseUrl: c.baseUrl ?? null, apiKey: encryptSecret(c.apiKey), isActive: true },
+        update: { baseUrl: c.baseUrl ?? null, apiKey: encryptSecret(c.apiKey), revisionToken, isActive: true },
         create: {
           userId,
           capability: c.capability,
           provider: c.provider,
           baseUrl: c.baseUrl ?? null,
           apiKey: encryptSecret(c.apiKey),
+          revisionToken,
         },
       });
     }
