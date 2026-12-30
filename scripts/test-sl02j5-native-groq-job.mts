@@ -13,7 +13,7 @@ const {nativeGroqFixtureDatasourceAllowed}=await import("../src/lib/ibismuh/auth
 const secret=process.env.IBISMUH_STUDIO_AUTH_SECRET;
 assert.ok(secret);
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
-const {withCtx}=await import("../src/lib/ibismuh/tenant"),{upsertProviderCredential}=await import("../src/lib/ibismuh/settings");
+const {withCtx,createSessionRecord,createSessionToken}=await import("../src/lib/ibismuh/tenant"),{upsertProviderCredential}=await import("../src/lib/ibismuh/settings");
 const {createGroqDirectorOperatorAuthority}=await import("../src/lib/ibismuh/providers/groq-director-operator-authority");
 const {buildGroqOfflineFixture,GROQ_OFFLINE_POLICY:p}=await import("../src/lib/ibismuh/authored-slide-groq-offline");
 const {nativeGroqJobId}=await import("../src/lib/ibismuh/authored-slide-groq-native-contract");
@@ -34,8 +34,13 @@ await upsertProviderCredential(user.id,"chat","groq",{apiKey:"fictional-groq-sdk
 const tokenRow=await db.apiToken.create({data:{userId:user.id,jti:"native-fixture",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:tokenRow.jti,uid:user.id},secret);
 const req=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
 const path="/api/videos/authored-slides/direction/model";
-let ui: {base:string;chrome:string;stop:()=>void}|undefined;
+let ui: {base:string;chrome:string;sessionToken:string;stop:()=>void}|undefined;
 if(mode==="browser"){
+ // The browser uses the real revocable session for this exact fixture actor.
+ // API/worker qualification calls retain their separate synthetic Bearer token.
+ const session=await createSessionRecord({userId:user.id,organizationId:org.id,userAgent:"Fictional native qualification browser"});
+ const sessionToken=await createSessionToken(user.id,session.id);assert.ok(sessionToken);
+ const {SESSION_COOKIE}=await import("../src/lib/ibismuh/auth-token");
  const {spawn}=await import("node:child_process"),{createServer}=await import("node:net"),{request}=await import("node:http"),{chromium}=await import("playwright");
  const chrome=process.env.SL02J5_CHROMIUM??chromium.executablePath();assert.ok(chrome);
  const port=await new Promise<number>(resolve=>{const s=createServer();s.listen(0,"127.0.0.1",()=>{const a=s.address();assert.ok(typeof a==="object"&&a);s.close(()=>resolve(a.port));});});
@@ -51,10 +56,10 @@ if(mode==="browser"){
   for(const target of ["/","/api/auth/status"]){
    let ready=false;while(Date.now()<until&&!ready){
     if(server.exitCode!==null)throw Error("Isolated UI server exited; see fixture log");
-    ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{authorization:"Bearer "+token}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
+    ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{cookie:SESSION_COOKIE+"="+sessionToken}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
     if(!ready)await new Promise(r=>setTimeout(r,500));
    }assert.ok(ready,"Isolated UI server did not become ready: "+target+"; fixture log /tmp/sl02j5-ui-"+port+".log");
-  }ui={base,chrome,stop};
+  }ui={base,chrome,sessionToken,stop};
  }catch(e){stop();throw e;}
 }
 const ctx=await scope(()=>service.reviewContext()),now=Date.now();
@@ -81,7 +86,7 @@ try{
   registerDefaultHandlers();initQueue("worker");setClaiming(true);const timer=setInterval(kickQueue,250);
   try{
    const {runNativeBrowserQualification}=await import("./sl02j5-native-browser-qualification.mts");
-   const jobId=await runNativeBrowserQualification({base:ui.base,chrome:ui.chrome,token,handle:async(url,method,body)=>{const r=new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===null?{}:{body})});return url.startsWith(path)?method==="GET"?get(r):post(r):direct(r);}});
+   const jobId=await runNativeBrowserQualification({base:ui.base,chrome:ui.chrome,sessionToken:ui.sessionToken,handle:async(url,method,body)=>{const r=new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===null?{}:{body})});return url.startsWith(path)?method==="GET"?get(r):post(r):direct(r);}});
    const job=await db.job.findUniqueOrThrow({where:{id:jobId}});assert.equal(job.status,"done");assert.equal(job.attempts,1);assert.equal(calls,1);assert.equal(external,0);assert.equal(await db.video.count(),0);assert.equal(await db.usageRecord.count(),0);assert.equal((await db.groqDirectorGrant.findUniqueOrThrow({where:{id:grant.id}})).phase,"consumed");
   }finally{clearInterval(timer);setClaiming(false);}
  }else{

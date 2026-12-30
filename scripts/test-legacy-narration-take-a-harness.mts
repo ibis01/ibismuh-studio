@@ -8,16 +8,20 @@ import {createServer} from "node:net";
 import EmbeddedPostgres from "embedded-postgres";
 import {Client} from "pg";
 import Database from "better-sqlite3";
+import {restoreLntASchema} from "./lib/sl02e-frozen-schema-lineage";
 const run=promisify(execFile),pg=process.argv.includes("pg"),dir=await mkdtemp("/tmp/lnt-a-");
 const baseEnv={...process.env,CHECKPOINT_DISABLE:"1",PRISMA_TELEMETRY_INFORMATION:"none",LNT_A_FIXTURE_DIR:dir};
 const cli=(args:string[],env:NodeJS.ProcessEnv)=>run(process.execPath,["node_modules/prisma/build/index.js",...args],{env,timeout:120000,maxBuffer:4*1024*1024});
 const schema=pg?"prisma/schema.prisma":"prisma/schema.sqlite.prisma";
-const previous=(await readFile(schema,"utf8"))
+const current=await readFile(schema,"utf8"),lntSchema=restoreLntASchema(current,pg);
+assert.throws(()=>restoreLntASchema(current+"\n// unreviewed drift\n",pg),/Unreviewed schema after LNT-A/);
+const previous=lntSchema
  .replace(/  \/\/ Legacy immutable narration take pointer;[^\n]*\n  currentLegacyNarrationTakeId String\?\n  currentLegacyNarrationTake LegacyNarrationTake\?[^\n]*\n  legacyNarrationTakes LegacyNarrationTake\[\][^\n]*\n/,"")
  .replace(/  @@unique\(\[currentLegacyNarrationTakeId, id, organizationId\], map: "Video_current_legacy_take_key"\)\n/,"")
  .replace(/\/\/ LNT-A: append-only metadata[\s\S]*?^\}\n\n/m,"");
 assert.equal(createHash("sha256").update(previous).digest("hex"),pg?"35079dfae598657569b6c61ae74cfac60d88e91407c2fdf91beeb1995ddb1dc1":"054487c9771ee0b51e72af684761a1c25f9ae8c446a16ac950824c0c45cbf268","Exact accepted predecessor schema SHA");
 const predecessor=join(dir,"predecessor.prisma");await writeFile(predecessor,previous,{mode:0o600});
+const lntEra=join(dir,"lnt-era.prisma");await writeFile(lntEra,lntSchema,{mode:0o600});
 let instance:EmbeddedPostgres|undefined,started=false,client:Client|undefined;
 let env:NodeJS.ProcessEnv={...baseEnv,DATABASE_URL:"file:"+join(dir,"fixture.sqlite")};
 try{
@@ -34,10 +38,15 @@ try{
  if(pg){
   client=new Client({connectionString:env.DATABASE_URL});await client.connect();await client.query(seedOrg);await client.query(seedVideo);
   await client.query(await readFile("prisma/migrations/20261230100000_legacy_narration_take_a/migration.sql","utf8"));
+  // PostgreSQL replays the historical LNT migration first, then the exact
+  // reviewed additive successor before the unchanged full-schema drift check.
+  if(current!==lntSchema)await client.query(await readFile("prisma/migrations/20261230110000_personal_creation_drafts/migration.sql","utf8"));
   await client.end();client=undefined;
  }else{
   const db=new Database(join(dir,"fixture.sqlite"));db.exec(seedOrg);db.exec(seedVideo);db.close();
-  await cli(["db","push","--schema",schema],env);
+  // Preserve the original populated SQLite predecessor → LNT-A transition.
+  await cli(["db","push","--schema",lntEra],env);
+  if(current!==lntSchema)await cli(["db","push","--schema",schema],env);
  }
  const observed=await cli(["db","pull","--print","--schema",schema],env);const introspected=join(dir,"introspected.prisma");await writeFile(introspected,observed.stdout,{mode:0o600});
  const drift=await cli(["migrate","diff","--from-schema",introspected,"--to-schema",schema,"--exit-code"],env);console.log(drift.stdout.trim());

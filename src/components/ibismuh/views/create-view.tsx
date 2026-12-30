@@ -1,6 +1,7 @@
 "use client";
+import {draftSubmissionHeaders,type DraftSubmissionProof} from "@/lib/ibismuh/personal-creation-draft-submission-proof";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useAppStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
@@ -20,9 +21,9 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useVoices, VoiceSelectWithPreview } from "@/components/ibismuh/shared";
-import { MusicPickerCard, type MusicPickerValue } from "@/components/ibismuh/music-controls";
-import { MotionControlsCard, type MotionPickerValue } from "@/components/ibismuh/motion-controls";
-import { TransitionControlsCard, type TransitionPickerValue } from "@/components/ibismuh/transition-controls";
+import { MusicPickerCard } from "@/components/ibismuh/music-controls";
+import { MotionControlsCard } from "@/components/ibismuh/motion-controls";
+import { TransitionControlsCard } from "@/components/ibismuh/transition-controls";
 import {
   VOICES,
   NICHES,
@@ -67,7 +68,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  RotateCcw,
   Sparkles,
   ClipboardCopy,
   Pencil,
@@ -82,6 +82,10 @@ import {
   engineDocProbePath,
   engineLaneOf,
 } from "@/lib/ibismuh/engine-retry";
+import {usePersonalCreationDraft,useCommonCreationDraft,type Controller} from "@/components/ibismuh/personal-creation-draft-provider";
+import {sameDraft} from "@/lib/ibismuh/personal-creation-draft-reconcile";
+import {blankCommonCreation,type CommonCreationInput} from "@/lib/ibismuh/common-creation-draft-contract";
+import {PrivateCreationDraftStatus} from "@/components/ibismuh/private-creation-draft-status";
 import { AuthoredSlidesCreate } from "@/components/ibismuh/authored-slides-workspace";
 import { LaneTruthChips } from "@/components/ibismuh/lane-capability-badges";
 
@@ -143,8 +147,6 @@ const VIDEO_TYPES = LANE_ORDER.map((id) => {
   };
 });
 
-/** localStorage key for the persisted brief draft (T-4.3). */
-const DRAFT_KEY = "ibismuh:create-draft";
 
 const STAGE_DEFS: Record<
   Stage,
@@ -372,7 +374,34 @@ function ProductionDirectionSection({
   );
 }
 
-export function CreateView() {
+export function CreateView(){
+  const controller=useCommonCreationDraft();
+  if(controller&&(!controller.hydrated||controller.phase==="loading"))return <PrivateCreationDraftStatus controller={controller} label="Private common creation draft"/>;
+  return <CreateViewBody key={controller?.generation??0} controller={controller}/>;
+}
+function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>|null}) {
+  const personalDraft=usePersonalCreationDraft();
+  const [localBrief,setLocalBrief]=useState(()=>controller?.draft??blankCommonCreation());
+  const localRef=useRef(localBrief),touched=useRef(false),started=useRef(controller?.hasDraft??false),alive=useRef(true);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+  const draftChange=controller?.change,isDraftScopeCurrent=controller?.isCurrent,verifyDraft=controller?.verifyCurrent;
+  const warningNeedsReview=!!controller?.warning;
+  const draftBlocked=!!controller&&(controller.phase!=="saved"||warningNeedsReview);
+  // Before the first real edit, defaults are only a local seed. Once the
+  // private slot is used, all fields render directly from the controller's
+  // reconciled current draft, never a second stale local copy.
+  const changeBrief=useCallback((mutate:(v:CommonCreationInput)=>CommonCreationInput,persist=true)=>{
+    if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return;
+    if(persist&&draftChange){
+      if(!started.current){const seed=localRef.current;if(sameDraft(mutate(seed),seed))return;started.current=true;touched.current=true;draftChange(old=>mutate(sameDraft(old,blankCommonCreation())?seed:old));}
+      else{touched.current=true;draftChange(mutate);}return;
+    }
+    if(!persist&&started.current)return;const next=mutate(localRef.current);if(sameDraft(next,localRef.current))return;localRef.current=next;setLocalBrief(next);if(persist)touched.current=true;
+  },[draftChange,isDraftScopeCurrent]);
+  const brief=controller?.hasDraft?controller.draft:localBrief;
+  const setters=useMemo(()=>{const field=<K extends keyof CommonCreationInput>(key:K)=>(value:SetStateAction<CommonCreationInput[K]>)=>changeBrief(old=>({...old,[key]:typeof value==="function"?(value as (v:CommonCreationInput[K])=>CommonCreationInput[K])(old[key]):value}));return {setTopic:field("topic"),setNiche:field("niche"),setTone:field("tone"),setLength:field("length"),setVoice:field("voice"),setSpeed:field("speed"),setThumbStyle:field("thumbStyle"),setMusic:field("music"),setMotion:field("motion"),setTransition:field("transition"),setChannelId:field("channelId"),setCharacterId:field("characterId"),setFormat:field("format"),setRenderMode:field("renderMode"),setPickedType:field("pickedType"),setSelectedDirection:field("selectedDirection"),setUseOwnScript:field("useOwnScript"),setCustomScript:field("customScript"),setBatchCount:field("batchCount"),setShowAdvanced:field("showAdvanced"),setStep:field("step"),setCreated:field("created") };},[changeBrief]);
+  const {topic,niche,tone,length,voice,speed,thumbStyle,music,motion,transition,channelId,characterId,format,renderMode,pickedType,selectedDirection,useOwnScript,customScript,batchCount,showAdvanced,step}=brief;
+  const {setTopic,setNiche,setTone,setLength,setVoice,setSpeed,setThumbStyle,setMusic,setMotion,setTransition,setChannelId,setCharacterId,setFormat,setRenderMode,setPickedType,setSelectedDirection,setUseOwnScript,setCustomScript,setBatchCount,setShowAdvanced,setStep,setCreated}=setters;
   const { toast } = useToast();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
   const setView = useAppStore((s) => s.setView);
@@ -394,50 +423,18 @@ export function CreateView() {
     capabilities?: Record<string, ProviderCapabilityShape | undefined>;
   } | null>(null);
 
-  const [topic, setTopic] = useState("");
-  const [niche, setNiche] = useState<string>("Motivation");
-  const [tone, setTone] = useState<string>("informative");
-  const [length, setLength] = useState<string>("medium");
-  const [voice, setVoice] = useState<string>("jam");
   const { voices } = useVoices();
-  const [speed, setSpeed] = useState(1.0);
-  const [thumbStyle, setThumbStyle] = useState<string>("cinematic");
-  const [music, setMusic] = useState<MusicPickerValue>({
-    enabled: null,
-    trackId: null,
-    volume: null,
-    fadeIn: null,
-    fadeOut: null,
-    ducking: null,
-    duckingIntensity: null,
-    mood: null,
-  });
-  const [motion, setMotion] = useState<MotionPickerValue>({
-    mode: null,
-    intensity: null,
-    curve: null,
-    vary: null,
-  });
-  const [transition, setTransition] = useState<TransitionPickerValue>({
-    style: null,
-    durationSec: null,
-  });
-  const [channelId, setChannelId] = useState<string>("none");
   const [channels, setChannels] = useState<{ id: string; name: string }[]>([]);
-  const [characterId, setCharacterId] = useState<string>("none");
   const [characters, setCharacters] = useState<
     { id: string; name: string; voice: string; hasPortrait: boolean }[]
   >([]);
   const [autoVoice, setAutoVoice] = useState(true);
   const [autoThumb, setAutoThumb] = useState(true);
-  const [format, setFormat] = useState<string>("story");
-  const [renderMode, setRenderMode] = useState<string>("kenburns");
   // G5 (creation-entry) — the card the user last picked, kept SEPARATE from
   // the derived truth: the character card materializes only when a cast
   // member is actually chosen, so without this the click reads as a silent
   // Scene story. The hint below the grid explains the honest state and
   // offers the Cast path. UI-local — never persisted, never a draft field.
-  const [pickedType, setPickedType] = useState<string | null>(null);
 
   // WB-PLAYBOOKS Phase Two — the optional creation-time production direction
   // (design freeze §10.1/§10.2). The selection starts NULL: skipping is the
@@ -446,7 +443,6 @@ export function CreateView() {
   // degrades to hiding the section (it never blocks creation).
   const [directionCatalog, setDirectionCatalog] = useState<DirectionCatalog | null>(null);
   const [directionCatalogUnavailable, setDirectionCatalogUnavailable] = useState(false);
-  const [selectedDirection, setSelectedDirection] = useState<string | null>(null);
 
   const [video, setVideo] = useState<VideoDTO | null>(null);
   const [stageState, setStageState] = useState<Record<Stage, StageState>>({
@@ -461,21 +457,14 @@ export function CreateView() {
   const [renderLabel, setRenderLabel] = useState<string | null>(null);
   const [anyRunning, setAnyRunning] = useState(false);
   const runningRef = useRef(false);
-  const [batchCount, setBatchCount] = useState(3);
   const [batchRunning, setBatchRunning] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Stage 4a (T-4.3) — guided brief: the wizard step + draft restore flag.
-  const [step, setStep] = useState(0);
-  const [draftRestored, setDraftRestored] = useState(false);
-  const draftCheckedRef = useRef(false);
 
   // ✅ Derived from state only — never read runningRef during render.
   const busy = anyRunning;
 
   // Manual-script flow — paste your own narration instead of generating with AI
-  const [useOwnScript, setUseOwnScript] = useState(false);
-  const [customScript, setCustomScript] = useState("");
 
   // Analysis state — the engine must review the pasted script before the
   // user can create a video from it. Approved = engine verdict accepted.
@@ -532,65 +521,23 @@ export function CreateView() {
 
   // Load defaults from settings + channel list
   useEffect(() => {
-    // ---- Brief draft restore (T-4.3), folded onto the settings chain ----
-    // Applied exactly once, AFTER the server defaults land (so the draft
-    // wins); a prefill topic from another view wins over any saved draft —
-    // read from the store at apply time, matching the old effect's
-    // latest-render check. Effect-local + promise-callback = no synchronous
-    // setState in the effect body.
-    const applyDraft = () => {
-      if (draftCheckedRef.current) return;
-      draftCheckedRef.current = true;
-      if (useAppStore.getState().prefillTopic) return;
-      try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (!raw) return;
-        const d = JSON.parse(raw);
-        if (!d || typeof d !== "object") return;
-        if (typeof d.topic === "string" && d.topic) setTopic(d.topic);
-        if (typeof d.niche === "string" && d.niche) setNiche(d.niche);
-        if (typeof d.tone === "string" && d.tone) setTone(d.tone);
-        if (typeof d.length === "string" && d.length) setLength(d.length);
-        if (typeof d.voice === "string" && d.voice) setVoice(d.voice);
-        if (typeof d.speed === "number") setSpeed(d.speed);
-        if (typeof d.thumbStyle === "string" && d.thumbStyle) setThumbStyle(d.thumbStyle);
-        if (d.music && typeof d.music === "object") setMusic(d.music);
-        if (d.motion && typeof d.motion === "object") setMotion(d.motion);
-        if (d.transition && typeof d.transition === "object") setTransition(d.transition);
-        if (typeof d.channelId === "string") setChannelId(d.channelId);
-        if (typeof d.characterId === "string") setCharacterId(d.characterId);
-        if (d.format === "story" || d.format === "script") setFormat(d.format);
-        if (typeof d.renderMode === "string" && d.renderMode) setRenderMode(d.renderMode);
-        setPickedType(typeof d.pickedType === "string" ? d.pickedType : null);
-        if (typeof d.useOwnScript === "boolean") setUseOwnScript(d.useOwnScript);
-        if (typeof d.customScript === "string" && d.customScript) setCustomScript(d.customScript);
-        if (typeof d.batchCount === "number") setBatchCount(d.batchCount);
-        // A discarded/empty draft must not resurrect a pointless banner.
-        if (d.topic || d.customScript) setDraftRestored(true);
-      } catch {
-        /* corrupt draft — start fresh */
-      }
-    };
-
     // cache: "no-store" — without it the stale pre-save response is served
     // after a save+reload, so saved defaults appear to vanish on reload.
     fetch("/api/settings", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         const s = d.settings ?? {};
-        if (s.defaultNiche) setNiche(s.defaultNiche);
-        if (s.defaultTone) setTone(s.defaultTone);
-        if (s.defaultLength) setLength(s.defaultLength);
-        if (s.defaultVoice) setVoice(s.defaultVoice);
-        if (s.defaultSpeed) setSpeed(Number(s.defaultSpeed));
-        if (s.defaultThumbStyle) setThumbStyle(s.defaultThumbStyle);
+        // Defaults are not user edits and must never save a blank slot. A
+        // restored private draft or input made during loading wins.
+        if(!controller?.hasDraft&&!touched.current)changeBrief(old=>({...old,
+          niche:s.defaultNiche||old.niche,tone:s.defaultTone||old.tone,length:s.defaultLength||old.length,
+          voice:s.defaultVoice||old.voice,speed:Number(s.defaultSpeed)||old.speed,thumbStyle:s.defaultThumbStyle||old.thumbStyle}),false);
         setAutoVoice(s.autoVoiceover !== "false");
         setAutoThumb(s.autoThumbnail !== "false");
       })
       .catch(() => undefined)
       .finally(() => {
         setSettingsLoaded(true);
-        applyDraft();
       });
 
     // Load AI Provider config to fix the red warning text
@@ -630,6 +577,7 @@ export function CreateView() {
         ),
       )
       .catch(() => undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh defaults once for this draft generation
   }, []);
 
   // WB-PLAYBOOKS Phase Two — the direction catalogue loads when the whiteboard
@@ -671,7 +619,7 @@ export function CreateView() {
     return () => {
       cancelled = true;
     };
-  }, [renderMode]);
+  }, [renderMode,setSelectedDirection]);
 
   // Prefill topic from other views. Stage 5 (module A): the radar idea's web
   // sources ride the topic prefill — captured here into a ref for the create
@@ -682,6 +630,7 @@ export function CreateView() {
     if (prefillTopic) {
       // Defer state updates to avoid "setState synchronously within an effect" warning
       const timer = setTimeout(() => {
+        if(controller?.hasDraft&&topic&&topic!==prefillTopic&&!window.confirm("Replace the current draft topic with the selected idea? Your script will remain.")){setPrefillTopic(null);setPrefillSources(null);setPrefillMusicMood(null);return;}
         setTopic(prefillTopic);
         heldSourcesRef.current = prefillSources?.length ? prefillSources : null;
         if (prefillMusicMood) {
@@ -694,125 +643,7 @@ export function CreateView() {
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [prefillTopic, prefillSources, prefillMusicMood, setPrefillTopic, setPrefillSources, setPrefillMusicMood]);
-
-  // ---- Brief draft persistence (T-4.3) -----------------------------------
-  // (The restore now rides the settings chain above — applyDraft, folded
-  // into its .finally so the draft lands after the server defaults.)
-
-  // Debounced save — never while a production run is live (the brief is
-  // committed at that point; freezing it keeps the draft honest).
-  useEffect(() => {
-    if (!settingsLoaded || !draftCheckedRef.current || busy || video) return;
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(
-          DRAFT_KEY,
-          JSON.stringify({
-            topic,
-            niche,
-            tone,
-            length,
-            voice,
-            speed,
-            thumbStyle,
-            music,
-            motion,
-            transition,
-            channelId,
-            characterId,
-            format,
-            renderMode,
-            pickedType,
-            useOwnScript,
-            customScript,
-            batchCount,
-            savedAt: Date.now(),
-          }),
-        );
-      } catch {
-        /* storage blocked — non-fatal */
-      }
-    }, 700);
-    return () => clearTimeout(t);
-  }, [
-    settingsLoaded,
-    busy,
-    video,
-    topic,
-    niche,
-    tone,
-    length,
-    voice,
-    speed,
-    thumbStyle,
-    music,
-    motion,
-    transition,
-    channelId,
-    characterId,
-    format,
-    renderMode,
-    pickedType,
-    useOwnScript,
-    customScript,
-    batchCount,
-  ]);
-
-  // A created video = the brief was used. Clear the draft so the next visit
-  // starts clean instead of resurrecting a produced topic. The storage
-  // delete stays an effect (a real side effect); the banner retirement is
-  // a render-time adjust on the same video reference.
-  const [draftSeedVideo, setDraftSeedVideo] = useState<VideoDTO | null>(video);
-  if (draftSeedVideo !== video) {
-    setDraftSeedVideo(video);
-    if (video) setDraftRestored(false);
-  }
-
-  useEffect(() => {
-    if (!video) return;
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, [video]);
-
-  const discardDraft = () => {
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch {
-      /* ignore */
-    }
-    setTopic("");
-    setUseOwnScript(false);
-    setCustomScript("");
-    setPickedType(null);
-    setFormat("story");
-    setRenderMode("kenburns");
-    setNiche("Motivation");
-    setTone("informative");
-    setLength("medium");
-    setVoice("jam");
-    setSpeed(1.0);
-    setThumbStyle("cinematic");
-    setChannelId("none");
-    setCharacterId("none");
-    setMusic({
-      enabled: null,
-      trackId: null,
-      volume: null,
-      fadeIn: null,
-      fadeOut: null,
-      ducking: null,
-      duckingIntensity: null,
-      mood: null,
-    });
-    setMotion({ mode: null, intensity: null, curve: null, vary: null });
-    setTransition({ style: null, durationSec: null });
-    setDraftRestored(false);
-    setStep(0);
-  };
+  }, [prefillTopic, prefillSources, prefillMusicMood, setPrefillTopic, setPrefillSources, setPrefillMusicMood,controller?.hasDraft,setMusic,setStep,setTopic,topic]);
 
   // ✅ FIX: Do not read runningRef.current during render (busy declared above)
 
@@ -829,14 +660,17 @@ export function CreateView() {
       stage: Stage,
       fn: () => Promise<VideoDTO>,
     ): Promise<VideoDTO | null> => {
+      if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return null;
       setStageState((s) => ({ ...s, [stage]: "running" }));
       setError(null);
       try {
         const v = await fn();
+        if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return null;
         if (v) setVideo(v);
         setStageState((s) => ({ ...s, [stage]: "done" }));
         return v;
       } catch (e) {
+        if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return null;
         const msg = e instanceof Error ? e.message : "Stage failed";
         setStageState((s) => ({ ...s, [stage]: "error" }));
         setError(msg);
@@ -848,13 +682,13 @@ export function CreateView() {
         return null;
       }
     },
-    [toast],
+    [toast,isDraftScopeCurrent],
   );
 
   const createVideo = useCallback(
-    () =>
+    (proof?:DraftSubmissionProof|null) =>
       api<{ video: VideoDTO; queued?: boolean }>("/api/videos", {
-        method: "POST",
+        method: "POST",headers:draftSubmissionHeaders(proof),
         body: JSON.stringify({
           topic,
           // Only send `script` when the user explicitly opted into manual mode
@@ -1191,7 +1025,7 @@ export function CreateView() {
 
   const handleGenerate = useCallback(
     async (autopilot: boolean) => {
-      if (!topic.trim() || busy) return;
+      if (!topic.trim() || busy||draftBlocked) return;
       // When "use my own script" is on, the script itself is the source of
       // truth — block generation until they've pasted something.
       if (useOwnScript && !customScript.trim()) {
@@ -1236,6 +1070,9 @@ export function CreateView() {
           return;
         }
       }
+      const proof=verifyDraft?await verifyDraft():null;
+      if(verifyDraft&&!proof){toast({title:"Review and save your draft first",description:"The private session, saved input or current library changed. No production was started.",variant:"destructive"});return;}
+      if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent()||runningRef.current)return;
       runningRef.current = true;
       setAnyRunning(true);
       setVideo(null);
@@ -1251,8 +1088,9 @@ export function CreateView() {
       });
 
       try {
-        const v = await runStage("script", createVideo);
-        if (!v) return;
+        const v = await runStage("script",()=>createVideo(proof));
+        if (!v||!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent()) return;
+        setCreated(true);
         bumpRefresh();
 
         // Campaign and episode plans own their script and graphics document.
@@ -1382,6 +1220,7 @@ export function CreateView() {
       analysisState,
       analysisReport,
       scriptApproved,
+      setCreated,draftBlocked,verifyDraft,isDraftScopeCurrent,
     ],
   );
 
@@ -1428,12 +1267,15 @@ export function CreateView() {
 
   const handleBatch = useCallback(
     async () => {
-      if (!topic.trim() || batchRunning) return;
+      if (!topic.trim() || batchRunning||draftBlocked) return;
+      const proof=verifyDraft?await verifyDraft():null;
+      if(verifyDraft&&!proof){toast({title:"Review and save your draft first",description:"No production was started.",variant:"destructive"});return;}
+      if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return;
       setBatchRunning(true);
       setError(null);
       try {
         const d = await api<{ queued: number; angles: string[] }>("/api/videos/batch", {
-          method: "POST",
+          method: "POST",headers:draftSubmissionHeaders(proof),
           body: JSON.stringify({
             topic,
             count: batchCount,
@@ -1450,6 +1292,8 @@ export function CreateView() {
             lane: compatibleLane(generationLane(pickedType, format, renderMode, characterId !== "none"), format, renderMode),
           }),
         });
+        if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return;
+        if(d.queued>0)setCreated(true);
         toast({
           title: `Series queued — ${d.queued} videos`,
           description: d.angles.slice(0, 3).join(" · ") + (d.angles.length > 3 ? " …" : ""),
@@ -1464,7 +1308,7 @@ export function CreateView() {
         setBatchRunning(false);
       }
     },
-    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, toast, bumpRefresh, setView]
+    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, toast, bumpRefresh, setView,setCreated,draftBlocked,verifyDraft,isDraftScopeCurrent]
   );
 
   const tags = video?.tags
@@ -1582,23 +1426,9 @@ export function CreateView() {
           </ol>
         </nav>
 
-        {/* Draft-restored banner (T-4.3) */}
-        {draftRestored && !video && (
-          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3.5 py-2.5">
-            <RotateCcw className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-            <p className="flex-1 min-w-0 text-xs text-amber-200/90 leading-snug">
-              Brief draft restored from your last visit.
-            </p>
-            <button
-              type="button"
-              onClick={discardDraft}
-              className="tf-focusable text-xs font-medium text-amber-200 hover:text-white underline underline-offset-2 shrink-0"
-            >
-              Discard
-            </button>
-          </div>
-        )}
-
+        {controller&&<PrivateCreationDraftStatus controller={controller} label="Private common creation draft"/>}
+        {warningNeedsReview&&controller?.phase==="saved"&&<div className="rounded-lg border border-amber-400/30 p-3 text-sm"><p>Review the cleared library choices. A missing or revoked soundtrack will stay off; no replacement is selected automatically.</p><Button type="button" variant="outline" size="sm" onClick={controller.acknowledgeWarning}>Use these reviewed choices</Button></div>}
+        <p className="text-xs text-muted-foreground">Legacy browser drafts are no longer restored automatically, to protect account privacy.</p>
           <section aria-label="Production steps" className="rounded-xl border border-primary/20 bg-primary/5 p-3">
             <p className="text-sm font-semibold">{LANE_UI_META[selectedLane].title}</p>
             <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -1614,6 +1444,7 @@ export function CreateView() {
             title="What are you making?"
             hint="Choose the type of video first — every later step adapts to it"
           />
+          {personalDraft?.hasDraft&&selectedLane!=="slides"&&<div className="rounded-lg border p-3"><p>Continue your authored Slides draft: {personalDraft.draft.form.topic||"Untitled private draft"}</p><Button type="button" size="sm" variant="outline" onClick={()=>{const type=VIDEO_TYPES.find(t=>t.id==="slides");if(type){setFormat(type.format);setRenderMode(type.renderMode);setPickedType(type.id);}}}>Resume authored Slides draft</Button></div>}
           <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
             {VIDEO_TYPES.map((t) => {
               const active = t.id === selectedLane;
@@ -1669,7 +1500,8 @@ export function CreateView() {
               );
             })}
           </div>
-          {selectedLane === "slides" && <AuthoredSlidesCreate disabled={busy} onCreated={(v)=>{bumpRefresh();useAppStore.getState().setFocusVideoId(v.id);setView("storyboard");}}/>}
+          {selectedLane === "slides" && personalDraft&&<div aria-label="Private authored creation draft" className="rounded-lg border p-3 text-sm space-y-2"><p>{({loading:"Loading your private draft…",ready:"Ready",saved:"Saved to your account",unsaved:"Unsaved changes",saving:"Saving…",error:"Unsaved draft — retry",conflict:"Draft conflict — reload saved version"})[personalDraft.phase]}</p>{personalDraft.message&&<p role="alert">{personalDraft.message}</p>}{personalDraft.warning&&<p role="status">{personalDraft.warning}</p>}{personalDraft.draft.form.created&&<p>This draft has already created a saved project. Review before creating another.</p>}<p className="text-xs text-muted-foreground">Only unsaved creation inputs are stored. Saved projects are not modified or deleted.</p><div className="flex flex-wrap gap-2">{personalDraft.phase==="error"&&<Button type="button" size="sm" variant="outline" onClick={personalDraft.retry}>Retry saving draft</Button>}{personalDraft.phase==="conflict"&&<Button type="button" size="sm" variant="outline" onClick={personalDraft.reload}>Reload saved draft</Button>}{personalDraft.hasDraft&&<Button type="button" size="sm" variant="outline" disabled={personalDraft.phase==="saving"} onClick={personalDraft.discard}>Discard private draft</Button>}</div></div>}
+          {selectedLane === "slides" && (!personalDraft||personalDraft.hydrated&&personalDraft.phase!=="loading") && <AuthoredSlidesCreate key={personalDraft?.generation??0} disabled={busy||personalDraft?.discarding} onCreated={(v)=>{bumpRefresh();useAppStore.getState().setFocusVideoId(v.id);setView("storyboard");}}/>}
           {/* G5 — the character lane is only REAL once a cast member rides
               the brief: without one the honest truth is a Scene story (the
               highlight logic already says so). Saying it out loud beats a
@@ -2301,7 +2133,7 @@ export function CreateView() {
           <div className="pt-1.5 flex flex-col gap-2">
             <Button
               onClick={() => handleGenerate(true)}
-              disabled={!topic.trim() || busy || !settingsLoaded}
+              disabled={!topic.trim() || busy || !settingsLoaded||draftBlocked}
               className="bg-brand-gradient hover:opacity-90 font-semibold h-11 glow-brand-soft"
               size="lg"
             >
@@ -2314,7 +2146,7 @@ export function CreateView() {
             </Button>
             <Button
               onClick={() => handleGenerate(false)}
-              disabled={!topic.trim() || busy}
+              disabled={!topic.trim() || busy||draftBlocked}
               variant="outline"
               className="border-white/15 bg-white/4 hover:bg-white/10 h-10"
             >

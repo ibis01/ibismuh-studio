@@ -39,7 +39,7 @@ const {BASELINE_SENTINELS,decideBaselinePrefix}=await import("../scripts/migrate
 const migration="20261229160000_prov02b_account_retention";
 const parentPrefix=decideBaselinePrefix(BASELINE_SENTINELS,()=>false,(table:string,column:string)=>table==="Job"&&column==="resultJson");
 assert.equal(parentPrefix.at(-1),"20261229150000_sl02b_slide_direction_job_result");
-assert.deepEqual(BASELINE_SENTINELS.slice(parentPrefix.length).map((x:{migration:string})=>x.migration),[migration,"20261229170000_sl02j_groq_director_grant","20261229180000_sl02j3_groq_operator_authority","20261229190000_sl02j5_groq_native_job_binding","20261230100000_legacy_narration_take_a"]);
+assert.deepEqual(BASELINE_SENTINELS.slice(parentPrefix.length).map((x:{migration:string})=>x.migration),[migration,"20261229170000_sl02j_groq_director_grant","20261229180000_sl02j3_groq_operator_authority","20261229190000_sl02j5_groq_native_job_binding","20261230100000_legacy_narration_take_a","20261230110000_personal_creation_drafts"]);
 const currentPrefix=decideBaselinePrefix(BASELINE_SENTINELS,(table:string)=>table==="ProviderSpendRetention",()=>false);
 assert.equal(currentPrefix.at(-1),migration);
 const sql=await readFile("prisma/migrations/"+migration+"/migration.sql","utf8");

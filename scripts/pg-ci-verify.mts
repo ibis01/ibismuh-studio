@@ -197,6 +197,21 @@ try {
     await db.organization.deleteMany({where:{id:{in:[lineageOrg.id,otherOrg.id]}}});
   }
 
+  // Private creation draft composite membership FK and revision CAS on real PG.
+  const draftOrg=await db.organization.create({data:{name:"Personal draft PG fixture",slug:`personal-draft-pg-${Date.now()}`}});
+  const draftUser=await db.user.create({data:{name:"Fictional draft actor",email:`personal-draft-pg-${Date.now()}@fixture.test`,passwordHash:"fixture"}});
+  const key={organizationId:draftOrg.id,userId:draftUser.id,kind:"authored-slides-v1"};
+  try{
+    check("Private draft PG rejects absent membership",await rejectsCode(()=>db.personalCreationDraft.create({data:{...key,revision:"start"}}),"P2003"));
+    await db.membership.create({data:{organizationId:draftOrg.id,userId:draftUser.id,role:"editor"}});
+    await db.personalCreationDraft.create({data:{...key,revision:"start",payloadJson:"{}"}});
+    check("Private draft PG rejects duplicate slot",await rejectsCode(()=>db.personalCreationDraft.create({data:{...key,revision:"start"}}),"P2002"));
+    const race=await Promise.all([db.personalCreationDraft.updateMany({where:{...key,revision:"start"},data:{revision:"a",payloadJson:"{}"}}),db.personalCreationDraft.updateMany({where:{...key,revision:"start"},data:{revision:"b",payloadJson:null}})]);
+    check("Private draft PG concurrent CAS commits only once",race.reduce((n,r)=>n+r.count,0)===1);
+    check("Private draft PG refuses stale revision",(await db.personalCreationDraft.updateMany({where:{...key,revision:"start"},data:{revision:"stale"}})).count===0);
+    await db.membership.deleteMany({where:{organizationId:draftOrg.id,userId:draftUser.id}});check("Private draft PG membership deletion cascades",await db.personalCreationDraft.count({where:key})===0);
+  }finally{await db.organization.delete({where:{id:draftOrg.id}});await db.user.delete({where:{id:draftUser.id}});}
+
   // ---------- cleanup (probe rows; the DB itself is disposable) ----------
   await db.video.delete({ where: { id: video.id } });
   await db.usageRecord.deleteMany({ where: { userId: user.id } });

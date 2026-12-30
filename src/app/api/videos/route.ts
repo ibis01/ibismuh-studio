@@ -1,3 +1,4 @@
+import {draftCreationRefusal} from "@/lib/ibismuh/personal-creation-draft-submission";
 import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
@@ -67,6 +68,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok)
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     const body: Record<string, unknown> = parsed.data as Record<string, unknown>;
+    const draftRefusal=await draftCreationRefusal(req,"video",body);if(draftRefusal)return draftRefusal;
     const topic = String(body.topic ?? "").trim();
     if (!topic)
       return NextResponse.json({ error: "Topic is required" }, { status: 400 });

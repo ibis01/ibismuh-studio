@@ -37,6 +37,8 @@ import {
   updateProject,
 } from "./api-client";
 import { imageCache } from "./lane-renderer";
+import {usePrivateCreationDraftController} from "@/components/ibismuh/personal-creation-draft-provider";
+import {blankStudioBrief} from "@/lib/ibismuh/common-creation-draft-contract";
 import { CreateProjectDialog } from "./create-project-dialog";
 import { InspectorRail } from "./inspector-rail";
 import { LaneEditor } from "./lane-editor";
@@ -249,6 +251,7 @@ function BriefTab({
 // ---------- the shell ----------
 
 function StudioShell() {
+  const creationDraft=usePrivateCreationDraftController("/api/projects/creation-draft",blankStudioBrief);
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<TabId>("editor");
@@ -642,7 +645,7 @@ function StudioShell() {
           />
         </SheetContent>
         </Sheet>
-        <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} defaultLane={createLane} onCreated={(s) => { setSelectedId(s.project.id); void invalidate(); }} />
+        <CreateProjectDialog draftController={creationDraft} open={createOpen} onOpenChange={setCreateOpen} defaultLane={createLane} onCreated={(s) => { setSelectedId(s.project.id); void invalidate(); }} />
       </div>
     );
   }
@@ -796,6 +799,7 @@ function StudioShell() {
       </Sheet>
 
       <CreateProjectDialog
+        draftController={creationDraft}
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultLane={createLane}

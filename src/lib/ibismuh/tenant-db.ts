@@ -100,6 +100,7 @@ export const ORG_SCOPED_MODELS = new Set(
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows (the composite video scope rides the org filter).
     "musicdirectorpick",
+    "personalcreationdraft",
   ].map((m) => m.toLowerCase())
 );
 
@@ -177,6 +178,17 @@ export const db = rawDb.$extends({
           // payload of every model, not only a top-level Video mutation.
           const a=args as {data?:unknown;create?:unknown;update?:unknown};
           if([a.data,a.create,a.update].some(value=>hasLegacyTakeWrite(value)))throw new Error("Legacy narration take pointer publication is not active");
+        }
+        // Private personal inputs need actor isolation as well as tenant isolation.
+        if(modelKey==="personalcreationdraft"){
+          if(!ctx)throw new Error("Personal creation draft requires actor scope");
+          const a=args as {where?:Record<string,unknown>;data?:Record<string,unknown>},data=a.data;
+          const exact=(v:Record<string,unknown>|undefined)=>v?.organizationId===ctx.organizationId&&v.userId===ctx.userId;
+          if(operation==="create"){if(!exact(data)||data&&"membership" in data)throw tenantMismatch(model,operation);}
+          else if(["findFirst","findMany","count","updateMany","deleteMany"].includes(operation)){
+            if(!exact(a.where))throw tenantMismatch(model,operation);
+            if(operation==="updateMany"&&data&&["organizationId","userId","kind","membership"].some(k=>k in data))throw tenantMismatch(model,operation);
+          }else throw new Error("Unsupported personal creation draft operation");
         }
         if (ctx && ORG_SCOPED_MODELS.has(modelKey)) {
           /* eslint-disable @typescript-eslint/no-explicit-any */

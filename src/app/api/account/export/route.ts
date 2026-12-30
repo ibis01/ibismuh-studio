@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
     userSettings,
     youtubeAccounts,
     providerCredentials,
+    personalCreationDrafts,
   ] = await Promise.all([
     db.video.findMany({ select: { id: true, topic: true, status: true, createdAt: true, youtubeUrl: true } }),
     db.channel.findMany(),
@@ -61,6 +62,7 @@ export async function GET(req: NextRequest) {
     // Secrets are exported as presence markers, never plaintext.
     rawDb.youTubeAccount.findMany({ where: { userId }, select: { channelId: true, channelTitle: true, createdAt: true } }),
     rawDb.providerCredential.findMany({ where: { userId }, select: { capability: true, provider: true, baseUrl: true } }),
+    db.personalCreationDraft.findMany({where:{organizationId,userId},select:{kind:true,payloadJson:true,updatedAt:true}}),
   ]);
 
   return NextResponse.json(
@@ -81,6 +83,7 @@ export async function GET(req: NextRequest) {
         settings: userSettings,
         youtube: youtubeAccounts,
         providerCredentials,
+        personalCreationDrafts,
       },
       note: "Binary artifacts (renders, voiceovers, art) live under uploads/<videoId>/ on the server; contact the operator for a full archive.",
     },

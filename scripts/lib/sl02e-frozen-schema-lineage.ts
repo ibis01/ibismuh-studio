@@ -74,27 +74,62 @@ const projectionChanges:readonly Change[]=[
     "reviewed": " const {db}=await import(\"../src/lib/db\");\n assert.equal(await db.groqDirectorGrant.count(),0,\"Fresh current grant table is present and empty\");\n assert.equal(await db.providerSpendRetention.count(),0,\"Fresh current retention table is present and empty\");\n fixtureAppRows="
   }
 ];
+const personalDraftChanges:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "  personalCreationDrafts PersonalCreationDraft[]\n\n"
+  },
+  {
+    "original": "",
+    "reviewed": "\n// Private draft inputs, scoped to the acting membership. A null payload is an\n// explicit discard tombstone; a fresh revision prevents stale recreation.\nmodel PersonalCreationDraft {\n  organizationId String\n  userId          String\n  kind            String\n  revision        String\n  payloadJson     String?\n  createdAt       DateTime @default(now())\n  updatedAt       DateTime @updatedAt\n  membership      Membership @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade)\n\n  @@id([organizationId, userId, kind])\n  @@index([userId])\n}\n\n"
+  }
+];
+// Reconstruct the *exact* schema at the LNT-A milestone for its populated
+// predecessor harness. The private-draft migration is newer than that
+// milestone: remove only its reviewed additions before reversing LNT-A.
+// Both historical and current hashes are explicit; future schema changes
+// must be reviewed rather than silently stripped.
+export function restoreLntASchema(current:string,pg:boolean):string{
+ const eraSha=pg?"dd97e66205798b03e5f78f28c28ad41c83b012fdc27a8aa8ac723e72a3f3772c":"295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d";
+ const eraBlob=pg?"8a7ba7d09bc2d6207d632a192c8963bb8148e872":"bab6326966f0cd9ad7202c926e0fd5d4eab94ab1";
+ const draftSha=pg?"64ddd022d640455fa207119e389f938ea8bb4fc3685ecef7fca57fd2f2eea67b":"e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35";
+ const draftBlob=pg?"4694a63e999d05268b1572e342b4656c718ad309":"a463918024af8497230cad6971abe07ebcd2e123";
+ const currentSha=sha(current);
+ if(currentSha===eraSha){assert.equal(blob(current),eraBlob,"Reviewed LNT-A era blob changed");return current;}
+ assert.equal(currentSha,draftSha,"Unreviewed schema after LNT-A");
+ assert.equal(blob(current),draftBlob,"Reviewed private draft schema blob changed");
+ const era=reverseExact(current,personalDraftChanges);
+ assert.equal(sha(era),eraSha,"Private draft schema must reverse exactly to LNT-A");
+ assert.equal(blob(era),eraBlob,"Restored LNT-A era blob changed");
+ return era;
+}
 export function verifySL02JSchemaLineage(current:string,expected:string){
  const originalSha256="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb",originalGitBlob="c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen schema lineage");
  const sl02jSha256="cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9",sl02jGitBlob="7220238720595e40ca6ce5dd4ea87b8443b31b2f",sl02j3Sha256="c20c8fbfd961d14e3db506f5f089effdf071b6661ab37ab3fdddc1dddb41dd56",sl02j3GitBlob="d024fee29645338cd0aa781116b4db1c036e9d20";
- let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"|"LNT-A-additive-only"="SL02J-additive-only";
+ let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"|"LNT-A-additive-only"|"PERSONAL-DRAFT-additive-only"="SL02J-additive-only";
  const j5Sha="054487c9771ee0b51e72af684761a1c25f9ae8c446a16ac950824c0c45cbf268",j5Blob="6b814bc96c14bacbb4b320224663cbc1e0a58a7d";
- if(currentSha256==="295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d"){
-  assert.equal(currentGitBlob,"bab6326966f0cd9ad7202c926e0fd5d4eab94ab1","Reviewed LNT-A SQLite schema blob changed");
-  sl02j=reverseExact(current,schemaLntAChanges);kind="LNT-A-additive-only";
+ const lntSha="295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d",lntBlob="bab6326966f0cd9ad7202c926e0fd5d4eab94ab1";
+ if(currentSha256==="e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35"){
+  assert.equal(currentGitBlob,"a463918024af8497230cad6971abe07ebcd2e123","Reviewed private draft SQLite schema blob changed");
+  sl02j=reverseExact(current,personalDraftChanges);kind="PERSONAL-DRAFT-additive-only";
+  assert.equal(sha(sl02j),lntSha,"Private draft schema must reverse exactly to LNT-A");
+ }
+ if(sha(sl02j)===lntSha){
+  assert.equal(blob(sl02j),lntBlob,"Reviewed LNT-A SQLite schema blob changed");
+  sl02j=reverseExact(sl02j,schemaLntAChanges);if(kind!=="PERSONAL-DRAFT-additive-only")kind="LNT-A-additive-only";
   assert.equal(sha(sl02j),j5Sha,"LNT-A must reverse exactly to J5");
  }
  if(sha(sl02j)===j5Sha){
   assert.equal(blob(sl02j),j5Blob,"Reviewed J5 SQLite schema blob changed");
-  sl02j=reverseExact(sl02j,schemaJ5Changes);if(kind!=="LNT-A-additive-only")kind="SL02J5-additive-only";
+  sl02j=reverseExact(sl02j,schemaJ5Changes);if(kind!=="LNT-A-additive-only"&&kind!=="PERSONAL-DRAFT-additive-only")kind="SL02J5-additive-only";
   assert.equal(sha(sl02j),sl02j3Sha256,"J5 must reverse exactly to J3");
  }
  if(sha(sl02j)===sl02j3Sha256){
   assert.equal(blob(sl02j),sl02j3GitBlob,"Reviewed J3 SQLite schema blob changed");
   assert.ok(schemaJ3Changes.every(c=>c.original===""&&c.reviewed.length>0),"Non-additive J3 schema lineage");
   sl02j=reverseExact(sl02j,schemaJ3Changes);
-  if(kind!=="SL02J5-additive-only"&&kind!=="LNT-A-additive-only")kind="SL02J3-additive-only";
+  if(kind!=="SL02J5-additive-only"&&kind!=="LNT-A-additive-only"&&kind!=="PERSONAL-DRAFT-additive-only")kind="SL02J3-additive-only";
  }
  assert.equal(sha(sl02j),sl02jSha256,"Unreviewed current SQLite schema change");
  assert.equal(blob(sl02j),sl02jGitBlob,"Reviewed SQLite schema blob changed");
