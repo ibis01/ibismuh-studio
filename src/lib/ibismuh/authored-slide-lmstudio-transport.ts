@@ -48,7 +48,7 @@ export async function invokeLmStudioCompact(origin:string,model:string,pin:LmStu
       signal.throwIfAborted();
       if(!isHermeticNetGuardTransport())throw new ModelDirectionFailure("stale-input");
       let r:Response;
-      try{r=await safeFetch(origin+path,{method,...(data===undefined?{}:{headers:{"Content-Type":"application/json"},body:data}),privateDestinations:["127.0.0.1"],maxRedirects:0,maxBytes:65536,timeoutMs:deadlineMs,signal});}
+      try{r=await safeFetch(origin+path,{method,...(data===undefined?{}:{headers:{"Content-Type":"application/json"},body:data}),requireHermeticTransport:true,privateDestinations:["127.0.0.1"],maxRedirects:0,maxBytes:65536,timeoutMs:deadlineMs,signal});}
       catch(e){if(signal.aborted)throw signal.reason;if(e instanceof Error&&e.name==="TimeoutError")throw new ModelDirectionFailure("deadline");throw new ModelDirectionFailure("transport");}
       if(!r.ok)throw new ModelDirectionFailure("http-refusal",r.status);
       try{return await r.json();}catch{return invalid();}

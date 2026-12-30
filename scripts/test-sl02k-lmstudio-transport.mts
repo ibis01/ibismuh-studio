@@ -1,8 +1,26 @@
 // Synthetic local compatibility fixtures only; zero actual network or models.
 import assert from "node:assert/strict";
-import { __installTestTransport } from "../src/lib/ibismuh/net-guard";
+import { __installTestTransport,safeFetch } from "../src/lib/ibismuh/net-guard";
 import { LMSTUDIO_ATTESTATION,readLmStudioPin,verifyLmStudioLoadedModel,parseLmStudioCompactReply,invokeLmStudioCompact } from "../src/lib/ibismuh/authored-slide-lmstudio-transport";
 import type { CompactPlanningRequest } from "../src/lib/ibismuh/authored-slide-compact-planning";
+// Use an intentionally non-network protocol: a broken test cannot create
+// actual loopback/DNS traffic, and the real path rejects it before network IO.
+const inertUrl="fixture://never-network",wireBody=new Blob(["exact detached body"]);
+let retained=0,replacement=0;
+__installTestTransport(async(url,init)=>{retained++;assert.equal(String(url),inertUrl);assert.equal(new TextDecoder().decode(init?.body as Uint8Array),"exact detached body");return Response.json({captured:true});});
+const pending=safeFetch(inertUrl,{method:"POST",body:wireBody,requireHermeticTransport:true});
+// toWireBody awaits Blob.arrayBuffer; teardown happens before continuation.
+__installTestTransport(null);
+assert.deepEqual(await(await pending).json(),{captured:true});
+assert.equal(retained,1);
+let shaped=0;const absentBody=new Blob(["not shaped"]);absentBody.arrayBuffer=async()=>{shaped++;return new ArrayBuffer(0);};
+await assert.rejects(()=>safeFetch(inertUrl,{method:"POST",body:absentBody,requireHermeticTransport:true}),/Hermetic transport required/);assert.equal(shaped,0);
+// Replacement while shaping must not redirect the already acquired mock.
+__installTestTransport(async()=>{retained++;return Response.json({captured:true});});
+const replaced=safeFetch(inertUrl,{method:"POST",body:"exact bytes",requireHermeticTransport:true});
+__installTestTransport(async()=>{replacement++;return Response.json({wrong:true});});
+assert.deepEqual(await(await replaced).json(),{captured:true});
+assert.equal(retained,2);assert.equal(replacement,0);__installTestTransport(null);
 const model="fixture-instance",pin=readLmStudioPin(model,"fixture/model",LMSTUDIO_ATTESTATION);
 assert.ok(pin);assert.equal(readLmStudioPin(model,"fixture/model","LM Link enabled"),null);assert.equal(readLmStudioPin(model,undefined,LMSTUDIO_ATTESTATION),null);
 const metadata=()=>({models:[{key:pin.modelKey,type:"llm",format:"gguf",loaded_instances:[{id:model,config:{context_length:8192}}]}]});
