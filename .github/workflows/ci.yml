@@ -271,6 +271,8 @@ jobs:
         run: npm run test:kb02-asset-library
       - name: KB-03 Ken Burns quality (offline)
         run: npm run test:kb03-kenburns-quality
+      - name: Story fresh comparable asset rotation (offline)
+        run: npm run test:kb-story-fresh-rotation
       - name: KB-03 caption integrity (offline)
         run: npm run test:kb03-caption-integrity
       - name: TR-01 native Story frame clock and boundary repair (offline)
@@ -546,6 +548,8 @@ jobs:
       # Self-seeding/cleanup fixtures on the bootstrapped SQLite DB.
       - name: Studio artifact battery (ADR 0002 — real render + QC gate)
         run: npm run test:studio-artifact
+      - name: Story rotation authority (authenticated disposable SQLite, metadata only)
+        run: npm run test:kb-story-rotation-authority
 
       # Phase 2 (data-integrity UI): the error/empty/last-good states are
       # pinned by source — non-2xx JSON never renders as empty, settings

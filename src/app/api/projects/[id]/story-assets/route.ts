@@ -69,7 +69,7 @@ async function load(id: string, readOnlyAdvice=false) {
     const window = state.planRevision?.plan.beats.find((beat) => beat.sceneRef === sceneId)?.narrationWindow;
     return window ? window.endMs - window.startMs : 0;
   };
-  const reviews = briefs.shots.flatMap((shot) => buildSceneStoryAssetReview([shot], assets, { priorAssetIds: prior, islamicHistory: policy(projectPolicy), minimumDurationMs: minimumDurationMs(shot.sceneId) }));
+  const reviews = briefs.shots.flatMap((shot) => buildSceneStoryAssetReview([shot], assets, { priorAssetIds: classic ? prior : [...latest.entries()].filter(([scene,d])=>scene!==shot.sceneId&&d.status!=="declined"&&d.assetId).map(([,d])=>d.assetId as string), islamicHistory: policy(projectPolicy), minimumDurationMs: minimumDurationMs(shot.sceneId), preferFreshStory: !classic }));
   for (const review of reviews) {
     const saved = latest.get(review.sceneId);
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
