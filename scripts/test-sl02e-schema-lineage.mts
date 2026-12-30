@@ -12,11 +12,12 @@ assert.throws(()=>verifySL02JSchemaLineage(schema.replace("tokenCeiling         
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("groqDirectorGrant GroqDirectorGrant?","groqDirectorGrant GroqDirectorGrant"),original),/Unreviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection+"\n// unreviewed change"),/beyond reviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection.replace("assert.equal(parityRows,100)","assert.equal(parityRows,99)")),/beyond reviewed/);
-assert.equal(verifySL02JSchemaLineage(schema,original).kind,"LNT-A-additive-only");
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("currentLegacyNarrationTakeId String?","currentLegacyNarrationTakeId String"),original),/Unreviewed/);
+assert.equal(verifySL02JSchemaLineage(schema,original).kind,"PERSONAL-DRAFT-additive-only");
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("revisionToken String?","revisionToken String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("authoritySignature    String?","authoritySignature    String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("nativeJobPayloadDigest String?","nativeJobPayloadDigest String"),original),/Unreviewed/);
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("payloadJson     String?","payloadJson     String"),original),/Unreviewed/);
 const lock=readFileSync("package-lock.json","utf8"),lockSha="5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620";
 const lineage=verifySL02J5LockLineage(lock,lockSha);
 assert.equal(lineage.kind,"SL02J5-dependabot-206-reversible");
@@ -33,4 +34,4 @@ assert.throws(()=>verifySL02J5LockLineage(lock.replace('"license": "MIT"','"lice
 assert.throws(()=>verifySL02J5LockLineage(lock,"0".repeat(64)),/Unexpected frozen/);
 assert.throws(()=>verifySL02J5LockLineage(lock.replace('"groq-sdk": "1.6.0"','"groq-sdk": "1.6.1"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock+"\n",lockSha),/Unreviewed/);
-console.log("SL02E frozen lineage PASS: exact reversible schema, projection, J5 SDK and #206 lock ancestry; original guards retained plus dependency tamper refusals");
+console.log("SL02E frozen lineage PASS: exact reversible private-draft/LNT-A schema, projection, J5 SDK and #206 lock ancestry; all original and dependency tamper refusals retained");

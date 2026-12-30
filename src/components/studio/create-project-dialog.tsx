@@ -3,7 +3,7 @@
 // create-project-dialog.tsx — the create flow: lane picker grid + brief form.
 // Aspect choices respect lane.supportedAspects (slides is pinned 9:16).
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -31,6 +31,9 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CreateProjectBody, ProjectState } from "@/lib/ibismuh/api-dto";
 import { VOICES, voicesForLane, isLocalNarrationVoiceId, supportsLocalNarrationVoiceForLane } from "@/lib/ibismuh/studio-catalogs";
 import { LANE_ORDER, LANE_REGISTRY, LANE_UI_META, type VideoType } from "@/lib/ibismuh/studio-lanes";
+import {useDraftField,type Controller} from "@/components/ibismuh/personal-creation-draft-provider";
+import {PrivateCreationDraftStatus} from "@/components/ibismuh/private-creation-draft-status";
+import {blankStudioBrief,type StudioBriefInput} from "@/lib/ibismuh/common-creation-draft-contract";
 import { ApiClientError, createProject } from "./api-client";
 
 const ICON_BY_NAME: Record<string, LucideIcon> = {
@@ -60,44 +63,27 @@ interface CreateProjectDialogProps {
   onOpenChange: (open: boolean) => void;
   defaultLane: VideoType | null;
   onCreated: (state: ProjectState) => void;
+  draftController:Controller<StudioBriefInput>;
 }
 
-export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated }: CreateProjectDialogProps) {
-  const [lane, setLane] = useState<VideoType>(defaultLane ?? "classic");
-  const [title, setTitle] = useState("");
-  const [titleTouched, setTitleTouched] = useState(false);
-  const [topic, setTopic] = useState("");
-  const [script, setScript] = useState("");
-  const [tone, setTone] = useState<string>("informative");
-  const [aspect, setAspect] = useState<string>("16:9");
-  const [voice, setVoice] = useState<string>(VOICES[0].id);
-  const [characterName, setCharacterName] = useState("");
-  const [characterDescription, setCharacterDescription] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const contract = LANE_REGISTRY[lane];
-  const aspects = contract.supportedAspects;
-
-  // reset when opened with a new preselected lane — React's documented
-  // "adjust state when a prop changes" pattern (guarded render-phase setState,
-  // never an effect: effects that setState synchronously cascade renders).
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      const next = defaultLane ?? "classic";
-      setLane(next);
-      setAspect(LANE_REGISTRY[next].supportedAspects[0]);
-      setTitleTouched(false);
-      setTitle("");
-      setTopic("");
-      setScript("");
-      setTone("informative");
-      setVoice(VOICES[0].id);
-      setCharacterName("");
-      setCharacterDescription("");
-    }
-  }
+export function CreateProjectDialog(props:CreateProjectDialogProps){
+  const {open,onOpenChange,draftController}=props;
+  if(!open)return null;
+  if(!draftController.hydrated||draftController.phase==="loading")return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent><DialogHeader><DialogTitle>New project</DialogTitle><DialogDescription>Resume your private creation draft.</DialogDescription></DialogHeader><PrivateCreationDraftStatus controller={draftController} label="Private Studio creation draft"/></DialogContent></Dialog>;
+  return <CreateProjectDialogBody key={draftController.generation} {...props}/>;
+}
+function CreateProjectDialogBody({open,onOpenChange,defaultLane,onCreated,draftController}:CreateProjectDialogProps){
+  const fallbackLane=defaultLane??"classic";
+  const seed=draftController.hasDraft?draftController.draft:{...blankStudioBrief(),lane:fallbackLane,aspect:LANE_REGISTRY[fallbackLane].supportedAspects[0] as StudioBriefInput["aspect"],voice:VOICES[0].id};
+  const [brief,setBrief]=useDraftField(seed,next=>draftController.change(()=>next));
+  const field=<K extends keyof StudioBriefInput>(key:K)=>(value:SetStateAction<StudioBriefInput[K]>)=>setBrief(old=>({...old,[key]:typeof value==="function"?(value as (v:StudioBriefInput[K])=>StudioBriefInput[K])(old[key]):value}));
+  const {lane,title,titleTouched,topic,script,tone,aspect,voice,characterName,characterDescription}=brief;
+  const setLane=field("lane"),setTitle=field("title"),setTitleTouched=field("titleTouched"),setTopic=field("topic"),setScript=field("script"),setTone=field("tone"),setVoice=field("voice"),setCharacterName=field("characterName"),setCharacterDescription=field("characterDescription");
+  const setAspect=(a:string)=>field("aspect")(a as StudioBriefInput["aspect"]);
+  const [submitting,setSubmitting]=useState(false);
+  const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+  const draftBlocked=draftController.phase!=="saved";
+  const contract=LANE_REGISTRY[lane],aspects=contract.supportedAspects;
 
   // default title: "<Lane title>: <topic trunc 24>" — DERIVED, never synced
   // into state: the input shows the untouched default until the user types.
@@ -113,6 +99,9 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
       toast.error("Topic is required", { description: "Describe what the video should say — the planner builds from it." });
       return;
     }
+    const proof=draftBlocked?null:await draftController.verifyCurrent();
+    if(!proof){toast.error("Review and save your draft first");return;}
+    if(!alive.current||!draftController.isCurrent())return;
     setSubmitting(true);
     try {
       const body: CreateProjectBody = {
@@ -128,8 +117,10 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
         if (characterName.trim()) body.characterName = characterName.trim();
         if (characterDescription.trim()) body.characterDescription = characterDescription.trim();
       }
-      const state = await createProject(body);
+      const state = await createProject(body,proof);
+      if(!alive.current||!draftController.isCurrent())return;
       toast.success("Project created", { description: `${state.project.title} is ready in the ${LANE_UI_META[lane].title} lane.` });
+      field("created")(true);
       onCreated(state);
       onOpenChange(false);
     } catch (err) {
@@ -153,6 +144,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
           </DialogDescription>
         </DialogHeader>
 
+        <PrivateCreationDraftStatus controller={draftController} label="Private Studio creation draft"/>
         {/* lane picker */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Video lane">
           {LANE_ORDER.map((l) => {
@@ -315,7 +307,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaultLane, onCreated
           <Button
             className="h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
             onClick={() => void submit()}
-            disabled={submitting}
+            disabled={submitting||draftBlocked}
           >
             {submitting && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-hidden />}
             Create project

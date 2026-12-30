@@ -1,3 +1,4 @@
+import {draftCreationRefusal} from "@/lib/ibismuh/personal-creation-draft-submission";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -95,6 +96,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const draftRefusal=await draftCreationRefusal(req,"batch",body);if(draftRefusal)return draftRefusal;
     const topic = String(body.topic ?? "").trim();
     if (!topic)
       return NextResponse.json({ error: "Topic is required" }, { status: 400 });

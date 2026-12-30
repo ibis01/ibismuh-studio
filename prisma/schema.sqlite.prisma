@@ -122,9 +122,28 @@ model Membership {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  personalCreationDrafts PersonalCreationDraft[]
+
   @@unique([userId, organizationId])
   @@index([organizationId])
 }
+
+// Private draft inputs, scoped to the acting membership. A null payload is an
+// explicit discard tombstone; a fresh revision prevents stale recreation.
+model PersonalCreationDraft {
+  organizationId String
+  userId          String
+  kind            String
+  revision        String
+  payloadJson     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  membership      Membership @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade)
+
+  @@id([organizationId, userId, kind])
+  @@index([userId])
+}
+
 
 // Server-side sessions (7-day expiry, revocable). The cookie carries an HMAC
 // token whose payload includes sid; requireUser() resolves the Session row to

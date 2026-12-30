@@ -1,4 +1,5 @@
 "use client";
+import {draftSubmissionHeaders,type DraftSubmissionProof} from "@/lib/ibismuh/personal-creation-draft-submission-proof";
 
 import type { TransitionStyle } from "@/lib/ibismuh/transitions";
 import type { StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
@@ -90,8 +91,8 @@ export async function getStudioRenderStatus(id: string, signal?: AbortSignal): P
   return request(`/api/projects/${encodeURIComponent(id)}/render-status`, { signal, cache: "no-store", credentials: "same-origin" });
 }
 
-export async function createProject(body: CreateProjectBody): Promise<ProjectState> {
-  return request<ProjectState>("/api/projects", jsonBody(body));
+export async function createProject(body: CreateProjectBody,proof?:DraftSubmissionProof): Promise<ProjectState> {
+  return request<ProjectState>("/api/projects", {...jsonBody(body),headers:draftSubmissionHeaders(proof)});
 }
 
 export async function updateProject(id: string, body: UpdateProjectBody): Promise<ProjectState> {
