@@ -1,3 +1,4 @@
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL } from "./legacy-voice-selection";
 import { runAuthoredSlidesJob } from "./authored-slides";
 // Video-stage background job bodies (Stage 3 close-out).
 //
@@ -188,6 +189,7 @@ export async function runVoiceoverJob(
   const ctx = assertCtx("runVoiceoverJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
 
   const scenes = video.format === "story" ? parseScenes(video.scenes) : [];

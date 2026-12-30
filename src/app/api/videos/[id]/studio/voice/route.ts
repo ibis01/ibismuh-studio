@@ -26,6 +26,7 @@
 // doc-undoable), refreshes its audio pools, and the parent re-fetches the
 // row so the picker shows the new narrator.
 
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   let body;
   try {
     body = await parseJson(req, voiceSwapSchema);
+    if(isLegacyDirectSelection(video.voice)||isLegacyDirectSelection(body.voice))return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
   } catch (err) {
     if (err instanceof ApiValidationError)
       return NextResponse.json({ error: err.message }, { status: 400 });

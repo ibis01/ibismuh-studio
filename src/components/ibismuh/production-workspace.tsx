@@ -1,5 +1,6 @@
 "use client";
 
+import { isLegacyDirectSelection,legacyDirectScope,LOCAL_REPLACEMENT_REFUSAL } from "@/lib/ibismuh/legacy-voice-selection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generationFlows, generationLane } from "@/lib/ibismuh/generation-flow";
 import { LANE_UI_META } from "@/lib/ibismuh/video-lanes";
@@ -371,7 +372,9 @@ export function ProductionWorkspace({
   const [voiceUrl, setVoiceUrl] = useState("");
   const [voiceFile, setVoiceFile] = useState<File | null>(null);
   const [pickedVoice, setPickedVoice] = useState<string>(video?.voice ?? "jam");
-  const { voices, cloneStatus, cloneHint } = useVoices();
+  const directScope=video?legacyDirectScope(video):undefined;
+  const { voices, cloneStatus, cloneHint } = useVoices(directScope);
+  const directUnavailable=isLegacyDirectSelection(pickedVoice)||isLegacyDirectSelection(video?.voice??"");
 
   // Voice cloning (Zhipu GLM-TTS-Clone) — clone a voice from a short sample,
   // then narrate with it like any studio voice.
@@ -398,7 +401,7 @@ export function ProductionWorkspace({
   // re-seed that lands an off-catalog voice wins, as before).
   const [seedVoiceVideoId, setSeedVoiceVideoId] = useState<string | null>(video?.id ?? null);
   const [seedVoice, setSeedVoice] = useState<string | null>(video?.voice ?? null);
-  if (voices.length && !voices.some((v) => v.id === pickedVoice)) {
+  if (!directScope&&!isLegacyDirectSelection(pickedVoice)&&voices.length && !voices.some((v) => v.id === pickedVoice)) {
     setPickedVoice(voices[0].id);
   }
   if (video && (seedVoiceVideoId !== video.id || seedVoice !== video.voice)) {
@@ -1463,6 +1466,7 @@ export function ProductionWorkspace({
     setBusy("voice");
     try {
       if (voiceMode === "tts") {
+        if(directUnavailable)throw Error(LOCAL_REPLACEMENT_REFUSAL);
         // Persist the voice choice first, then re-run the TTS stage.
         if (pickedVoice !== video.voice) {
           const patch = await fetch(`/api/videos/${video.id}`, {
@@ -3389,10 +3393,11 @@ export function ProductionWorkspace({
                     Tap the <span className="text-primary">▶</span> next to a voice to hear how it
                     sounds before committing.
                   </p>
+                  {directUnavailable&&<p role="status" className="text-xs text-muted-foreground">{LOCAL_REPLACEMENT_REFUSAL}</p>}
                   <Button
                     size="sm"
                     className="w-full bg-brand-gradient hover:opacity-90 font-medium"
-                    disabled={busy === "voice" || !video.script}
+                    disabled={busy === "voice" || !video.script || directUnavailable || !!voices.find(v=>v.id===pickedVoice)?.disabled}
                     onClick={applyVoice}
                     title={!video.script ? "Write the script first — TTS reads the narration" : "Regenerate the voiceover with this voice"}
                   >

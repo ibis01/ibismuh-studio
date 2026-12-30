@@ -1,3 +1,4 @@
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { deleteAuthoredSlides,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
@@ -125,6 +126,9 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
+  if(typeof body.voice==="string"&&isLegacyDirectSelection(body.voice) || isLegacyDirectSelection(video.voice)&&(body.voice!==undefined||body.ttsSpeed!==undefined)){
+    return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
+  }
   const data: Record<string, unknown> = {};
 
   // --- WB-PLAYBOOKS Phase Six: the revision-bound ROW-LANE playbook apply ---

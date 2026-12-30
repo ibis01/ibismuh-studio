@@ -12,6 +12,7 @@
 // (audition/delete) use the VoiceProfile ROW id. /api/voices returns both
 // (voices + profiles) so this view never has to guess.
 
+import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollIntoViewRespectMotion } from "@/lib/ibismuh/ui-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -78,13 +79,14 @@ const PROVIDER_LABELS: Record<string, string> = {
 
 export function VoiceView() {
   const { toast } = useToast();
-  const { voices, provider, cloneStatus, cloneHint } = useVoices();
+  const { voices, provider, cloneStatus, cloneHint } = useVoices("story");
   const { loading, playing, error: previewError, togglePreview } = useVoicePreview();
 
   // Management list (all clones regardless of the active provider) + usage data.
   const [profiles, setProfiles] = useState<CloneProfile[]>([]);
   const [characters, setCharacters] = useState<CharacterDTO[]>([]);
   const [defaultVoice, setDefaultVoice] = useState<string | null>(null);
+  const [defaultStoryVoice,setDefaultStoryVoice]=useState<string|null>(null);
   const [settingDefault, setSettingDefault] = useState<string | null>(null);
 
   // Clone form state (moved from the video detail dialog's clone tab).
@@ -151,7 +153,7 @@ export function VoiceView() {
       .catch(() => {});
     fetch("/api/settings", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setDefaultVoice(d?.settings?.defaultVoice ?? null))
+      .then((d) => {setDefaultVoice(d?.settings?.defaultVoice ?? null);setDefaultStoryVoice(d?.settings?.defaultStoryVoice||null);})
       .catch(() => {});
     // The generation is captured at ISSUE time: a save landing mid-flight
     // bumps pronSeq, and this read's late resolution then sees a newer
@@ -328,16 +330,16 @@ export function VoiceView() {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ defaultVoice: voiceId }),
+        body: JSON.stringify(isLegacyDirectSelection(voiceId)?{defaultStoryVoice:voiceId}:{defaultVoice:voiceId}),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error ?? "Could not save the default narrator");
       }
-      setDefaultVoice(voiceId);
+      if(isLegacyDirectSelection(voiceId))setDefaultStoryVoice(voiceId);else setDefaultVoice(voiceId);
       toast({
         title: `${label} is now the default narrator`,
-        description: "New videos in Create start with this voice.",
+        description: isLegacyDirectSelection(voiceId)?"Saved as a Story preference for supported workflows; legacy Create and other defaults remain unchanged.":"New videos in Create start with this voice.",
       });
     } catch (e) {
       toast({
@@ -405,7 +407,7 @@ export function VoiceView() {
       return;
     }
     const line = testText.trim();
-    const voiceId = defaultVoice ?? voices[0]?.id;
+    const voiceId = defaultStoryVoice ?? defaultVoice ?? voices.find(v=>!v.disabled)?.id;
     if (!line) {
       toast({ title: "Type a line to test first", variant: "destructive" });
       return;
@@ -516,7 +518,7 @@ export function VoiceView() {
         <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3 px-1">
           Narration voices
         </p>
-        {(provider === "kokoro" || provider === "piper") && <p className="text-xs text-muted-foreground mb-3 px-1">These are the active HTTP provider voices, not the installed local worker. Use the Direct local Michael or Joe audition in Voice Library above. The HTTP server must be configured and tested separately.</p>}
+        {(provider === "kokoro" || provider === "piper") && <p className="text-xs text-muted-foreground mb-3 px-1">Installed voices can be auditioned with the local worker at native 1× pace. Legacy narration replacement is unavailable; use supported native Story or authored Slides. HTTP voices are separate. Story preferences do not replace the global default.</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {voices.map((v) => {
             const profile = byProviderVoiceId.get(v.id);
@@ -525,7 +527,7 @@ export function VoiceView() {
             const isClone = profile != null;
             const displayName = isClone ? profile.name : v.label;
             const usedBy = charactersByVoice.get(v.id) ?? [];
-            const isDefault = defaultVoice === v.id;
+            const isDefault = v.local?defaultStoryVoice===v.id:defaultVoice===v.id;
             const isPlaying = playing === v.id;
             const isLoading = loading === v.id;
             return (
@@ -541,17 +543,17 @@ export function VoiceView() {
                         ? `Clone · ${profile.sourceLabel ?? "sample"}${
                             profile.durationSec ? ` · ${profile.durationSec.toFixed(0)}s` : ""
                           }`
-                        : `Provider voice · ${PROVIDER_LABELS[provider] ?? provider}`}
+                        : v.local?"Installed local · audition here":`Provider voice · ${PROVIDER_LABELS[provider] ?? provider}`}
                     </p>
                   </div>
                   {isDefault && (
                     <Badge
                       variant="outline"
                       className="border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs shrink-0"
-                      title="This voice pre-fills every new video in Create"
+                      title={v.local?"Saved Story preference; legacy generation unchanged":"This voice pre-fills new videos in Create"}
                     >
                       <Star className="h-2.5 w-2.5 mr-1 fill-current" />
-                      Default narrator
+                      {v.local?"Story preference":"Default narrator"}
                     </Badge>
                   )}
                 </div>
@@ -572,11 +574,12 @@ export function VoiceView() {
                   </div>
                 )}
 
+                {v.disabled&&v.reason&&<p className="text-xs text-muted-foreground">{v.reason}</p>}
                 <div className="mt-auto flex flex-wrap gap-2">
                   <Button
                     size="sm"
                     onClick={() => togglePreview(v.id)}
-                    disabled={isLoading}
+                    disabled={isLoading||v.disabled}
                     className={clsx(
                       "flex-1 min-w-[120px] font-medium",
                       isPlaying
@@ -603,17 +606,17 @@ export function VoiceView() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={settingDefault === v.id}
+                      disabled={settingDefault === v.id||v.disabled}
                       onClick={() => makeDefault(v.id, displayName)}
                       className="border-white/15 bg-white/4"
-                      title="Pre-fill this voice for every new video in Create"
+                      title={v.local?"Save a Story preference; legacy generation unchanged":"Pre-fill this voice for new videos in Create"}
                     >
                       {settingDefault === v.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         <Star className="h-3.5 w-3.5" />
                       )}
-                      Set default
+                      {v.local?"Save Story preference":"Set default"}
                     </Button>
                   )}
                 </div>

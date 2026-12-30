@@ -42,6 +42,7 @@
 // Pure pieces (narration split, doc surgery) are exported for unit tests;
 // the orchestrator is the only part that touches fs / TTS / storage.
 
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL } from "./legacy-voice-selection";
 import fs from "fs";
 import path from "path";
 import type { Video } from "@prisma/client";
@@ -301,6 +302,7 @@ export interface ClipOpResult {
 }
 
 export async function performClipOp(video: Video, body: ClipOpBody): Promise<ClipOpResult> {
+  if(isLegacyDirectSelection(video.voice)&&(body.action==="split"||body.action==="revoice"))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if (video.format !== "story")
     throw new Error("Clip editing is for scene-format videos");
   if (video.renderMode === "slides")
@@ -537,6 +539,7 @@ export async function performVoiceSwap(
     throw new Error("Re-voicing reads with a studio voice — re-attach the per-scene voiceover first (this video uses custom audio)");
   if (!video.hasVoiceover)
     throw new Error("Generate the voiceover first — the studio re-voices existing reads");
+  if(isLegacyDirectSelection(newVoice)||isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if (newVoice === video.voice)
     throw new Error("That's the current narrator — pick a different voice");
   const doc = parseTimeline(video.timeline);
@@ -639,6 +642,7 @@ export async function performPaceChange(
   video: Video,
   newSpeed: number
 ): Promise<PaceChangeResult> {
+  if(isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if (video.format !== "story")
     throw new Error("Pacing is picked in the Timeline Studio — scene-format videos only");
   if (video.voiceSource !== "tts")

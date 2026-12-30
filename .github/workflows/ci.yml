@@ -1566,6 +1566,9 @@ jobs:
       - name: SL02J6 owner consent and separate qualification browser (hermetic SDK)
         run: npm run test:sl02j6-live-qualification-browser
 
+      - name: Installed local legacy Voice Studio and Inspector browser (synthetic worker)
+        run: npm run test:legacy-local-voice-browser
+
       # The whiteboard SMOKE RENDER — the CI frame-output tripwire (the
       # 2026-12-07 external review's P0-4: "a unit-only green build cannot
       # regress frame output silently"). The unit suite exercises

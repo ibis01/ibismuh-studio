@@ -277,7 +277,7 @@ export const voiceSwapSchema = z.object({
     .trim()
     .min(1, "Pick a voice to narrate with")
     .max(64)
-    .regex(/^[A-Za-z0-9_-]+$/, "Voice ids are slugs or clone ids"),
+    .regex(/^(?:[A-Za-z0-9_-]+|(?:kokoro|piper):[A-Za-z0-9_-]+)$/i, "Choose a valid voice identity"),
 });
 
 /** POST /studio/pace — S11: the pacing pick. Shape only (a finite number
