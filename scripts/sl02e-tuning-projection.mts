@@ -9,7 +9,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {canonicalStringify,sha256Hex,sha256HexBytes} from "../src/lib/ibismuh/canonical";
 import {decideDirectionTreatment,directionMetadataTerms,type VisualMetadataEvidence,type VisualTreatmentDecision} from "./lib/sl02e-visual-treatment";
-import {verifySL02JSchemaLineage,verifySL02EProjectionLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage} from "./lib/sl02e-frozen-schema-lineage";
 import type {EditorialReview} from "../src/lib/ibismuh/authored-slide-editorial-review";
 import type {AuthoredSlideDirectionInput} from "../src/lib/ibismuh/authored-slide-direction-contract";
 
@@ -35,7 +35,10 @@ const expectedSchema=baseline.sourceFiles.find(s=>s.path==="prisma/schema.sqlite
 assert.ok(expectedSchema,"Frozen receipt must bind the SQLite schema");
 const schemaLineage=verifySL02JSchemaLineage(readFileSync(join(root,expectedSchema.path),"utf8"),expectedSchema.sha256);
 const projectionLineage=verifySL02EProjectionLineage(readFileSync(join(root,"scripts/sl02e-tuning-projection.mts"),"utf8"));
-for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"SL02D frozen source changed: "+source.path);
+const expectedLock=baseline.sourceFiles.find(s=>s.path==="package-lock.json");
+assert.ok(expectedLock,"Frozen receipt must bind dependency lock");
+const lockLineage=verifySL02J5LockLineage(readFileSync(join(root,expectedLock.path),"utf8"),expectedLock.sha256);
+for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path&&source.path!==expectedLock.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"SL02D frozen source changed: "+source.path);
 const manifest=JSON.parse(readFileSync(join(root,"validation/sl02b/briefs.json"),"utf8")) as {briefs:Brief[]};
 assert.equal(sha256Hex(canonicalStringify(manifest)),expectedManifest,"Frozen manifest changed");
 const tuning=manifest.briefs.filter(b=>b.split==="tuning");
@@ -155,6 +158,6 @@ const historicalReceipt={...historicalReport,receiptFingerprint:sha256Hex(canoni
 const frozenReceiptBytes=readFileSync(join(root,"docs/quality/sl02e/tuning-advisor-receipt.json"));
 assert.equal(sha256HexBytes(frozenReceiptBytes),"4916ac6eae042c5e3840efe5642101832071da39f4c85ba4b94fa496a70c23a5","Frozen SL02E receipt bytes changed");
 assert.equal(frozenReceiptBytes.toString("utf8"),JSON.stringify(historicalReceipt,null,2)+"\n","Committed SL02E projection does not reproduce under reviewed schema lineage");
-console.log(JSON.stringify({kind:"SL02J-SL02E-reviewed-schema-compatibility",schemaLineage,projectionLineage,currentReceiptFingerprint:receipt.receiptFingerprint,historicalReceiptFingerprint:historicalReceipt.receiptFingerprint,generatedSchemaDrift:"none",frozenProjectionBytesReproduced:true,networkAttempts,heldOutGenerated:0,heldOutScored:0}));
+console.log(JSON.stringify({kind:"SL02J-SL02E-reviewed-schema-compatibility",schemaLineage,projectionLineage,lockLineage,currentReceiptFingerprint:receipt.receiptFingerprint,historicalReceiptFingerprint:historicalReceipt.receiptFingerprint,generatedSchemaDrift:"none",frozenProjectionBytesReproduced:true,networkAttempts,heldOutGenerated:0,heldOutScored:0}));
 if(args.length===2)writeFileSync(resolve(root,args[1]),receiptText,{flag:"wx",mode:0o600});
 console.log(JSON.stringify({kind:receipt.kind,receiptFingerprint:receipt.receiptFingerprint,summary:receipt.summary,actualLayouts:receipt.actualLayouts,recommendations,reasons,heldOut:receipt.heldOut,networkAttempts}));

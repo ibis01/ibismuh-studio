@@ -69,15 +69,11 @@ export function buildModelPlanningRequest(base:AuthoredSlideDirectionDraft,optio
   };
   return {...body,requestFingerprint:hash(body)};
 }
-export function validateModelPlanningResult(base:AuthoredSlideDirectionDraft,request:ModelPlanningRequest,raw:unknown,identity:ModelDirectionIdentity,previous?:ModelDirectionDraft):ModelDirectionDraft{
+/** Identity-neutral source checks shared with separately labeled external
+ * qualification. No provider or model digest is inferred here. */
+export function validateModelEditorialRows(base:AuthoredSlideDirectionDraft,request:ModelPlanningRequest,raw:unknown,previous?:ModelDirectionDraft){
   const expected=buildModelPlanningRequest(base,{sceneRef:request.sceneRef,previous});
   check(same(expected,request),"request binding changed");
-  check(identity.execution==="configured-local"||identity.execution==="hermetic-mock","invalid provider execution identity");
-  const provider=string(identity.provider,80,"provider");
-  check(/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(provider),"invalid provider identifier");
-  const model=string(identity.model,160,"model"),modelDigest=string(identity.modelDigest,71,"model digest");
-  check(/^(?:sha256:)?[0-9a-f]{64}$/.test(modelDigest),"invalid model digest");
-  if(identity.usage)check([identity.usage.promptTokens,identity.usage.resultTokens,identity.usage.deadlineMs].every(n=>Number.isSafeInteger(n)&&n>=0)&&identity.usage.deadlineMs>0,"invalid measured usage");
   let parsed:unknown=raw;
   if(typeof raw==="string"){
     check(Buffer.byteLength(raw)<=40000,"response too large");
@@ -117,9 +113,22 @@ export function validateModelPlanningResult(base:AuthoredSlideDirectionDraft,req
     return {...source,headline:reply.headline,objective:reply.objective,visualBrief:reply.visualBrief,motionSuggestion:reply.motionSuggestion,
       modelDirection:{evidenceQuote,arc:reply.arc,visualTreatment,pacingRationale,musicRationale,candidateAssetIds:ids}};
   });
+  return {checked,resultFingerprint:typeof raw==="string"?sha256Hex(raw):hash(parsed)};
+}
+
+export function validateModelPlanningResult(base:AuthoredSlideDirectionDraft,request:ModelPlanningRequest,raw:unknown,identity:ModelDirectionIdentity,previous?:ModelDirectionDraft):ModelDirectionDraft{
+  const expected=buildModelPlanningRequest(base,{sceneRef:request.sceneRef,previous});
+  check(same(expected,request),"request binding changed");
+  check(identity.execution==="configured-local"||identity.execution==="hermetic-mock","invalid provider execution identity");
+  const provider=string(identity.provider,80,"provider");
+  check(/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(provider),"invalid provider identifier");
+  const model=string(identity.model,160,"model"),modelDigest=string(identity.modelDigest,71,"model digest");
+  check(/^(?:sha256:)?[0-9a-f]{64}$/.test(modelDigest),"invalid model digest");
+  if(identity.usage)check([identity.usage.promptTokens,identity.usage.resultTokens,identity.usage.deadlineMs].every(n=>Number.isSafeInteger(n)&&n>=0)&&identity.usage.deadlineMs>0,"invalid measured usage");
+  const {checked,resultFingerprint}=validateModelEditorialRows(base,request,raw,previous);
   const provenance:ModelDirectionProvenance={provider,model,modelDigest,execution:identity.execution,
     ...(identity.usage?{usage:{promptTokens:identity.usage.promptTokens,resultTokens:identity.usage.resultTokens,deadlineMs:identity.usage.deadlineMs}}:{}),
-    requestFingerprint:request.requestFingerprint,resultFingerprint:typeof raw==="string"?sha256Hex(raw):hash(parsed)};
+    requestFingerprint:request.requestFingerprint,resultFingerprint};
   const updated:ModelDirectionRow[]=checked.map(row=>({...row,provenance}));
   const rows=previous?previous.rows.map(r=>updated.find(u=>u.sceneRef===r.sceneRef)??r):updated;
   check(rows.map(r=>r.narration).join(" ")===base.script,"result source coverage changed");
