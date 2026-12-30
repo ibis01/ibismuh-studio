@@ -1,11 +1,13 @@
-/** SL02J3 server-private one-shot issuer. No route, environment default,
- * secret access, transport or production enrollment is wired. */
+/** Server-private signed one-shot authority. J3 legacy and J5 fixtures
+ * cannot be promoted; J6 live issuance uses a distinct signed owner action.
+ * No configured trust keys alone create authorization. */
 import {createHash,createHmac,createPublicKey,sign,verify,type KeyObject} from 'node:crypto';
 import type {Prisma} from '@prisma/client';
 import {rawDatabase as db} from '../raw-db/billing';
 import {currentCtx,type TenantCtx} from '../tenant';
 import {currentJobLease} from '../queue';
 import {decryptSecret} from '../crypto';
+import {isHermeticNetGuardTransport} from '../net-guard';
 import {nativeGroqFixtureDatasourceAllowed} from '../authored-slide-groq-native-fixture';
 import {GROQ_NATIVE_JOB_POLICY,nativeGroqJobId,nativeGroqPayloadDigest,parseNativeGroqBinding,type NativeGroqBinding} from '../authored-slide-groq-native-contract';
 import {isLocalSqliteUrl,resolveDatabaseUrl} from '../datasource-url.mjs';
@@ -28,13 +30,18 @@ export interface GroqOperatorReview {
  reviewedAtMs:number;expiresAtMs:number;
 }
 interface Consent {reviewDigest:string;actorRef:string;tenantRef:string;credentialRevisionRef:string;historyDigest:string;consentedAtMs:number;confirmation:'ONE_FREE_REQUEST_QUOTA_UNKNOWN'}
-interface GrantBody {version:string;id:string;review:Signed<GroqOperatorReview>;consent:Signed<Consent>;historyCount:number;historyEstimatedMicroUsd:number;historyAccountedActualMicroUsd:number;issuedAtMs:number}
+export const LIVE_GROQ_CONFIRMATION="AUTHORIZE_ONE_LIVE_GROQ_REQUEST" as const;
+interface LiveConsent {reviewDigest:string;actorRef:string;tenantRef:string;credentialRevisionRef:string;wireDigest:string;confirmation:typeof LIVE_GROQ_CONFIRMATION;consentedAtMs:number}
+interface GrantBody {version:string;id:string;review:Signed<GroqOperatorReview>;consent:Signed<Consent>;liveAuthorization?:Signed<LiveConsent>;historyCount:number;historyEstimatedMicroUsd:number;historyAccountedActualMicroUsd:number;issuedAtMs:number}
 export interface GroqBillingReview {operationId:string;grantDigest:string;accountRef:string;projectRef:string;receiptDigest:string;verifiedAtMs:number;actualRequests:1;actualMicroUsd:number}
 const reviewKeys=['policy','accountRef','projectRef','actorRef','tenantRef','credentialRevisionRef','historyDigest','fixtureDigest','wireDigest','model','endpoint','plan','billingEnabled','paymentMethodPresent','overageEnabled','modelEnabled','providerQuota','reviewReceiptDigest','consoleEvidenceDigest','promptBoundEvidenceDigest','promptTokenCeiling','reviewedAtMs','expiresAtMs'].sort();
-export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObject;serverSigningKey:KeyObject;identityKey:Uint8Array},fixtureText:string){
+export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObject;serverSigningKey:KeyObject;identityKey:Uint8Array},fixtureText:string,nativeMode:'fixture'|'live'|'live-fixture'='fixture'){
  const {reviewPublicKey,serverSigningKey}=keys,key=Uint8Array.from(keys.identityKey);
  if(key.length<32||reviewPublicKey.type!=='public'||reviewPublicKey.asymmetricKeyType!=='ed25519'||serverSigningKey.type!=='private'||serverSigningKey.asymmetricKeyType!=='ed25519')refuse('private, distinct operator and server signing authority required');
  const serverPublicKey=createPublicKey(serverSigningKey);
+ const liveMode=nativeMode!=='fixture',liveFixture=nativeMode==='live-fixture';
+ if(nativeMode==='live'&&(process.env.NODE_ENV==='test'||isHermeticNetGuardTransport()))refuse('live authority cannot use a test transport');
+ if(liveFixture&&!nativeGroqFixtureDatasourceAllowed())refuse('live contract test requires an isolated fictional datasource');
  if(serverPublicKey.export({type:'spki',format:'der'}).equals(reviewPublicKey.export({type:'spki',format:'der'})))refuse('operator and server authority must be distinct');
  // Exact already reviewed public synthetic request, not arbitrary project input.
  buildGroqOfflineFixture(fixtureText);
@@ -95,8 +102,12 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   if(!row||!row.authorityJson||!row.authoritySignature)throw new RetainedDispatchRefusedError('server-issued native grant required');
   let body:GrantBody;try{body=JSON.parse(row.authorityJson);}catch{return refuse('invalid stored authority');}
   const s={body,signature:row.authoritySignature};
-  if(canonicalStringify(body)!==row.authorityJson||!signatureValid(serverPublicKey,'issued-grant',s)||body.version!==version||body.id!==id||hash(s)!==row.grantDigest)refuse('stored authority signature mismatch');
+  if(canonicalStringify(body)!==row.authorityJson||!signatureValid(serverPublicKey,body.liveAuthorization?'issued-live-grant':'issued-grant',s)||body.version!==version||body.id!==id||hash(s)!==row.grantDigest)refuse('stored authority signature mismatch');
   const r=checkReview(body.review,allowExpired?body.issuedAtMs:Date.now());checkConsent(body.review,body.consent);
+  if(body.liveAuthorization){
+   const l=body.liveAuthorization.body;
+   if(!l||Object.keys(l).sort().join(',')!=='actorRef,confirmation,consentedAtMs,credentialRevisionRef,reviewDigest,tenantRef,wireDigest'||!signatureValid(serverPublicKey,'authenticated-owner-live-consent',body.liveAuthorization)||l.reviewDigest!==hash(body.review)||l.actorRef!==r.actorRef||l.tenantRef!==r.tenantRef||l.credentialRevisionRef!==r.credentialRevisionRef||l.wireDigest!==r.wireDigest||l.confirmation!==LIVE_GROQ_CONFIRMATION||!Number.isSafeInteger(l.consentedAtMs)||l.consentedAtMs!==body.consent.body.consentedAtMs||l.consentedAtMs<r.reviewedAtMs||l.consentedAtMs>=r.expiresAtMs||l.consentedAtMs>body.issuedAtMs)return refuse('invalid explicit live authorization');
+  }
   if(opRef(r)!==id||row.accountRef!==r.accountRef||row.tenantRef!==r.tenantRef||row.actorRef!==r.actorRef||row.projectRef!==r.projectRef||row.credentialRevisionRef!==r.credentialRevisionRef||row.wireDigest!==r.wireDigest||row.reviewDigest!==hash(body.review)||row.consentDigest!==hash(body.consent)||row.expiresAt.getTime()!==r.expiresAtMs||row.tokenCeiling!==r.promptTokenCeiling+policy.maxCompletionTokens||row.quotaWindowsJson!==canonicalStringify({remaining:'UNKNOWN',providerEnforced:true}))refuse('stored grant metadata mismatch');
   return {row,r,body};
  };
@@ -105,9 +116,10 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   if(!retained||!mirror||retained.accountRef!==r.accountRef||retained.tenantRef!==r.tenantRef||retained.quotaWindowRef!==hash([version,'local-validity-not-provider-quota',id,r.reviewedAtMs,r.expiresAtMs])||retained.windowStartAt.getTime()!==r.reviewedAtMs||retained.windowEndAt.getTime()!==r.expiresAtMs||retained.quoteDigest!==gd||retained.entitlementDigest!==r.reviewReceiptDigest||retained.reservedUnits!==1||retained.reservedMicroUsd!==0||retained.accountCapMicroUsd!==0||retained.tenantCapMicroUsd!==0||retained.deploymentCapMicroUsd!==0||retained.windowUnitsCap!==1||retained.retainUntil.getTime()!==r.reviewedAtMs+365*86400000||mirror.organizationId!==a.organizationId||mirror.userId!==a.userId||mirror.provider!==policy.provider||mirror.model!==policy.model||mirror.estimatedMicroUsd!==0||mirror.usageRecordId!==null)throw new RetainedDispatchRefusedError('native grant retained/mirror mismatch');
   return {retained,mirror};
  };
- // Current native execution is fixture-only. No runtime grant enrollment
- // or secret read is enabled by this preparatory integration.
+ // Explicitly separate actual configured mode from the fictional test lane.
+ // Native methods still verify the signed operation and bound job/lease.
  const fixtureActor=async(tx:Prisma.TransactionClient,a:TenantCtx)=>{
+  if(nativeMode==='live'){if(process.env.NODE_ENV==='test'||isHermeticNetGuardTransport())return refuse("native live transport disabled in test runtime");return;}
   if(!nativeGroqFixtureDatasourceAllowed())refuse("native SDK qualification disabled");
   const u=await tx.user.findUnique({where:{id:a.userId},select:{email:true}});
   if(!u?.email.endsWith("@sl02j5.fixture.test"))refuse("native qualification requires a fictional actor");
@@ -135,6 +147,8 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   const j=await tx.job.findUnique({where:{id}});
   if(!j||j.id!==nativeGroqJobId(row.id,row.grantDigest)||j.organizationId!==a.organizationId||j.userId!==a.userId||j.kind!=="studio-slide-direction"||j.entityId!==j.id||j.maxAttempts!==1||j.idempotencyKey!=="studio-slide-direction:"+j.id||!j.payload||nativeGroqPayloadDigest(j.payload)!==pd)return refuse("native job binding mismatch");
   const b=parseNativeGroqBinding(j.payload);
+  const {body}=await readGrant(tx,row.id,true);
+  if(liveMode!==!!body.liveAuthorization||b.version!==(liveMode?2:1)||b.liveAuthorizationDigest!==(body.liveAuthorization?hash(body.liveAuthorization):undefined))return refuse("native execution authorization mismatch");
   if(b.grantId!==row.id||b.grantDigest!==row.grantDigest||b.credentialRevisionRef!==row.credentialRevisionRef||b.promptTokenCeiling+policy.maxCompletionTokens!==row.tokenCeiling||b.jobId!==j.id||b.organizationId!==a.organizationId||b.userId!==a.userId||b.expiresAt!==row.expiresAt.getTime())return refuse("native job payload mismatch");
   if(requireLease){const lease=currentJobLease();if(!lease||lease.jobId!==j.id||lease.leaseToken!==j.leaseToken||j.status!=="running"||j.attempts!==1||j.cancelRequested||!j.leaseExpiresAt||j.leaseExpiresAt.getTime()<=Date.now())return refuse("native job lease unavailable");}
   return {job:j,binding:b};
@@ -147,7 +161,8 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   async reviewContext(){return txRun(async(tx,a)=>({...await identity(tx,a),...await history(tx),policy:version,fixtureDigest:policy.fixtureSha256,wireDigest:policy.canonicalSha256,model:policy.model,endpoint,requestBytesLimit:policy.requestBytesLimit,maxCompletionTokens:policy.maxCompletionTokens,quota:'UNKNOWN_PROVIDER_ENFORCED' as const}));},
   /** The future authenticated explicit action gate must call this internal
    * service after rendering the exact review and confirmation, never pass
-   * arbitrary caller-created signatures. No route exists in this milestone. */
+   * arbitrary caller-created signatures. This is historical J3 consent only;
+   * J6 explicit live issuance requires its separate owner action. */
   async captureOwnerConsent(review:Signed<GroqOperatorReview>,confirmation:{reviewDigest:string;action:'ONE_FREE_REQUEST_QUOTA_UNKNOWN'}){
    return txRun(async(tx,a)=>{
     const r=checkReview(review);await binding(tx,a,r);checkReview(review);
@@ -163,9 +178,52 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
     return {id,grantDigest:hash(g),quota:'UNKNOWN_PROVIDER_ENFORCED' as const,actualDispatch:false as const};
    });
   },
+  async inspectLiveReview(review:Signed<GroqOperatorReview>){
+   if(!liveMode)return refuse('live authority is not configured');
+   return txRun(async(tx,a)=>{await fixtureActor(tx,a);const r=checkReview(review);await binding(tx,a,r);checkReview(review);return {reviewDigest:hash(review),model:r.model,wireDigest:r.wireDigest,credentialRevisionRef:r.credentialRevisionRef,accountRef:r.accountRef,projectRef:r.projectRef,promptTokenCeiling:r.promptTokenCeiling,expiresAtMs:r.expiresAtMs,plan:r.plan,providerQuota:r.providerQuota,charge:'unverified' as const};});
+  },
+  async issueLive(review:Signed<GroqOperatorReview>,confirmation:{reviewDigest:string;action:typeof LIVE_GROQ_CONFIRMATION}){
+   if(!liveMode)return refuse('live issuance is not configured');
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);const r=checkReview(review),h=await binding(tx,a,r);checkReview(review);
+    if(confirmation.action!==LIVE_GROQ_CONFIRMATION||confirmation.reviewDigest!==hash(review))return refuse('exact explicit live confirmation required');
+    const consentedAtMs=Date.now(),identity={reviewDigest:hash(review),actorRef:r.actorRef,tenantRef:r.tenantRef,credentialRevisionRef:r.credentialRevisionRef,consentedAtMs};
+    const consent=signRecord(serverSigningKey,'authenticated-owner-consent',{...identity,historyDigest:r.historyDigest,confirmation:'ONE_FREE_REQUEST_QUOTA_UNKNOWN'} as Consent);
+    const liveAuthorization=signRecord(serverSigningKey,'authenticated-owner-live-consent',{...identity,wireDigest:r.wireDigest,confirmation:LIVE_GROQ_CONFIRMATION} as LiveConsent);
+    const id=opRef(r),body:GrantBody={version,id,review,consent,liveAuthorization,historyCount:h.historyCount,historyEstimatedMicroUsd:h.historyEstimatedMicroUsd,historyAccountedActualMicroUsd:h.historyAccountedActualMicroUsd,issuedAtMs:Date.now()},g=signRecord(serverSigningKey,'issued-live-grant',body);
+    checkReview(review);
+    await tx.groqDirectorGrant.create({data:{id,accountRef:r.accountRef,tenantRef:r.tenantRef,actorRef:r.actorRef,projectRef:r.projectRef,credentialRevisionRef:r.credentialRevisionRef,grantDigest:hash(g),consentDigest:hash(consent),reviewDigest:hash(review),wireDigest:r.wireDigest,quotaWindowsJson:canonicalStringify({remaining:'UNKNOWN',providerEnforced:true}),tokenCeiling:r.promptTokenCeiling+policy.maxCompletionTokens,phase:'reviewed',expiresAt:new Date(r.expiresAtMs),authorityJson:canonicalStringify(body),authoritySignature:g.signature}});
+    return {id,grantDigest:hash(g),quota:'UNKNOWN_PROVIDER_ENFORCED' as const,actualDispatch:false as const,expiresAtMs:r.expiresAtMs};
+   });
+  },
+  async liveOperationStatus(){
+   if(!liveMode)return refuse("live authority is not configured");
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);
+    const rows=await tx.groqDirectorGrant.findMany({where:{actorRef:hmac(['groq-director-actor-v1',a.organizationId,a.userId]),tenantRef:retainedTenantRef(key,a),wireDigest:policy.canonicalSha256},take:2,select:{id:true}});
+    if(rows.length!==1)return null;
+    const {row,r,body}=await readGrant(tx,rows[0].id,true);if(!body.liveAuthorization)return null;
+    let billing:{state:string;actualMicroUsd:number|null;verified:boolean}={state:'unreserved',actualMicroUsd:null,verified:false};
+    if(row.retainedId){const {retained,mirror}=await exactHold(tx,a,row.id,r,row.grantDigest);const verified=!!row.billingEvidenceDigest&&['settled','overrun'].includes(retained.state)&&retained.actualUnits===1&&amount(retained.actualMicroUsd)&&mirror.status==='settled'&&mirror.actualCostMicroUsd===retained.actualMicroUsd;
+     billing={state:retained.state,actualMicroUsd:verified?retained.actualMicroUsd:null,verified};}
+    return {id:row.id,grantDigest:row.grantDigest,phase:row.phase,expiresAtMs:row.expiresAt.getTime(),billing};
+   });
+  },
+  async activeLiveGrant(){
+   if(!liveMode)return refuse('live authority is not configured');
+   return txRun(async(tx,a)=>{
+    await fixtureActor(tx,a);const i=await identity(tx,a);
+    const matches=await tx.groqDirectorGrant.findMany({where:{actorRef:i.actorRef,tenantRef:i.tenantRef,credentialRevisionRef:i.credentialRevisionRef,wireDigest:policy.canonicalSha256,phase:{in:['reviewed','reserved']},revokedAt:null,expiresAt:{gt:new Date()}},take:2,select:{id:true}});
+    if(matches.length!==1)return null;
+    const {row,r,body}=await readGrant(tx,matches[0].id);
+    if(!body.liveAuthorization)return null;
+    if(row.phase==='reviewed')await binding(tx,a,r);else{const {job}=await checkNativeJob(tx,a,row,false);await binding(tx,a,r,row.id,job.id);}
+    return {id:row.id,expiresAtMs:row.expiresAt.getTime(),phase:row.phase};
+   });
+  },
   async reserve(id:string){
    return txRun(async(tx,a)=>{
-    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reviewed'||row.revokedAt||row.retainedId||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('operation unavailable');
+    const {row,r,body}=await readGrant(tx,id);if(body.liveAuthorization||row.phase!=='reviewed'||row.revokedAt||row.retainedId||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('operation unavailable');
     await binding(tx,a,r);checkReview(body.review);
     await reserveHold(tx,a,id,r,row);
     return {id,incrementalReservedMicroUsd:0,actualDispatch:false as const};
@@ -173,7 +231,7 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   },
   async consume(id:string){
    return txRun(async(tx,a)=>{
-    const {row,r,body}=await readGrant(tx,id);if(row.phase!=='reserved'||row.revokedAt||row.retainedId!==id||row.consumedAt||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('one attempt not available');
+    const {row,r,body}=await readGrant(tx,id);if(body.liveAuthorization||row.phase!=='reserved'||row.revokedAt||row.retainedId!==id||row.consumedAt||row.nativeJobId||row.nativeJobPayloadDigest||row.nativeJobBindingSignature)refuse('one attempt not available');
     await binding(tx,a,r,id);const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest);if(retained.state!=='pending'||retained.actualUnits!==null||retained.actualMicroUsd!==null||mirror.status!=='pending'||mirror.actualCostMicroUsd!==null)refuse('pending hold mismatch');
     checkReview(body.review);
     if((await tx.groqDirectorGrant.updateMany({where:{id,phase:'reserved',revokedAt:null,consumedAt:null,grantDigest:row.grantDigest},data:{phase:'consumed',consumedAt:new Date()}})).count!==1)refuse('consume conflict');
@@ -185,13 +243,15 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   },
   /** Atomic hold + exactly one signed job binding. Caller callback is a
    * trusted server service, not a request callback or body. */
-  async reserveNativeJob(id:string,makeBinding:(meta:{id:string;grantDigest:string;credentialRevisionRef:string;expiresAt:number;promptTokenCeiling:number;jobId:string},tx:Prisma.TransactionClient)=>Promise<NativeGroqBinding>){
+  async reserveNativeJob(id:string,makeBinding:(meta:{id:string;grantDigest:string;credentialRevisionRef:string;expiresAt:number;promptTokenCeiling:number;jobId:string;liveAuthorizationDigest?:string},tx:Prisma.TransactionClient)=>Promise<NativeGroqBinding>){
    return txRun(async(tx,a)=>{
     await fixtureActor(tx,a);await lockNativeAdmission(tx,a);
     const {row,r,body}=await readGrant(tx,id);
-    const jobId=nativeGroqJobId(id,row.grantDigest),b=await makeBinding({id,grantDigest:row.grantDigest,credentialRevisionRef:r.credentialRevisionRef,expiresAt:r.expiresAtMs,promptTokenCeiling:r.promptTokenCeiling,jobId},tx),payload=canonicalStringify(b),pd=nativeGroqPayloadDigest(payload);
+    if(liveMode!==!!body.liveAuthorization)return refuse("native execution authorization mismatch");
+    const liveAuthorizationDigest=body.liveAuthorization?hash(body.liveAuthorization):undefined;
+    const jobId=nativeGroqJobId(id,row.grantDigest),b=await makeBinding({id,grantDigest:row.grantDigest,credentialRevisionRef:r.credentialRevisionRef,expiresAt:r.expiresAtMs,promptTokenCeiling:r.promptTokenCeiling,jobId,...(liveAuthorizationDigest?{liveAuthorizationDigest}:{})},tx),payload=canonicalStringify(b),pd=nativeGroqPayloadDigest(payload);
     const parsed=parseNativeGroqBinding(payload);
-    if(parsed.jobId!==jobId||parsed.grantId!==id||parsed.grantDigest!==row.grantDigest||parsed.credentialRevisionRef!==r.credentialRevisionRef||parsed.organizationId!==a.organizationId||parsed.userId!==a.userId||parsed.expiresAt!==r.expiresAtMs||parsed.promptTokenCeiling!==r.promptTokenCeiling)return refuse("native job input mismatch");
+    if(parsed.version!==(liveMode?2:1)||parsed.liveAuthorizationDigest!==liveAuthorizationDigest||parsed.jobId!==jobId||parsed.grantId!==id||parsed.grantDigest!==row.grantDigest||parsed.credentialRevisionRef!==r.credentialRevisionRef||parsed.organizationId!==a.organizationId||parsed.userId!==a.userId||parsed.expiresAt!==r.expiresAtMs||parsed.promptTokenCeiling!==r.promptTokenCeiling)return refuse("native job input mismatch");
     if(row.nativeJobId){
      const current=await checkNativeJob(tx,a,row,false);
      if(row.nativeJobPayloadDigest!==pd||current.job.payload!==payload)return refuse("native standing job differs");
@@ -240,7 +300,7 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
     if(!exact)return refuse("native credential unavailable");
     return exact.apiKey;
    });
-   const key=decryptSecret(encrypted);if(key!=="fictional-groq-sdk-fixture")return refuse("native transport test key must be fictional");
+   const key=decryptSecret(encrypted);if(nativeMode!=="live"&&key!=="fictional-groq-sdk-fixture")return refuse("native transport test key must be fictional");if(nativeMode==="live"&&(!key||key==="fictional-groq-sdk-fixture"||key.length>4096||/[\r\n\s]/.test(key)))return refuse("native live credential invalid");
    return {revision,key};
   },
   async verifyNativeJobRead(id:string,jobId:string){
@@ -262,14 +322,16 @@ export function createGroqDirectorOperatorAuthority(keys:{reviewPublicKey:KeyObj
   discardNativeRead(id:string){committedReads.delete(id);},
   async revoke(id:string){
    return txRun(async(tx,a)=>{
-    const {row,r}=await readGrant(tx,id,true);
+    const {row,r,body}=await readGrant(tx,id,true);
+    if(liveMode!==!!body.liveAuthorization)return refuse("native authority mode mismatch");
     if(hmac(['groq-director-actor-v1',a.organizationId,a.userId])!==r.actorRef||retainedTenantRef(key,a)!==r.tenantRef)refuse('revocation actor mismatch');
     if((await tx.groqDirectorGrant.updateMany({where:{id,phase:{in:['reviewed','reserved']},revokedAt:null,grantDigest:row.grantDigest},data:{phase:'revoked',revokedAt:new Date()}})).count!==1)refuse('operation already consumed or revoked');
    });
   },
   async settle(id:string,evidence:Signed<GroqBillingReview>){
    return txRun(async(tx,a)=>{
-    const {row,r}=await readGrant(tx,id,true),e=evidence?.body;
+    const {row,r,body}=await readGrant(tx,id,true),e=evidence?.body;
+    if(liveMode!==!!body.liveAuthorization)return refuse("native authority mode mismatch");
     if(!e||!signatureValid(reviewPublicKey,'independent-billing-review',evidence)||e.operationId!==id||e.grantDigest!==row.grantDigest||e.accountRef!==r.accountRef||e.projectRef!==r.projectRef||!digest(e.receiptDigest)||e.actualRequests!==1||!amount(e.actualMicroUsd)||!row.consumedAt||row.phase!=='consumed'||row.retainedId!==id||!Number.isSafeInteger(e.verifiedAtMs)||e.verifiedAtMs<row.consumedAt.getTime()||e.verifiedAtMs>Date.now())refuse('independent exact billing review required');
     if(hmac(['groq-director-actor-v1',a.organizationId,a.userId])!==r.actorRef||retainedTenantRef(key,a)!==r.tenantRef)refuse('billing actor mismatch');
     const {retained,mirror}=await exactHold(tx,a,id,r,row.grantDigest),state=e.actualMicroUsd===0?'settled':'overrun',ed=hash(evidence);
