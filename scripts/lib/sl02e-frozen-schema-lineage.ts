@@ -3,6 +3,7 @@
  * additive SL02J table/backrelation can be reversed to that frozen schema. */
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {SL02_DEP206_SHA256,reverseReviewedDependency206Lock} from "./sl02e-dependency-lineage-206";
 const sha=(s:string)=>createHash("sha256").update(s,"utf8").digest("hex");
 const blob=(s:string)=>{const b=Buffer.from(s,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");};
 type Change={original:string;reviewed:string};
@@ -100,12 +101,14 @@ export function verifySL02J5LockLineage(current:string,expected:string){
  const originalSha256="5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620",originalGitBlob="b161d015db00157cc5cfebf120063fd16e21e76e",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen lock lineage");
  if(currentSha256===originalSha256){assert.equal(currentGitBlob,originalGitBlob);return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"original"};}
- assert.equal(currentSha256,"7a1226eec7453ae606f7c42a1a064f6644cf7cff1559e4e7af48313512665f18","Unreviewed current dependency lock change");
- assert.equal(currentGitBlob,"13dd918b019734410d20385eaa1a021da4263117","Reviewed J5 lock Git blob changed");
- const restored=reverseExact(current,lockJ5Changes);
+ const dep206=currentSha256===SL02_DEP206_SHA256;
+ const j5=dep206?reverseReviewedDependency206Lock(current):current;
+ assert.equal(sha(j5),"7a1226eec7453ae606f7c42a1a064f6644cf7cff1559e4e7af48313512665f18","Unreviewed current dependency lock change");
+ assert.equal(blob(j5),"13dd918b019734410d20385eaa1a021da4263117","Reviewed J5 lock Git blob changed");
+ const restored=reverseExact(j5,lockJ5Changes);
  assert.equal(sha(restored),originalSha256,"J5 lock does not reverse to frozen SHA");
  assert.equal(blob(restored),originalGitBlob,"J5 lock does not reverse to frozen Git blob");
- return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"SL02J5-official-sdk-only"};
+ return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:dep206?"SL02J5-dependabot-206-reversible":"SL02J5-official-sdk-only"};
 }
 const projectionJ5Changes:readonly Change[]=[
   {
