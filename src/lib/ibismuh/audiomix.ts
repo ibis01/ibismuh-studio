@@ -696,7 +696,7 @@ export interface NormalizationTargets {
   lra: number;
 }
 
-export function normalizationFilter(m: LoudnessMeasurement | null, targets?: NormalizationTargets): string {
+export function normalizationFilter(m: LoudnessMeasurement | null, targets?: NormalizationTargets, options?: { compensateLimiterLatency?: boolean }): string {
   const t = targets ?? MIX_TARGETS;
   const base = `loudnorm=I=${t.integratedLUFS}:TP=${t.truePeakDBTP}:LRA=${t.lra}`;
   const measured =
@@ -713,7 +713,9 @@ export function normalizationFilter(m: LoudnessMeasurement | null, targets?: Nor
   // up to ~0.5 dB. Capping samples at −1.5 keeps the measured true peak
   // inside the −1.0 dBTP delivery target (Battle Yamuk shipped −0.5 dBTP
   // with the old 0.891 ceiling).
-  return `${base}${measured},alimiter=limit=0.841:level=false,aresample=48000`;
+  // AU03's additional pre-leveling pass compensates its own lookahead.
+  // All existing one-pass callers leave this absent (exact legacy filter).
+  return `${base}${measured},alimiter=limit=0.841:level=false${options?.compensateLimiterLatency?":latency=1":""},aresample=48000`;
 }
 
 // ---------- visual pacing (static-shot detection) ----------

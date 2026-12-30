@@ -44,10 +44,10 @@ export async function GET(req: NextRequest, { params }: {
         const clip = path.join(scratch, "preview.wav");
         const duration = Math.min(want, pick.durationMs / 1000 - start);
         await runProcess("ffmpeg", ["-y", "-ss", String(start), "-i", mix.audioPath, "-t", String(duration), "-c:a", "pcm_s16le", clip], { timeoutMs: 30000, label: "Studio mix audition window" });
-        if(isNativeClassicLocal(project.lane,project.voice)){
+        if(isNativeClassicLocal(project.lane,project.voice)||pick.mixRecipe!==undefined){
             const current=await loadProjectRow(project.id);
-            if(!isNativeClassicLocal(current.lane,current.voice)||parseApprovedMusic(current.musicSelectionJson)?.fingerprint!==pick.fingerprint)
-                throw new HttpError(409,"Classic music approval changed during audition");
+            if((pick.mixRecipe!==undefined?current.lane!=="story":!isNativeClassicLocal(current.lane,current.voice))||parseApprovedMusic(current.musicSelectionJson)?.fingerprint!==pick.fingerprint)
+                throw new HttpError(409,pick.mixRecipe!==undefined?"Speech-first approval changed during audition":"Classic music approval changed during audition");
             await validatedStudioMusic(current,pick);
         }
         const bytes = await readFile(clip);

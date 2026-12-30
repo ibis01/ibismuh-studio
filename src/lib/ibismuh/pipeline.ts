@@ -1589,7 +1589,7 @@ async function executeStage(stageId: StageId, ctx: StageContext): Promise<void> 
         const mix = await renderStudioMusicMix({...inputs,scratch:state.scratch,checkCancelled:state.ctx.checkCancelled});
         state.audioPath=mix.audioPath;
         run.status="done";
-        run.detail=`Approved background music ${ctx.approvedMusic.trackName}; mix ${ctx.approvedMusic.fingerprint.slice(0,12)} · ${mix.measurement.integratedLUFS} LUFS · ${mix.measurement.truePeakDBTP} dBTP`;
+        run.detail=`Approved background music ${ctx.approvedMusic.trackName}; mix ${ctx.approvedMusic.fingerprint.slice(0,12)} · ${mix.measurement.integratedLUFS} LUFS · ${mix.measurement.truePeakDBTP} dBTP${mix.speechFirst?` · ${mix.speechFirst.recipe} voice ${mix.speechFirst.leveledVoice.integratedLUFS} LUFS`:""}`;
         return;
       }
       state.audioPath = await mixStudioAudio(state.ctx, state.scratch, state.totalMs);
