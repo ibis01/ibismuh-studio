@@ -28847,8 +28847,15 @@ await test("F-2: orgId() follows the entered context; the sandbox constant is on
       src: await fsp.readFile(path.join("src/app/api/projects", String(r)), "utf8"),
     }))
   );
+  const { DRAFT_HANDLER_FILE, isDraftDelegate, verifyDraftDelegate } = await import("./lib/personal-draft-route-guard-pin.ts");
+  const factory = await fsp.readFile(DRAFT_HANDLER_FILE, "utf8");
   for (const { r, src } of guarded) {
-    ok(src.includes("requireUser(req") || src.includes("requireRole(req"), `${r}: the route-level guard is present`);
+    const route = path.join("src/app/api/projects", String(r)).split(path.sep).join("/");
+    if (isDraftDelegate(route)) {
+      ok(verifyDraftDelegate(route, src, factory), `${r}: the reviewed delegated route guard is present`);
+    } else {
+      ok(src.includes("requireUser(req") || src.includes("requireRole(req"), `${r}: the route-level guard is present`);
+    }
   }
   const assets = await fsp.readFile("src/app/api/assets/[id]/route.ts", "utf8");
   ok(assets.includes("organizationId: orgId()"), "the assets lane scopes by the caller's org, not a constant");

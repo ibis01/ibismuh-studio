@@ -214,6 +214,14 @@ export function getStoryVisualAdvice(id:string,sceneRef:string,revisionId:string
   const q=new URLSearchParams({advice:"1",sceneRef,expectedPlanRevisionId:revisionId,expectedPlanFingerprint:planFingerprint,expectedReviewFingerprint:reviewFingerprint});
   return request(`/api/projects/${id}/story-assets?${q}`);
 }
+export interface StorySequenceReviewDTO {
+  sequenceReview: import("@/lib/ibismuh/kb-story-sequence-review").StorySequenceReview;
+  planRevisionId:string;planFingerprint:string;reviewFingerprint:string;validForMs:number;
+}
+export function getStorySequenceReview(id:string,revisionId:string,planFingerprint:string,reviewFingerprint:string):Promise<StorySequenceReviewDTO> {
+  const q=new URLSearchParams({sequenceReview:"1",expectedPlanRevisionId:revisionId,expectedPlanFingerprint:planFingerprint,expectedReviewFingerprint:reviewFingerprint});
+  return request(`/api/projects/${id}/story-assets?${q}`,{cache:"no-store"});
+}
 export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }
 
 // ---------- genuine saved Story boundary preview ----------

@@ -36,6 +36,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { DRAFT_DELEGATE_PATHS, DRAFT_HANDLER_FILE, isDraftDelegate, verifyDraftDelegate } from "./lib/personal-draft-route-guard-pin.ts";
 
 let failed = false;
 let checks = 0;
@@ -167,10 +168,20 @@ async function main(): Promise<void> {
   let guarded = 0;
   let entered = 0;
   const violations: string[] = [];
+  const factory = fs.readFileSync(path.join(root, DRAFT_HANDLER_FILE), "utf8");
+  let delegates = 0;
 
   for (const file of files) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const src = stripComments(fs.readFileSync(file, "utf8"));
+    const raw = fs.readFileSync(file, "utf8");
+    if (isDraftDelegate(rel)) {
+      delegates++;
+      guarded++;
+      if (verifyDraftDelegate(rel, raw, factory)) entered++;
+      else violations.push(rel);
+      continue;
+    }
+    const src = stripComments(raw);
 
     const isGuarded = /\b(?:requireUser|requireRole)\b/.test(src);
     if (!isGuarded) continue;
@@ -189,9 +200,30 @@ async function main(): Promise<void> {
     violations.push(rel);
   }
 
+  ok(delegates === DRAFT_DELEGATE_PATHS.length, "all three private draft delegates are checked (not context-free exemptions)");
+  const known = DRAFT_DELEGATE_PATHS[0];
+  const real = fs.readFileSync(path.join(root, known), "utf8");
+  ok(verifyDraftDelegate(known, real, factory), "reviewed delegate and central auth/context factory accepted");
+  ok(!verifyDraftDelegate("src/app/api/lookalike/route.ts", real, factory), "unknown delegate route rejected");
+  ok(!verifyDraftDelegate(known, real.replace("personalDraftHandlers(STUDIO_BRIEF_KIND", "personalDraftHandlers(COMMON_CREATION_KIND"), factory), "wrong kind rejected");
+  ok(!verifyDraftDelegate(known, real.replace('from "@/lib/ibismuh/personal-creation-draft-http"', 'from "./lookalike"'), factory), "look-alike factory import rejected");
+  ok(!verifyDraftDelegate(known, real + "\nexport async function POST() { return null; }", factory), "extra unguarded handler rejected");
+  for (const [label, from, to] of [
+    ["missing authentication", "const result=await requireUser(req);", "const result={} as never;"],
+    ["inverted auth", "if(!result.ok)", "if(result.ok)"],
+    ["inverted role", 'if(!membership||!["owner","admin","editor"].includes(membership.role))', 'if(!membership||["owner","admin","editor"].includes(membership.role))'],
+    ["unscoped tenant callback", "=>withCtx(ctx,fn)", "=>fn()"],
+    ["unscoped GET", "await scope.run(read)", "await read()"],
+    ["unscoped PUT", 'await scope.run(()=>save(v.expectedRevision as string|null,v.draft,v.action==="discard"))', 'await save(v.expectedRevision as string|null,v.draft,v.action==="discard")'],
+    ["write scope bypass", '!timingSafeEqual(Buffer.from(v.scopeToken,"hex"),Buffer.from(scope.scopeToken,"hex"))', "false"],
+  ]) {
+    const mutated = factory.replace(from, to);
+    ok(mutated !== factory && !verifyDraftDelegate(known, real, mutated), `delegated guard negative control: ${label}`);
+  }
+
   ok(
     violations.length === 0,
-    `every guarded route calls .enter() or is allow-listed (${guarded} guarded routes, ${entered} entered, ${violations.length} violations)`,
+    `every guarded route enters context directly, via the reviewed delegate, or is context-free allow-listed (${guarded} guarded routes, ${entered} entered, ${violations.length} violations)`,
   );
   for (const v of violations) {
     console.error(`    UN-ENTERED GUARD: ${v} — call auth.enter() after the guard, or justify an exemption in CONTEXT_FREE_ROUTES`);
