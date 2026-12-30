@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {reverseReviewedDependency206Lock,PRE_DEP206_J5_SHA256,SL02_DEP206_SHA256} from "./lib/sl02e-dependency-lineage-206";
 const schema=readFileSync("prisma/schema.sqlite.prisma","utf8"),projection=readFileSync("scripts/sl02e-tuning-projection.mts","utf8");
 const original="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb";
 assert.equal(verifySL02JSchemaLineage(schema,original).originalSha256,original);
@@ -17,8 +18,19 @@ assert.throws(()=>verifySL02JSchemaLineage(schema.replace("revisionToken String?
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("authoritySignature    String?","authoritySignature    String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("nativeJobPayloadDigest String?","nativeJobPayloadDigest String"),original),/Unreviewed/);
 const lock=readFileSync("package-lock.json","utf8"),lockSha="5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620";
-assert.equal(verifySL02J5LockLineage(lock,lockSha).kind,"SL02J5-official-sdk-only");
+const lineage=verifySL02J5LockLineage(lock,lockSha);
+assert.equal(lineage.kind,"SL02J5-dependabot-206-reversible");
+assert.equal(lineage.currentSha256,SL02_DEP206_SHA256);
+const j5=reverseReviewedDependency206Lock(lock);
+const oldLineage=verifySL02J5LockLineage(j5,lockSha);
+assert.equal(oldLineage.kind,"SL02J5-official-sdk-only");
+assert.equal(oldLineage.currentSha256,PRE_DEP206_J5_SHA256);
+// The original byte-exact J5-to-historical reversal remains the same.
+assert.equal(oldLineage.originalSha256,lockSha);
+assert.throws(()=>reverseReviewedDependency206Lock(j5),/Unreviewed/);
+assert.throws(()=>verifySL02J5LockLineage(lock.replace('"three": "^0.188.0"','"three": "^0.188.1"'),lockSha),/Unreviewed/);
+assert.throws(()=>verifySL02J5LockLineage(lock.replace('"license": "MIT"','"license": "Unreviewed"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock,"0".repeat(64)),/Unexpected frozen/);
 assert.throws(()=>verifySL02J5LockLineage(lock.replace('"groq-sdk": "1.6.0"','"groq-sdk": "1.6.1"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock+"\n",lockSha),/Unreviewed/);
-console.log("SL02E frozen lineage PASS: exact reversible schema, projection and SDK lock anchors; 12 tamper refusals");
+console.log("SL02E frozen lineage PASS: exact reversible schema, projection, J5 SDK and #206 lock ancestry; original guards retained plus dependency tamper refusals");
