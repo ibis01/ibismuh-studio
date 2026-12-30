@@ -48,6 +48,7 @@ export const ORG_SCOPED_MODELS = new Set(
     "characterAppearance", // Stage 5 — AI Director cast log
     "location", // Stage 5 module C — World library (set continuity)
     "prop",
+    "legacynarrationtake", // LNT-A: immutable video/tenant-bound narration metadata
     "sceneRevision", // S112 — scene revision history (scene-level editing)
     "sceneArtifact", // S113 — per-scene artifact provenance
     "sceneRepair", // S115 — the durable repair records
@@ -156,6 +157,19 @@ export const db = rawDb.$extends({
         // deliberately has no org identifier and must never be reachable
         // through the normal request-scoped client, even without a context.
         if(modelKey==="providerspendretention"||modelKey==="groqdirectorgrant")throw new Error("Provider spend retention is operator-only");
+        if(modelKey==="legacynarrationtake"&&!ctx)throw new Error("Tenant context required for legacy narration take");
+        if(modelKey==="legacynarrationtake"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert","delete","deleteMany"].includes(operation))throw new Error("Legacy narration takes are append-only; Stage A authorizes no runtime writers");
+        if(modelKey==="video"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert"].includes(operation)){
+          // Do not let a nested relation write or direct pointer assignment
+          // activate Stage A via the generic request-scoped client.
+          const a=args as {data?:unknown;create?:unknown;update?:unknown};
+          const candidates=[a.data,a.create,a.update].flatMap(v=>Array.isArray(v)?v:[v]);
+          for(const item of candidates){
+            if(!item||typeof item!=="object")continue;
+            const row=item as Record<string,unknown>;
+            if("legacyNarrationTakes" in row||"currentLegacyNarrationTake" in row||row.currentLegacyNarrationTakeId!=null)throw new Error("Legacy narration take pointer publication is not active");
+          }
+        }
         if (ctx && ORG_SCOPED_MODELS.has(modelKey)) {
           /* eslint-disable @typescript-eslint/no-explicit-any */
           const a = args as any;

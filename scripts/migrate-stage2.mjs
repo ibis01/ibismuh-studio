@@ -272,6 +272,7 @@ export const BASELINE_SENTINELS = [
   { migration: "20261229170000_sl02j_groq_director_grant", table: "GroqDirectorGrant" },
   { migration: "20261229180000_sl02j3_groq_operator_authority", column: ["GroqDirectorGrant", "authorityJson"] },
   { migration: "20261229190000_sl02j5_groq_native_job_binding", column: ["GroqDirectorGrant", "nativeJobBindingSignature"] },
+  { migration: "20261230100000_legacy_narration_take_a", table: "LegacyNarrationTake", column: ["Video", "currentLegacyNarrationTakeId"], index: ["Video", "Video_current_legacy_take_key"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
@@ -291,6 +292,8 @@ export function decideBaselinePrefix(
     const s = sentinels[i];
     const present = s.table
       ? hasTable(s.table) &&
+        (!s.column || hasColumn(s.column[0],s.column[1])) &&
+        (!s.index || hasIndex(s.index[0],s.index[1])) &&
         !(s.unlessColumn && hasColumn(s.unlessColumn[0], s.unlessColumn[1]))
       : s.column
         ? hasColumn(s.column[0], s.column[1])
