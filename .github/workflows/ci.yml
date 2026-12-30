@@ -393,6 +393,12 @@ jobs:
       - name: Voice library catalog and status honesty
         run: npm run test:voice-library
 
+      - name: LNT-A immutable legacy narration metadata (populated SQLite predecessor; no activation)
+        run: npm run test:legacy-narration-take-a
+
+      - name: LNT-A immutable legacy narration metadata (populated PostgreSQL predecessor; no activation)
+        run: npm run test:legacy-narration-take-a-pg
+
       - name: PROV02 additive verified account reservations (isolated SQLite; no dispatch)
         run: npm run test:prov02-verified-spend
 

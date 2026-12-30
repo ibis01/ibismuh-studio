@@ -575,13 +575,39 @@ model Video {
   sceneArtifacts         SceneArtifact[]
   // S115 — Stage 4: the durable repair proposals + their approval ladder.
   sceneRepairs           SceneRepair[]
+  // Legacy immutable narration take pointer; NULL retains historical readers.
+  currentLegacyNarrationTakeId String?
+  currentLegacyNarrationTake LegacyNarrationTake? @relation("LegacyCurrentNarrationTake", fields: [currentLegacyNarrationTakeId, id, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  legacyNarrationTakes LegacyNarrationTake[] @relation("LegacyNarrationTakeOwner")
 
+  @@unique([currentLegacyNarrationTakeId, id, organizationId], map: "Video_current_legacy_take_key")
   @@unique([id, organizationId], map: "Video_id_organizationId_key")
   @@unique([organizationId, authoredSlideRootId, authoredSlideRevision], map: "Video_authored_revision_key")
   @@unique([organizationId, authoredSlideCurrentRootId], map: "Video_authored_current_key")
   @@index([organizationId])
   @@index([status])
   @@index([createdAt])
+}
+
+// LNT-A: append-only metadata for a fully verified immutable narration take.
+// No legacy row is backfilled. No runtime writer is activated in Stage A.
+model LegacyNarrationTake {
+  id             String @id
+  videoId        String
+  organizationId String
+  parentTakeId   String?
+  jobId          String @unique
+  createdBy      String
+  sourceSha256   String
+  manifestSha256 String
+  manifestJson   String
+  createdAt      DateTime @default(now())
+  video          Video @relation("LegacyNarrationTakeOwner", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: NoAction)
+  parentTake     LegacyNarrationTake? @relation("LegacyNarrationTakeParent", fields: [parentTakeId, videoId, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  childTakes     LegacyNarrationTake[] @relation("LegacyNarrationTakeParent")
+  currentFor     Video? @relation("LegacyCurrentNarrationTake")
+  @@unique([id, videoId, organizationId], map:"LegacyNarrationTake_identity_key")
+  @@index([videoId, organizationId, createdAt], map:"LegacyNarrationTake_history_idx")
 }
 
 // S69 — Whiteboard Engine (E9 Phase C / E11 §7): the uploaded-asset

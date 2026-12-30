@@ -12,7 +12,8 @@ assert.throws(()=>verifySL02JSchemaLineage(schema.replace("tokenCeiling         
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("groqDirectorGrant GroqDirectorGrant?","groqDirectorGrant GroqDirectorGrant"),original),/Unreviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection+"\n// unreviewed change"),/beyond reviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection.replace("assert.equal(parityRows,100)","assert.equal(parityRows,99)")),/beyond reviewed/);
-assert.equal(verifySL02JSchemaLineage(schema,original).kind,"SL02J5-additive-only");
+assert.equal(verifySL02JSchemaLineage(schema,original).kind,"LNT-A-additive-only");
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("currentLegacyNarrationTakeId String?","currentLegacyNarrationTakeId String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("revisionToken String?","revisionToken String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("authoritySignature    String?","authoritySignature    String"),original),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("nativeJobPayloadDigest String?","nativeJobPayloadDigest String"),original),/Unreviewed/);
