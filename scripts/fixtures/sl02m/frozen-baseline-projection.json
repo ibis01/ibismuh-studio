@@ -1,0 +1,896 @@
+{
+  "receiptFingerprint": "4230800f85a4c3a7e6fd26246614e68cda81cc976d6a24f1d13238dcbbccfb3d",
+  "manifestFingerprint": "43f9da2ed1c62115c12a275b6291b331c1cf97b9e576d17def1bbd72aa0d27b9",
+  "gitBlob": "708577cea88923ace964db14ee0994bb736838cb",
+  "heldOut": {
+    "preregistered": 12,
+    "generated": 0,
+    "scored": 0
+  },
+  "cases": [
+    {
+      "id": "edu-01",
+      "split": "tuning",
+      "sourceDigest": "465a8906974b6e7d881037e18f85e36bb5dd57ca18736e637c8ff76469764871",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 25,
+          "slotMs": 11000,
+          "estimatedSpeechMs": 10300
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "steps",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5760
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 24,
+          "slotMs": 11000,
+          "estimatedSpeechMs": 9920
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 18,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 7240
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 19,
+          "slotMs": 9000,
+          "estimatedSpeechMs": 7620
+        },
+        {
+          "sceneRef": "s9",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s10",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        }
+      ]
+    },
+    {
+      "id": "edu-02",
+      "split": "tuning",
+      "sourceDigest": "85730edece8d912930062444bed6c5bbb70e3d12a7c77bcb5f691d799beea674",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        }
+      ]
+    },
+    {
+      "id": "edu-03",
+      "split": "tuning",
+      "sourceDigest": "8075f3f552dac5cb9cc5e3813dc0767fd9561acbdd1b437a4dd56e658274d6a0",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 18,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 7240
+        }
+      ]
+    },
+    {
+      "id": "edu-04",
+      "split": "tuning",
+      "sourceDigest": "79232b37bc6c51227670b145797d0d65db616f1ea6987b0122fbe7a481c75b6e",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        }
+      ]
+    },
+    {
+      "id": "prm-01",
+      "split": "tuning",
+      "sourceDigest": "3119b6e8c680754a7cce153593e6d5cfe62f35951583f3fdb402fcb86e16f792",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        }
+      ]
+    },
+    {
+      "id": "prm-02",
+      "split": "tuning",
+      "sourceDigest": "83db2ffa4b95b1e8797b1c5ce9918dfbb4e148d45bc9595962bc2a5d90029f57",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 26,
+          "slotMs": 12000,
+          "estimatedSpeechMs": 10680
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 24,
+          "slotMs": 11000,
+          "estimatedSpeechMs": 9920
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 23,
+          "slotMs": 10000,
+          "estimatedSpeechMs": 9140
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 18,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 7240
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        },
+        {
+          "sceneRef": "s9",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 25,
+          "slotMs": 11000,
+          "estimatedSpeechMs": 10300
+        }
+      ]
+    },
+    {
+      "id": "prm-03",
+      "split": "tuning",
+      "sourceDigest": "a9dd62bb085b2b15cc2439bf20dbfa65368ff3be99e10cc0f2d3e4620accff0b",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        }
+      ]
+    },
+    {
+      "id": "prm-04",
+      "split": "tuning",
+      "sourceDigest": "88f0b014a1f3f65c69937e1c35ba5a78faaa4e2f15a05d96408cddbd2e851185",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        }
+      ]
+    },
+    {
+      "id": "doc-01",
+      "split": "tuning",
+      "sourceDigest": "b06bce1ef3ce183629dbf2c69bb598898c75b51d2bb59eda22980d21cc35df6f",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        }
+      ]
+    },
+    {
+      "id": "doc-02",
+      "split": "tuning",
+      "sourceDigest": "3b6dc3b276dfcc2aa1bbbc79a0020848795de121585cb50d3fc1477057707702",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 21,
+          "slotMs": 9000,
+          "estimatedSpeechMs": 8380
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 22,
+          "slotMs": 10000,
+          "estimatedSpeechMs": 9160
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 27,
+          "slotMs": 12000,
+          "estimatedSpeechMs": 11060
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 20,
+          "slotMs": 9000,
+          "estimatedSpeechMs": 8000
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 22,
+          "slotMs": 10000,
+          "estimatedSpeechMs": 8760
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s9",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 28,
+          "slotMs": 12000,
+          "estimatedSpeechMs": 11440
+        }
+      ]
+    },
+    {
+      "id": "doc-03",
+      "split": "tuning",
+      "sourceDigest": "77599ff54471ecef4d47c52e264c4220a73eb51b0dda5453421fbab9b2a331a1",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 17,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6860
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 11,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4580
+        }
+      ]
+    },
+    {
+      "id": "doc-04",
+      "split": "tuning",
+      "sourceDigest": "0b6645d2222ed7a497a4b2c8df1ec5c795bfd19c445bd5626543fb2a81bb87e4",
+      "rows": [
+        {
+          "sceneRef": "s1",
+          "layout": "statement",
+          "role": "opening",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s2",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        },
+        {
+          "sceneRef": "s3",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s4",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 13,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5340
+        },
+        {
+          "sceneRef": "s5",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 14,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 5720
+        },
+        {
+          "sceneRef": "s6",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 16,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6480
+        },
+        {
+          "sceneRef": "s7",
+          "layout": "statement",
+          "role": "development",
+          "narrationWords": 12,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 4960
+        },
+        {
+          "sceneRef": "s8",
+          "layout": "statement",
+          "role": "closing",
+          "narrationWords": 15,
+          "slotMs": 8000,
+          "estimatedSpeechMs": 6100
+        }
+      ]
+    }
+  ]
+}

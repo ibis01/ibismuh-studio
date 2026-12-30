@@ -330,6 +330,12 @@ jobs:
         run: npm run test:sl02l-headline-review
       - name: SL02L signed headline review (actual authenticated isolated SQLite; no provider)
         run: npm run test:sl02l-headline-route
+      - name: SL02M inactive exact-source collection tuning and author/read
+        run: npm run test:sl02m-collection-adviser
+      - name: SL02M inactive authenticated collection review authority (isolated SQLite; no provider)
+        run: npm run test:sl02m-collection-authority
+      - name: SL02M inactive collection card native geometry (Chromium; no export claim)
+        run: npm run test:sl02m-collection-geometry
       - name: SL03C draft structural review (creator correction and no automatic approval)
         run: npm run test:sl03c-draft-review
       - name: Legacy script terminal request and complete-response safety (hermetic)
