@@ -271,6 +271,7 @@ export const BASELINE_SENTINELS = [
   { migration: "20261229160000_prov02b_account_retention", table: "ProviderSpendRetention" },
   { migration: "20261229170000_sl02j_groq_director_grant", table: "GroqDirectorGrant" },
   { migration: "20261229180000_sl02j3_groq_operator_authority", column: ["GroqDirectorGrant", "authorityJson"] },
+  { migration: "20261229190000_sl02j5_groq_native_job_binding", column: ["GroqDirectorGrant", "nativeJobBindingSignature"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must

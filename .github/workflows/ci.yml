@@ -414,6 +414,15 @@ jobs:
       - name: SL02J3 signed server authority (isolated PostgreSQL; no dispatch)
         run: npm run test:sl02j3-groq-authority-pg
 
+      - name: SL02J4 official SDK hermetic transport and deadline
+        run: npm run test:sl02j4-sdk-transport
+
+      - name: SL02J5 native qualification durable job (isolated SQLite; no dispatch)
+        run: npm run test:sl02j5-native-qualification
+
+      - name: SL02J5 native qualification durable job (isolated PostgreSQL and migration drift; no dispatch)
+        run: npm run test:sl02j5-native-qualification-pg
+
 
       - name: Queue integration suite (resume contract, real worker restart)
         run: npm run test:queue
@@ -1544,6 +1553,9 @@ jobs:
         run: npm run test:e2e
         env:
           CI: true
+
+      - name: SL02J5 native qualification browser (actual authenticated handlers and worker; hermetic SDK)
+        run: npm run test:sl02j5-native-qualification-browser
 
       # The whiteboard SMOKE RENDER — the CI frame-output tripwire (the
       # 2026-12-07 external review's P0-4: "a unit-only green build cannot
