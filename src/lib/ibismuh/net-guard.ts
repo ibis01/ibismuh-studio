@@ -450,6 +450,9 @@ export interface SafeFetchOptions extends GuardOptions {
   timeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;
+  /** Require a process-private mock captured before any awaited body shaping.
+   * No fallback to an actual network transport, even if the seam is removed. */
+  requireHermeticTransport?: boolean;
   /** Optional caller cancellation; the existing transport timeout still applies. */
   signal?: AbortSignal;
 }
@@ -655,6 +658,16 @@ export async function safeFetch(
     headers,
   } = opts;
 
+  // An opt-in hermetic caller must acquire the mock synchronously, before
+  // asynchronous body shaping. Keep the exact acquired function even if a
+  // test teardown removes or replaces the process-private seam. Existing
+  // callers retain their historical post-shaping seam selection.
+  const requireHermetic = opts.requireHermeticTransport === true;
+  const requiredTestTransport = requireHermetic ? activeTestTransport() : null;
+  if (requireHermetic && !requiredTestTransport) {
+    throw new UrlGuardError("Hermetic transport required");
+  }
+
   // Shape realm-crossing bodies ONCE — both transports (the test seam and the
   // undici lane) receive the same deterministic bytes + owned Content-Type.
   const wire = await toWireBody(opts.body);
@@ -664,7 +677,7 @@ export async function safeFetch(
       : headers;
 
   // Test seam: hermetic transport for the provider batteries.
-  const testTransport = activeTestTransport();
+  const testTransport = requiredTestTransport ?? activeTestTransport();
   if (testTransport) {
     let current = new URL(String(rawUrl));
     let method = opts.method;
