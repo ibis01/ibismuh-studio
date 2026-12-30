@@ -16,5 +16,6 @@ try{
  await run(process.execPath,['node_modules/prisma/build/index.js','generate','--schema','prisma/schema.prisma'],{env,timeout:60000});
  await run(process.execPath,['scripts/migrate-release.mjs'],{env,timeout:180000,maxBuffer:4*1024*1024});
  const drift=await run(process.execPath,['node_modules/prisma/build/index.js','migrate','diff','--from-config-datasource','--to-schema','prisma/schema.prisma','--exit-code'],{env,timeout:60000});console.log(drift.stdout);
- const r=await run(process.execPath,['--import','tsx','scripts/test-sl02j-groq-grant.mts','fixture'],{env,timeout:180000,maxBuffer:4*1024*1024});console.log(r.stdout);
+ const native=process.argv[2]==='sl02j3';
+ const r=await run(process.execPath,['--import','tsx',native?'scripts/test-sl02j3-groq-authority.mts':'scripts/test-sl02j-groq-grant.mts',native?'zero':'fixture'],{env,timeout:180000,maxBuffer:4*1024*1024});console.log(r.stdout.split('\n').filter(l=>l.includes('SL02J')).join('\n'));
 }finally{if(started)await pg.stop();await rm(dir,{recursive:true,force:true});await run(process.execPath,['node_modules/prisma/build/index.js','generate','--schema','prisma/schema.sqlite.prisma'],{env:{...process.env,DATABASE_URL:'file:/tmp/sl02j-fixture-generate/db.sqlite'},timeout:60000});}

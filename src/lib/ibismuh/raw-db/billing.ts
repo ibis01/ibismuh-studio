@@ -9,6 +9,9 @@
 // still covers these models for any request-scoped path (Phase 3).
 //
 // APPROVED IMPORTERS: billing.ts, budget.ts, spend.ts, cost-guard.ts,
+// providers/groq-director-operator-authority.ts (SL02J3: server-private
+// metadata-only credential binding, complete reviewed legacy ledger digest,
+// single atomic retained grant; no real enrollment route or transport),
 // storage-quota.ts, shared-rate-limit.ts, music.ts (Phase 2 after 941a6ee:
 // the seed-account liveness guard — two SELECTs before synthesis, so a dead
 // account pauses the seed at info instead of printing an FK error),

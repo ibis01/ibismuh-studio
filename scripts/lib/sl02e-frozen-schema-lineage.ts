@@ -25,6 +25,17 @@ const schemaChanges:readonly Change[]=[
     "reviewed": "\n// SL02J fixture-only irrevocable one-attempt evidence, not a production grant.\n// No live actor FK; consumed or revoked operations survive tenant deletion.\nmodel GroqDirectorGrant {\n  id                    String    @id\n  accountRef            String\n  tenantRef             String\n  actorRef              String\n  projectRef            String\n  credentialRevisionRef String\n  grantDigest           String\n  consentDigest         String\n  reviewDigest          String\n  wireDigest            String\n  quotaWindowsJson      String\n  tokenCeiling          Int\n  phase                 String\n  expiresAt             DateTime\n  createdAt             DateTime  @default(now())\n  revokedAt             DateTime?\n  consumedAt            DateTime?\n  billingEvidenceDigest String?\n  retainedId            String?   @unique\n  retention             ProviderSpendRetention? @relation(fields: [retainedId], references: [id], onDelete: Restrict)\n  @@unique([accountRef, wireDigest])\n}\n\n"
   }
 ];
+// Exact separately reviewed J3 nullable credential revision and authority metadata.
+const schemaJ3Changes:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "  revisionToken String? // fresh opaque UUID for each save; legacy NULL refuses native grant only\n"
+  },
+  {
+    "original": "",
+    "reviewed": "  authorityJson         String? // versioned server-signed native policy; null = fixture only\n  authoritySignature    String?\n"
+  }
+];
 const projectionChanges:readonly Change[]=[
   {
     "original": "import type {EditorialReview}",
@@ -50,13 +61,21 @@ const projectionChanges:readonly Change[]=[
 export function verifySL02JSchemaLineage(current:string,expected:string){
  const originalSha256="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb",originalGitBlob="c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen schema lineage");
- assert.equal(currentSha256,"cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9","Unreviewed current SQLite schema change");
- assert.equal(currentGitBlob,"7220238720595e40ca6ce5dd4ea87b8443b31b2f","Reviewed SQLite schema blob changed");
+ const sl02jSha256="cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9",sl02jGitBlob="7220238720595e40ca6ce5dd4ea87b8443b31b2f",sl02j3Sha256="c20c8fbfd961d14e3db506f5f089effdf071b6661ab37ab3fdddc1dddb41dd56",sl02j3GitBlob="d024fee29645338cd0aa781116b4db1c036e9d20";
+ let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"="SL02J-additive-only";
+ if(currentSha256===sl02j3Sha256){
+  assert.equal(currentGitBlob,sl02j3GitBlob,"Reviewed J3 SQLite schema blob changed");
+  assert.ok(schemaJ3Changes.every(c=>c.original===""&&c.reviewed.length>0),"Non-additive J3 schema lineage");
+  sl02j=reverseExact(current,schemaJ3Changes);
+  kind="SL02J3-additive-only";
+ }
+ assert.equal(sha(sl02j),sl02jSha256,"Unreviewed current SQLite schema change");
+ assert.equal(blob(sl02j),sl02jGitBlob,"Reviewed SQLite schema blob changed");
  assert.ok(schemaChanges.every(c=>c.original===""&&c.reviewed.length>0),"Non-additive schema lineage");
- const original=reverseExact(current,schemaChanges);
+ const original=reverseExact(sl02j,schemaChanges);
  assert.equal(sha(original),originalSha256,"Reverse additive schema does not reproduce frozen SHA");
  assert.equal(blob(original),originalGitBlob,"Reverse additive schema does not reproduce pinned Git blob");
- return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"SL02J-additive-only" as const};
+ return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind,intermediateSha256:sl02jSha256,intermediateGitBlob:sl02jGitBlob};
 }
 export function verifySL02EProjectionLineage(current:string){
  const original=reverseExact(current,projectionChanges),originalSha256=sha(original),originalGitBlob=blob(original);

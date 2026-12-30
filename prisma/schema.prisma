@@ -235,6 +235,7 @@ model ProviderCredential {
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  revisionToken String? // fresh opaque UUID for each save; legacy NULL refuses native grant only
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, capability, provider])
@@ -1350,6 +1351,8 @@ model GroqDirectorGrant {
   revokedAt             DateTime?
   consumedAt            DateTime?
   billingEvidenceDigest String?
+  authorityJson         String? // versioned server-signed native policy; null = fixture only
+  authoritySignature    String?
   retainedId            String?   @unique
   retention             ProviderSpendRetention? @relation(fields: [retainedId], references: [id], onDelete: Restrict)
   @@unique([accountRef, wireDigest])
