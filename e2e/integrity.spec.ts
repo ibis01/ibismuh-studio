@@ -95,6 +95,24 @@ async function chatObservations(request: APIRequestContext): Promise<ChatObserva
   });
 }
 
+/** Prisma codes are tokens, not arbitrary substrings inside generated IDs.
+ * Keep the existing case-insensitive foreign-key phrase detection. */
+function foreignKeyMatches(log: string): string[] {
+  return log.match(/(?<![a-z0-9])P2003(?![a-z0-9])|foreign key|Foreign key constraint/gi) ?? [];
+}
+
+test("FK log scan detects errors, not incidental generated ID substrings", () => {
+  // Exact harmless match from the fa75a9d hosted E2E receipt.
+  const harmless = '{"level":30,"msg":"metering row skipped — the attribution account no longer exists","organizationId":"cmyal7mp2003tqb3qcxotiv3b"}';
+  expect(foreignKeyMatches(harmless)).toEqual([]);
+  expect(foreignKeyMatches("GET /api/videos/cmyal7mP2003tqb3 200")).toEqual([]);
+  expect(foreignKeyMatches("p2003abc abcP2003")).toEqual([]);
+  expect(foreignKeyMatches('{"level":50,"code":"P2003"}')).toEqual(["P2003"]);
+  expect(foreignKeyMatches("PrismaClientKnownRequestError: p2003")).toEqual(["p2003"]);
+  expect(foreignKeyMatches("P2003: Foreign key constraint violated")).toEqual(["P2003", "Foreign key"]);
+  expect(foreignKeyMatches("foreign key constraint failed")).toEqual(["foreign key"]);
+});
+
 async function assertNoForeignKeyLinesInServerLog(): Promise<void> {
   let log: string | null = null;
   try {
@@ -104,7 +122,7 @@ async function assertNoForeignKeyLinesInServerLog(): Promise<void> {
     // records the skip; the FK assertion rides the classifier there.
     return;
   }
-  const fk = log.match(/P2003|foreign key|Foreign key constraint/gi) ?? [];
+  const fk = foreignKeyMatches(log);
   expect(fk, "the server log must never carry a Prisma FK failure").toHaveLength(0);
 }
 

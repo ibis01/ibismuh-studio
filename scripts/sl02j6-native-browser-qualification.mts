@@ -8,7 +8,11 @@ import type {ModelPlanningRequest} from "../src/lib/ibismuh/authored-slide-model
 export async function runJ6NativeBrowser({base,chrome,sessionToken,request,signedReview,handle,onConsent}:{base:string;chrome:string;sessionToken:string;request:ModelPlanningRequest;signedReview:{body:GroqOperatorReview;signature:string};handle:(url:string,method:string,body:string|null)=>Promise<Response>;onConsent:()=>Promise<void>}){
  assert.ok(base&&/^http:\/\/127\.0\.0\.1:\d+$/.test(base)&&chrome&&sessionToken);
  const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}),page=await browser.newPage({viewport:{width:1440,height:920}});
- const direct="/api/videos/authored-slides/direction",model=direct+"/model",review=direct+"/groq-qualification";let diagnosticGets=0;
+ const direct="/api/videos/authored-slides/direction",model=direct+"/model",review=direct+"/groq-qualification",draftEndpoint="/api/videos/authored-slides/creation-draft";let diagnosticGets=0;
+ // Bounded, status-only diagnostic; never log a URL query, body, token,
+ // header, user-entered source, grant, or arbitrary provider text.
+ const routeStatuses:{path:string;method:string;status:number}[]=[];
+ page.on("response",response=>{const u=new URL(response.url());const method=response.request().method();if(u.origin===new URL(base).origin&&[direct,model,review,draftEndpoint].includes(u.pathname)&&["GET","POST","PUT"].includes(method)){routeStatuses.push({path:u.pathname,method,status:response.status()});if(routeStatuses.length>64)routeStatuses.shift();}});
  try{
   // Session cookie is minted from the actual fixture Session row. Never put
   // API authorization on every browser request: private drafts reject it.
@@ -55,6 +59,16 @@ export async function runJ6NativeBrowser({base,chrome,sessionToken,request,signe
   // persisted terminal Job. Replay its genuine earlier admission once; hold
   // the actual terminal read and actual terminal cancel response until source changes.
   await page.getByLabel("Close advanced owner qualification").click();
+  // The private draft controller's 400ms debounce can otherwise race the
+  // temporary revision below. First establish the exact saved source.
+  const draftStatus=page.getByLabel("Private authored creation draft");
+  await draftStatus.getByText("Saved to your account",{exact:true}).waitFor({timeout:15000});
+  const savedDraft=await page.request.get(base+draftEndpoint);
+  assert.equal(savedDraft.status(),200);
+  const savedReceipt=await savedDraft.json();
+  assert.equal(savedReceipt.draft?.director?.ruleDraft?.draftFingerprint,draft.draftFingerprint);
+  const originalModelNode=await page.getByLabel("Model-assisted Director").elementHandle();
+  assert.ok(originalModelNode,"Original exact model component must be mounted");
   const exactJobUrl=(url:string)=>{const u=new URL(url);return u.pathname===model&&u.searchParams.get("jobId")===jobId;};
   let replay=true,readStarted=false,cancelStarted=false,reads=0;
   let releaseRead!:()=>void,releaseCancel!:()=>void,readDone!:()=>void,cancelDone!:()=>void;
@@ -79,17 +93,36 @@ export async function runJ6NativeBrowser({base,chrome,sessionToken,request,signe
    await page.getByLabel("Advanced owner qualification").click();await page.getByLabel("Cancel model direction").waitFor();
    const waitUntil=async(test:()=>boolean)=>{const end=Date.now()+10000;while(!test()&&Date.now()<end)await new Promise(r=>setTimeout(r,25));assert.ok(test());};
    await waitUntil(()=>readStarted);await page.getByLabel("Cancel model direction").click();await waitUntil(()=>cancelStarted);
-   await page.getByLabel("Authored deck title").fill(source.topic+" revised");
+   const revisedTopic=source.topic+" revised";
+   const revisedSaved=page.waitForResponse(r=>{const q=r.request();if(new URL(r.url()).pathname!==draftEndpoint||q.method()!=="PUT")return false;try{return q.postDataJSON()?.draft?.form?.topic===revisedTopic;}catch{return false;}},{timeout:15000});
+   await page.getByLabel("Authored deck title").fill(revisedTopic);
    await page.getByLabel("Advanced owner qualification controls").waitFor({state:"detached"});
+   // Real server-side sanitation is intentional: a saved changed title
+   // must invalidate the old signed rule. Make that branch deterministic.
+   const revisedResponse=await revisedSaved;assert.equal(revisedResponse.status(),200);
+   const revisedReceipt=await revisedResponse.json();assert.equal(revisedReceipt.draft?.form?.topic,revisedTopic);
+   assert.equal(revisedReceipt.draft?.director?.ruleDraft,null);
+   assert.equal(revisedReceipt.warning,"Saved source text remains available. The storyboard suggestion is stale; direct a fresh draft before applying.");
+   await draftStatus.getByText(revisedReceipt.warning,{exact:true}).waitFor({timeout:15000});
    releaseRead();releaseCancel();await Promise.all([readFinished,cancelFinished]);
    await page.waitForTimeout(250);
    assert.equal(await page.getByLabel("Native SDK qualification result").count(),0);assert.equal(await page.getByLabel("Model direction request status").count(),0);
    await page.getByLabel("Authored deck title").fill(source.topic);
-   // Wait for the original exact draft to be current again, not a remounted
-   // replacement draft that would mask a leaked hidden native reference.
+   // Returning text alone is not sufficient after an actual saved stale
+   // receipt. The old exact rule must stay blocked until the creator
+   // deliberately directs the restored source again.
    assert.equal(await page.getByLabel("Authored deck title").inputValue(),source.topic);
    const advancedButton=page.getByLabel("Advanced owner qualification");
-   await advancedButton.and(page.locator(":enabled")).waitFor({timeout:15000});await advancedButton.click();
+   assert.equal(await advancedButton.isDisabled(),true);
+   assert.equal(await page.getByLabel("Native SDK qualification result").count(),0);
+   const redirected=page.waitForResponse(r=>r.url().endsWith(direct)&&r.request().method()==="POST",{timeout:15000});
+   await page.getByLabel("Draft storyboard direction").click();
+   const freshResponse=await redirected;assert.equal(freshResponse.status(),200);
+   const freshDraft=(await freshResponse.json()).draft;
+   assert.equal(freshDraft.draftFingerprint,draft.draftFingerprint,"Restore the original exact signed fingerprint");
+   await advancedButton.and(page.locator(":enabled")).waitFor({timeout:15000});
+   assert.ok(await originalModelNode.evaluate(node=>node.isConnected&&node===document.querySelector('[aria-label="Model-assisted Director"]')),"Do not remount the model component and mask a leaked hidden native ID");
+   await advancedButton.click();
    const reopened=page.getByLabel("Reviewed one-shot Groq authorization");
    await reopened.getByText("Operation consumed · Charge unverified",{exact:true}).waitFor({timeout:15000});
    assert.equal(reads,2,"Source invalidation must not reopen an old hidden native ID");
@@ -97,6 +130,19 @@ export async function runJ6NativeBrowser({base,chrome,sessionToken,request,signe
    assert.equal(await reopened.getByLabel("Operator-signed review").count(),0);
   }finally{releaseRead();releaseCancel();if(readStarted)await readFinished;if(cancelStarted)await cancelFinished;await page.unroute("**/*",held);}
   console.log(JSON.stringify({ok:true,nativeBrowser:true,ownerConsentSeparate:true,routeHarness:"actual-authenticated-handlers-in-test-process",actualDispatch:false,rows:8,immutableNarration:true,applyAvailable:false,viewportWidths:[1440,390,320]}));return jobId;
+ }catch(error){
+  try{
+   const snapshot=await page.evaluate(()=>{
+    const labels=(name:string)=>Array.from(document.querySelectorAll<HTMLElement>('[aria-label="'+name+'"]'));
+    const button=labels("Advanced owner qualification")[0] as HTMLButtonElement|undefined;
+    const director=labels("Slides Creative Director")[0],draft=labels("Private authored creation draft")[0];
+    const draftPhase=draft?.querySelector("p")?.textContent?.trim();
+    const knownPhases=["Loading your private draft…","Ready","Saved to your account","Unsaved changes","Saving…","Unsaved draft — retry","Draft conflict — reload saved version"];
+    return {buttonCount:labels("Advanced owner qualification").length,buttonDisabled:button?.disabled??null,advancedControls:labels("Advanced owner qualification controls").length,modelSection:labels("Model-assisted Director").length,storyboard:labels("Director storyboard review").length,staleSource:!!director?.textContent?.includes("The brief, script or format has changed. Draft again to review the current input."),staleCatalog:!!director?.textContent?.includes("The current image catalog changed."),draftPhase:knownPhases.includes(draftPhase??"")?draftPhase:"unknown",draftWarning:!!draft?.querySelector('[role="status"]'),draftAlert:!!draft?.querySelector('[role="alert"]'),nativeResult:labels("Native SDK qualification result").length,modelStatus:labels("Model direction request status").length};
+   });
+   console.error(JSON.stringify({event:"sl02j6-owner-browser-failure-state",snapshot,routeStatuses}));
+  }catch{console.error(JSON.stringify({event:"sl02j6-owner-browser-failure-state",snapshot:"unavailable",routeStatuses}));}
+  throw error;
  }finally{await browser.close();}
 }
 
