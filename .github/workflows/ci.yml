@@ -408,6 +408,12 @@ jobs:
       - name: SL02J2 conservative historical quota reconciliation (synthetic evidence only)
         run: npm run test:sl02j2-groq-accounting
 
+      - name: SL02J3 signed server authority (isolated SQLite; no dispatch)
+        run: npm run test:sl02j3-groq-authority
+
+      - name: SL02J3 signed server authority (isolated PostgreSQL; no dispatch)
+        run: npm run test:sl02j3-groq-authority-pg
+
 
       - name: Queue integration suite (resume contract, real worker restart)
         run: npm run test:queue

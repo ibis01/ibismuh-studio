@@ -9,6 +9,7 @@
 // tenant-db/ALS. Auth bootstrap paths (register claim) use the raw client
 // directly and never come through here.
 
+import { randomUUID } from "node:crypto";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { assertCtx } from "./tenant";
 import { rawDatabase as rawDb } from "./raw-db/system";
@@ -93,6 +94,7 @@ export async function upsertProviderCredential(
   provider: string,
   value: { baseUrl?: string; apiKey: string }
 ): Promise<void> {
+  const revisionToken=randomUUID();
   await rawDb.providerCredential.upsert({
     where: {
       userId_capability_provider: { userId, capability, provider },
@@ -100,6 +102,7 @@ export async function upsertProviderCredential(
     update: {
       baseUrl: value.baseUrl ?? null,
       apiKey: encryptSecret(value.apiKey),
+      revisionToken,
       isActive: true,
     },
     create: {
@@ -108,6 +111,7 @@ export async function upsertProviderCredential(
       provider,
       baseUrl: value.baseUrl ?? null,
       apiKey: encryptSecret(value.apiKey),
+      revisionToken,
     },
   });
 }
