@@ -1,11 +1,14 @@
 // Actual native UI with authenticated route bridge in fictional worker only.
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-export async function runLmStudioBrowser({base,chrome,token,input,handle}:{base:string;chrome:string;token:string;input:{topic:string;script:string;aspect:string;audience:string;purpose:string};handle:(url:string,method:string,body:string|null)=>Promise<Response>}){
+import {SESSION_COOKIE} from "../src/lib/ibismuh/auth-token";
+export async function runLmStudioBrowser({base,chrome,sessionToken,input,handle}:{base:string;chrome:string;sessionToken:string;input:{topic:string;script:string;aspect:string;audience:string;purpose:string};handle:(url:string,method:string,body:string|null)=>Promise<Response>}){
  assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
- const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}),page=await browser.newPage({viewport:{width:1440,height:920},extraHTTPHeaders:{authorization:"Bearer "+token}});
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}),page=await browser.newPage({viewport:{width:1440,height:920}});
  const direct="/api/videos/authored-slides/direction",model=direct+"/model";
  try{
+  await page.context().addCookies([{name:SESSION_COOKIE,value:sessionToken,url:base,httpOnly:true,sameSite:"Lax"}]);
+  const scope=await page.request.get(base+"/api/videos/creation-draft?scope=1");assert.ok(scope.ok(),"Actual revocable browser session must hydrate private creation scope");assert.match((await scope.json()).scopeToken,/^[a-f0-9]{64}$/);
   await page.route("**/*",async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin)return route.abort();if([direct,model].includes(u.pathname)){const r=await handle(u.pathname+u.search,route.request().method(),route.request().postData());return route.fulfill({status:r.status,contentType:"application/json",body:await r.text()});}return route.continue();});
   await page.goto(base+"/#/create",{timeout:120000});await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Open Creative Director").click();
   await page.getByLabel("Authored deck title").fill(input.topic);await page.getByLabel("Authored deck aspect ratio").selectOption(input.aspect);await page.getByLabel("Authored deck voice").selectOption("piper:en_US-joe-medium");

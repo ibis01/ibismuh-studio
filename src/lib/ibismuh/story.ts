@@ -3,6 +3,7 @@
 // final video timeline maps 1:1 to scenes, and SRT caption building.
 // The `render.ts` compositor consumes these artifacts to assemble the MP4.
 
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL } from "./legacy-voice-selection";
 import { execFile } from "child_process";
 import fs from "fs";
 import path from "path";
@@ -1460,6 +1461,7 @@ export async function generateSceneVoiceovers(opts: {
    *  absent scenes ride the classic path). */
   directing?: Map<number, SceneVoiceDirective> | null;
 }): Promise<{ durationSec: number; sceneDurations: number[] }> {
+  if(isLegacyDirectSelection(opts.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   const dir = videoDir(opts.videoId);
   const allBuffers: Buffer[] = [];
   const sceneDurations: number[] = [];

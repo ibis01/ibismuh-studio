@@ -1,5 +1,7 @@
 "use client";
 
+import {useDraftField,usePersonalCreationDraft} from "./personal-creation-draft-provider";
+import type {PersonalSlideDirector} from "@/lib/ibismuh/personal-creation-draft-contract";
 import { useEffect, useRef, useState } from "react";
 import { Clapperboard, ChevronDown, RefreshCw, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,11 +42,13 @@ async function requestDirection(body:unknown):Promise<AuthoredSlideDirectionDraf
 
 /** A proposal only. Existing create/revision and media approvals remain the authority. */
 export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disabled,initialScript,revision,onApply}:{initialOpen:boolean;revision:{videoId:string;expectedFingerprint:string}|null;topic:string;aspect:AuthoredSlideAspect;narrated:boolean;disabled?:boolean;initialScript:string;onApply:(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,assets:Choices)=>void}){
-  const [open,setOpen]=useState(initialOpen),[audience,setAudience]=useState(""),[purposePreset,setPurposePreset]=useState(purposeOptions[0]),[customPurpose,setCustomPurpose]=useState(""),[script,setScript]=useState(initialScript),[policy,setPolicy]=useState<"standard"|"sensitive">("standard");
+  const ctx=usePersonalCreationDraft(),personal=revision?null:ctx,restored=personal?.hasDraft?personal.draft.director:null;
+  const persist=<K extends keyof PersonalSlideDirector>(key:K,value:PersonalSlideDirector[K])=>personal?.change(old=>({...old,director:{...old.director,[key]:value}}));
+  const [open,setOpen]=useDraftField(initialOpen||restored?.open===true,v=>persist("open",v)),[audience,setAudience]=useDraftField(restored?.audience??"",v=>persist("audience",v)),[purposePreset,setPurposePreset]=useDraftField(restored?.purposePreset??purposeOptions[0],v=>persist("purposePreset",v)),[customPurpose,setCustomPurpose]=useDraftField(restored?.customPurpose??"",v=>persist("customPurpose",v)),[script,setScript]=useDraftField(restored?.script??initialScript,v=>persist("script",v)),[policy,setPolicy]=useDraftField<"standard"|"sensitive">(restored?.policy??"standard",v=>persist("policy",v));
   const purpose=purposePreset==="Other"?(normalize(customPurpose)||"Other"):purposePreset;
   const [modelActive,setModelActive]=useState(false);
-  const [draft,setDraft]=useState<AuthoredSlideDirectionDraft|null>(null),[choices,setChoices]=useState<Choices>({}),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState<string|null>(null),[applied,setApplied]=useState(false);
-  const [lockedScenes,setLockedScenes]=useState<string[]>([]);
+  const [draft,setDraft]=useDraftField<AuthoredSlideDirectionDraft|null>(restored?.ruleDraft??null,v=>persist("ruleDraft",v)),[choices,setChoices]=useState<Choices>({}),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState<string|null>(null),[applied,setApplied]=useState(false);
+  const [lockedScenes,setLockedScenes]=useDraftField<string[]>(restored?.lockedScenes??[],v=>persist("lockedScenes",v));
   const [editorial,setEditorial]=useState<AuthoredAlternateReview|null>(null),[pending,setPending]=useState<PendingAlternate|null>(null);
   const contextKey=JSON.stringify([normalize(topic),aspect,normalize(audience),purpose,policy,normalize(script),revision?.videoId,revision?.expectedFingerprint,disabled,narrated,modelActive,draft?.draftFingerprint]);
   const [pendingContext,setPendingContext]=useState(contextKey);
@@ -54,7 +58,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
   const [advice,setAdvice]=useState<AuthoredSlideVisualAdvice|null>(null),[previewRows,setPreviewRows]=useState<string[]>([]);
   const [adviceExpired,setAdviceExpired]=useState(false),[catalogStale,setCatalogStale]=useState(false);
   useEffect(()=>{if(!advice)return;const timer=setTimeout(()=>{setAdvice(null);setAdviceExpired(true);},advice.validForMs);return()=>clearTimeout(timer);},[advice]);
-  const stale=!!draft&&(catalogStale||draft.topic!==normalize(topic)||draft.aspect!==aspect||draft.audience!==normalize(audience)||draft.purpose!==purpose||draft.contentPolicy!==policy||draft.script!==normalize(script));
+  const stale=!!draft&&(catalogStale||!!personal?.warning&&personal.draft.director.ruleDraft?.draftFingerprint!==draft.draftFingerprint||draft.topic!==normalize(topic)||draft.aspect!==aspect||draft.audience!==normalize(audience)||draft.purpose!==purpose||draft.contentPolicy!==policy||draft.script!==normalize(script));
   const currentPending=!stale&&pending?.key===contextKey&&!disabled&&!modelActive?pending:null;
   const currentEditorial=!stale&&draft&&editorial?.draftFingerprint===draft.draftFingerprint?editorial:null;
   const currentAdvice=!stale&&draft&&advice?.draftFingerprint===draft.draftFingerprint?advice:null;

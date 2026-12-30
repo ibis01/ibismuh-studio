@@ -27,6 +27,7 @@
 // whole production is the voiceSwap surface. This route never silently
 // substitutes a different voice for the intro read.
 
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const video = await db.video.findUnique({ where: { id } });
   if (!video) return NextResponse.json({ error: "Video not found" }, { status: 404 });
+  if(isLegacyDirectSelection(video.voice))return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
   if (video.format !== "story") {
     return NextResponse.json(
       { error: "The opening lane is a scene-format surface — classic videos voiceover as one read" },

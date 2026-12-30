@@ -104,25 +104,17 @@ test.describe("Stage 4a premium UX", () => {
     await expect(nextShape).toBeEnabled();
     await nextShape.click();
 
-    // Step rail shows progress; the draft lands in localStorage.
+    // The draft must be durably acknowledged in the authenticated API, not
+    // a guessed browser-local debounce. The current wizard step resumes too.
     await expect(page.getByText("step 3 of 5")).toBeVisible();
-    // The debounced save fires 700ms after the LAST brief-field change —
-    // and the settings/fetch chain (defaults, voices, channels, characters)
-    // legitimately re-arms it for a few seconds on a cold dev server, so a
-    // guessed delay is a race against machine speed (the CI flake this
-    // replaces). Await the WRITE itself, never a sleep.
-    await expect(async () => {
-      const draft = await page.evaluate(() => localStorage.getItem("ibismuh:create-draft") ?? localStorage.getItem("ibismuh:create-draft"));
-      expect(draft).toContain("container ships");
-    }).toPass({ timeout: 15_000 });
-
-    // Reload → the reload law (URL-anchored views) restores the view DIRECTLY:
-    // Create remounts with the draft banner, no navigation needed. The draft
-    // always reopens at step 0 (the type picker) — walk to Concept for the topic.
+    await expect(page.getByLabel("Private common creation draft")).toContainText("Saved to your account");
+    const response=await page.request.get("/api/videos/creation-draft");expect(response.ok()).toBe(true);
+    expect((await response.json()).draft.topic).toContain("container ships");
     await page.reload();
     await page.waitForSelector("nav[aria-label='Main navigation']");
-    await expect(page.getByText("Brief draft restored from your last visit.")).toBeVisible();
-    await page.getByRole("button", { name: /Next: Concept/ }).click();
+    await expect(page.getByLabel("Private common creation draft")).toContainText("Saved to your account");
+    await expect(page.getByText("step 3 of 5")).toBeVisible();
+    await page.getByRole("button",{name:/Concept.*Topic & script source/}).click();
     await expect(page.getByLabel("Video topic")).toHaveValue(/container ships/);
   });
 

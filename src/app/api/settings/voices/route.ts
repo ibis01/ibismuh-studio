@@ -8,6 +8,7 @@
 // URL+key are saved).
 // Stage 2: the active provider config is per-user (UserSetting + credential).
 
+import { legacyDirectCatalog } from "@/lib/ibismuh/legacy-local-voice";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { getCapability, getProviderCredential } from "@/lib/ibismuh/providers/settings";
@@ -89,11 +90,16 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const scope=req.nextUrl.searchParams.get("local");
+  const local=scope==="story"||scope==="script" ? await legacyDirectCatalog(scope) : [];
+  const catalog=scope==="story"||scope==="script" ? voices.map(v=>(config.provider==="kokoro"||config.provider==="piper")?{
+    ...v,label:`${v.label} — HTTP server`,disabled:!config.apiKey?.trim(),reason:config.apiKey?.trim()?undefined:"HTTP provider API key not configured",
+  }:v) : voices;
   const meta = providerMeta("tts", config.provider);
   return NextResponse.json({
     provider: config.provider,
     model,
-    voices: [...voices, ...cloned],
+    voices: [...local, ...catalog, ...cloned],
     // canClone is the legacy "active provider is clone-capable" flag for the
     // Voice Studio picker; the inline Clone tab uses the new clone-providers
     // endpoint's status instead.

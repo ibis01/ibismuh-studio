@@ -48,6 +48,7 @@ export const ORG_SCOPED_MODELS = new Set(
     "characterAppearance", // Stage 5 — AI Director cast log
     "location", // Stage 5 module C — World library (set continuity)
     "prop",
+    "legacynarrationtake", // LNT-A: immutable video/tenant-bound narration metadata
     "sceneRevision", // S112 — scene revision history (scene-level editing)
     "sceneArtifact", // S113 — per-scene artifact provenance
     "sceneRepair", // S115 — the durable repair records
@@ -99,6 +100,7 @@ export const ORG_SCOPED_MODELS = new Set(
     // MD-3 (music director): the recommendation + approval records are
     // org-owned rows (the composite video scope rides the org filter).
     "musicdirectorpick",
+    "personalcreationdraft",
   ].map((m) => m.toLowerCase())
 );
 
@@ -144,6 +146,18 @@ function tenantMismatch(model: string, operation: string): Error {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+// Only traverse plain Prisma input records/arrays, not Date, Buffer, Decimal,
+// or other scalar values. A field explicitly assigned null (or a field
+// operation object) is still a write; omitted fields remain historical.
+function hasLegacyTakeWrite(value:unknown,seen=new WeakSet<object>()):boolean{
+  if(!value||typeof value!=="object"||seen.has(value))return false;
+  const proto=Object.getPrototypeOf(value);
+  if(!Array.isArray(value)&&proto!==Object.prototype&&proto!==null)return false;
+  seen.add(value);
+  if(["legacyNarrationTakes","currentLegacyNarrationTake","currentLegacyNarrationTakeId"].some(key=>Object.prototype.hasOwnProperty.call(value,key)))return true;
+  return Object.values(value).some(child=>hasLegacyTakeWrite(child,seen));
+}
+
 export const db = rawDb.$extends({
   query: {
     $allModels: {
@@ -156,6 +170,26 @@ export const db = rawDb.$extends({
         // deliberately has no org identifier and must never be reachable
         // through the normal request-scoped client, even without a context.
         if(modelKey==="providerspendretention"||modelKey==="groqdirectorgrant")throw new Error("Provider spend retention is operator-only");
+        if(modelKey==="legacynarrationtake"&&!ctx)throw new Error("Tenant context required for legacy narration take");
+        if(modelKey==="legacynarrationtake"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert","delete","deleteMany"].includes(operation))throw new Error("Legacy narration takes are append-only; Stage A authorizes no runtime writers");
+        if(["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert"].includes(operation)){
+          // A generic write must never publish OR clear a take pointer. Prisma
+          // can nest Video edits under an owning relation, so guard the write
+          // payload of every model, not only a top-level Video mutation.
+          const a=args as {data?:unknown;create?:unknown;update?:unknown};
+          if([a.data,a.create,a.update].some(value=>hasLegacyTakeWrite(value)))throw new Error("Legacy narration take pointer publication is not active");
+        }
+        // Private personal inputs need actor isolation as well as tenant isolation.
+        if(modelKey==="personalcreationdraft"){
+          if(!ctx)throw new Error("Personal creation draft requires actor scope");
+          const a=args as {where?:Record<string,unknown>;data?:Record<string,unknown>},data=a.data;
+          const exact=(v:Record<string,unknown>|undefined)=>v?.organizationId===ctx.organizationId&&v.userId===ctx.userId;
+          if(operation==="create"){if(!exact(data)||data&&"membership" in data)throw tenantMismatch(model,operation);}
+          else if(["findFirst","findMany","count","updateMany","deleteMany"].includes(operation)){
+            if(!exact(a.where))throw tenantMismatch(model,operation);
+            if(operation==="updateMany"&&data&&["organizationId","userId","kind","membership"].some(k=>k in data))throw tenantMismatch(model,operation);
+          }else throw new Error("Unsupported personal creation draft operation");
+        }
         if (ctx && ORG_SCOPED_MODELS.has(modelKey)) {
           /* eslint-disable @typescript-eslint/no-explicit-any */
           const a = args as any;

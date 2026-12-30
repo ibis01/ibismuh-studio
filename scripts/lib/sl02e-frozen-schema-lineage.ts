@@ -3,6 +3,7 @@
  * additive SL02J table/backrelation can be reversed to that frozen schema. */
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {SL02_DEP206_SHA256,reverseReviewedDependency206Lock} from "./sl02e-dependency-lineage-206";
 const sha=(s:string)=>createHash("sha256").update(s,"utf8").digest("hex");
 const blob=(s:string)=>{const b=Buffer.from(s,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex");};
 type Change={original:string;reviewed:string};
@@ -37,6 +38,20 @@ const schemaJ3Changes:readonly Change[]=[
   }
 ];
 const schemaJ5Changes:readonly Change[]=[{original:"",reviewed:"  nativeJobId           String?   @unique\n  nativeJobPayloadDigest String?\n  nativeJobBindingSignature String?\n"}];
+const schemaLntAChanges:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "  // Legacy immutable narration take pointer; NULL retains historical readers.\n  currentLegacyNarrationTakeId String?\n  currentLegacyNarrationTake LegacyNarrationTake? @relation(\"LegacyCurrentNarrationTake\", fields: [currentLegacyNarrationTakeId, id, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)\n  legacyNarrationTakes LegacyNarrationTake[] @relation(\"LegacyNarrationTakeOwner\")\n"
+  },
+  {
+    "original": "",
+    "reviewed": "  @@unique([currentLegacyNarrationTakeId, id, organizationId], map: \"Video_current_legacy_take_key\")\n"
+  },
+  {
+    "original": "",
+    "reviewed": "}\n\n// LNT-A: append-only metadata for a fully verified immutable narration take.\n// No legacy row is backfilled. No runtime writer is activated in Stage A.\nmodel LegacyNarrationTake {\n  id             String @id\n  videoId        String\n  organizationId String\n  parentTakeId   String?\n  jobId          String @unique\n  createdBy      String\n  sourceSha256   String\n  manifestSha256 String\n  manifestJson   String\n  createdAt      DateTime @default(now())\n  video          Video @relation(\"LegacyNarrationTakeOwner\", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: NoAction)\n  parentTake     LegacyNarrationTake? @relation(\"LegacyNarrationTakeParent\", fields: [parentTakeId, videoId, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)\n  childTakes     LegacyNarrationTake[] @relation(\"LegacyNarrationTakeParent\")\n  currentFor     Video? @relation(\"LegacyCurrentNarrationTake\")\n  @@unique([id, videoId, organizationId], map:\"LegacyNarrationTake_identity_key\")\n  @@index([videoId, organizationId, createdAt], map:\"LegacyNarrationTake_history_idx\")\n"
+  }
+];
 const projectionChanges:readonly Change[]=[
   {
     "original": "import type {EditorialReview}",
@@ -59,22 +74,62 @@ const projectionChanges:readonly Change[]=[
     "reviewed": " const {db}=await import(\"../src/lib/db\");\n assert.equal(await db.groqDirectorGrant.count(),0,\"Fresh current grant table is present and empty\");\n assert.equal(await db.providerSpendRetention.count(),0,\"Fresh current retention table is present and empty\");\n fixtureAppRows="
   }
 ];
+const personalDraftChanges:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "  personalCreationDrafts PersonalCreationDraft[]\n\n"
+  },
+  {
+    "original": "",
+    "reviewed": "\n// Private draft inputs, scoped to the acting membership. A null payload is an\n// explicit discard tombstone; a fresh revision prevents stale recreation.\nmodel PersonalCreationDraft {\n  organizationId String\n  userId          String\n  kind            String\n  revision        String\n  payloadJson     String?\n  createdAt       DateTime @default(now())\n  updatedAt       DateTime @updatedAt\n  membership      Membership @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade)\n\n  @@id([organizationId, userId, kind])\n  @@index([userId])\n}\n\n"
+  }
+];
+// Reconstruct the *exact* schema at the LNT-A milestone for its populated
+// predecessor harness. The private-draft migration is newer than that
+// milestone: remove only its reviewed additions before reversing LNT-A.
+// Both historical and current hashes are explicit; future schema changes
+// must be reviewed rather than silently stripped.
+export function restoreLntASchema(current:string,pg:boolean):string{
+ const eraSha=pg?"dd97e66205798b03e5f78f28c28ad41c83b012fdc27a8aa8ac723e72a3f3772c":"295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d";
+ const eraBlob=pg?"8a7ba7d09bc2d6207d632a192c8963bb8148e872":"bab6326966f0cd9ad7202c926e0fd5d4eab94ab1";
+ const draftSha=pg?"64ddd022d640455fa207119e389f938ea8bb4fc3685ecef7fca57fd2f2eea67b":"e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35";
+ const draftBlob=pg?"4694a63e999d05268b1572e342b4656c718ad309":"a463918024af8497230cad6971abe07ebcd2e123";
+ const currentSha=sha(current);
+ if(currentSha===eraSha){assert.equal(blob(current),eraBlob,"Reviewed LNT-A era blob changed");return current;}
+ assert.equal(currentSha,draftSha,"Unreviewed schema after LNT-A");
+ assert.equal(blob(current),draftBlob,"Reviewed private draft schema blob changed");
+ const era=reverseExact(current,personalDraftChanges);
+ assert.equal(sha(era),eraSha,"Private draft schema must reverse exactly to LNT-A");
+ assert.equal(blob(era),eraBlob,"Restored LNT-A era blob changed");
+ return era;
+}
 export function verifySL02JSchemaLineage(current:string,expected:string){
  const originalSha256="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb",originalGitBlob="c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen schema lineage");
  const sl02jSha256="cb02af9638308e9d10a8951b85b954a5f3bb7e0ee31b18a7d9ffb3e69cb482d9",sl02jGitBlob="7220238720595e40ca6ce5dd4ea87b8443b31b2f",sl02j3Sha256="c20c8fbfd961d14e3db506f5f089effdf071b6661ab37ab3fdddc1dddb41dd56",sl02j3GitBlob="d024fee29645338cd0aa781116b4db1c036e9d20";
- let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"="SL02J-additive-only";
+ let sl02j=current,kind:"SL02J-additive-only"|"SL02J3-additive-only"|"SL02J5-additive-only"|"LNT-A-additive-only"|"PERSONAL-DRAFT-additive-only"="SL02J-additive-only";
  const j5Sha="054487c9771ee0b51e72af684761a1c25f9ae8c446a16ac950824c0c45cbf268",j5Blob="6b814bc96c14bacbb4b320224663cbc1e0a58a7d";
- if(currentSha256===j5Sha){
-  assert.equal(currentGitBlob,j5Blob,"Reviewed J5 SQLite schema blob changed");
-  sl02j=reverseExact(current,schemaJ5Changes);kind="SL02J5-additive-only";
+ const lntSha="295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d",lntBlob="bab6326966f0cd9ad7202c926e0fd5d4eab94ab1";
+ if(currentSha256==="e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35"){
+  assert.equal(currentGitBlob,"a463918024af8497230cad6971abe07ebcd2e123","Reviewed private draft SQLite schema blob changed");
+  sl02j=reverseExact(current,personalDraftChanges);kind="PERSONAL-DRAFT-additive-only";
+  assert.equal(sha(sl02j),lntSha,"Private draft schema must reverse exactly to LNT-A");
+ }
+ if(sha(sl02j)===lntSha){
+  assert.equal(blob(sl02j),lntBlob,"Reviewed LNT-A SQLite schema blob changed");
+  sl02j=reverseExact(sl02j,schemaLntAChanges);if(kind!=="PERSONAL-DRAFT-additive-only")kind="LNT-A-additive-only";
+  assert.equal(sha(sl02j),j5Sha,"LNT-A must reverse exactly to J5");
+ }
+ if(sha(sl02j)===j5Sha){
+  assert.equal(blob(sl02j),j5Blob,"Reviewed J5 SQLite schema blob changed");
+  sl02j=reverseExact(sl02j,schemaJ5Changes);if(kind!=="LNT-A-additive-only"&&kind!=="PERSONAL-DRAFT-additive-only")kind="SL02J5-additive-only";
   assert.equal(sha(sl02j),sl02j3Sha256,"J5 must reverse exactly to J3");
  }
  if(sha(sl02j)===sl02j3Sha256){
   assert.equal(blob(sl02j),sl02j3GitBlob,"Reviewed J3 SQLite schema blob changed");
   assert.ok(schemaJ3Changes.every(c=>c.original===""&&c.reviewed.length>0),"Non-additive J3 schema lineage");
   sl02j=reverseExact(sl02j,schemaJ3Changes);
-  if(kind!=="SL02J5-additive-only")kind="SL02J3-additive-only";
+  if(kind!=="SL02J5-additive-only"&&kind!=="LNT-A-additive-only"&&kind!=="PERSONAL-DRAFT-additive-only")kind="SL02J3-additive-only";
  }
  assert.equal(sha(sl02j),sl02jSha256,"Unreviewed current SQLite schema change");
  assert.equal(blob(sl02j),sl02jGitBlob,"Reviewed SQLite schema blob changed");
@@ -100,12 +155,14 @@ export function verifySL02J5LockLineage(current:string,expected:string){
  const originalSha256="5660c73b7dc76db464fb0123834d9baacee3f35fdf25e1c2c6eef58af9b14620",originalGitBlob="b161d015db00157cc5cfebf120063fd16e21e76e",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen lock lineage");
  if(currentSha256===originalSha256){assert.equal(currentGitBlob,originalGitBlob);return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"original"};}
- assert.equal(currentSha256,"7a1226eec7453ae606f7c42a1a064f6644cf7cff1559e4e7af48313512665f18","Unreviewed current dependency lock change");
- assert.equal(currentGitBlob,"13dd918b019734410d20385eaa1a021da4263117","Reviewed J5 lock Git blob changed");
- const restored=reverseExact(current,lockJ5Changes);
+ const dep206=currentSha256===SL02_DEP206_SHA256;
+ const j5=dep206?reverseReviewedDependency206Lock(current):current;
+ assert.equal(sha(j5),"7a1226eec7453ae606f7c42a1a064f6644cf7cff1559e4e7af48313512665f18","Unreviewed current dependency lock change");
+ assert.equal(blob(j5),"13dd918b019734410d20385eaa1a021da4263117","Reviewed J5 lock Git blob changed");
+ const restored=reverseExact(j5,lockJ5Changes);
  assert.equal(sha(restored),originalSha256,"J5 lock does not reverse to frozen SHA");
  assert.equal(blob(restored),originalGitBlob,"J5 lock does not reverse to frozen Git blob");
- return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:"SL02J5-official-sdk-only"};
+ return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:dep206?"SL02J5-dependabot-206-reversible":"SL02J5-official-sdk-only"};
 }
 const projectionJ5Changes:readonly Change[]=[
   {

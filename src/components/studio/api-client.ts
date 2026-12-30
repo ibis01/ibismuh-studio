@@ -1,4 +1,5 @@
 "use client";
+import {draftSubmissionHeaders,type DraftSubmissionProof} from "@/lib/ibismuh/personal-creation-draft-submission-proof";
 
 import type { TransitionStyle } from "@/lib/ibismuh/transitions";
 import type { StoryTransitionPreviewDTO } from "@/lib/ibismuh/story-transition-preview-contract";
@@ -90,8 +91,8 @@ export async function getStudioRenderStatus(id: string, signal?: AbortSignal): P
   return request(`/api/projects/${encodeURIComponent(id)}/render-status`, { signal, cache: "no-store", credentials: "same-origin" });
 }
 
-export async function createProject(body: CreateProjectBody): Promise<ProjectState> {
-  return request<ProjectState>("/api/projects", jsonBody(body));
+export async function createProject(body: CreateProjectBody,proof?:DraftSubmissionProof): Promise<ProjectState> {
+  return request<ProjectState>("/api/projects", {...jsonBody(body),headers:draftSubmissionHeaders(proof)});
 }
 
 export async function updateProject(id: string, body: UpdateProjectBody): Promise<ProjectState> {
@@ -212,6 +213,14 @@ export interface StoryVisualAdviceDTO {
 export function getStoryVisualAdvice(id:string,sceneRef:string,revisionId:string,planFingerprint:string,reviewFingerprint:string):Promise<StoryVisualAdviceDTO> {
   const q=new URLSearchParams({advice:"1",sceneRef,expectedPlanRevisionId:revisionId,expectedPlanFingerprint:planFingerprint,expectedReviewFingerprint:reviewFingerprint});
   return request(`/api/projects/${id}/story-assets?${q}`);
+}
+export interface StorySequenceReviewDTO {
+  sequenceReview: import("@/lib/ibismuh/kb-story-sequence-review").StorySequenceReview;
+  planRevisionId:string;planFingerprint:string;reviewFingerprint:string;validForMs:number;
+}
+export function getStorySequenceReview(id:string,revisionId:string,planFingerprint:string,reviewFingerprint:string):Promise<StorySequenceReviewDTO> {
+  const q=new URLSearchParams({sequenceReview:"1",expectedPlanRevisionId:revisionId,expectedPlanFingerprint:planFingerprint,expectedReviewFingerprint:reviewFingerprint});
+  return request(`/api/projects/${id}/story-assets?${q}`,{cache:"no-store"});
 }
 export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }
 

@@ -1,0 +1,20 @@
+# Private creation draft persistence
+
+The canonical New Project screen previously unmounted on Settings navigation. Origin-global localStorage only stored a common brief, not authored slide inputs. The private draft facility uses a closed kind registry, membership-composite key, exact revision CAS and tombstone; a browser-session-bound opaque scope token prevents old tabs writing into a changed account/organization. No approved project, provider output, grant, URL, media byte or AI call is saved/triggered. Rule-based signed proposals are compactly stored as input, fingerprint and accepted alternates, independently re-derived against current tenant catalog on read. Stale input stays intact, stale proposals cannot be used. Image/music references are inert pending review; no auto selection. Explicit discard retains tombstone; account export includes only the actor's draft, membership deletion cascades. Successful creation retains the draft until explicitly discarded.
+
+| Surface | Lane coverage | Persistence |
+|---|---|---|
+| Canonical authored Slides creation | Slides | Private server-backed form and rule storyboard |
+| Canonical common New Project brief | Classic, Story, Whiteboard, 2D graphics, Character, Slides, Advertisement, Podcast | Shared private server-backed common form (stage 2) |
+| Native `/studio` new project dialog | All eight above | Shared private server-backed native brief (stage 2) |
+| Approved edits / repair | All existing lanes | Explicit revision/approval unchanged, not personal creation draft |
+
+Stage 2 adds the common and native creation surfaces via distinct closed kinds on the same store/HTTP/controller; no automatic origin-global read or write. All eight lane inputs roundtrip through actual SQLite sessions. Browser tests are required before claiming the all-lane workflow complete. Current Settings-owned defaults (auto voice, thumbnail) stay live settings rather than frozen draft authority. Selected references are rechecked against tenant library; missing/revoked ones are removed or muted with explicit notice. Transient research source URLs are not restored; review research sources again after remount. Existing origin-global legacy data must never be restored silently under another account. No previous vanished browser-only draft can be recovered by this migration. Model-produced proposals, catalog/qualification/advice/grants and external transients remain outside draft storage; explicitly applied edits become creator input. Local-only fixture verification and full exact hosted gates are mandatory before integration.
+
+## Creation admission and account switches
+
+The same controller pins each callback, queued write and preflight to its accepted epoch. Account/session changes clear old private text and hydrate the new scope, never transferring an old callback into it. Server-cleaned references are reconciled with newer creator edits. A read that sanitizes stale references is not a write: review and save the cleared input explicitly under a fresh CAS, then acknowledge the warning before creating.
+
+The new common Create, series, authored Slides and native Studio creation callers send the current opaque session/kind scope and saved revision. Normal route authentication remains mandatory. Each creation route independently verifies scope, revision, submitted creator inputs and current catalog before production admission; mismatch is a generic no-store conflict, without creating a project, job or provider request. Older callers with no draft binding retain their existing route admission and authorization. No automatic fallback, asset approval or inference. Admission establishes a snapshot, not a database lock held across production jobs or a cancellation of work already admitted.
+
+Fresh/upgrade migration, PostgreSQL composite membership and CAS, exact frozen schema lineage, focused authenticated browser and route regression, tenant guards and full CI are acceptance gates. Source-only reconciliation and pure tests are not substitutes for executing those integrated checks.

@@ -2,12 +2,20 @@
 // fictional durable worker process, never a production test route.
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
+import {SESSION_COOKIE} from "../src/lib/ibismuh/auth-token";
 import type {GroqOperatorReview} from "../src/lib/ibismuh/providers/groq-director-operator-authority";
 import type {ModelPlanningRequest} from "../src/lib/ibismuh/authored-slide-model-contract";
-export async function runJ6NativeBrowser({base,chrome,token,request,signedReview,handle,onConsent}:{base:string;chrome:string;token:string;request:ModelPlanningRequest;signedReview:{body:GroqOperatorReview;signature:string};handle:(url:string,method:string,body:string|null)=>Promise<Response>;onConsent:()=>Promise<void>}){
- const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}),page=await browser.newPage({viewport:{width:1440,height:920},extraHTTPHeaders:{authorization:"Bearer "+token}});
+export async function runJ6NativeBrowser({base,chrome,sessionToken,request,signedReview,handle,onConsent}:{base:string;chrome:string;sessionToken:string;request:ModelPlanningRequest;signedReview:{body:GroqOperatorReview;signature:string};handle:(url:string,method:string,body:string|null)=>Promise<Response>;onConsent:()=>Promise<void>}){
+ assert.ok(base&&/^http:\/\/127\.0\.0\.1:\d+$/.test(base)&&chrome&&sessionToken);
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}),page=await browser.newPage({viewport:{width:1440,height:920}});
  const direct="/api/videos/authored-slides/direction",model=direct+"/model",review=direct+"/groq-qualification";
  try{
+  // Session cookie is minted from the actual fixture Session row. Never put
+  // API authorization on every browser request: private drafts reject it.
+  await page.context().addCookies([{name:SESSION_COOKIE,value:sessionToken,url:base,httpOnly:true,sameSite:"Lax"}]);
+  const draftScope=await page.request.get(base+"/api/videos/creation-draft?scope=1");
+  assert.ok(draftScope.ok(),"Actual browser session must hydrate the private creation scope");
+  assert.match((await draftScope.json()).scopeToken,/^[a-f0-9]{64}$/);
   await page.route("**/*",async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin)return route.abort();if([direct,model,review].includes(u.pathname)){const r=await handle(u.pathname+u.search,route.request().method(),route.request().postData());return route.fulfill({status:r.status,contentType:"application/json",body:await r.text()});}return route.continue();});
   const {rows,...source}=request.input,script=rows.map(r=>r.narration).join(" ");
   await page.goto(base+"/#/create",{timeout:120000});await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Open Creative Director").click();

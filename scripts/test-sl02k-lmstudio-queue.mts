@@ -19,8 +19,10 @@ const model="fixture-lmstudio:verified",digest="a".repeat(64),providerRow={provi
 const input={action:"direct",topic:"Simple circuit editorial fixture",script:"Electricity needs a complete path to flow. A simple circuit links an energy source to a component using conducting wires. Think of a battery and small lamp connected in a loop. The battery provides a voltage, and the conducting path allows current to flow. First connect the battery; then close the switch; finally observe the lamp. Opening the switch breaks the path, so current stops flowing. A closed circuit lets the lamp convert electrical energy into light and heat. Remember that voltage can exist even when no current flows through an open path. Always use a low-voltage battery for a practice circuit, not a household socket.",aspect:"16:9",audience:"Beginner students",purpose:"Explain a concept",contentPolicy:"standard"};
 async function base(audience=input.audience,token=owner.token):Promise<AuthoredSlideDirectionDraft>{const d=await direct(req(url.replace(/\/model$/,""),{...input,audience},token));assert.equal(d.status,200,await d.clone().text());return(await d.json()).draft;}
 async function settle(id:string,status:string){const deadline=Date.now()+20000;while(Date.now()<deadline){kickQueue();const j=await db.job.findUniqueOrThrow({where:{id}});if(j.status===status)return j;if(["cancelled","failed","done"].includes(j.status)&&j.status!==status)throw Error(`Unexpected status ${j.status}: ${j.error}`);await new Promise(r=>setTimeout(r,100));}throw Error("Queue timeout "+status);}
-let ui:{base:string;chrome:string;stop:()=>void}|undefined;
+let ui:{base:string;chrome:string;sessionToken:string;stop:()=>void}|undefined;
 if(process.argv[2]==="browser"){
+ const {createSessionRecord,createSessionToken}=await import("../src/lib/ibismuh/tenant"),{SESSION_COOKIE}=await import("../src/lib/ibismuh/auth-token");
+ const session=await createSessionRecord({userId:owner.id,organizationId:owner.org,userAgent:"Fictional LM Studio native qualification browser"});const sessionToken=await createSessionToken(owner.id,session.id);assert.ok(sessionToken);
  const {spawn}=await import("node:child_process"),{createServer}=await import("node:net"),{request}=await import("node:http"),{chromium}=await import("playwright");
  const chrome=process.env.SL02K_BROWSER_CHROME??chromium.executablePath();assert.ok(chrome);
  const port=await new Promise<number>(resolve=>{const server=createServer();server.listen(0,"127.0.0.1",()=>{const a=server.address();assert.ok(typeof a==="object"&&a);server.close(()=>resolve(a.port));});});
@@ -29,8 +31,8 @@ if(process.argv[2]==="browser"){
  const {createWriteStream}=await import("node:fs"),log=createWriteStream("/tmp/sl02k-ui-"+port+".log",{flags:"wx",mode:0o600});
  server.stdout.pipe(log,{end:false});server.stderr.pipe(log,{end:false});server.once("exit",()=>log.end());const stop=()=>{server.kill("SIGTERM");};
  try{const until=Date.now()+240000;
-  for(const target of ["/","/api/auth/status"]){let ready=false;while(Date.now()<until&&!ready){if(server.exitCode!==null)throw Error("Isolated UI server exited");ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{authorization:"Bearer "+owner.token}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});if(!ready)await new Promise(r=>setTimeout(r,500));}assert.ok(ready,"Isolated UI server not ready: "+target);}
-  ui={base,chrome,stop};
+  for(const target of ["/","/api/auth/status"]){let ready=false;while(Date.now()<until&&!ready){if(server.exitCode!==null)throw Error("Isolated UI server exited");ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{cookie:SESSION_COOKIE+"="+sessionToken}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});if(!ready)await new Promise(r=>setTimeout(r,500));}assert.ok(ready,"Isolated UI server not ready: "+target);}
+  ui={base,chrome,sessionToken,stop};
  }catch(e){stop();throw e;}
 }
 const key="fixture/model";let metadataCalls=0,calls=0,network=0,mode="ok",lastWire="";
@@ -51,10 +53,10 @@ try{
  assert.equal(await db.job.count({where:{organizationId:owner.org}}),0);
  install();const cap=await(await get()).json();assert.equal(cap.available,true);assert.equal(cap.selection.profile,"compact-v2");assert.equal(cap.selection.provider,"lmstudio");assert.equal(cap.compactSelection,undefined);
  if(ui){
-  const {base,chrome}=ui;
+  const {base,chrome,sessionToken}=ui;
   const {runLmStudioBrowser}=await import("./sl02k-native-browser-proof.mts");setClaiming(true);
   const timer=setInterval(kickQueue,200);
-  try{const id=await runLmStudioBrowser({base,chrome,token:owner.token,input,handle:async(path,method,body)=>{
+  try{const id=await runLmStudioBrowser({base,chrome,sessionToken,input,handle:async(path,method,body)=>{
     const r=new NextRequest("http://localhost"+path,{method,headers:{authorization:"Bearer "+owner.token,"content-type":"application/json"},...(body===null?{}:{body})});
     return path===url.replace("http://localhost","").replace(/\/model$/,"")?direct(r):method==="POST"?POST(r):GET(r);
   }});assert.equal((await db.job.findUniqueOrThrow({where:{id}})).attempts,1);assert.equal(calls,1);assert.equal(metadataCalls,1);assert.equal(network,0);assert.equal(await db.video.count({where:{organizationId:{in:orgs}}}),0);}finally{clearInterval(timer);}

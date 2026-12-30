@@ -1,3 +1,4 @@
+import {draftCreationRefusal} from "@/lib/ibismuh/personal-creation-draft-submission";
 // /api/projects — project collection (GET list, POST create).
 
 import { NextRequest, NextResponse } from "next/server";
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   try {
     const body = await readJsonBody(req);
+    const draftRefusal=await draftCreationRefusal(req,"studio",body);if(draftRefusal)return draftRefusal;
     const state = await createProject(body);
     return NextResponse.json(state, { status: 201 });
   } catch (err) {

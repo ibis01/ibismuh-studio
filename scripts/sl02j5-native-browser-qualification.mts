@@ -4,16 +4,23 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium} from "playwright";
-export async function runNativeBrowserQualification({base,chrome,token,handle}:{base:string;chrome:string;token:string;handle:(path:string,method:string,body:string|null)=>Promise<Response>}) {
-assert.ok(base&&/^http:\/\/127\.0\.0\.1:\d+$/.test(base)&&chrome&&token);
+import {SESSION_COOKIE} from "../src/lib/ibismuh/auth-token";
+export async function runNativeBrowserQualification({base,chrome,sessionToken,handle}:{base:string;chrome:string;sessionToken:string;handle:(path:string,method:string,body:string|null)=>Promise<Response>}) {
+assert.ok(base&&/^http:\/\/127\.0\.0\.1:\d+$/.test(base)&&chrome&&sessionToken);
 const {nativeGroqFixtureDatasourceAllowed}=await import("../src/lib/ibismuh/authored-slide-groq-native-fixture");assert.ok(nativeGroqFixtureDatasourceAllowed());
 const {buildGroqOfflineFixture}=await import("../src/lib/ibismuh/authored-slide-groq-offline");
 const fixture=buildGroqOfflineFixture(readFileSync("validation/sl02c/edu-03-fixture.json","utf8"));
 const {rows,...source}=fixture.request.input,script=rows.map(r=>r.narration).join(" ");
 const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
-const page=await browser.newPage({viewport:{width:1440,height:920},extraHTTPHeaders:{authorization:"Bearer "+token}});
+const page=await browser.newPage({viewport:{width:1440,height:920}});
 const path="/api/videos/authored-slides/direction/model";
 try{
+  // Session cookie is minted from the actual fixture Session row. Never put
+  // API authorization on every browser request: private drafts reject it.
+  await page.context().addCookies([{name:SESSION_COOKIE,value:sessionToken,url:base,httpOnly:true,sameSite:"Lax"}]);
+  const draftScope=await page.request.get(base+"/api/videos/creation-draft?scope=1");
+  assert.ok(draftScope.ok(),"Actual browser session must hydrate the private creation scope");
+  assert.match((await draftScope.json()).scopeToken,/^[a-f0-9]{64}$/);
  await page.route("**/*",async route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin)return route.abort();if(u.pathname==="/api/videos/authored-slides/direction"||u.pathname===path){const r=await handle(u.pathname+u.search,route.request().method(),route.request().postData());return route.fulfill({status:r.status,contentType:"application/json",body:await r.text()});}return route.continue();});
  const capability=await handle(path,"GET",null);assert.ok(capability.ok);const c=await capability.json();assert.equal(c.groq.available,false);assert.equal(c.groq.nativeQualification?.available,true);
  await page.goto(base+"/#/create",{timeout:120000});

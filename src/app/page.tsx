@@ -16,6 +16,7 @@ import {
   activeNavId,
 } from "@/components/ibismuh/app-sidebar";
 import { AuthGate } from "@/components/ibismuh/auth-gate";
+import { PersonalCreationDraftProvider } from "@/components/ibismuh/personal-creation-draft-provider";
 import { DashboardView } from "@/components/ibismuh/views/dashboard-view";
 import { Button } from "@/components/ui/button";
 import {
@@ -304,6 +305,7 @@ export default function Home() {
 
   return (
     <AuthGate>
+      <PersonalCreationDraftProvider>
       <CommandPalette />
       <div className="min-h-screen flex bg-background">
         {/* Desktop sidebar */}
@@ -413,6 +415,7 @@ export default function Home() {
           </footer>
         </div>
       </div>
+      </PersonalCreationDraftProvider>
     </AuthGate>
   );
 }

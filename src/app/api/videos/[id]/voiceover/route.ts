@@ -1,3 +1,4 @@
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (!wfGuard.ok)
     return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
+  if(isLegacyDirectSelection(video.voice))return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
   // ----- Parse the request into a voiceover mode -----
   const contentType = req.headers.get("content-type") ?? "";
 
