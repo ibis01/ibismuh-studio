@@ -77,7 +77,8 @@ test("Story sequence review is measured, private, advisory and revision-bound",a
     await page.getByRole("tab",{name:"Lane editor"}).click();
     await page.getByRole("listbox",{name:"Scenes"}).getByRole("option").first().click();
     const review=page.getByRole("button",{name:"Review story sequence"});await expect(review).toBeEnabled();
-    await expect(page.getByLabel("candidate "+still.id)).toBeVisible();
+    await expect(page.getByAltText("candidate "+still.id)).toBeVisible();
+    await expect.poll(()=>mediaRequests).toBeGreaterThan(0);
     const priorRequests=mediaRequests;
     await review.click();
     await expect(page.getByText("Scene 1, cue 1: Dense caption",{exact:false})).toBeVisible();
