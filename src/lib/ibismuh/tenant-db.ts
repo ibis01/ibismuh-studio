@@ -22,6 +22,7 @@
 // unique), so a guessed id from another tenant resolves to null — exactly the
 // 404 behavior cross-tenant access must produce.
 
+import { Prisma } from "@prisma/client";
 import { db as rawDb } from "@/lib/db";
 import { currentCtx } from "./tenant";
 
@@ -159,6 +160,34 @@ function hasLegacyTakeWrite(value:unknown,seen=new WeakSet<object>(),keys:readon
   return Object.values(value).some(child=>hasLegacyTakeWrite(child,seen,keys));
 }
 
+// Prisma's implicit relation count expands to all list relations, including
+// the private admission ledger on Video. Use actual generated relation
+// metadata rather than assuming relation field names or blocking unrelated
+// model counts. Query selectors can nest Video through any relation path.
+const legacyAdmissionRelationTargets = new Map(
+  Prisma.dmmf.datamodel.models.map(model=>[
+    model.name.toLowerCase(),
+    new Map(model.fields.filter(field=>field.kind==="object").map(field=>[field.name,field.type.toLowerCase()] as const)),
+  ] as const)
+);
+function hasImplicitLegacyAdmissionCount(model:string,args:unknown,seen=new WeakMap<object,Set<string>>()):boolean{
+  if(!args||typeof args!=="object"||Array.isArray(args))return false;
+  const visited=seen.get(args)??new Set<string>();
+  if(visited.has(model))return false;
+  visited.add(model);seen.set(args,visited);
+  const query=args as {select?:unknown;include?:unknown};
+  for(const selection of [query.select,query.include]){
+    if(!selection||typeof selection!=="object"||Array.isArray(selection))continue;
+    const fields=selection as Record<string,unknown>;
+    if(model==="video"&&fields._count===true)return true;
+    for(const [field,value] of Object.entries(fields)){
+      const target=legacyAdmissionRelationTargets.get(model)?.get(field);
+      if(target&&hasImplicitLegacyAdmissionCount(target,value,seen))return true;
+    }
+  }
+  return false;
+}
+
 export const db = rawDb.$extends({
   query: {
     $allModels: {
@@ -174,7 +203,7 @@ export const db = rawDb.$extends({
         // This stage adds metadata only. Generic clients cannot directly access
         // the operation record or traverse its backrelation, even by nested
         // include/select/filter/count under another model.
-        if(modelKey==="legacynarrationadmission"||hasLegacyTakeWrite(args,new WeakSet<object>(),["legacyNarrationAdmissions"]))throw new Error("Legacy narration admission ledger is not active");
+        if(modelKey==="legacynarrationadmission"||hasLegacyTakeWrite(args,new WeakSet<object>(),["legacyNarrationAdmissions"])||hasImplicitLegacyAdmissionCount(modelKey,args))throw new Error("Legacy narration admission ledger is not active");
         if(modelKey==="legacynarrationtake"&&!ctx)throw new Error("Tenant context required for legacy narration take");
         if(modelKey==="legacynarrationtake"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert","delete","deleteMany"].includes(operation))throw new Error("Legacy narration takes are append-only; Stage A authorizes no runtime writers");
         if(["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert"].includes(operation)){

@@ -121,6 +121,26 @@ try{
  await assert.rejects(withCtx(ctxA,async()=>await db.video.findUnique({where:{id:claimVideo.id},select:{_count:{select:{legacyNarrationAdmissions:true}}}})),/admission ledger is not active/);
  await assert.rejects(withCtx(ctxA,async()=>await db.organization.findUnique({where:{id:orgA},include:{videos:{include:{legacyNarrationAdmissions:true}}}})),/admission ledger is not active/);
  await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:claimVideo.id},data:{legacyNarrationAdmissions:{delete:{admissionId:claim.admissionId}}}})),/admission ledger is not active/);
+ // The implicit all-relation count is a second access path, even though
+ // its selector never names the ledger. Check its actual raw expansion.
+ assert.equal((await raw.video.findUniqueOrThrow({where:{id:claimVideo.id},include:{_count:true}}))._count.legacyNarrationAdmissions,1);
+ const implicitCounts=[
+  ()=>db.video.findUnique({where:{id:claimVideo.id},include:{_count:true}}),
+  ()=>db.video.findUnique({where:{id:claimVideo.id},select:{_count:true}}),
+  ()=>db.organization.findUnique({where:{id:orgA},include:{videos:{include:{_count:true}}}}),
+  ()=>db.organization.findUnique({where:{id:orgA},select:{videos:{select:{_count:true}}}}),
+  ()=>db.video.findUnique({where:{id:claimVideo.id},include:{organization:{select:{videos:{include:{_count:true}}}}}}),
+ ];
+ for(const call of implicitCounts){
+  await assert.rejects(async()=>await call(),/admission ledger is not active/);
+  await assert.rejects(withCtx(ctxA,async()=>await call()),/admission ledger is not active/);
+  await assert.rejects(withCtx(ctxB,async()=>await call()),/admission ledger is not active/);
+ }
+ // Negative controls: an unrelated implicit count and explicitly selected
+ // non-private relation count retain ordinary Prisma behavior.
+ assert.equal((await db.organization.findUniqueOrThrow({where:{id:orgA},include:{_count:true}}))._count.videos,await raw.video.count({where:{organizationId:orgA}}));
+ assert.equal((await withCtx(ctxA,()=>db.video.findUniqueOrThrow({where:{id:claimVideo.id},include:{_count:{select:{activities:true}}}})))._count.activities,0);
+ assert.equal(await withCtx(ctxA,()=>db.video.count({where:{id:claimVideo.id}})),1);
  // The DB, not a caller's deletion order, preserves this fictional hold.
  await assert.rejects(raw.video.delete({where:{id:claimVideo.id}}));
  assert.equal((await raw.legacyNarrationAdmission.findUniqueOrThrow({where:{admissionId:claim.admissionId}})).reservedBytes,240n);
@@ -133,5 +153,5 @@ try{
  assert.equal(decideBaselinePrefix(BASELINE_SENTINELS,b3Table,b3Column,index).at(-1),"20261230110000_personal_creation_drafts");
  assert.equal(decideBaselinePrefix(BASELINE_SENTINELS,b3Table,column,b3Index).at(-1),"20261230110000_personal_creation_drafts");
  assert.equal(calls,0);
- console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,explicitPointerClearRefused:true,nestedPointerWriteRefused:true,manifestRefusals:true,staleNoFallback:true,b3aSchemaOnly:true,b3aUniqueAnchors:true,b3aScopedGenericDenial:true,b3aDeleteRetained:true,b3aSentinel:true,activation:false,networkAttempts:0}));
+ console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,explicitPointerClearRefused:true,nestedPointerWriteRefused:true,manifestRefusals:true,staleNoFallback:true,b3aSchemaOnly:true,b3aUniqueAnchors:true,b3aScopedGenericDenial:true,b3aImplicitCountDenial:true,b3aDeleteRetained:true,b3aSentinel:true,activation:false,networkAttempts:0}));
 }finally{globalThis.fetch=origFetch;await raw.$disconnect();}
