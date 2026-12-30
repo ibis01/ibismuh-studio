@@ -4207,36 +4207,38 @@ await test("migrate-stage2: decideBaselinePrefix fingerprints every schema era",
   const au01 = fp([], ["MusicTrack.storageFingerprint"]);
   const au01Prefix = decideBaselinePrefix(S, au01.hasTable, au01.hasColumn);
   eq(au01Prefix.at(-1), "20261227183000_au01_studio_music", "AU01 schema does not skip preview migration");
-  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"], "AU01 schema leaves TR02, SL01A and SL01D pending");
+  eq(S.slice(au01Prefix.length).map((s) => s.migration), ["20261228200000_tr02_story_transition_preview", "20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"], "AU01 schema leaves TR02, SL01A and SL01D pending");
   const tr02 = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint"]);
   const tr02Prefix = decideBaselinePrefix(S, tr02.hasTable, tr02.hasColumn);
   eq(tr02Prefix.at(-1), "20261228200000_tr02_story_transition_preview", "TR02 db-push schema baselines preview table");
-  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"], "TR02 schema leaves SL01A and SL01D migrations pending");
+  eq(S.slice(tr02Prefix.length).map((s) => s.migration), ["20261229110000_sl01a_authored_slides", "20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"], "TR02 schema leaves SL01A and SL01D migrations pending");
   // SL01B and SL01C change authored deck contracts only, with no schema migration.
   const sl01a = fp(["StoryTransitionPreview"], ["MusicTrack.storageFingerprint", "Video.authoredSlideDeckJson", "Video.authoredSlideArtifactsJson"]);
   const sl01aPrefix = decideBaselinePrefix(S, sl01a.hasTable, sl01a.hasColumn);
   eq(sl01aPrefix.at(-1), "20261229110000_sl01a_authored_slides", "SL01A db-push schema baselines authored deck migration");
-  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"], "SL01A/B/C schema leaves SL01D and E1 pending");
+  eq(S.slice(sl01aPrefix.length).map((s) => s.migration), ["20261229120000_sl01d_authored_slide_revisions", "20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"], "SL01A/B/C schema leaves SL01D and E1 pending");
   const sl01d=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId"]);
   const sl01dPrefix=decideBaselinePrefix(S,sl01d.hasTable,sl01d.hasColumn);
   eq(sl01dPrefix.at(-1),"20261229120000_sl01d_authored_slide_revisions","SL01D schema baselines authored lineage migration");
-  eq(S.slice(sl01dPrefix.length).map(s=>s.migration),["20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"],"SL01D leaves E1 pending");
+  eq(S.slice(sl01dPrefix.length).map(s=>s.migration),["20261229130000_sl01e1_authored_slide_narration", "20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"],"SL01D leaves E1 pending");
   const e1=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId","Video.authoredSlideNarrationJson"]);
   const e1Prefix=decideBaselinePrefix(S,e1.hasTable,e1.hasColumn);
   eq(e1Prefix.at(-1),"20261229130000_sl01e1_authored_slide_narration","E1 baselines narration migration");
-  eq(S.slice(e1Prefix.length).map(s=>s.migration),["20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"],"E1/E2 schema leaves E3 pending");
+  eq(S.slice(e1Prefix.length).map(s=>s.migration),["20261229140000_sl01e3_authored_slide_music", "20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"],"E1/E2 schema leaves E3 pending");
   const e3=fp(["StoryTransitionPreview"],["MusicTrack.storageFingerprint","Video.authoredSlideDeckJson","Video.authoredSlideArtifactsJson","Video.authoredSlideCurrentRootId","Video.authoredSlideNarrationJson","Video.authoredSlideMusicJson"]);
   const e3Prefix=decideBaselinePrefix(S,e3.hasTable,e3.hasColumn);
   eq(e3Prefix.at(-1),"20261229140000_sl01e3_authored_slide_music","E3 baselines soundtrack migration");
-  eq(S.slice(e3Prefix.length).map(s=>s.migration),["20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention"],"E3 leaves SL02B Job result migration pending");
+  eq(S.slice(e3Prefix.length).map(s=>s.migration),["20261229150000_sl02b_slide_direction_job_result", "20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"],"E3 leaves SL02B Job result migration pending");
   const sl02b=fp(["StoryTransitionPreview"],["Job.resultJson"]);
   const sl02bPrefix=decideBaselinePrefix(S,sl02b.hasTable,sl02b.hasColumn);
   eq(sl02bPrefix.at(-1),"20261229150000_sl02b_slide_direction_job_result","SL02B baselines exact Job result column");
-  eq(S.slice(sl02bPrefix.length).map(s=>s.migration),["20261229160000_prov02b_account_retention"],"SL02B leaves detached account retention migration pending");
+  eq(S.slice(sl02bPrefix.length).map(s=>s.migration),["20261229160000_prov02b_account_retention", "20261229170000_sl02j_groq_director_grant"],"SL02B leaves detached account retention migration pending");
   const prov02b=fp(["ProviderSpendRetention"],["Job.resultJson"]);
   const prov02bPrefix=decideBaselinePrefix(S,prov02b.hasTable,prov02b.hasColumn);
   eq(prov02bPrefix.at(-1),"20261229160000_prov02b_account_retention","PROV02B baselines existing detached receipt table");
-  eq(prov02bPrefix.length,S.length,"PROV02B current schema baselines full sentinel chain");
+  eq(prov02bPrefix.length,S.length-1,"PROV02B schema leaves SL02J pending");
+  const sl02j=fp(["ProviderSpendRetention","GroqDirectorGrant"],["Job.resultJson"]);
+  eq(decideBaselinePrefix(S,sl02j.hasTable,sl02j.hasColumn).length,S.length,"SL02J schema baselines full chain");
 
   // Sentinel order matches the migration directory (chain is cumulative).
   eq(S[0].migration, "000000000000_init", "sentinels start at init");

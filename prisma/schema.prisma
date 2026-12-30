@@ -1321,11 +1321,40 @@ model ProviderSpendRetention {
   createdAt        DateTime @default(now())
   settledAt        DateTime?
 
+  groqDirectorGrant GroqDirectorGrant?
+
   @@index([accountRef, state])
   @@index([accountRef, quotaWindowRef, state])
   @@index([tenantRef, state])
   @@index([retainUntil])
 }
+
+// SL02J fixture-only irrevocable one-attempt evidence, not a production grant.
+// No live actor FK; consumed or revoked operations survive tenant deletion.
+model GroqDirectorGrant {
+  id                    String    @id
+  accountRef            String
+  tenantRef             String
+  actorRef              String
+  projectRef            String
+  credentialRevisionRef String
+  grantDigest           String
+  consentDigest         String
+  reviewDigest          String
+  wireDigest            String
+  quotaWindowsJson      String
+  tokenCeiling          Int
+  phase                 String
+  expiresAt             DateTime
+  createdAt             DateTime  @default(now())
+  revokedAt             DateTime?
+  consumedAt            DateTime?
+  billingEvidenceDigest String?
+  retainedId            String?   @unique
+  retention             ProviderSpendRetention? @relation(fields: [retainedId], references: [id], onDelete: Restrict)
+  @@unique([accountRef, wireDigest])
+}
+
 
 // ---------------------------------------------------------------------------
 // Stage 7 (T-7.5) — Billing
