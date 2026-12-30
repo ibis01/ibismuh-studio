@@ -22,7 +22,7 @@ import { getProviderCredential } from "./settings";
 import { expressionSupport, NARRATION_STYLE_SPECS, NARRATION_STYLES } from "./voice-director";
 import { listVoiceProfiles, cloneSynthesisAvailable } from "./voice-clone";
 import { VOICE_TIERS } from "./voice-router";
-import { DIRECT_VOICES } from "./providers/direct-voice-contract";
+import { DIRECT_VOICES, extraPiperVoice } from "./providers/direct-voice-contract";
 import { directVoiceAvailability } from "./providers/direct-voice";
 import { getCapability, type CapabilityConfig } from "./providers/settings";
 
@@ -277,13 +277,15 @@ export async function unifiedVoiceLibrary(): Promise<VoiceLibraryResult> {
     } else entries.push(...staticEntries(provider, catalog, availability));
   }
 
-  // Only two shared file sets. Presence checks are scoped to this request;
-  // never infer a successful model/stock-voice test from file presence.
+  // Check presence by exact model file set, never provider alone. A missing
+  // Piper extra cannot inherit Joe's or another extra's configured status.
   const localPresence = new Map<string, VoiceLibraryEntry["availability"]>();
   for (const voice of DIRECT_VOICES) {
-    const availability = localPresence.get(voice.provider) ?? await directVoiceAvailability(voice.provider, voice.voiceId);
-    localPresence.set(voice.provider, availability);
-    entries.push(...staticEntries(voice.provider, [{ id: voice.voiceId, label: voice.label }], availability).map(e => ({ ...e, locale: voice.locale, accent: accentFromLocale(voice.locale), transport: "local-direct" as const, emotionSupport: false, ...(voice.projectNarration ? {} : { auditionOnly: true }) })));
+    const presenceKey=JSON.stringify([voice.provider,...voice.files]);
+    const availability = localPresence.get(presenceKey) ?? await directVoiceAvailability(voice.provider, voice.voiceId);
+    localPresence.set(presenceKey, availability);
+    const extra=extraPiperVoice(voice.voiceId);
+    entries.push(...staticEntries(voice.provider, [{ id: voice.voiceId, label: voice.label }], availability).map(e => ({ ...e, language:voice.locale.split("-")[0], locale: voice.locale, accent: voice.locale==="ar-JO"?"Classical Arabic":accentFromLocale(voice.locale), transport: "local-direct" as const, emotionSupport: false, ...(extra ? {commercialNote:extra.licenseNote} : {}), ...(voice.projectNarration ? {} : { auditionOnly: true }) })));
   }
 
   // The user's clone profiles ride the library too — they are voices, and

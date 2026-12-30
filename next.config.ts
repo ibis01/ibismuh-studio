@@ -93,7 +93,10 @@ const nextConfig: NextConfig = {
   // engine its platform's generate produced.
   outputFileTracingIncludes: {
     "/**": ["./node_modules/.prisma/client/**", "./node_modules/@prisma/client/**"],
-    "/api/projects/*/narration": ["./scripts/story-local-tts.py"],
+    "/api/projects/*/narration": ["./scripts/story-local-tts.py", "./scripts/local-piper-extra-manifest.json"],
+    "/api/voices/library/audition": ["./scripts/story-local-tts.py", "./scripts/local-piper-extra-manifest.json"],
+    "/api/settings/voices/preview": ["./scripts/story-local-tts.py", "./scripts/local-piper-extra-manifest.json"],
+    "/api/settings/ai": ["./scripts/story-local-tts.py", "./scripts/local-piper-extra-manifest.json"],
   },
   async headers() {
     return [

@@ -19,10 +19,11 @@ import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
 import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { aiCall } from "@/lib/ibismuh/budget";
 import { hitSharedBucket } from "@/lib/ibismuh/shared-rate-limit";
+import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
 
 const auditionSchema = z.object({
   provider: z.string().trim().min(1).max(40),
-  voiceId: z.string().trim().min(1).max(200),
+  voiceId: z.string().min(1).max(200).refine(value=>value.trim().length>0),
   text: z.string().trim().max(300).optional(),
   transport: z.enum(["http", "local-direct"]).optional(),
   speed: z.number().min(0.5).max(2).optional(),
@@ -61,13 +62,13 @@ export async function POST(req: NextRequest) {
       });
     }
     // A namespaced local voice cannot silently fall into an HTTP provider.
-    if (body.voiceId.startsWith("kokoro:") || body.voiceId.startsWith("piper:")) {
+    if (isLegacyDirectSelection(body.voiceId)) {
       return NextResponse.json({ error: "Select the explicit direct local audition" }, { status: 400 });
     }
     const wav = await aiCall(
       "tts",
-      `voice-library-audition(${body.provider}/${body.voiceId})`,
-      () => auditionVoice({ provider: body.provider, voiceId: body.voiceId, text: body.text, speed: body.speed }),
+      `voice-library-audition(${body.provider}/${body.voiceId.trim()})`,
+      () => auditionVoice({ provider: body.provider, voiceId: body.voiceId.trim(), text: body.text, speed: body.speed }),
       { attempts: 2, baseDelayMs: 4000 },
     );
     return new NextResponse(new Uint8Array(wav), {

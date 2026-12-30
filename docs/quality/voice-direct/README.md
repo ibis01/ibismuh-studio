@@ -55,3 +55,12 @@ operator portability. Separate authenticated browser checks verify truthful
 labels, direct/HTTP buttons, exact identity and conflicting override refusal,
 and unchanged saved HTTP settings. Real speech quality is not inferred from
 the synthetic fixture.
+
+
+## Optional six additional installed Piper voices (separate root)
+
+Use the exact pinned release b35e8d70c72a6e090b48d2886a80bce91d8a9593 with its original nested model/config/MODEL_CARD paths. The checked-in scripts/local-piper-extra-manifest.json is the single SHA-256 and identity manifest; no download runs from the app. Set IBISMUH_PIPER_EXTRA_MODEL_DIR to that absolute revision root (no trailing slash), separate from the existing Joe/Kokoro root IBISMUH_LOCAL_TTS_MODEL_DIR. All three files per selected model must be regular files, not symlinks; unconfigured/relative/missing roots and mismatched bytes refuse. GET checks presence only; each actual selected synthesis copies and verifies the model, config and card in private scratch, then loads only the verified copy. CPU runtime remains separately provisioned and pinned.
+
+Mike, John, Kristin and LJSpeech are en-US, Alba en-GB, ClArTTS ar-JO (general Arabic speech only, not Qur’an recitation or tajwid assessment). Voice Library and legacy audition use exact local transport; native Story and authored Slides may select these extra voices. Classic remains Michael/Joe; ordinary native Slides and other unsupported lanes remain unavailable. Legacy generation/replacement remains explicitly refused. No default is switched, no HTTP endpoint or cloud fallback is introduced.
+
+Review each exact pinned model card before redistribution or commercial use; the manifest records source/base licenses and attribution. Model cards are under each relativeDir from the manifest at https://huggingface.co/rhasspy/piper-voices/tree/b35e8d70c72a6e090b48d2886a80bce91d8a9593 . Alba requires attribution to the Edinburgh source and Hi-Fi TTS reader 92 Cori Samuel; ClArTTS requires attribution per its exact card; the Piper runtime is separate GPL-3.0+ software and is not bundled by Studio. Existing Joe and Kokoro identities, hashes and synthesis parameters are unchanged.

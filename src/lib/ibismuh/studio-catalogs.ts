@@ -95,7 +95,7 @@ const CLOUD_VOICES = [
 export const LOCAL_NARRATION_VOICES = DIRECT_VOICES.map(voice => ({
   id: voice.voiceId,
   label: `${voice.provider === "kokoro" ? "Kokoro" : "Piper"} ${voice.name}`,
-  desc: voice.voiceId === "kokoro:am_michael" ? "Local CPU · expressive English · operator setup required" : voice.provider === "piper" ? "Local CPU · lighter English · operator setup required" : `Local CPU · ${voice.locale === "en-GB" ? "British" : "American"} English · operator setup required`,
+  desc: voice.voiceId === "kokoro:am_michael" ? "Local CPU · expressive English · operator setup required" : voice.provider === "piper" ? (voice.voiceId==="piper:en_US-joe-medium"?"Local CPU · lighter English · operator setup required":voice.locale==="ar-JO"?"Local CPU · Arabic general speech · operator setup required":voice.locale==="en-GB"?"Local CPU · British English · operator setup required":"Local CPU · American English · operator setup required") : `Local CPU · ${voice.locale === "en-GB" ? "British" : "American"} English · operator setup required`,
 }));
 export const VOICES = [...CLOUD_VOICES, ...LOCAL_NARRATION_VOICES] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
