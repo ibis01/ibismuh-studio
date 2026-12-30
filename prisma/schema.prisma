@@ -598,6 +598,7 @@ model Video {
   currentLegacyNarrationTakeId String?
   currentLegacyNarrationTake LegacyNarrationTake? @relation("LegacyCurrentNarrationTake", fields: [currentLegacyNarrationTakeId, id, organizationId], references: [id, videoId, organizationId], onDelete: NoAction, onUpdate: NoAction)
   legacyNarrationTakes LegacyNarrationTake[] @relation("LegacyNarrationTakeOwner")
+  legacyNarrationAdmissions LegacyNarrationAdmission[] @relation("LegacyNarrationAdmissionOwner")
 
   @@unique([currentLegacyNarrationTakeId, id, organizationId], map: "Video_current_legacy_take_key")
   @@unique([id, organizationId], map: "Video_id_organizationId_key")
@@ -2038,4 +2039,28 @@ model StoryTransitionPreview {
   @@index([organizationId, projectId, sceneRef, createdAt])
   @@index([organizationId, expiresAt])
   @@index([cleanedAt, expiresAt])
+}
+
+// LNT-B3a: inactive durable namespace/gross-hold metadata foundation.
+// No runtime admission, storage writer, expiry sweeper or release exists yet.
+model LegacyNarrationAdmission {
+  admissionId       String @id
+  namespaceId       String @unique
+  namespaceClaimId  String @unique
+  holdId            String @unique
+  jobId             String @unique
+  organizationId    String
+  videoId           String
+  takeId            String
+  actorId           String
+  manifestSha256    String
+  admissionBinding  String
+  recordJson        String
+  recordFingerprint String
+  reservedBytes     BigInt
+  createdAt         DateTime @default(now())
+  video             Video @relation("LegacyNarrationAdmissionOwner", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([organizationId, videoId, takeId], map: "LegacyNarrationAdmission_scope_key")
+  @@index([organizationId])
 }

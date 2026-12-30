@@ -274,6 +274,7 @@ export const BASELINE_SENTINELS = [
   { migration: "20261229190000_sl02j5_groq_native_job_binding", column: ["GroqDirectorGrant", "nativeJobBindingSignature"] },
   { migration: "20261230100000_legacy_narration_take_a", table: "LegacyNarrationTake", column: ["Video", "currentLegacyNarrationTakeId"], index: ["Video", "Video_current_legacy_take_key"] },
   { migration: "20261230110000_personal_creation_drafts", table: "PersonalCreationDraft" },
+  { migration: "20261230120000_legacy_narration_admission_b3a", table: "LegacyNarrationAdmission", column: ["LegacyNarrationAdmission", "reservedBytes"], index: ["LegacyNarrationAdmission", "LegacyNarrationAdmission_scope_key"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
