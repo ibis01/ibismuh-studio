@@ -16,7 +16,9 @@ import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
 import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
-import { getVoicePreview, resolvePreviewVoice } from "@/lib/ibismuh/voice-preview";
+import { isHttpStockPreviewProvider,HttpStockPreviewError } from "@/lib/ibismuh/providers/http-stock-voice-preview";
+import { auditionConfiguredHttpStockVoice } from "@/lib/ibismuh/providers/http-stock-voice-audition";
+import { VOICE_PREVIEW_TEXT,getVoicePreview, resolvePreviewVoice } from "@/lib/ibismuh/voice-preview";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { errorText } from "@/lib/ibismuh/redact";
 
@@ -60,6 +62,16 @@ export async function POST(req: NextRequest) {
     }catch(err){return NextResponse.json({error:errorText(err,"Local voice unavailable")},{status:err instanceof LocalNarrationError?err.status:502});}
   }
   const { known, config } = await resolvePreviewVoice(voice);
+  // Local HTTP stock auditions are explicit one-shot previews. Do not
+  // sanitize to OpenAI, re-resolve a provider, or use the old shared cache.
+  if(isHttpStockPreviewProvider(config.provider)){
+    const gate=await hitSharedBucket(`vl-audition:${auth.ctx.userId}`,20);
+    if(!gate.ok)return NextResponse.json({error:"Too many auditions in a row; try again later"},{status:429,headers:{"Retry-After":String(gate.retryAfterSec)}});
+    try{
+      const wav=await auditionConfiguredHttpStockVoice(config,{provider:config.provider,voiceId:rawVoice,text:text||VOICE_PREVIEW_TEXT,speed},req.signal);
+      return new NextResponse(new Uint8Array(wav),{headers:{"Content-Type":"audio/wav","Cache-Control":"no-store","X-Studio-Voice-Transport":"http"}});
+    }catch(err){return NextResponse.json({error:err instanceof HttpStockPreviewError?err.message:"Local voice audition unavailable"},{status:err instanceof HttpStockPreviewError?err.status:502});}
+  }
   if (!known) {
     return NextResponse.json(
       { error: `Voice "${voice}" is not in the active provider's catalog` },
