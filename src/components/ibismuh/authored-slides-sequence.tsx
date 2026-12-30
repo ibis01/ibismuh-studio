@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, AlertCircle, CheckCircle2, ArrowUpRight } from "lucide-react";
-import type { DraftDeckReview, DraftReviewField } from "@/lib/ibismuh/authored-slide-draft-review";
+import type { DraftDeckReview, DraftReviewField, reviewDraftEdits } from "@/lib/ibismuh/authored-slide-draft-review";
 import { Button } from "@/components/ui/button";
 import { duplicateSequenceReason, sequenceLimits, sequenceTiming, type AuthoredSequenceRow } from "@/lib/ibismuh/authored-slide-sequence";
 
@@ -10,7 +10,7 @@ const time = (ms: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDuplicate, notice, review, onCorrect, onTitle }: {
+export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDuplicate, notice, review, editReview, onCorrect, onTitle }: {
   rows: readonly AuthoredSequenceRow[];
   narrated: boolean;
   disabled?: boolean;
@@ -18,6 +18,7 @@ export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDup
   onDuplicate: (key: number) => void;
   notice: string;
   review: DraftDeckReview;
+  editReview: ReturnType<typeof reviewDraftEdits>;
   onCorrect: (key: number, field: DraftReviewField) => void;
   onTitle: () => void;
 }) {
@@ -25,6 +26,12 @@ export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDup
   const limits = sequenceLimits(narrated);
   const overMs = Math.max(0, totalMs - limits.maxMs);
   const underMs = Math.max(0, limits.minMs - totalMs);
+  const warnings = editReview.findings.filter(f => f.severity === "WARNING");
+  const renderWarning = (finding: typeof warnings[number], index: number) => <div key={`${finding.code}-${index}`} className="min-w-0 space-y-1 rounded border border-border p-2 text-xs">
+    <p className="break-words text-amber-800 dark:text-amber-300"><strong>Warning:</strong> {finding.message}</p>
+    {finding.comparison && <details className="min-w-0 break-words text-muted-foreground"><summary className="cursor-pointer">Compare wording</summary><p><strong>Earlier:</strong> {finding.comparison.before || "(empty)"}</p><p><strong>Current:</strong> {finding.comparison.after || "(empty)"}</p></details>}
+    {finding.sceneKey!==null && finding.field && <Button type="button" size="sm" variant="outline" className="h-auto whitespace-normal" disabled={disabled} onClick={()=>{if(finding.sceneKey!==null&&finding.field)onCorrect(finding.sceneKey,finding.field);}}>Review narration</Button>}
+  </div>;
   return <section aria-label="Draft slide sequence" className="@container min-w-0 space-y-3 rounded-xl border border-border bg-background/50 p-3">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
@@ -43,6 +50,11 @@ export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDup
       {review.titleInvalid && <Button type="button" variant="ghost" size="sm" className="h-auto min-h-8 w-full justify-start whitespace-normal break-words text-left" disabled={disabled} onClick={onTitle}><AlertCircle className="shrink-0" aria-hidden/>Enter the deck title (1–120 characters).</Button>}
       {review.deckMessages.map(message => <p key={message} className="break-words text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
       <p className="break-words text-xs text-muted-foreground">Draft structure only. Not a factual, image-rights, speech-fit or render verification. Saving still uses the existing server validation.</p>
+      <div aria-label="Director post-edit critique" className="min-w-0 space-y-1">
+        <p className="break-words text-xs font-medium">Required corrections: {editReview.findings.filter(f=>f.severity==="BLOCK").length} · Warnings: {warnings.length} · Style suggestions: {editReview.findings.filter(f=>f.severity==="STYLE").length}</p>
+        <p className="break-words text-xs text-muted-foreground">{editReview.sourceCompared?"Comparing current narration with the last applied direction or saved version. Warnings are optional review, not factual errors.":narrated?"No narration reference for this session. Apply a reviewed direction or edit a saved version to compare.":"Silent deck; narration comparison not applicable."} Style choices are yours. Nothing is changed automatically.</p>
+        {warnings.filter(f=>f.sceneKey===null).map(renderWarning)}
+      </div>
     </div>
     <ol className="grid min-w-0 gap-2 @[450px]:grid-cols-[repeat(2,minmax(0,1fr))]">
       {entries.map(({ row, index, startMs, endMs }) => {
@@ -59,7 +71,8 @@ export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDup
               {status.blockers.length ? `${status.blockers.length} correction${status.blockers.length===1?"":"s"} needed` : "Fields complete"}
             </p>
             {status.blockers.map(issue => issue.field ? <button key={issue.code} type="button" disabled={disabled} className="flex min-h-8 w-full min-w-0 items-start gap-1 rounded px-1 py-1 text-left text-xs text-amber-900 dark:text-amber-200 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-65" aria-label={`Correct slide ${index+1}: ${issue.message}`} onClick={() => { if (issue.field) onCorrect(row.key, issue.field); }}><ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0" aria-hidden/><span className="min-w-0 break-words">{issue.message}</span></button> : <p key={issue.code} className="break-words text-xs text-amber-800 dark:text-amber-300">{issue.message}</p>)}
-            {status.reminder && <p className="break-words text-xs text-muted-foreground"><strong>Review reminder:</strong> {status.reminder.message}</p>}
+            {warnings.filter(f=>f.sceneKey===row.key).map(renderWarning)}
+            {status.reminder && <p className="break-words text-xs text-muted-foreground"><strong>Review reminder:</strong> {status.reminder.message} (Optional style suggestion.)</p>}
           </div>
           <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 w-full min-w-0 max-w-full whitespace-normal break-words text-center" aria-label={`Duplicate slide ${index + 1}`} disabled={!!reason} onClick={() => onDuplicate(row.key)}><Copy className="h-4 w-4" aria-hidden/>Duplicate · +{row.durationMs / 1000}s</Button>
           {reason && <p className="break-words text-xs text-muted-foreground">{reason}</p>}

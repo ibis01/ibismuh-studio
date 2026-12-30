@@ -109,6 +109,13 @@ test("draft review explains blockers, focuses exact fields, and preserves saved 
     expect(nextState.deck.rows[2].spec.headline).toBe("Corrected ending");
     expect(nextState.job).toBeNull();
     expect(nextState.previewReadyIndices).toEqual([]);
+    // A saved silent version has no spoken reference. The existing revision
+    // contract also keeps its voice selector disabled.
+    await page.getByLabel("Edit current deck").click();
+    await expect(page.getByLabel("Authored deck voice")).toBeDisabled();
+    await expect(page.getByLabel("Director post-edit critique")).toContainText("Silent deck; narration comparison not applicable.");
+    await expect(page.getByLabel("Director post-edit critique")).toContainText("Warnings: 0");
+    await page.getByRole("button",{name:"Discard draft",exact:true}).click();
     // An independent fictional tenant cannot read either immutable version.
     const outsider=await browser.newContext({baseURL:new URL(page.url()).origin});
     try {
