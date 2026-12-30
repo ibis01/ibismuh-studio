@@ -1,5 +1,6 @@
 import { adviceDigest, measuredAdviceClock, readOnlyStoryReviewState } from "@/lib/ibismuh/kb-native-visual-advice";
 import { inspectSourceGroundedVisuals } from "@/lib/ibismuh/kb-source-grounded-advice";
+import { inspectStorySequence, STORY_SEQUENCE_REVIEW_LIMITS, type SequenceScene } from "@/lib/ibismuh/kb-story-sequence-review";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser, orgId } from "@/lib/ibismuh/tenant";
@@ -9,7 +10,7 @@ import { directVisualStory } from "@/lib/ibismuh/visual-director";
 import { isLocalClassicVisualProject, verifiedClassicStill, readVerifiedClassicStill, classicContentPolicy } from "@/lib/ibismuh/classic-local-assets";
 import { lockStudioAdmission } from "@/lib/ibismuh/studio-render-queue";
 import { storyBoundaryClock } from "@/lib/ibismuh/story-boundary";
-import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
+import { approveStoryAsset, buildSceneStoryAssetReview, declineStoryAsset, replaceStoryAsset, selectStoryAsset, type AssetSelection, type StoryAssetRecord, matchStoryAsset, verifiedStoryVideo } from "@/lib/ibismuh/story-asset-catalog";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -92,6 +93,51 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req); if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status }); auth.enter();
   try {
     const id=(await ctx.params).id, q=req.nextUrl.searchParams;
+    if(q.has("sequenceReview")) {
+      if(!["owner","admin","editor"].includes(auth.ctx.role))throw new HttpError(403,"Editor permission required");
+      const keys=["sequenceReview","expectedPlanRevisionId","expectedPlanFingerprint","expectedReviewFingerprint"];
+      if([...q.keys()].length!==keys.length||keys.some(k=>q.getAll(k).length!==1||!q.get(k)||(q.get(k)?.length??0)>256)||
+        q.get("sequenceReview")!=="1")throw new HttpError(400,"Invalid sequence review request");
+      const loaded=await load(id,true),binding=await bindReview(loaded),rev=loaded.state.planRevision;
+      if(!binding||!rev||rev.id!==q.get("expectedPlanRevisionId")||rev.fingerprint!==q.get("expectedPlanFingerprint")||
+        binding.fingerprint!==q.get("expectedReviewFingerprint"))throw new HttpError(409,"Visual review changed; refresh the library review");
+      if(binding.active)throw new HttpError(409,"Finish the active render before sequence review");
+      if(!rev.laneScenes.length||rev.laneScenes.length>STORY_SEQUENCE_REVIEW_LIMITS.maxScenes)
+        throw new HttpError(400,"Sequence review supports at most 64 scenes");
+      const captionOps=rev.plan.timeline.ops.filter(o=>o.op==="caption");
+      if(captionOps.length>STORY_SEQUENCE_REVIEW_LIMITS.maxCues)throw new HttpError(400,"Sequence review supports at most 512 caption cues");
+      const sceneIds=new Set(rev.laneScenes.map(scene=>scene.id));
+      const measured=captionOps.every(op=>!!op.sceneRef&&sceneIds.has(op.sceneRef))&&
+        !!measuredAdviceClock(loaded.state,rev.laneScenes[0].id,new Set<string>());
+      const scenes:SequenceScene[]=rev.laneScenes.map((scene,index)=>{
+        const beat=rev.plan.beats[index];
+        const selection=loaded.reviews.find(r=>r.sceneId===scene.id)?.selection;
+        const event=loaded.decisions.find(d=>d.sceneId===scene.id);
+        const chosen=loaded.assets.find(a=>a.id===selection?.assetId);
+        const row=loaded.rows.find(r=>r.id===chosen?.id);
+        const shot=loaded.briefs.shots.find(s=>s.sceneId===scene.id);
+        // Only current exact revision decisions and currently eligible catalog
+        // metadata qualify. Do not read bytes or infer rendered asset identity.
+        const eligible=event&&selection&&["selected","approved"].includes(selection.status)&&event.assetId===selection.assetId&&
+          event.status===selection.status&&event.planRevisionId===rev.id&&event.planRevision===rev.revision&&
+          event.planFingerprint===rev.fingerprint&&event.contentPolicy===(loaded.projectPolicy??"standard")&&chosen&&row&&
+          row.verificationStatus==="pass"&&row.contentHash===chosen.checksum&&shot&&
+          matchStoryAsset(shot,[chosen],{islamicHistory:policy(loaded.projectPolicy),minimumDurationMs:loaded.minimumDurationMs(scene.id)}).status==="matched";
+        return {sceneRef:scene.id,narration:scene.narration,
+          startMs:beat?.sceneRef===scene.id?beat.narrationWindow.startMs:NaN,
+          endMs:beat?.sceneRef===scene.id?beat.narrationWindow.endMs:NaN,
+          selectedChecksum:eligible&&chosen?chosen.checksum:null,
+          cues:captionOps.filter(op=>op.sceneRef===scene.id).map(op=>({
+            text:typeof op.params?.text==="string"?op.params.text:"",
+            startMs:op.startMs,endMs:op.endMs,timingSource:typeof op.params?.timingSource==="string"?op.params.timingSource:""
+          }))
+        };
+      });
+      const sequenceReview=inspectStorySequence(scenes,measured);
+      const fresh=await bindReview(await load(id,true));
+      if(fresh?.fingerprint!==binding.fingerprint)throw new HttpError(409,"Visual review changed; refresh the library review");
+      return NextResponse.json({sequenceReview,planRevisionId:rev.id,planFingerprint:rev.fingerprint,reviewFingerprint:binding.fingerprint,validForMs:60000},{headers:{"Cache-Control":"private, no-store"}});
+    }
     if(q.has("advice")) {
       if(!["owner","admin","editor"].includes(auth.ctx.role))throw new HttpError(403,"Editor permission required");
       const keys=["advice","sceneRef","expectedPlanRevisionId","expectedPlanFingerprint","expectedReviewFingerprint"];
